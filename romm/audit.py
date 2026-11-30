@@ -13,7 +13,7 @@ import zipfile
 import zlib
 
 from . import (core as _core, discs as _discs, es as _es, api as _api, convert as _convert, library as _library,
-               downloader as _downloader, leftovers as _leftovers)
+               downloader as _downloader, leftovers as _leftovers, switch as _switch)
 
 
 # images commonly kept trimmed (their padding cut off), which play as they are
@@ -855,6 +855,22 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
             if fp in bad_chds or _discs.xbox_cut(system, fp, f):
                 continue          # cut to its game partition here: RomM's size and hashes are the full disc's
             size, need = os.path.getsize(fp), f.get("file_size_bytes")
+            inplace = _convert.output_converter(fp)
+            if inplace is not None and inplace.in_place and need and size != need:
+                # rewritten here under its own name (a Switch .nsz made block-compressed): RomM's
+                # size and hashes are the original's; its own check says whether it's whole
+                bad = inplace.audit(fp, None, deep, cancel=cancel)
+                if bad:
+                    add(system, fp, bad[0], rom, bad[1], deep_only=deep)
+                continue
+            if system in _switch.NSZ_SYSTEMS and fp.lower().endswith(_switch.NSZ_EXTS):
+                try:
+                    solid = _switch.nsz_kind(fp) == "solid"
+                except (_switch.SwitchError, OSError):
+                    solid = False                  # damaged: said below, by size or checksum
+                if solid:
+                    add(system, fp, "Solid .nsz: Eden can't start it (Compress games already here "
+                        "rewrites it)", rom, "differs")
             if need and size != need:
                 small = size < need
                 # a smaller .iso, or DS/3DS cart image, is usually a trimmed one (its

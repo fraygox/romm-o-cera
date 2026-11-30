@@ -216,3 +216,24 @@ def test_unfinished_rewrite_is_a_leftover_only_when_idle(isolated):
     open(p, "wb").write(b"x" * 10)
     assert [i["kind"] for i in rommlib.find_leftovers(chd_busy=False)] == ["Unfinished conversion"]
     assert rommlib.find_leftovers(chd_busy=True) == []
+
+
+def test_check_games_flags_a_solid_nsz_and_trusts_a_rewritten_one(isolated):
+    """A solid .nsz RomM lists is flagged (Eden can't start it); once rewritten in place it's
+    bigger than RomM's copy by design and is checked by its own NCA hashes instead."""
+    from test_audit_outputs import Api
+    p = _nsz(os.path.join(rommlib.ROMS_ROOT, "switch", "Ipsum.nsz"))
+    rec = {"file_name": "Ipsum.nsz", "file_size_bytes": os.path.getsize(p), "category": None}
+
+    def check(deep=False):
+        f, _ = rommlib.audit(Api([("Ipsum.nsz", [rec])]), {"switch": [1]}, deep=deep)
+        return [(x["severity"], x["problem"]) for x in f]
+    assert check() == [("differs", "Solid .nsz: Eden can't start it (Compress games already here rewrites it)")]
+    tmp = p + ".part"
+    rommlib.nsz_reblock(p, tmp)
+    os.replace(tmp, p)
+    assert os.path.getsize(p) != rec["file_size_bytes"]
+    assert check() == [] and check(deep=True) == []
+    raw = open(p, "rb").read()
+    open(p, "wb").write(raw[:-500])                           # cut short: its own check says so
+    assert [s for s, _ in check()] == ["damaged"]
