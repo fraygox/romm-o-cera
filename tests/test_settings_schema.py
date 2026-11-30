@@ -249,7 +249,7 @@ DEFAULTS_LITERAL = [
     ("button_style", "auto"), ("check_updates", True), ("chd", True), ("chd_threads", "auto"),
     ("chd_low_memory", "auto"), ("keep_free_gb", 20), ("menu_music", False), ("menu_music_cap_gb", 10),
     ("extract_parallel", True), ("rvz", False),
-    ("xbox_bootable", True), ("squashfs", False), ("z3ds", True), ("zar", False), ("x360_packages", True), ("wux", True), ("wua", False), ("ps3_folders", True),
+    ("xbox_bootable", True), ("squashfs", False), ("z3ds", True), ("nsz_block", True), ("zar", False), ("x360_packages", True), ("wux", True), ("wua", False), ("ps3_folders", True),
     ("ps3_decrypt", False), ("cache_limit_mb", 1024), ("download_hours", "any"), ("background_downloads", True),
     ("download_speed", 0), ("speed_while_playing", 0), ("notify", True), ("notify_app", True), ("manuals", True),
     ("es_image", "screenshot"),
@@ -288,7 +288,7 @@ FRESH = {
     "keep_free": 20 << 30, "cache_limit": 1024 << 20, "chd_threads": 6, "chd_low_memory": False,
     "in_hours": True, "hours": "Any time", "token": "", "verify": True, "base": "", "api_verify": True,
     "conv_createcd": True, "conv_createdvd": True, "conv_cso": True, "conv_rvz": False, "conv_squashfs": False,
-    "conv_z3ds": True, "conv_xpkg": True, "conv_zar": False, "conv_wua": False, "conv_wux": False, "conv_ps3": True, "on_swap_ab": False, "on_check_updates": True,
+    "conv_z3ds": True, "conv_xpkg": True, "conv_zar": False, "conv_wua": False, "conv_wux": False, "conv_ps3": True, "conv_nsz": True, "on_swap_ab": False, "on_check_updates": True,
     "on_extract_parallel": True, "on_background_downloads": True, "on_notify": True, "on_manuals": True,
     "sfx": 1.0, "speed": 0.0, "platform_map": {}, "video_max": 50 << 20, "es_image": "screenshot",
 }

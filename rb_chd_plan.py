@@ -430,7 +430,8 @@ def candidates(systems=None, cfg=None, skipped=None):
                 other = taken.get(_key(o))
                 if other is not None and not other & mine:
                     clash = "another game here would also become %s" % os.path.basename(o)
-                elif not conv.planner_skips_done and os.path.lexists(o) and not rb_chd.made_from(o, s_):
+                elif not conv.planner_skips_done and os.path.lexists(o) and not rb_chd.made_from(o, s_) \
+                        and os.path.normpath(o) != os.path.normpath(s_):     # (in place: the source itself)
                     # not one this worker made of this game and was interrupted finishing
                     # (that one is offered: the worker finishes it, or makes it again when it
                     # can't): never touched (another disc's or game's, or a copy kept on purpose)

@@ -120,6 +120,11 @@ SETTINGS = (
             kind="onoff", effects=("downloader",),
             help="Compresses decrypted 3DS games to Azahar's .zcci, often 40-60% smaller. Lossless, verified "
                  "before the original is deleted; encrypted dumps are left alone."),
+    Setting("nsz_block", True,          # Switch: a solid .nsz (Eden can't start it) rewritten block-compressed
+            row="nszblock", label="Switch .nsz for Eden", sub="Solid .nsz rewritten so Eden starts it",
+            kind="onoff", effects=("downloader",),
+            help="Eden can't start a solid-compressed .nsz. This rewrites it block-compressed (about 15% bigger), "
+                 "which Eden plays. Lossless, no keys needed; checked before the original is replaced."),
     Setting("zar", False,               # Xbox 360 images -> .zar for xenia-canary (downloads two small tools)
             row="zar", label="Xbox 360 to .zar",
             help="Turns Xbox 360 images into .zar for xenia-canary, often 40-60% smaller. It keeps the game's "

@@ -408,6 +408,10 @@ def plan_outputs(system, mode, srcs, roots):
     their folder: "Game (CD1)", "Game (CD2)". Two outputs can still be the same
     file (the caller skips such a task)."""
     sysdir = os.path.join(rommlib.ROMS_ROOT, system)
+    conv = rommlib.CONVERTER.get(mode)
+    if conv is not None and getattr(conv, "in_place", False):
+        # each file stays where it is, under its own name (Switch .nsz): never a folder's name
+        return None, os.path.dirname(srcs[0]), [(src, src) for src in srcs]
     folder_root = next((r.rstrip("/") for r in roots if os.path.isdir(r)), None)
     if folder_root and os.path.normpath(folder_root) == os.path.normpath(sysdir):
         folder_root = None        # never treat the system dir itself as a game folder
@@ -750,6 +754,47 @@ def convert_z3ds(src, tmp, threads):
     if got != want or size != os.path.getsize(src):
         return 5, "the compressed copy doesn't match the original (CRC32 %s vs %s)" % (got, want)
     return 0, "CRC32 %s" % want
+
+
+def convert_nsz(src, tmp, threads):
+    """Switch .nsz holding solid NCZ (Eden can't start it) -> the same .nsz
+    block-compressed, which Eden plays. Every NCA is hashed against its id while
+    it's rewritten (a damaged original stops here), then the copy is read back
+    the way Eden reads it and hashed again before the caller renames it over
+    the original. No keys: each NCZ holds its sections' own."""
+    # (names new in this release: an older app that loads this worker has no "nsz" task to give it)
+    err = getattr(rommlib, "SwitchError", OSError)
+    check, kind = getattr(rommlib, "nsz_check", None), getattr(rommlib, "nsz_kind", None)
+    reblock, verify = getattr(rommlib, "nsz_reblock", None), getattr(rommlib, "nsz_verify", None)
+    if not (check and kind and reblock and verify):
+        return 2, "this version of the app can't rewrite .nsz yet"
+    status(step="Checking the original", pct=None)
+    try:
+        check(src)
+    except err as e:
+        return 2, str(e)
+    except OSError as e:
+        return 2, "can't read it (%s)" % e
+
+    def shown(step):
+        last = [-1]
+
+        def progress(frac):
+            pct = int(frac * 100)
+            if pct != last[0]:
+                last[0] = pct
+                status(step=step, pct=pct)
+        return progress
+    try:
+        made = reblock(src, tmp, threads, pause=_idle, progress=shown("Rewriting"))
+        n = verify(tmp, pause=_idle, progress=shown("Verifying"))
+        if kind(tmp) != "block":
+            return 5, "the copy still holds solid NCZ"
+    except (err, OSError) as e:
+        return 4, str(e)
+    if n != made["ncas"]:
+        return 5, "the copy holds %d checked NCAs, the original %d" % (n, made["ncas"])
+    return 0, "%d NCAs match their ids" % n
 
 
 def _sync_dir(path):
@@ -1213,6 +1258,7 @@ RUNNERS = {
     "wux": lambda src, tmp, threads: convert_wux(src, tmp),
     "cso": lambda src, tmp, threads: convert_cso(src, tmp, threads),
     "ps3": lambda src, tmp, threads: convert_ps3(src, tmp),
+    "nsz": lambda src, tmp, threads: convert_nsz(src, tmp, threads),
 }
 
 
@@ -1456,7 +1502,8 @@ def convert(task):
             if not os.path.realpath(p).startswith(home + os.sep):
                 note("chd: SKIP %s: a track is outside the game's folder (%s)" % (os.path.basename(src), p))
                 return False
-    multi = len(srcs) > 1
+    # (files that each keep their own name, Switch .nsz: never a disc set with a playlist)
+    multi = len(srcs) > 1 and not getattr(conv, "in_place", False)
     if len({out.lower() for _, out in plan}) != len(plan):
         # two sources would become the same .chd: converting would overwrite
         # one with the other and then delete both originals
@@ -1486,7 +1533,12 @@ def convert(task):
                                                  if os.path.exists(p))
         except (OSError, ValueError):
             return False
+    # an output that takes its source's own name (Switch .nsz): written beside it as .part,
+    # renamed over it once verified; the source is the one file that may be replaced
+    inplace = {o for s_, o in plan if os.path.normpath(s_) == os.path.normpath(o)}
     for _, out in plan:
+        if out in inplace:
+            continue
         if os.path.exists(out) and mode == "z3ds":
             # a fresh copy next to an existing .zcci (Check games' download again): keep the
             # .zcci only if it decodes cleanly to exactly this copy
@@ -1550,6 +1602,7 @@ def convert(task):
         return (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns)
     before = {p: sig(p) for s in srcs + extra for p in sources_of_quiet(s) if os.path.exists(p)}
     made = []
+    inplace_sizes = {}                           # an in-place source's size before it was replaced
     for src, out in plan:
         if out in resume:
             note("chd: using %s, made before an interruption" % os.path.basename(out))
@@ -1659,7 +1712,21 @@ def convert(task):
         # broken (seen on ext4). A folder output (PS3) was synced file by file as it was made
         if os.path.isfile(tmp):
             rommlib.sync_file(tmp)
-        if os.path.lexists(out) and out not in replacing:
+        if out in inplace:
+            # it replaces its own source: only the very file it was made from (a fresh
+            # download landing, or Free up space, in the meantime: nothing is committed)
+            try:
+                same = sig(src) == before.get(src)
+            except OSError:
+                same = False
+            if not same:
+                note("chd: SKIP %s changed or was deleted while converting; keeping what's there now"
+                     % os.path.basename(src))
+                for m in made + [tmp]:
+                    _drop(m)
+                return False
+            inplace_sizes[src] = os.path.getsize(src)
+        elif os.path.lexists(out) and out not in replacing:
             # appeared while this disc converted (checked before): never replaced
             note("chd: SKIP %s: %s" % (os.path.basename(src), already_here(out)))
             for m in made + [tmp]:
@@ -1680,6 +1747,8 @@ def convert(task):
         os.replace(tmp, out)
         rommlib.sync_file(out)                 # (already flushed: cheap)
         _sync_dir(out_dir)
+        if out in inplace:
+            before[src] = sig(src)             # the source is the output now
         made.append(out)
         note("chd: disc done %s (%.0fs)" % (os.path.basename(out), time.time() - t0))
 
@@ -1696,7 +1765,7 @@ def convert(task):
     if changed:
         note("chd: SKIP %s changed or was deleted while converting; keeping what's there now"
              % os.path.basename(changed[0]))
-        for m in made:
+        for m in [m for m in made if m not in inplace]:     # one that replaced its source is the game now
             try:
                 _drop(m)
             except OSError:
@@ -1711,18 +1780,19 @@ def convert(task):
     # deletion is checked where it's made)
     shared = still_named(srcs + extra, {os.path.dirname(s) for s in srcs} | {out_dir}, folder_root)
     goes = {}
+    inplace_norm = {os.path.normpath(o) for o in inplace}     # replaced already: never deleted
     for src in srcs:
         home = os.path.realpath(folder_root or os.path.dirname(src))
         parts = sources_of(src) + [p for a in also.get(src, ()) for p in sources_of_quiet(a)]
-        goes[src] = [p for p in dict.fromkeys(parts) if p == src or (
+        goes[src] = [p for p in dict.fromkeys(parts) if os.path.normpath(p) not in inplace_norm and (p == src or (
             (p in also.get(src, ()) or os.path.normpath(p) not in shared)
-            and os.path.realpath(p).startswith(home + os.sep))]
+            and os.path.realpath(p).startswith(home + os.sep)))]
         for p in dict.fromkeys(parts):
-            if p not in goes[src]:
+            if p not in goes[src] and os.path.normpath(p) not in inplace_norm:     # (the output itself)
                 note("chd: keeping %s: another disc image still uses it" % os.path.basename(p)
                      if os.path.normpath(p) in shared else
                      "chd: keeping %s: not this game's file" % p)
-    in_size = sum(os.path.getsize(p) for s in srcs for p in goes[s] if os.path.isfile(p))
+    in_size = sum(os.path.getsize(p) for s in srcs for p in goes[s] if os.path.isfile(p)) + sum(inplace_sizes.values())
     # the packages folder beside a launcher (package_disc) is the game's too
     beside = [f for f in dict.fromkeys(_PACKAGE_OF.get(m) for m in made) if f]
     out_size = sum(rommlib.path_size(m) for m in made + beside)

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 import rommlib
-from . import core as _core, config as _config, discs as _discs, tools as _tools, ps3 as _ps3, wiiu as _wiiu
+from . import core as _core, config as _config, discs as _discs, tools as _tools, ps3 as _ps3, wiiu as _wiiu, switch as _switch
 
 
 _CHDMAN = {}       # (path, mtime, size) -> whether it ran: asked once per chdman, not per frame
@@ -863,8 +863,27 @@ def squashfs_audit(path, orig, deep, cancel=None):
     return None
 
 
+def nsz_enabled(cfg, system):
+    return system in _switch.NSZ_SYSTEMS and bool(_config.config_value(cfg, "nsz_block")) and _switch.nsz_supported()
+
+
+def nsz_audit(path, orig, deep, cancel=None):
+    """An .nsz: a solid one Eden can't start; quick, its file list and NCZ tables;
+    full, every NCA rebuilt and checked against its id. Never compared with RomM's
+    copy: a solid one rewritten here differs from it by design."""
+    bad = _switch.nsz_quick(path)
+    if bad:
+        return "Not a readable .nsz: %s" % bad, "damaged"
+    if deep:
+        try:
+            _switch.nsz_verify(path, pause=lambda: check_stop_point(cancel))
+        except (_switch.SwitchError, OSError) as e:
+            return "Compressed file damaged: %s" % e, "damaged"
+    return None
+
+
 # what a converter's check() raises for a file it can't convert (planner and worker skip it)
-CHECK_ERRORS = (Z3dsError, _discs.CsoError, OSError, _ps3.Ps3Error, _wiiu.WiiuError)
+CHECK_ERRORS = (Z3dsError, _discs.CsoError, OSError, _ps3.Ps3Error, _wiiu.WiiuError, _switch.SwitchError)
 
 
 # ---------------------------------------------------------- which conversion applies
@@ -900,6 +919,8 @@ class Converter:
     on: Optional[Callable] = None  # (cfg, system) -> its switch is on, its tool here or not (None: enabled)
     only_checked: bool = False     # takes a file only once it's here and its check passed: never one still to
                                # come (a download's prompt can't tell a package disc from its name)
+    in_place: bool = False     # the output keeps the source's own name and place (Switch .nsz): written
+                               # beside it, then renamed over it once verified
     words: tuple = ()          # not a compression (a game set up to start at all): what to say instead of
                                # "<label> queued", "compressing to <label>…", "compressed to <label>",
                                # "Being compressed to <label>", "Waiting to be compressed to <label>";
@@ -1011,6 +1032,14 @@ CONVERTERS = (
               check=lambda src: _ps3.ps3_check(src), space=lambda src: _ps3.ps3_image_size(src),
               audit=lambda path, orig, deep, cancel=None: _ps3.ps3_folder_check(
                   path, deep, stop=lambda: check_stop_point(cancel)), priority=("ps3",)),
+    # Switch: a solid .nsz (Eden plays only block NCZ) rewritten block-compressed, under its own name;
+    # no keys (each NCZ holds its sections' keys). Every NCA is hashed against its id, before and after
+    Converter("nsz", "block .nsz", "nsz", frozenset(_switch.NSZ_SYSTEMS), {".nsz": ".nsz"},
+              "nsz_block", _config.SETTING["nsz_block"].label, "turned off, or libzstd is missing",
+              lambda cfg, system: nsz_enabled(cfg, system), check=lambda src: _switch.nsz_check(src),
+              audit=nsz_audit, in_place=True, priority=("switch",),
+              words=("waiting to be set up for Eden", "being set up for Eden…", "set up for Eden",
+                     "Being set up for Eden", "Waiting to be set up for Eden")),
 )
 CONVERTER = {c.mode: c for c in CONVERTERS}
 
@@ -1110,6 +1139,11 @@ def conversion_for(system, path, cfg=None, accepts=None, enabled=True, renamed=F
                 c = taker
             elif enabled and not c.switched_on(cfg, system):
                 return None
+            if enabled and c.in_place and c.check and os.path.isfile(path):
+                try:                             # (a Switch .nsz already block-compressed: nothing to do)
+                    c.check(path)
+                except CHECK_ERRORS:
+                    return None
             if accepts is not None and not accepts(system, c.output_ext(ext)):
                 return None
             return c
@@ -1359,7 +1393,7 @@ def clear_stop():
 # usually weigh against their sources (CD images ~60%, GameCube/Wii junk dropped, a .cso
 # already compressed, a PS3 folder the same game unpacked).
 TYPICAL_RATIO = {"createcd": 0.6, "createdvd": 0.7, "cso": 0.95, "rvz": 0.45, "squashfs": 0.7, "z3ds": 0.6,
-                 "zar": 0.7, "wua": 0.4, "wux": 0.4, "ps3": 1.0}
+                 "zar": 0.7, "wua": 0.4, "wux": 0.4, "ps3": 1.0, "nsz": 1.15}
 _UNITS = {"B": 1, "KB": 1 << 10, "MB": 1 << 20, "GB": 1 << 30, "TB": 1 << 40}
 _OK_SIZES = re.compile(r"\(([\d.]+) (B|KB|MB|GB|TB) -> ([\d.]+) (B|KB|MB|GB|TB)\)\s*$")
 

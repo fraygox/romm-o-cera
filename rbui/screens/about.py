@@ -29,7 +29,7 @@ CREDITS = [
      "Optional download for Wii U to .wux and Decrypt Wii U discs, built with OpenSSL (Apache-2.0). Its source, licenses and the "
      "Cemu source it compiles are on the wiiu-tools release."),
     ("zstd", "Zstandard, by Meta Platforms, linked into zarchive and wuatool", "BSD-3-Clause",
-     "github.com/facebook/zstd", "Also on Batocera, where 3DS to .zcci uses it."),
+     "github.com/facebook/zstd", "Also on Batocera, where 3DS to .zcci and Switch .nsz for Eden use it."),
     ("chdman", "from MAME", "BSD-3-Clause / GPL-2.0-or-later", "mamedev.org",
      "Part of Batocera; RomM-o-Cera runs it to make CHDs."),
     ("RomM", "the game library server this app talks to", "AGPL-3.0", "romm.app", ""),

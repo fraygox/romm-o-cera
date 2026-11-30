@@ -29,6 +29,8 @@ CONVERTER_NOTE = {
            "The original goes only after it checks out.",
     "WUX": "Each Wii U disc becomes a .wux: the same disc, compressed, no keys needed. "
            "The original goes only after it checks out.",
+    "block .nsz": "Each solid Switch .nsz is rewritten block-compressed, which Eden can start. "
+                  "It replaces the original only after every part checks out.",
     "PS3 folder": "Each disc image becomes a .ps3 game folder that EmulationStation lists right away. "
                   "It's the game unpacked, so about the same size.",
 }

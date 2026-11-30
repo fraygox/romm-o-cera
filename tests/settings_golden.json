@@ -1372,6 +1372,69 @@
    ],
    "wake": 0
   },
+  "bare/defaults/nszblock/left": {
+   "bg": 0,
+   "cfg": {
+    "nsz_block": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/nszblock/ok": {
+   "bg": 0,
+   "cfg": {
+    "nsz_block": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/nszblock/right": {
+   "bg": 0,
+   "cfg": {
+    "nsz_block": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
   "bare/defaults/overlap/left": {
    "bg": 0,
    "cfg": {
@@ -4034,6 +4097,54 @@
    "toasts": [],
    "wake": 0
   },
+  "full/changed/nszblock/left": {
+   "bg": 0,
+   "cfg": {
+    "nsz_block": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/nszblock/ok": {
+   "bg": 0,
+   "cfg": {
+    "nsz_block": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/nszblock/right": {
+   "bg": 0,
+   "cfg": {
+    "nsz_block": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/changed/overlap/left": {
    "bg": 0,
    "cfg": {
@@ -6440,6 +6551,54 @@
    "toasts": [],
    "wake": 0
   },
+  "full/defaults/nszblock/left": {
+   "bg": 0,
+   "cfg": {
+    "nsz_block": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/nszblock/ok": {
+   "bg": 0,
+   "cfg": {
+    "nsz_block": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/nszblock/right": {
+   "bg": 0,
+   "cfg": {
+    "nsz_block": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/defaults/overlap/left": {
    "bg": 0,
    "cfg": {
@@ -8805,6 +8964,51 @@
    "toasts": [],
    "wake": 0
   },
+  "full/odd/nszblock/left": {
+   "bg": 0,
+   "cfg": {
+    "nsz_block": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/nszblock/ok": {
+   "bg": 0,
+   "cfg": {
+    "nsz_block": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/nszblock/right": {
+   "bg": 0,
+   "cfg": {
+    "nsz_block": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/odd/overlap/left": {
    "bg": 0,
    "cfg": {
@@ -11145,6 +11349,54 @@
    "bg": 0,
    "cfg": {
     "notify_app": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/nszblock/left": {
+   "bg": 0,
+   "cfg": {
+    "nsz_block": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/nszblock/ok": {
+   "bg": 0,
+   "cfg": {
+    "nsz_block": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/nszblock/right": {
+   "bg": 0,
+   "cfg": {
+    "nsz_block": false
    },
    "gone": [],
    "modal": null,
@@ -13587,6 +13839,54 @@
    "toasts": [],
    "wake": 0
   },
+  "tools/defaults/nszblock/left": {
+   "bg": 0,
+   "cfg": {
+    "nsz_block": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/nszblock/ok": {
+   "bg": 0,
+   "cfg": {
+    "nsz_block": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/nszblock/right": {
+   "bg": 0,
+   "cfg": {
+    "nsz_block": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "tools/defaults/overlap/left": {
    "bg": 0,
    "cfg": {
@@ -14967,6 +15267,7 @@
   "manuals": "Brings each game's PDF manual from RomM; it opens from the game's menu in EmulationStation.",
   "notify": "A popup in EmulationStation when background downloads finish.",
   "notifyapp": "A popup in RomM-o-Cera as each download finishes. Off, Activity and the top bar still show how downloads are going, and a download that fails or needs you still says so.",
+  "nszblock": "Eden can't start a solid-compressed .nsz. This rewrites it block-compressed (about 15% bigger), which Eden plays. Lossless, no keys needed; checked before the original is replaced.",
   "overlap": "The next game downloads while one unpacks. Turn it off on slow storage (SD cards, USB sticks).",
   "pair": "Sign in without typing the token: in RomM open Profile, Client API tokens, press Pair, and type the 8-character code here within a minute. Give each box its own token.",
   "popupsounds": "The chime a popup makes when a download is ready, queued or failed. Off keeps the popups, without a sound.",
@@ -15373,6 +15674,24 @@
    ]
   ],
   "notifyapp": [
+   [
+    "A",
+    "Change"
+   ],
+   [
+    "LEFT RIGHT",
+    "Choose"
+   ],
+   [
+    "L R",
+    "Section"
+   ],
+   [
+    "B",
+    "Back"
+   ]
+  ],
+  "nszblock": [
    [
     "A",
     "Change"
@@ -16036,6 +16355,12 @@
     "Compressed copies Azahar opens directly"
    ],
    [
+    "nszblock",
+    "Switch .nsz for Eden",
+    "On",
+    "Solid .nsz rewritten so Eden starts it"
+   ],
+   [
     "zar",
     "Xbox 360 to .zar",
     "Not on this CPU",
@@ -16378,6 +16703,12 @@
     "3DS to .zcci",
     "Not available",
     "Compressed copies Azahar opens directly"
+   ],
+   [
+    "nszblock",
+    "Switch .nsz for Eden",
+    "On",
+    "Solid .nsz rewritten so Eden starts it"
    ],
    [
     "zar",
@@ -16724,6 +17055,12 @@
     "Compressed copies Azahar opens directly"
    ],
    [
+    "nszblock",
+    "Switch .nsz for Eden",
+    "On",
+    "Solid .nsz rewritten so Eden starts it"
+   ],
+   [
     "zar",
     "Xbox 360 to .zar",
     "Not on this CPU",
@@ -17068,6 +17405,12 @@
     "Compressed copies Azahar opens directly"
    ],
    [
+    "nszblock",
+    "Switch .nsz for Eden",
+    "On",
+    "Solid .nsz rewritten so Eden starts it"
+   ],
+   [
     "zar",
     "Xbox 360 to .zar",
     "Tools missing",
@@ -17404,6 +17747,12 @@
     "3DS to .zcci",
     "On",
     "Compressed copies Azahar opens directly"
+   ],
+   [
+    "nszblock",
+    "Switch .nsz for Eden",
+    "On",
+    "Solid .nsz rewritten so Eden starts it"
    ],
    [
     "zar",
@@ -17744,6 +18093,12 @@
     "Compressed copies Azahar opens directly"
    ],
    [
+    "nszblock",
+    "Switch .nsz for Eden",
+    "On",
+    "Solid .nsz rewritten so Eden starts it"
+   ],
+   [
     "zar",
     "Xbox 360 to .zar",
     "Off",
@@ -18082,6 +18437,12 @@
     "Compressed copies Azahar opens directly"
    ],
    [
+    "nszblock",
+    "Switch .nsz for Eden",
+    "On",
+    "Solid .nsz rewritten so Eden starts it"
+   ],
+   [
     "zar",
     "Xbox 360 to .zar",
     "On",
@@ -18418,6 +18779,12 @@
     "3DS to .zcci",
     "On",
     "Compressed copies Azahar opens directly"
+   ],
+   [
+    "nszblock",
+    "Switch .nsz for Eden",
+    "On",
+    "Solid .nsz rewritten so Eden starts it"
    ],
    [
     "zar",

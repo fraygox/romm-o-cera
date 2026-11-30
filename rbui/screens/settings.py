@@ -125,6 +125,7 @@ class SettingsScreen(Screen):
             table("xboxboot"),
             table("squashfs"),
             table("z3ds"),
+            table("nszblock"),
             row("zar", zar["label"], zar["help"]),
             row("wux", wux["label"], wux["help"]),
             row("wua", wua["label"], wua["help"]),
@@ -180,6 +181,7 @@ class SettingsScreen(Screen):
         "chd": (lambda: rommlib.chdman_supported(), "chdman isn't on this system, or doesn't run"),
         "squashfs": (lambda: rommlib.squashfs_supported(), "mksquashfs isn't on this system"),
         "z3ds": (lambda: rommlib.z3ds_supported(), "libzstd isn't on this system"),
+        "nszblock": (lambda: rommlib.nsz_supported(), "libzstd isn't on this system"),
     }
     # a choice row's value text, from the whole config
     SHOW = {
