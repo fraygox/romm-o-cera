@@ -14,6 +14,7 @@ import argparse
 import html
 import json
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -99,7 +100,7 @@ mk("psx/Gone (USA).zip.part", 120 * MB)
 mk("psx/Cobalt Comet Rally (USA).7z", 300 * MB)                          # a copy of a game already here as CHD
 os.makedirs(os.path.join(R, "psx", "Empty Game"), exist_ok=True)
 es = FakeES(R, {"psx": {".chd", ".cue", ".m3u"}, "ps2": {".iso", ".chd"}, "gba": {".gba", ".zip"},
-                "gb": {".gb", ".zip"}, "nes": {".nes", ".zip"}})
+                "gb": {".gb", ".zip"}, "nes": {".nes", ".zip"}, "switch": {".nsp", ".nsz", ".xci"}})
 es.mem["psx"][os.path.join(R, "psx/Cobalt Comet Rally (USA).chd")].update(lastplayed="20261003T200000", playcount="4")
 rommlib.ES_API = es.url
 
@@ -488,6 +489,64 @@ def game_page(here=False, plain=False):
                                                                        time.localtime(time.time() - 3 * 86400))}
         rommlib._PLAY.clear()
     app.push(rb.GameScreen(app, rom, source=gl))
+
+
+def eden(state):
+    """A Switch system run by Eden (state "found": its config doesn't list the update and DLC
+    folder yet; "ready": it does), or none (None)."""
+    d = os.path.join(work, "eden-%s" % state)
+    os.makedirs(d, exist_ok=True)
+    cfgs = os.path.join(d, "es_systems.cfg")
+    with open(cfgs, "w") as f:
+        f.write('<systemList><system><name>switch</name><path>%s/switch</path><extension>.nsp .nsz .xci</extension>'
+                '<emulators><emulator name="%s"><cores><core>x</core></cores></emulator></emulators></system>'
+                '</systemList>' % (R, "eden" if state else "other"))
+    os.environ["ROMM_BROWSER_ES_SYSTEMS"] = cfgs
+    ini = os.path.join(rommlib.USERDATA, "system", "configs", "eden", "qt-config.ini")
+    os.makedirs(os.path.dirname(ini), exist_ok=True)
+    with open(ini, "w") as f:
+        f.write("[UI]\nPaths\\external_content_dirs\\size=%d\n%s" % (
+            state == "ready", "Paths\\external_content_dirs\\1\\path=%s\n" % rommlib.extras_root()
+            if state == "ready" else ""))
+    app.eden_state(fresh=True)
+
+
+def switch_page(here=False, state="ready", extras_here=False, then=None):
+    """The invented Switch game RomM keeps with its update and two DLC packs (tools/mock_romm.py):
+    its page; here: on the box (extras_here: its update and DLC too); then: what to do once drawn."""
+    eden(state)
+    # (no Switch system in the harness's ES: listed for these scenes only, reset() takes it out)
+    plat = next(p for p in app.platforms + app.unmapped if p.get("fs_slug") == "switch")
+    plat["_system"] = "switch"
+    if plat not in app.platforms:
+        app.platforms.append(plat)
+    app.platform_by_id[plat["id"]] = plat
+    rom = app.api.roms(platform_ids=[plat["id"]], limit=5)["items"][0]
+    # each scene starts from a box without it (an earlier one put it here: A would be Play now)
+    shutil.rmtree(os.path.join(R, "switch"), ignore_errors=True)
+    shutil.rmtree(rommlib.extras_root(), ignore_errors=True)
+    app.library.update(lambda inst: inst.pop(str(rom["id"]), None))
+    rommlib.remove_extras(rom)
+    app.downloader.jobs = [j for j in app.downloader.jobs if j.rom["id"] != rom["id"]]
+    gl = show_list(plat)
+    app.push(gl)
+    if here:
+        p = os.path.join(R, "switch", rom["fs_name"], rom["fs_name"] + "[v0].nsp")
+        mk(os.path.relpath(p, R), 14 * 1024 * MB)
+        app.library.mark(rom, "switch", [os.path.dirname(p)], files=[p])
+        if extras_here:
+            d = app.api.rom(rom["id"])
+            made = []
+            for f in rommlib.romm_extra_files(d, "switch"):
+                q = rommlib.extras_dest(rom, f)
+                os.makedirs(os.path.dirname(q), exist_ok=True)
+                with open(q, "wb") as fh:
+                    fh.truncate(f["file_size_bytes"])
+                made.append(q)
+            rommlib.record_extras(rom, made)
+    app.push(rb.GameScreen(app, rom, source=gl))
+    if then:
+        app._after = then
 
 
 def settings_at(key, nth=0):
@@ -1004,6 +1063,14 @@ SCENES = [
     ("game-page-soundtrack", lambda: game_soundtrack()),
     ("game-page-soundtrack-actions", lambda: game_soundtrack(menu=True)),
     ("game-page-actions", lambda: (game_page(here=True), setattr(app, "_after", lambda: app.dispatch("x")))),
+    ("switch-page", lambda: switch_page()),
+    ("switch-download", lambda: switch_page(then=lambda: app.dispatch("ok"))),
+    ("switch-download-no-eden", lambda: switch_page(state=None, then=lambda: app.dispatch("ok"))),
+    ("switch-eden-confirm", lambda: switch_page(state="found", then=lambda: (
+        app.dispatch("ok"), setattr(app, "_after", lambda: app.dispatch("ok"))))),
+    ("switch-actions", lambda: switch_page(here=True, then=lambda: app.dispatch("x"))),
+    ("switch-page-here", lambda: switch_page(here=True, extras_here=True)),
+    ("switch-actions-here", lambda: switch_page(here=True, extras_here=True, then=lambda: app.dispatch("x"))),
     ("toast", lambda: app.toast("Picked 3 games (4.2 GB) — check the list, then {X} to delete them")),
     ("confirm-long-verb", lambda: setattr(app, "modal", rb.Confirm(
         app, "Go back to v0.9.0+n20261013.1653.af9aecd?", "Swaps the previous version back in, then restarts.",
@@ -1048,6 +1115,10 @@ def reset():
     app.work = None                               # the batch scenes' state
     app.toasts = []
     app._after = None
+    if os.environ.pop("ROMM_BROWSER_ES_SYSTEMS", None):     # a Switch scene's Eden
+        app.eden_state(fresh=True)
+        app.platforms = [p for p in app.platforms if p.get("fs_slug") != "switch"]
+        app.platform_by_id = {p["id"]: p for p in app.platforms}
     app.downloader.hold = True
     app.cfg["keep_free_gb"] = KEEP_FREE
     app.cfg["collection_tiles"] = "medium"

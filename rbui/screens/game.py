@@ -7,7 +7,7 @@ from rommlib import human_size
 from rbui import pads, theme
 from rbui.theme import W
 from rbui.draw import card, marquee, measure, progress_bar, rom_title, scroll_fits, scroll_text, text
-from rbui.modals import ActionMenu, ManageMenu
+from rbui.modals import ActionMenu, Confirm, ManageMenu
 from rbui.screens.about import draw_qr
 from rbui.screens.base import Screen
 from rbui.screens.jukebox import album_order, TracksScreen
@@ -59,6 +59,8 @@ class GameScreen(Screen):
         self.ost = None                 # (tracks, seconds) of its soundtrack in RomM, once asked
         self.ost_for = None
         self.menu_music = None          # its soundtrack is one of the menu music's sources (read once)
+        self.extras_for = None          # (rom id, status) extras_here was read for
+        self.extras_got = None          # (RomM's update and DLC files, the ones on the box)
 
     # ---- data
     def record(self):
@@ -140,6 +142,42 @@ class GameScreen(Screen):
             app.toast("Saved. Menu music is off: switch it on under Music on Home")
         app.sync_music()
 
+    def extras(self, rec):
+        """(RomM's update and DLC files for it, True when they're all on the box); None for a
+        game with none, or while its detail record loads. What's here is read again when its
+        state changes (a download of them finished, the game deleted)."""
+        if not self.detail_loaded():
+            return None
+        system = self.app.system_for(self.rom)
+        files = rommlib.romm_extra_files(rec, system) if system else []
+        if not files:
+            return None
+        want = (self.rom["id"], self.status())
+        if want != self.extras_for:
+            self.extras_for = want
+            try:
+                self.extras_got = rommlib.extras_on_box(self.rom, files)
+            except OSError:
+                self.extras_got = False
+        return files, self.extras_got
+
+    def game_bytes(self, rec):
+        """RomM's size for the game; without its update and DLC when RomM keeps those beside it."""
+        if self.extras(rec):
+            return sum(f.get("file_size_bytes") or 0 for f in rommlib.romm_game_files(rec)) or rec.get("fs_size_bytes")
+        return rec.get("fs_size_bytes")
+
+    def extras_fact(self, rec):
+        got = self.extras(rec)
+        if not got:
+            return ""
+        files, here = got
+        out = "%s · %s" % (rommlib.extras_about(files), human_size(rommlib.extras_bytes(files)))
+        if here:
+            out += " · " + ("in Eden" if self.app.eden_state() == "ready" else
+                            "in %s" % self.app.extras_where())
+        return out
+
     def notes(self, rec):
         if not self.detail_loaded():
             return []
@@ -177,7 +215,7 @@ class GameScreen(Screen):
         app = self.app
         md = rec.get("metadatum") or {}
         lay = app.layout(self.rom)
-        size = human_size(rec.get("fs_size_bytes"))
+        size = human_size(self.game_bytes(rec))
         name = rec.get("fs_name") or ""
         ext = (rec.get("fs_extension") or (name.rpartition(".")[2] if "." in name else "")).upper()
         copy = self.box_facts().get("copy") if self.status()[0] == "installed" else None
@@ -201,6 +239,7 @@ class GameScreen(Screen):
         return out + [
             ("Region", "/".join(rec.get("regions") or [])),
             ("Developer", ", ".join((md.get("developers") or [])[:2])),
+            ("Update & DLC", self.extras_fact(rec)),
             ("Achievements", ("%d · %d points" % ra) if ra and ra[0] else ""),
             ("Manual", "Included" if rommlib.manual_path(rec) else ""),
             ("Soundtrack", self.soundtrack_fact(rec)),
@@ -214,8 +253,9 @@ class GameScreen(Screen):
 
     # ---- controls
     def verb(self):
+        rec = self.record()
         return game_verb(self.app, self.rom, play_detail="roms/%s" % self.app.system_for(self.rom),
-                         go_detail=None)
+                         go_detail=human_size(self.game_bytes(rec)) if self.extras(rec) else None)
 
     def hints(self):
         v = self.verb()
@@ -259,9 +299,32 @@ class GameScreen(Screen):
             entries.append(("Play soundtrack", about + ", here in the app", self.play_soundtrack))
             entries.append(("Remove soundtrack from menu music", about, self.toggle_menu_music) if self.in_menu_music() else
                            ("Add soundtrack to menu music", about + ", played in EmulationStation's menus", self.toggle_menu_music))
-        if self.status()[0] == "installed":
-            entries += [None] + [e for e in ManageMenu(app, rom, then=self.then).entries if e and e[0] != "Play now"]
+        got = self.extras(self.record())
+        box = []                            # its update and DLC, with the rest that's about the box
+        installed = self.status()[0] == "installed"
+        if got and installed and not got[1]:
+            files = got[0]
+            about = "%s · %s" % (rommlib.extras_about(files), human_size(rommlib.extras_bytes(files)))
+            box.append(("Get its update and DLC", "%s · %s" % (about, app.extras_note()),
+                        lambda: app.eden_first(lambda: app.start_download(rom, extras="only"))))
+        if self.status()[0] != "active" and rommlib.extras_here(rom):     # (also once the game itself is gone)
+            box.append(("Remove its update and DLC", ("Keeps the game · " if installed else "") + app.extras_where(),
+                        self.ask_remove_extras))
+        if installed:
+            entries += [None] + box + [e for e in ManageMenu(app, rom, then=self.then).entries if e and e[0] != "Play now"]
+        elif box:
+            entries += [None] + box
         app.modal = ActionMenu(app, rom_title(rom), entries)
+
+    def ask_remove_extras(self):
+        app, rom = self.app, self.rom
+        app.modal = Confirm(app, "Remove its update and DLC?",
+                            "Its update and DLC files go from %s%s." % (
+                                app.extras_where(), "; the game stays" if self.status()[0] == "installed" else ""),
+                            "Remove", lambda: app.remove_extras(rom, then=self.forget_extras), danger=True)
+
+    def forget_extras(self):
+        self.extras_for = None              # read what's here again
 
     def more_like(self):
         from rbui.screens.games import more_like

@@ -299,8 +299,9 @@ done, Downloads shows the game as waiting to be set up for Eden.
   (a damaged original stops here), and again reading the new file the way Eden
   does. Only then is it renamed over the original.
 - Already block-compressed `.nsz` files, `.nsp` and `.xci` stay as they are.
-  `.xcz` (a compressed `.xci`) isn't rewritten yet. Updates and DLC in an
-  `.nsz` are rewritten too; Eden installs those from its own menu.
+  `.xcz` (a compressed `.xci`) isn't rewritten yet. A game's update and DLC
+  downloaded with it are rewritten the same way (see
+  [Switch updates and DLC](browsing-and-downloading.md#switch-updates-and-dlc)).
 - Nothing to download: it uses the zstd and AES code Batocera already has.
 - Batocera has no Switch system of its own. This works with one whose
   EmulationStation system lists `.nsz`; without one, nothing is queued.

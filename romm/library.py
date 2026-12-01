@@ -12,7 +12,7 @@ import threading
 import time
 import xml.etree.ElementTree as ET
 
-from . import core as _core, config as _config, discs as _discs, es as _es, convert as _convert
+from . import core as _core, config as _config, discs as _discs, es as _es, convert as _convert, extras as _extras
 
 
 # Filename tags that mark something other than a finished release. Matched as
@@ -1536,6 +1536,11 @@ class Library:
                 raise _unrecorded(rom.get("name"), gone, freed, failed, e) from None
             finally:
                 self.rescan(system)
+        if not failed:
+            try:
+                freed += _extras.remove_extras(rom)     # its update and DLC go with it
+            except (OSError, ValueError) as e:
+                _core.log("extras %s: %r" % (rom.get("name"), e))
         _core.log("UNINSTALL %s: %s (%s)%s" % (rom.get("name"), gone, _core.human_size(freed),
                                                 " FAILED %r" % failed if failed else ""))
         if failed:

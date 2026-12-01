@@ -753,7 +753,14 @@ class DownloadConfirm(Confirm):
                     about = self.body[:len(self.body) - len(body)] if self.body.endswith(body) else ""
                     self.body = about + self._body(rom, system, st)
             app.bg(lambda: rommlib.zip_listing(app.api, rom, system), listed, lambda e: None)
-        if rommlib.disc_info(rom.get("fs_name_no_ext") or "") and st[0] != "installed" and replace is None:
+        if system in rommlib.EXTRAS_SYSTEMS and st[0] != "installed" and replace is None:
+            # a Switch game's update and DLC in RomM: offered beside the game, as a disc set's discs are
+            self.pending = True
+            self.body = "Looking for its update and DLC in RomM…"
+            app.bg(lambda: app.details.get(rom["id"]) or app.api.rom(rom["id"]),
+                   lambda d: self._extras_found(rom, system, body, d),
+                   lambda e: self._lookup_failed(body, e, "its update and DLC"))
+        elif rommlib.disc_info(rom.get("fs_name_no_ext") or "") and st[0] != "installed" and replace is None:
             # (a replacement is this one disc on purpose: no set menu, which would drop replace)
             self.pending = True
             self.body = "Looking for the other discs in RomM…"
@@ -780,9 +787,29 @@ class DownloadConfirm(Confirm):
             body += "  You already have %s%s." % (var[0], " and %d more" % (len(var) - 1) if len(var) > 1 else "")
         return body
 
-    def _lookup_failed(self, body, e):
+    def _lookup_failed(self, body, e, what="the other discs"):
         self.pending = False
-        self.body = body + "  (Couldn't look up the other discs: %s)" % e
+        self.body = body + "  (Couldn't look up %s: %s)" % (what, e)
+
+    def _extras_found(self, rom, system, body, detail):
+        app = self.app
+        self.pending = False
+        if app.modal is not self:
+            return                            # closed meanwhile
+        extras = rommlib.romm_extra_files(detail or {}, system)
+        if not extras:
+            self.body = body
+            return
+        game = sum(f.get("file_size_bytes") or 0 for f in rommlib.romm_game_files(detail)) or \
+            rom.get("fs_size_bytes") or 0
+        about = rommlib.extras_about(extras)
+        size = game + rommlib.extras_bytes(extras)
+        entries = [("Download with its %s" % about.replace("Update", "update"),
+                    "%s · %s" % (human_size(size), app.extras_note()),
+                    lambda: app.eden_first(lambda: app.start_download(rom, extras=True))),
+                   ("Only the game", "%s · the update and DLC stay in RomM" % human_size(game),
+                    lambda: app.start_download(rom))]
+        app.modal = ActionMenu(app, self.title, entries)
 
     def _found(self, rom, system, body, discs, missing):
         app = self.app

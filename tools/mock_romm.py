@@ -49,6 +49,7 @@ PLATFORMS = [  # id, fs_slug, display name
     (13, "gbc", "Game Boy Color"),
     (14, "mastersystem", "Sega Master System"),
     (15, "turbografx16", "TurboGrafx-16/PC Engine"),
+    (16, "switch", "Nintendo Switch"),
 ]
 PID = {slug: pid for pid, slug, _ in PLATFORMS}
 
@@ -262,6 +263,42 @@ def add_special(roms):
         r["sibling_roms"] = [{"id": o["id"], "name": o["name"], "fs_name_no_ext": o["fs_name_no_ext"]}
                              for o in lo if o is not r]
     return made
+
+
+# A Switch game the way RomM keeps one with its update and DLC: a folder holding the game, with
+# update/ (two versions: only the newest is fetched) and dlc/ beside it (RomM's file categories
+# "update" and "dlc"). Invented title; the files are small stand-ins, not real packages.
+SWITCH_GAME = ("Ipsum Islands", "0100A1B2C3D40000")
+
+
+def add_switch(roms):
+    rid = max(r["id"] for r in roms) + 1
+    name, tid = SWITCH_GAME
+    folder = "%s [%s]" % (name, tid)
+    full = "roms/switch/%s" % folder
+    parts = [("game", "%s [%s][v0].nsp" % (name, tid), 48 << 10),
+             ("update", "update/%s [%s][v65536].nsp" % (name, tid[:-3] + "800"), 8 << 10),
+             ("update", "update/%s [%s][v131072].nsp" % (name, tid[:-3] + "800"), 12 << 10),
+             ("dlc", "dlc/%s - Lorem Pack [%s][v0].nsp" % (name, tid[:-4] + "1001"), 6 << 10),
+             ("dlc", "dlc/%s - Dolor Pack [%s][v0].nsp" % (name, tid[:-4] + "1002"), 4 << 10)]
+    files = []
+    for i, (cat, rel, size) in enumerate(parts):
+        data = (("MOCK-%s-%d|" % (cat, i)).encode() * (size // 8 + 1))[:size]
+        files.append({"id": rid * 10 + i, "rom_id": rid, "file_name": os.path.basename(rel),
+                      "file_size_bytes": size, "category": cat, "full_path": "%s/%s" % (full, rel),
+                      "md5_hash": hashlib.md5(data).hexdigest(), "_data": data})
+    r = {"id": rid, "platform_id": 16, "platform_slug": "switch", "platform_fs_slug": "switch",
+         "platform_display_name": "Nintendo Switch", "name": name, "fs_name": folder, "fs_name_no_ext": folder,
+         "fs_extension": "", "fs_size_bytes": sum(f["file_size_bytes"] for f in files),
+         "regions": ["World"], "summary": "An invented Switch game with an update and two DLC packs.",
+         "metadatum": {"genres": ["Adventure"], "first_release_date": int(48 * MS_PER_YEAR),
+                       "player_count": "1-4", "developers": ["Lorem Ipsum Soft"],
+                       "publishers": ["Lorem Ipsum Soft"], "average_rating": 82},
+         "path_cover_small": "/covers/%d.png?s=1" % rid, "path_cover_large": "/covers/%d.png?s=2" % rid,
+         "has_multiple_files": True, "has_nested_single_file": False, "tags": [], "verified": True,
+         "updated_at": "2026-11-20T10:00:00Z", "full_path": full, "files": files}
+    roms.append(r)
+    return r
 
 
 # Your RomM side, like 5.4's rom_user: homebrew you're playing, finished, backlogged...;
@@ -1105,6 +1142,7 @@ def main():
     _REAL.update({g["slug"]: g for g in load_real()})
     Handler.roms = build_library()
     add_special(Handler.roms)
+    add_switch(Handler.roms)
     add_user_data(Handler.roms)
     if a.fat:
         fatten(Handler.roms)

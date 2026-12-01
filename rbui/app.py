@@ -614,9 +614,10 @@ class App:
                 then()
         self.bg(lambda: self.library.uninstall_group(group, system), done, self._uninstall_failed(then))
 
-    def start_download(self, rom, replace=None, group=None, pins=None):
+    def start_download(self, rom, replace=None, group=None, pins=None, extras=None):
         """group: the disc set this game belongs to, kept when one disc is fetched again.
-        pins: what the files of replace were when its confirm opened (rommlib.pin_files)."""
+        pins: what the files of replace were when its confirm opened (rommlib.pin_files).
+        extras: a Switch game's update and DLC too (True), or only those ("only")."""
         system = self.system_for(rom)
         if not system:
             self.toast("No Batocera system for this platform", theme.RED)
@@ -624,10 +625,74 @@ class App:
         if rommlib.gone(rom):
             self.toast("RomM has no file for %s any more (missing from its library)" % rom_title(rom), theme.RED)
             return
+        if extras:
+            rom = dict(rom, _extras=extras)
         self.downloader.enqueue(rom, system, replace=replace, pins=pins, **({'group': group} if group else {}))
-        self.toast("Queued: %s" % rom_title(rom) + self.hours_note(),
+        what = "its update and DLC" if extras == "only" else rom_title(rom)
+        self.toast("Queued: %s" % what + self.hours_note(),
                    theme.AMBER if self.downloader.hold else theme.GREEN)
         self.space_check()
+
+    # ---- a Switch game's update and DLC (rommlib.romm_extra_files), loaded by Eden
+    def eden_state(self, fresh=False):
+        """rommlib.eden_state(): read off the UI thread once a session (None until it's in);
+        fresh: read now (a choice about to be made on it)."""
+        if fresh:
+            try:
+                self._eden = rommlib.eden_state()
+            except OSError:
+                self._eden = None
+        elif not hasattr(self, "_eden"):
+            self._eden = None
+            self.bg(rommlib.eden_state, lambda st: setattr(self, "_eden", st), lambda e: None)
+        return self._eden
+
+    def extras_where(self):
+        """Where a game's update and DLC go, as the box's share shows it."""
+        return os.path.relpath(rommlib.extras_root(), rommlib.USERDATA)
+
+    def extras_note(self):
+        """What happens to the update and DLC on this box, for a menu's grey line."""
+        st = self.eden_state()
+        if st == "ready":
+            return "Eden loads them"
+        if st == "found":
+            return "Eden can load them"
+        return "saved to %s" % self.extras_where()
+
+    def eden_first(self, go):
+        """Before fetching a game's update and DLC: when Eden is here but doesn't load their
+        folder yet, offer to add it to Eden's External Content folders, or to go on without."""
+        if self.eden_state(fresh=True) != "found":
+            go()
+            return
+        cfg, root = rommlib.eden_config(), rommlib.extras_root()
+
+        def add():
+            try:
+                os.makedirs(root, exist_ok=True)
+                rommlib.eden_add_dir(cfg, root)
+                self.eden_state(fresh=True)
+                self.toast("Eden loads updates and DLC from %s now" % self.extras_where(), theme.GREEN)
+            except (OSError, rommlib.RommError) as e:
+                self.toast("Eden's settings weren't changed: %s" % (getattr(e, "strerror", None) or e), theme.AMBER)
+            go()
+        self.modal = ActionMenu(self, "Let Eden load updates and DLC?", [
+            ("Add the folder to Eden, then download",
+             "Changes one setting in %s and keeps a copy of it" % os.path.basename(cfg), add),
+            ("Download without changing Eden",
+             "Add %s under Eden's External Content yourself" % self.extras_where(), go)])
+
+    def remove_extras(self, rom, then=None):
+        title = rom_title(rom)
+
+        def done(freed):
+            self.toast("Removed %s's update and DLC — %s freed" % (title, human_size(freed)), theme.GREEN)
+            self.space_freed()
+            if then:
+                then()
+        self.bg(lambda: rommlib.remove_extras(rom), done,
+                lambda e: self.toast("Couldn't remove them: %s" % e, theme.RED))
 
     # ---- Play now: quit, and a waiter has EmulationStation start the game
     def play_entry(self, rom, system=None, title=None):

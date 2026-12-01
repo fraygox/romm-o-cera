@@ -18,7 +18,7 @@ import zlib
 import requests
 
 from . import (core as _core, config as _config, net as _net, discs as _discs, es as _es, ps3 as _ps3, convert as _convert,
-               library as _library, leftovers as _leftovers)
+               library as _library, leftovers as _leftovers, extras as _extras)
 
 
 # Systems whose downloads are usually archives of disc images: extracting
@@ -701,9 +701,9 @@ class Downloader:
     SLIM_KEYS = ("id", "name", "fs_name", "fs_name_no_ext", "fs_size_bytes", "platform_id",
                  "platform_slug", "regions", "summary", "metadatum", "path_cover_small",
                  "path_cover_large", "has_multiple_files", "has_nested_single_file", "_members",
-                 "languages", "has_manual", "path_manual")
+                 "languages", "has_manual", "path_manual", "_extras")
     HISTORY_KEYS = ("id", "name", "fs_name", "fs_name_no_ext", "fs_size_bytes", "platform_id", "platform_slug",
-                    "path_cover_small", "path_cover_large", "has_multiple_files")    # enough to list it again
+                    "path_cover_small", "path_cover_large", "has_multiple_files", "_extras")    # enough to list it again
 
     def __init__(self, api, library, cfg, persist=True):
         self.api = api
@@ -752,6 +752,8 @@ class Downloader:
                 if j.rom["id"] == rom["id"] and j.state in (Job.PAUSED, Job.FAILED, Job.CANCELLED):
                     j.requeue()
                     j.group = group or j.group
+                    if j.rom.get("_extras") != rom.get("_extras"):
+                        j.rom = dict(j.rom, _extras=rom.get("_extras"))     # this time's ask: with its update and DLC or not
                     self.cv.notify_all()
                     break
             else:
@@ -935,15 +937,22 @@ class Downloader:
 
     def _part_files(self, job):
         """A download's partial files on disk (only .part files of that rom,
-        only inside roms/<system>)."""
+        only inside roms/<system>, and its update and DLC's in their own folder)."""
         sysdir = os.path.join(_core.ROMS_ROOT, job.system)
         base = _core.rom_dest(job.rom, job.system)
+        extras = []
+        if job.rom.get("_extras") and job.system in _extras.EXTRAS_SYSTEMS:
+            ex = _extras.extras_dir(job.rom)
+            extras = [os.path.join(ex, sub, f) for sub in _extras.EXTRAS_CATEGORIES
+                      for f in (os.listdir(os.path.join(ex, sub)) if os.path.isdir(os.path.join(ex, sub)) else [])
+                      if f.endswith(".part")]
+            extras = [p for p in extras if os.path.isfile(p) and _core._inside(p, _extras.extras_root())]
         if not base:
-            return []
+            return extras
         cands = [base + ".part"]
         if os.path.isdir(base):
             cands += [os.path.join(dp, f) for dp, _, fs in os.walk(base) for f in fs if f.endswith(".part")]
-        return [p for p in cands if os.path.isfile(p) and _core._inside(p, sysdir)]
+        return [p for p in cands if os.path.isfile(p) and _core._inside(p, sysdir)] + extras
 
     def part_bytes(self, job):
         """Bytes of a download's partial files on disk (what cancelling deletes)."""
@@ -1689,8 +1698,15 @@ class Downloader:
             raise
         j.rom = rom = dict(rom, **detail)
         files = _library.romm_game_files(detail)
-        j.total_bytes = sum(f.get("file_size_bytes") or 0 for f in files) or \
-            detail.get("fs_size_bytes") or 0
+        # its update and DLC when asked for (rom["_extras"]: True with the game, "only" without it)
+        extras = _extras.romm_extra_files(detail, system) if rom.get("_extras") else []
+        if rom.get("_extras") == "only":
+            if not extras:
+                raise _core.RommError("RomM lists no update or DLC for it")
+            return self._process_extras_only(j, rom, extras)
+        j.extras = extras
+        # (the game's own size: it's the game file's size hint; the update and DLC join it as they start)
+        j.total_bytes = sum(f.get("file_size_bytes") or 0 for f in files) or detail.get("fs_size_bytes") or 0
         j.done_bytes, j.verified = 0, None
         if needs_listing(rom, system):       # what the archive really unpacks to, when RomM didn't say
             try:
@@ -1706,7 +1722,8 @@ class Downloader:
         # extracted disc games are bigger than the zip; what's already
         # downloaded (.part, or the whole file kept) is on disk; and the keep-free reserve stays free
         on_disk = self._part_bytes(system, detail) + (j.total_bytes if kept else 0)
-        rest = max(0, space_needed(rom, system) - on_disk)
+        # (a RomM folder game's size counts its update/ and dlc/ already)
+        rest = max(0, space_needed(rom, system) + (0 if is_folder else _extras.extras_bytes(extras)) - on_disk)
         need = rest + (_config.keep_free_bytes(self.cfg) or space_margin(rest))   # keep-free 0: a small margin
         free = self._free_bytes(sysdir) - self.unpacking_bytes
         if free < need:
@@ -1747,6 +1764,7 @@ class Downloader:
                 self._fetch_new(j, "/api/roms/%d/files/content/%s" % (
                     f["id"], urllib.parse.quote(f["file_name"])), dest, f.get("file_size_bytes"), f)
                 j.wrote = list(getattr(j, "wrote", None) or []) + [dest]
+            self._fetch_extras(j, rom, extras)
             return {"kind": "folder", "path": folder, "heavy": False}
         else:
             dest = target
@@ -1758,6 +1776,7 @@ class Downloader:
                 self._fetch_new(j, "/api/roms/%d/content/%s" % (
                     rom["id"], urllib.parse.quote(detail["fs_name"])), dest, j.total_bytes, rec)
                 self.save_queue()                # it's this job's file now, even if the box dies unpacking it
+            self._fetch_extras(j, rom, extras)
             heavy = self._will_extract(j, dest)
             return {"kind": "file", "path": dest, "heavy": heavy,
                     "extra": max(0, space_needed(rom, system) - j.total_bytes) if heavy else 0}
@@ -1766,6 +1785,8 @@ class Downloader:
         """After the download: extract, hand the game to ES, record it, queue its
         conversion, done."""
         rom, system = j.rom, j.system
+        if post.get("kind") == "extras":
+            return self._post_extras_only(j)
         j.after_warn, j.pending_chd, j.move_markers = None, None, []
         if post.get("kind") != "folder":
             j.wrote = []                         # (a folder game's were listed as it was fetched)
@@ -1842,10 +1863,84 @@ class Downloader:
                 _core.log("convert %s: %r" % (j.name, e))
                 warn = warn or "it couldn't be queued for compression"
         j.chd_queued = bool(j.chd_task)
+        if getattr(j, "extras_wrote", None):
+            warn = self._finish_extras(j) or warn
         j.state = Job.DONE
         j.message = "Ready to play" + (", checksum OK" if j.verified else "") + (", but " + warn if warn else "")
         _core.log("OK %s -> %s%s%s" % (j.name, results, " [verified]" if j.verified else "",
                                        " WARNING: " + warn if warn else ""))
+
+    # -- a Switch game's update and DLC (romm/extras.py) ---------------------
+    def _fetch_extras(self, j, rom, extras):
+        """Fetch the update and DLC files into the game's own folder outside roms/ (one already
+        there as RomM has it is kept)."""
+        j.extras_wrote, j.extras_left = [], []
+        if j.rom.get("_extras") != "only":
+            j.total_bytes += _extras.extras_bytes(extras)
+        mine = {os.path.normpath(p) for p in _extras.extras_here(rom)}    # (a rewritten .nsz isn't RomM's size)
+        for f in extras:
+            dest = _extras.extras_dest(rom, f)
+            size = f.get("file_size_bytes")
+            if os.path.normpath(dest) in mine:
+                j.done_bytes += size or 0
+                j.extras_wrote = j.extras_wrote + [dest]
+                continue
+            if os.path.lexists(dest):
+                # a file there that the app didn't write (or no longer knows it wrote): left as it is
+                j.done_bytes += size or 0
+                j.extras_left = j.extras_left + [dest]
+                continue
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            self._fetch_new(j, "/api/roms/%d/files/content/%s" % (
+                f["id"], urllib.parse.quote(f["file_name"])), dest, size, f)
+            # noted down as each one lands: a cancel or a failure later never leaves one unknown
+            # (Remove its update and DLC takes it off, as deleting the game does)
+            _extras.record_extras(rom, [dest])
+            j.made = [m for m in j.made if m != dest]
+            j.extras_wrote = j.extras_wrote + [dest]
+
+    def _process_extras_only(self, j, rom, extras):
+        """"Get its update and DLC" for a game already here: only those files."""
+        j.total_bytes, j.done_bytes, j.verified = _extras.extras_bytes(extras), 0, None
+        os.makedirs(_extras.extras_root(), exist_ok=True)
+        need = j.total_bytes + (_config.keep_free_bytes(self.cfg) or space_margin(j.total_bytes))
+        free = self._free_bytes(_extras.extras_root()) - self.unpacking_bytes
+        if free < need:
+            raise _core.NoSpace(need - free)
+        j.short_space, j.message = 0, ""
+        j.state = Job.DOWNLOADING
+        j.extras_only = extras
+        self._fetch_extras(j, rom, extras)
+        return {"kind": "extras", "heavy": False}
+
+    def _finish_extras(self, j):
+        """Make each solid .nsz playable for Eden, then record the files. A warning, or None."""
+        warn = None
+        if getattr(j, "extras_left", None):
+            warn = "%s was there already and was left as it is" % os.path.basename(j.extras_left[0])
+        for p in j.extras_wrote:
+            try:
+                if p.lower().endswith(".nsz") and _convert.nsz_enabled(self.cfg, j.system):   # "Switch .nsz for Eden"
+                    j.message = "Setting up its update and DLC for Eden"
+                    _extras.make_playable(p)
+            except Exception as e:                 # SwitchError, OSError: kept as RomM has it
+                _core.log("extras %s: %r" % (p, e))
+                warn = warn or "%s couldn't be set up for Eden" % os.path.basename(p)
+        try:
+            _extras.record_extras(j.rom, j.extras_wrote)
+        except OSError as e:
+            _core.log("extras %s: %r" % (j.name, e))
+            warn = warn or "its update and DLC couldn't be noted down"
+        j.made, j.checked = [], []
+        self.save_queue()
+        return warn
+
+    def _post_extras_only(self, j):
+        warn = self._finish_extras(j)
+        about = _extras.extras_about(j.extras_only or [])
+        j.state = Job.DONE
+        j.message = "%s ready" % (about or "Update and DLC") + (", but " + warn if warn else "")
+        _core.log("OK %s extras -> %s%s" % (j.name, j.extras_wrote, " WARNING: " + warn if warn else ""))
 
     def _drop_damaged(self, j, path):
         """The job's own download of an archive that won't unpack (damaged, or its
