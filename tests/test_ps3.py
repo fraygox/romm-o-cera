@@ -405,3 +405,23 @@ def test_planner_lists_ps3_discs_but_never_looks_inside_game_folders(isolated, m
     assert sorted(c["files"][0] for c in cands) == sorted([good, plain])
     assert {c["mode"] for c in cands} == {"ps3"} and {c["label"] for c in cands} == {"PS3 folder"}
     assert [s[1] for s in skipped] == [nokey] and "no disc key" in skipped[0][2]
+
+
+def test_a_folder_download_queues_its_zipped_disc_and_lands_beside_it(worker):
+    """RomM keeps a PS3 game as "<Game>/<Game>.zip" beside update/ and dlc/: ES lists only
+    .ps3, so the zip isn't "playable", yet it's queued, and the game ends up as <Game>.ps3."""
+    sysdir = os.path.join(rommlib.ROMS_ROOT, "ps3")
+    _keys(**{"Ipsum Quest (USA)": KEY})
+    folder = os.path.join(sysdir, "Ipsum Quest (USA)")
+    src = _zip(os.path.join(folder, "Ipsum Quest (USA).zip"), "Ipsum Quest (USA).iso", make_disc())
+    os.makedirs(os.path.join(folder, "update"))
+    os.makedirs(os.path.join(folder, "dlc"))
+    d = rommlib.Downloader(None, rommlib.Library(), dict(rommlib.DEFAULT_CONFIG, ps3_decrypt=True), persist=False)
+    d.es = {"ps3": {".ps3", ".psn", ".squashfs"}}
+    j = rommlib.Job({"id": 7}, "ps3")
+    assert d._postprocess_folder(j, folder) == [folder] and j.chd_task
+    t = json.load(open(os.path.join(rommlib.CHD_QUEUE_DIR, j.chd_task)))
+    assert t["mode"] == "ps3" and t["sources"] == [src] and t["roots"] == [folder]
+    assert worker.convert(t) is True
+    assert sorted(os.listdir(sysdir)) == ["Ipsum Quest (USA).ps3"]
+    assert _tree(os.path.join(sysdir, "Ipsum Quest (USA).ps3")) == _want()

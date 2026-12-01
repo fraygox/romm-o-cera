@@ -2304,7 +2304,16 @@ class Downloader:
         j.chd_task = None
         j.after_warn = None
         self._xbox_names(j.system, [folder])
-        self._convert(j, j.system, self._playable_paths(j.system, [folder]), [folder])
+        playable = self._playable_paths(j.system, [folder])
+        # the game file at the top of RomM's folder (a PS3 game: "<Game>/<Game>.zip" beside update/ and
+        # dlc/) when a converter takes it: ES lists only what it becomes (.ps3), so it isn't "playable"
+        try:
+            top = sorted(os.path.join(folder, n) for n in os.listdir(folder))
+        except OSError:
+            top = []
+        playable += [p for p in top if os.path.isfile(p) and p not in playable
+                     and _convert.conversion_for(j.system, p, self.cfg, self._accepts) is not None]
+        self._convert(j, j.system, playable, [folder])
         return [folder]
 
     def _playable_paths(self, system, roots):
