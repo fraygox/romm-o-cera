@@ -3,6 +3,27 @@
 Every stable release. Nightly builds: the commits on main since the last one.
 Releases up to v0.8.0: [GitHub Releases](https://github.com/fraygox/romm-o-cera/releases).
 
+## v0.16.0 (2026-12-02)
+
+Switch updates and DLC for Eden, and box art back with "Show filenames" on
+
+Thanks to @gorucci for reporting the missing box art and videos (#15), sending the full log that showed why, and testing the fix.
+
+If games lost their box art or videos to #15 and the app had already given up on them, run Settings › Metadata › Fill in game info once after updating, then exit the app. There's nothing to download again.
+
+### Features
+- **feat:** A Switch game's update and DLC from RomM can come with it, or later with Get its update and DLC in its Actions, and Eden loads them with nothing to install. It works with an Eden you added yourself (the app offers to add its folder to Eden's settings) and with the New-batocera-switch add-on (nothing to set). Remove its update and DLC takes off only those. See [Switch games](https://fraygox.github.io/romm-o-cera/switch/).
+- **feat:** Switch games that come as a solid .nsz or .xcz, the kind Eden can't start, are rewritten block-compressed so it can: lossless, no keys needed, and checked before the original is replaced. They get about 15% bigger. On by default (Settings › Disc compression › Switch .nsz/.xcz for Eden); games already on the box are under On this box › Compress games already here.
+
+### Fixes
+- **fix:** With EmulationStation's "Show filenames instead" on, games get their box art, videos and other media again (#15).
+- **fix:** Box art, videos and other media RomM couldn't send are fetched again the next time the app hands games to EmulationStation, instead of up to six hours later (#15).
+- **fix:** Game titles and descriptions no longer show empty boxes in EmulationStation for emoji and other symbols its fonts don't have.
+- **fix:** New games whose RomM description has Windows line breaks are no longer sent to EmulationStation twice, which slowed big runs on Batocera 44.
+- **fix:** A game RomM keeps in its own folder goes on after a pause or a dropped connection, instead of failing as "already on the box".
+- **fix:** A PS3 game RomM keeps in its own folder, beside update/ and dlc/, is unpacked after download instead of staying a zip EmulationStation can't list.
+- **fix:** Game night's "Only what's on this box" no longer makes a big library wait: it rolls at once from a folder holding only games the app downloaded, and lists any other platform from RomM once a session.
+
 ## v0.15.5 (2026-11-24)
 
 Popup sounds on their own, and RomM libraries named like Batocera's
