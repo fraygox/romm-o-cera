@@ -27,6 +27,7 @@ retried; nothing is dropped silently.
 """
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -106,6 +107,13 @@ def wait_idle(max_wait=6 * 3600):
     return False
 
 
+_NOT_XML = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
+
+
+def _line_ends(text):
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
 class EsApi:
     """The slice of Batocera ES's HTTP API this uses (Batocera 43)."""
 
@@ -141,8 +149,9 @@ class EsApi:
 
     @staticmethod
     def same(a, b):
-        """ES reformats numbers ("0.80" reads back "0.800000")."""
-        a, b = str(a if a is not None else ""), str(b if b is not None else "")
+        """ES reformats numbers ("0.80" reads back "0.800000"), and line ends are "\\n" for
+        it once they were in XML."""
+        a, b = (_line_ends(str(v if v is not None else "")) for v in (a, b))
         if a == b:
             return True
         try:
@@ -750,7 +759,9 @@ def as_png(data, info=None):
 
 
 def entry_fields(e):
-    """A gamelist entry's text as ES's fields, in ES's formats; empty ones left out."""
+    """A gamelist entry's text as ES's fields, in ES's formats; empty ones left out. Text is
+    as it reads back from ES's XML (line ends "\\n", no control characters): a description
+    with Windows line ends looked refused after /addgames and was sent again, game by game."""
     out = {"name": e.get("name"), "desc": e.get("desc"),
            "genre": ", ".join(e.get("genres") or []) or None,
            "developer": e.get("developer"), "publisher": e.get("publisher"),
@@ -761,6 +772,7 @@ def entry_fields(e):
         out["releasedate"] = time.strftime("%Y%m%dT000000", time.gmtime(ms / 1000))
     if e.get("rating") is not None:
         out["rating"] = "%.2f" % (float(e["rating"]) / 100)
+    out = {k: _NOT_XML.sub("", _line_ends(v)) if isinstance(v, str) else v for k, v in out.items()}
     return {k: v for k, v in out.items() if v not in (None, "")}
 
 

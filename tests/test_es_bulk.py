@@ -88,6 +88,22 @@ def test_what_the_one_call_didnt_set_goes_one_at_a_time_after_all(es, served, mo
     assert es.game("nes", "Lorem Mages.zip")["video"] == "./videos/Lorem Mages-video.mp4"
 
 
+@pytest.mark.parametrize("desc", ["One.\r\n\r\nTwo.", "One.\rTwo.", "One.\x0bTwo.", "One.\nTwo.\r\n"])
+def test_text_xml_changes_isnt_sent_twice(es, served, monkeypatch, desc):
+    """A description with Windows line ends (or a control character) reads back from ES
+    without them: that isn't ES refusing it."""
+    monkeypatch.setattr(rb_finalize, "batocera_major", lambda: 44)
+    path, e = _download(served)
+    e["desc"] = desc
+    assert rb_finalize.process([e], None, ES) == []
+    assert _per_game(es) == []
+    got = es.game("nes", "Lorem Mages.zip")["desc"]
+    assert got.startswith("One.") and "Two." in got and "\r" not in got
+    n = len(es.posts)                        # nor is a game an older version gave its "\r\n" sent again
+    es.game("nes", "Lorem Mages.zip")["desc"] = desc.replace("\x0b", "")
+    assert rb_finalize.process([dict(e)], None, ES) == [] and len(es.posts) == n
+
+
 def test_a_game_es_doesnt_list_after_the_one_call_is_kept_and_its_files_go(es, served, monkeypatch):
     monkeypatch.setattr(rb_finalize, "batocera_major", lambda: 44)
     path, e = _download(served)
