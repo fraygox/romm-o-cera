@@ -152,13 +152,14 @@ class EsApi:
 
     def set_meta(self, system, gid, fields):
         """Only the given fields change (ES keeps the rest). 404 also means
-        "nothing changed" in ES's API, so the result is read back."""
+        "nothing changed" in ES's API, so the result is read back; but not the name: with
+        "Show filenames instead" on, ES gives the file's name whatever title it keeps (#15)."""
         if not fields:
             return True
         body = json.dumps({k: str(v) for k, v in fields.items()}).encode("utf-8")
         self._req("POST", "/systems/%s/games/%s" % (urllib.parse.quote(system), gid), body, "application/json")
         g = self.game(system, gid)
-        return g is not None and all(self.same(g.get(k, ""), v) for k, v in fields.items())
+        return g is not None and all(self.same(g.get(k, ""), v) for k, v in fields.items() if k != "name")
 
     def set_media(self, system, gid, mtype, data, ctype):
         st, _ = self._req("POST", "/systems/%s/games/%s/media/%s" % (urllib.parse.quote(system), gid, mtype),
@@ -260,6 +261,27 @@ def has(game, k):
         return not blank_name(game)
     v = str(game.get(k) or "").strip()
     return bool(v) and v not in ("0", "0.000000", "not-a-date-time", "false")
+
+
+ES_RECOVERY = "/userdata/system/configs/emulationstation/recovery"
+
+
+def kept_title(system, path, lists):
+    """The title ES keeps for a game it gives its file's name for, or None. With "Show
+    filenames instead" on, ES's API never gives titles: they're in its journal (a file per
+    game changed since gamelist.xml was written) and in gamelist.xml."""
+    sysdir = os.path.join(rommlib.ROMS_ROOT, system)
+    want = rel(sysdir, path)
+    try:
+        journal = ET.parse(os.path.join(ES_RECOVERY, system, os.path.splitext(want)[0] + ".xml")).getroot().findall("game")
+    except (OSError, ET.ParseError, ValueError):
+        journal = []
+    for nodes in (journal, lists.nodes(sysdir) or []):
+        for g in nodes:
+            if g.findtext("path") == want:
+                name = (g.findtext("name") or "").strip()
+                return None if blank_name({"path": path, "name": name}) else name
+    return None
 
 
 # RomM didn't answer in this batch (offline, an error, a token it refused): {id(api): api}.
@@ -822,6 +844,9 @@ def snapshot_renames(entries, esapi=None, lists=None):
             for path, g in (live.get(e["system"]) or {}).items():
                 if path == old or path.startswith(old.rstrip("/") + "/"):
                     info = api_info(g, sysdir)       # media ES has only in its journal too
+                    title = None if has(g, "name") else kept_title(e["system"], path, lists)
+                    if title:
+                        info["text"]["name"] = title
                     base = carry.get(new)
                     if base is None:
                         if richness(info):
@@ -1004,7 +1029,7 @@ def apply(entries, api, es, esapi, carry, cfg=None, parallel=True, fresh=True, l
             except Exception:                   # _apply's guard reports the entry
                 pass
     try:
-        return _apply(entries, api, es, esapi, carry, cfg, find, pre, feed, left)
+        return _apply(entries, api, es, esapi, carry, cfg, find, pre, feed, left, lists)
     finally:
         if pre is not None:
             pre.close()
@@ -1012,7 +1037,7 @@ def apply(entries, api, es, esapi, carry, cfg=None, parallel=True, fresh=True, l
             _ROMM_DOWN.pop(id(api), None)
 
 
-def _apply(entries, api, es, esapi, carry, cfg, find, pre, feed, left):
+def _apply(entries, api, es, esapi, carry, cfg, find, pre, feed, left, lists):
     for e in entries:
         system = e["system"]
         try:
@@ -1035,6 +1060,8 @@ def _apply(entries, api, es, esapi, carry, cfg, find, pre, feed, left):
                     info = carry.get(new)
                     if info:
                         fields = {k: v for k, v in info["text"].items() if not has(g, k)}
+                        if "name" in fields and kept_title(system, g.get("path") or new, lists):
+                            del fields["name"]
                         fields.update(merge_usage(g, info["usage"]))
                         if info["hidden"] and not new.lower().endswith(".m3u"):
                             fields["hidden"] = "true"      # a disc under a playlist stays hidden; the playlist never
@@ -1084,6 +1111,8 @@ def _apply(entries, api, es, esapi, carry, cfg, find, pre, feed, left):
             want = entry_fields(e)
             if e.get("fill"):
                 want = {k: v for k, v in want.items() if not has(g, k)}
+                if "name" in want and kept_title(system, prim, lists):
+                    del want["name"]               # ES shows file names; it has a title, maybe the owner's
             else:
                 want = {k: v for k, v in want.items() if not EsApi.same(g.get(k, ""), v)}
             if not esapi.set_meta(system, g["id"], want):
@@ -1371,7 +1400,8 @@ class BulkEs:
                         except OSError:
                             pass
                     continue
-                text = {k: v for k, v in self.info[(system, p)].items() if not EsApi.same(g.get(k, ""), v)}
+                text = {k: v for k, v in self.info[(system, p)].items()
+                        if k != "name" and not EsApi.same(g.get(k, ""), v)}      # (the name: see EsApi.set_meta)
                 media = {k: v for k, v in self.media.get((system, p), {}).items() if not g.get(k)}
                 if text or media:                 # what the one call didn't set: one at a time after all
                     slow += 1

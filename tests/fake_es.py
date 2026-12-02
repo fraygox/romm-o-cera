@@ -3,7 +3,9 @@ modelled on what Batocera 43.1 was observed to do (2026-10-10 trial):
 
 - GET  /systems/<sys>/games         games ES lists (files on disk with a valid
                                     extension), metadata from gamelist.xml or
-                                    bare (name = file stem) for new files
+                                    bare (name = file stem) for new files;
+                                    `show_filenames` = ES's "Show filenames instead":
+                                    every name is the file's, whatever title ES keeps
 - POST /systems/<sys>/games/<id>    JSON of string fields; only those change;
                                     200 if something changed, else 404 (sic)
 - POST /systems/<sys>/games/<id>/media/<tag>   bytes -> images/<stem>-<name>.ext, named as
@@ -73,6 +75,7 @@ class FakeES:
         self.addgames_bug = False                        # True: Batocera 43.1's /addgames
         self.launch_any = True                           # False: /launch only starts listed paths
         self.launch_works = True                         # False: /launch starts nothing
+        self.show_filenames = False                      # True: names are given as file names
         self.lock = threading.Lock()
         self.reload()
         fake = self
@@ -206,7 +209,7 @@ class FakeES:
 
     def json(self, system, path, md):
         g = {"id": self.gid(path), "path": path, "systemName": system,
-             "name": md.get("name") or os.path.splitext(os.path.basename(path))[0]}
+             "name": (not self.show_filenames and md.get("name")) or os.path.splitext(os.path.basename(path))[0]}
         for k, v in md.items():
             if k in MEDIA:
                 g[k] = "/systems/%s/games/%s/media/%s" % (system, self.gid(path), k)
