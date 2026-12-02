@@ -334,14 +334,15 @@ def _remove_keeping_folders(p, system=None):
         os.rmdir(p)
 
 
-def delete_game(system, path, library=None, pins=None):
+def delete_game(system, path, library=None, pins=None, extras=False):
     """Delete a game ES lists (any game, not only ours): its files, then any
     game folder left empty. Saves and states live elsewhere and are kept. A file
     that won't go doesn't stop the rest (DeleteIncomplete after, saying what
     went). Returns (deleted paths, bytes freed). When installed.json can't be
     updated (or ES's removal can't be queued), the error says so, with paths and
     freed (and failed) set to what was deleted, as Library.uninstall does: the
-    files are gone (_went_anyway)."""
+    files are gone (_went_anyway). extras: its update and DLC go too (not when a new copy
+    takes its place)."""
     sysdir = os.path.join(_core.ROMS_ROOT, system)
     files = [p for p in game_files(path) if _core._inside(p, sysdir)]
     if library is not None:
@@ -394,7 +395,7 @@ def delete_game(system, path, library=None, pins=None):
             queue_err = e
             _core.log("DELETE %s: ES's removal not queued: %r" % (system, e))
     if library is not None and gone:
-        done = {os.path.normpath(p) for p in gone}
+        done, dropped = {os.path.normpath(p) for p in gone}, set()
 
         ups = set()                          # the folders holding what went (a folder download's record)
         for q in done:
@@ -411,6 +412,7 @@ def delete_game(system, path, library=None, pins=None):
                 if any(x in done or x in ups for x in paths) and \
                         all(x in done or not os.path.exists(x) for x in paths):
                     inst.pop(rid, None)
+                    dropped.add(rid)
         try:
             library.update(drop)
         except (_core.RommError, OSError) as e:      # LibraryUnreadable, a full disk: say what went, as uninstall does
@@ -418,6 +420,8 @@ def delete_game(system, path, library=None, pins=None):
             raise _went_anyway(e, name, gone, freed, failed, "installed.json can't be updated now") from None
         finally:
             library.rescan(system)
+        if extras and not failed:
+            freed += sum(library.remove_extras({"id": rid}) for rid in dropped)
     if queue_err is not None:
         raise _went_anyway(queue_err, name, gone, freed, failed, "the game list can't be updated now") from None
     if failed and not gone:

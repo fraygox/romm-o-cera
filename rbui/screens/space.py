@@ -236,7 +236,8 @@ class FreeUpScreen(ListScreen):
                     if not work_step(app, n):    # the app is closing: stop between two
                         break
                     try:
-                        freed += rommlib.delete_game(g["system"], g["path"], app.library, pins=pins[g["path"]])[1]
+                        freed += rommlib.delete_game(g["system"], g["path"], app.library, pins=pins[g["path"]],
+                                                     extras=True)[1]
                         gone += 1
                     except (rommlib.RommError, OSError) as e:     # its files went and only installed.json lags: deleted
                         freed += getattr(e, "freed", 0) or 0

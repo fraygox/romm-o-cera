@@ -8,7 +8,7 @@ import zipfile
 import zlib
 
 from . import (core as _core, config as _config, es as _es, convert as _convert, library as _library,
-               downloader as _downloader, unseen as _unseen, api as _api, audit as _audit)
+               downloader as _downloader, unseen as _unseen, api as _api, audit as _audit, switch as _switch)
 
 
 # ------------------------------------------------------------ Compare with RomM
@@ -183,12 +183,23 @@ def _changed(rom, rec):
     return bool(old and new and old != new)
 
 
+def _rewritten(g):
+    """A Switch .nsz or .xcz that's block-compressed: the app rewrites a solid one so under its own
+    name, so RomM's size says nothing of it (its header is read; a damaged or solid one is False)."""
+    if not g["path"].lower().endswith(_switch.NSZ_EXTS) or not os.path.isfile(g["path"]):
+        return False
+    try:
+        return _switch.nsz_kind(g["path"]) == "block"
+    except (_switch.SwitchError, OSError):
+        return False
+
+
 def _cut(rom, g):
     """The box's copy is one file in RomM's format at a size RomM's file isn't: not the file
     RomM has, as it is now (cut short, or changed since it came here)."""
     want = rom.get("fs_size_bytes")
     return bool(len(g["paths"]) == 1 and g["size"] and want and g["size"] != want
-                and _lower_ext(g["path"]) == _rom_ext(rom))
+                and _lower_ext(g["path"]) == _rom_ext(rom) and not _rewritten(g))
 
 
 # the hashes RomM keeps of a game's file, checked first to last (a zip's are its member's)
@@ -383,7 +394,7 @@ def compare_games(roms, records, local, system, scope="platform", cancel=None):
             status = DIFFERS            # a damaged CHD (or random bytes) under RomM's game's name
         elif len(g["paths"]) == 1 and g["size"] and rom.get("fs_size_bytes") and \
                 os.path.basename(g["path"]).lower() == (rom.get("fs_name") or "").lower() and \
-                g["size"] != rom["fs_size_bytes"]:
+                g["size"] != rom["fs_size_bytes"] and not _rewritten(g):
             status = DIFFERS            # which one is newer can't be told: RomM's date changes on any edit, ours is the copy's
         else:
             status = MATCHES

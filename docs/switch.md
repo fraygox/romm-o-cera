@@ -37,6 +37,8 @@ already on the box has **Get its update and DLC** in its Actions.
 - Only the newest update comes: Eden turns on one at a time. Every DLC comes.
 - They never go into `roms/switch`, where EmulationStation would list each one
   as a game of its own.
+- When RomM can't give one of them, the game is still finished: Activity says
+  which didn't come, and **Get its update and DLC** tries again.
 - One that comes as a solid `.nsz` or `.xcz` is rewritten too, when **Switch
   .nsz/.xcz for Eden** is on.
 

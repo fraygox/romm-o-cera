@@ -195,6 +195,12 @@ def remove_extras(rom):
             return 0
         freed, left = 0, {}
         for p, sig in (rec.get("files") or {}).items():
+            tmp = _switch.rewrite_temp(p)         # a rewrite the box went off during
+            if _root_of(p) and os.path.isfile(tmp):
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
             if not _still_ours(p, sig):
                 continue                          # gone, or another file now: not the app's
             try:
@@ -229,10 +235,11 @@ def make_playable(path, pause=None, progress=None):
         return False
     if _switch.nsz_kind(path) != "solid":
         return False
-    tmp = path + ".part"
+    tmp = _switch.rewrite_temp(path)
     try:
         _switch.nsz_reblock(path, tmp, pause=pause, progress=progress)
         _switch.nsz_verify(tmp, pause=pause)
+        _core.sync_file(tmp)                      # on disk before it takes the name (a power cut)
         os.replace(tmp, path)
     finally:
         if os.path.exists(tmp):

@@ -301,7 +301,7 @@ def test_queued_after_download_only_when_solid_and_planned(isolated, monkeypatch
 
 
 def test_unfinished_rewrite_is_a_leftover_only_when_idle(isolated):
-    p = os.path.join(rommlib.ROMS_ROOT, "switch", "Half.nsz.part")
+    p = rommlib.rewrite_temp(os.path.join(rommlib.ROMS_ROOT, "switch", "Half.nsz"))
     os.makedirs(os.path.dirname(p))
     open(p, "wb").write(b"x" * 10)
     assert [i["kind"] for i in rommlib.find_leftovers(chd_busy=False)] == ["Unfinished conversion"]
@@ -327,3 +327,142 @@ def test_check_games_flags_a_solid_nsz_and_trusts_a_rewritten_one(isolated):
     raw = open(p, "rb").read()
     open(p, "wb").write(raw[:-500])                           # cut short: its own check says so
     assert [s for s, _ in check()] == ["damaged"]
+
+
+# -- several files in one task, and what the app knows of a file it rewrote
+
+def _worker(monkeypatch):
+    import rb_chd
+    monkeypatch.setattr(rb_chd, "running_game", lambda: "")
+    monkeypatch.setattr(rommlib, "es_busy", lambda app_busy=False, get=None: "")
+    monkeypatch.setattr(rommlib, "load_config", lambda: dict(rommlib.DEFAULT_CONFIG, keep_free_gb=0))
+    return rb_chd
+
+
+ROM = {"id": 9, "name": "A", "fs_name": "A.nsz", "fs_name_no_ext": "A", "fs_extension": "nsz"}
+
+
+@pytest.mark.parametrize("how", ["damaged", "stop", "off"])
+def test_a_rewritten_file_stays_when_the_next_one_of_the_task_doesnt_finish(isolated, monkeypatch, how):
+    rb_chd = _worker(monkeypatch)
+    folder = os.path.join(rommlib.ROMS_ROOT, "switch", "G")
+    a, b = _nsz(os.path.join(folder, "A game.nsz")), _nsz(os.path.join(folder, "B add-on.nsz"), seed=2)
+    real, good = rb_chd.RUNNERS["nsz"], open(b, "rb").read()
+    if how == "damaged":
+        z = next(p[4] for p in rommlib.nsz_parts(b)[1] if p[4])
+        raw = bytearray(good)
+        raw[z["payload"] + 5000] ^= 255
+        open(b, "wb").write(raw)
+    else:
+        def run(src, tmp, threads):
+            if src == b:
+                raise rb_chd.Stopped() if how == "stop" else SystemExit(0)
+            return real(src, tmp, threads)
+        monkeypatch.setitem(rb_chd.RUNNERS, "nsz", run)
+    task = {"system": "switch", "mode": "nsz", "sources": [a, b], "roots": [folder]}
+    try:
+        assert rb_chd.convert(dict(task)) is True
+    except (rb_chd.Stopped, SystemExit):
+        assert how != "damaged"
+    assert sorted(os.listdir(folder)) == ["A game.nsz", "B add-on.nsz"]
+    assert rommlib.nsz_kind(a) == "block" and rommlib.nsz_verify(a)
+    # run again (the box was off): the one left is rewritten, the other isn't in its way
+    open(b, "wb").write(good)
+    monkeypatch.setitem(rb_chd.RUNNERS, "nsz", real)
+    assert rb_chd.convert(dict(task)) is True
+    assert rommlib.nsz_kind(b) == "block"
+
+
+@pytest.mark.parametrize("in_folder", [False, True])
+def test_a_rewritten_game_is_still_the_apps_to_delete(isolated, monkeypatch, in_folder):
+    rb_chd = _worker(monkeypatch)
+    sysdir = os.path.join(rommlib.ROMS_ROOT, "switch")
+    a = _nsz(os.path.join(sysdir, "A", "A.nsz") if in_folder else os.path.join(sysdir, "A.nsz"))
+    top = os.path.dirname(a) if in_folder else a
+    rommlib.Library().mark(ROM, "switch", [top], files=[a])
+    assert rb_chd.convert({"system": "switch", "mode": "nsz", "sources": [a], "roots": [top]}) is True
+    lib = rommlib.Library()
+    assert lib.downloaded(ROM)
+    d = rommlib.Downloader(None, lib, dict(rommlib.DEFAULT_CONFIG), persist=False)
+    d._never_over_theirs(rommlib.Job(ROM, "switch"), top)        # (raises for someone else's file)
+    lib.uninstall(ROM, "switch")
+    assert not os.path.exists(a)
+
+
+def test_a_damaged_file_doesnt_keep_the_next_one_solid(isolated, monkeypatch):
+    rb_chd = _worker(monkeypatch)
+    folder = os.path.join(rommlib.ROMS_ROOT, "switch", "G")
+    a, b = _nsz(os.path.join(folder, "A.nsz")), _nsz(os.path.join(folder, "B.nsz"), seed=2)
+    z = next(p[4] for p in rommlib.nsz_parts(a)[1] if p[4])
+    raw = bytearray(open(a, "rb").read())
+    raw[z["payload"] + 5000] ^= 255
+    open(a, "wb").write(raw)
+    assert rb_chd.convert({"system": "switch", "mode": "nsz", "sources": [a, b], "roots": [folder]}) is True
+    assert open(a, "rb").read() == raw and rommlib.nsz_kind(b) == "block"
+
+
+def test_a_very_long_name_is_rewritten_too(isolated, monkeypatch):
+    rb_chd = _worker(monkeypatch)
+    a = _nsz(os.path.join(rommlib.ROMS_ROOT, "switch", "x" * 246 + ".nsz"))
+    assert rb_chd.convert({"system": "switch", "mode": "nsz", "sources": [a], "roots": [a]}) is True
+    assert os.listdir(os.path.dirname(a)) == [os.path.basename(a)]
+
+
+def test_a_file_put_in_its_place_stays_the_owners_once_rewritten(isolated, monkeypatch):
+    rb_chd = _worker(monkeypatch)
+    a = _nsz(os.path.join(rommlib.ROMS_ROOT, "switch", "A.nsz"))
+    rommlib.Library().mark(ROM, "switch", [a], files=[a])
+    os.remove(a)
+    _nsz(a, seed=3)
+    os.utime(a, (1, 1))
+    assert rb_chd.convert({"system": "switch", "mode": "nsz", "sources": [a], "roots": [a]}) is True
+    assert not rommlib.Library().downloaded(ROM)
+
+
+@pytest.mark.parametrize("recorded", [True, False])
+def test_compare_takes_a_rewritten_game_for_roms(isolated, monkeypatch, recorded):
+    rb_chd = _worker(monkeypatch)
+    a = _nsz(os.path.join(rommlib.ROMS_ROOT, "switch", "A.nsz"))
+    rom = dict(ROM, fs_size_bytes=os.path.getsize(a), sha1_hash="ab" * 20)
+    if recorded:
+        rommlib.Library().mark(rom, "switch", [a], files=[a])
+
+    def status():
+        got = rommlib.compare_games([rom], rommlib.Library().snapshot(), rommlib.local_games("switch"), "switch")
+        return [i["status"] for i in got["items"]]
+    assert status() == ["matches"]
+    assert rb_chd.convert({"system": "switch", "mode": "nsz", "sources": [a], "roots": [a]}) is True
+    assert os.path.getsize(a) != rom["fs_size_bytes"] and status() == ["matches"]
+    with open(a, "r+b") as f:
+        f.truncate(os.path.getsize(a) // 2)
+    assert status() == ["differs"]
+
+
+def test_a_rewrite_never_touches_a_paused_download_of_the_same_file(isolated, monkeypatch):
+    rb_chd = _worker(monkeypatch)
+    a = _nsz(os.path.join(rommlib.ROMS_ROOT, "switch", "A.nsz"))
+    with open(a + ".part", "wb") as f:
+        f.write(b"d" * 5000)
+    assert rb_chd.convert({"system": "switch", "mode": "nsz", "sources": [a], "roots": [a]}) is True
+    assert open(a + ".part", "rb").read() == b"d" * 5000
+    assert sorted(os.listdir(os.path.dirname(a))) == ["A.nsz", "A.nsz.part"]
+
+
+@pytest.mark.parametrize("raw", [b"\0" * 0x100 + b"HEAD", b"\0" * 0x100 + b"HEAD" + b"\xff" * 1000])
+def test_a_garbled_xcz_is_damaged_not_a_crash(isolated, raw):
+    import rb_chd_plan
+    p = os.path.join(rommlib.ROMS_ROOT, "switch", "x.xcz")
+    os.makedirs(os.path.dirname(p))
+    open(p, "wb").write(raw)
+    assert rommlib.nsz_quick(p)
+    rb_chd_plan.candidates(["switch"], skipped=[])
+
+
+@pytest.mark.parametrize("in_folder", [False, True])
+def test_activity_says_set_up_only_once_it_is(isolated, in_folder):
+    a = _nsz(os.path.join(rommlib.ROMS_ROOT, "switch", "A" if in_folder else "", "A.nsz"))
+    lib = rommlib.Library()
+    lib.mark(ROM, "switch", [os.path.dirname(a) if in_folder else a], files=[a])
+    assert rommlib.chd_status("gone.json", lib, 9, "nsz") is None
+    rommlib.make_playable(a)
+    assert rommlib.chd_status("gone.json", lib, 9, "nsz") == "done"

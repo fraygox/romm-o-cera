@@ -1209,7 +1209,18 @@ class Library:
         if failed:
             raise UninstallIncomplete(_incomplete_msg(rom.get("name") or rom.get("fs_name"), failed),
                                       gone, freed, failed)
+        if gone and not self.paths_for(rom, system):
+            freed += self.remove_extras(rom)
         return gone, freed
+
+    @staticmethod
+    def remove_extras(rom):
+        """A deleted game's update and DLC go with it (only those the app wrote). Bytes freed."""
+        try:
+            return _extras.remove_extras(rom)
+        except (OSError, ValueError) as e:
+            _core.log("extras %s: %r" % (rom.get("name") or rom.get("id"), e))
+            return 0
 
     def owns(self, path, owned=None):
         """path is the app's (owned()), or inside a folder of the app's, or holds a file of it."""
@@ -1357,6 +1368,19 @@ class Library:
                         if q not in out:
                             out.append(q)
                 rec["paths"] = out
+        self.update(fix)
+
+    def rewritten(self, path, was):
+        """The app rewrote path in place, under its own name (a Switch .nsz): a record that holds
+        it as it was (was: its file_sig then) holds it as it is now. One that wasn't the app's
+        stays someone else's."""
+        q = os.path.normpath(path)
+
+        def fix(inst):
+            for rid, rec in list(inst.peek()):    # (a look: only the record it changes is copied)
+                files = rec.get("files") if isinstance(rec, dict) else None
+                if isinstance(files, dict) and list(files.get(q) or ()) == list(was):
+                    inst[rid]["files"][q] = file_sig(q)
         self.update(fix)
 
     def rescan(self, system):
@@ -1537,10 +1561,7 @@ class Library:
             finally:
                 self.rescan(system)
         if not failed:
-            try:
-                freed += _extras.remove_extras(rom)     # its update and DLC go with it
-            except (OSError, ValueError) as e:
-                _core.log("extras %s: %r" % (rom.get("name"), e))
+            freed += self.remove_extras(rom)
         _core.log("UNINSTALL %s: %s (%s)%s" % (rom.get("name"), gone, _core.human_size(freed),
                                                 " FAILED %r" % failed if failed else ""))
         if failed:

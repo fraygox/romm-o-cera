@@ -303,3 +303,161 @@ def test_a_config_a_launcher_rewrote_is_read_and_added_to_as_eden_reads_it(isola
     assert rommlib.eden_dirs(str(cfg)) == ["/a/", "/b", "/ours"]
     after = cfg.read_text()
     assert after.count("size") == 1 and "/old" not in after and "[Core]\ny = 2\n" in after and "x = 1\n" in after
+
+
+def _dl(isolated, url):
+    api, d, plats = _setup(isolated, url)
+    d.es = {"switch": {".nsp", ".nsz", ".xci"}}
+    return d, _switch_game(api, plats)
+
+
+def test_a_dlc_romm_cant_give_is_a_warning_on_a_finished_game(isolated, fast_mock_url, monkeypatch):
+    d, rom = _dl(isolated, fast_mock_url)
+    real = d._fetch
+
+    def fetch(j, url, dest, size, record=None):
+        if os.sep + "dlc" + os.sep in dest:
+            raise rommlib.RommError("Download failed: HTTP 404")
+        return real(j, url, dest, size, record)
+    monkeypatch.setattr(d, "_fetch", fetch)
+    j = d.enqueue(dict(rom, _extras=True), "switch")
+    _wait([j], 60)
+    assert j.state == "Done" and "didn't download (Download failed: HTTP 404)" in j.message
+    assert rommlib.Library().downloaded(rom)
+    assert [os.path.basename(os.path.dirname(p)) for p in rommlib.extras_here(rom)] == ["update"]
+
+
+def test_a_bulk_download_brings_the_game_after_a_cancelled_update_only(isolated, fast_mock_url):
+    d, rom = _dl(isolated, fast_mock_url)
+    d.hold = True
+    d.cancel_job(d.enqueue(dict(rom, _extras="only"), "switch"))
+    d.hold = False
+    j, = d.enqueue_many([(rom, "switch", None)])
+    _wait([j], 60)
+    assert j.state == "Done" and rommlib.Library().downloaded(rom)
+
+
+@pytest.mark.parametrize("running", [False, True])
+@pytest.mark.parametrize("bulk", [False, True])
+def test_the_game_asked_for_while_only_its_update_is_coming_comes_too(isolated, fast_mock_url, monkeypatch, running, bulk):
+    d, rom = _dl(isolated, fast_mock_url)
+    real, jobs = d._fetch, []
+
+    def ask():
+        if not jobs:
+            jobs.extend(d.enqueue_many([(rom, "switch", None)]) if bulk else [d.enqueue(rom, "switch")])
+
+    def fetch(j, *a, **k):
+        if running:
+            ask()
+        return real(j, *a, **k)
+    monkeypatch.setattr(d, "_fetch", fetch)
+    d.hold = True
+    j = d.enqueue(dict(rom, _extras="only"), "switch")
+    if not running:
+        ask()
+    d.hold = False
+    with d.cv:
+        d.cv.notify_all()
+    _wait([j], 60)
+    assert jobs == [j] and j.state == "Done"
+    assert rommlib.Library().downloaded(rom) and rommlib.extras_here(rom)
+
+
+def test_one_rewritten_before_the_app_closed_is_still_the_apps(isolated, monkeypatch):
+    import romm.extras as extras
+    rom = {"id": 9, "name": "A", "fs_name": "A.nsz", "fs_name_no_ext": "A"}
+    folder = os.path.join(rommlib.extras_root(), "A", "dlc")
+    os.makedirs(folder)
+    ps = [os.path.join(folder, "%d.nsz" % i) for i in (1, 2)]
+    for p in ps:
+        open(p, "wb").write(b"solid")
+    rommlib.record_extras(rom, ps)
+    d = rommlib.Downloader(None, rommlib.Library(), dict(rommlib.DEFAULT_CONFIG), persist=False)
+    j = rommlib.Job(rom, "switch")
+    j.extras_wrote = ps
+
+    def rewrite(p, **k):
+        if p == ps[1]:
+            open(rommlib.rewrite_temp(p), "wb").write(b"half")
+            raise SystemExit                       # the box goes off during the second
+        open(p + "x", "wb").write(b"block, bigger")
+        os.replace(p + "x", p)
+        return True
+    monkeypatch.setattr(extras, "make_playable", rewrite)
+    monkeypatch.setattr(extras._switch, "nsz_supported", lambda: True)
+    with pytest.raises(SystemExit):
+        d._finish_extras(j)
+    assert rommlib.extras_here(rom) == ps
+    rommlib.remove_extras(rom)
+    assert not os.path.exists(folder)
+
+
+@pytest.mark.parametrize("how", ["space", "theirs"])
+def test_deleting_the_game_any_way_takes_its_update_and_dlc(isolated, how):
+    rom = {"id": 9, "name": "A", "fs_name": "A.nsp", "fs_name_no_ext": "A"}
+    game = os.path.join(rommlib.ROMS_ROOT, "switch", "A.nsp")
+    dlc = os.path.join(rommlib.extras_root(), "A", "dlc", "x.nsp")
+    for p in (game, dlc):
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, "wb").write(b"x")
+    lib = rommlib.Library()
+    rommlib.record_extras(rom, [dlc])
+    if how == "space":
+        lib.mark(rom, "switch", [game], files=[game])
+        rommlib.delete_game("switch", game, lib, extras=True)
+    else:
+        lib.delete_theirs(rom, "switch", [game])
+    assert not os.path.exists(game) and not os.path.exists(dlc)
+
+
+def _until(ok, secs=20):
+    import time
+    end = time.time() + secs
+    while not ok():
+        assert time.time() < end
+        time.sleep(0.02)
+
+
+def test_one_dlc_romm_cant_give_doesnt_stop_the_others(isolated, fast_mock_url, monkeypatch):
+    d, rom = _dl(isolated, fast_mock_url)
+    real, dead = d._fetch, ["update"]
+
+    def fetch(j, url, dest, size, record=None):
+        if any(os.sep + k + os.sep in dest for k in dead):
+            raise rommlib.RommError("Download failed: HTTP 404")
+        return real(j, url, dest, size, record)
+    monkeypatch.setattr(d, "_fetch", fetch)
+    j = d.enqueue(dict(rom, _extras="only"), "switch")
+    _wait([j], 60)
+    assert j.state == "Done" and "didn't download" in j.message
+    assert {os.path.basename(os.path.dirname(p)) for p in rommlib.extras_here(rom)} == {"dlc"}
+    rommlib.remove_extras(rom)
+    dead.append("dlc")                                   # not one came: that's a failure
+    j = d.enqueue(dict(rom, _extras="only"), "switch")
+    _wait([j], 60)
+    assert j.state == "Failed"
+
+
+@pytest.mark.parametrize("act, end", [("cancel_job", "Cancelled"), ("pause_job", "Paused")])
+def test_stopped_before_it_goes_on_to_the_game_it_stops(isolated, fast_mock_url, monkeypatch, act, end):
+    d, rom = _dl(isolated, fast_mock_url)
+    real = d._finish_extras
+
+    def finish(j):
+        out = real(j)
+        d.enqueue(rom, "switch")
+        getattr(d, act)(j)
+        return out
+    monkeypatch.setattr(d, "_finish_extras", finish)
+    j = d.enqueue(dict(rom, _extras="only"), "switch")
+    _until(lambda: not j.active)
+    assert j.state == end and not rommlib.Library().downloaded(rom)
+
+
+def test_the_game_asked_for_meanwhile_is_saved(isolated, fast_mock_url):
+    d, rom = _dl(isolated, fast_mock_url)
+    d.persist = d.hold = True
+    d.enqueue(dict(rom, _extras="only"), "switch")
+    d.enqueue(rom, "switch")
+    assert [e["rom"].get("_extras") for e in d.saved_queue()] == [True]

@@ -10,7 +10,7 @@ import time
 import zipfile
 
 from . import (core as _core, discs as _discs, es as _es, ps3 as _ps3, wiiu as _wiiu, convert as _convert,
-               library as _library, extras as _extras)
+               library as _library, extras as _extras, switch as _switch)
 
 
 # ---------------------------------------------------------- leftovers
@@ -313,7 +313,8 @@ def _leftover_folder(sysdir, d):
 ARCHIVE_RESERVED_TOPS = {"", ".", "gamelist.xml", "_info.txt"} | _core.MEDIA_DIRS
 # unfinished outputs of the converters other than chdman (whose .chd.part is listed on its own),
 # and the ISO a .cso is decoded to
-CONVERT_PARTS = tuple(dict.fromkeys([e + ".part" for c in _convert.CONVERTERS if not c.chd for e in c.outputs] +
+CONVERT_PARTS = tuple(dict.fromkeys([e + ".part" for c in _convert.CONVERTERS if not (c.chd or c.in_place)
+                                     for e in c.outputs] +
                                     [e + ".part" for e in _convert.Z3DS_EXTS] + [_discs.CSO_TEMP_SUFFIX]))
 
 
@@ -751,7 +752,7 @@ def find_leftovers(pending_roms=(), chd_busy=None):
                     kind = "Unfinished CHD"
                     if busy:
                         continue
-                elif low.endswith(CONVERT_PARTS):
+                elif low.endswith(CONVERT_PARTS) or (fn.startswith(_switch.REWRITE_TEMP) and low.endswith(".part")):
                     kind = "Unfinished conversion"
                     if busy:
                         continue

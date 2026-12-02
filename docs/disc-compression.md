@@ -331,7 +331,7 @@ waiting to be set up for Eden.
   rename one of them so they get different names.
 - A `.cue` or `.gdi` naming a file outside the game's folder is refused.
 - A Switch `.nsz` or `.xcz` keeps its own name and folder: the new file is written beside
-  it as `.nsz.part` or `.xcz.part` and renamed over it once verified, only if the original is
+  it as a hidden `.rb-new-….part` and renamed over it once verified, only if the original is
   still the very file it was made from.
 - A game in its own folder becomes one file beside that folder, named after the
   folder when RomM-o-Cera downloaded it or the disc is called that too

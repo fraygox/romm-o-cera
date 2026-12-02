@@ -742,26 +742,22 @@ class Downloader:
         RomM's copy is in, saves move over, playlists follow, and they're deleted.
         save=False: the caller saves the queue once when it's done adding."""
         with self.cv:
-            for j in self.jobs:
-                if j.rom["id"] == rom["id"] and j.active:
-                    if replace:
-                        j.replace = sorted(set(j.replace or []) | set(replace))
-                        self._pin(j, replace, pins)
-                    return j
-            for j in self.jobs:                      # re-use a paused/failed entry in place
-                if j.rom["id"] == rom["id"] and j.state in (Job.PAUSED, Job.FAILED, Job.CANCELLED):
+            j = next((x for x in self.jobs if x.rom["id"] == rom["id"] and x.active), None)
+            if j is not None:
+                save = self._ask(j, rom) and save
+            else:
+                j = next((x for x in self.jobs if x.rom["id"] == rom["id"]
+                          and x.state in (Job.PAUSED, Job.FAILED, Job.CANCELLED)), None)
+                if j is not None:                    # re-use a paused/failed entry in place
                     j.requeue()
                     j.group = group or j.group
-                    if j.rom.get("_extras") != rom.get("_extras"):
-                        j.rom = dict(j.rom, _extras=rom.get("_extras"))     # this time's ask: with its update and DLC or not
-                    self.cv.notify_all()
-                    break
-            else:
-                # downloaded before and finished: this download is its row now (two "Ready to play"
-                # rows for one game otherwise, once it's deleted and downloaded again)
-                self.jobs = [x for x in self.jobs if not (x.rom["id"] == rom["id"] and x.state == Job.DONE)]
-                j = Job(rom, system, group)
-                self.jobs.append(j)
+                    self._ask(j, rom, again=True)
+                else:
+                    # downloaded before and finished: this download is its row now (two "Ready to play"
+                    # rows for one game otherwise, once it's deleted and downloaded again)
+                    self.jobs = [x for x in self.jobs if not (x.rom["id"] == rom["id"] and x.state == Job.DONE)]
+                    j = Job(rom, system, group)
+                    self.jobs.append(j)
                 self.cv.notify_all()
             if replace:
                 j.replace = sorted(set(j.replace or []) | set(replace))
@@ -787,11 +783,14 @@ class Downloader:
                     if j is not None:
                         j.requeue()
                         j.group = group or j.group
+                        self._ask(j, rom, again=True)
                     else:
                         drop.update(id(x) for x in mine if x.state == Job.DONE)
                         j = Job(rom, system, group)
                         add.append(j)
                         by_id[rom["id"]] = [x for x in mine if x.state != Job.DONE] + [j]
+                else:
+                    self._ask(j, rom)
                 out.append(j)
             if drop:
                 self.jobs = [x for x in self.jobs if id(x) not in drop]
@@ -800,6 +799,19 @@ class Downloader:
         if save:
             self.save_queue()
         return out
+
+    @staticmethod
+    def _ask(j, rom, again=False):
+        """What this ask wants of the game: itself, with its update and DLC too (rom["_extras"]: True)
+        or only those ("only"). again: the job starts over, so just that. One on its way that was
+        only fetching those goes on to the game (_post_extras_only); one not started gets them too.
+        True when that changed what it fetches."""
+        was, want = j.rom.get("_extras"), rom.get("_extras")
+        if not again:
+            want = True if (was == "only" and want != "only") or (want and not was and j.state == Job.QUEUED) else was
+        if was != want:
+            j.rom = dict(j.rom, _extras=want)
+        return was != want
 
     @staticmethod
     def _pin(j, paths, given=None):
@@ -1692,7 +1704,7 @@ class Downloader:
             if "Can't reach" in str(e):
                 raise NetError(str(e) + ".") from None
             raise
-        j.rom = rom = dict(rom, **detail)
+        j.rom = rom = dict(j.rom, **detail)          # (j.rom: more asked for meanwhile, _ask)
         files = _library.romm_game_files(detail)
         # its update and DLC when asked for (rom["_extras"]: True with the game, "only" without it)
         extras = _extras.romm_extra_files(detail, system) if rom.get("_extras") else []
@@ -1859,7 +1871,7 @@ class Downloader:
                 _core.log("convert %s: %r" % (j.name, e))
                 warn = warn or "it couldn't be queued for compression"
         j.chd_queued = bool(j.chd_task)
-        if getattr(j, "extras_wrote", None):
+        if any(getattr(j, k, None) for k in ("extras_wrote", "extras_left", "extras_failed")):
             warn = self._finish_extras(j) or warn
         j.state = Job.DONE
         j.message = "Ready to play" + (", checksum OK" if j.verified else "") + (", but " + warn if warn else "")
@@ -1870,7 +1882,7 @@ class Downloader:
     def _fetch_extras(self, j, rom, extras):
         """Fetch the update and DLC files into the game's own folder outside roms/switch (one
         already there as RomM has it is kept)."""
-        j.extras_wrote, j.extras_left = [], []
+        j.extras_wrote, j.extras_left, j.extras_failed = [], [], ""
         if j.rom.get("_extras") != "only":
             j.total_bytes += _extras.extras_bytes(extras)
         mine = {os.path.normpath(p) for p in _extras.extras_here(rom)}    # (a rewritten .nsz isn't RomM's size)
@@ -1888,8 +1900,20 @@ class Downloader:
                 j.extras_left = j.extras_left + [dest]
                 continue
             os.makedirs(os.path.dirname(dest), exist_ok=True)
-            self._fetch_new(j, "/api/roms/%d/files/content/%s" % (
-                f["id"], urllib.parse.quote(f["file_name"])), dest, size, f)
+            try:
+                self._fetch_new(j, "/api/roms/%d/files/content/%s" % (
+                    f["id"], urllib.parse.quote(f["file_name"])), dest, size, f)
+            except _core.RommError as e:
+                # one RomM can't give stops neither the others nor the game: a warning on the finished job.
+                # (Tried again first when that may help, as any download is; the game's file is kept)
+                tries = len(RETRY_DELAYS) if isinstance(e, NetError) else 1 if isinstance(e, ChecksumError) else 0
+                if isinstance(e, _core.AuthRejected) or j.attempts < tries:
+                    raise
+                _core.log("extras %s: %s: %s" % (j.name, dest, e))
+                j.extras_failed = j.extras_failed or "%s didn't download (%s)" % (os.path.basename(dest), str(e).rstrip("."))
+                if os.path.isfile(dest + ".part"):
+                    os.remove(dest + ".part")
+                continue
             # noted down as each one lands: a cancel or a failure later never leaves one unknown
             # (Remove its update and DLC takes it off, as deleting the game does)
             _extras.record_extras(rom, [dest])
@@ -1909,18 +1933,21 @@ class Downloader:
         j.state = Job.DOWNLOADING
         j.extras_only = extras
         self._fetch_extras(j, rom, extras)
+        if j.extras_failed and not j.extras_wrote:
+            raise _core.RommError(j.extras_failed)
         return {"kind": "extras", "heavy": False}
 
     def _finish_extras(self, j):
         """Make each solid .nsz or .xcz playable for Eden, then record the files. A warning, or None."""
-        warn = None
-        if getattr(j, "extras_left", None):
+        warn = getattr(j, "extras_failed", "") or None
+        if not warn and getattr(j, "extras_left", None):
             warn = "%s was there already and was left as it is" % os.path.basename(j.extras_left[0])
         for p in j.extras_wrote:
             try:
                 if p.lower().endswith(_switch.NSZ_EXTS) and _convert.nsz_enabled(self.cfg, j.system):   # "Switch .nsz/.xcz for Eden"
                     j.message = "Setting up its update and DLC for Eden"
-                    _extras.make_playable(p)
+                    if _extras.make_playable(p):
+                        _extras.record_extras(j.rom, [p])     # one at a time: the app may close during the next
             except Exception as e:                 # SwitchError, OSError: kept as RomM has it
                 _core.log("extras %s: %r" % (p, e))
                 warn = warn or "%s couldn't be set up for Eden" % os.path.basename(p)
@@ -1936,8 +1963,16 @@ class Downloader:
     def _post_extras_only(self, j):
         warn = self._finish_extras(j)
         about = _extras.extras_about(j.extras_only or [])
-        j.state = Job.DONE
-        j.message = "%s ready" % (about or "Update and DLC") + (", but " + warn if warn else "")
+        with self.cv:
+            if j.rom.get("_extras") != "only":       # the game was asked for meanwhile (_ask): now that
+                if j.cancel.is_set():                # paused, cancelled or the app closing since
+                    raise Cancelled()
+                _core.log("OK %s extras -> %s; now the game" % (j.name, j.extras_wrote))
+                j.requeue()
+                self.cv.notify_all()
+                return
+            j.state = Job.DONE
+            j.message = "%s ready" % (about or "Update and DLC") + (", but " + warn if warn else "")
         _core.log("OK %s extras -> %s%s" % (j.name, j.extras_wrote, " WARNING: " + warn if warn else ""))
 
     def _drop_damaged(self, j, path):

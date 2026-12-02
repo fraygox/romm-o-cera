@@ -1287,9 +1287,25 @@ def chd_status(task_name, library=None, rom_id=None, mode=None):
     if library is not None and rom_id is not None:
         rec = library.snapshot().get(str(rom_id)) or {}
         outs = CONVERT_OUTPUTS.get(mode) or tuple(e for v in CONVERT_OUTPUTS.values() for e in v)
-        if any(p.lower().endswith(outs) and os.path.exists(p) for p in rec.get("paths", [])):
+        paths, conv = list(rec.get("paths", [])), CONVERTER.get(mode)
+        if conv is not None and conv.in_place:
+            paths += list(rec.get("files") or {})          # (a folder game's files keep their place in it)
+        made = [p for p in paths if p.lower().endswith(outs) and os.path.exists(p)]
+        if made and not any(_still_to_do(p) for p in made):
             return "done"
     return None
+
+
+def _still_to_do(path):
+    """A file whose conversion keeps its name (Switch .nsz) that wasn't converted: given up or skipped."""
+    c = output_converter(path)
+    if c is None or not c.in_place:
+        return False
+    try:
+        c.check(path)
+    except CHECK_ERRORS as e:
+        return not getattr(e, "quiet", False)
+    return True
 
 
 def conversions_pending():

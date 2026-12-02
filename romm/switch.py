@@ -37,6 +37,18 @@ NSZ_READ = 1 << 20
 _NSZ_SECTION_MAX = 0x10000               # Eden's cap (an update's BKTR data has thousands)
 
 
+REWRITE_TEMP = ".rb-new-"
+
+
+def rewrite_temp(path):
+    """Where a file's rewrite is written before it takes its place: never <name>.part, which is a
+    download's of that same file (paused, or running meanwhile)."""
+    folder, name = os.path.split(path)
+    if len(os.fsencode(name)) > 240:             # (a file name is 255 bytes at most)
+        name = hashlib.sha1(os.fsencode(name)).hexdigest() + os.path.splitext(name)[1]
+    return os.path.join(folder, REWRITE_TEMP + name + ".part")
+
+
 class SwitchError(Exception):
     """An .nsz or .xcz that can't be rewritten (not one, nothing solid in it) or a damaged one.
     quiet: it just isn't one to rewrite (already block-compressed): not listed as skipped."""
@@ -112,7 +124,7 @@ class _List:
         f.seek(at)
         h = f.read(0x10)
         if len(h) < 0x10 or h[:4] not in (b"PFS0", b"HFS0"):
-            raise SwitchError("not an .nsp/.nsz")
+            raise SwitchError("not a Switch game file")
         self.at, self.entry = at, 0x18 if h[:4] == b"PFS0" else 0x40
         n, strsz = struct.unpack_from("<II", h, 4)
         if n > 4096 or strsz > (1 << 20):
@@ -147,6 +159,14 @@ def _xci_start(f):
 
 
 def nsz_lists(f):
+    """_read_lists; a garbled file (an offset nothing can seek to, a header cut short) is a SwitchError."""
+    try:
+        return _read_lists(f)
+    except (struct.error, ValueError, OverflowError):
+        raise SwitchError("damaged file list") from None
+
+
+def _read_lists(f):
     """The container's file lists: [list] for an .nsz (a PFS0); for an .xcz (a cartridge image) the
     root one, whose files are its partitions, then each partition's own. A partition without one
     is left empty by nsz, and no game has its files anywhere but in "secure"."""

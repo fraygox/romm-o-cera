@@ -1436,6 +1436,23 @@ def _move_playlist(src, to):
     _sync_dir(os.path.dirname(to))
 
 
+def _temp_for(out, in_place):
+    """The name out has while it's written: not one ES lists as a game. One that will replace its
+    own source gets a name of its own: <game>.part is a download's of that very file."""
+    own = getattr(rommlib, "rewrite_temp", None) if in_place else None     # (new in this release, as "nsz" tasks are)
+    return own(out) if own else out + ".part"
+
+
+def _rewritten(path, was):
+    """Note in installed.json that the app rewrote path in place (was: what sig() said of it before)."""
+    try:
+        note_it = getattr(rommlib.Library, "rewritten", None)
+        if note_it:
+            note_it(rommlib.Library(), path, [was[2], was[1], was[3]])    # (as library.file_sig)
+    except Exception as e:                        # can't be opened right now: the game is in and plays
+        rommlib.log("chd: %s: couldn't update installed.json (%s)" % (os.path.basename(path), e))
+
+
 def convert(task):
     system, mode = task["system"], task["mode"]
     _PACKAGE_OF.clear()
@@ -1446,6 +1463,15 @@ def convert(task):
         note("chd: SKIP %s: its files are gone" % os.path.basename((task["sources"] or ["?"])[0]))
         return False
     conv = rommlib.CONVERTER.get(mode)        # None: an unknown mode goes to chdman as it is
+    if len(srcs) > 1 and getattr(conv, "in_place", False):
+        # files that each keep their own name (Switch .nsz) have nothing to do with each other: one at a
+        # time, so one that fails, or a stop during it, never touches the others (done: the only copy)
+        done = []
+        for src in srcs:
+            done.append(convert(dict(task, sources=[src])))
+            if done[-1] is None:
+                return None                      # no room for it now: the task waits (those done are skipped then)
+        return any(done)
     # Wii U: decrypt to .wua or compress to .wux is settled now, by today's switches and keys
     # (getattr: an older rommlib still in memory during an update has no fallbacks)
     head = rommlib.conversion_for(system, srcs[0], enabled=False) if conv else None
@@ -1533,7 +1559,7 @@ def convert(task):
                                                  if os.path.exists(p))
         except (OSError, ValueError):
             return False
-    # an output that takes its source's own name (Switch .nsz): written beside it as .part,
+    # an output that takes its source's own name (Switch .nsz, .xcz): written beside it (_temp_for),
     # renamed over it once verified; the source is the one file that may be replaced
     inplace = {o for s_, o in plan if os.path.normpath(s_) == os.path.normpath(o)}
     for _, out in plan:
@@ -1609,7 +1635,7 @@ def convert(task):
             rommlib.sync_file(out)
             made.append(out)
             continue
-        tmp = out + ".part"                    # not a name ES lists as a game while it's written
+        tmp = _temp_for(out, out in inplace)
         t0 = time.time()
         threads = str(rommlib.chd_threads(rommlib.load_config()))    # read per disc: Settings apply next disc
         codecs = codecs_for(mode, rommlib.load_config(), system)
@@ -1725,7 +1751,7 @@ def convert(task):
                 for m in made + [tmp]:
                     _drop(m)
                 return False
-            inplace_sizes[src] = os.path.getsize(src)
+            inplace_sizes[src], was = before[src][2], before[src]
         elif os.path.lexists(out) and out not in replacing:
             # appeared while this disc converted (checked before): never replaced
             note("chd: SKIP %s: %s" % (os.path.basename(src), already_here(out)))
@@ -1749,6 +1775,7 @@ def convert(task):
         _sync_dir(out_dir)
         if out in inplace:
             before[src] = sig(src)             # the source is the output now
+            _rewritten(src, was)
         made.append(out)
         note("chd: disc done %s (%.0fs)" % (os.path.basename(out), time.time() - t0))
 
