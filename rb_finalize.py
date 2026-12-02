@@ -32,6 +32,7 @@ import sys
 import tempfile
 import threading
 import time
+import unicodedata
 import urllib.parse
 import xml.etree.ElementTree as ET
 
@@ -112,6 +113,69 @@ _NOT_XML = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
 
 def _line_ends(text):
     return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+# What ES can draw: the theme's font, then those it brings (Font::getFallbackFontPaths:
+# fontawesome, DroidSansFallbackFull, Pyeojin Gothic, Vazirmatn, Rubik); anything else is an
+# empty box. Letters, accents, Cyrillic, CJK, Arabic, curly quotes, dashes, TM... are there. Of the
+# symbols from U+2190 to U+2BFF, these are (read with fc-query on Batocera 44):
+_DRAWN = frozenset(c for a, b in (r.split("-") for r in (
+    "2190-2199 21a9-21aa 21b0-21b1 21b3-21b5 21ba-21bb 21d0-21d0 21d2-21d2 21d4-21d4 21de-21df 21e4-21e5 "
+    "21e7-21e7 21ea-21ea 2202-2202 2205-2206 220e-220f 2211-2212 2215-2215 221a-221a 221e-221e 222b-222b "
+    "2248-2248 2260-2260 2264-2265 226a-226b 22ef-22ef 2303-2303 2305-2305 2318-2318 2325-2327 2329-232b "
+    "2380-2380 2387-2387 238b-238b 23ce-23cf 2423-2423 2460-2473 24b6-24cf 24ea-24f4 24ff-24ff 25a0-25a2 "
+    "25aa-25aa 25b2-25b3 25b6-25b7 25ba-25bd 25c0-25c1 25c4-25c7 25ca-25cc 25cf-25cf 25e6-25e6 25ef-25ef "
+    "25fc-25fc 2600-2600 2605-2606 263c-263c 2661-2661 2665-2665 266a-266a 26a0-26a0 2713-2713 2717-2717 "
+    "2756-2756 2776-2789 27ef-27ef 27f5-27fa 2985-2986 2b06-2b06 2b12-2b13 2b1c-2b1c").split())
+    for c in range(int(a, 16), int(b, 16) + 1))
+_ALIKE = {"\u2666": "\u25c6", "\u266b": "\u266a", "\u266c": "\u266a", "\u2669": "\u266a", "\u2714": "\u2713",
+          "\u2705": "\u2713", "\u2718": "\u2717", "\u274c": "\u2717", "\u2b50": "\u2605", "\u2764": "\u2665",
+          "\u279c": "\u2192", "\u2794": "\u2192", "\u27a1": "\u2192", "\u2b05": "\u2190", "\u2b07": "\u2193",
+          "\u25b8": "\u25b6", "\u25ab": "\u25a1", "\u2212": "-", "\u2028": "\n", "\u2029": "\n"}
+_INVISIBLE = re.compile("[\u00ad\u200b\u2060\ufeff\ufe00-\ufe0f\ue000-\uf8ff\U000e0000-\U000e01ef]")   # private use: ES's icons
+_COMPAT = re.compile("[\ufb00-\ufb06\U0001d400-\U0001d7ff]")                 # ligatures, "mathematical" letters
+_SYMBOLS = re.compile(" ?[\u2190-\u2bff\U0001f000-\U0001faff](?:\u200d?[\u2190-\u2bff\U0001f000-\U0001faff])*")
+
+
+_B = "\x80-\xbf\u0152\u0153\u0160\u0161\u0178\u017d\u017e\u0192\u02c6\u02dc\u2013-\u203a\u20ac\u2122"     # a byte 80-BF, as Windows-1252 shows it
+_GARBLED = re.compile("[\xc2\xc3][%s]|[\xe2\xef][%s]{2}" % (_B, _B))
+
+
+def _ungarble(m):
+    """UTF-8 once read as Windows-1252 ("\\xe2\\u20ac\\x9d" for a closing quote), when a byte
+    with no character in it gives it away."""
+    t = m.group()
+    if not any("\x80" <= c <= "\x9f" for c in t):
+        return t
+    try:
+        return b"".join(c.encode("latin-1") if c <= "\xff" else c.encode("cp1252") for c in t).decode("utf-8")
+    except UnicodeError:
+        return t
+
+
+def es_text(text):
+    """Text from RomM as ES can show it and gives it back: line ends "\\n", no control
+    characters (bytes of Windows-1252 among them read as what they stood for), accents in
+    one piece, a symbol ES has no glyph for as one it has or left out. A text that is
+    nothing but such symbols stays."""
+    text = _NOT_XML.sub("", _line_ends(text))
+    if text.isascii():
+        return text
+    out = _GARBLED.sub(_ungarble, text)
+    out = re.sub("[\x80-\x9f]", lambda m: m.group().encode("latin-1").decode("cp1252", "ignore"), out)
+    out = _INVISIBLE.sub("", unicodedata.normalize("NFC", out))
+    out = _COMPAT.sub(lambda m: unicodedata.normalize("NFKC", m.group()), out)
+    out = "".join(_ALIKE.get(c, c) for c in out)
+
+    def drawn(m):
+        kept = "".join(c for c in m.group() if ord(c) in _DRAWN)
+        if len(kept) == len(m.group().lstrip(" ")):
+            return m.group()
+        return (" " if kept and m.group()[0] == " " else "") + kept
+    out = _SYMBOLS.sub(drawn, out)
+    if out[:1] == " " and text[:1] != " ":
+        out = out[1:]                                # what stood before it is gone
+    return out if out.strip() else text
 
 
 class EsApi:
@@ -760,8 +824,8 @@ def as_png(data, info=None):
 
 def entry_fields(e):
     """A gamelist entry's text as ES's fields, in ES's formats; empty ones left out. Text is
-    as it reads back from ES's XML (line ends "\\n", no control characters): a description
-    with Windows line ends looked refused after /addgames and was sent again, game by game."""
+    as ES shows it and gives it back (es_text): a description with Windows line ends looked
+    refused after /addgames and was sent again, game by game."""
     out = {"name": e.get("name"), "desc": e.get("desc"),
            "genre": ", ".join(e.get("genres") or []) or None,
            "developer": e.get("developer"), "publisher": e.get("publisher"),
@@ -772,7 +836,7 @@ def entry_fields(e):
         out["releasedate"] = time.strftime("%Y%m%dT000000", time.gmtime(ms / 1000))
     if e.get("rating") is not None:
         out["rating"] = "%.2f" % (float(e["rating"]) / 100)
-    out = {k: _NOT_XML.sub("", _line_ends(v)) if isinstance(v, str) else v for k, v in out.items()}
+    out = {k: es_text(v) if isinstance(v, str) else v for k, v in out.items()}
     return {k: v for k, v in out.items() if v not in (None, "")}
 
 
@@ -1230,7 +1294,7 @@ def _plan(entries, es):
     for e in entries:
         for p in (e.get("paths") or []) + ([_own_game(e)] if _own_game(e) else []):
             if e.get("name"):
-                names.setdefault(p, e["name"])
+                names.setdefault(p, es_text(str(e["name"])))
         if foreign(e["system"], es):
             continue
         for h in e.get("hide") or []:               # a set's discs: listed (hidden) with its playlist
