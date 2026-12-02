@@ -868,12 +868,12 @@ def nsz_enabled(cfg, system):
 
 
 def nsz_audit(path, orig, deep, cancel=None):
-    """An .nsz: a solid one Eden can't start; quick, its file list and NCZ tables;
+    """An .nsz or .xcz: a solid one Eden can't start; quick, its file list and NCZ tables;
     full, every NCA rebuilt and checked against its id. Never compared with RomM's
     copy: a solid one rewritten here differs from it by design."""
     bad = _switch.nsz_quick(path)
     if bad:
-        return "Not a readable .nsz: %s" % bad, "damaged"
+        return "Not a readable %s: %s" % (_ext(path), bad), "damaged"
     if deep:
         try:
             _switch.nsz_verify(path, pause=lambda: check_stop_point(cancel))
@@ -919,7 +919,7 @@ class Converter:
     on: Optional[Callable] = None  # (cfg, system) -> its switch is on, its tool here or not (None: enabled)
     only_checked: bool = False     # takes a file only once it's here and its check passed: never one still to
                                # come (a download's prompt can't tell a package disc from its name)
-    in_place: bool = False     # the output keeps the source's own name and place (Switch .nsz): written
+    in_place: bool = False     # the output keeps the source's own name and place (Switch .nsz, .xcz): written
                                # beside it, then renamed over it once verified
     words: tuple = ()          # not a compression (a game set up to start at all): what to say instead of
                                # "<label> queued", "compressing to <label>…", "compressed to <label>",
@@ -1032,9 +1032,9 @@ CONVERTERS = (
               check=lambda src: _ps3.ps3_check(src), space=lambda src: _ps3.ps3_image_size(src),
               audit=lambda path, orig, deep, cancel=None: _ps3.ps3_folder_check(
                   path, deep, stop=lambda: check_stop_point(cancel)), priority=("ps3",)),
-    # Switch: a solid .nsz (Eden plays only block NCZ) rewritten block-compressed, under its own name;
+    # Switch: a solid .nsz or .xcz (Eden plays only block NCZ) rewritten block-compressed, under its own name;
     # no keys (each NCZ holds its sections' keys). Every NCA is hashed against its id, before and after
-    Converter("nsz", "block .nsz", "nsz", frozenset(_switch.NSZ_SYSTEMS), {".nsz": ".nsz"},
+    Converter("nsz", "block .nsz/.xcz", "nsz", frozenset(_switch.NSZ_SYSTEMS), {e: e for e in _switch.NSZ_EXTS},
               "nsz_block", _config.SETTING["nsz_block"].label, "turned off, or libzstd is missing",
               lambda cfg, system: nsz_enabled(cfg, system), check=lambda src: _switch.nsz_check(src),
               audit=nsz_audit, in_place=True, priority=("switch",),
@@ -1140,7 +1140,7 @@ def conversion_for(system, path, cfg=None, accepts=None, enabled=True, renamed=F
             elif enabled and not c.switched_on(cfg, system):
                 return None
             if enabled and c.in_place and c.check and os.path.isfile(path):
-                try:                             # (a Switch .nsz already block-compressed: nothing to do)
+                try:                             # (a Switch .nsz or .xcz already block-compressed: nothing to do)
                     c.check(path)
                 except CHECK_ERRORS:
                     return None

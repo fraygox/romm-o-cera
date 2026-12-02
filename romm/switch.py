@@ -1,4 +1,4 @@
-"""Nintendo Switch .nsz: a solid one is rewritten block-compressed, the only kind Eden plays."""
+"""Nintendo Switch .nsz and .xcz: a solid one is rewritten block-compressed, the only kind Eden plays."""
 import ctypes
 import hashlib
 import os
@@ -21,20 +21,24 @@ from concurrent.futures import ThreadPoolExecutor
 # version 2, type 1; a block that doesn't shrink is stored as it is). Each NCA
 # is checked whole, before and after: re-encrypted with its own section keys,
 # its SHA-256 must start with the NCA's id (its file name).
+#
+# An .xcz is the same for a cartridge image (.xci): the cartridge's header, then
+# an HFS0 archive of partitions, each an HFS0 archive itself, the game's NCAs in
+# "secure". The cartridge's header is signed and stays as it is, as nsz leaves it.
 
 NCZ_HEADER = 0x4000                  # the NCA's own bytes, kept as they are
 NCZ_SECTIONS = b"NCZSECTN"
 NCZ_BLOCK = b"NCZBLOCK"
 NSZ_BLOCK_EXP = 20                       # 1 MiB blocks (nsz's default for -B)
 NSZ_BLOCK_LEVEL = 3                       # zstd default; 9-18 save only 1-3 % on Switch data at 2-20x the time
-NSZ_EXTS = (".nsz",)
+NSZ_EXTS = (".nsz", ".xcz")
 NSZ_SYSTEMS = {"switch"}
 NSZ_READ = 1 << 20
 _NSZ_SECTION_MAX = 0x10000               # Eden's cap (an update's BKTR data has thousands)
 
 
 class SwitchError(Exception):
-    """An .nsz that can't be rewritten (not one, nothing solid in it) or a damaged one.
+    """An .nsz or .xcz that can't be rewritten (not one, nothing solid in it) or a damaged one.
     quiet: it just isn't one to rewrite (already block-compressed): not listed as skipped."""
 
     def __init__(self, msg, quiet=False):
@@ -100,34 +104,79 @@ def nsz_supported():
 
 # ---------------------------------------------------------- reading the containers
 
-def nsz_pfs0(f):
-    """(header bytes, [(name, offset, size, entry index)] in file order) of the PFS0
-    open in f; offsets from the start of the file."""
-    f.seek(0)
-    h = f.read(0x10)
-    if len(h) < 0x10 or h[:4] != b"PFS0":
-        raise SwitchError("not an .nsp/.nsz")
-    n, strsz = struct.unpack_from("<II", h, 4)
-    if n == 0 or n > 4096 or strsz > (1 << 20):
-        raise SwitchError("damaged file list")
-    rest = f.read(n * 0x18 + strsz)
-    if len(rest) != n * 0x18 + strsz:
-        raise SwitchError("damaged file list")
-    head = h + rest
-    base = len(head)
-    strtab = rest[n * 0x18:]
-    end = os.fstat(f.fileno()).st_size
-    out = []
-    for i in range(n):
-        off, size, so = struct.unpack_from("<QQI", rest, i * 0x18)
-        if so >= strsz:
+class _List:
+    """One file list in the container: where its header is, how long that is (the files' offsets
+    count from its end), an entry's size, and its files as (name, offset in the file, size, index)."""
+
+    def __init__(self, f, at, end):
+        f.seek(at)
+        h = f.read(0x10)
+        if len(h) < 0x10 or h[:4] not in (b"PFS0", b"HFS0"):
+            raise SwitchError("not an .nsp/.nsz")
+        self.at, self.entry = at, 0x18 if h[:4] == b"PFS0" else 0x40
+        n, strsz = struct.unpack_from("<II", h, 4)
+        if n > 4096 or strsz > (1 << 20):
             raise SwitchError("damaged file list")
-        name = strtab[so:strtab.index(b"\0", so) if b"\0" in strtab[so:] else strsz].decode("utf-8", "replace")
-        if base + off + size > end:
-            raise SwitchError("cut short (%s ends past the end of the file)" % name)
-        out.append((name, base + off, size, i))
-    out.sort(key=lambda e: e[1])
-    return head, out
+        rest = f.read(n * self.entry + strsz)
+        if len(rest) != n * self.entry + strsz:
+            raise SwitchError("damaged file list")
+        self.head = h + rest
+        self.base = at + len(self.head)
+        strtab = rest[n * self.entry:]
+        self.files = []
+        for i in range(n):
+            off, size, so = struct.unpack_from("<QQI", rest, i * self.entry)
+            if so >= strsz:
+                raise SwitchError("damaged file list")
+            name = strtab[so:strtab.index(b"\0", so) if b"\0" in strtab[so:] else strsz].decode("utf-8", "replace")
+            if self.base + off + size > end:
+                raise SwitchError("cut short (%s ends past the end of the file)" % name)
+            self.files.append((name, self.base + off, size, i))
+
+
+def _xci_start(f):
+    """Where the cartridge header is in an .xci/.xcz (0, or after a 0x1000 key area), else None."""
+    f.seek(0)
+    if f.read(4) == b"PFS0":
+        return None
+    for at in (0, 0x1000):
+        f.seek(at + 0x100)
+        if f.read(4) == b"HEAD":
+            return at
+    return None
+
+
+def nsz_lists(f):
+    """The container's file lists: [list] for an .nsz (a PFS0); for an .xcz (a cartridge image) the
+    root one, whose files are its partitions, then each partition's own. A partition without one
+    is left empty by nsz, and no game has its files anywhere but in "secure"."""
+    end = os.fstat(f.fileno()).st_size
+    card = _xci_start(f)
+    if card is None:
+        out = [_List(f, 0, end)]
+    else:
+        f.seek(card + 0x130)
+        root = _List(f, card + struct.unpack("<Q", f.read(8))[0], end)
+        out = [root]
+        for name, off, size, _ in root.files:
+            f.seek(off)
+            if name == "secure" or (size >= 0x10 and f.read(4) == b"HFS0"):
+                out.append(_List(f, off, off + size))
+        if not any(n == "secure" for n, _, _, _ in root.files):
+            raise SwitchError("damaged cartridge image (no secure partition)")
+    if not any(lst.files for lst in (out if card is None else out[1:])):
+        raise SwitchError("damaged file list")
+    return out
+
+
+def _leaves(lists):
+    """Every file in the container, as (name, offset, size, (list number, index)), in file order."""
+    inner = range(len(lists)) if len(lists) == 1 else range(1, len(lists))
+    out = sorted(((n, o, s, (k, i)) for k in inner for n, o, s, i in lists[k].files), key=lambda e: e[1])
+    for (_, o, s, _), (name, o2, _, _) in zip(out, out[1:]):
+        if o + s > o2:
+            raise SwitchError("damaged file list (%s overlaps another file)" % name)
+    return out
 
 
 def ncz_info(f, off, size):
@@ -175,11 +224,11 @@ def ncz_info(f, off, size):
 
 
 def nsz_parts(path):
-    """[(name, offset, size, ncz info or None)] of an .nsz."""
+    """(the first file list's header, [(name, offset, size, place, ncz info or None)]) of an .nsz or .xcz."""
     with open(path, "rb") as f:
-        head, files = nsz_pfs0(f)
-        return head, [(n, o, s, i, ncz_info(f, o, s) if n.lower().endswith(".ncz") else None)
-                      for n, o, s, i in files]
+        lists = nsz_lists(f)
+        return lists[0].head, [(n, o, s, i, ncz_info(f, o, s) if n.lower().endswith(".ncz") else None)
+                               for n, o, s, i in _leaves(lists)]
 
 
 def nsz_kind(path):
@@ -193,7 +242,7 @@ def nsz_kind(path):
 
 
 def nsz_check(path):
-    """For the converter: raises SwitchError unless the .nsz holds solid NCZ."""
+    """For the converter: raises SwitchError unless the .nsz or .xcz holds solid NCZ."""
     kind = nsz_kind(path)
     if kind != "solid":
         raise SwitchError("already block-compressed (Eden plays it)" if kind == "block"
@@ -350,14 +399,14 @@ def _nca_hash_plain(f, off, size, pause=None):
 
 
 def nsz_verify(path, pause=None, progress=None):
-    """Read every NCA of an .nsz the way Eden does (block NCZ) or nsz does
+    """Read every NCA of an .nsz or .xcz the way Eden does (block NCZ) or nsz does
     (solid), re-encrypt it, and check its SHA-256 against its id. Returns the
     number of NCAs checked; SwitchError when one is damaged."""
     if _nsz_zstd() is None:
         raise SwitchError("libzstd isn't on this system")
     total = max(1, os.path.getsize(path))
     with open(path, "rb") as f:
-        _, files = nsz_pfs0(f)
+        files = _leaves(nsz_lists(f))
         checked = 0
         for name, off, size, _ in files:
             low = name.lower()
@@ -402,8 +451,9 @@ def _nsz_pack(lib, level, chunk):
 
 
 def nsz_reblock(src, dst, threads=2, pause=None, progress=None, level=NSZ_BLOCK_LEVEL, exp=NSZ_BLOCK_EXP):
-    """Write src (an .nsz holding solid NCZ) to dst with every solid NCZ
-    block-compressed; everything else is copied as it is. Every NCA is hashed
+    """Write src (an .nsz or .xcz holding solid NCZ) to dst with every solid NCZ
+    block-compressed; everything else is copied as it is, and the file lists
+    are brought up to date. Every NCA is hashed
     on the way (it must match its id: a damaged original stops here).
     Returns {"ncas": NCAs checked, "rewritten": NCZs made block}."""
     lib = _nsz_zstd()
@@ -419,19 +469,27 @@ def nsz_reblock(src, dst, threads=2, pause=None, progress=None, level=NSZ_BLOCK_
         if progress:
             progress(min(1.0, done[0] / total))
     with open(src, "rb") as f, open(dst, "wb") as o, ThreadPoolExecutor(threads) as ex:
-        head, files = nsz_pfs0(f)
-        o.write(head)
-        base = len(head)
-        sizes = {}
-        offs = {}
+        lists = nsz_lists(f)
+        files = _leaves(lists)
+        sizes = {}                           # place -> its size now
+        grown = []                           # (where a file ended, by how much what follows it has moved)
         ncas = rewritten = 0
-        prev_end = base
+
+        def copy(at, end):
+            f.seek(at)
+            while at < end:
+                if pause:
+                    pause()
+                d = f.read(min(NSZ_READ * 8, end - at))
+                if not d:
+                    raise SwitchError("cut short")
+                o.write(d)
+                at += len(d)
+                moved(len(d))
+        prev_end = 0
         for name, off, size, idx in files:
-            if off > prev_end:                                  # padding between files: kept as it is
-                f.seek(prev_end)
-                o.write(f.read(off - prev_end))
+            copy(prev_end, off)                                 # headers and padding: kept as they are
             prev_end = off + size
-            offs[idx] = o.tell() - base
             z = ncz_info(f, off, size) if name.lower().endswith(".ncz") else None
             if z is None or z["block"] is not None:
                 # copied as it is (a plain NCA is hashed on the way; a block NCZ is
@@ -453,7 +511,6 @@ def nsz_reblock(src, dst, threads=2, pause=None, progress=None, level=NSZ_BLOCK_
                 if h is not None:
                     _nca_check_id(name, h.hexdigest())
                     ncas += 1
-                sizes[idx] = size
                 continue
             # a solid NCZ: header and section table as they are, then the body in blocks
             start = o.tell()
@@ -499,16 +556,37 @@ def nsz_reblock(src, dst, threads=2, pause=None, progress=None, level=NSZ_BLOCK_
             o.write(struct.pack("<%dI" % n, *csizes))
             o.seek(end)
             sizes[idx] = end - start
+            if len(lists) > 1:                                  # a cartridge's parts start on 0x200 boundaries
+                o.write(b"\0" * (-(end - start - size) % 0x200))
+            grown.append((prev_end, o.tell() - prev_end))
             ncas += 1
             rewritten += 1
         if not rewritten:
             raise SwitchError("holds no solid NCZ")
-        # the file list with the new offsets and sizes (names and order unchanged)
-        hb = bytearray(head)
-        for idx in sizes:
-            struct.pack_into("<QQ", hb, 0x10 + idx * 0x18, offs[idx], sizes[idx])
-        o.seek(0)
-        o.write(hb)
+        copy(prev_end, os.fstat(f.fileno()).st_size)
+
+        def now(at):
+            """Where what was at `at` is in the copy."""
+            return at + next((d for end, d in reversed(grown) if end <= at), 0)
+        # the file lists with the new offsets and sizes (names and order unchanged); the partitions'
+        # own first, as the root one may hold their headers' hashes
+        heads = {}
+        for k in reversed(range(len(lists))):
+            lst = lists[k]
+            hb = bytearray(lst.head)
+            for _, off, size, i in lst.files:
+                at = 0x10 + i * lst.entry
+                new = sizes.get((k, i), size)
+                if k == 0 and len(lists) > 1:                   # a partition: as much bigger as its files
+                    new = now(off + size) - now(off) if size else 0
+                    hashed = struct.unpack_from("<I", hb, at + 0x14)[0]
+                    if hashed and off in heads and hashed <= len(heads[off][0]) \
+                            and hashlib.sha256(heads[off][1][:hashed]).digest() == bytes(hb[at + 0x20:at + 0x40]):
+                        hb[at + 0x20:at + 0x40] = hashlib.sha256(heads[off][0][:hashed]).digest()
+                struct.pack_into("<QQ", hb, at, now(off) - now(lst.at) - len(lst.head), new)
+            heads[lst.at] = (bytes(hb), lst.head)
+            o.seek(now(lst.at))
+            o.write(hb)
     if progress:
         progress(1.0)
     return {"ncas": ncas, "rewritten": rewritten}

@@ -869,8 +869,8 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                 except (_switch.SwitchError, OSError):
                     solid = False                  # damaged: said below, by size or checksum
                 if solid:
-                    add(system, fp, "Solid .nsz: Eden can't start it (Compress games already here "
-                        "rewrites it)", rom, "differs")
+                    add(system, fp, "Solid %s: Eden can't start it (Compress games already here "
+                        "rewrites it)" % os.path.splitext(fp)[1].lower(), rom, "differs")
             if need and size != need:
                 small = size < need
                 # a smaller .iso, or DS/3DS cart image, is usually a trimmed one (its

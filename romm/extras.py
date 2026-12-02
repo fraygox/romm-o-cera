@@ -160,9 +160,9 @@ def remove_extras(rom):
 
 
 def make_playable(path, pause=None, progress=None):
-    """A solid .nsz update or DLC (Eden turns those away) rewritten block-compressed in place,
+    """A solid .nsz or .xcz update or DLC (Eden turns those away) rewritten block-compressed in place,
     checked before it replaces the original. False when there was nothing to do or no zstd."""
-    if not path.lower().endswith(".nsz") or not _switch.nsz_supported():
+    if not path.lower().endswith(_switch.NSZ_EXTS) or not _switch.nsz_supported():
         return False
     if _switch.nsz_kind(path) != "solid":
         return False

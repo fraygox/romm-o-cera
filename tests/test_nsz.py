@@ -1,4 +1,4 @@
-"""Switch .nsz: a solid one (Eden can't start it) rewritten block-compressed in
+"""Switch .nsz and .xcz: a solid one (Eden can't start it) rewritten block-compressed in
 place. Synthetic files only: a made-up NCA (random "header", CTR and plain
 sections) packed as solid NCZ the way nsz does, its id the SHA-256 of the NCA."""
 import ctypes
@@ -92,6 +92,96 @@ def _nsz(path, seed=1, solid=True):
         rommlib.nsz_reblock(path, tmp)
         os.replace(tmp, path)
     return path
+
+
+def _hfs0(files, hashed=False, gap=0):
+    """An HFS0 list and its files; hashed: each entry holds the SHA-256 of its first 0x200 bytes
+    at most (a real cartridge's); gap: room left after the list, as nsz leaves it."""
+    names, offs = b"", []
+    for n, _ in files:
+        offs.append(len(names))
+        names += n.encode() + b"\0"
+    if hashed:                                   # a real cartridge pads each list to 0x200, the part it hashes
+        names += bytes(-(0x10 + 0x40 * len(files) + len(names)) % 0x200)
+    head, data = b"HFS0" + struct.pack("<III", len(files), len(names), 0), bytes(gap)
+    for (n, d), so in zip(files, offs):
+        h = min(0x200, len(d)) if hashed else 0
+        head += struct.pack("<QQII", len(data), len(d), so, h) + bytes(8)
+        head += hashlib.sha256(d[:h]).digest() if h else bytes(32)
+        data += d
+    return head + names + data
+
+
+def _xcz(path, seed=1, hashed=False, key_area=False, after=True):
+    """A made-up solid .xcz: the cartridge header, then update and normal (empty, as nsz leaves them;
+    real lists when hashed), secure (two solid NCZ round a plain NCA), and a partition after it."""
+    rnd = random.Random(seed)
+    (a, ida), (b, idb) = _ncz(rnd), _ncz(rnd, body=0x2000 + 0x9000 + 0x50010)
+    small, logo = rnd.randbytes(5000), rnd.randbytes(3000)
+    nca = lambda d: hashlib.sha256(d).hexdigest()[:32] + ".nca"
+    secure = _hfs0([(ida + ".ncz", a), (nca(small), small), (idb + ".ncz", b)], hashed, gap=0 if hashed else 0x7000)
+    secure += bytes(-len(secure) % 0x200)
+    empty = _hfs0([], hashed) if hashed else b""
+    parts = [("update", empty), ("normal", empty), ("secure", secure)]
+    if after:
+        parts.append(("logo", _hfs0([(nca(logo), logo)], hashed)))
+    card = bytearray(rnd.randbytes(0xF000))
+    card[0x100:0x104] = b"HEAD"
+    card[0x130:0x138] = struct.pack("<Q", 0xF000)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write((rnd.randbytes(0x1000) if key_area else b"") + card + _hfs0(parts, hashed) + b"\xff" * 777)
+    return path
+
+
+@pytest.mark.parametrize("kw", [{}, {"hashed": True}, {"key_area": True}, {"after": False}])
+def test_a_solid_xcz_becomes_block_with_its_lists_brought_up_to_date(tmp_path, kw):
+    src, dst = _xcz(str(tmp_path / "Lorem.xcz"), **kw), str(tmp_path / "out.xcz")
+    n = 3 + kw.get("after", True)
+    assert rommlib.nsz_kind(src) == "solid" and rommlib.nsz_verify(src) == n
+    got = rommlib.nsz_reblock(src, dst, threads=3, exp=14)
+    assert got["rewritten"] == 2 and got["ncas"] == n
+    assert rommlib.nsz_kind(dst) == "block" and rommlib.nsz_verify(dst) == n and rommlib.nsz_quick(dst) is None
+    old, new = open(src, "rb").read(), open(dst, "rb").read()
+    card = 0x1000 * kw.get("key_area", False) + 0xF000
+    assert new[:card] == old[:card] and new[-777:] == old[-777:]         # the signed header, and what's after it all
+    assert [p[0] for p in rommlib.nsz_parts(src)[1]] == [p[0] for p in rommlib.nsz_parts(dst)[1]]
+    for (_, o, s, _, z), (_, o2, s2, _, _) in zip(rommlib.nsz_parts(src)[1], rommlib.nsz_parts(dst)[1]):
+        assert z or old[o:o + s] == new[o2:o2 + s2]                      # every other file, byte for byte
+        assert (o2 - o) % 0x200 == 0                                     # parts keep their place in a 0x200 block
+    if kw.get("hashed"):                                                 # each list's hashes hold for the copy too
+        with open(dst, "rb") as f:
+            for lst in rommlib.nsz_lists(f):
+                for _, off, size, i in lst.files:
+                    at = 0x10 + i * 0x40
+                    h = struct.unpack_from("<I", lst.head, at + 0x14)[0]
+                    assert hashlib.sha256(new[off:off + h]).digest() == lst.head[at + 0x20:at + 0x40]
+
+
+def test_a_damaged_or_cut_short_xcz_is_refused(tmp_path):
+    src = _xcz(str(tmp_path / "A.xcz"))
+    raw = open(src, "rb").read()
+    bad = str(tmp_path / "bad.xcz")
+    open(bad, "wb").write(raw[:-9000])
+    assert rommlib.nsz_audit(bad, None, False)[0].startswith("Not a readable .xcz: cut short")
+    z = next(p[4] for p in rommlib.nsz_parts(src)[1] if p[4])
+    b = bytearray(raw)
+    b[z["payload"] + 5000] ^= 0xFF
+    open(bad, "wb").write(b)
+    with pytest.raises(rommlib.SwitchError):
+        rommlib.nsz_reblock(bad, str(tmp_path / "C.xcz"))
+
+
+def test_the_worker_rewrites_an_xcz_in_place(isolated, monkeypatch):
+    import rb_chd
+    monkeypatch.setattr(rb_chd, "running_game", lambda: "")
+    monkeypatch.setattr(rommlib, "es_busy", lambda app_busy=False, get=None: "")
+    monkeypatch.setattr(rommlib, "load_config", lambda: dict(rommlib.DEFAULT_CONFIG, keep_free_gb=0))
+    sysdir = os.path.join(rommlib.ROMS_ROOT, "switch")
+    src = _xcz(os.path.join(sysdir, "Lorem.xcz"))
+    assert rommlib.output_converter(src).mode == "nsz"
+    assert rb_chd.convert({"system": "switch", "mode": "nsz", "sources": [src], "roots": [src]}) is True
+    assert rommlib.nsz_kind(src) == "block" and rommlib.nsz_verify(src) == 4 and os.listdir(sysdir) == ["Lorem.xcz"]
 
 
 def test_solid_becomes_block_with_every_nca_checked(tmp_path):

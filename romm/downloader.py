@@ -18,7 +18,7 @@ import zlib
 import requests
 
 from . import (core as _core, config as _config, net as _net, discs as _discs, es as _es, ps3 as _ps3, convert as _convert,
-               library as _library, leftovers as _leftovers, extras as _extras)
+               library as _library, leftovers as _leftovers, extras as _extras, switch as _switch)
 
 
 # Systems whose downloads are usually archives of disc images: extracting
@@ -1914,13 +1914,13 @@ class Downloader:
         return {"kind": "extras", "heavy": False}
 
     def _finish_extras(self, j):
-        """Make each solid .nsz playable for Eden, then record the files. A warning, or None."""
+        """Make each solid .nsz or .xcz playable for Eden, then record the files. A warning, or None."""
         warn = None
         if getattr(j, "extras_left", None):
             warn = "%s was there already and was left as it is" % os.path.basename(j.extras_left[0])
         for p in j.extras_wrote:
             try:
-                if p.lower().endswith(".nsz") and _convert.nsz_enabled(self.cfg, j.system):   # "Switch .nsz for Eden"
+                if p.lower().endswith(_switch.NSZ_EXTS) and _convert.nsz_enabled(self.cfg, j.system):   # "Switch .nsz/.xcz for Eden"
                     j.message = "Setting up its update and DLC for Eden"
                     _extras.make_playable(p)
             except Exception as e:                 # SwitchError, OSError: kept as RomM has it

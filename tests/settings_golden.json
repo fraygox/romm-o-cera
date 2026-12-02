@@ -15267,7 +15267,7 @@
   "manuals": "Brings each game's PDF manual from RomM; it opens from the game's menu in EmulationStation.",
   "notify": "A popup in EmulationStation when background downloads finish.",
   "notifyapp": "A popup in RomM-o-Cera as each download finishes. Off, Activity and the top bar still show how downloads are going, and a download that fails or needs you still says so.",
-  "nszblock": "Eden can't start a solid-compressed .nsz. This rewrites it block-compressed (about 15% bigger), which Eden plays. Lossless, no keys needed; checked before the original is replaced.",
+  "nszblock": "Eden can't start a solid-compressed .nsz or .xcz. This rewrites it block-compressed (about 15% bigger), which Eden plays. Lossless, no keys needed; checked before the original is replaced.",
   "overlap": "The next game downloads while one unpacks. Turn it off on slow storage (SD cards, USB sticks).",
   "pair": "Sign in without typing the token: in RomM open Profile, Client API tokens, press Pair, and type the 8-character code here within a minute. Give each box its own token.",
   "popupsounds": "The chime a popup makes when a download is ready, queued or failed. Off keeps the popups, without a sound.",
@@ -16356,9 +16356,9 @@
    ],
    [
     "nszblock",
-    "Switch .nsz for Eden",
+    "Switch .nsz/.xcz for Eden",
     "On",
-    "Solid .nsz rewritten so Eden starts it"
+    "Solid ones rewritten so Eden starts them"
    ],
    [
     "zar",
@@ -16706,9 +16706,9 @@
    ],
    [
     "nszblock",
-    "Switch .nsz for Eden",
+    "Switch .nsz/.xcz for Eden",
     "On",
-    "Solid .nsz rewritten so Eden starts it"
+    "Solid ones rewritten so Eden starts them"
    ],
    [
     "zar",
@@ -17056,9 +17056,9 @@
    ],
    [
     "nszblock",
-    "Switch .nsz for Eden",
+    "Switch .nsz/.xcz for Eden",
     "On",
-    "Solid .nsz rewritten so Eden starts it"
+    "Solid ones rewritten so Eden starts them"
    ],
    [
     "zar",
@@ -17406,9 +17406,9 @@
    ],
    [
     "nszblock",
-    "Switch .nsz for Eden",
+    "Switch .nsz/.xcz for Eden",
     "On",
-    "Solid .nsz rewritten so Eden starts it"
+    "Solid ones rewritten so Eden starts them"
    ],
    [
     "zar",
@@ -17750,9 +17750,9 @@
    ],
    [
     "nszblock",
-    "Switch .nsz for Eden",
+    "Switch .nsz/.xcz for Eden",
     "On",
-    "Solid .nsz rewritten so Eden starts it"
+    "Solid ones rewritten so Eden starts them"
    ],
    [
     "zar",
@@ -18094,9 +18094,9 @@
    ],
    [
     "nszblock",
-    "Switch .nsz for Eden",
+    "Switch .nsz/.xcz for Eden",
     "On",
-    "Solid .nsz rewritten so Eden starts it"
+    "Solid ones rewritten so Eden starts them"
    ],
    [
     "zar",
@@ -18438,9 +18438,9 @@
    ],
    [
     "nszblock",
-    "Switch .nsz for Eden",
+    "Switch .nsz/.xcz for Eden",
     "On",
-    "Solid .nsz rewritten so Eden starts it"
+    "Solid ones rewritten so Eden starts them"
    ],
    [
     "zar",
@@ -18782,9 +18782,9 @@
    ],
    [
     "nszblock",
-    "Switch .nsz for Eden",
+    "Switch .nsz/.xcz for Eden",
     "On",
-    "Solid .nsz rewritten so Eden starts it"
+    "Solid ones rewritten so Eden starts them"
    ],
    [
     "zar",

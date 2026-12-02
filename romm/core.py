@@ -97,7 +97,7 @@ PLATFORM_MAP = {
 # want the raw cue/iso).
 DISC_EXTS = {".cue", ".gdi", ".iso", ".chd", ".ccd", ".cdi", ".rvz", ".wbfs",
              ".gcm", ".gcz", ".ciso", ".cso", ".pbp", ".m3u", ".toc", ".img",
-             ".mdf", ".nrg", ".wua", ".wud", ".wux", ".3ds", ".cia", ".squashfs", ".nsz"}
+             ".mdf", ".nrg", ".wua", ".wud", ".wux", ".3ds", ".cia", ".squashfs", ".nsz", ".xcz"}
 ARCHIVE_EXTS = {".zip", ".7z", ".rar"}
 # Folders in a system folder that hold ES media, never games: scans (audit,
 # leftovers, the planner, Space) skip them, and an archive may not unpack onto them.

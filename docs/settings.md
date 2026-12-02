@@ -150,7 +150,7 @@ seven, six or four. It takes effect at once.
 | `xbox_bootable` | `true` | Xbox: keep only the game partition xemu boots; rename `.xiso` to `.iso` |
 | `squashfs` | `false` | pack Xbox images into zstd squashfs (Batocera mounts them at launch) |
 | `z3ds` | `true` | compress decrypted 3DS images to Azahar's `.zcci` |
-| `nsz_block` | `true` | rewrite a solid Switch `.nsz` block-compressed, which Eden can start ([Switch .nsz for Eden](disc-compression.md#switch-nsz-for-eden-on-by-default)) |
+| `nsz_block` | `true` | rewrite a solid Switch `.nsz` or `.xcz` block-compressed, which Eden can start ([Switch .nsz/.xcz for Eden](disc-compression.md#switch-nszxcz-for-eden-on-by-default)) |
 | `ps3_folders` | `true` | PS3 disc images (loose or zipped `.iso`) become `.ps3` game folders ([PS3 games](ps3.md)) |
 | `ps3_decrypt` | `false` | decrypt encrypted PS3 discs with disc keys for games you own, from `/userdata/bios/ps3keys` ([where disc keys go](ps3.md#where-disc-keys-go)) |
 | `x360_packages` | `true` | turn an Xbox 360 disc that only starts a package on it into a launcher and its packages, which Batocera can start (x86_64; downloads the two small Xbox 360 tools the first time there is an Xbox 360 image) |

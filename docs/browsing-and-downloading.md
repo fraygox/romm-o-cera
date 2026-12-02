@@ -351,10 +351,10 @@ beside the game. The game's page lists them ("Update & DLC: Update and 3 DLC
   where EmulationStation would list every update and DLC as a game of its own.
 - Only the newest update comes: Eden turns on one update at a time. Every
   DLC comes.
-- An update or DLC that comes as a solid `.nsz` is rewritten
-  block-compressed when **Switch .nsz for Eden** is on, as games are (Eden
+- An update or DLC that comes as a solid `.nsz` or `.xcz` is rewritten
+  block-compressed when **Switch .nsz/.xcz for Eden** is on, as games are (Eden
   turns solid ones away; see
-  [Disc compression](disc-compression.md#switch-nsz-for-eden-on-by-default)).
+  [Disc compression](disc-compression.md#switch-nszxcz-for-eden-on-by-default)).
 - **Eden** loads them from that folder as External Content, nothing
   installed. When your Eden doesn't list the folder yet, the app offers
   **Add the folder to Eden, then download** or **Download without changing

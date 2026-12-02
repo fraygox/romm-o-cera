@@ -276,17 +276,18 @@ keys then. Before the image is deleted:
 Check games checks a `.wua`'s footer (quick) or its whole SHA-256 (full).
 Titles from the eShop (NUS format: `.app`/`.tmd` folders) aren't handled yet.
 
-## Switch .nsz for Eden — on by default
+## Switch .nsz/.xcz for Eden — on by default
 
 Not compression: it makes a Switch game start. An `.nsz` is a compressed
-`.nsp`, in one of two kinds: block-compressed (`nsz -B`), which Eden opens
-directly, and solid, which Eden refuses to play ("only NCZBLOCK is
-supported"), so a solid `.nsz` never starts. This rewrites a solid `.nsz`
-block-compressed, under the same name and in the same place, so its entry in
-EmulationStation, its saves and its game info stay as they are. Until it's
-done, Downloads shows the game as waiting to be set up for Eden.
+`.nsp`, and an `.xcz` a compressed `.xci` (a cartridge image). Both come in two
+kinds: block-compressed (`nsz -B`), which Eden opens directly, and solid, which
+Eden refuses to play ("only NCZBLOCK is supported"), so a solid one never
+starts. This rewrites a solid `.nsz` or `.xcz` block-compressed, under the same
+name and in the same place, so its entry in EmulationStation, its saves and its
+game info stay as they are. Until it's done, Downloads shows the game as
+waiting to be set up for Eden.
 
-- Lossless, and no keys: an `.nsz` keeps each section's key next to its
+- Lossless, and no keys: the file keeps each section's key next to its
   compressed data. The game's data is decompressed and recompressed in
   independent 1 MiB zstd blocks (level 3; a block that doesn't shrink is stored
   as it is), the layout nsz itself writes. Higher zstd levels saved only 1–3%
@@ -298,15 +299,15 @@ done, Downloads shows the game as waiting to be set up for Eden.
   must start with the NCA's id, its file name. Once while reading the original
   (a damaged original stops here), and again reading the new file the way Eden
   does. Only then is it renamed over the original.
-- Already block-compressed `.nsz` files, `.nsp` and `.xci` stay as they are.
-  `.xcz` (a compressed `.xci`) isn't rewritten yet. A game's update and DLC
-  downloaded with it are rewritten the same way (see
+- Already block-compressed files, `.nsp` and `.xci` stay as they are. A
+  game's update and DLC downloaded with it are rewritten the same way (see
   [Switch updates and DLC](browsing-and-downloading.md#switch-updates-and-dlc)).
 - Nothing to download: it uses the zstd and AES code Batocera already has.
-- Batocera has no Switch system of its own. This works with one whose
-  EmulationStation system lists `.nsz`; without one, nothing is queued.
+- Batocera has no Switch system of its own. This works with any whose
+  EmulationStation system lists `.nsz` or `.xcz`;
+  without one, nothing is queued.
 - Check games: the quick check reads the file list and every NCZ's tables; the
-  full one rebuilds every NCA and checks it against its id. A rewritten `.nsz`
+  full one rebuilds every NCA and checks it against its id. A rewritten file
   isn't compared with RomM's copy, which it differs from by design.
 
 ## Safety
@@ -329,8 +330,8 @@ done, Downloads shows the game as waiting to be set up for Eden.
   compressed file or the original files). If it's a different disc or game,
   rename one of them so they get different names.
 - A `.cue` or `.gdi` naming a file outside the game's folder is refused.
-- A Switch `.nsz` keeps its own name and folder: the new file is written beside
-  it as `.nsz.part` and renamed over it once verified, only if the original is
+- A Switch `.nsz` or `.xcz` keeps its own name and folder: the new file is written beside
+  it as `.nsz.part` or `.xcz.part` and renamed over it once verified, only if the original is
   still the very file it was made from.
 - A game in its own folder becomes one file beside that folder, named after the
   folder when RomM-o-Cera downloaded it or the disc is called that too
@@ -351,7 +352,7 @@ done, Downloads shows the game as waiting to be set up for Eden.
 **On this box → Compress games already here** lists, system by system, the
 disc games on the box that could still be compressed. Compress one game or a
 whole system (a whole system can take hours). CHD works even with its switch
-off; RVZ, squashfs, .zcci, .zar, .wux, .wua, PS3 game folders and Switch .nsz for Eden need theirs on. Games it
+off; RVZ, squashfs, .zcci, .zar, .wux, .wua, PS3 game folders and Switch .nsz/.xcz for Eden need theirs on. Games it
 can't convert (an encrypted 3DS dump, a PS3 or Wii U disc without its key, a
 damaged `.cso`, a file named like the new one already here) are listed apart with the
 reason, never queued. Details in
@@ -370,7 +371,7 @@ setsid nohup python3 rb_chd.py >/dev/null 2>&1 &
 
 It queues CD/DVD games for CHD (even with CHD turned off), and GameCube/Wii
 images for RVZ, 3DS games for `.zcci`, Xbox 360 images for `.zar`, Wii U
-discs for `.wua` (or `.wux`, see above), PS3 disc images for `.ps3` folders and solid Switch `.nsz`
+discs for `.wua` (or `.wux`, see above), PS3 disc images for `.ps3` folders and solid Switch `.nsz` and `.xcz`
 files for Eden when those are on. What it can't convert
 (encrypted 3DS dumps, PS3 or Wii U discs without a key, damaged `.cso` files) is
 listed as skipped, with the reason. Games already queued are left out.
