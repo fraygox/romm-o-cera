@@ -411,12 +411,62 @@ def test_deleting_the_game_any_way_takes_its_update_and_dlc(isolated, how):
     assert not os.path.exists(game) and not os.path.exists(dlc)
 
 
+@pytest.mark.parametrize("how", ["dropped", "always", "pause", "hours", "restart"])
+def test_a_folder_game_stopped_during_its_dlc_goes_on(isolated, fast_mock_url, monkeypatch, how):
+    """The game's own file is in its folder already: that folder is this download's, not someone else's."""
+    import romm.downloader as dl
+    monkeypatch.setattr(dl, "RETRY_DELAYS", (0, 0, 0))
+    d, rom = _dl(isolated, fast_mock_url)
+    real, hit = d._fetch, []
+
+    def fetch(j, url, dest, size, record=None):
+        if os.sep + "dlc" + os.sep in dest and (not hit or how == "always"):
+            hit.append(1)
+            if how in ("pause", "restart"):
+                d.pause_job(j) if how == "pause" else d.pause_all()
+                raise dl.Cancelled()
+            raise dl.OutsideHours() if how == "hours" else dl.NetError("Download interrupted (x).")
+        return real(j, url, dest, size, record)
+    monkeypatch.setattr(d, "_fetch", fetch)
+    d.persist = how == "restart"
+    j = d.enqueue(dict(rom, _extras=True), "switch")
+    if how in ("pause", "restart"):
+        _until(lambda: j.state == "Paused" or not j.active or (hit and j.state == "Queued"))
+        if how == "restart":
+            d.save_queue()
+            d.close()
+            d = rommlib.Downloader(d.api, rommlib.Library(), d.cfg)
+            d.es = {"switch": {".nsp", ".nsz", ".xci"}}
+            d.resume()
+            j = next(x for x in d.jobs if x.rom["id"] == rom["id"])
+        if j.state == "Paused":
+            d.resume_job(j)
+    _wait([j], 60)
+    assert j.state == "Done", j.message
+    assert ("didn't download" in j.message) == (how == "always")
+    assert rommlib.Library().downloaded(rom)
+
+
 def _until(ok, secs=20):
     import time
     end = time.time() + secs
     while not ok():
         assert time.time() < end
         time.sleep(0.02)
+
+
+def test_a_folder_holding_another_game_file_too_is_still_refused(isolated):
+    folder = os.path.join(rommlib.ROMS_ROOT, "switch", "G")
+    os.makedirs(folder)
+    mine, theirs = os.path.join(folder, "G.nsp"), os.path.join(folder, "mine.nsp")
+    open(mine, "wb").write(b"x")
+    d = rommlib.Downloader(None, rommlib.Library(), dict(rommlib.DEFAULT_CONFIG), persist=False)
+    j = rommlib.Job({"id": 9, "name": "G"}, "switch")
+    j.made = [mine]
+    d._never_over_theirs(j, folder)
+    open(theirs, "wb").write(b"y")
+    with pytest.raises(rommlib.RommError):
+        d._never_over_theirs(j, folder)
 
 
 def test_one_dlc_romm_cant_give_doesnt_stop_the_others(isolated, fast_mock_url, monkeypatch):

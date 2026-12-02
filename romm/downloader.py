@@ -2386,12 +2386,22 @@ class Downloader:
         """The download's file or folder name is taken by something the app didn't download
         for this game (the owner's own zip of it, another game, a copy put there by hand):
         refused, never written over, reused or deleted after unpacking."""
-        if not os.path.lexists(target) or self._ours(j, target):
+        if not os.path.lexists(target) or self._ours(j, target) or self._half_done(j, target):
             return
         if os.path.isdir(target) and not os.path.islink(target) and not _library.holds_game(target, j.system):
             return            # empty, or only the owner's notes (kept when the game was compressed): files go beside
         raise _core.RommError("%s is already on the box and wasn't downloaded by RomM-o-Cera; not writing over "
                               "it. Move or rename it, then try again" % os.path.basename(os.path.normpath(target)))
+
+    def _half_done(self, j, folder):
+        """folder is a folder game this job was fetching when it stopped (a pause, a dropped
+        connection): it made a file in it, and every game file in it is its own."""
+        d = os.path.normpath(folder)
+        mine = {os.path.normpath(x) for x in j.made if isinstance(x, str)}
+        if os.path.islink(d) or not any(m.startswith(d + os.sep) for m in mine):
+            return False
+        return all(os.path.normpath(os.path.join(dp, n)) in mine or not _library.is_game_name(n, j.system)
+                   for dp, _, fns in os.walk(d) for n in fns)
 
     def _other_game_in(self, j, folder, target, members):
         """A game file in folder (one the app didn't download) that this download
