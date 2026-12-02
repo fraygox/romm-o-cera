@@ -649,7 +649,7 @@ class App:
 
     def extras_where(self):
         """Where a game's update and DLC go, as the box's share shows it."""
-        return os.path.relpath(rommlib.extras_root(), rommlib.USERDATA)
+        return os.path.relpath(rommlib.extras_home(), rommlib.USERDATA)
 
     def extras_note(self):
         """What happens to the update and DLC on this box, for a menu's grey line."""

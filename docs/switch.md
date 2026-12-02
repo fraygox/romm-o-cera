@@ -1,0 +1,73 @@
+# Switch games
+
+Batocera has no Switch emulator of its own, and RomM-o-Cera doesn't install
+one. On a box where you've added one, Switch games download like any others,
+and the app does two more things for [Eden](https://eden-emu.dev): it rewrites
+the `.nsz` and `.xcz` files Eden can't start, and gets a game's update and DLC to where
+Eden loads them.
+
+## What the box needs
+
+- **A `switch` system in EmulationStation** (an `es_systems_*.cfg` in
+  `system/configs/emulationstation` whose games are in `roms/switch`). Games
+  come in whatever formats it lists, usually `.nsp`, `.nsz`, `.xci` and `.xcz`.
+- **The emulator, with your own keys and firmware**, set up as its own guide
+  says. RomM-o-Cera comes with none.
+
+| Your setup | Games | Solid `.nsz`/`.xcz` rewritten | Updates and DLC |
+|---|---|---|---|
+| [New-batocera-switch](https://github.com/foclabroc/New-batocera-switch) (`eden-emu`, `eden-pgo`, `eden-nightly`) | yes | yes | go into the add-on's own folders, which Eden already loads; nothing to set |
+| Eden added by hand, as an emulator called `eden` or `eden-…` | yes | yes | go into the app's folder, which it offers to add to Eden |
+| Another Switch emulator | yes | yes, while the switch is on | downloaded, but you point the emulator at them |
+
+## `.nsz` and `.xcz` files Eden can't start
+
+A compressed `.nsz` or `.xcz` comes in two kinds, and Eden plays only the
+block-compressed one. **Switch .nsz/.xcz for Eden** (on by default) rewrites the
+other kind, called solid, lossless and checked: see
+[Disc compression](disc-compression.md#switch-nszxcz-for-eden-on-by-default).
+Turn it off if you don't use Eden and want the files as RomM has them.
+
+## Updates and DLC
+
+RomM keeps them in `update/` and `dlc/` folders beside the game. The download
+prompt offers **Download with its update and DLC** or **Only the game**. A game
+already on the box has **Get its update and DLC** in its Actions.
+
+- Only the newest update comes: Eden turns on one at a time. Every DLC comes.
+- They never go into `roms/switch`, where EmulationStation would list each one
+  as a game of its own.
+- One that comes as a solid `.nsz` or `.xcz` is rewritten too, when **Switch
+  .nsz/.xcz for Eden** is on.
+
+### Where they go
+
+- **With New-batocera-switch:** `roms/switch_update/update/<game>/` and
+  `roms/switch_update/dlc/<game>/`. The add-on sets Eden to load exactly those
+  two folders each time a game starts, so the app uses them and leaves Eden's
+  settings alone. The app uses them when both folders are there and Eden lists
+  them, or EmulationStation runs one of the add-on's Edens.
+- **Otherwise:** `saves/switch/updates-dlc/<game>/`. Eden loads them from there
+  as External Content, with nothing installed. When Eden doesn't list the
+  folder yet, the app offers **Add the folder to Eden, then download** or
+  **Download without changing Eden**.
+
+Adding the folder changes that one setting in Eden's `qt-config.ini` (in
+`system/configs/eden` or `system/.config/eden`) and keeps a copy of the file as
+it was, `qt-config.ini.romm-o-cera.bak`. It's done only while no game runs and
+Eden isn't open, since Eden saves its settings over the file when it closes. If
+your Eden keeps its settings elsewhere, add the folder yourself under External
+Content in Eden's settings.
+
+### Taking them off
+
+Deleting the game deletes its update and DLC too. **Remove its update and DLC**
+(the game's Actions) takes off only those, and is there too when the game
+itself has gone. Only files the app wrote are deleted, never one you put there;
+a file already where one would go is left as it is.
+
+## Not handled
+
+- Installing Eden, its keys or its firmware.
+- Compressing `.nsp` to `.nsz`, or `.xci` to `.xcz`.
+- Mods and cheats.

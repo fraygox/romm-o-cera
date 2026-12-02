@@ -112,7 +112,7 @@ def test_download_with_update_and_dlc_then_delete(isolated, fast_mock_url):
     assert j.state == "Done", j.message
     folder = os.path.join(rommlib.ROMS_ROOT, "switch", rom["fs_name"])
     assert os.listdir(folder) == [n for n in os.listdir(folder) if "[v0].nsp" in n] and len(os.listdir(folder)) == 1
-    ex = rommlib.extras_dir(rom)
+    ex = os.path.dirname(rommlib.extras_folder(rom, "update"))
     assert ex.startswith(rommlib.extras_root())
     assert sorted(os.listdir(os.path.join(ex, "update"))) == [n for n in os.listdir(os.path.join(ex, "update"))
                                                                if "[v131072]" in n]
@@ -152,7 +152,7 @@ def test_only_the_update_and_dlc_for_a_game_already_here(isolated, fast_mock_url
     _wait([j], 60)
     assert j.state == "Done" and os.stat(p).st_mtime_ns == sig
     assert rommlib.remove_extras(rom) > 0
-    assert rommlib.extras_here(rom) == [] and not os.path.exists(rommlib.extras_dir(rom))
+    assert rommlib.extras_here(rom) == [] and not os.path.exists(os.path.dirname(rommlib.extras_folder(rom, "update")))
     assert os.listdir(game)                                      # the game stays
 
 
@@ -178,7 +178,7 @@ def test_cancelling_leaves_no_part_and_what_landed_can_be_removed(isolated, mock
     api, d, plats = _setup(isolated, mock_url)
     d.es = {"switch": {".nsp", ".nsz", ".xci"}}
     rom = _switch_game(api, plats)
-    ex = rommlib.extras_dir(rom)
+    ex = os.path.dirname(rommlib.extras_folder(rom, "update"))
     os.makedirs(os.path.join(ex, "dlc"))
     part = os.path.join(ex, "dlc", "x.nsp.part")
     open(part, "wb").write(b"half")
@@ -193,3 +193,113 @@ def test_cancelling_leaves_no_part_and_what_landed_can_be_removed(isolated, mock
     assert len(rommlib.extras_here(rom)) == 3
     rommlib.remove_extras(rom)
     assert not os.path.exists(ex)
+
+
+# ---- the Switch add-on for Batocera (foclabroc/New-batocera-switch): its names, its folders
+
+def _addon(tmp_path, monkeypatch, launched=True):
+    """The add-on as it installs: ES runs eden-emu and others, configs/eden is a link to
+    configs/yuzu, and its launcher lists exactly its own two folders in Eden (once launched)."""
+    up, dlc = (os.path.join(rommlib.ROMS_ROOT, "switch_update", c) for c in ("update", "dlc"))
+    os.makedirs(up)
+    os.makedirs(dlc)
+    open(os.path.join(dlc, "_info.txt"), "w").write("x")
+    ini = INI.replace("Paths\\external_content_dirs\\size=0\r\n",
+                      "Paths\\external_content_dirs\\size=2\r\nPaths\\external_content_dirs\\1\\path=%s/\r\n"
+                      "Paths\\external_content_dirs\\2\\path=%s/\r\n" % (dlc, up))
+    cfg = _eden(tmp_path, monkeypatch, ini)
+    if launched:
+        cfg.parent.rename(cfg.parent.parent / "yuzu")
+        cfg.parent.symlink_to("yuzu")
+    else:
+        cfg.unlink()
+    es = tmp_path / "es_systems.cfg"
+    es.write_text(es.read_text().replace('<emulator name="eden"><cores><core>eden</core></cores></emulator>', "".join(
+        '<emulator name="%s"><cores><core>%s</core></cores></emulator>' % (n, n)
+        for n in ("eden-emu", "eden-pgo", "eden-nightly", "citron-emu", "ryujinx-emu"))))
+    return cfg, up, dlc
+
+
+@pytest.mark.parametrize("name", ["eden-emu", "eden-pgo", "eden-nightly", "Eden"])
+def test_eden_is_found_under_the_names_it_goes_by(isolated, tmp_path, monkeypatch, name):
+    cfg = _eden(tmp_path, monkeypatch)
+    es = tmp_path / "es_systems.cfg"
+    es.write_text(es.read_text().replace('name="eden"', 'name="%s"' % name))
+    assert rommlib.eden_config() == str(cfg) and rommlib.eden_state() == "found"
+    assert rommlib.extras_home() == rommlib.extras_root()
+
+
+@pytest.mark.parametrize("launched", [True, False])
+def test_with_the_add_on_they_go_in_its_folders_and_eden_is_left_alone(isolated, fast_mock_url, tmp_path,
+                                                                       monkeypatch, launched):
+    cfg, up, dlc = _addon(tmp_path, monkeypatch, launched)
+    before = cfg.read_bytes() if launched else None
+    assert rommlib.eden_state() == "ready"                  # nothing to ask, nothing to change
+    api, d, plats = _setup(isolated, fast_mock_url)
+    d.es = {"switch": {".nsp", ".nsz", ".xci"}}
+    rom = _switch_game(api, plats)
+    theirs = os.path.join(up, "theirs.nsp")                 # the owner's own update, loose as the add-on says
+    open(theirs, "w").write("x")
+    j = d.enqueue(dict(rom, _extras=True), "switch")
+    _wait([j], 60)
+    assert j.state == "Done", j.message
+    here = rommlib.extras_here(rom)
+    assert sorted(os.path.dirname(p) for p in here) == sorted(
+        [os.path.join(dlc, rom["fs_name_no_ext"])] * 2 + [os.path.join(up, rom["fs_name_no_ext"])])
+    assert rommlib.extras_on_box(rom, rommlib.romm_extra_files(api.rom(rom["id"]), "switch"))
+    assert not os.path.exists(rommlib.extras_root())
+    assert rommlib.extras_files() == set(here)
+    rommlib.Library().uninstall(rom, "switch")
+    assert os.listdir(up) == ["theirs.nsp"] and os.listdir(dlc) == ["_info.txt"]
+    os.remove(theirs)
+    j = d.enqueue(dict(rom, _extras="only"), "switch")
+    _wait([j], 60)
+    assert rommlib.remove_extras(rom) > 0
+    assert os.path.isdir(up) and os.listdir(up) == []       # the add-on's own folder stays, even empty
+    assert (cfg.read_bytes() if launched else None) == before
+
+
+def test_folders_named_like_the_add_ons_that_eden_doesnt_list_arent_used(isolated, tmp_path, monkeypatch):
+    _eden(tmp_path, monkeypatch)
+    for c in ("update", "dlc"):
+        os.makedirs(os.path.join(rommlib.ROMS_ROOT, "switch_update", c))
+    assert rommlib.extras_home() == rommlib.extras_root() and rommlib.eden_state() == "found"
+
+
+def test_ones_fetched_before_the_add_on_came_are_still_removed(isolated, fast_mock_url, tmp_path, monkeypatch):
+    api, d, plats = _setup(isolated, fast_mock_url)
+    d.es = {"switch": {".nsp", ".nsz", ".xci"}}
+    rom = _switch_game(api, plats)
+    j = d.enqueue(dict(rom, _extras="only"), "switch")
+    _wait([j], 60)
+    old = rommlib.extras_here(rom)
+    assert len(old) == 3 and all(p.startswith(rommlib.extras_root()) for p in old)
+    _addon(tmp_path, monkeypatch)
+    assert not rommlib.extras_on_box(rom, rommlib.romm_extra_files(api.rom(rom["id"]), "switch"))   # not where Eden looks
+    j = d.enqueue(dict(rom, _extras="only"), "switch")
+    _wait([j], 60)
+    assert len(rommlib.extras_here(rom)) == 6
+    rommlib.remove_extras(rom)
+    assert rommlib.extras_here(rom) == [] and os.listdir(rommlib.extras_root()) == []
+
+
+def test_leftovers_never_offers_the_add_ons_folders(isolated, tmp_path, monkeypatch):
+    _, up, dlc = _addon(tmp_path, monkeypatch)
+    os.makedirs(os.path.join(up, "G"))
+    part = os.path.join(up, "G", "G [v1].nsz.part")
+    open(part, "w").write("half")
+    os.utime(part, (1, 1))
+    assert rommlib.find_leftovers(chd_busy=False) == []
+
+
+def test_a_config_a_launcher_rewrote_is_read_and_added_to_as_eden_reads_it(isolated, tmp_path, monkeypatch):
+    """Python's configparser writes "key = value" and keeps entries past the size it set."""
+    key = "Paths\\external_content_dirs\\"
+    ini = ("[UI]\n%s3\\path = /old\n%ssize = 2\n%s1\\path = /a/\n%s2\\path = /b\nx = 1\n\n[Core]\ny = 2\n"
+           % (key, key, key, key))
+    cfg = _eden(tmp_path, monkeypatch, ini)
+    assert rommlib.eden_dirs(str(cfg)) == ["/a/", "/b"]                  # Eden reads no further than size
+    assert rommlib.eden_add_dir(str(cfg), "/ours") is True
+    assert rommlib.eden_dirs(str(cfg)) == ["/a/", "/b", "/ours"]
+    after = cfg.read_text()
+    assert after.count("size") == 1 and "/old" not in after and "[Core]\ny = 2\n" in after and "x = 1\n" in after

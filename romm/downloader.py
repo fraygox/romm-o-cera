@@ -942,11 +942,7 @@ class Downloader:
         base = _core.rom_dest(job.rom, job.system)
         extras = []
         if job.rom.get("_extras") and job.system in _extras.EXTRAS_SYSTEMS:
-            ex = _extras.extras_dir(job.rom)
-            extras = [os.path.join(ex, sub, f) for sub in _extras.EXTRAS_CATEGORIES
-                      for f in (os.listdir(os.path.join(ex, sub)) if os.path.isdir(os.path.join(ex, sub)) else [])
-                      if f.endswith(".part")]
-            extras = [p for p in extras if os.path.isfile(p) and _core._inside(p, _extras.extras_root())]
+            extras = _extras.extras_parts(job.rom)
         if not base:
             return extras
         cands = [base + ".part"]
@@ -1872,14 +1868,15 @@ class Downloader:
 
     # -- a Switch game's update and DLC (romm/extras.py) ---------------------
     def _fetch_extras(self, j, rom, extras):
-        """Fetch the update and DLC files into the game's own folder outside roms/ (one already
-        there as RomM has it is kept)."""
+        """Fetch the update and DLC files into the game's own folder outside roms/switch (one
+        already there as RomM has it is kept)."""
         j.extras_wrote, j.extras_left = [], []
         if j.rom.get("_extras") != "only":
             j.total_bytes += _extras.extras_bytes(extras)
         mine = {os.path.normpath(p) for p in _extras.extras_here(rom)}    # (a rewritten .nsz isn't RomM's size)
+        home = _extras.extras_home()
         for f in extras:
-            dest = _extras.extras_dest(rom, f)
+            dest = _extras.extras_dest(rom, f, home)
             size = f.get("file_size_bytes")
             if os.path.normpath(dest) in mine:
                 j.done_bytes += size or 0
@@ -1902,9 +1899,10 @@ class Downloader:
     def _process_extras_only(self, j, rom, extras):
         """"Get its update and DLC" for a game already here: only those files."""
         j.total_bytes, j.done_bytes, j.verified = _extras.extras_bytes(extras), 0, None
-        os.makedirs(_extras.extras_root(), exist_ok=True)
+        home = _extras.extras_home()
+        os.makedirs(home, exist_ok=True)
         need = j.total_bytes + (_config.keep_free_bytes(self.cfg) or space_margin(j.total_bytes))
-        free = self._free_bytes(_extras.extras_root()) - self.unpacking_bytes
+        free = self._free_bytes(home) - self.unpacking_bytes
         if free < need:
             raise _core.NoSpace(need - free)
         j.short_space, j.message = 0, ""

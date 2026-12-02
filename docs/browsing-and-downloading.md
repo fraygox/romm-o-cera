@@ -345,32 +345,9 @@ read in the background; **B** stops it. **Compare again** is in the X menu.
 
 RomM keeps a Switch game's update and DLC in `update/` and `dlc/` folders
 beside the game. The game's page lists them ("Update & DLC: Update and 3 DLC
-· 1.4 GB"), and its download prompt asks whether to bring them along.
-
-- They go to `saves/switch/updates-dlc/<game>/`, not into `roms/switch`,
-  where EmulationStation would list every update and DLC as a game of its own.
-- Only the newest update comes: Eden turns on one update at a time. Every
-  DLC comes.
-- An update or DLC that comes as a solid `.nsz` or `.xcz` is rewritten
-  block-compressed when **Switch .nsz/.xcz for Eden** is on, as games are (Eden
-  turns solid ones away; see
-  [Disc compression](disc-compression.md#switch-nszxcz-for-eden-on-by-default)).
-- **Eden** loads them from that folder as External Content, nothing
-  installed. When your Eden doesn't list the folder yet, the app offers
-  **Add the folder to Eden, then download** or **Download without changing
-  Eden**. Adding it changes that one setting in Eden's `qt-config.ini` and
-  keeps a copy of the file as it was (`qt-config.ini.romm-o-cera.bak`). It
-  does this only while no game runs and Eden isn't open, since Eden saves
-  its settings over the file when it closes. "Eden" means EmulationStation's
-  `switch` system uses an emulator called `eden` and its `qt-config.ini` is
-  in `system/configs/eden` (Batocera has no Switch system of its own).
-- Without Eden the files are still downloaded to that folder; point your
-  emulator at it.
-- Deleting the game deletes its update and DLC too. **Remove its update and
-  DLC** (the game's Actions) takes off only those, and is there too when the
-  game itself has gone. Only files the app wrote are deleted, never one you
-  put in that folder; a file already where one would go is left as it is.
-- PS3 updates and DLC aren't downloaded yet.
+· 1.4 GB"), and its download prompt asks whether to bring them along. Where
+they go, and how Eden loads them, is under
+[Switch games](switch.md#updates-and-dlc).
 
 ### Play now
 

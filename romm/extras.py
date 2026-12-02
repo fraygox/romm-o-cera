@@ -2,9 +2,10 @@
 
 RomM files a game's update and DLC in update/ and dlc/ beside it (file categories "update" and
 "dlc"); romm_game_files leaves them out of the game. On request they're fetched into a folder of
-their own outside roms/ (ES would list each one as a game there), one folder per game, and Eden
-loads them from it as External Content (no NAND install): it matches each file to its game by
-the title ID inside it. Only files the app wrote are ever deleted, as it wrote them."""
+their own outside roms/switch (ES would list each one as a game there), one folder per game, and
+Eden loads them from it as External Content (no NAND install): it looks in subfolders too, and
+matches each file to its game by the title ID inside it. Which folder depends on how Eden was put
+on the box (extras_home). Only files the app wrote are ever deleted, as it wrote them."""
 import json
 import os
 import re
@@ -20,14 +21,71 @@ _lock = threading.Lock()
 
 
 def extras_root():
-    """Where every game's update and DLC go: saves/switch/updates-dlc (Eden keeps its NAND
+    """The app's own folder for updates and DLC: saves/switch/updates-dlc (Eden keeps its NAND
     installs under saves/switch too; nothing that looks at roms/ looks here)."""
     return os.path.join(_core.USERDATA, "saves", "switch", "updates-dlc")
 
 
-def extras_dir(rom):
-    """This game's own folder under extras_root()."""
-    return os.path.join(extras_root(), _core.safe_name(rom.get("fs_name_no_ext") or rom.get("name") or str(rom["id"])))
+# The Switch add-on for Batocera (foclabroc/New-batocera-switch) has folders of its own for them,
+# roms/switch_update/update and /dlc. Its launcher sets Eden's External Content to exactly those two
+# at every start, so a folder added to Eden is gone by the next game: there, they go in its folders.
+ADDON_FOLDER = "switch_update"
+
+
+def addon_root():
+    return os.path.join(_core.ROMS_ROOT, ADDON_FOLDER)
+
+
+def uses_addon():
+    """True when the add-on's two folders are here and Eden loads them: its config lists both, or
+    ES runs the add-on's Eden (eden-emu, eden-pgo, eden-nightly), whose launcher lists them."""
+    dirs = [os.path.join(addon_root(), c) for c in EXTRAS_CATEGORIES]
+    if not all(os.path.isdir(d) for d in dirs):
+        return False
+    try:
+        cfg = _eden_ini()
+        if cfg and all(eden_has(cfg, d) for d in dirs):
+            return True
+    except OSError:
+        pass
+    return any(n.startswith("eden-") for n in _eden_names())
+
+
+def extras_home():
+    """Where updates and DLC go on this box: the add-on's folder when it's in use, else the app's own."""
+    return addon_root() if uses_addon() else extras_root()
+
+
+def _game_folder(rom):
+    return _core.safe_name(rom.get("fs_name_no_ext") or rom.get("name") or str(rom["id"]))
+
+
+def extras_folder(rom, category, home=None):
+    """The folder a game's update or DLC goes in: <app's folder>/<game>/update, or the add-on's
+    update/<game>. home: extras_home(), when it's known already."""
+    home = home or extras_home()
+    if home == addon_root():
+        return os.path.join(home, category, _game_folder(rom))
+    return os.path.join(home, _game_folder(rom), category)
+
+
+def extras_parts(rom):
+    """The unfinished downloads (.part) in the game's folders, wherever they were going."""
+    out = []
+    for home in (extras_root(), addon_root()):
+        for c in EXTRAS_CATEGORIES:
+            d = extras_folder(rom, c, home)
+            names = os.listdir(d) if os.path.isdir(d) else []
+            out += [p for p in (os.path.join(d, n) for n in names if n.endswith(".part"))
+                    if os.path.isfile(p) and _root_of(p)]
+    return out
+
+
+def _root_of(p):
+    """The folder of updates and DLC p is strictly inside (the app's own, the add-on's update or
+    dlc), None for a path anywhere else."""
+    return next((r for r in [extras_root()] + [os.path.join(addon_root(), c) for c in EXTRAS_CATEGORIES]
+                 if _core._inside(p, r)), None)
 
 
 def _version(name):
@@ -61,9 +119,9 @@ def extras_bytes(files):
     return sum(f.get("file_size_bytes") or 0 for f in files)
 
 
-def extras_dest(rom, f):
-    """Where one of RomM's update/DLC files goes: <its game's folder>/update or dlc/<name>."""
-    return os.path.join(extras_dir(rom), f["category"], _core.safe_name(f["file_name"]))
+def extras_dest(rom, f, home=None):
+    """Where one of RomM's update/DLC files goes: its game's folder (extras_folder)/<name>."""
+    return os.path.join(extras_folder(rom, f["category"], home), _core.safe_name(f["file_name"]))
 
 
 # ---------------------------------------------------------- what's here (extras.json)
@@ -97,14 +155,14 @@ def record_extras(rom, paths):
                 files[os.path.normpath(p)] = _sig(p)
             except OSError:
                 pass
-        got[str(rom["id"])] = {"name": rom.get("name"), "dir": extras_dir(rom), "files": files}
+        got[str(rom["id"])] = {"name": rom.get("name"), "files": files}
         os.makedirs(os.path.dirname(_store_path()), exist_ok=True)
         _core.atomic_write_json(_store_path(), got)
 
 
 def _still_ours(p, sig):
     try:
-        return _sig(p) == sig and _core._inside(p, extras_root())
+        return _sig(p) == sig and _root_of(p) is not None
     except OSError:
         return False
 
@@ -117,13 +175,18 @@ def extras_here(rom):
 
 def extras_on_box(rom, files):
     """True when every file of `files` (romm_extra_files) is here as the app wrote it."""
-    here = {os.path.normpath(p) for p in extras_here(rom)}
-    return bool(files) and all(os.path.normpath(extras_dest(rom, f)) in here for f in files)
+    here, home = {os.path.normpath(p) for p in extras_here(rom)}, extras_home()
+    return bool(files) and all(os.path.normpath(extras_dest(rom, f, home)) in here for f in files)
+
+
+def extras_files():
+    """Every game's update and DLC files the app wrote (normalised paths)."""
+    return {p for rec in _load().values() for p in (rec.get("files") or {})}
 
 
 def remove_extras(rom):
     """Delete the game's update and DLC the app wrote (never a file put there since, never
-    outside extras_root()), then its emptied folders. Returns bytes freed."""
+    outside the folders of _root_of), then its emptied folders. Returns bytes freed."""
     rid = str(rom["id"])
     with _lock:
         got = _load()
@@ -141,15 +204,15 @@ def remove_extras(rom):
             except OSError as e:
                 _core.log("extras %s: %s" % (p, e))
                 left[p] = sig
-        root = os.path.realpath(extras_root())
-        d = rec.get("dir") or ""
-        for sub in ("update", "dlc", ""):
-            q = os.path.join(d, sub) if sub else d
-            if q and os.path.realpath(q).startswith(root + os.sep):
+        for d in {os.path.dirname(p) for p in rec.get("files") or {}}:
+            while _root_of(d):                    # up to the shared folder, which stays
                 try:
-                    os.rmdir(q)                   # only when it's empty
-                except OSError:
+                    os.rmdir(d)                   # only when it's empty
+                except FileNotFoundError:
                     pass
+                except OSError:
+                    break
+                d = os.path.dirname(d)
         if left:
             got[rid] = dict(rec, files=left)
         else:
@@ -185,12 +248,19 @@ _EDEN_KEY = "Paths\\external_content_dirs\\"
 _SECTION_RE = re.compile(r"^\s*\[(.*)\]\s*$")
 
 
+def _eden_names():
+    """What ES's switch system calls its Edens: "eden", or the add-on's "eden-emu", "eden-nightly"…"""
+    names = [e.get("name", "").lower() for name, s in _es._es_system_elements()
+             if name in EXTRAS_SYSTEMS for e in s.iter("emulator")]
+    return [n for n in names if n == "eden" or n.startswith("eden-")]
+
+
 def eden_config():
     """Eden's qt-config.ini when ES's switch system runs Eden and the file is there, else None."""
-    uses = any(e.get("name", "").lower() == "eden" for name, s in _es._es_system_elements()
-               if name in EXTRAS_SYSTEMS for e in s.iter("emulator"))
-    if not uses:
-        return None
+    return _eden_ini() if _eden_names() else None
+
+
+def _eden_ini():
     for parts in EDEN_CONFIGS:
         p = os.path.join(_core.USERDATA, *parts)
         if os.path.isfile(p):
@@ -211,19 +281,29 @@ def _ui_span(lines):
     return (start, len(lines)) if start is not None else None
 
 
+def _setting(line):
+    """(key, value) of a config line; Eden writes key=value, a launcher's rewrite key = value."""
+    k, _, v = line.partition("=")
+    return k.strip(), v.strip()
+
+
+def _count(v):
+    try:
+        return max(0, int(v))
+    except ValueError:
+        return 0
+
+
 def eden_dirs(path):
-    """The External Content folders Eden's config lists."""
+    """The External Content folders Eden's config lists: entries 1 to its size, as Eden reads them."""
     with open(path, encoding="utf-8", errors="surrogateescape") as f:
         lines = f.read().splitlines()
     span = _ui_span(lines)
     if span is None:
         return []
-    out = []
-    for line in lines[span[0]:span[1]]:
-        k, sep, v = line.partition("=")
-        if sep and k.startswith(_EDEN_KEY) and k.endswith("\\path"):
-            out.append(v.strip())
-    return out
+    got = dict(_setting(line) for line in lines[span[0]:span[1]])
+    dirs = [got.get("%s%d\\path" % (_EDEN_KEY, i)) for i in range(1, _count(got.get(_EDEN_KEY + "size", "")) + 1)]
+    return [d for d in dirs if d]
 
 
 def eden_has(path, folder):
@@ -234,6 +314,8 @@ def eden_has(path, folder):
 def eden_state():
     """"ready": Eden loads the update and DLC folder; "found": Eden is there but doesn't list it
     yet; None: no Eden."""
+    if uses_addon():
+        return "ready"
     cfg = eden_config()
     if cfg is None:
         return None
@@ -287,16 +369,16 @@ def eden_add_dir(path, folder):
     size_key = _EDEN_KEY + "size"
     at, n = None, 0
     for i in range(*span):
-        k, sep, v = lines[i].partition("=")
-        if sep and k == size_key:
-            at = i
-            try:
-                n = int(v.strip())
-            except ValueError:
-                n = 0
-    used = [int(m.group(1)) for line in lines[span[0]:span[1]]
-            for m in [re.match(re.escape(_EDEN_KEY) + r"(\d+)\\", line)] if m]
-    n = max([n] + used)
+        k, v = _setting(lines[i])
+        if k == size_key:
+            at, n = i, _count(v)
+    # an entry past the size is one Eden doesn't read any more: this one takes its place
+    stale = "%s%d\\" % (_EDEN_KEY, n + 1)
+    for i in reversed(range(*span)):
+        if lines[i].lstrip().startswith(stale):
+            del lines[i]
+            if at is not None and i < at:
+                at -= 1
     entry = "%s%d\\path=%s" % (_EDEN_KEY, n + 1, folder)
     if at is None:
         lines[span[0]:span[0]] = ["%s=%d" % (size_key, n + 1), entry]

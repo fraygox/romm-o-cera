@@ -10,7 +10,7 @@ import time
 import zipfile
 
 from . import (core as _core, discs as _discs, es as _es, ps3 as _ps3, wiiu as _wiiu, convert as _convert,
-               library as _library)
+               library as _library, extras as _extras)
 
 
 # ---------------------------------------------------------- leftovers
@@ -692,8 +692,8 @@ def find_leftovers(pending_roms=(), chd_busy=None):
         systems = []
     for system in systems:
         sysdir = os.path.join(_core.ROMS_ROOT, system)
-        if not os.path.isdir(sysdir) or os.path.islink(sysdir):
-            continue
+        if not os.path.isdir(sysdir) or os.path.islink(sysdir) or system == _extras.ADDON_FOLDER:
+            continue                             # (the Switch add-on's update and dlc folders: no system's)
         # copies only where a converter works (arcade sets keep game.zip beside game.chd)
         copies = bool(_convert.converters_for(system)) and sure
         cands, refs = {}, {}                     # copies offered once no playlist or sheet still needs them

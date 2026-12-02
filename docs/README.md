@@ -12,6 +12,7 @@ everything it does, one topic each. They're easiest to read on the
 | [Disc compression](disc-compression.md) | CHD, GameCube/Wii RVZ, making Xbox images bootable, Xbox squashfs, 3DS .zcci, Xbox 360 .zar, Wii U .wux and .wua, safety, converting a library you already have |
 | [PS3 games](ps3.md) | `.ps3` game folders, encrypted discs and disc keys for games you own: where they go (`bios/ps3keys`), keeping them in RomM, how a key is matched |
 | [Wii U games](wiiu.md) | `.wud`, `.wux` and `.wua` explained, the two Wii U switches, disc keys for games you own, updates and DLC |
+| [Switch games](switch.md) | What the box needs, Eden and the Switch add-on, `.nsz` and `.xcz` files Eden can't start, updates and DLC |
 | [Settings](settings.md) | Every setting, `config.json` (and resetting it), `deploy.sh` and environment variables |
 | [Themes](themes.md) | The theme picker, every theme and its OLED version, your own Custom theme, Match theme to controller |
 | [Connecting to RomM](connecting.md) | HTTPS, self-signed certificates, plain HTTP, Batocera's network share, auth proxies |

@@ -43,6 +43,7 @@ def installed_games(lib):
 def storage_by_system(lib):
     """Space per system: RomM-o-Cera's games, other games, and media."""
     ours = {os.path.normpath(p) for rec in lib.snapshot().values() for p in rec.get("paths", [])}
+    ours |= rommlib.extras_files()               # (a Switch add-on keeps updates and DLC under roms/)
     out = []
     for system in sorted(os.listdir(rommlib.ROMS_ROOT)):
         sysdir = os.path.join(rommlib.ROMS_ROOT, system)
