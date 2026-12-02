@@ -685,6 +685,12 @@ def upload_media(api, esapi, system, g, e, cfg=None, pre=None):
             later = True
         elif not info.get("no_url"):
             _note_skip(system, e.get("rom_id"), tag, paths[0], info.get("too_big"))
+    # only media ES refused to store (a full disk...) waits MEDIA_TRY_GAP before it's fetched
+    # again; what RomM couldn't send goes again next run (a down RomM costs one request)
+    if later and refused:
+        e["_refused"] = True
+    else:
+        e.pop("_refused", None)
     if later:
         rommlib.log("finalize: media for %s kept for later (%s)" % (
             os.path.basename(g.get("path") or "?"), "ES didn't store it" if refused
@@ -957,9 +963,12 @@ def _files(e):
 
 
 def _resting(e, now):
-    """An entry kept only for media whose last try is within MEDIA_TRY_GAP: _spend counts
-    one try per gap, so it is not applied for media (nor fetched) before the gap is over."""
-    return bool(e.get("fill")) and 0 <= now - _num(e.get("_tried"), -MEDIA_TRY_GAP) < MEDIA_TRY_GAP
+    """An entry kept for media ES refused to store, whose last try is within MEDIA_TRY_GAP:
+    not applied for media (nor fetched) before the gap is over. Media RomM couldn't send is
+    fetched again every run (an entry from before "_refused" too): _spend still counts one
+    try per gap, so an evening with RomM offline doesn't use them all up."""
+    return bool(e.get("fill")) and bool(e.get("_refused")) \
+        and 0 <= now - _num(e.get("_tried"), -MEDIA_TRY_GAP) < MEDIA_TRY_GAP
 
 
 def apply(entries, api, es, esapi, carry, cfg=None, parallel=True, fresh=True, lists=None):
@@ -1708,11 +1717,19 @@ def process(entries, api=None, es=None, esapi=None, cfg=None, bad=None):
         came = {id(e) for e in late} - {id(e) for e in hand(late)}
         left = [e for e in left if id(e) not in came]
     kept = {id(e) for e in left}
-    now, nosys = time.time(), {}
+    now, nosys, whys = time.time(), {}, {}
     for e in entries:
         why = e.pop("_left", None)
         if id(e) not in kept:
             continue
+        label = {"converting": "waiting for a conversion", "unlisted": "not listed by ES yet",
+                 "no-system": None}.get(why, "its info didn't go in" if why is None else None)
+        if why == "media":
+            label = ("media ES didn't store, tried again after %s" % time.strftime(
+                "%H:%M", time.localtime(_num(e.get("_tried"), now) + MEDIA_TRY_GAP))
+                if e.get("_refused") else "media RomM didn't send, tried again next run")
+        if label:
+            whys[label] = whys.get(label, 0) + 1
         if why == "converting":
             _hold(e, now)
         else:
@@ -1724,6 +1741,9 @@ def process(entries, api=None, es=None, esapi=None, cfg=None, bad=None):
             nosys[e["system"]] = nosys.get(e["system"], 0) + 1
     for system, n in sorted(nosys.items()):
         rommlib.log("finalize: ES has no %s system on this box; %d game(s) kept for later" % (system, n))
+    if whys:
+        rommlib.log("finalize: kept for later: %s" % ", ".join(
+            "%d %s" % (n, label) for label, n in sorted(whys.items(), key=lambda kv: -kv[1])))
     for e in left:                           # keep what we knew about renamed games
         if "rename" in e:
             e["_carry"] = {new: carry[new] for new in e["rename"].values() if new in carry}
