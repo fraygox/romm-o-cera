@@ -7,12 +7,13 @@ import zlib
 import pygame
 import rommlib
 from rommlib import human_size
-from rbui import APP_NAME, draw, pads, theme
+from rbui import APP_NAME, draw, gpu, pads, theme
 from rbui.theme import apply_theme, FPS, H, ink_on, S, set_custom, W
 from rbui.draw import (as_rgba, button_glyph, circle, COVER_DECODES, COVER_ENTRIES, cover_fit, Fonts, glyph_width,
                        hline, marquee, measure, play_mark, rich_width, rom_title, rrect, shot_fit, surface_bytes, text)
 from rbui.pads import FACE, style_from_names, theme_for, TOKEN_ACTION, TOKEN_BACK
 from rbui.sfx import Sfx, SOUND_FOR
+from rbui.perf import Perf
 from rbui.player import Player, track_title
 from rbui.input import Input
 from rbui.screens.base import ListScreen
@@ -23,7 +24,7 @@ from rbui.screens.jukebox import JukeboxScreen, TracksScreen
 from rbui.screens.whatsnew import notes_at_start, WhatsNewScreen
 from rbui.screens.welcome import WelcomeScreen, welcome_due, welcome_on_rejected
 from rbui.modals import ActionMenu, BulkDownload, Confirm
-from rbui.startup import read_marker, write_marker
+from rbui.startup import gpu_works, open_display, read_marker, write_marker
 
 
 # ------------------------------------------------------------------- app
@@ -153,7 +154,7 @@ class Rest:
             return
         self.next = now + self.SAMPLE
         try:
-            mark = zlib.adler32(canvas.get_buffer())
+            mark = canvas.mark() if hasattr(canvas, "mark") else zlib.adler32(canvas.get_buffer())
         except Exception:               # a surface that can't be read: never rest
             self.on = self.resting = False
             return
@@ -174,14 +175,7 @@ class App:
     TOOL_SYSTEMS = frozenset(s for c in rommlib.CONVERTERS if c.tool for s in c.systems)
 
     def __init__(self, screen, headless=False):
-        self.screen = screen
-        if screen is not None:
-            sw, sh = screen.get_size()
-            theme.K = min(sw / W, sh / H)
-        else:
-            theme.K = float(os.environ.get("ROMM_BROWSER_SCALE", "1"))
-        self.fps = FPS if theme.K <= 1.5 else 30   # 4K software blits: 30 fps is plenty for menus
-        self.canvas = pygame.Surface((S(W), S(H)))
+        self.use_screen(screen)
         self.scaled_covers = {}
         self.details, self.detail_busy = {}, False     # RomM's full record per rom id (files, archive members)
         self.here_count = {}                           # {platform id: its games on the box}, refreshed by Platforms
@@ -230,12 +224,61 @@ class App:
         self.cover_req = {}          # rom_id -> the request the app waits for (stale ones are ignored)
         self.cover_retry = {}        # rom_id -> (monotonic time to ask again, failures): RomM was busy
         self.cover_loader = CoverLoader(self)
+        self.perf = Perf(self)       # the frame counter and the profiler
         self.running = True
         self.status = "Connecting…"
         self.error = None
         self.romm_version = None     # RomM's own version once Online ("5.4.0")
         self.t = 0.0
         self._chd_spawned = 0
+
+    def use_screen(self, screen):
+        """Draw on screen from here on: gpu.GpuScreen, pygame's display Surface, or None (headless)."""
+        self.screen = screen
+        if screen is not None:
+            sw, sh = screen.get_size()
+            theme.K = min(sw / W, sh / H)
+        else:
+            theme.K = float(os.environ.get("ROMM_BROWSER_SCALE", "1"))
+        size = (S(W), S(H))
+        if isinstance(screen, gpu.GpuScreen):
+            self.canvas = screen.make_canvas(size)
+            # show() waits for the screen's refresh and sets the pace. This only holds it back when it
+            # doesn't wait (a hidden window): a whole ms under one frame's time, so it never misses one
+            self.fps = 1000 // max(1, 1000 // (screen.refresh or 240) - 1)
+        else:
+            self.canvas = pygame.Surface(size)
+            self.fps = FPS if theme.K <= 1.5 else 30   # 4K drawn on the CPU: 30 fps is plenty for menus
+
+    def show(self):
+        """Put the canvas, drawn at the screen's own resolution, on the screen: centred, letterboxed
+        when that isn't 16:9."""
+        if self.screen is None:
+            return
+        if isinstance(self.screen, gpu.GpuScreen):
+            self.screen.present(theme.BG)
+            if self.screen.shown == gpu.TRY_FRAMES:
+                gpu_works()
+            return
+        sw, sh = self.screen.get_size()
+        cw, ch = self.canvas.get_size()
+        if (sw, sh) != (cw, ch):
+            self.screen.fill(theme.BG)
+        self.screen.blit(self.canvas, ((sw - cw) // 2, (sh - ch) // 2))
+        pygame.display.flip()
+
+    def lose_gpu(self, e):
+        """The GPU stopped working: on with a window drawn on the CPU."""
+        rommlib.log("gpu: stopped working, drawing on the CPU from here on: %s" % e)
+        self.screen.close()
+        self.use_screen(open_display(on_gpu=False))
+
+    def begin(self):
+        """An empty frame to draw on."""
+        if hasattr(self.canvas, "begin"):
+            self.canvas.begin()
+        self.canvas.fill(theme.BG)
+        return self.canvas
 
     # ---- threading helpers
     def bg(self, fn, done=None, err=None):
@@ -1084,16 +1127,14 @@ class App:
 
     def _notice(self, title, sub):
         """One plain frame with two centred lines, for a wait outside the main loop."""
-        c = self.canvas
-        c.fill(theme.BG)
-        cx, cy = c.get_width() // 2, c.get_height() // 2
-        text(c, self.fonts.body, title, (cx, cy - S(18)), theme.TEXT, "center")
-        text(c, self.fonts.small, sub, (cx, cy + S(22)), theme.DIM, "center")
-        if self.screen is not None:
-            sw, sh = self.screen.get_size()
-            self.screen.fill(theme.BG)
-            self.screen.blit(c, ((sw - c.get_width()) // 2, (sh - c.get_height()) // 2))
-            pygame.display.flip()
+        try:
+            c = self.begin()
+            cx, cy = c.get_width() // 2, c.get_height() // 2
+            text(c, self.fonts.body, title, (cx, cy - S(18)), theme.TEXT, "center")
+            text(c, self.fonts.small, sub, (cx, cy + S(22)), theme.DIM, "center")
+            self.show()
+        except gpu.Lost as e:                     # (what's waited for must go on)
+            self.lose_gpu(e)
 
     def fetch_tools(self, systems=None):
         """Fetch, quietly in the background, a tool a turned-on setting needs when
@@ -1226,6 +1267,7 @@ class App:
             cfg = dict(self.cfg)
             self.bg(lambda: notes_at_start(cfg), self._notes_found, lambda e: None)
         rest = Rest(on=scripted is None and not self.headless)
+        last = time.perf_counter()
         while self.running:
             early = []
             if rest.resting and not self.ptr_later:
@@ -1235,6 +1277,7 @@ class App:
                 dt = clock.tick() / 1000.0
             else:
                 dt = clock.tick(self.fps) / 1000.0
+            began = time.perf_counter()
             self.t += dt
             actions = []
             want_text = not self.modal and getattr(self.stack[-1], "text_entry", False)
@@ -1266,8 +1309,22 @@ class App:
             self.idle_check()
             self.show_waiting()
             self.player.tick()
-            self.draw()
-            rest.frame(self.canvas, bool(events or actions or fns))
+            drawing = time.perf_counter()
+            try:
+                self.draw()
+                drawn = time.perf_counter()
+                was = rest.resting
+                rest.frame(self.canvas, bool(events or actions or fns) or self.perf.busy)
+                if self.screen is not None:
+                    self.perf.overlay(self.canvas)
+                    self.show()
+            except gpu.Lost as e:
+                self.lose_gpu(e)                  # this frame is lost with it, the next one isn't
+                continue
+            shown = time.perf_counter()
+            self.perf.frame(shown - last, drawing - began, drawn - drawing, shown - drawn,
+                            len(getattr(self.canvas, "ops", ())), was)
+            last = shown
         self.on_exit()
 
     # ---- touch / mouse: screens register tap targets while drawing
@@ -1558,8 +1615,7 @@ class App:
     # ---- drawing
     def draw(self):
         draw.NOW = self.t                       # the scrolling texts' clock
-        c = self.canvas
-        c.fill(theme.BG)
+        c = self.begin()
         self.targets, self.tapped = [], False
         # subtle top glow
         rrect(c, theme.BG2, (0, 0, W, 64), 0)
@@ -1664,15 +1720,6 @@ class App:
         if self.modal:
             self.modal.draw(c)
         self.draw_toasts(c)
-        if self.screen is not None:
-            # canvas is already native-resolution; just centre it (letterbox if
-            # the screen isn't 16:9)
-            sw, sh = self.screen.get_size()
-            cw, ch = c.get_size()
-            if (sw, sh) != (cw, ch):
-                self.screen.fill(theme.BG)
-            self.screen.blit(c, ((sw - cw) // 2, (sh - ch) // 2))
-            pygame.display.flip()
 
     TOAST_W = 900                  # the widest a toast's pill gets
 

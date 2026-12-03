@@ -5,7 +5,8 @@ import math
 import pygame
 from rbui import theme
 from rbui.theme import ink_on, mix, S
-from rbui.draw import button_glyph, circle, glyph_width, focus_box, installed_mark, marquee, measure, rrect, text
+from rbui.draw import (button_glyph, circle, glyph_width, focus_box, installed_mark, marquee, measure, polygon, rrect,
+                       text)
 
 PILL_H, PILL_GAP, PILL_PAD = 38, 10, 16
 MIN_PAD = 6                 # a tight row still keeps this much padding each side of a label
@@ -194,8 +195,8 @@ def stars(c, n, pos, out_of=5, r=8, pitch=19, color=None):
             a = -math.pi / 2 + k * math.pi / 5
             pts.append((S(cx + rad * math.cos(a)), S(y + rad * math.sin(a))))
         if i < round(n):
-            pygame.draw.polygon(c, theme.AMBER if color is None else color, pts)
+            polygon(c, theme.AMBER if color is None else color, pts)
         else:
-            pygame.draw.polygon(c, theme.LINE, pts, max(1, S(1.5)))
+            polygon(c, theme.LINE, pts, max(1, S(1.5)))
         x += pitch
     return x - (pitch - 2 * r)

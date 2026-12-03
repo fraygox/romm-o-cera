@@ -36,6 +36,9 @@ ap.add_argument("--readme", action="store_true",
 ap.add_argument("--fixed-wait", action="store_true",
                 help="old pacing: always wait the full 50 frames per scene instead of drawing as soon as "
                      "the app's background work has settled (which gives up after 200)")
+ap.add_argument("--gpu", action="store_true",
+                help="draw every scene through the GPU canvas too (rbui/gpu.py, on SDL's software renderer) and "
+                     "compare: a scene that looks different fails, its GPU version saved as <scene>.gpu.png")
 args = ap.parse_args()
 
 work = tempfile.mkdtemp(prefix="rb-shots-")
@@ -1201,12 +1204,52 @@ def step(app_):
         d = os.path.join(args.out, st)
         os.makedirs(d, exist_ok=True)
         pygame.image.save(app.canvas, os.path.join(d, name + ".png"))
+        differs = None
+        for _ in range(4 if args.gpu else 0):      # a live scene (a download) may move on between the two
+            differs = same_on_gpu()
+            if not differs:
+                break
+            app.draw()
+        if differs:
+            failures.append((st, name, differs))
+            pygame.image.save(gpu_state["differs"], os.path.join(d, name + ".gpu.png"))
         results.setdefault(name, []).append(st)
     except Exception as e:
         failures.append((st, name, "draw: %r" % e))
     state["phase"] = "setup"
     return []
 
+
+def same_on_gpu():
+    """Draw the frame again on the GPU canvas and compare: None, or what differs."""
+    cpu, size = app.canvas, app.canvas.get_size()
+    if "screen" not in gpu_state:
+        os.environ.setdefault("ROMM_BROWSER_RENDERER", "software")
+        gpu_state["screen"] = rb.gpu.open_gpu("shots", size, vsync=False)
+    scr = gpu_state["screen"]
+    app.canvas = scr.canvas or scr.make_canvas(size)
+    try:
+        app.draw()
+        scr.present(rb.theme.BG, flip=False)
+        drawn = scr.renderer.to_surface()
+    finally:
+        app.canvas = cpu
+    a, b = pygame.image.tobytes(cpu, "RGB"), pygame.image.tobytes(drawn, "RGB")
+    if a == b:
+        return None
+    from PIL import Image, ImageChops
+    d = ImageChops.difference(Image.frombytes("RGB", size, a), Image.frombytes("RGB", size, b))
+    worst = max(hi for _, hi in d.getextrema())
+    r, g, b = d.split()
+    off = ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda v: 255 if v > GPU_OFF else 0)
+    if off.getbbox() is None:
+        return None
+    gpu_state["differs"] = drawn
+    return "the GPU canvas differs by up to %d in %s" % (worst, off.getbbox())
+
+
+GPU_OFF = 6                 # a blended pixel may be this far off (each side rounds in its own way)
+gpu_state = {}
 
 try:
     app.run(step)

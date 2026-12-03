@@ -19,6 +19,7 @@ from rbui.screens.box_data import UPDATE_WAITS
 from rbui.screens.bios import BiosScreen
 from rbui.screens.themes import ThemePickerScreen
 from rbui.modals import Confirm, InfoDialog
+from rbui.startup import gpu_works
 from rbui.widgets.hero import day
 
 
@@ -62,7 +63,11 @@ class SettingsScreen(Screen):
             return tot
         self.app.bg(size, lambda n: setattr(self, "cache_bytes", n))
 
+    frame_items = None             # items() of the frame being drawn: made once, however often it's asked for
+
     def items(self):
+        if self.frame_items is not None:
+            return self.frame_items
         cfg = self.app.cfg
         tok = cfg["token"] or ""
         masked = (tok[:4] + "…" + tok[-4:]) if len(tok) > 10 else ("set" if tok else "not set")
@@ -144,6 +149,10 @@ class SettingsScreen(Screen):
             table("sounds"),
             table("popupsounds"),
             table("cachelimit"),
+            table("gpu"),
+            table("framecounter"),
+            ("profile", "Record a profile", "Recording…" if self.app.perf.rec else "10 seconds",
+             "Where the time goes, for a bug report"),
             ("cache", "Clear cover cache",
              human_size(self.cache_bytes) if self.cache_bytes is not None else "…",
              "Covers re-download as you browse"),
@@ -193,6 +202,7 @@ class SettingsScreen(Screen):
         "popupsounds": lambda cfg: {"normal": "On", "quiet": "Quiet", "off": "Off"}.get(cfg["popup_sounds"], "On"),
         "colltiles": lambda cfg: {"small": "Small", "medium": "Medium", "large": "Large"}.get(
             cfg["collection_tiles"], "Medium"),
+        "framecounter": lambda cfg: {"fps": "Frames", "profiler": "Details"}.get(cfg["frame_counter"], "Off"),
         "channel": lambda cfg: {"stable": "Stable", "nightly": "Nightly"}.get(cfg["update_channel"], "Stable"),
         "cachelimit": lambda cfg: (rommlib.human_size(rommlib.cache_limit_bytes(cfg))
                                    if rommlib.cache_limit_bytes(cfg) else "No limit"),
@@ -246,6 +256,7 @@ class SettingsScreen(Screen):
         "cache_limit": _cache_limit,
         "update_channel": _update_channel,
         "check_updates": _check_updates,
+        "gpu": lambda screen, app: gpu_works(),      # on again after it failed: try it again
     }
 
     def _available(self, st):
@@ -305,11 +316,11 @@ class SettingsScreen(Screen):
         sec = self.current()
         return sec and sec[0]
 
-    ACTIONS = ("url", "token", "pair", "test", "cache", "update", "rollback", "bios", "credits", "docs", "whatsnew",
+    ACTIONS = ("url", "token", "pair", "test", "profile", "cache", "update", "rollback", "bios", "credits", "docs", "whatsnew",
                "fillinfo")
     STEPLESS = ACTIONS + ("resetcfg",)        # rows left/right don't step through
     OPENS = ("bios", "credits", "docs", "whatsnew", "fillinfo")
-    ACTIONS = OPENS + ("pair", "resetcfg", "test")     # rows that do something: no "Now:" state to show
+    ACTIONS = OPENS + ("pair", "resetcfg", "test", "profile")     # rows that do something: no "Now:" state to show
 
     def hints(self):
         if self.current() is None:
@@ -399,6 +410,9 @@ class SettingsScreen(Screen):
                 app.apply_config()
                 for e in st.effects:
                     self.EFFECTS[e](self, app)
+            elif key == "profile" and a == "ok":
+                if app.perf.record():
+                    app.toast("Recording for 10 seconds: go to what's slow and use it")
             elif key == "style":
                 cur = cfg["button_style"] or "auto"
                 i = self.STYLES.index(cur) if cur in self.STYLES else 0
@@ -705,7 +719,13 @@ class SettingsScreen(Screen):
         return "%d of %d on" % (states.count("On"), len(states))
 
     def draw(self, c):
-        items = self.items()
+        self.frame_items = self.items()
+        try:
+            self.draw_rows(c, self.frame_items)
+        finally:
+            self.frame_items = None
+
+    def draw_rows(self, c, items):
         sec = self.current()
         hub = sec is None
         shown = [h for h, _, _ in self.sections()] if hub else [sec[0]] + sec[2]
@@ -839,6 +859,9 @@ SETTING_HELP = dict({s.row: s.help for s in rommlib.SETTINGS if s.row}, **{
     "arcade": "Where arcade games go: fbneo is forgiving about romset versions, mame needs exact sets.",
     "resetcfg": "Puts every setting back to its default, server and token included. The old file is kept "
                 "as config.json.bad-…, so nothing is lost.",
+    "profile": "Times every frame for 5 seconds, then notes for 5 more which parts of the app the time goes to. Go "
+               "to what's slow and use it meanwhile. The file goes to the profiles folder beside config.json: "
+               "it holds times and the app's own function names, nothing about your server or games.",
     "cache": "Deletes every cached cover; they download again as you browse.",
     "bios": "What each system needs, what's missing, and what your RomM can supply.",
     "credits": "The people and projects RomM-o-Cera is built on or downloads, and their licenses.",

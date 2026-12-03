@@ -79,9 +79,49 @@ class Fonts:
 
 # ------------------------------------------------------------------ drawing
 
+def shape(surf, key, box, paint):
+    """Draw with pygame.draw on surf: paint(surface, dx, dy) draws the shape moved by (dx, dy). On a
+    GPU canvas (rbui/gpu.py) it's drawn once for its key and kept; box: what it covers (physical)."""
+    if isinstance(surf, pygame.Surface):
+        paint(surf, 0, 0)
+    else:
+        surf.shape(key, box, paint)
+
+
+def rect_px(surf, color, rect, width=0, radius=0):
+    """pygame.draw.rect in physical pixels, on either kind of canvas."""
+    if isinstance(surf, pygame.Surface):
+        pygame.draw.rect(surf, color, rect, width, border_radius=radius)
+    else:
+        surf.rounded(color, pygame.Rect(rect), width, radius)
+
+
+def _points(surf, what, color, pts, width, draw_at):
+    """A shape through points (physical): draw_at(surface, points) draws it."""
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    x, y, m = min(xs), min(ys), width + 1
+    box = pygame.Rect(x - m, y - m, max(xs) - x + 2 * m + 1, max(ys) - y + 2 * m + 1)
+    shape(surf, (what, tuple(color), width, tuple((a - x, b - y) for a, b in pts)), box,
+          lambda s, dx, dy: draw_at(s, [(a + dx, b + dy) for a, b in pts]))
+
+
+def polygon(surf, color, pts, width=0):
+    """pygame.draw.polygon through points in physical pixels, on either kind of canvas."""
+    _points(surf, "polygon", color, pts, width, lambda s, at: pygame.draw.polygon(s, color, at, width))
+
+
+def veil(surf, rgba):
+    """A see-through colour over the whole canvas (what's under a dialog)."""
+    if isinstance(surf, pygame.Surface):
+        img = pygame.Surface(surf.get_size(), pygame.SRCALPHA)
+        img.fill(rgba)
+        surf.blit(img, (0, 0))
+    else:
+        surf.veil(rgba)
+
+
 def rrect(surf, color, rect, radius=10, width=0):
-    pygame.draw.rect(surf, color, SR(rect), max(1, S(width)) if width else 0,
-                     border_radius=S(radius))
+    rect_px(surf, color, SR(rect), max(1, S(width)) if width else 0, S(radius))
 
 
 def focus_box(surf, rect, radius=10):
@@ -100,20 +140,31 @@ def tick_box(surf, center, on, size=18):
 
 
 def circle(surf, color, center, radius, width=0):
-    pygame.draw.circle(surf, color, (S(center[0]), S(center[1])), max(1, S(radius)),
-                       max(1, S(width)) if width else 0)
+    x, y, r, w = S(center[0]), S(center[1]), max(1, S(radius)), max(1, S(width)) if width else 0
+    shape(surf, ("circle", tuple(color), r, w), pygame.Rect(x - r - 1, y - r - 1, 2 * r + 3, 2 * r + 3),
+          lambda s, dx, dy: pygame.draw.circle(s, color, (x + dx, y + dy), r, w))
 
 
 def hline(surf, color, a, b, width=1):
-    pygame.draw.line(surf, color, (S(a[0]), S(a[1])), (S(b[0]), S(b[1])), max(1, S(width)))
+    a, b, w = (S(a[0]), S(a[1])), (S(b[0]), S(b[1])), max(1, S(width))
+    if isinstance(surf, pygame.Surface):
+        pygame.draw.line(surf, color, a, b, w)
+    elif a[1] == b[1]:                  # level: a plain bar, placed as pygame.draw.line places it
+        surf.fill(color, (min(a[0], b[0]), a[1] - (w - 1) // 2, abs(b[0] - a[0]) + 1, w))
+    else:
+        _points(surf, "line", color, (a, b), w, lambda s, at: pygame.draw.line(s, color, at[0], at[1], w))
 
 
 def polyline(surf, color, pts, width=1):
-    pygame.draw.lines(surf, color, False, [(S(x), S(y)) for x, y in pts], max(1, S(width)))
+    w = max(1, S(width))
+    _points(surf, "lines", color, [(S(x), S(y)) for x, y in pts], w,
+            lambda s, at: pygame.draw.lines(s, color, False, at, w))
 
 
 def arc(surf, color, rect, a0, a1, width=1):
-    pygame.draw.arc(surf, color, SR(rect), a0, a1, max(1, S(width)))
+    r, w = SR(rect), max(1, S(width))
+    shape(surf, ("arc", tuple(color), a0, a1, w), r.inflate(4, 4),
+          lambda s, dx, dy: pygame.draw.arc(s, color, r.move(dx, dy), a0, a1, w))
 
 
 def installed_mark(surf, center, radius=9):
@@ -482,9 +533,9 @@ def play_mark(surf, color, center, paused=False, size=10):
     if paused:
         w = size * 0.32
         for x in (cx - h, cx + h - w):
-            pygame.draw.rect(surf, color, (S(x), S(cy - h), max(1, S(w)), max(1, S(size))))
+            rect_px(surf, color, (S(x), S(cy - h), max(1, S(w)), max(1, S(size))))
     else:
-        pygame.draw.polygon(surf, color, [(S(cx - h * 0.8), S(cy - h)), (S(cx + h), S(cy)), (S(cx - h * 0.8), S(cy + h))])
+        polygon(surf, color, [(S(cx - h * 0.8), S(cy - h)), (S(cx + h), S(cy)), (S(cx - h * 0.8), S(cy + h))])
 
 
 def chevron(surf, color, center, side, span=12, depth=6, width=2):
@@ -524,10 +575,32 @@ def _stripes(surf, prect, color, step=9):
 
 def hatch(surf, rect, color, step=9):
     """Diagonal stripes over rect (logical): space that's set aside, not used."""
-    _stripes(surf, SR(rect), color, step)
+    r = SR(rect)
+    shape(surf, ("hatch", tuple(color), step), r, lambda s, dx, dy: _stripes(s, r.move(dx, dy), color, step))
 
 
 _MASKS = OrderedDict()      # physical size -> the rounded-bar alpha mask meter() clips to
+_BARS = OrderedDict()       # how a meter looks -> its Surface: drawn again only when a segment's pixels change
+
+
+def _bar(size, track, reserved, segs, open_end):
+    """meter()'s bar: segs = [(x, width, colour)], the last `reserved` px striped, clipped to its rounded ends."""
+    w, h = size
+    bar = pygame.Surface(size, pygame.SRCALPHA)
+    bar.fill(track)
+    if reserved:
+        _stripes(bar, pygame.Rect(w - reserved, 0, reserved, h), theme.LINE)
+    for k, (x, sw, col) in enumerate(segs):
+        cap = h // 2 if k == len(segs) - 1 and not open_end else -1
+        pygame.draw.rect(bar, col, (x, 0, sw, h), border_top_right_radius=cap, border_bottom_right_radius=cap)
+    mask = _MASKS.get(size)
+    if mask is None:
+        mask = _MASKS[size] = pygame.Surface(size, pygame.SRCALPHA)
+        pygame.draw.rect(mask, (255, 255, 255, 255), mask.get_rect(), border_radius=h // 2)
+        if len(_MASKS) > 32:
+            _MASKS.popitem(last=False)
+    bar.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
+    return bar
 
 
 def meter(surf, rect, parts, track=None, least=None, reserve=0.0):
@@ -540,28 +613,25 @@ def meter(surf, rect, parts, track=None, least=None, reserve=0.0):
     w, h = pr.size
     if w <= 0 or h <= 0:
         return
-    bar = pygame.Surface(pr.size, pygame.SRCALPHA)
-    bar.fill(theme.LINE if track is None else track)
-    if reserve > 0:
-        kw = int(w * min(1.0, reserve))
-        _stripes(bar, pygame.Rect(w - kw, 0, kw, h), theme.LINE)
+    track = theme.LINE if track is None else track
+    kw = int(w * min(1.0, reserve)) if reserve > 0 else 0
     least = h if least is None else S(least)
-    shown = [(frac, col) for frac, col in parts if frac > 0]
-    cx = 0
-    for k, (frac, col) in enumerate(shown):
-        if cx >= w:
-            break
-        sw = min(w - cx, max(least, int(round(w * min(1.0, frac)))))
-        cap = h // 2 if k == len(shown) - 1 else -1
-        pygame.draw.rect(bar, col, (cx, 0, sw, h), border_top_right_radius=cap, border_bottom_right_radius=cap)
-        cx += sw
-    mask = _MASKS.get(pr.size)
-    if mask is None:
-        mask = _MASKS[pr.size] = pygame.Surface(pr.size, pygame.SRCALPHA)
-        pygame.draw.rect(mask, (255, 255, 255, 255), mask.get_rect(), border_radius=h // 2)
-        if len(_MASKS) > 32:
-            _MASKS.popitem(last=False)
-    bar.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
+    segs, cx = [], 0
+    for frac, col in parts:
+        if frac > 0 and cx < w:
+            sw = min(w - cx, max(least, int(round(w * min(1.0, frac)))))
+            segs.append((cx, sw, tuple(col)))
+            cx += sw
+    # (the last one's end is rounded, unless one after it found no room)
+    open_end = len(segs) < sum(1 for frac, _ in parts if frac > 0)
+    key = (pr.size, tuple(track), tuple(theme.LINE), kw, tuple(segs), open_end, S(9))
+    bar = _BARS.get(key)
+    if bar is None:
+        bar = _BARS[key] = _bar(pr.size, track, kw, segs, open_end)
+        if len(_BARS) > 32:
+            _BARS.popitem(last=False)
+    else:
+        _BARS.move_to_end(key)
     surf.blit(bar, pr.topleft)
 
 

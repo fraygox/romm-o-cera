@@ -233,6 +233,19 @@ SETTINGS = (
             valid=lambda v: v in ("small", "medium", "large"),
             help="The size of the collection mosaics on the Collections screen: Small shows six a shelf, Medium "
                  "five, Large four; the wall follows with seven, six or four a row."),
+    Setting("gpu", True,                # draw on the GPU when there is one (from the next start)
+            row="gpu", label="Draw with the GPU", sub="Smoother, above all at 4K; from the next start",
+            kind="onoff", valid=lambda v: isinstance(v, bool), effects=("gpu",),
+            help="The graphics card draws the app, as often as the screen refreshes: 60 times a second on most "
+                 "TVs, 120 where Batocera runs this app at 120 Hz. A box without one SDL can use draws on the "
+                 "processor either way. Turn it off if the picture is wrong. Changes when the app starts next."),
+    Setting("frame_counter", "off",     # a counter in the corner: off | fps | profiler
+            row="framecounter", label="Frame counter", sub="How fast the app draws, in the corner",
+            kind="choice", choices=("off", "fps", "profiler"),
+            valid=lambda v: v in ("off", "fps", "profiler"),
+            help="Frames shows how many frames a second the app draws. Details adds how long one takes and what "
+                 "the time goes on, with a graph of the last 120. A screen where nothing moves is drawn a few times a "
+                 "second only; Details keeps it at the full rate."),
     Setting("theme", "default",         # colours: a THEMES key (rbui/theme.py), e.g. default, xbox_oled, synthwave
             row="theme", label="Theme", sub="Colours for the whole app, previewed live",
             help="Colours for the whole app. {A} shows every theme, previewed live: {A} keeps one, {B} goes back, "

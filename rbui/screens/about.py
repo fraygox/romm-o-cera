@@ -3,7 +3,7 @@ import pygame
 import rommlib
 from rbui import theme
 from rbui.theme import SR, W
-from rbui.draw import rrect, scroll_text, text, wrap
+from rbui.draw import rect_px, rrect, scroll_text, text, wrap
 from rbui.screens.base import ListScreen, Screen
 from rbui.widgets.layout import Panel, ROWS_TOP, list_head, list_row, need_width, split
 
@@ -65,7 +65,7 @@ def draw_qr(c, matrix, rect):
     px = max(1, min(r.width, r.height) // n)
     box = pygame.Rect(0, 0, px * n, px * n)
     box.center = r.center
-    pygame.draw.rect(c, (255, 255, 255), box, border_radius=px)
+    rect_px(c, (255, 255, 255), box, radius=px)
     for y, row in enumerate(matrix):
         x = 0
         while x < len(row):                     # one rect per run of dark modules

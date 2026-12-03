@@ -1057,6 +1057,132 @@
    "toasts": [],
    "wake": 0
   },
+  "bare/defaults/framecounter/left": {
+   "bg": 0,
+   "cfg": {
+    "frame_counter": "profiler"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/framecounter/ok": {
+   "bg": 0,
+   "cfg": {
+    "frame_counter": "fps"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/framecounter/right": {
+   "bg": 0,
+   "cfg": {
+    "frame_counter": "fps"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/gpu/left": {
+   "bg": 0,
+   "cfg": {
+    "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/gpu/ok": {
+   "bg": 0,
+   "cfg": {
+    "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/gpu/right": {
+   "bg": 0,
+   "cfg": {
+    "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
   "bare/defaults/hours/left": {
    "bg": 0,
    "cfg": {
@@ -1627,6 +1753,53 @@
      "AMBER"
     ]
    ],
+   "wake": 0
+  },
+  "bare/defaults/profile/left": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "bare/defaults/profile/ok": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Recording for 10 seconds: go to what's slow and use it",
+     "None"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/profile/right": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
    "wake": 0
   },
   "bare/defaults/ps3decrypt/left": {
@@ -3857,6 +4030,102 @@
    "toasts": [],
    "wake": 0
   },
+  "full/changed/framecounter/left": {
+   "bg": 0,
+   "cfg": {
+    "frame_counter": "profiler"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/framecounter/ok": {
+   "bg": 0,
+   "cfg": {
+    "frame_counter": "fps"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/framecounter/right": {
+   "bg": 0,
+   "cfg": {
+    "frame_counter": "fps"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/gpu/left": {
+   "bg": 0,
+   "cfg": {
+    "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/gpu/ok": {
+   "bg": 0,
+   "cfg": {
+    "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/gpu/right": {
+   "bg": 0,
+   "cfg": {
+    "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/changed/hours/left": {
    "bg": 0,
    "cfg": {
@@ -4303,6 +4572,53 @@
      "quiet"
     ]
    ],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/profile/left": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/profile/ok": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Recording for 10 seconds: go to what's slow and use it",
+     "None"
+    ]
+   ],
+   "wake": 0
+  },
+  "full/changed/profile/right": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
    "toasts": [],
    "wake": 0
   },
@@ -6311,6 +6627,102 @@
    "toasts": [],
    "wake": 0
   },
+  "full/defaults/framecounter/left": {
+   "bg": 0,
+   "cfg": {
+    "frame_counter": "profiler"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/framecounter/ok": {
+   "bg": 0,
+   "cfg": {
+    "frame_counter": "fps"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/framecounter/right": {
+   "bg": 0,
+   "cfg": {
+    "frame_counter": "fps"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/gpu/left": {
+   "bg": 0,
+   "cfg": {
+    "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/gpu/ok": {
+   "bg": 0,
+   "cfg": {
+    "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/gpu/right": {
+   "bg": 0,
+   "cfg": {
+    "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/defaults/hours/left": {
    "bg": 0,
    "cfg": {
@@ -6760,6 +7172,53 @@
      "quiet"
     ]
    ],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/profile/left": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/profile/ok": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Recording for 10 seconds: go to what's slow and use it",
+     "None"
+    ]
+   ],
+   "wake": 0
+  },
+  "full/defaults/profile/right": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
    "toasts": [],
    "wake": 0
   },
@@ -8739,6 +9198,96 @@
    "toasts": [],
    "wake": 0
   },
+  "full/odd/framecounter/left": {
+   "bg": 0,
+   "cfg": {
+    "frame_counter": "profiler"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/framecounter/ok": {
+   "bg": 0,
+   "cfg": {
+    "frame_counter": "fps"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/framecounter/right": {
+   "bg": 0,
+   "cfg": {
+    "frame_counter": "fps"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/gpu/left": {
+   "bg": 0,
+   "cfg": {
+    "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/gpu/ok": {
+   "bg": 0,
+   "cfg": {
+    "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/gpu/right": {
+   "bg": 0,
+   "cfg": {
+    "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/odd/hours/left": {
    "bg": 0,
    "cfg": {
@@ -9161,6 +9710,50 @@
      "quiet"
     ]
    ],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/profile/left": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/profile/ok": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Recording for 10 seconds: go to what's slow and use it",
+     "None"
+    ]
+   ],
+   "wake": 0
+  },
+  "full/odd/profile/right": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
    "toasts": [],
    "wake": 0
   },
@@ -11121,6 +11714,102 @@
    "toasts": [],
    "wake": 0
   },
+  "tools/changed/framecounter/left": {
+   "bg": 0,
+   "cfg": {
+    "frame_counter": "profiler"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/framecounter/ok": {
+   "bg": 0,
+   "cfg": {
+    "frame_counter": "fps"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/framecounter/right": {
+   "bg": 0,
+   "cfg": {
+    "frame_counter": "fps"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/gpu/left": {
+   "bg": 0,
+   "cfg": {
+    "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/gpu/ok": {
+   "bg": 0,
+   "cfg": {
+    "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/gpu/right": {
+   "bg": 0,
+   "cfg": {
+    "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "tools/changed/hours/left": {
    "bg": 0,
    "cfg": {
@@ -11567,6 +12256,53 @@
      "quiet"
     ]
    ],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/profile/left": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/profile/ok": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Recording for 10 seconds: go to what's slow and use it",
+     "None"
+    ]
+   ],
+   "wake": 0
+  },
+  "tools/changed/profile/right": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
    "toasts": [],
    "wake": 0
   },
@@ -13599,6 +14335,102 @@
    "toasts": [],
    "wake": 0
   },
+  "tools/defaults/framecounter/left": {
+   "bg": 0,
+   "cfg": {
+    "frame_counter": "profiler"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/framecounter/ok": {
+   "bg": 0,
+   "cfg": {
+    "frame_counter": "fps"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/framecounter/right": {
+   "bg": 0,
+   "cfg": {
+    "frame_counter": "fps"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/gpu/left": {
+   "bg": 0,
+   "cfg": {
+    "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/gpu/ok": {
+   "bg": 0,
+   "cfg": {
+    "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/gpu/right": {
+   "bg": 0,
+   "cfg": {
+    "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "tools/defaults/hours/left": {
    "bg": 0,
    "cfg": {
@@ -14048,6 +14880,53 @@
      "quiet"
     ]
    ],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/profile/left": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/profile/ok": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Recording for 10 seconds: go to what's slow and use it",
+     "None"
+    ]
+   ],
+   "wake": 0
+  },
+  "tools/defaults/profile/right": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
    "toasts": [],
    "wake": 0
   },
@@ -15262,6 +16141,8 @@
   "esimage": "The big picture EmulationStation shows for a game: RomM's screenshot, or its box art. The small one stays the box art. RomM has a screenshot only when its config.yml scan: media: stores them.",
   "estags": "Tells EmulationStation the game's region (its flag), languages and series, from RomM's file-name tags and metadata.",
   "esvideo": "Brings each game's video clip from RomM, up to this size; a bigger one is left out. RomM stores videos only when its config.yml scan: media: lists video.",
+  "framecounter": "Frames shows how many frames a second the app draws. Details adds how long one takes and what the time goes on, with a graph of the last 120. A screen where nothing moves is drawn a few times a second only; Details keeps it at the full rate.",
+  "gpu": "The graphics card draws the app, as often as the screen refreshes: 60 times a second on most TVs, 120 where Batocera runs this app at 120 Hz. A box without one SDL can use draws on the processor either way. Turn it off if the picture is wrong. Changes when the app starts next.",
   "hours": "Downloads only start inside this window, e.g. overnight; one still running pauses when it closes. Download now in Activity skips the wait.",
   "keepfree": "Downloads and conversions never leave less than this free. One that doesn't fit waits for room; smaller ones keep going.",
   "manuals": "Brings each game's PDF manual from RomM; it opens from the game's menu in EmulationStation.",
@@ -15271,6 +16152,7 @@
   "overlap": "The next game downloads while one unpacks. Turn it off on slow storage (SD cards, USB sticks).",
   "pair": "Sign in without typing the token: in RomM open Profile, Client API tokens, press Pair, and type the 8-character code here within a minute. Give each box its own token.",
   "popupsounds": "The chime a popup makes when a download is ready, queued or failed. Off keeps the popups, without a sound.",
+  "profile": "Times every frame for 5 seconds, then notes for 5 more which parts of the app the time goes to. Go to what's slow and use it meanwhile. The file goes to the profiles folder beside config.json: it holds times and the app's own function names, nothing about your server or games.",
   "ps3decrypt": "Decrypts PS3 discs with the disc keys of games you own: put them in bios/ps3keys or RomM's PS3 firmware (none come with the app). A wrong key is never used.",
   "ps3folders": "Turns PS3 disc images (.iso, zipped or not) into .ps3 folders, the layout RPCS3 installs updates and DLC for. Checked before the image is deleted. Encrypted discs need Decrypt PS3 discs.",
   "resetcfg": "Puts every setting back to its default, server and token included. The old file is kept as config.json.bad-…, so nothing is lost.",
@@ -15601,6 +16483,42 @@
     "Back"
    ]
   ],
+  "framecounter": [
+   [
+    "A",
+    "Change"
+   ],
+   [
+    "LEFT RIGHT",
+    "Choose"
+   ],
+   [
+    "L R",
+    "Section"
+   ],
+   [
+    "B",
+    "Back"
+   ]
+  ],
+  "gpu": [
+   [
+    "A",
+    "Change"
+   ],
+   [
+    "LEFT RIGHT",
+    "Choose"
+   ],
+   [
+    "L R",
+    "Section"
+   ],
+   [
+    "B",
+    "Back"
+   ]
+  ],
   "hours": [
    [
     "A",
@@ -15749,6 +16667,20 @@
    [
     "LEFT RIGHT",
     "Choose"
+   ],
+   [
+    "L R",
+    "Section"
+   ],
+   [
+    "B",
+    "Back"
+   ]
+  ],
+  "profile": [
+   [
+    "A",
+    "Select"
    ],
    [
     "L R",
@@ -16445,6 +17377,24 @@
     "Least recently seen covers are removed first"
    ],
    [
+    "gpu",
+    "Draw with the GPU",
+    "On",
+    "Smoother, above all at 4K; from the next start"
+   ],
+   [
+    "framecounter",
+    "Frame counter",
+    "Off",
+    "How fast the app draws, in the corner"
+   ],
+   [
+    "profile",
+    "Record a profile",
+    "10 seconds",
+    "Where the time goes, for a bug report"
+   ],
+   [
     "cache",
     "Clear cover cache",
     "121 KB",
@@ -16793,6 +17743,24 @@
     "Cover cache limit",
     "1.0 GB",
     "Least recently seen covers are removed first"
+   ],
+   [
+    "gpu",
+    "Draw with the GPU",
+    "On",
+    "Smoother, above all at 4K; from the next start"
+   ],
+   [
+    "framecounter",
+    "Frame counter",
+    "Off",
+    "How fast the app draws, in the corner"
+   ],
+   [
+    "profile",
+    "Record a profile",
+    "10 seconds",
+    "Where the time goes, for a bug report"
    ],
    [
     "cache",
@@ -17145,6 +18113,24 @@
     "Least recently seen covers are removed first"
    ],
    [
+    "gpu",
+    "Draw with the GPU",
+    "On",
+    "Smoother, above all at 4K; from the next start"
+   ],
+   [
+    "framecounter",
+    "Frame counter",
+    "Off",
+    "How fast the app draws, in the corner"
+   ],
+   [
+    "profile",
+    "Record a profile",
+    "10 seconds",
+    "Where the time goes, for a bug report"
+   ],
+   [
     "cache",
     "Clear cover cache",
     "121 KB",
@@ -17495,6 +18481,24 @@
     "Least recently seen covers are removed first"
    ],
    [
+    "gpu",
+    "Draw with the GPU",
+    "On",
+    "Smoother, above all at 4K; from the next start"
+   ],
+   [
+    "framecounter",
+    "Frame counter",
+    "Off",
+    "How fast the app draws, in the corner"
+   ],
+   [
+    "profile",
+    "Record a profile",
+    "10 seconds",
+    "Where the time goes, for a bug report"
+   ],
+   [
     "cache",
     "Clear cover cache",
     "…",
@@ -17837,6 +18841,24 @@
     "Cover cache limit",
     "1.0 GB",
     "Least recently seen covers are removed first"
+   ],
+   [
+    "gpu",
+    "Draw with the GPU",
+    "On",
+    "Smoother, above all at 4K; from the next start"
+   ],
+   [
+    "framecounter",
+    "Frame counter",
+    "Off",
+    "How fast the app draws, in the corner"
+   ],
+   [
+    "profile",
+    "Record a profile",
+    "10 seconds",
+    "Where the time goes, for a bug report"
    ],
    [
     "cache",
@@ -18183,6 +19205,24 @@
     "Least recently seen covers are removed first"
    ],
    [
+    "gpu",
+    "Draw with the GPU",
+    "On",
+    "Smoother, above all at 4K; from the next start"
+   ],
+   [
+    "framecounter",
+    "Frame counter",
+    "Off",
+    "How fast the app draws, in the corner"
+   ],
+   [
+    "profile",
+    "Record a profile",
+    "10 seconds",
+    "Where the time goes, for a bug report"
+   ],
+   [
     "cache",
     "Clear cover cache",
     "…",
@@ -18527,6 +19567,24 @@
     "Least recently seen covers are removed first"
    ],
    [
+    "gpu",
+    "Draw with the GPU",
+    "On",
+    "Smoother, above all at 4K; from the next start"
+   ],
+   [
+    "framecounter",
+    "Frame counter",
+    "Off",
+    "How fast the app draws, in the corner"
+   ],
+   [
+    "profile",
+    "Record a profile",
+    "10 seconds",
+    "Where the time goes, for a bug report"
+   ],
+   [
     "cache",
     "Clear cover cache",
     "121 KB",
@@ -18869,6 +19927,24 @@
     "Cover cache limit",
     "1.0 GB",
     "Least recently seen covers are removed first"
+   ],
+   [
+    "gpu",
+    "Draw with the GPU",
+    "On",
+    "Smoother, above all at 4K; from the next start"
+   ],
+   [
+    "framecounter",
+    "Frame counter",
+    "Off",
+    "How fast the app draws, in the corner"
+   ],
+   [
+    "profile",
+    "Record a profile",
+    "10 seconds",
+    "Where the time goes, for a bug report"
    ],
    [
     "cache",

@@ -377,13 +377,15 @@ on `sys.path`, imports it and runs `main()`. The modules, in import order
 | `rbui/theme.py` | scaling (`W`, `H`, `K`, `S()`, `SR()`, `LR()`), the palette, `THEMES` and `apply_theme()`, the theme picker's groups and descriptions, the Custom theme (`custom_palette()`), the space bar's derived colours |
 | `rbui/pads.py` | controller styles: the glyph and label each hint token shows, `PAD_STYLE`, `INPUT_MODE` |
 | `rbui/draw.py` | fonts, drawing primitives, text (glyph fallback, the rendered-text cache and its budget), wrapping, prose with controller glyphs, text that scrolls in its box (`scroll_text`, `marquee`, and `scroll_box` for any content), bars (`progress_bar`, `meter`, `state_stripe`), covers' scaling |
+| `rbui/gpu.py` | drawing on the GPU: `GpuCanvas` (what the screens draw on in place of a Surface; it keeps the frame as a list), `Textures` (the Surfaces' copies on the GPU), `GpuScreen` (the window; `present()` shows the frame) and `open_gpu()` |
+| `rbui/perf.py` | `Perf`: the frame counter and Settings' Record a profile |
 | `rbui/sfx.py` | the UI's sounds |
 | `rbui/player.py` | `Player`: the queue of jukebox tracks playing in the app through the mixer's music stream (fetch, play, pause, skip, shuffle); `App.player`, ticked every frame; its screens are in `rbui/screens/jukebox.py` (`JukeboxScreen`, Music's shelves and Browse by; `AlbumWallScreen`, one shelf as a wall; `MusicSearchScreen`; `TracksScreen`, a list with what's playing), menu music's in `rbui/screens/music.py` |
 | `rbui/input.py` | keyboard, game controllers and raw joysticks to actions; Batocera's pad mappings (`es_input.cfg`) handed to SDL before the controllers open |
 | `rbui/modals.py` | menus and dialogs: `ActionMenu`, `ManageMenu`, `Confirm`, `InfoDialog`, `DownloadConfirm` |
 | `rbui/widgets/` | what screens compose instead of drawing it themselves: `tiles.py` (the scaled-cover cache `cover_variant`, `cover`, `art`, `cover_tile`, `Shelf`, `mosaic`, `collection_tile`, `collection_card`), `hero.py` (`verb_button`, `game_verb`, `verb_note`, `backdrop`), `chips.py` (`pill_row`, `fill_widths`, `status_chip`, `tag`, `stars`), `factsheet.py` (`facts`, `facts_layout`) |
 | `rbui/screens/` | the screens, a module per family (`base.py`: `Screen`, `ListScreen`; `box_data.py`: what the On this box screens share) |
-| `rbui/startup.py` | start-up chores: markers, registering with ES, memory budgets, malloc tuning |
+| `rbui/startup.py` | start-up chores: the window (`open_display()`: on the GPU, or not), markers, registering with ES, memory budgets, malloc tuning |
 | `rbui/app.py` | the `App` (screen stack, modal, toasts, main loop, background work) and the cover loader |
 
 The rules (`tests/test_ui_package.py` checks them):
@@ -395,6 +397,13 @@ The rules (`tests/test_ui_package.py` checks them):
   scrolling texts run on: `App.draw` sets it to `app.t`). A `from rbui.theme import BG` would
   keep the colour of the theme at import. Everything else (functions,
   classes, constants) is imported by name.
+- Screens draw on either kind of canvas (a pygame Surface, or `gpu.GpuCanvas`),
+  so they never call `pygame.draw` on it: the helpers in `rbui/draw.py` do
+  (`rrect`, `circle`, `polyline`, `polygon`, `rect_px` and `veil`; a new shape goes
+  through `shape()`). An image drawn every frame is made once and kept: a Surface
+  made anew each frame is sent to the GPU each time. A Surface that was drawn isn't
+  changed afterwards. `tools/shots.py --gpu` draws every scene both ways and fails
+  on a difference; the suite runs it for one controller style.
 - Text that may not fit its box is never cut with a line cap: prose goes
   through `scroll_text(c, font, text, rect, colour, key=…)`, which scrolls it
   up by itself when it's taller than `rect` (a pause at the top, a calm glide,
@@ -435,7 +444,8 @@ it in every module that holds it.
 | `tools/deploy_swap.py` | deploy.sh's on-box step (stdlib only, run as `python3 -` over ssh); `tests/test_deploy.py` runs it and deploy.sh locally |
 | `tools/mock_romm.py` | fake RomM API with a demo library, for development |
 | `tools/shoot.py` | headless screenshot driver (one scripted path) |
-| `tools/shots.py` | screenshot harness: every screen and dialog in every control style + contact sheet |
+| `tools/shots.py` | screenshot harness: every screen and dialog in every control style + contact sheet; `--gpu` compares the two ways of drawing |
+| `tools/bench.py` | how long the frames of the main screens take on a real screen (a GPU, `--cpu`, `--no-vsync` for how fast it could go, `--profile`) |
 | `tools/dolphin-tool/` | builds and packages dolphin-tool for Batocera x86_64 and aarch64 (`make.sh`, `package.sh`) |
 | `tools/xbox360-tools/` | builds and packages extract-xiso and zarchive for Batocera x86_64 (`make.sh`, `package.sh`) |
 | `tools/wiiu-tools/` | builds wuatool (Cemu's disc code + ZArchive; also the .wud ↔ .wux container) for x86_64 and, cross-compiled, aarch64, self-tests it on synthetic discs (`mkdisc.py`, `selftest.py`) and packages it (`make.sh <arch>`, `package.sh`) |

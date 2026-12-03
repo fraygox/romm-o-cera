@@ -8,7 +8,7 @@ from rommlib import human_size
 from rbui import theme
 from rbui.theme import H, W
 from rbui.draw import (chevron, focus_box, glyph_width, hline, marquee, measure, meter, progress_bar, rom_title, rrect,
-                       scroll_text, text)
+                       scroll_text, text, veil)
 from rbui.widgets.chips import switch
 from rbui.widgets.hero import already_queued, verb_button
 
@@ -75,9 +75,7 @@ class ActionMenu:
 
     def draw(self, c):
         f = self.app.fonts
-        veil = pygame.Surface(c.get_size(), pygame.SRCALPHA)
-        veil.fill((0, 0, 0, 170))
-        c.blit(veil, (0, 0))
+        veil(c, (0, 0, 0, 170))
         tops, body = [], 0
         for e in self.entries:
             tops.append(body)
@@ -258,9 +256,7 @@ class ManageMenu(ActionMenu):
 def dialog_frame(app, c, size):
     """A dialog's ground: the screen dimmed, a panel of size (w, h) centred on it, taps
     outside it caught. Returns the panel's rect."""
-    veil = pygame.Surface(c.get_size(), pygame.SRCALPHA)
-    veil.fill((0, 0, 0, 170))
-    c.blit(veil, (0, 0))
+    veil(c, (0, 0, 0, 170))
     r = pygame.Rect(0, 0, *size)
     r.center = (W // 2, H // 2)
     app.hit(r, None)

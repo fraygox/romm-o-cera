@@ -312,12 +312,14 @@ def test_glyph_helper_tokens_and_wrapping(rb, monkeypatch):
 def test_screenshot_harness_every_screen_every_style(tmp_path, rb, style):
     """tools/shots.py renders every screen and dialog in every control style and
     fails on a draw error or a hint that bypasses the glyph helper. One style per
-    test, so parallel workers share the work (it's the suite's longest)."""
+    test, so parallel workers share the work (it's the suite's longest). One of them also
+    draws every scene through the GPU canvas, which must look the same."""
     import re
     import subprocess
     pytest.importorskip("PIL")
     from conftest import APP
-    r = subprocess.run([sys.executable, os.path.join(APP, "tools", "shots.py"), str(tmp_path), "--styles", style],
+    r = subprocess.run([sys.executable, os.path.join(APP, "tools", "shots.py"), str(tmp_path), "--styles", style] +
+                       (["--gpu"] if style == "xbox" else []),
                        capture_output=True, text=True, timeout=900)
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
     scenes = int(re.search(r"\((\d+) scenes x 1 styles\)", r.stdout).group(1))

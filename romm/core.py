@@ -1,5 +1,6 @@
 """Paths, platform constants, errors and the small helpers every part uses."""
 import contextlib
+import functools
 import io
 import json
 import os
@@ -158,8 +159,9 @@ def cpu_threads():
 LOW_RAM_BYTES = int(3.5 * 2 ** 30)
 
 
+@functools.lru_cache(maxsize=None)
 def total_ram():
-    """Installed RAM in bytes (0 if unknown)."""
+    """Installed RAM in bytes (0 if unknown). Read once: it doesn't change while the app runs."""
     try:
         with open("/proc/meminfo") as f:
             for line in f:

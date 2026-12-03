@@ -116,6 +116,30 @@ the cover mosaics on the [Collections](browsing-and-downloading.md#collections)
 screen are, so a shelf shows six, five or four of them and a wall row
 seven, six or four. It takes effect at once.
 
+**Draw with the GPU** (in This app, on by default) has the graphics card draw
+the app, as often as the screen refreshes. Without one the app can use, the
+processor draws it, at 60 frames a second, or 30 on a 4K screen. The change
+counts from the next start. If the app closes before it shows a picture twice in
+a row, it starts on the processor from then on, until the next version or until
+you turn the setting off and on.
+
+Batocera sets the screen's mode for this app as it does for games, whatever mode
+EmulationStation itself runs in. With none set it may pick 1080p on a 4K TV. For 4K
+at 120 frames a second, give the **Pygame** system that mode in
+`/userdata/system/batocera.conf`, for example
+`pygame.videomode=3840x2160.119880`. Batocera versions write modes differently:
+`batocera-resolution listModes` over SSH lists your screen's, the name before the
+colon is the one to use.
+
+**Frame counter** shows in the corner how fast the app draws: Frames is the
+number of frames a second, Details adds how long one takes, what the time goes
+on and a graph of the last 120. A screen where nothing moves is drawn only a few
+times a second ("At rest"); with Details it keeps the full rate.
+
+**Record a profile** times every frame for 5 seconds, then notes for 5 more which
+parts of the app the time goes to. Go to the slow screen and use it meanwhile. The
+file is saved in `/userdata/system/romm-browser/profiles/`.
+
 ## `config.json`
 
 | Key | Default | |
@@ -165,6 +189,8 @@ seven, six or four. It takes effect at once.
 | `theme_custom_mode` | `dark` | the Custom theme's mode: `dark`, `oled` (pure black) or `light` |
 | `sounds` | `normal` | the clicks as you browse: `normal`, `quiet` or `off` (v0.15.4's `clicks` loads as `normal`, with `popup_sounds` `off`) |
 | `popup_sounds` | `normal` | the chime a popup makes when a download is ready, queued or failed: `normal`, `quiet` or `off` (the popups still show) |
+| `gpu` | `true` | draw the app with the graphics card, as often as the screen refreshes; `false`: on the processor (from the next start) |
+| `frame_counter` | `off` | a counter in the corner: `off`, `fps` (frames a second) or `profiler` (and what each frame's time goes on) |
 | `collection_tiles` | `medium` | the Collections screen's mosaic size: `small` (six a shelf, seven a wall row), `medium` (five and six) or `large` (four and four) |
 | `cache_limit_mb` | `1024` | cover cache cap in MB; least recently used covers are removed first (`0` = no cap) |
 | `platform_map` | `{}` | override the target system per RomM platform slug, e.g. `{"arcade": "mame", "msx": null}` (`null` hides it) |

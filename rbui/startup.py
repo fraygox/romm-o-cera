@@ -3,8 +3,10 @@ import os
 import threading
 import time
 
+import pygame
 import rommlib
-from rbui import APP_DIR, APP_NAME, draw
+from rbui import APP_DIR, APP_NAME, draw, gpu
+from rbui.theme import H, W
 
 
 def read_marker(name):
@@ -55,6 +57,40 @@ def fit_memory_budgets():
     ram = rommlib.total_ram()
     if ram and ram < 3 << 30:
         draw.TEXT_BUDGET, draw.COVER_BUDGET = 32 << 20, 32 << 20
+        gpu.BUDGET = 64 << 20
+
+
+def open_display(on_gpu=None):
+    """The app's fullscreen window: drawn to by the GPU (gpu.GpuScreen) when there's one and Settings
+    doesn't say otherwise, else pygame's display Surface. A driver can take the app down with it,
+    before a frame is ever seen: after gpu.TRIES such starts in a row the GPU is left alone, until
+    the next version or until it's turned off and on again."""
+    if on_gpu is None:
+        on_gpu = rommlib.load_config()["gpu"]
+    if on_gpu:
+        version, _, n = (read_marker(gpu.TRY_MARK) or "").rpartition(" ")
+        n = int(n) if version == rommlib.VERSION_LABEL and n.isdigit() else 0
+        if n >= gpu.TRIES:
+            rommlib.log("gpu: the last %d starts with it never showed a picture: drawing on the CPU" % n)
+        elif write_marker(gpu.TRY_MARK, "%s %d" % (rommlib.VERSION_LABEL, n + 1)):
+            screen = gpu.open_gpu(APP_NAME)
+            if screen:
+                return screen
+            gpu_works()                         # it said no: nothing to be careful about
+    try:
+        screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+    except pygame.error:
+        screen = pygame.display.set_mode((W, H))
+    pygame.display.set_caption(APP_NAME)
+    return screen
+
+
+def gpu_works():
+    """This start got as far as showing frames (or never used the GPU)."""
+    try:
+        os.remove(os.path.join(rommlib.DATA_DIR, gpu.TRY_MARK))
+    except OSError:
+        pass
 
 
 def tame_malloc():

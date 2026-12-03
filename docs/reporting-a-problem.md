@@ -92,4 +92,16 @@ folder. The file names name your games: remove what you don't want public.
 ## A screen that looks wrong
 
 A photo or screenshot, your screen's resolution, and the theme
-(**Settings → This app → Theme**).
+(**Settings → This app → Theme**). Say whether it also looks wrong with
+**Draw with the GPU** (same place) off, after starting the app again. If the
+screen stays black, so you can't get to Settings, turn it off over SSH with the app closed:
+
+```sh
+ssh root@batocera "python3 -c \"import json; p='/userdata/system/romm-browser/config.json'; c=json.load(open(p)); c['gpu']=False; json.dump(c, open(p, 'w'), indent=1)\""
+```
+
+## The app is slow
+
+Select **Settings → This app → Record a profile**, go to the slow screen and use
+it for ten seconds. Send the file it names: it holds times and the app's own
+function names, nothing about your server or games.

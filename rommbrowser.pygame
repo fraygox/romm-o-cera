@@ -22,8 +22,7 @@ import pygame  # noqa: E402
 import rommlib  # noqa: E402
 from rbui import APP_NAME  # noqa: E402
 from rbui.app import App  # noqa: E402
-from rbui.startup import fit_memory_budgets, register_self, tame_malloc  # noqa: E402
-from rbui.theme import H, W  # noqa: E402
+from rbui.startup import fit_memory_budgets, open_display, register_self, tame_malloc  # noqa: E402
 
 
 # --------------------------------------------------------------------- main
@@ -52,12 +51,8 @@ def run():
         pass
     pygame.init()
     pygame.mouse.set_visible(False)
-    flags = pygame.FULLSCREEN
-    try:
-        screen = pygame.display.set_mode((0, 0), flags)
-    except pygame.error:
-        screen = pygame.display.set_mode((W, H))
-    pygame.display.set_caption(APP_NAME)
+    screen = open_display()
+    pygame.mouse.set_visible(False)          # again: the new window may have shown it
     try:
         os.makedirs(rommlib.DATA_DIR, exist_ok=True)
     except OSError:                  # a full disk: start anyway (Free up space is in here)
