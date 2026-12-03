@@ -445,7 +445,7 @@ it in every module that holds it.
 | `tools/mock_romm.py` | fake RomM API with a demo library, for development |
 | `tools/shoot.py` | headless screenshot driver (one scripted path) |
 | `tools/shots.py` | screenshot harness: every screen and dialog in every control style + contact sheet; `--gpu` compares the two ways of drawing |
-| `tools/bench.py` | how long the frames of the main screens take on a real screen (a GPU, `--cpu`, `--no-vsync` for how fast it could go, `--profile`) |
+| `tools/bench.py` | how long the frames of the main screens take on a real screen (a GPU, `--cpu`, `--no-vsync` for how fast it could go, `--profile`, `--limit` and `--rest` for the Frame rate limit and the slowdown of a still screen) |
 | `tools/dolphin-tool/` | builds and packages dolphin-tool for Batocera x86_64 and aarch64 (`make.sh`, `package.sh`) |
 | `tools/xbox360-tools/` | builds and packages extract-xiso and zarchive for Batocera x86_64 (`make.sh`, `package.sh`) |
 | `tools/wiiu-tools/` | builds wuatool (Cemu's disc code + ZArchive; also the .wud ↔ .wux container) for x86_64 and, cross-compiled, aarch64, self-tests it on synthetic discs (`mkdisc.py`, `selftest.py`) and packages it (`make.sh <arch>`, `package.sh`) |

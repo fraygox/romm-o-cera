@@ -29,6 +29,8 @@ ap.add_argument("--finish", action="store_true",
                 help="wait for the GPU to be done with each frame (a box without a screen: SDL_VIDEODRIVER=offscreen)")
 ap.add_argument("--download", action="store_true",
                 help="download meanwhile, as the app does in a thread, and say how fast that went")
+ap.add_argument("--limit", type=int, default=0, help="the Frame rate limit (max_fps)")
+ap.add_argument("--rest", action="store_true", help="let a still screen rest, as the app does")
 ap.add_argument("--window", default="", help="WxH: a window instead of the whole screen")
 ap.add_argument("--profile", action="store_true", help="Python's profiler over all of it (slows it down)")
 ap.add_argument("--overlay", action="store_true", help="the app's own frame counter, with its details")
@@ -56,7 +58,7 @@ os.environ["ROMM_BROWSER_GITHUB_API"] = os.environ["ROMM_URL"]
 import pygame  # noqa: E402
 import requests  # noqa: E402
 import rommlib  # noqa: E402
-from rbui import gpu  # noqa: E402
+from rbui import app as app_module, gpu  # noqa: E402
 from rbui.app import App  # noqa: E402
 from rbui.screens.games import GameListScreen  # noqa: E402
 from rbui.screens.settings import SettingsScreen  # noqa: E402
@@ -85,6 +87,9 @@ if args.finish and isinstance(screen, gpu.GpuScreen):
         screen.renderer.present()
     screen.present = finished
 app = App(screen, headless=True)
+app.cfg["max_fps"] = args.limit
+if args.rest:
+    app_module.Rest = lambda on, made=app_module.Rest: made()
 app.cfg["frame_counter"] = "profiler" if args.overlay else "off"
 if args.no_vsync:
     app.fps = 0
@@ -138,7 +143,7 @@ SCENES = [("home", home, "right"), ("game list, still", games, None), ("game lis
           ("game list, page by page", games, "r1"), ("game page", lambda: (games(), app.dispatch("ok")), None),
           ("menu over a list", lambda: (games(), app.dispatch("x")), "down"), ("settings", settings, "down")]
 SETTLE, EVERY = 1.5, 0.06
-state = {"i": -1, "until": 0.0, "from": 0.0, "press": 0.0}
+state = {"i": -1, "until": 0.0, "from": 0.0, "press": 0.0, "cpu": None}
 out, prof = [], cProfile.Profile() if args.profile else None
 
 
@@ -148,14 +153,19 @@ def step(a):
         return []
     if now >= state["until"]:
         if state["i"] >= 0:
-            out.append((SCENES[state["i"]][0], app.perf.stats([f for f in app.perf.frames if f[0] >= state["from"]])))
+            s = app.perf.stats([f for f in app.perf.frames if f[0] >= state["from"]])
+            cpu = 100 * (time.process_time() - state["cpu"][1]) / (now - state["cpu"][0]) if state["cpu"] else 0
+            out.append((SCENES[state["i"]][0], s, cpu, app.perf.resting))
         state["i"] += 1
         if state["i"] >= len(SCENES):
             app.running = False
             return []
         SCENES[state["i"]][1]()
         state.update(until=now + SETTLE + args.seconds, **{"from": now + SETTLE})
+        state["cpu"] = None
         app.perf.frames.clear()
+    if state["cpu"] is None and now >= state["from"]:
+        state["cpu"] = (now, time.process_time())
     held = SCENES[state["i"]][2]
     if held and now >= state["press"]:
         state["press"] = now + EVERY
@@ -171,12 +181,14 @@ try:
         prof.disable()
     print("%s, Python %s, pygame %s, SDL %s" % (app.perf.screen_line(), sys.version.split()[0], pygame.version.ver,
                                                 ".".join(map(str, pygame.get_sdl_version()))))
-    print("%-26s %7s %8s %8s | %7s %7s %7s | %9s %7s" % ("ms a frame", "fps", "median", "slow 1%", "update", "draw",
-                                                         "show", "work 1%", "shapes"))
-    for name, s in out:
-        if s:
-            print("%-26s %7.1f %8.2f %8.2f | %7.2f %7.2f %7.2f | %9.2f %7d" % (
-                name, s["fps"], s["p50"], s["p99"], s["update"], s["draw"], s["show"], s["work99"], s["ops"]))
+    print("%-26s %7s %8s %8s | %7s %7s %7s | %9s %7s %5s" % ("ms a frame", "fps", "median", "slow 1%", "update", "draw",
+                                                         "show", "work 1%", "shapes", "core"))
+    for name, s, cpu, resting in out:
+        if resting or not s:
+            print("%-26s at rest, %.0f%% of a core" % (name, cpu))
+        else:
+            print("%-26s %7.1f %8.2f %8.2f | %7.2f %7.2f %7.2f | %9.2f %7d %4.0f%%" % (
+                name, s["fps"], s["p50"], s["p99"], s["update"], s["draw"], s["show"], s["work99"], s["ops"], cpu))
     if args.download:
         print("downloaded meanwhile: %.0f MB/s" % ((pulled[0] - pull_from[1]) / 1e6 / (time.perf_counter() - pull_from[0])))
         server.kill()

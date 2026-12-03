@@ -150,6 +150,7 @@ class SettingsScreen(Screen):
             table("popupsounds"),
             table("cachelimit"),
             table("gpu"),
+            table("maxfps"),
             table("framecounter"),
             ("profile", "Record a profile", "Recording…" if self.app.perf.rec else "10 seconds",
              "Where the time goes, for a bug report"),
@@ -202,6 +203,7 @@ class SettingsScreen(Screen):
         "popupsounds": lambda cfg: {"normal": "On", "quiet": "Quiet", "off": "Off"}.get(cfg["popup_sounds"], "On"),
         "colltiles": lambda cfg: {"small": "Small", "medium": "Medium", "large": "Large"}.get(
             cfg["collection_tiles"], "Medium"),
+        "maxfps": lambda cfg: "%d fps" % cfg["max_fps"] if cfg["max_fps"] else "No limit",
         "framecounter": lambda cfg: {"fps": "Frames", "profiler": "Details"}.get(cfg["frame_counter"], "Off"),
         "channel": lambda cfg: {"stable": "Stable", "nightly": "Nightly"}.get(cfg["update_channel"], "Stable"),
         "cachelimit": lambda cfg: (rommlib.human_size(rommlib.cache_limit_bytes(cfg))

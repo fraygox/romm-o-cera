@@ -239,3 +239,46 @@ def test_waiting_for_the_screen_never_holds_up_the_downloads(rb, screen, monkeyp
     assert called == [1]
     monkeypatch.setattr(rb.gpu, "_sdl", lambda: None)
     assert rb.gpu.open_gpu("test", SIZE, vsync=True) is None
+
+
+def test_the_frame_rate_limit_shows_frames_in_even_steps(rb, isolated, monkeypatch):
+    app = rb.App(None, headless=True)
+    now, slept = [100.0], []
+    monkeypatch.setattr(rb.app.time, "perf_counter", lambda: now[0])
+
+    def sleep(s):
+        slept.append(s)
+        now[0] += s
+    monkeypatch.setattr(rb.app.time, "sleep", sleep)
+
+    def frames(n, work=(.002, .005)):
+        """When each of n frames was shown; they take turns at how long they take."""
+        at = []
+        for i in range(n):
+            now[0] += work[i % len(work)]
+            app.hold()
+            at.append(now[0])
+        return at
+
+    class Screen:
+        refresh = 120
+    app.screen = Screen()
+    frames(5)
+    assert not slept and app.rate() == 120                  # no limit: the screen sets the pace
+    app.cfg["max_fps"] = 120
+    frames(5)
+    assert not slept and app.rate() == 120                  # nor does a limit the screen doesn't go over
+    app.cfg["max_fps"] = 60                                 # counts at once
+    at = frames(61)
+    assert app.rate() == 60 and abs(at[-1] - at[1] - 59 / 60) < 1e-6
+    assert all(abs(b - a - 1 / 60) < 1e-6 for a, b in zip(at[1:], at[2:]))
+    now[0] += 30                                            # after a rest: at once, with no frames to catch up on
+    del slept[:]
+    first, *rest = frames(4)
+    assert len(slept) == 3 and rest[0] - first > 1 / 61
+    Screen.refresh = 0                                      # a screen that doesn't say: the limit still holds
+    assert app.rate() == 60
+    app.screen, app.fps = None, 30                          # 4K on the processor: its own 30 is the lower one
+    del slept[:]
+    frames(3)
+    assert not slept and app.rate() == 30

@@ -226,6 +226,7 @@ class App:
         self.cover_loader = CoverLoader(self)
         self.perf = Perf(self)       # the frame counter and the profiler
         self.running = True
+        self.due = 0.0               # when the next frame may be shown (hold)
         self.status = "Connecting…"
         self.error = None
         self.romm_version = None     # RomM's own version once Online ("5.4.0")
@@ -249,6 +250,25 @@ class App:
         else:
             self.canvas = pygame.Surface(size)
             self.fps = FPS if theme.K <= 1.5 else 30   # 4K drawn on the CPU: 30 fps is plenty for menus
+
+    def rate(self):
+        """The frames a second the app goes for; 0: as many as it can."""
+        own = getattr(self.screen, "refresh", 0) or self.fps
+        limit = self.cfg["max_fps"]
+        return min(own, limit) if own and limit else own or limit
+
+    def hold(self):
+        """Wait until this frame is due, when the Frame rate limit is below the app's own rate. The times are
+        even steps, not "so long after the last one": that drifts against the screen's refresh and stutters."""
+        limit, own = self.cfg["max_fps"], getattr(self.screen, "refresh", 0) or self.fps
+        if not limit or 0 < own <= limit:
+            return
+        step, now = 1.0 / limit, time.perf_counter()
+        self.due = min(self.due + step, now + step)
+        if self.due < now - step:               # far behind (a rest, a slow frame): on from here
+            self.due = now
+        if self.due > now:
+            time.sleep(self.due - now)
 
     def show(self):
         """Put the canvas, drawn at the screen's own resolution, on the screen: centred, letterboxed
@@ -1317,6 +1337,8 @@ class App:
                 rest.frame(self.canvas, bool(events or actions or fns) or self.perf.busy)
                 if self.screen is not None:
                     self.perf.overlay(self.canvas)
+                    if not was:
+                        self.hold()
                     self.show()
             except gpu.Lost as e:
                 self.lose_gpu(e)                  # this frame is lost with it, the next one isn't

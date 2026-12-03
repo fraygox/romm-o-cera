@@ -1232,6 +1232,13 @@ def same_on_gpu():
         app.draw()
         scr.present(rb.theme.BG, flip=False)
         drawn = scr.renderer.to_surface()
+        mark = app.canvas.mark()
+        app.draw()
+        again = app.canvas.mark()
+        scr.present(rb.theme.BG, flip=False)
+        if mark != again and pygame.image.tobytes(scr.renderer.to_surface(), "RGB") == pygame.image.tobytes(drawn, "RGB"):
+            gpu_state["differs"] = drawn
+            return "the same picture is made of new images every frame: the screen never rests (App.Rest)"
     finally:
         app.canvas = cpu
     a, b = pygame.image.tobytes(cpu, "RGB"), pygame.image.tobytes(drawn, "RGB")

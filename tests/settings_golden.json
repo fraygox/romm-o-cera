@@ -1372,6 +1372,69 @@
    ],
    "wake": 0
   },
+  "bare/defaults/maxfps/left": {
+   "bg": 0,
+   "cfg": {
+    "max_fps": 30
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/maxfps/ok": {
+   "bg": 0,
+   "cfg": {
+    "max_fps": 120
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/maxfps/right": {
+   "bg": 0,
+   "cfg": {
+    "max_fps": 120
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
   "bare/defaults/notify/left": {
    "bg": 0,
    "cfg": {
@@ -4270,6 +4333,54 @@
    "toasts": [],
    "wake": 0
   },
+  "full/changed/maxfps/left": {
+   "bg": 0,
+   "cfg": {
+    "max_fps": 30
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/maxfps/ok": {
+   "bg": 0,
+   "cfg": {
+    "max_fps": 120
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/maxfps/right": {
+   "bg": 0,
+   "cfg": {
+    "max_fps": 120
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/changed/notify/left": {
    "bg": 0,
    "cfg": {
@@ -6867,6 +6978,54 @@
    "toasts": [],
    "wake": 0
   },
+  "full/defaults/maxfps/left": {
+   "bg": 0,
+   "cfg": {
+    "max_fps": 30
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/maxfps/ok": {
+   "bg": 0,
+   "cfg": {
+    "max_fps": 120
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/maxfps/right": {
+   "bg": 0,
+   "cfg": {
+    "max_fps": 120
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/defaults/notify/left": {
    "bg": 0,
    "cfg": {
@@ -9423,6 +9582,51 @@
    "toasts": [],
    "wake": 0
   },
+  "full/odd/maxfps/left": {
+   "bg": 0,
+   "cfg": {
+    "max_fps": 30
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/maxfps/ok": {
+   "bg": 0,
+   "cfg": {
+    "max_fps": 120
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/maxfps/right": {
+   "bg": 0,
+   "cfg": {
+    "max_fps": 120
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/odd/notify/left": {
    "bg": 0,
    "cfg": {
@@ -11942,6 +12146,54 @@
    "bg": 0,
    "cfg": {
     "manuals": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/maxfps/left": {
+   "bg": 0,
+   "cfg": {
+    "max_fps": 30
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/maxfps/ok": {
+   "bg": 0,
+   "cfg": {
+    "max_fps": 120
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/maxfps/right": {
+   "bg": 0,
+   "cfg": {
+    "max_fps": 120
    },
    "gone": [],
    "modal": null,
@@ -14575,6 +14827,54 @@
    "toasts": [],
    "wake": 0
   },
+  "tools/defaults/maxfps/left": {
+   "bg": 0,
+   "cfg": {
+    "max_fps": 30
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/maxfps/ok": {
+   "bg": 0,
+   "cfg": {
+    "max_fps": 120
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/maxfps/right": {
+   "bg": 0,
+   "cfg": {
+    "max_fps": 120
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "tools/defaults/notify/left": {
    "bg": 0,
    "cfg": {
@@ -16146,6 +16446,7 @@
   "hours": "Downloads only start inside this window, e.g. overnight; one still running pauses when it closes. Download now in Activity skips the wait.",
   "keepfree": "Downloads and conversions never leave less than this free. One that doesn't fit waits for room; smaller ones keep going.",
   "manuals": "Brings each game's PDF manual from RomM; it opens from the game's menu in EmulationStation.",
+  "maxfps": "The most frames a second the app draws. Fewer use less power and leave more of the processor to downloads. Best is a limit your screen's rate is a multiple of, such as 60 on a 120 Hz screen.",
   "notify": "A popup in EmulationStation when background downloads finish.",
   "notifyapp": "A popup in RomM-o-Cera as each download finishes. Off, Activity and the top bar still show how downloads are going, and a download that fails or needs you still says so.",
   "nszblock": "Eden can't start a solid-compressed .nsz or .xcz. This rewrites it block-compressed (about 15% bigger), which Eden plays. Lossless, no keys needed; checked before the original is replaced.",
@@ -16556,6 +16857,24 @@
    ]
   ],
   "manuals": [
+   [
+    "A",
+    "Change"
+   ],
+   [
+    "LEFT RIGHT",
+    "Choose"
+   ],
+   [
+    "L R",
+    "Section"
+   ],
+   [
+    "B",
+    "Back"
+   ]
+  ],
+  "maxfps": [
    [
     "A",
     "Change"
@@ -17383,6 +17702,12 @@
     "Smoother, above all at 4K; from the next start"
    ],
    [
+    "maxfps",
+    "Frame rate limit",
+    "No limit",
+    "Fewer frames use less power"
+   ],
+   [
     "framecounter",
     "Frame counter",
     "Off",
@@ -17749,6 +18074,12 @@
     "Draw with the GPU",
     "On",
     "Smoother, above all at 4K; from the next start"
+   ],
+   [
+    "maxfps",
+    "Frame rate limit",
+    "No limit",
+    "Fewer frames use less power"
    ],
    [
     "framecounter",
@@ -18119,6 +18450,12 @@
     "Smoother, above all at 4K; from the next start"
    ],
    [
+    "maxfps",
+    "Frame rate limit",
+    "No limit",
+    "Fewer frames use less power"
+   ],
+   [
     "framecounter",
     "Frame counter",
     "Off",
@@ -18487,6 +18824,12 @@
     "Smoother, above all at 4K; from the next start"
    ],
    [
+    "maxfps",
+    "Frame rate limit",
+    "No limit",
+    "Fewer frames use less power"
+   ],
+   [
     "framecounter",
     "Frame counter",
     "Off",
@@ -18847,6 +19190,12 @@
     "Draw with the GPU",
     "On",
     "Smoother, above all at 4K; from the next start"
+   ],
+   [
+    "maxfps",
+    "Frame rate limit",
+    "No limit",
+    "Fewer frames use less power"
    ],
    [
     "framecounter",
@@ -19211,6 +19560,12 @@
     "Smoother, above all at 4K; from the next start"
    ],
    [
+    "maxfps",
+    "Frame rate limit",
+    "No limit",
+    "Fewer frames use less power"
+   ],
+   [
     "framecounter",
     "Frame counter",
     "Off",
@@ -19573,6 +19928,12 @@
     "Smoother, above all at 4K; from the next start"
    ],
    [
+    "maxfps",
+    "Frame rate limit",
+    "No limit",
+    "Fewer frames use less power"
+   ],
+   [
     "framecounter",
     "Frame counter",
     "Off",
@@ -19933,6 +20294,12 @@
     "Draw with the GPU",
     "On",
     "Smoother, above all at 4K; from the next start"
+   ],
+   [
+    "maxfps",
+    "Frame rate limit",
+    "No limit",
+    "Fewer frames use less power"
    ],
    [
     "framecounter",

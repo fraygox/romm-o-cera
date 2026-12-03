@@ -239,6 +239,12 @@ SETTINGS = (
             help="The graphics card draws the app, as often as the screen refreshes: 60 times a second on most "
                  "TVs, 120 where Batocera runs this app at 120 Hz. A box without one SDL can use draws on the "
                  "processor either way. Turn it off if the picture is wrong. Changes when the app starts next."),
+    Setting("max_fps", 0,               # the most frames a second the app draws; 0: no limit of its own
+            row="maxfps", label="Frame rate limit", sub="Fewer frames use less power",
+            kind="choice", choices=(0, 120, 60, 30),
+            valid=lambda v: not isinstance(v, bool) and v in (0, 30, 60, 120),
+            help="The most frames a second the app draws. Fewer use less power and leave more of the processor to "
+                 "downloads. Best is a limit your screen's rate is a multiple of, such as 60 on a 120 Hz screen."),
     Setting("frame_counter", "off",     # a counter in the corner: off | fps | profiler
             row="framecounter", label="Frame counter", sub="How fast the app draws, in the corner",
             kind="choice", choices=("off", "fps", "profiler"),

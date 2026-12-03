@@ -126,7 +126,7 @@ class Perf:
 
     def _graph(self, c, x, bottom, high):
         """The last 120 frames' work (update and draw) as bars, the line what one frame may take."""
-        rate = getattr(self.app.screen, "refresh", 0) or self.app.fps or 60
+        rate = self.app.rate() or 60
         full = 2.0 / rate                                       # the graph's height: two frames' time
         for i, f in enumerate(list(self.frames)[-120:]):
             took = f[2] + f[3]
@@ -175,7 +175,7 @@ class Perf:
         out.write("%s %s\n%s\n" % ("RomM-o-Cera", rommlib.VERSION_LABEL, self.screen_line()))
         if s:
             out.write("\n%d frames in %.0f s: %.1f fps\nframe   %.2f ms (median), %.2f (slowest 1%%)\n"
-                      "update  %.2f ms\ndraw    %.2f ms\nshow    %.2f ms (waits for the screen)\n"
+                      "update  %.2f ms\ndraw    %.2f ms\nshow    %.2f ms (waits for the screen, or the Frame rate limit)\n"
                       "update + draw: %.2f ms, slowest 1%% %.2f: enough for %d fps\n%d shapes a frame\n" % (
                           s["frames"], TIMED, s["fps"], s["p50"], s["p99"], s["update"], s["draw"], s["show"],
                           s["work"], s["work99"], 1000 / max(s["work"], .01), s["ops"]))

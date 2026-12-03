@@ -255,7 +255,7 @@ DEFAULTS_LITERAL = [
     ("es_image", "screenshot"),
     ("es_video_mb", 50), ("es_extra_art", True), ("es_tags", True), ("sounds", "normal"),
     ("popup_sounds", "normal"),
-    ("collection_tiles", "medium"), ("gpu", True), ("frame_counter", "off"), ("theme", "default"), ("update_channel", "stable"),
+    ("collection_tiles", "medium"), ("gpu", True), ("max_fps", 0), ("frame_counter", "off"), ("theme", "default"), ("update_channel", "stable"),
     ("theme_auto", False),
     ("theme_custom_accent", 195), ("theme_custom_tint", 225), ("theme_custom_strength", 30),
     ("theme_custom_mode", "dark"),

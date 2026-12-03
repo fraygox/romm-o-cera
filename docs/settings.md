@@ -131,6 +131,13 @@ at 120 frames a second, give the **Pygame** system that mode in
 `batocera-resolution listModes` over SSH lists your screen's, the name before the
 colon is the one to use.
 
+**Frame rate limit** is the most frames a second the app draws: No limit (the
+default), 120, 60 or 30. Fewer use less power and leave more of the processor to
+downloads and conversions. It takes effect at once. Movement is evenest when your
+screen's rate is a multiple of the limit, such as 60 on a 120 Hz screen. Whatever
+the limit, the app slows down to about 8 frames a second when nothing on the screen
+has moved for a second, and is back at the full rate with the next button press.
+
 **Frame counter** shows in the corner how fast the app draws: Frames is the
 number of frames a second, Details adds how long one takes, what the time goes
 on and a graph of the last 120. A screen where nothing moves is drawn only a few
@@ -190,6 +197,7 @@ file is saved in `/userdata/system/romm-browser/profiles/`.
 | `sounds` | `normal` | the clicks as you browse: `normal`, `quiet` or `off` (v0.15.4's `clicks` loads as `normal`, with `popup_sounds` `off`) |
 | `popup_sounds` | `normal` | the chime a popup makes when a download is ready, queued or failed: `normal`, `quiet` or `off` (the popups still show) |
 | `gpu` | `true` | draw the app with the graphics card, as often as the screen refreshes; `false`: on the processor (from the next start) |
+| `max_fps` | `0` | the most frames a second the app draws: `120`, `60` or `30`; `0`: no limit of its own |
 | `frame_counter` | `off` | a counter in the corner: `off`, `fps` (frames a second) or `profiler` (and what each frame's time goes on) |
 | `collection_tiles` | `medium` | the Collections screen's mosaic size: `small` (six a shelf, seven a wall row), `medium` (five and six) or `large` (four and four) |
 | `cache_limit_mb` | `1024` | cover cache cap in MB; least recently used covers are removed first (`0` = no cap) |
