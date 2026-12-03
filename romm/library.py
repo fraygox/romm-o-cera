@@ -1525,6 +1525,8 @@ class Library:
                 if f.startswith(os.path.normpath(p) + os.sep) and os.path.isfile(f):
                     paths.append(f)
         paths = [p for p in paths if p not in shared]
+        if not paths:                            # (all in it is the other game's, or nothing says it's this one's)
+            raise NotDownloadedHere("%s %s" % (rom.get("name") or rom.get("fs_name"), NOT_OURS))
         for p in paths:
             size = _core.path_size(p)
             try:

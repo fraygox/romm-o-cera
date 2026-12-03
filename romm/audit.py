@@ -35,7 +35,7 @@ def disc_layout(detail, system, cfg, accepts=None):
     can be (a Wii U zip counted as a whole disc),
     "convert": "CHD" | "RVZ" | "squashfs" | "ZCCI" | "ZAR" | "WUA" | "WUX" | None}. None for a
     game that isn't a disc image (carts), or when RomM listed no files."""
-    files = (detail or {}).get("files") or []
+    files = _library.romm_game_files(detail or {}) or (detail or {}).get("files") or []    # (not the hacks beside it)
     if not files:
         return None
     members, sizes_known, archived = [], True, False
@@ -834,8 +834,13 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
             for f in files:
                 rel = f.get("full_path") or ""
                 rel = rel[len(prefix):] if rel.startswith(prefix) else (f.get("file_name") or "")
-                if rel:
-                    want.append((os.path.join(path, *rel.split("/")), f))
+                fp = os.path.join(path, *rel.split("/"))
+                if rel and f is _downloader.lone_archive(detail, system) and _missing(fp) and _library.holds_game(path, system):
+                    # unpacked where it was (Downloader._unpack_folder): what was in it, when RomM says
+                    want += [(os.path.join(os.path.dirname(fp), *m["name"].replace("\\", "/").split("/")), member_rec(m))
+                             for m in f.get("archive_members") or [] if m.get("name")]
+                elif rel:
+                    want.append((fp, f))
         else:
             mem = [m for f in files for m in (f.get("archive_members") or []) if m.get("name")]
             parts = [[p for p in m["name"].replace("\\", "/").split("/") if p] for m in mem]

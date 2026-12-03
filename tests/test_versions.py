@@ -304,3 +304,134 @@ def test_a_queue_saved_without_the_label_gets_it_back(isolated, fake_es):
         fetch(rommlib.Downloader(rommlib.Api.from_config(cfg), lib, cfg),
               dict({k: rom[k] for k in ("id", "name", "fs_name", "fs_name_no_ext", "platform_id")}, _version=""), "snes")
         assert lib.snapshot()["900"]["name"] == "Lorem Quest (T+Por)"
+
+
+# ------------------------------------------------ a disc game zipped inside its folder in RomM
+
+ISO = b"original" * 5000
+
+
+def zip_game(own="Lorem Quest (Japan).zip", inside="Lorem Quest (Japan).iso", **more):
+    return folder_game("hack/Kaizo.iso", own=own, data_of={own: zipped(inside, ISO)}, **more)
+
+
+@contextlib.contextmanager
+def box(rom):
+    with serving(rom) as (url, asked):
+        cfg = dict(rommlib.DEFAULT_CONFIG, url=url, token="demo", chd=False)
+        api, lib = rommlib.Api.from_config(cfg), rommlib.Library()
+        yield api, lib, rommlib.Downloader(api, lib, cfg), os.path.join(rommlib.ROMS_ROOT, "ps2", "Lorem Quest (Japan)")
+
+
+def files_in(folder):
+    return sorted(os.path.relpath(os.path.join(dp, n), folder) for dp, _, fns in os.walk(folder) for n in fns)
+
+
+def no_zip(d):
+    d.es = {"ps2": {".iso", ".chd", ".cue", ".m3u"}, "snes": {".sfc", ".zip"}}
+
+
+def test_a_disc_game_zipped_in_its_folder_is_unpacked_there(isolated, fake_es):
+    with box(zip_game()) as (api, lib, d, folder):
+        no_zip(d)
+        base = api.rom(900)
+        fetch(d, base, "ps2")
+        assert files_in(folder) == ["Lorem Quest (Japan).iso"] and lib.paths_for(base, "ps2") == [folder]
+        assert not [n for n in os.listdir(os.path.dirname(folder)) if n.startswith(".rb")]
+        found, stats = rommlib.audit(api, {"ps2": []}, deep=True)
+        assert not found
+        fetch(d, base, "ps2")                                            # again, over itself
+        assert files_in(folder) == ["Lorem Quest (Japan).iso"]
+        assert lib.uninstall(base, "ps2")[1] == len(ISO) and not os.path.exists(folder)
+
+
+def test_a_zip_the_system_opens_or_that_holds_no_game_stays_as_it_is(isolated, fake_es):
+    with box(zip_game()) as (api, lib, d, folder):                       # a cart system reads the zip
+        no_zip(d)
+        d.es["ps2"].add(".zip")
+        fetch(d, api.rom(900), "ps2")
+        assert files_in(folder) == ["Lorem Quest (Japan).zip"]
+    with box(zip_game(inside="scans/page1.txt")) as (api, lib, d, folder):
+        no_zip(d)
+        lib.uninstall(api.rom(900), "ps2")
+        fetch(d, api.rom(900), "ps2")
+        assert files_in(folder) == ["Lorem Quest (Japan).zip"]
+
+
+def test_the_owners_files_in_the_folder_are_never_unpacked_over_or_deleted(isolated, fake_es):
+    with box(zip_game()) as (api, lib, d, folder):
+        no_zip(d)
+        os.makedirs(folder)
+        with open(os.path.join(folder, "notes.txt"), "w") as f:
+            f.write("mine")
+        fetch(d, api.rom(900), "ps2")
+        assert files_in(folder) == ["Lorem Quest (Japan).iso", "notes.txt"]
+        lib.uninstall(api.rom(900), "ps2")
+        assert files_in(folder) == ["notes.txt"]
+
+
+def test_an_unpack_in_a_folder_cut_off_half_way_is_finished_or_cleared(isolated, fake_es, monkeypatch):
+    real = os.replace
+
+    def cut(a, b):                                       # the box dies once the first file is in
+        real(a, b)
+        if b.endswith(".iso"):
+            monkeypatch.setattr(os, "replace", real)
+            raise OSError("power cut")
+    for after in ("retry", "remove"):
+        with box(zip_game()) as (api, lib, d, folder):
+            no_zip(d)
+            monkeypatch.setattr(os, "replace", cut)
+            j = d.enqueue(api.rom(900), "ps2")
+            t = time.time()
+            while j.active and time.time() - t < 30:
+                time.sleep(.02)
+            assert j.state == rommlib.Job.FAILED and files_in(folder) == ["Lorem Quest (Japan).iso", "Lorem Quest (Japan).zip"]
+            if after == "retry":
+                d.resume_job(j)
+                while j.active and time.time() - t < 30:
+                    time.sleep(.02)
+                assert j.state == rommlib.Job.DONE and files_in(folder) == ["Lorem Quest (Japan).iso"]
+                lib.uninstall(api.rom(900), "ps2")
+            else:
+                with open(os.path.join(folder, "notes.txt"), "w") as f:
+                    f.write("mine")
+                d.remove(j)
+                assert files_in(folder) == ["notes.txt"]
+            assert not [n for n in os.listdir(os.path.dirname(folder)) if n.startswith(".rb")]
+
+
+def test_what_cant_be_unpacked_in_a_folder_stays_as_it_came(isolated, fake_es):
+    with box(zip_game()) as (api, lib, d, folder):
+        no_zip(d)
+        os.makedirs(folder)
+        base = api.rom(900)
+        lib.mark(base, "ps2", [folder], files=[])
+        d._never_over_theirs = lambda j, target: None
+        with open(os.path.join(folder, "Lorem Quest (Japan).iso"), "wb") as f:
+            f.write(b"unpacked by hand")
+        j = fetch(d, base, "ps2")                                        # never over the owner's, and no failure
+        assert "couldn't be unpacked" in j.message
+        assert files_in(folder) == ["Lorem Quest (Japan).iso", "Lorem Quest (Japan).zip"]
+        with open(os.path.join(folder, "Lorem Quest (Japan).iso"), "rb") as f:
+            assert f.read() == b"unpacked by hand"
+
+
+def test_only_a_folder_that_is_one_archive_is_unpacked():
+    """A game's own data archives, several discs, and folders that are the game (.pc, .daphne...) stay as RomM has them."""
+    def lone(system, *inner, **more):
+        rom = folder_game(own="Lorem Quest (Japan).zip", **more)
+        rom["files"] += [dict(rom["files"][0], id=80 + i, file_name=n.split("/")[-1], full_path=TOP + "/" + n)
+                         for i, n in enumerate(inner)]
+        return rommlib.lone_archive(rom, system) is not None
+    assert lone("ps2") and lone("psx", "readme.txt")
+    assert not lone("psx", "Lorem (Disc 2).zip") and not lone("psx", "Lorem.cue") and not lone("psx", "data/pack.zip")
+    assert not any(lone(s) for s in ("windows", "daphne", "scummvm", "dos", "wiiu", "ps3", "xbox360", "switch", "mame", "snes"))
+    assert not lone("ps2", full_path="roms/ps2/Lorem.pc")
+
+
+def test_hacks_in_the_folder_change_nothing_about_the_game_itself():
+    """What the page says of it, and the space it asks for, are the game's own."""
+    rom, alone = zip_game(), folder_game(own="Lorem Quest (Japan).zip", data_of={
+        "Lorem Quest (Japan).zip": zipped("Lorem Quest (Japan).iso", ISO)})
+    assert rommlib.disc_layout(rom, "ps2", rommlib.DEFAULT_CONFIG) == rommlib.disc_layout(alone, "ps2", rommlib.DEFAULT_CONFIG)

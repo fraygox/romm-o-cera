@@ -28,6 +28,23 @@ EXPANDS = {"psx", "ps2", "ps3", "psp", "saturn", "dreamcast", "megacd", "pcengin
            "xbox360", "3ds", "jaguarcd", "fmtowns"}
 
 
+def _ext_of(name):
+    return os.path.splitext(name)[1].lower()
+
+
+def lone_archive(rom, system):
+    """The file of a disc system's game that RomM keeps in a folder of its own as one archive ("Game/Game.zip",
+    with what isn't the game beside it), or None. Any other folder is the game as it is: its archives can be
+    the game's own data, or several discs whose files share their names."""
+    files = [f for f in _library.romm_game_files(rom) if _library.is_game_name(f.get("file_name") or "")]
+    top = (rom.get("full_path") or "").rstrip("/")
+    if system not in EXPANDS or system in _library.FOLDER_GAME_SYSTEMS or len(files) != 1 or not top \
+            or _ext_of(top) in _library.FOLDER_GAME_EXTS or _ext_of(files[0]["file_name"]) not in _core.ARCHIVE_EXTS \
+            or files[0].get("full_path") != top + "/" + files[0]["file_name"]:
+        return None
+    return files[0]
+
+
 # A Wii U disc image (.wud) is always the whole disc, whatever the game.
 WUD_SIZE = 25_025_314_816
 
@@ -994,6 +1011,9 @@ class Downloader:
                 os.remove(p)
             except OSError:
                 pass
+        for p in made:                         # (a folder game's archive: all it moved in is in made)
+            if os.path.dirname(os.path.dirname(p)) == os.path.normpath(sysdir):
+                _leftovers.drop_move_markers(list(_leftovers.move_markers(sysdir, p, job.rom.get("id"))))
         base = _core.rom_dest(job.rom, job.system)
         if made and base and _core._inside(base, sysdir):
             base = os.path.normpath(base)
@@ -1734,7 +1754,9 @@ class Downloader:
         # downloaded (.part, or the whole file kept) is on disk; and the keep-free reserve stays free
         on_disk = self._part_bytes(system, detail) + (j.total_bytes if kept else 0)
         # (a RomM folder game's size counts its update/ and dlc/ already)
-        rest = max(0, space_needed(rom, system) + (0 if is_folder else _extras.extras_bytes(extras)) - on_disk)
+        # (nor what else RomM keeps in its folder: a soundtrack, hacks, a manual)
+        sized = dict(rom, fs_size_bytes=j.total_bytes) if is_folder and not extras else rom
+        rest = max(0, space_needed(sized, system) + (0 if is_folder else _extras.extras_bytes(extras)) - on_disk)
         need = rest + (_config.keep_free_bytes(self.cfg) or space_margin(rest))   # keep-free 0: a small margin
         free = self._free_bytes(sysdir) - self.unpacking_bytes
         if free < need:
@@ -1776,7 +1798,9 @@ class Downloader:
                     f["id"], urllib.parse.quote(f["file_name"])), dest, f.get("file_size_bytes"), f)
                 j.wrote = list(getattr(j, "wrote", None) or []) + [dest]
             self._fetch_extras(j, rom, extras)
-            return {"kind": "folder", "path": folder, "heavy": False}
+            heavy = self._folder_archive(j, folder) is not None
+            return {"kind": "folder", "path": folder, "heavy": heavy,
+                    "extra": max(0, space_needed(sized, system) - j.total_bytes) if heavy else 0}
         else:
             dest = target
             if not kept:                     # one RomM's checksum vouches for (reads it all)
@@ -1816,7 +1840,14 @@ class Downloader:
             j.replace = [p for p in self._recorded_copy(j) if self._ours(j, p)] or None
         try:
             if post["kind"] == "folder":
+                left = None
+                if post.get("heavy"):
+                    j.state, j.message = Job.EXTRACTING, ""
+                    if j.cancel.is_set():
+                        raise Cancelled()
+                    left = self._unpack_folder(j, post["path"])
                 results = self._postprocess_folder(j, post["path"])
+                j.after_warn = j.after_warn or left
             else:
                 if post.get("heavy"):
                     j.state, j.message = Job.EXTRACTING, ""
@@ -2403,10 +2434,23 @@ class Downloader:
         connection): it made a file in it, and every game file in it is its own."""
         d = os.path.normpath(folder)
         mine = {os.path.normpath(x) for x in j.made if isinstance(x, str)}
+        if not os.path.islink(d) and os.path.isdir(d) and self._unpack_cut_off(j, d):
+            return True
         if os.path.islink(d) or not any(m.startswith(d + os.sep) for m in mine):
             return False
         return all(os.path.normpath(os.path.join(dp, n)) in mine or not _library.is_game_name(n, j.system)
                    for dp, _, fns in os.walk(d) for n in fns)
+
+    @staticmethod
+    def _unpack_cut_off(j, d):
+        """A marker says this same RomM game was being unpacked in folder d when it stopped (_unpack_folder)."""
+        where, rid = os.path.dirname(d), str((j.rom or {}).get("id"))
+        try:
+            names = [n for n in os.listdir(where) if n.startswith(_leftovers.MOVE_MARKER)]
+        except OSError:
+            return False
+        got = [_leftovers.read_move_marker(os.path.join(where, n)) for n in names]
+        return any(m and m.get("rom") == rid and m["lands"] == d and m["archive"].startswith(d + os.sep) for m in got)
 
     def _other_game_in(self, j, folder, target, members):
         """A game file in folder (one the app didn't download) that this download
@@ -2442,6 +2486,50 @@ class Downloader:
             if os.path.lexists(o) and (o == d or o.startswith(d + os.sep) or d.startswith(o + os.sep)):
                 return True
         return self._ours(j, d)                  # this game's own download, as it wrote it; else not ours
+
+    def _folder_archive(self, j, folder):
+        """The fetched archive of a folder game that's nothing else (lone_archive), when it's to be unpacked:
+        the system doesn't open it as it is, no converter does, and a game is in it. Else None."""
+        f, system = lone_archive(j.rom, j.system), j.system
+        path = f and os.path.join(folder, _core.safe_name(f["file_name"]))
+        if not path or not os.path.isfile(path) or self._accepts(system, _ext_of(path)) \
+                or os.path.normpath(path) not in {os.path.normpath(p) for p in getattr(j, "wrote", None) or []} \
+                or _convert.conversion_for(system, path, self.cfg, self._accepts) is not None:
+            return None
+        try:
+            inside = self._list_archive(path)
+        except (zipfile.BadZipFile, zlib.error, EOFError, OSError):
+            return None
+        return path if any(_ext_of(m) in _core.DISC_EXTS or self._accepts(system, _ext_of(m)) for m in inside) else None
+
+    def _unpack_folder(self, j, folder):
+        """Unpack a folder game's one archive (_folder_archive) right where it is; it goes once its files are
+        there. One that can't be unpacked stays as it came, as RomM has it: returns a warning then."""
+        path = self._folder_archive(j, folder)
+        if path is None:
+            return None
+        sysdir, had = os.path.join(_core.ROMS_ROOT, j.system), list(j.made)
+        # one cut off while moving its files in is finished by this attempt (leftovers.write_move_marker)
+        before = _leftovers.move_markers(sysdir, path, j.rom.get("id"))
+        j.move_markers = list(before)
+        try:
+            brings = [os.path.normpath(os.path.join(folder, archive_member_path(m))) for m in self._list_archive(path)]
+            # the job's from before the first is moved in: a cancel, or a kill half-way, finds them (never one
+            # that was there before)
+            j.made = had + [p for p in brings if not os.path.lexists(p) and p.startswith(os.path.normpath(folder) + os.sep)
+                            and p not in had]
+            self.save_queue()
+            self._extract(path, folder, j, lands=folder, keep_lands=True, resumed=bool(before))
+        except (_core.RommError, NotImplementedError, RuntimeError, OSError) as e:
+            if isinstance(e, Cancelled) or j.moving:
+                raise
+            _core.log("UNPACK %s: left as it came: %r" % (j.name, e))
+            j.made = had
+            self.save_queue()
+            return "its archive couldn't be unpacked: %s" % (str(e).rstrip(".") or e.__class__.__name__)
+        os.remove(path)
+        j.wrote = [p for p in j.wrote if os.path.normpath(p) != os.path.normpath(path)]
+        return None
 
     def _postprocess_folder(self, j, folder):
         j.chd_task = None
