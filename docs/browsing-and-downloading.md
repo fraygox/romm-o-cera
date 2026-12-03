@@ -189,6 +189,8 @@ While picking several games, A still picks.
 Press **X** in a game list for its Actions menu. Filters change the list in place
 and the menu stays open; the actions close it.
 
+- **Other versions**: RomM's other versions of the selected game, such as rom hacks,
+  translations, revisions and other regions. It's there when RomM has any.
 - **More like this**: games similar to the selected one.
 - **Game night**: roll a game from the list (see [Game night](#game-night)).
 - **Filters**: hide games already on the box, pick a region (USA + World,

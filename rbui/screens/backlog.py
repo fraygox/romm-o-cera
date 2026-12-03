@@ -4,7 +4,7 @@ import rommlib
 from rommlib import human_size
 from rbui import pads, theme
 from rbui.theme import H, W
-from rbui.draw import scroll_text, text
+from rbui.draw import rom_title, scroll_text, text
 from rbui.screens.base import ListScreen
 from rbui.screens.game import GameScreen
 from rbui.screens.space import FreeUpScreen
@@ -141,7 +141,7 @@ class BacklogScreen(ListScreen):
         app, rom, p = self.app, self.current(), self.plan
         e = []
         if rom is not None and self.verb_label(rom):
-            e.append((self.verb_label(rom), rom.get("name") or "", lambda: press_verb(app, rom)))
+            e.append((self.verb_label(rom), rom_title(rom), lambda: press_verb(app, rom)))
         if p is None:
             e.append(("Download my backlog", "Working out what fits…", None))
         elif p["todo"]:
@@ -178,7 +178,7 @@ class BacklogScreen(ListScreen):
         app, p = self.app, self.plan
         size = human_size(rom.get("fs_size_bytes"))
         if not app.system_for(rom):
-            return rom.get("name") or "", meta_line(app, rom), "No Batocera system", theme.FAINT, False
+            return rom_title(rom), meta_line(app, rom), "No Batocera system", theme.FAINT, False
         st = app.rom_status(rom)[0]
         if st == "installed":
             status, col, tick = "On this box", theme.GREEN, True
@@ -188,7 +188,7 @@ class BacklogScreen(ListScreen):
             status, col, tick = "Waits for space · " + size, theme.AMBER, False
         else:
             status, col, tick = size, theme.DIM, False
-        return rom.get("name") or rom.get("fs_name_no_ext") or "", meta_line(app, rom), status, col, tick
+        return rom_title(rom), meta_line(app, rom), status, col, tick
 
     def draw(self, c):
         app, f = self.app, self.f
@@ -266,7 +266,7 @@ class BacklogScreen(ListScreen):
         pn.space(4)
         pn.rule()
         app = self.app
-        pn.line(rom.get("name") or "", theme.TEXT, self.f.h3, h=28)
+        pn.line(rom_title(rom), theme.TEXT, self.f.h3, h=28)
         st = app.rom_status(rom)[0]
         p = self.plan
         if not app.system_for(rom):

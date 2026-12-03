@@ -38,7 +38,8 @@ def _spy(d, monkeypatch):
 def _reference(d):
     """What the whole-file writer (before the log and its caches) wrote for this queue: each job's
     live fields, nothing remembered from an earlier save."""
-    pend = [{"rom": dict({k: j.rom.get(k) for k in d.SLIM_KEYS}, _es_media=rommlib.es_media(j.rom)),
+    pend = [{"rom": dict({k: j.rom.get(k) for k in d.SLIM_KEYS}, _es_media=rommlib.es_media(j.rom),
+                         _version=rommlib.version_label(j.rom)),
              "system": j.system, "group": j.group, "paused": bool(j.user_paused), "replace": j.replace or None,
              "replace_pins": getattr(j, "replace_pins", None) or None,
              "made": list(j.made) or None, "checked": list(getattr(j, "checked", None) or []) or None}

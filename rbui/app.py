@@ -650,7 +650,7 @@ class App:
     def uninstall(self, rom, system, then=None):
         def done(res):
             paths, freed = res
-            self.toast("Deleted %s — %s freed%s" % (rom.get("name"), human_size(freed), kept_note(paths)),
+            self.toast("Deleted %s — %s freed%s" % (rom_title(rom), human_size(freed), kept_note(paths)),
                        theme.GREEN)
             self.space_freed()
             if then:
@@ -661,7 +661,7 @@ class App:
         """A game put on the box another way: exactly the files its confirm listed."""
         def done(res):
             paths, freed = res
-            self.toast("Deleted %s — %s freed" % (rom.get("name"), human_size(freed)), theme.GREEN)
+            self.toast("Deleted %s — %s freed" % (rom_title(rom), human_size(freed)), theme.GREEN)
             self.space_freed()
             if then:
                 then()

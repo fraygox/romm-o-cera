@@ -723,7 +723,7 @@ class DownloadConfirm(Confirm):
         "Get the newer one"), removed once it's in. group: the disc set the game is part of, kept by the download."""
         system = app.system_for(rom)
         st = app.rom_status(rom)
-        name = rom.get("name") or rom.get("fs_name_no_ext")
+        name = rom_title(rom)
         self.pending = False
         if not system:
             super().__init__(app, name, "This platform has no Batocera system to put it in.",

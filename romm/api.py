@@ -11,7 +11,7 @@ from concurrent.futures import Future
 
 import requests
 
-from . import core as _core, config as _config, covers as _covers, net as _net, mine as _mine
+from . import (core as _core, config as _config, covers as _covers, library as _library, net as _net, mine as _mine)
 
 NOT_ROMM = "Not a RomM API response — check the URL (auth proxy in front?)"
 
@@ -303,6 +303,9 @@ class Api:
                     progress(done[0], page.get("total") or 0)
             got = [r for r in fresh if keep(r)] if keep else fresh
             if fields:
+                if "_version" in fields:              # the siblings it's read from aren't kept
+                    for r in got:
+                        _library.version_label(r)
                 got = [{k: r[k] for k in fields if k in r} for r in got]
             return n, page.get("total") or 0, got
         ids, once, done = set(), threading.Lock(), [0]
@@ -336,6 +339,14 @@ class Api:
         """RomM's similar games, as plain rom dicts (best match first)."""
         out = self.get("/api/roms/%d/similar" % rom_id, {"limit": limit})
         return [x["rom"] for x in out if isinstance(x, dict) and x.get("rom") and not gone(x["rom"])]
+
+    def versions(self, rom):
+        """The game's own record and those of RomM's other versions of it (VERSIONS_MAX at most), by title."""
+        ids = [rom["id"]] + _library.other_versions(rom)[:self.VERSIONS_MAX]
+        got = fetch_many(self.rom, ids, PAGE_WORKERS)
+        return sorted((r for r in (fetched(got[i]) for i in ids) if not gone(r)),
+                      key=lambda r: _library.game_title(r).lower())
+    VERSIONS_MAX = 60
 
     def recommendations(self, limit=50):
         """RomM's Recommended for you (5.4 and newer), best first:

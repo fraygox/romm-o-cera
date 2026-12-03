@@ -289,7 +289,8 @@ class GameScreen(Screen):
         """The game's Actions: what its menu in a list offers (delete, download again when it's
         here), More like this, and Game night from the list it came from."""
         app, rom = self.app, self.rom
-        entries = [("More like this", "Games RomM says are like it", self.more_like)]
+        from rbui.screens.games import versions_entry
+        entries = versions_entry(app, self.record()) + [("More like this", "Games RomM says are like it", self.more_like)]
         night = getattr(self.source, "game_night", None)
         if night:
             entries.append(("Game night", "Roll a game from the list this one is in", night))

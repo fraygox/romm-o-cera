@@ -75,6 +75,20 @@ def more_like(app, rom):
     app.bg(lambda: app.api.similar(rom["id"]), done)
 
 
+def versions_entry(app, rom):
+    """The menu entry that lists RomM's versions of a game (rom hacks, translations, regions), as [entry];
+    [] when there's only this one."""
+    n = len(rommlib.other_versions(rom))
+    if not n:
+        return []
+    title = rom.get("name") or rom.get("fs_name_no_ext")
+
+    def show():
+        app.bg(lambda: app.api.versions(rom),
+               lambda roms: app.push(GameListScreen(app, "Versions of %s" % title, static=roms, crumb="Other versions")))
+    return [("Other versions", "%d more in RomM: regions, revisions, hacks" % n, show)]
+
+
 class GameListScreen(ListScreen):
     PAGE = 60
     ROWS = 12
@@ -432,8 +446,8 @@ class GameListScreen(ListScreen):
         e = []
         cur = getattr(self, "menu_rom", None)
         if cur is not None:
-            e.append(("More like this", cur.get("name") or cur.get("fs_name_no_ext") or "",
-                      lambda: self._more_like(cur)))
+            e += versions_entry(self.app, cur)
+            e.append(("More like this", rom_title(cur), lambda: self._more_like(cur)))
         shown = self.total if self.dense or self.static is not None else self.server_total
         if shown != 0:
             e.append(("Game night", (("Roll one of these {:,} games for tonight".format(shown) if shown != 1 else
@@ -687,8 +701,8 @@ class GameListScreen(ListScreen):
                          (r.right - right_w - 12, r.centery), "midright", warn=not p)
                 right_w += tr.width + 12
             name = rom_title(rom)
-            nr = text(c, self.f.row, name, (r.left + 44, r.centery), theme.TEXT if on else theme.DIM,
-                      "midleft", maxw=r.width - 44 - right_w - 70)
+            nr = marquee(c, self.f.row, name, (r.left + 44, r.centery), theme.TEXT if on else theme.DIM, focused=on,
+                         anchor="midleft", maxw=r.width - 44 - right_w - 70, key=rom["id"], slot="game-row")
             regions = rom.get("regions") or []
             if regions:
                 rg = "/".join(REGION_ABBR.get(x, x[:3]) for x in regions[:2])

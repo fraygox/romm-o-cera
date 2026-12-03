@@ -437,9 +437,10 @@ def smooth_scale(img, size):
 
 
 def rom_title(rom):
-    """The rom's name, plus its disc number when RomM gives every disc of a
-    game the same name ("Lorem Odyssey" ×3)."""
-    name = rom.get("name") or rom.get("fs_name_no_ext") or ""
+    """The rom's name, plus what tells it from RomM's other versions of it
+    (rommlib.version_label), and its disc number when RomM gives every disc
+    of a game the same name ("Lorem Odyssey" ×3)."""
+    name = rommlib.game_title(rom)
     d = rommlib.disc_info(rom.get("fs_name_no_ext") or "")
     if d and not rommlib.disc_info(name):
         return "%s (Disc %d)" % (name, d[1])

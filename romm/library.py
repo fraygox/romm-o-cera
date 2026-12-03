@@ -10,6 +10,7 @@ import shutil
 import stat
 import threading
 import time
+import unicodedata
 import xml.etree.ElementTree as ET
 
 from . import core as _core, config as _config, discs as _discs, es as _es, convert as _convert, extras as _extras
@@ -1242,7 +1243,7 @@ class Library:
         """files: what this download wrote (each file unpacked or fetched): only those are ever
         deleted or replaced later, and only while they're as it wrote them (file_sig). None:
         the paths themselves (a file, or a folder taken as a whole)."""
-        rec = {"system": system, "paths": list(paths), "name": rom.get("name"),
+        rec = {"system": system, "paths": list(paths), "name": game_title(rom) or None,
                "fs_name": rom.get("fs_name"), "when": time.strftime("%Y-%m-%d %H:%M:%S")}
         sigs = {}
         for p in (paths if files is None else files):
@@ -1729,6 +1730,110 @@ def disc_group(platform_slug, discs, title=None):
             "rom_ids": [r["id"] for _, r in discs]}
 
 
+# ------------------------------------------------ versions (rom hacks, translations, revisions)
+
+_TAG_RE = re.compile(r"\(([^()]*)\)|\[([^\[\]]*)\]")
+# what a file name calls its region; the screens show RomM's, and ES has its flag
+_REGION_CODES = {"u": "usa", "us": "usa", "e": "europe", "eu": "europe", "j": "japan", "jp": "japan", "w": "world",
+                 "au": "australia", "br": "brazil", "ca": "canada", "ch": "china", "cn": "china", "fr": "france", "f": "france",
+                 "g": "germany", "de": "germany", "s": "spain", "es": "spain", "i": "italy", "it": "italy", "kr": "korea",
+                 "k": "korea", "ue": "usa,europe", "ju": "japan,usa", "jue": "japan,usa,europe"}
+_REGION_TAGS = frozenset(_REGION_CODES) | frozenset((
+    "usa", "europe", "japan", "world", "australia", "brazil", "canada", "china", "france", "germany", "spain", "italy",
+    "korea", "netherlands", "sweden", "uk", "asia", "taiwan", "hong kong", "russia", "scandinavia", "latin america",
+    "unknown"))
+
+
+# "En,Fr,De" and "Rev 1" say nothing more where the region already tells two releases apart
+_PLAIN_TAG_RE = re.compile(r"(?:[A-Z][a-z](?:-[A-Za-z]+)?(?:\s*[,+]\s*[A-Z][a-z](?:-[A-Za-z]+)?)*|Rev\s*\w+"
+                           r"|Unl|Aftermarket|Digital|SGB Enhanced|GB Compatible|Rumble Version)$")
+
+
+def _plain(s):
+    """Letters and digits only, no accents: "Pokémon: X" and "Pokemon - X" are the same title."""
+    s = unicodedata.normalize("NFKD", s or "").lower().replace("&", "and")
+    return "".join(c for c in s if c.isalnum())
+
+
+def _version_tags(stem):
+    """(its region tags, its other tags in order) of a file name; a disc's number is neither."""
+    regions, rest = set(), []
+    for m in _TAG_RE.finditer(DISC_RE.sub("", stem or "")):
+        tag = (m.group(1) if m.group(1) is not None else m.group(2)).strip()
+        parts = {t.strip().lower() for t in tag.split(",")}
+        if m.group(1) is not None and parts <= _REGION_TAGS:
+            for t in parts:
+                regions |= set(_REGION_CODES.get(t, t).split(","))
+        elif tag and tag != "!":
+            rest.append(tag)
+    return frozenset(regions), rest
+
+
+def version_label(rom):
+    """What tells a game from RomM's other versions of it (sibling_roms) with the same title: the
+    tags of its file name ("T+Eng", "Subset - Bonus"; "Rev 1" and languages only beside one of the
+    same region), or the file's own title when that's what differs. "" for a game that needs none. Kept on the record
+    ("_version"), and by one slimmed for the queue, which has no siblings any more."""
+    v = rom.get("_version")
+    if not isinstance(v, str):
+        v = _version_of(rom)
+        if "sibling_roms" in rom:
+            rom["_version"] = v
+    return v
+
+
+def _version_of(rom):
+    stem = rom.get("fs_name_no_ext") or ""
+    regions, tags = _version_tags(stem)
+    disc, title, alike, same_region = disc_info(stem), _plain(rom.get("name")), [], False
+    for s in rom.get("sibling_roms") or []:
+        other = s.get("fs_name_no_ext") or ""
+        d = disc_info(other)
+        if disc and d and d[0].lower() == disc[0].lower():
+            continue                                    # another disc of the same set
+        if _plain(s.get("name")) == title:
+            theirs = _version_tags(other)[0]
+            alike.append(other)
+            same_region = same_region or theirs == regions or not theirs or not regions
+    if not alike and rom.get("is_identified") is not False:
+        return ""                       # (RomM links no versions of a game it doesn't know: its tags say)
+    shared = set.intersection(*(set(_version_tags(o)[1]) for o in alike)) if alike else set()
+    tags = [t for t in tags if t not in shared]
+    if not same_region:
+        tags = [t for t in tags if not _PLAIN_TAG_RE.match(t)]
+    mine = _TAG_RE.sub("", stem).strip()
+    if same_region and _plain(mine) != title and any(_plain(_TAG_RE.sub("", o)) != _plain(mine) for o in alike):
+        tags = [mine] + tags
+    return ", ".join(_patch_name(t, title) if t.startswith("patched-") else t.replace("_", " ").strip() for t in tags)
+
+
+def _patch_name(tag, title):
+    """RomM's own patcher names its file "Game (patched-<patch file>)": the patch, less the words of
+    its name that are the game's again ("Lorem_Quest_HardMode" of Lorem Quest: "HardMode")."""
+    words = tag[len("patched-"):].replace("_", " ").split()
+    rest = list(words)
+    while rest and (not _plain(rest[0]) or _plain(rest[0]) in title):
+        del rest[0]
+    return " ".join(rest or words)
+
+
+def other_versions(rom):
+    """The ids of RomM's other versions of the game, the other discs of its own set aside."""
+    disc = disc_info(rom.get("fs_name_no_ext") or "")
+    out = []
+    for s in rom.get("sibling_roms") or []:
+        d = disc_info(s.get("fs_name_no_ext") or "")
+        if s.get("id") and not (disc and d and d[0].lower() == disc[0].lower()):
+            out.append(s["id"])
+    return out
+
+
+def game_title(rom):
+    """RomM's title, with what tells this version from the others (version_label)."""
+    name, v = rom.get("name") or rom.get("fs_name_no_ext") or "", version_label(rom)
+    return "%s (%s)" % (name, v) if v and _plain(v) not in _plain(name) else name
+
+
 PRIMARY_ORDER = [".m3u", ".chd", ".gdi", ".cue", ".cdi", ".iso", ".rvz"]
 
 
@@ -2178,7 +2283,7 @@ def gamelist_entry(rom, system, paths, manual=None, cfg=None):
     return {
         "manual": manual_path(rom) if manual else None,
         "system": system, "paths": paths, "rom_id": rom["id"],
-        "name": rom.get("name"), "desc": rom.get("summary"),
+        "name": game_title(rom) if rom.get("name") else None, "desc": rom.get("summary"),
         "releasedate": md.get("first_release_date"),
         "genres": md.get("genres") or [],
         "developer": ", ".join(md.get("developers") or md.get("companies") or []),

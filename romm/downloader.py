@@ -411,7 +411,7 @@ class Job:
 
     @property
     def name(self):
-        return self.rom.get("name") or self.rom.get("fs_name_no_ext") or "?"
+        return _library.game_title(self.rom) or "?"
 
     @property
     def label(self):
@@ -701,9 +701,10 @@ class Downloader:
     SLIM_KEYS = ("id", "name", "fs_name", "fs_name_no_ext", "fs_size_bytes", "platform_id",
                  "platform_slug", "regions", "summary", "metadatum", "path_cover_small",
                  "path_cover_large", "has_multiple_files", "has_nested_single_file", "_members",
-                 "languages", "has_manual", "path_manual", "_extras")
+                 "languages", "has_manual", "path_manual", "_extras", "_version")
     HISTORY_KEYS = ("id", "name", "fs_name", "fs_name_no_ext", "fs_size_bytes", "platform_id", "platform_slug",
-                    "path_cover_small", "path_cover_large", "has_multiple_files", "_extras")    # enough to list it again
+                    "path_cover_small", "path_cover_large", "has_multiple_files", "_extras",
+                    "_version")     # enough to list it again
 
     def __init__(self, api, library, cfg, persist=True):
         self.api = api
@@ -1108,7 +1109,8 @@ class Downloader:
         rom, key = j.rom, (len(j.rom), id(j.rom.get("_members")))
         got = getattr(j, "_saved", None)
         if got is None or got[0] is not rom or got[1] != key:
-            got = j._saved = (rom, key, dict({k: rom.get(k) for k in self.SLIM_KEYS}, _es_media=_library.es_media(rom)))
+            got = j._saved = (rom, key, dict({k: rom.get(k) for k in self.SLIM_KEYS}, _es_media=_library.es_media(rom),
+                                                _version=_library.version_label(rom)))
         return got[2]
 
     # The queue on disk is a whole copy (download-queue.json, in the format every release reads)

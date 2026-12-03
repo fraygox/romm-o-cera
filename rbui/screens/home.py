@@ -10,7 +10,7 @@ from rbui.theme import SR, W
 from rbui.draw import _fade, card, COVER_BOX, installed_mark, measure, rom_title, rrect, scrollbar, text, tick_box, wrap
 from rbui.screens.base import Screen
 from rbui.screens.collection import collection_items, CollectionArt, CollectionScreen
-from rbui.screens.games import GameListScreen, SearchScreen, more_like
+from rbui.screens.games import GameListScreen, SearchScreen, more_like, versions_entry
 from rbui.screens.gamenight import GameNightScreen, Scope
 from rbui.screens.backlog import BacklogScreen
 from rbui.modals import ActionMenu, DownloadConfirm, ManageMenu
@@ -342,6 +342,7 @@ class HomeScreen(Screen):
         key, heading = shelf[0], shelf[1]
         name = rom_title(rom)
         more = [("Open the game page", "Facts, screenshots and your RomM notes", lambda: self.open_page(rom, key)),
+                *versions_entry(app, rom),
                 ("More like this", name, lambda: more_like(app, rom)),
                 ("See the whole shelf", heading, lambda: self.open_shelf(key))]
         if app.rom_status(rom)[0] == "installed":
