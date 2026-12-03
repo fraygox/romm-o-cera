@@ -222,6 +222,7 @@ class App:
         self.cover_bytes = 0         # what the covers' Surfaces take (trim_covers keeps it in budget)
         self.cover_order = []
         self.cover_req = {}          # rom_id -> the request the app waits for (stale ones are ignored)
+        self.also = {}               # rom_id -> (its detail record or None, its other versions' names): versions.also
         self.cover_retry = {}        # rom_id -> (monotonic time to ask again, failures): RomM was busy
         self.cover_loader = CoverLoader(self)
         self.perf = Perf(self)       # the frame counter and the profiler
@@ -430,8 +431,8 @@ class App:
     def plan_text(self, rom, system):
         """One game's download in a sentence: size, unpacked size, conversion,
         where it goes and the space left afterwards."""
-        size = rom.get("fs_size_bytes") or 0
         lay = self.layout(rom)
+        size = self.rom_bytes(rom)
         parts, lands = ["%s to download" % human_size(size)], size
         if lay and lay["unpacked"]:
             lands = lay["unpacked"]
@@ -470,6 +471,15 @@ class App:
             self.details[rid] = d or {}
         self.bg(lambda: self.api.rom(rid), keep, lambda e: keep({}))
         return None
+
+    def rom_bytes(self, rom):
+        """What downloading rom fetches: less what else RomM keeps in its folder, once its record is here."""
+        d = self.details.get(rom["id"])
+        if not d:
+            return rom.get("fs_size_bytes") or 0
+        if "_bytes" not in d:
+            d["_bytes"] = rommlib.game_bytes(d)
+        return d["_bytes"]
 
     def layout(self, rom):
         """rommlib.disc_layout for rom once its record is here, else None."""

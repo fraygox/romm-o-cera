@@ -145,6 +145,37 @@ def _rom_with_members(rid):
 
 
 app.api.rom = _rom_with_members
+VERSIONS = (("translation", "French v1.2"), ("hack", "Hard Mode v2.0"))       # invented
+
+
+def game_versions(page=True, then=None, many=0):
+    """The featured homebrew as RomM gives a game kept in a folder with a translation and a hack of it: its page
+    (then: the buttons pressed on it, one at a time once settled), or its row in the list."""
+    rom = app.api.user_list("playing")["items"][0]
+    rid = rom["id"]
+    vs = VERSIONS + tuple(("hack", "Level Pack %d" % (i + 1)) for i in range(many))
+
+    def get(i):
+        if i < 0:
+            return next(r for r in rommlib.inner_versions(get(rid)) if r["id"] == i)
+        d = _rom_with_members(i)
+        if i != rid:
+            return d
+        top, own, size = "roms/nes/" + d["fs_name_no_ext"], d["fs_name_no_ext"] + ".zip", rom["fs_size_bytes"]
+        files = [("game", own, size)] + [(c, "%s/%s.zip" % (c, n), size + 9000 * (k + 1)) for k, (c, n) in enumerate(vs)]
+        return dict(d, full_path=top, fs_size_bytes=sum(f[2] for f in files), files=[
+            {"id": 900000 + k, "rom_id": rid, "file_name": os.path.basename(p), "file_size_bytes": s, "category": c,
+             "full_path": "%s/%s" % (top, p)} for k, (c, p, s) in enumerate(files)])
+    app.api.rom = get
+    app.details.clear()
+    gl = show_list(app.platform_by_id[rom["platform_id"]])
+    app.push(gl)
+    if page:
+        app.push(rb.GameScreen(app, rom, source=gl))
+        if then:
+            setattr(app, "_after", then)
+    else:
+        app._after = lambda: setattr(gl, "sel", next(i for i, r in enumerate(gl.items) if r and r["id"] == rid))
 LATER = time.time() + 10 ** 9            # fake queued jobs "retry" far in the future: the worker skips them
 J = rommlib.Job
 
@@ -1062,6 +1093,10 @@ SCENES = [
     ("widgets-gallery", lambda: app.push(WidgetsGallery(app))),
     ("game-page", lambda: game_page()),
     ("game-page-here", lambda: game_page(here=True)),
+    ("game-page-versions", lambda: game_versions()),
+    ("game-page-versions-many", lambda: game_versions(many=9)),
+    ("game-versions", lambda: game_versions(then=lambda: app.dispatch("y"))),
+    ("game-list-versions", lambda: game_versions(page=False)),
     ("game-page-plain", lambda: game_page(plain=True)),
     ("game-page-soundtrack", lambda: game_soundtrack()),
     ("game-page-soundtrack-actions", lambda: game_soundtrack(menu=True)),
@@ -1118,6 +1153,9 @@ def reset():
     app.work = None                               # the batch scenes' state
     app.toasts = []
     app._after = None
+    if app.api.rom is not _rom_with_members:        # game_versions' stand-in
+        app.api.rom = _rom_with_members
+        app.details.clear()
     if os.environ.pop("ROMM_BROWSER_ES_SYSTEMS", None):     # a Switch scene's Eden
         app.eden_state(fresh=True)
         app.platforms = [p for p in app.platforms if p.get("fs_slug") != "switch"]

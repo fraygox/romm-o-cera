@@ -180,26 +180,39 @@ your phone. Anything RomM doesn't have is left out.
   and DLC RomM has also gets **Get its update and DLC** and, once they're
   here, **Remove its update and DLC** (see
   [Switch updates and DLC](#switch-updates-and-dlc)).
+- **Y** opens the game's other versions, when RomM has any (see below).
 - **Left/right** go to the previous or next game of the list; **B** goes back.
 
 While picking several games, A still picks.
+
+### Other versions of a game
+
+When RomM has other versions of a game (rom hacks, translations, revisions, other
+regions), its page names them beside the year and genre: "Also: French v1.2, Hard
+Mode v2.0". **Y** lists them over the page, with what each is, its size and whether it's
+on this box. **A** on one shows it on the same page, and Y there leads back. A
+list's panel names them above its button for the selected game.
+
+- Versions kept in the game's own folder in RomM, under `hack/` or `translation/`,
+  count too: each downloads as a game of its own, next to the original. The app
+  learns of those once it has read the game's details, a moment after you select it.
+  The size shown for the original is then its own, without them.
+- A patch file alone (`.ips`, `.bps`...) in those folders isn't listed: apply it in
+  RomM first, with its patcher, and keep the patched game.
+- A disc game that is one zip in a folder of its own (`Game/Game.zip`) is unpacked
+  like any other zipped disc game. A folder with several zips is kept as it is.
+- Versions with the same title say which one they are, like "Title (English v1.0)",
+  here and in EmulationStation. A game downloaded before that keeps its old name in
+  EmulationStation until you download it again.
 
 ## The Actions menu (X)
 
 Press **X** in a game list for its Actions menu. Filters change the list in place
 and the menu stays open; the actions close it.
 
-- **Other versions**: RomM's other versions of the selected game, such as rom hacks,
-  translations, revisions and other regions. It's there when RomM has any.
-  This includes the ones kept in the game's own folder in RomM, under `hack/` or
-  `translation/`: each downloads as a game of its own, next to the original. The app
-  learns of those once it has read the game's details, so open the game's page if the
-  entry isn't there. A patch file alone (`.ips`, `.bps`...) in those folders isn't
-  listed: apply it in RomM first, with its patcher, and keep the patched game.
-  Versions with the same title say which one they are, like "Title (English v1.0)", here
-  and in EmulationStation. A game downloaded before that keeps its old name in
-  EmulationStation until you download it again.
 - **More like this**: games similar to the selected one.
+- **Other versions**: rom hacks, translations, revisions and other regions of the
+  selected game, when RomM has any (see [Other versions](#other-versions-of-a-game)).
 - **Game night**: roll a game from the list (see [Game night](#game-night)).
 - **Filters**: hide games already on the box, pick a region (USA + World,
   Europe + World, Japan), hide prototypes/demos/hacks, show only

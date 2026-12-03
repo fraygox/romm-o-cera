@@ -6,12 +6,13 @@ import rommlib
 from rommlib import human_size
 from rbui import pads, theme
 from rbui.theme import W
-from rbui.draw import card, marquee, measure, progress_bar, rom_title, scroll_fits, scroll_text, text
+from rbui.draw import button_glyph, card, glyph_width, marquee, measure, progress_bar, rom_title, scroll_fits, scroll_text, text
 from rbui.modals import ActionMenu, Confirm, ManageMenu
 from rbui.screens.about import draw_qr
 from rbui.screens.base import Screen
 from rbui.screens.jukebox import album_order, TracksScreen
 from rbui.screens.music import minutes, plural_tracks
+from rbui.screens.versions import also, also_line, open_versions, versions_entry
 from rbui.widgets.chips import stars, status_chip
 from rbui.widgets.factsheet import FACT_ROW, facts
 from rbui.widgets.hero import (backdrop, game_note, game_verb, meta_line, press_verb, time_ago, verb_button, verb_note,
@@ -162,10 +163,8 @@ class GameScreen(Screen):
         return files, self.extras_got
 
     def game_bytes(self, rec):
-        """RomM's size for the game; without its update and DLC when RomM keeps those beside it."""
-        if self.extras(rec):
-            return sum(f.get("file_size_bytes") or 0 for f in rommlib.romm_game_files(rec)) or rec.get("fs_size_bytes")
-        return rec.get("fs_size_bytes")
+        """RomM's size for the game; without what else RomM keeps in its folder (update, DLC, hacks...)."""
+        return self.app.rom_bytes(rec)
 
     def extras_fact(self, rec):
         got = self.extras(rec)
@@ -253,14 +252,14 @@ class GameScreen(Screen):
 
     # ---- controls
     def verb(self):
-        rec = self.record()
-        return game_verb(self.app, self.rom, play_detail="roms/%s" % self.app.system_for(self.rom),
-                         go_detail=human_size(self.game_bytes(rec)) if self.extras(rec) else None)
+        return game_verb(self.app, self.rom, play_detail="roms/%s" % self.app.system_for(self.rom))
 
     def hints(self):
         v = self.verb()
         out = [] if v["kind"] in ("busy", "off") else [("A", v["label"])]
         out.append(("X", pads.ACTIONS))
+        if also(self.app, self.rom)[1]:
+            out.append(("Y", "Versions"))
         if self.source is not None:
             out.append(("LEFT RIGHT", "Next game"))
         return out + [("B", "Back")]
@@ -276,6 +275,8 @@ class GameScreen(Screen):
             self.go()
         elif a == "x":
             self.open_menu()
+        elif a == "y":
+            self.versions()
         elif a in ("left", "right"):
             self.step(1 if a == "right" else -1)
         else:
@@ -289,8 +290,7 @@ class GameScreen(Screen):
         """The game's Actions: what its menu in a list offers (delete, download again when it's
         here), More like this, and Game night from the list it came from."""
         app, rom = self.app, self.rom
-        from rbui.screens.games import versions_entry
-        entries = versions_entry(app, self.record()) + [("More like this", "Games RomM says are like it", self.more_like)]
+        entries = [("More like this", "Games RomM says are like it", self.more_like)] + versions_entry(app, rom, self.show)
         night = getattr(self.source, "game_night", None)
         if night:
             entries.append(("Game night", "Roll a game from the list this one is in", night))
@@ -316,6 +316,11 @@ class GameScreen(Screen):
         elif box:
             entries += [None] + box
         app.modal = ActionMenu(app, rom_title(rom), entries)
+
+    def versions(self):
+        """Y: RomM's other versions over the page; the one picked is shown on it, in this one's place."""
+        if also(self.app, self.rom)[1]:
+            open_versions(self.app, self.rom, self.show, on_page=True)
 
     def ask_remove_extras(self):
         app, rom = self.app, self.rom
@@ -406,8 +411,19 @@ class GameScreen(Screen):
             y = scroll_text(c, f.h2, title, (TX, y, TW, 2 * 30), theme.TEXT, key=rec["id"], line_h=30,
                             bg=theme.BG, slot="game-title").bottom + 6
         meta = self.meta_line(rec)
+        names, n = also(self.app, self.rom)
+        room = TW
+        if n:                           # the other versions, at the end of the same line
+            g = glyph_width(f, "Y") + 8
+            line = also_line(f.body, names, n, TW - (measure(f.body, meta) + 32 if meta else 0) - g)
+            x = X1 - measure(f.body, line)
+            text(c, f.body, line, (x, y), theme.ACCENT_HI)
+            button_glyph(c, f, "Y", x - g, y)
+            self.app.hit((x - g - 8, y - 6, X1 - x + g + 16, 34), self.versions)
+            room = x - g - 24 - TX
         if meta:
-            marquee(c, f.body, meta, (TX, y), theme.DIM, maxw=TW, bg=theme.BG, slot="game-meta")
+            marquee(c, f.body, meta, (TX, y), theme.DIM, maxw=room, bg=theme.BG, slot="game-meta")
+        if meta or n:
             y += 28
         if self.why:
             marquee(c, f.small, self.why, (TX, y), theme.ACCENT_HI, maxw=TW, bg=theme.BG, slot="game-why")

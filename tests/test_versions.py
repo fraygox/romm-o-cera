@@ -10,6 +10,7 @@ import threading
 import time
 import zipfile
 
+import pygame
 import pytest
 
 import rommlib
@@ -435,3 +436,108 @@ def test_hacks_in_the_folder_change_nothing_about_the_game_itself():
     rom, alone = zip_game(), folder_game(own="Lorem Quest (Japan).zip", data_of={
         "Lorem Quest (Japan).zip": zipped("Lorem Quest (Japan).iso", ISO)})
     assert rommlib.disc_layout(rom, "ps2", rommlib.DEFAULT_CONFIG) == rommlib.disc_layout(alone, "ps2", rommlib.DEFAULT_CONFIG)
+
+
+# ---- the line that names them, and the menu
+
+def sib(i, stem, name="Lorem Quest"):
+    return {"id": i, "name": name, "fs_name_no_ext": stem}
+
+
+def family(*stems, **names):
+    """RomM's records of versions that are games of their own: each has the others as siblings."""
+    all_ = [sib(i + 1, s, names.get("n%d" % (i + 1), "Lorem Quest")) for i, s in enumerate(stems)]
+    return [dict(r, sibling_roms=[o for o in all_ if o is not r]) for r in all_]
+
+
+def test_versions_are_named_by_what_differs_from_the_game_on_the_page():
+    def names(roms, i):
+        return rommlib.version_names(roms[i], 9)
+    three = family("Lorem Quest (USA)", "Lorem Quest (Japan)", "Lorem Quest (USA) [T+Fre1.0]")
+    assert names(three, 0) == (["Japan", "T+Fre1.0"], 2)
+    assert names(three, 1) == (["USA", "USA, T+Fre1.0"], 2)
+    two = family("Lorem Quest (USA)", "Lorem Quest (USA) (patched-Lorem Quest HardMode)")
+    assert names(two, 0) == (["HardMode"], 1) and names(two, 1) == (["Original"], 1)
+    other = family("Lorem Quest (USA)", "Lorem Quest Legacy (USA)", n2="Lorem Quest Legacy")
+    assert names(other, 0) == (["Lorem Quest Legacy"], 1)
+    discs = family("Lorem Quest (USA) (Disc 1)", "Lorem Quest (USA) (Disc 2)",
+                   "Lorem Quest (Europe) (Disc 2)", "Lorem Quest (Europe) (Disc 1)")
+    assert names(discs, 0) == (["Europe"], 1)                       # its own discs aren't versions, a set is one
+    assert [(r["id"], n) for r, n in rommlib.version_rows(discs[0], [discs[0], discs[2], discs[3]])] == [
+        (1, "USA"), (4, "Europe")]
+    copies = family("Lorem Quest (Japan)", "Lorem Quest (USA)", "Lorem Quest (U)")
+    assert names(copies, 0) == (["USA"], 2)                         # named once, and told apart in the menu
+    assert [n for _, n in rommlib.version_rows(copies[0], copies)] == ["Japan", "Lorem Quest (USA)", "Lorem Quest (U)"]
+    many = family(*["Lorem Quest (USA) (Hack %d)" % i for i in range(40)])
+    got, n = rommlib.version_names(many[0], 6)
+    assert len(got) == 6 and n == 39
+    assert rommlib.version_names(sib(1, "Alone (USA)"), 6) == ([], 0)
+
+
+def test_versions_in_the_folder_are_named_and_the_games_size_is_its_own():
+    rom = folder_game("translation/English v1.0.sfc", "hack/Hard Mode.sfc")
+    inner = rommlib.inner_versions(rom)
+    names, n = rommlib.version_names(rom, 9)
+    assert n == len(inner) and names == ["English v1.0", "Hard Mode"]
+    back, n = rommlib.version_names(inner[0], 9)                    # from one of them: the original, and the others
+    assert back[0] == "Original" and n == len(inner) and back[1:] == [v["_version"] for v in inner if v is not inner[0]]
+    assert {rommlib.version_kind(v) for v in inner} <= {"Rom hack", "Translation"} and rommlib.version_kind(rom) == ""
+    own = sum(f["file_size_bytes"] for f in rommlib.romm_game_files(rom))
+    assert rommlib.game_bytes(rom) == own < sum(f["file_size_bytes"] for f in rom["files"])
+    assert rommlib.game_bytes({"fs_size_bytes": 7}) == 7            # a list's record: all it can say
+
+
+def test_the_versions_line_names_what_fits(rb):
+    pygame.init()
+    f = rb.Fonts().small
+    line = lambda room, names=("French v1.2", "Hard Mode", "Winter"), n=9: rb.also_line(f, list(names), n, room)      # noqa: E731
+    assert line(2000) == "Also: French v1.2, Hard Mode, Winter and 6 more"
+    assert line(rb.measure(f, "Also: French v1.2 and 8 more")) == "Also: French v1.2 and 8 more"
+    assert line(40) == "9 other versions" and line(40, ["A long name of one"], 1) == "1 other version"
+    assert rb.also_line(f, [], 0, 2000) == ""
+
+
+def test_y_on_the_page_goes_to_a_version_and_back(rb, isolated, fake_es):
+    pygame.init()
+    with box(folder_game("translation/English v1.0.sfc", "hack/Hard Mode.sfc")) as (api, lib, d, folder):
+        asked = []
+        app = rb.App(None, headless=True)
+        app.api, app.library = api, lib
+        app.bg = lambda fn, done=None, err=None: asked.append((fn, done))
+        base = api.rom(900)
+        app.details[900] = base
+        page = rb.GameScreen(app, base)
+        app.stack = [page]
+        tr = rommlib.inner_versions(base)[0]
+
+        def land():
+            fn, done = asked.pop()
+            done(fn())
+        assert ("Y", "Versions") in page.hints()
+        asked.clear()
+        page.action("y")
+        assert app.modal is None
+        land()
+        rows = app.modal.entries
+        assert rows[0][0] == "Original" and rows[0][1].endswith("on this page") and rows[0][2] is None
+        assert app.modal.sel == 1                                   # the first one to go to
+        next(r for r in rows if r[0] == tr["_version"])[2]()
+        assert page.rom["id"] == tr["id"] and app.stack == [page]   # in its place: B is still the list
+        app.modal = None
+        app.details[tr["id"]] = api.rom(tr["id"])
+        asked.clear()
+        page.action("y")
+        land()
+        next(r for r in app.modal.entries if r[0] == "Original")[2]()
+        assert page.rom["id"] == 900
+        app.modal = None
+        asked.clear()
+        page.action("y")                                            # gone to another game before RomM answered
+        page.rom = dict(base, id=901)
+        land()
+        assert app.modal is None
+        lone = rb.GameScreen(app, sib(5, "Alone (USA)"))
+        asked.clear()
+        assert ("Y", "Versions") not in lone.hints()
+        lone.action("y")
+        assert not asked

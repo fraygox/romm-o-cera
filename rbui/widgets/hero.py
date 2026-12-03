@@ -74,7 +74,7 @@ def game_state(app, rom, status=None):
             theme.BLUE, "", frac
     if case == "failed":
         return "Download failed", theme.RED, "", None
-    return "Not on this box", theme.FAINT, human_size(rom.get("fs_size_bytes")), None
+    return "Not on this box", theme.FAINT, human_size(app.rom_bytes(rom)), None
 
 
 def state_line(c, f, rect, label, color, detail="", frac=None):
@@ -117,7 +117,7 @@ def game_verb(app, rom, status=None, play="Play now", play_detail="on this box",
             label = "Downloading %d%%, %s/s" % (frac * 100, human_size(j.speed))
         return dict(label=label, kind="busy", frac=frac)
     return dict(label="Retry download" if case == "failed" else "Download", kind="go",
-                detail=go_detail if go_detail is not None else human_size(rom.get("fs_size_bytes")))
+                detail=go_detail if go_detail is not None else human_size(app.rom_bytes(rom)))
 
 
 def game_note(app, rom, status=None):

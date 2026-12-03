@@ -1659,6 +1659,14 @@ def romm_game_files(rom):
     return out
 
 
+def game_bytes(rom):
+    """The size of what Download fetches: RomM's for the game, less what else it keeps in the game's folder (hacks,
+    translations, updates, a soundtrack), which only a detail record tells."""
+    files, whole = rom.get("files") or [], rom.get("fs_size_bytes") or 0
+    game = romm_game_files(rom) if files else []
+    return (sum(f.get("file_size_bytes") or 0 for f in game) or whole) if len(game) < len(files) else whole
+
+
 def rom_is_folder(detail, files=None):
     """True when a RomM game is a folder (cue/bin set, GDI, a folder holding
     one file, per-disc subfolders...): some file of it lives at another path
@@ -1914,7 +1922,8 @@ def inner_versions(rom):
         if not any(is_game_name(f["file_name"]) for f in files) and sub:
             continue                                    # a folder of notes or pictures
         out.append(_inner_version(rom, top, cat, folder, sub, files, taken))
-    ids = [{"id": r["id"], "name": rom.get("name"), "fs_name_no_ext": r["fs_name_no_ext"]} for r in out]
+    ids = [{"id": r["id"], "name": rom.get("name"), "fs_name_no_ext": r["fs_name_no_ext"], "_version": r["_version"]}
+           for r in out]
     me = {"id": rom["id"], "name": rom.get("name"), "fs_name_no_ext": rom.get("fs_name_no_ext")}
     for r in out:
         r["sibling_roms"] = [me] + list(rom.get("sibling_roms") or []) + [s for s in ids if s["id"] != r["id"]]
@@ -1954,7 +1963,7 @@ def _inner_version(rom, top, cat, folder, sub, files, taken):
     said = [left] if left and _plain(left) not in (title, _plain(rom.get("name"))) else []
     out = {k: v for k, v in rom.items() if k not in _BASE_ONLY}
     out.update({
-        "id": -min(f["id"] for f in files), "_of": rom["id"], "_version": ", ".join(said + tags) or word,
+        "id": -min(f["id"] for f in files), "_of": rom["id"], "_kind": cat, "_version": ", ".join(said + tags) or word,
         "fs_name": name + ext, "fs_name_no_ext": name, "fs_extension": ext.rpartition(".")[2], "files": files,
         "full_path": one["full_path"] if one else "/".join([top, folder] + ([sub] if sub else [])),
         "fs_size_bytes": sum(f.get("file_size_bytes") or 0 for f in files),
@@ -1982,6 +1991,75 @@ def other_versions(rom):
         if s.get("id") and not (disc and d and d[0].lower() == disc[0].lower()):
             out.append(s["id"])
     return out + [r["id"] for r in inner_versions(rom)]
+
+
+def version_kind(rom):
+    """"Rom hack" or "Translation" for one RomM files as such (inner_versions), else ""."""
+    return {"hack": "Rom hack", "translation": "Translation"}.get(rom.get("_kind"), "")
+
+
+def _regions_of(stem):
+    """"Japan" or "USA/Europe": the regions a file name gives, in its order."""
+    out = []
+    for m in _TAG_RE.finditer(stem or ""):
+        parts = [t.strip().lower() for t in (m.group(1) or "").split(",")]
+        if set(parts) <= _REGION_TAGS:
+            out += [r for p in parts for r in _REGION_CODES.get(p, p).split(",")]
+    return "/".join(r.upper() if r in ("usa", "uk") else r.title() for r in dict.fromkeys(out))
+
+
+def _version_name(r, rom, family):
+    """What to call r beside rom, the game on the screen: only what differs. Its label, its region when that's
+    another, its title when that's another, "Original" for the one all that is missing from."""
+    title = _plain(rom.get("name"))
+    if _plain(r.get("name")) != title:
+        return game_title(r)
+    label, stem = version_label(r), r.get("fs_name_no_ext")
+    mine = _version_tags(stem)[0]
+    if label:
+        other = mine and mine != _version_tags(rom.get("fs_name_no_ext"))[0]
+        return "%s, %s" % (_regions_of(stem), label) if other else label
+    if any(_version_tags(o.get("fs_name_no_ext"))[0] != mine for o in family if _plain(o.get("name")) == title):
+        return _regions_of(stem) or "Original"
+    return "Original"
+
+
+def _one_per_set(roms):
+    """The versions, a disc set as its first disc."""
+    best = {}
+    for r in roms:
+        d = disc_info(r.get("fs_name_no_ext") or "")
+        key = d[0].lower() if d else r["id"]
+        if key not in best or d[1] < best[key][0]:
+            best[key] = (d[1] if d else 0, r)
+    return [r for _, r in best.values()]
+
+
+def version_names(rom, limit):
+    """(the names of the first limit other versions, how many there are), those in its own folder first."""
+    inner = sorted(inner_versions(rom), key=lambda r: game_title(r).lower())         # (as Api.versions has them)
+    ids = set(other_versions(rom)) - {r["id"] for r in inner}
+    sibs = [s for s in rom.get("sibling_roms") or [] if s.get("id") in ids]
+    others = _one_per_set(inner + sorted(sibs, key=lambda s: s["id"] >= 0 and s["id"] != rom.get("_of")))
+    family = [rom] + others
+    names = []
+    for r in others[:limit]:
+        if "sibling_roms" not in r:                     # (a sibling as RomM lists it: its own are the others)
+            r = dict(r, sibling_roms=[o for o in family if o["id"] != r["id"]])
+        names.append(_version_name(r, rom, family))
+    return list(dict.fromkeys(names)), len(others)      # (two copies of one version: named once, counted)
+
+
+def version_rows(rom, roms):
+    """[(record, name)] of a game's versions (Api.versions), a disc set as one (rom's own as rom)."""
+    disc = disc_info(rom.get("fs_name_no_ext") or "")
+    mine = [r for r in roms if r["id"] == rom["id"]]
+    rest = [r for r in roms if r["id"] != rom["id"] and not (
+        disc and (disc_info(r.get("fs_name_no_ext") or "") or ("",))[0].lower() == disc[0].lower())]
+    keep = {r["id"] for r in mine + _one_per_set(rest)}
+    roms = [r for r in roms if r["id"] in keep]
+    names = [_version_name(r, rom, roms) for r in roms]
+    return [(r, n if names.count(n) == 1 else r.get("fs_name_no_ext") or n) for r, n in zip(roms, names)]
 
 
 def game_title(rom):

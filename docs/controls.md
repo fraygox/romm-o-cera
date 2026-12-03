@@ -130,7 +130,7 @@ A question shows its buttons: **A** for what it offers ("Download",
 | Platforms | Open (picking: pick) | Actions: Game night from this platform, pick several platforms (picking: download the selected platforms) | Search this platform (picking: pick all) | |
 | Collections | Open the collection (or a Browse by door) | A collection's Actions: open, Compare with RomM, Game night, download the rest | The kind as a wall, and back | |
 | Game lists | The game's page | Actions: more like this, Game night, download all, filters, sort, show (a collection's All / On this box / Not here pills), pick several | Search this platform or collection | A–Z |
-| A game's page | Download / Play now | Actions: more like this, Game night, delete or download again (on the box) | | |
+| A game's page | Download / Play now | Actions: more like this, other versions, Game night, delete or download again (on the box) | Other versions, when RomM has any | |
 | Game night | The pick's page | Actions: players, only what's on this box | Roll again | |
 | Compare with RomM | Get RomM's copy / the newer one | Actions | Filter | |
 | Backlog | The game's page | Actions: download my backlog, free up space | Download my backlog | |

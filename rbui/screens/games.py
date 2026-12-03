@@ -13,6 +13,7 @@ from rbui.screens.compare import compare_entry
 from rbui.screens.game import GameScreen
 from rbui.screens.gamenight import GameNightScreen, Scope
 from rbui.screens.text_input import KeyboardScreen
+from rbui.screens.versions import also, also_line, versions_entry
 from rbui.widgets.keyboard import Keyboard
 from rbui.modals import ActionMenu, DownloadConfirm, InfoDialog, ManageMenu
 from rbui.widgets.chips import pill_row, tag
@@ -73,21 +74,6 @@ def more_like(app, rom):
             return
         app.push(GameListScreen(app, "Games like %s" % name, static=roms))
     app.bg(lambda: app.api.similar(rom["id"]), done)
-
-
-def versions_entry(app, rom):
-    """The menu entry that lists RomM's versions of a game (rom hacks, translations, regions), as [entry];
-    [] when there's only this one."""
-    rom = dict(rom, **(app.details.get(rom["id"]) or {}))       # (those in its folder: only its whole record lists them)
-    n = len(rommlib.other_versions(rom))
-    if not n:
-        return []
-    title = rom.get("name") or rom.get("fs_name_no_ext")
-
-    def show():
-        app.bg(lambda: app.api.versions(rom),
-               lambda roms: app.push(GameListScreen(app, "Versions of %s" % title, static=roms, crumb="Other versions")))
-    return [("Other versions", "%d more in RomM: regions, hacks, translations" % n, show)]
 
 
 class GameListScreen(ListScreen):
@@ -447,8 +433,8 @@ class GameListScreen(ListScreen):
         e = []
         cur = getattr(self, "menu_rom", None)
         if cur is not None:
-            e += versions_entry(self.app, cur)
             e.append(("More like this", rom_title(cur), lambda: self._more_like(cur)))
+            e += versions_entry(self.app, cur, lambda r: self.app.push(GameScreen(self.app, r, source=self)))
         shown = self.total if self.dense or self.static is not None else self.server_total
         if shown != 0:
             e.append(("Game night", (("Roll one of these {:,} games for tonight".format(shown) if shown != 1 else
@@ -693,7 +679,7 @@ class GameListScreen(ListScreen):
             else:
                 circle(c, theme.LINE, (ix, r.centery), 4)
             right_w = 0
-            size = human_size(rom.get("fs_size_bytes"))
+            size = human_size(app.rom_bytes(rom))
             sr = text(c, self.f.small, size, (r.right - 14, r.centery), theme.DIM, "midright")
             right_w = sr.width + 14
             if multi_plat:
@@ -746,7 +732,7 @@ class GameListScreen(ListScreen):
         md = rom.get("metadatum") or {}
         plat = app.platform_by_id.get(rom.get("platform_id"))
         year = rom_year(rom)
-        size, fmt = human_size(rom.get("fs_size_bytes")), ""
+        size, fmt = human_size(app.rom_bytes(rom)), ""
         lay = app.layout(rom)
         if lay:
             if lay["unpacked"]:
@@ -787,6 +773,9 @@ class GameListScreen(ListScreen):
         verb_button(c, self.f, ar, glyph="", **game_verb(app, rom, (st, j), play="On this box",
                                                          play_detail="roms/%s" % system,
                                                          go_detail="to roms/%s" % system))
+        line = also_line(self.f.small, *also(app, rom), ar.width)
+        if not notes and line:                          # (the line kept free above the button)
+            text(c, self.f.small, line, (ar.left, ar.top - 22), theme.ACCENT_HI, maxw=ar.width)
         if system and st not in ("installed", "active"):
             yy = ar.top - 22
             if st == "failed":
