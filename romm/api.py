@@ -245,7 +245,20 @@ class Api:
         return r if isinstance(r, dict) and r.get("id") else None
 
     def rom(self, rom_id):
-        return self.get("/api/roms/%d" % rom_id)
+        """RomM's whole record of a game; of a version kept in a game's folder (an id below 0:
+        library.inner_versions), the record made for it."""
+        if rom_id >= 0:
+            return self.get("/api/roms/%d" % rom_id)
+        for r in _library.inner_versions(self.rom(self.game_of(rom_id))):
+            if any(f["id"] == -rom_id for f in r["files"]):
+                return r
+        raise _core.RommError("RomM has no such version of the game any more")
+
+    def game_of(self, rom_id):
+        """RomM's own id for a game: a version kept in a game's folder (below 0) is that game's."""
+        if rom_id is None or rom_id >= 0:
+            return rom_id
+        return self.get("/api/roms/%d/files" % -rom_id)["rom_id"]
 
     def download_firmware(self, fw_id, name, part, cap, what, too_big):
         """Stream a RomM firmware file to `part`: capped at `cap` bytes, never
@@ -337,14 +350,17 @@ class Api:
 
     def similar(self, rom_id, limit=30):
         """RomM's similar games, as plain rom dicts (best match first)."""
-        out = self.get("/api/roms/%d/similar" % rom_id, {"limit": limit})
+        out = self.get("/api/roms/%d/similar" % self.game_of(rom_id), {"limit": limit})
         return [x["rom"] for x in out if isinstance(x, dict) and x.get("rom") and not gone(x["rom"])]
 
     def versions(self, rom):
         """The game's own record and those of RomM's other versions of it (VERSIONS_MAX at most), by title."""
-        ids = [rom["id"]] + _library.other_versions(rom)[:self.VERSIONS_MAX]
+        ids = [i for i in [rom["id"]] + _library.other_versions(rom) if i >= 0][:self.VERSIONS_MAX]
         got = fetch_many(self.rom, ids, PAGE_WORKERS)
-        return sorted((r for r in (fetched(got[i]) for i in ids) if not gone(r)),
+        if all(isinstance(got[i], BaseException) for i in ids):
+            fetched(got[ids[0]])                        # (one RomM can't give now doesn't take the others along)
+        roms = [got[i] for i in ids if not isinstance(got[i], BaseException) and not gone(got[i])]
+        return sorted(roms + [v for r in roms for v in _library.inner_versions(r)],
                       key=lambda r: _library.game_title(r).lower())
     VERSIONS_MAX = 60
 
@@ -415,6 +431,8 @@ class Api:
         genre, game_genre, platform_ids, year, min_year, max_year, min_duration,
         max_duration, search, rom_id, order_by, order_dir); None is left out. None if
         cancel was set."""
+        if filters.get("rom_id"):
+            filters["rom_id"] = self.game_of(filters["rom_id"])
         params = {k: v for k, v in filters.items() if v is not None and v != []}
         out, off = [], 0
         while True:

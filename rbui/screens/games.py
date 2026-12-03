@@ -78,6 +78,7 @@ def more_like(app, rom):
 def versions_entry(app, rom):
     """The menu entry that lists RomM's versions of a game (rom hacks, translations, regions), as [entry];
     [] when there's only this one."""
+    rom = dict(rom, **(app.details.get(rom["id"]) or {}))       # (those in its folder: only its whole record lists them)
     n = len(rommlib.other_versions(rom))
     if not n:
         return []
@@ -86,7 +87,7 @@ def versions_entry(app, rom):
     def show():
         app.bg(lambda: app.api.versions(rom),
                lambda roms: app.push(GameListScreen(app, "Versions of %s" % title, static=roms, crumb="Other versions")))
-    return [("Other versions", "%d more in RomM: regions, revisions, hacks" % n, show)]
+    return [("Other versions", "%d more in RomM: regions, hacks, translations" % n, show)]
 
 
 class GameListScreen(ListScreen):

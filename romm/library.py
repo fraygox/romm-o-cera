@@ -11,6 +11,7 @@ import stat
 import threading
 import time
 import unicodedata
+import urllib.parse
 import xml.etree.ElementTree as ET
 
 from . import core as _core, config as _config, discs as _discs, es as _es, convert as _convert, extras as _extras
@@ -1510,6 +1511,20 @@ class Library:
             if not paths:
                 raise NotDownloadedHere("%s %s" % (rom.get("name") or rom.get("fs_name"), NOT_OURS))
         gone, failed, freed = [], [], 0
+        # a folder that's another game's too (two unpacked into one): only this game's own files go from it
+        mine, shared = owned_files(rec) or set(), []
+        others = [r for oid, r in self.snapshot().items() if oid != str(rom["id"]) and isinstance(r, dict)]
+        for p in paths:
+            if not os.path.isdir(p) or os.path.islink(p):
+                continue
+            theirs_in = set().union(*(owned_files(r) or () for r in others if p in (r.get("paths") or [])))
+            if any(f.startswith(os.path.normpath(p) + os.sep) for f in theirs_in - mine):
+                shared.append(p)
+        for p in shared:
+            for f in sorted(mine):
+                if f.startswith(os.path.normpath(p) + os.sep) and os.path.isfile(f):
+                    paths.append(f)
+        paths = [p for p in paths if p not in shared]
         for p in paths:
             size = _core.path_size(p)
             try:
@@ -1810,28 +1825,181 @@ def _version_of(rom):
 def _patch_name(tag, title):
     """RomM's own patcher names its file "Game (patched-<patch file>)": the patch, less the words of
     its name that are the game's again ("Lorem_Quest_HardMode" of Lorem Quest: "HardMode")."""
-    words = tag[len("patched-"):].replace("_", " ").split()
+    tag = tag[len("patched-"):].replace("_", " ").strip()
+    words = (tag if " " in tag else tag.replace("-", " ")).split()          # "Lorem-Quest-English-v1.0" too
     rest = list(words)
     while rest and (not _plain(rest[0]) or _plain(rest[0]) in title):
         del rest[0]
     return " ".join(rest or words)
 
 
+# -- versions kept inside a game's own folder: RomM files "Game/hack/X.gba" and "Game/translation/Y.gba"
+#    with the game. Each is a game of its own here, under an id RomM has none of: minus its first file's.
+
+VERSION_CATEGORIES = ("hack", "translation")
+_PATCH_EXTS = frozenset({".ips", ".ups", ".bps", ".ppf", ".xdelta", ".aps"})
+# the language a translation's file name gives: "T+Por1.0", "T-Eng", "Por", "Pt-BR"
+_LANG_WORDS = {"en": "English", "eng": "English", "fr": "French", "fre": "French", "fra": "French", "de": "German",
+               "ger": "German", "deu": "German", "es": "Spanish", "spa": "Spanish", "it": "Italian", "ita": "Italian",
+               "pt": "Portuguese", "por": "Portuguese", "bra": "Portuguese", "ru": "Russian", "rus": "Russian",
+               "pl": "Polish", "pol": "Polish", "nl": "Dutch", "dut": "Dutch", "sv": "Swedish", "swe": "Swedish",
+               "ko": "Korean", "kor": "Korean", "zh": "Chinese", "chi": "Chinese", "el": "Greek", "gre": "Greek",
+               "ar": "Arabic", "ara": "Arabic", "ja": "Japanese", "jap": "Japanese", "jpn": "Japanese"}
+
+
+def _languages_in(stem):
+    """RomM's names of the languages a translation's file name gives, [] when it gives none."""
+    names = {v.lower(): v for v in _LANG_WORDS.values()}
+    out = []
+    for tag in _version_tags(stem)[1]:
+        if tag.startswith("patched-"):                  # RomM's patcher: the patch file's name
+            out += [names.get(w.lower()) for w in re.split(r"[\s_-]+", tag)]
+            continue
+        m = re.match(r"T[+-]\s*([A-Za-z]{2,3})", tag)
+        for w in [m.group(1)] if m else re.split(r"[\s,+]+", tag):
+            w = w.lower().split("-")[0]
+            out.append(_LANG_WORDS.get(w) or names.get(w))
+    out += [names.get(w.lower()) for w in re.split(r"[\s_]+", _TAG_RE.sub("", stem))]      # "English v1.0.sfc"
+    return list(dict.fromkeys(x for x in out if x))
+
+
+_SHEET_EXTS = (".cue", ".gdi", ".ccd", ".mds", ".toc")
+_DISC_PARTS = (".bin", ".raw", ".img", ".wav", ".sub", ".sbi", ".mdf", ".ogg", ".mp3", ".flac", ".ape")
+
+
+def _disc_stem(name):
+    return _LIB_TRACK_TAG.sub("", _core.stem_of(name)).lower()
+
+
+def inner_versions(rom):
+    """The rom hacks and translations in a game's own folder, as records like RomM's (from its
+    detail record: a list's has no files). One per file, per cue/bin set or per folder; a loose
+    patch (.ips...) is no game. Their files go to the box under a name that says whose they are:
+    "Game (English v1.0).sfc" for Game/translation/English v1.0.sfc."""
+    top = (rom.get("full_path") or "").rstrip("/")
+    if not top or (rom.get("id") or 0) < 0:
+        return []
+    groups, sheets = {}, {}
+    for f in rom.get("files") or []:                    # the disc sheets right in hack/ or translation/
+        path = f.get("full_path") or ""
+        rel = path[len(top) + 1:].split("/")
+        if path.startswith(top + "/") and len(rel) == 2 and rel[1].lower().endswith(_SHEET_EXTS):
+            sheets.setdefault(rel[0], []).append(_disc_stem(rel[1]))
+    for f in rom.get("files") or []:
+        path, name = f.get("full_path") or "", f.get("file_name") or ""
+        cat = str(f.get("category")).lower()
+        if cat not in VERSION_CATEGORIES or not f.get("id") or not path.startswith(top + "/"):
+            continue
+        parts = path[len(top) + 1:].split("/")
+        low = name.lower()
+        if len(parts) < 2 or in_progress_name(name) or os.path.splitext(low)[1] in _PATCH_EXTS:
+            continue
+        if len(parts) == 2:
+            if low.endswith(".m3u") or not is_game_name(name) and not low.endswith((".p8.png", ".vx.png")):
+                continue                                # (discs side by side: the app makes their playlist)
+            here = sheets.get(parts[0]) or []
+            if here and low.endswith(_SHEET_EXTS + _DISC_PARTS):
+                # a disc's sheet and its tracks: those called like it, and all of them beside the only one
+                key = (cat, parts[0], "", here[0] if len(set(here)) == 1 else _disc_stem(name))
+            else:
+                key = (cat, parts[0], "", low)
+        else:
+            key = (cat, parts[0], parts[1], "")
+        groups.setdefault(key, []).append(f)
+    # the names other versions have: two games of one name would be one on the box
+    out, taken = [], {(s.get("fs_name_no_ext") or "").lower() for s in rom.get("sibling_roms") or []}
+    for (cat, folder, sub, _), files in sorted(groups.items()):
+        if not any(is_game_name(f["file_name"]) for f in files) and sub:
+            continue                                    # a folder of notes or pictures
+        out.append(_inner_version(rom, top, cat, folder, sub, files, taken))
+    ids = [{"id": r["id"], "name": rom.get("name"), "fs_name_no_ext": r["fs_name_no_ext"]} for r in out]
+    me = {"id": rom["id"], "name": rom.get("name"), "fs_name_no_ext": rom.get("fs_name_no_ext")}
+    for r in out:
+        r["sibling_roms"] = [me] + list(rom.get("sibling_roms") or []) + [s for s in ids if s["id"] != r["id"]]
+    return out
+
+
+# what RomM says about the base game's file, not about another version of it
+_BASE_ONLY = ("_version", "_members", "_es_media", "_extras", "revision", "ra_id", "merged_ra_metadata", "has_soundtrack")
+
+
+def _inner_version(rom, top, cat, folder, sub, files, taken):
+    files = sorted((dict(f, category="game") for f in files), key=lambda f: (f.get("full_path") or "").lower())
+    one = files[0] if len(files) == 1 and not sub else None
+    first = next((f for f in files if f["file_name"].lower().endswith((".m3u",) + _SHEET_EXTS)), files[0])
+    own = sub or _core.stem_of(first["file_name"])      # what its maker called it
+    ext = first["file_name"][len(own):] if one else ""
+    base = rom.get("fs_name_no_ext") or rom.get("fs_name") or rom.get("name") or ""
+    title = _plain(_TAG_RE.sub("", base))
+    word = cat.capitalize()
+    # always the game's whole name first, so no other game's version has it: then what its own says beyond that
+    head, plain_title = _TAG_RE.sub("", own).strip(), _TAG_RE.sub("", base).strip()
+    if plain_title and head.lower().startswith(plain_title.lower()):
+        head = head[len(plain_title):].strip(" -_")
+    has = {m.group(0).lower() for m in _TAG_RE.finditer(base)}
+    extra = [m.group(0) for m in _TAG_RE.finditer(own) if m.group(0).lower() not in has]
+    discs = [t for t in extra if DISC_RE.search(t)]
+    extra = [t for t in extra if t not in discs and not {x.strip().lower() for x in t[1:-1].split(",")} <= _REGION_TAGS]
+    says = (["(%s)" % re.sub(r"\s+", " ", head)] if head else []) + extra or ["(%s)" % word]
+    name = " ".join([base] + says + discs)
+    if name.lower() in taken:
+        name = "%s (%s %d)" % (name, word, min(f["id"] for f in files))
+    taken.add(name.lower())
+    # its label: the words its name has beyond the game's, and its tags but those the game has too
+    left = _patch_name("patched-" + _TAG_RE.sub("", own), _plain(rom.get("name")) + " " + title)
+    tags = [_patch_name(t, _plain(rom.get("name")) + " " + title) if t.startswith("patched-") else t.replace("_", " ")
+            for t in _version_tags(own)[1] if t not in _version_tags(base)[1]]
+    said = [left] if left and _plain(left) not in (title, _plain(rom.get("name"))) else []
+    out = {k: v for k, v in rom.items() if k not in _BASE_ONLY}
+    out.update({
+        "id": -min(f["id"] for f in files), "_of": rom["id"], "_version": ", ".join(said + tags) or word,
+        "fs_name": name + ext, "fs_name_no_ext": name, "fs_extension": ext.rpartition(".")[2], "files": files,
+        "full_path": one["full_path"] if one else "/".join([top, folder] + ([sub] if sub else [])),
+        "fs_size_bytes": sum(f.get("file_size_bytes") or 0 for f in files),
+        "has_multiple_files": len(files) > 1, "has_nested_single_file": False,
+        "languages": (_languages_in(own) or rom.get("languages") or []) if cat == "translation" else rom.get("languages") or []})
+    for k in ("crc_hash", "md5_hash", "sha1_hash", "ra_hash", "chd_sha1_hash"):
+        out[k] = one.get(k) if one else None
+    return out
+
+
+def content_path(rom, files):
+    """Where RomM gives out a game that is one file."""
+    if rom["id"] < 0:                                   # a version inside a game's folder: its file
+        return "/api/roms/%d/files/content/%s" % (files[0]["id"], urllib.parse.quote(files[0]["file_name"]))
+    return "/api/roms/%d/content/%s" % (rom["id"], urllib.parse.quote(rom["fs_name"]))
+
+
 def other_versions(rom):
-    """The ids of RomM's other versions of the game, the other discs of its own set aside."""
+    """The ids of RomM's other versions of the game: its siblings there, the other discs of its own
+    set aside, and those in its own folder (inner_versions: when rom is its detail record)."""
     disc = disc_info(rom.get("fs_name_no_ext") or "")
     out = []
     for s in rom.get("sibling_roms") or []:
         d = disc_info(s.get("fs_name_no_ext") or "")
         if s.get("id") and not (disc and d and d[0].lower() == disc[0].lower()):
             out.append(s["id"])
-    return out
+    return out + [r["id"] for r in inner_versions(rom)]
 
 
 def game_title(rom):
     """RomM's title, with what tells this version from the others (version_label)."""
     name, v = rom.get("name") or rom.get("fs_name_no_ext") or "", version_label(rom)
-    return "%s (%s)" % (name, v) if v and _plain(v) not in _plain(name) else name
+    return _labelled(name, v)
+
+
+def _labelled(name, label):
+    """The title with its label, unless its last words say that already."""
+    said = re.findall(r"\w+", name.lower())
+    words = re.findall(r"\w+", label.lower())
+    return "%s (%s)" % (name, label) if label and said[len(said) - len(words):] != words else name
+
+
+def set_title(rom):
+    """A disc set's title, from one of its discs: the game's, without the disc's number."""
+    name = rom.get("name") or rom.get("fs_name_no_ext") or ""
+    d = disc_info(name)
+    return _labelled(d[0] if d else name, version_label(rom))
 
 
 PRIMARY_ORDER = [".m3u", ".chd", ".gdi", ".cue", ".cdi", ".iso", ".rvz"]

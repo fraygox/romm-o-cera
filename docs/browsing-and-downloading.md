@@ -191,6 +191,14 @@ and the menu stays open; the actions close it.
 
 - **Other versions**: RomM's other versions of the selected game, such as rom hacks,
   translations, revisions and other regions. It's there when RomM has any.
+  This includes the ones kept in the game's own folder in RomM, under `hack/` or
+  `translation/`: each downloads as a game of its own, next to the original. The app
+  learns of those once it has read the game's details, so open the game's page if the
+  entry isn't there. A patch file alone (`.ips`, `.bps`...) in those folders isn't
+  listed: apply it in RomM first, with its patcher, and keep the patched game.
+  Versions with the same title say which one they are, like "Title (English v1.0)", here
+  and in EmulationStation. A game downloaded before that keeps its old name in
+  EmulationStation until you download it again.
 - **More like this**: games similar to the selected one.
 - **Game night**: roll a game from the list (see [Game night](#game-night)).
 - **Filters**: hide games already on the box, pick a region (USA + World,

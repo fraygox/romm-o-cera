@@ -476,13 +476,16 @@ class GameScreen(Screen):
         """The QR to the game's page in RomM, its caption and address in cap."""
         app, f, rom = self.app, self.f, self.rom
         url = rommlib.display_url(app.cfg.get("url") or "", mask="").rstrip("/")
-        if not url:
+        rid = rom["id"]
+        if rid < 0:                     # a version in a game's folder: that game's page has it
+            rid = rom.get("_of") or (app.details.get(rid) or {}).get("_of")
+        if not url or not rid:
             return
         if self.qr is None:
-            self.qr = rommlib.qr_matrix("%s/rom/%d" % (url, rom["id"]))
+            self.qr = rommlib.qr_matrix("%s/rom/%d" % (url, rid))
         draw_qr(c, self.qr, qr)
         scroll_text(c, f.small, "Open it in RomM on your phone.", (cap.left, cap.top + 2, cap.width, cap.height - 24),
                     theme.DIM, line_h=20, bg=theme.BG, slot="game-qr")
         host = url.split("://")[-1]
-        text(c, f.tiny, "%s/rom/%d" % (host, rom["id"]), (cap.left, cap.bottom - 2), theme.FAINT, "bottomleft",
+        text(c, f.tiny, "%s/rom/%d" % (host, rid), (cap.left, cap.bottom - 2), theme.FAINT, "bottomleft",
              maxw=cap.width)

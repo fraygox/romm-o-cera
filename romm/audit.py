@@ -147,6 +147,24 @@ def find_in_romm(api, system, platform_ids, path, ra_hash=None):
     return None, None
 
 
+def _inner_here(platforms_by_system):
+    """{path: a RomM record} of the hacks and translations the app downloaded from games' own folders
+    (library.inner_versions). RomM lists none of them, and a file in one is often called what the
+    original is: its install record says what it is, never a name."""
+    out = {}
+    try:
+        recs = _library.Library().snapshot()
+    except _core.RommError:
+        return out
+    for rid, rec in recs.items():
+        if str(rid).startswith("-") and isinstance(rec, dict):
+            fs = rec.get("fs_name") or ""
+            rom = {"id": int(rid), "name": rec.get("name"), "fs_name": fs, "fs_name_no_ext": _core.stem_of(fs), "_version": "",
+                   "platform_id": next(iter(platforms_by_system.get(rec.get("system")) or []), None)}
+            out.update({os.path.normpath(p): rom for p in rec.get("paths") or [] if not p.lower().endswith(".m3u")})
+    return out
+
+
 def _pct(cut):
     have, need = cut[0], cut[1]
     return (round(100 * (1 - have / need)), "{:,}".format(have), "{:,}".format(need))
@@ -828,7 +846,7 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                 if not p:
                     continue
                 fp = os.path.join(path, *p)
-                if single_top and _missing(fp):
+                if single_top and _missing(fp) and rom["id"] >= 0:      # (a version's is always in its own folder)
                     fp = os.path.join(sysdir, *p)
                 want.append((fp, member_rec(m)))
         missing = [fp for fp, _ in want if _missing(fp)]
@@ -891,6 +909,7 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
             elif deep and _hash_ok(fp, f, cancel)[0] is False:
                 add(system, fp, "Checksum doesn't match RomM", rom, deep_only=True)
 
+    inner = _inner_here(platforms_by_system)
     try:
         root_fd = os.open(_core.ROMS_ROOT, _DIR_FLAGS)      # held for the whole check (see still_there)
     except (FileNotFoundError, NotADirectoryError):
@@ -905,7 +924,7 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                 # a folder with no game file in it (one kept for the owner's manual or notes
                 # when its game was compressed beside it) isn't a game, damaged or not
                 names = [n for n in sorted(os.listdir(sysdir)) if not _not_a_game(n)
-                         and _library.named_game(os.path.join(sysdir, n), system)]
+                         and (os.path.join(sysdir, n) in inner or _library.named_game(os.path.join(sysdir, n), system))]
             except (FileNotFoundError, NotADirectoryError):
                 still_there(_core.ROMS_ROOT, root_fd)      # no folder for the system, or no drive at all?
                 continue
@@ -961,7 +980,7 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                     path = os.path.join(sysdir, n)
                     folder = os.path.isdir(path)
                     stem = _core.stem_of(n) if _convert.output_converter(path) or not folder else n  # "X.ps3": RomM's X.zip
-                    roms[n] = find(n, stem, os.path.splitext(n)[0], path=path)
+                    roms[n] = inner.get(path) or find(n, stem, os.path.splitext(n)[0], path=path)
                 # RomM's record of each game, fetched a few at a time just ahead of the loop
                 with _api.Prefetch(api.rom, [r["id"] for r in roms.values() if r]) as records:
                     for n in names:
@@ -978,7 +997,8 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                         def guard(sysdir=sysdir, sys_fd=sys_fd):
                             still_there(sysdir, sys_fd)
                         try:
-                            check_game(system, sysdir, n, rom, game, records, find, cur, guard)
+                            check_game(system, sysdir, n, rom, game, records,
+                                       (lambda *k, rom=rom, **kw: rom) if cur["path"] in inner else find, cur, guard)
                         except _Stopped:
                             return findings, stats
                         except CheckAborted:
@@ -1288,8 +1308,7 @@ def plan_info(api, system, platform_ids, es, cfg=None, cancel=None):
             hit = sets.get(stem.lower())
             if hit:
                 rom = hit[1]
-                d = _library.disc_info(rom.get("name") or "")
-                title = d[0] if d else rom.get("name")
+                title = _library.set_title(rom)
         if rom is None:
             continue
         stats["matched"] += 1

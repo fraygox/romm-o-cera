@@ -852,9 +852,7 @@ class App:
         return "remote", None
 
     def set_title(self, rom):
-        name = rom.get("name") or rom.get("fs_name_no_ext") or ""
-        d = rommlib.disc_info(name)
-        return d[0] if d else name
+        return rommlib.set_title(rom)
 
     def make_group(self, rom, discs):
         plat = self.platform_by_id.get(rom.get("platform_id")) or {}

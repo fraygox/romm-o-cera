@@ -364,6 +364,10 @@ def compare_games(roms, records, local, system, scope="platform", cancel=None):
             continue                                    # not on the box any more
         claimed.update(id(g) for g in games)
         rom = by_id.get(str(rid))
+        if rom is None and str(rid).startswith("-") and scope == "platform":
+            # a version from a game's folder: RomM lists the game only (library.inner_versions)
+            rom = {"id": int(rid), "name": rec.get("name"), "fs_name": rec.get("fs_name"),
+                   "fs_name_no_ext": _core.stem_of(rec.get("fs_name") or ""), "_version": ""}
         if rom is None and scope == "platform":
             rom = by_names(games[0])
             if rom is not None and str(rom["id"]) in records:

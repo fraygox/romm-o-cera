@@ -249,7 +249,7 @@ def zip_listing(api, rom, system):
                 path, size = "/api/roms/%d/files/content/%s" % (f["id"], urllib.parse.quote(name)), \
                     f.get("file_size_bytes") or 0
             else:                         # the whole rom is this zip
-                path = "/api/roms/%d/content/%s" % (rom["id"], urllib.parse.quote(rom.get("fs_name") or name))
+                path = _library.content_path(dict(rom, fs_name=rom.get("fs_name") or name), files)
                 size = (f or {}).get("file_size_bytes") or rom.get("fs_size_bytes") or 0
             if size < 22:
                 raise Unlistable("size unknown")
@@ -1706,7 +1706,8 @@ class Downloader:
             if "Can't reach" in str(e):
                 raise NetError(str(e) + ".") from None
             raise
-        j.rom = rom = dict(j.rom, **detail)          # (j.rom: more asked for meanwhile, _ask)
+        # (_version: worked out again from the record, which has the game's other versions; a saved queue's may not)
+        j.rom = rom = dict({k: v for k, v in j.rom.items() if k != "_version"}, **detail)          # (j.rom: more asked for meanwhile, _ask)
         files = _library.romm_game_files(detail)
         # its update and DLC when asked for (rom["_extras"]: True with the game, "only" without it)
         extras = _extras.romm_extra_files(detail, system) if rom.get("_extras") else []
@@ -1783,8 +1784,7 @@ class Downloader:
             if kept:
                 j.done_bytes, j.verified = j.total_bytes, verified   # already here (e.g. paused while unpacking)
             else:
-                self._fetch_new(j, "/api/roms/%d/content/%s" % (
-                    rom["id"], urllib.parse.quote(detail["fs_name"])), dest, j.total_bytes, rec)
+                self._fetch_new(j, _library.content_path(detail, files), dest, j.total_bytes, rec)
                 self.save_queue()                # it's this job's file now, even if the box dies unpacking it
             self._fetch_extras(j, rom, extras)
             heavy = self._will_extract(j, dest)
@@ -2298,7 +2298,10 @@ class Downloader:
         # several loose files (cue + bins) -> own folder named after the game;
         # a single file or an archive that already has one top folder -> sysdir
         sysdir = os.path.dirname(path)
-        if len(top) > 1:
+        # a hack or translation from a game's folder (library.inner_versions) always gets a folder of its
+        # own: inside its archive it's often called what the original is, and would land on it
+        boxed = len(top) > 1 or (j.rom.get("id") or 0) < 0
+        if boxed:
             target = os.path.join(sysdir, stem)
         else:
             target = sysdir
@@ -2306,7 +2309,7 @@ class Downloader:
         # copy put there another way): unpacking would mix into it, and deleting
         # this game later would take that one with it
         _leftovers.sweep_stages(target)        # a killed unpack's folder isn't "already on the box"
-        lands = target if len(top) > 1 else os.path.join(sysdir, next(iter(top)))
+        lands = target if boxed else os.path.join(sysdir, next(iter(top)))
         # an earlier attempt at this same archive for this same game that was cut
         # off while moving its files in (or before it was recorded): what's there
         # is its own half-made copy, unpacked over again now
@@ -2336,7 +2339,7 @@ class Downloader:
         self._extract(path, target, j, lands=lands, keep_existing=new_owner, keep_lands=bool(owner),
                       resumed=resumed)
         # the files are in place: whatever goes wrong now leaves a game that plays
-        out = [target] if len(top) > 1 else [os.path.join(sysdir, list(top)[0])]
+        out = [target] if boxed else [os.path.join(sysdir, list(top)[0])]
         try:
             os.remove(path)
         except FileNotFoundError:

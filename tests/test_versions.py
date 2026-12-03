@@ -1,4 +1,17 @@
 """Versions of one game in RomM (rom hacks, translations, revisions): told apart by their title wherever it shows."""
+import contextlib
+import hashlib
+import http.server
+import io
+import json
+import os
+import re
+import threading
+import time
+import zipfile
+
+import pytest
+
 import rommlib
 
 TITLE = "Lorem Quest: Émeraude"
@@ -74,3 +87,220 @@ def test_other_versions_are_listed_by_title():
     api = rommlib.Api.__new__(rommlib.Api)
     api.rom = lambda i: roms[i]
     assert [r["id"] for r in api.versions(roms[4])] == [1, 4, 5, 2, 3]
+
+
+# ------------------------------------------------ versions in a game's own folder
+
+TOP = "roms/snes/Lorem Quest (Japan)"
+GAME = {"id": 900, "platform_id": 3, "platform_slug": "snes", "platform_fs_slug": "snes", "name": "Lorem Quest", "fs_name": "Lorem Quest (Japan)",
+        "fs_name_no_ext": "Lorem Quest (Japan)", "fs_extension": "", "full_path": TOP, "has_multiple_files": True, "ra_id": 5,
+        "languages": ["Japanese"], "sibling_roms": []}
+
+
+def zipped(name, data):
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        z.writestr(name, data)
+    return b.getvalue()
+
+
+def folder_game(*inner, own="Lorem Quest (Japan).sfc", data_of=None, **more):
+    """RomM's record of a game in a folder, with inner "translation/X.sfc" files beside its own."""
+    files = []
+    for i, rel in enumerate((own,) + inner):
+        data = (data_of or {}).get(rel) or ("%s|" % rel).encode() * 200
+        files.append({"id": 50 + i, "rom_id": 900, "file_name": rel.rsplit("/", 1)[-1], "full_path": TOP + "/" + rel,
+                      "file_size_bytes": len(data), "md5_hash": hashlib.md5(data).hexdigest(), "_data": data,
+                      "category": rel.split("/")[0] if "/" in rel else "game"})
+        if data[:2] == b"PK":                           # RomM hashes what's in a zip
+            with zipfile.ZipFile(io.BytesIO(data)) as z:
+                files[-1]["archive_members"] = [{"name": m.filename, "size": m.file_size, "crc_hash": "%08x" % m.CRC}
+                                                for m in z.infolist()]
+                files[-1]["md5_hash"] = hashlib.md5(z.read(z.namelist()[0])).hexdigest()
+    return dict(GAME, files=files, fs_size_bytes=sum(f["file_size_bytes"] for f in files), **more)
+
+
+def test_hacks_and_translations_in_a_games_folder_are_games_of_their_own():
+    rom = folder_game("translation/English v1.0.sfc", "translation/Lorem Quest (Japan) (patched-Lorem-Quest-English-v0.3-beta).zip",
+                      "hack/Lorem Quest (Japan).sfc", "hack/Lorem Quest - Dolor [T+Por].sfc", "hack/loose.ips", "hack/readme.txt",
+                      "dlc/More.sfc")
+    got = {v["fs_name"]: v for v in rommlib.inner_versions(rom)}
+    assert {n: rommlib.game_title(v) for n, v in got.items()} == {
+        "Lorem Quest (Japan) (English v1.0).sfc": "Lorem Quest (English v1.0)",
+        "Lorem Quest (Japan) (patched-Lorem-Quest-English-v0.3-beta).zip": "Lorem Quest (English v0.3 beta)",
+        "Lorem Quest (Japan) (Hack).sfc": "Lorem Quest (Hack)",
+        "Lorem Quest (Japan) (Dolor) [T+Por].sfc": "Lorem Quest (Dolor, T+Por)"}
+    assert [v["languages"] for v in got.values() if "nglish" in v["fs_name"]] == [["English"]] * 2
+    v = got["Lorem Quest (Japan) (English v1.0).sfc"]
+    assert v["id"] == -51 and v["_of"] == 900 and "ra_id" not in v and not rommlib.rom_is_folder(v)
+    assert set(rommlib.other_versions(rom)) == {x["id"] for x in got.values()}
+    assert 900 in rommlib.other_versions(v) and -51 not in rommlib.other_versions(v)
+    assert rommlib.inner_versions(v) == []
+    assert [f["id"] for f in rommlib.romm_game_files(rom)] == [50]                # the game itself stays what it was
+
+
+def test_a_version_never_takes_another_versions_file_name():
+    rom = folder_game("hack/Lorem Quest (USA).sfc", "hack/Lorem Quest Kaizo.sfc", sibling_roms=[
+        {"id": 901, "name": "Lorem Quest", "fs_name_no_ext": "Lorem Quest (Japan) (Hack)"}])
+    assert [v["fs_name"] for v in rommlib.inner_versions(rom)] == ["Lorem Quest (Japan) (Hack) (Hack 51).sfc",
+                                                                   "Lorem Quest (Japan) (Kaizo).sfc"]
+
+
+def test_a_cue_and_its_tracks_are_one_version_and_a_folder_is_one():
+    rom = folder_game("translation/L (En).cue", "translation/L (En) (Track 1).bin", "translation/L (En) (Track 2).bin",
+                      "hack/Dolor/a.cue", "hack/Dolor/a.bin", "hack/Notes/readme.txt")
+    def names(rom):
+        return [(v["fs_name"], len(v["files"]), rommlib.rom_is_folder(v)) for v in rommlib.inner_versions(rom)]
+    assert names(rom) == [("Lorem Quest (Japan) (Dolor)", 2, True), ("Lorem Quest (Japan) (L) (En)", 3, True)]
+    assert names(folder_game("translation/disc.gdi", "translation/track01.bin", "translation/track02.raw")) == [
+        ("Lorem Quest (Japan) (disc)", 3, True)]
+    assert names(folder_game("translation/L (En).cue", "translation/L.bin")) == [("Lorem Quest (Japan) (L) (En)", 2, True)]
+    assert names(folder_game("hack/Lorem Quest (Japan) (Disc 1).chd", "hack/Lorem Quest (Japan) (Disc 2).chd")) == [
+        ("Lorem Quest (Japan) (Hack) (Disc 1).chd", 1, False), ("Lorem Quest (Japan) (Hack) (Disc 2).chd", 1, False)]
+    assert len(names(folder_game("hack/Kaizo.sfc", "hack/Kaizo.zip"))) == 2
+
+
+@pytest.fixture
+def folder_romm():
+    """A RomM with one game whose folder holds a translation and a hack."""
+    with serving(folder_game("translation/English v1.0.sfc", "hack/Dolor.sfc")) as got:
+        yield got
+
+
+@contextlib.contextmanager
+def serving(rom):
+    files = {f["id"]: f for f in rom["files"]}
+    plain = dict(rom, files=[{k: v for k, v in f.items() if k != "_data"} for f in rom["files"]])
+    asked = []
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            asked.append(self.path)
+            m = re.match(r"/api/roms/(\d+)(/files/content/|/files$|$)", self.path)
+            if m and m.group(2) == "/files/content/":
+                data = files[int(m.group(1))]["_data"]
+            elif m and (m.group(2) == "/files" and int(m.group(1)) in files or m.group(1) == "900"):
+                data = json.dumps({"rom_id": 900} if m.group(2) else plain).encode()
+            else:
+                self.send_response(404)
+                self.send_header("Content-Length", "0")
+                return self.end_headers()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, *a):
+            pass
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield "http://127.0.0.1:%d" % srv.server_port, asked
+    srv.shutdown()
+    srv.server_close()
+
+
+def test_a_translation_in_a_games_folder_downloads_beside_the_game(isolated, folder_romm, fake_es):
+    url, asked = folder_romm
+    cfg = dict(rommlib.DEFAULT_CONFIG, url=url, token="demo")
+    api, lib = rommlib.Api.from_config(cfg), rommlib.Library()
+    d = rommlib.Downloader(api, lib, cfg)
+    base = api.rom(900)
+    tr = next(v for v in api.versions(base) if v["id"] == -51)
+    assert api.rom(-51)["fs_name"] == tr["fs_name"] and [r["id"] for r in api.versions(tr)].count(900) == 1
+
+    def get(rom):
+        j = d.enqueue(rom, "snes")
+        t = time.time()
+        while j.active and time.time() - t < 30:
+            time.sleep(.02)
+        assert j.state == rommlib.Job.DONE, j.message
+        return j
+    assert get(tr).verified is True
+    assert lib.is_installed(tr, "snes") and not lib.is_installed(base, "snes")
+    get(base)
+    mine, theirs = lib.paths_for(tr, "snes"), lib.paths_for(base, "snes")
+    assert mine and theirs and not set(mine) & set(theirs)
+    assert os.path.basename(mine[0]) == "Lorem Quest (Japan) (English v1.0).sfc"
+    assert open(mine[0], "rb").read().startswith(b"translation/English v1.0.sfc|")
+    assert lib.snapshot()["-51"]["name"] == "Lorem Quest (English v1.0)"
+    listed = {k: v for k, v in base.items() if k not in ("files", "sibling_roms")}        # RomM's list: no versions
+    got = rommlib.compare_games([listed], lib.snapshot(), rommlib.local_games("snes"), "snes")
+    assert got["counts"].get("not_in_romm", 0) == 0 and {i["status"] for i in got["items"]} == {"matches"}
+    lib.uninstall(base, "snes")
+    assert os.path.exists(mine[0]) and not any(os.path.exists(p) for p in theirs)
+    assert not any("/-" in p for p in asked)                                               # never an id RomM has none of
+
+
+def fetch(d, rom, system):
+    j = d.enqueue(rom, system)
+    t = time.time()
+    while j.active and time.time() - t < 30:
+        time.sleep(.02)
+    assert j.state == rommlib.Job.DONE, j.message
+    return j
+
+
+@pytest.mark.parametrize("first", ["game", "translation"])
+def test_a_zipped_translation_called_what_the_original_is_keeps_to_itself(isolated, fake_es, first):
+    """Its archive holds the original's own folder and file name: it still lands in a folder of its own,
+    and deleting either leaves the other."""
+    inside = "Lorem Quest (Japan)/Lorem Quest (Japan).iso"
+    rom = folder_game("translation/English v1.0.zip", own="Lorem Quest (Japan).iso", data_of={
+        "translation/English v1.0.zip": zipped(inside, b"translated" * 5000)})
+    with serving(rom) as (url, _):
+        cfg = dict(rommlib.DEFAULT_CONFIG, url=url, token="demo", chd=False)
+        api, lib = rommlib.Api.from_config(cfg), rommlib.Library()
+        d = rommlib.Downloader(api, lib, cfg)
+        base, tr = api.rom(900), api.rom(-51)
+        for r in ((base, tr) if first == "game" else (tr, base)):
+            fetch(d, r, "ps2")
+        assert lib.paths_for(tr, "ps2") == [os.path.join(rommlib.ROMS_ROOT, "ps2", "Lorem Quest (Japan) (English v1.0)")]
+        game = os.path.join(rommlib.ROMS_ROOT, "ps2", "Lorem Quest (Japan)", "Lorem Quest (Japan).iso")
+        hack = os.path.join(lib.paths_for(tr, "ps2")[0], *inside.split("/"))
+        assert os.path.isfile(game) and open(hack, "rb").read(10) == b"translated"
+        # damaged: the check names the translation itself, never the original whose name its file has
+        if first == "translation":
+            with open(hack, "r+b") as f:
+                f.truncate(1000)
+            found, stats = rommlib.audit(api, {"ps2": []}, deep=False)
+            assert [f["rom"]["id"] for f in found if f["path"] == hack] == [-51]
+            assert stats["checked"] == 2
+        lib.uninstall(tr if first == "game" else base, "ps2")
+        assert os.path.exists(game) is (first == "game") and os.path.exists(hack) is (first != "game")
+
+
+def test_deleting_a_game_leaves_another_ones_files_in_a_folder_they_share(isolated):
+    lib, folder = rommlib.Library(), os.path.join(rommlib.ROMS_ROOT, "ps2", "Lorem")
+    os.makedirs(folder)
+    roms = [{"id": i, "name": "Lorem", "fs_name": "L%d.zip" % i, "fs_name_no_ext": "L%d" % i} for i in (1, 2)]
+    files = [os.path.join(folder, "%d.iso" % r["id"]) for r in roms]
+    for r, f in zip(roms, files):
+        with open(f, "wb") as h:
+            h.write(b"x" * 1000)
+        lib.mark(r, "ps2", [folder], files=[f])
+    lib.uninstall(roms[0], "ps2")
+    assert not os.path.exists(files[0]) and os.path.exists(files[1]) and list(lib.snapshot()) == ["2"]
+    lib.uninstall(roms[1], "ps2")
+    assert not os.path.exists(folder) and not lib.snapshot()
+
+
+def test_a_disc_sets_title_says_which_version_it_is():
+    stems = ["Lorem (USA) (Disc 1)", "Lorem (USA) (Disc 2)", "Lorem (USA) [T+Por] (Disc 1)", "Lorem (USA) [T+Por] (Disc 2)"]
+    assert [rommlib.set_title(r) for r in versions(stems, ["Lorem"] * 4)] == ["Lorem", "Lorem", "Lorem (T+Por)", "Lorem (T+Por)"]
+
+
+def test_a_label_is_left_out_only_where_the_title_ends_with_it():
+    rom = {"id": 1, "name": "Demolition Lorem", "fs_name_no_ext": "Demolition Lorem (USA) (Demo)", "is_identified": False}
+    assert rommlib.game_title(rom) == "Demolition Lorem (Demo)"
+    assert rommlib.game_title(dict(rom, name="Lorem Demo", _version="Demo")) == "Lorem Demo"
+
+
+def test_a_queue_saved_without_the_label_gets_it_back(isolated, fake_es):
+    rom = folder_game(sibling_roms=[{"id": 901, "name": "Lorem Quest", "fs_name_no_ext": "Lorem Quest (Japan) (Rev 1)"}],
+                      fs_name_no_ext="Lorem Quest (Japan) [T+Por]")
+    with serving(rom) as (url, _):
+        cfg = dict(rommlib.DEFAULT_CONFIG, url=url, token="demo")
+        lib = rommlib.Library()
+        fetch(rommlib.Downloader(rommlib.Api.from_config(cfg), lib, cfg),
+              dict({k: rom[k] for k in ("id", "name", "fs_name", "fs_name_no_ext", "platform_id")}, _version=""), "snes")
+        assert lib.snapshot()["900"]["name"] == "Lorem Quest (T+Por)"
