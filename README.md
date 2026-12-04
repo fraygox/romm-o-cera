@@ -43,7 +43,8 @@ open-source games plus invented "lorem ipsum" titles, with generated covers.</su
   with an on-screen keyboard, filter a list to games for **2+, 3+ or 4+
   players**, or let **Game night** roll one for tonight's players (and roll
   again if you don't fancy it). Your RomM **Backlog** downloads in one go,
-  what fits first.
+  what fits first. A game's rom hacks, translations and other versions are
+  listed on its page, each named for what it is.
   → [Browsing and downloading](docs/browsing-and-downloading.md)
 - **Download and play.** A game lands in the right `/userdata/roms/<system>/`
   folder, unpacked, checked against RomM's checksums, with its cover,
@@ -162,9 +163,9 @@ Easiest to read on the **[documentation site](https://fraygox.github.io/romm-o-c
 
 | | |
 |---|---|
-| [Browsing and downloading](docs/browsing-and-downloading.md) | finding games, Game night, Backlog, filters, Play now, the queue, space, download hours, game info |
+| [Browsing and downloading](docs/browsing-and-downloading.md) | finding games, other versions of a game, Game night, Backlog, filters, Play now, the queue, space, download hours, game info |
 | [Music](docs/music.md) | RomM soundtracks played in the app and as menu music: sources, mixes, space |
-| [On this box](docs/on-this-box.md) | installed games, space, compressing what's here, BIOS, Check games, conversions, game info |
+| [On this box](docs/on-this-box.md) | installed games, space, compressing what's here, BIOS, PS4 system modules, Check games, conversions, game info |
 | [Disc compression](docs/disc-compression.md) | CHD, RVZ, Xbox, 3DS, Xbox 360, Wii U, converting a library you already have |
 | [PS3 games](docs/ps3.md) | `.ps3` game folders, encrypted discs, where disc keys go (`bios/ps3keys`), keys in RomM |
 | [Wii U games](docs/wiiu.md) | `.wud`, `.wux` and `.wua`, the two Wii U switches, disc keys, updates and DLC |
