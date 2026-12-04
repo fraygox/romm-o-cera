@@ -1906,11 +1906,11 @@ class Downloader:
         j.chd_queued = bool(j.chd_task)
         if any(getattr(j, k, None) for k in ("extras_wrote", "extras_left", "extras_failed")):
             warn = self._finish_extras(j) or warn
-        j.state = Job.DONE
         # a PS4 package nothing here will unpack doesn't play: said instead of "Ready"
         left = None if j.chd_task else _convert.not_unpacked(system, results, self.cfg)
         j.message = ("Downloaded, not playable: " + left if left else
                      "Ready to play" + (", checksum OK" if j.verified else "")) + (", but " + warn if warn else "")
+        j.state = Job.DONE                   # after its message: the app shows both as soon as it's done
         _core.log("OK %s -> %s%s%s" % (j.name, results, " [verified]" if j.verified else "",
                                        " WARNING: " + warn if warn else ""))
 
@@ -2007,8 +2007,8 @@ class Downloader:
                 j.requeue()
                 self.cv.notify_all()
                 return
-            j.state = Job.DONE
             j.message = "%s ready" % (about or "Update and DLC") + (", but " + warn if warn else "")
+            j.state = Job.DONE
         _core.log("OK %s extras -> %s%s" % (j.name, j.extras_wrote, " WARNING: " + warn if warn else ""))
 
     def _drop_damaged(self, j, path):
