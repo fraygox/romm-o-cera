@@ -164,7 +164,8 @@ _bad_crc[_bad_crc.index(b"a1a1a1") + 20] ^= 1
 @pytest.mark.parametrize("body,why", [
     (_zip({"libSceA.sprx": _elf("a")}), "no PS4 system modules"),
     (_zip(dict(ONE, **{"libSceA.sprx": b"\x4f\x15\x3d\x1d" + b"x" * 90})), "isn't decrypted"),
-    (b"PK junk" * 40, "damaged"), (bytes(_bad_crc), "damaged")])
+    (b"PK junk" * 40, "damaged"), (bytes(_bad_crc), "damaged")],
+    ids=["no-modules", "locked", "junk", "bad-crc"])            # (not the bytes: a zip holds the time it was made)
 def test_a_wrong_zip_changes_nothing(shad, body, why):
     with pytest.raises(rommlib.RommError, match=why):
         _install(("11.00.zip", body))
