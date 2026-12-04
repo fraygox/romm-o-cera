@@ -2122,7 +2122,7 @@ def primary_path(system, paths, es):
 
     def key(c):
         e = os.path.splitext(c)[1].lower()
-        return (PRIMARY_ORDER.index(e) if e in PRIMARY_ORDER else 99, len(c))
+        return (PRIMARY_ORDER.index(e) if e in PRIMARY_ORDER else 99, len(c), c)   # (the name last: never the drive's own order)
     return sorted(cands, key=key)[0]
 
 

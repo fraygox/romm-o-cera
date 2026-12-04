@@ -433,7 +433,7 @@ def test_the_popup_after_a_background_download_never_says_ready_too_soon(box):
                         "1 downloaded but not playable (Activity says why): C")
 
 
-def test_two_games_in_one_folder_unpack_inside_it(box):
+def test_two_games_in_one_folder_unpack_inside_it(box, monkeypatch):
     import rb_chd_plan
     folder = os.path.join(box.dir, "Pair")
     for n in ("a.pkg", "b.pkg"):
@@ -442,7 +442,14 @@ def test_two_games_in_one_folder_unpack_inside_it(box):
     box.run()
     assert sorted(os.listdir(folder)) == ["a.ps4game", "b.ps4game"]
     assert box.why(folder) is None
-    assert rommlib.primary_path("ps4", [folder], {"ps4": {".ps4"}}) == os.path.join(folder, "a.ps4game", "a.ps4")
+    walk = os.walk
+    for back in (False, True):                                           # whatever order the drive lists them in
+        def ordered(top, *more, **kw):
+            for dp, dns, fns in walk(top, *more, **kw):
+                dns.sort(reverse=back)
+                yield dp, dns, fns
+        monkeypatch.setattr(os, "walk", ordered)
+        assert rommlib.primary_path("ps4", [folder], {"ps4": {".ps4"}}) == os.path.join(folder, "a.ps4game", "a.ps4")
 
 
 # ------------------------------------------------------------ what goes wrong, in plain words
