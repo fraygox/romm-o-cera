@@ -113,6 +113,7 @@ class GameListScreen(ListScreen):
         self.box_filter = "all"       # the pills: "all", "here" (on this box), "away" (not here)
         self.counts = {}              # the pills' counts, from the whole collection
         self.bios = None              # [(missing, firmware)] RomM can supply
+        self.ps4 = None               # RomM's zips of PS4 system modules worth installing
         self.whole = bool(collection and whole)
         if self.whole:
             self.lst, self.pan = split(676, content=PILLS_AREA)
@@ -137,6 +138,7 @@ class GameListScreen(ListScreen):
         if platform and platform.get("_system"):
             app.bg(lambda: rommlib.bios_offer(app.api, platform["_system"], platform["id"]),
                    lambda offers: setattr(self, "bios", offers), lambda e: None)
+            self._look_for_ps4()
 
     @property
     def pills(self):
@@ -463,6 +465,9 @@ class GameListScreen(ListScreen):
             n = len(self.bios)
             e.append(("Get BIOS for %s" % (self.platform.get("display_name") or self.platform["_system"]),
                       "%d file%s from RomM, checksum-verified" % (n, "" if n == 1 else "s"), self._fetch_bios))
+        if self.ps4:
+            e.append(("Install PS4 system modules", self.app.ps4_progress() or "Your own, from RomM, for shadPS4",
+                      lambda: self.app.get_ps4_modules(self.ps4, self._look_for_ps4)))
         return e
 
     def list_controls(self):
@@ -594,6 +599,12 @@ class GameListScreen(ListScreen):
         app.bulk_download("Download this whole list?", [(self.title, {"query": lambda off, n: self._query(off, n)},
                                                          self.server_total)],
                           whole=whole, after=self._unpick, what=what)
+
+    def _look_for_ps4(self):
+        app, platform = self.app, self.platform
+        if platform["_system"] == "ps4":
+            app.bg(lambda: rommlib.ps4_modules_state(rommlib.ps4_module_zips(app.api, [platform["id"]]))["offer"],
+                   lambda zips: setattr(self, "ps4", zips), lambda e: None)
 
     def _fetch_bios(self):
         app, offers, system = self.app, self.bios, self.platform["_system"]

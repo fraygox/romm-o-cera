@@ -545,6 +545,25 @@ def eden(state):
     app.eden_state(fresh=True)
 
 
+def ps4_modules(then=None):
+    """BIOS files on the PS4 row: shadPS4 is here, and RomM has a zip of system modules."""
+    scr = rb.BiosScreen(app)
+    app.push(scr)
+    zips = [{"id": 1, "file_name": "system modules 11.00.zip", "file_size_bytes": 548 << 20, "md5_hash": "0" * 32}]
+    what = {"file": "system modules"}
+    row = {"system": "ps4", "name": "PlayStation 4", "required": ["system modules"], "fetched": {}, "here": True,
+           "missing": [what], "offers": [(what, zips)],
+           "ps4": {"folder": "/userdata/system/configs/shadps4/user/sys_modules", "count": 0, "state": "none",
+                   "zip": None, "offer": zips}}
+
+    def after():
+        scr.items = [row] + [r for r in scr.items or [] if r["system"] != "ps4"]
+        scr.sel = 0
+        if then:
+            then(scr)
+    app._after = after
+
+
 def switch_page(here=False, state="ready", extras_here=False, then=None):
     """The invented Switch game RomM keeps with its update and two DLC packs (tools/mock_romm.py):
     its page; here: on the box (extras_here: its update and DLC too); then: what to do once drawn."""
@@ -1075,6 +1094,8 @@ SCENES = [
                               app.push(rb.FreeUpScreen(app, ["mame_backup"])))),
     ("leftovers", lambda: (app.push(rb.OnThisBoxScreen(app)), app.push(rb.SpaceScreen(app)), app.push(rb.LeftoversScreen(app)))),
     ("bios", lambda: (app.push(rb.OnThisBoxScreen(app)), app.push(rb.BiosScreen(app)))),
+    ("bios-ps4", lambda: ps4_modules()),
+    ("bios-ps4-confirm", lambda: ps4_modules(lambda scr: scr.action("ok"))),
     ("compare", lambda: compare_at()),
     ("compare-newer", lambda: compare_at("newer")),
     ("compare-not-in-romm", lambda: compare_at("not_in_romm")),

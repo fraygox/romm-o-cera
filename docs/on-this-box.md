@@ -143,6 +143,40 @@ them (after asking). Each file is matched and checked against Batocera's
 checksum; a wrong file already there is kept beside it as `.bak-romm`.
 A platform's game list offers the same for its system (X › Get BIOS).
 
+### PS4 system modules
+
+For some games shadPS4 needs parts of a PS4's own firmware, its system modules.
+**None come with the app, and it gets them from nowhere but your own RomM
+server.** You provide them, decrypted, from a console you own.
+
+1. Put them in one `.zip` and upload it to RomM as **firmware** for the
+   **PlayStation 4** platform, or put it in RomM's library at `bios/ps4/` and
+   rescan PS4. The modules (`.sprx`, `.prx`) can be at the top of the zip or in
+   a folder, as long as `libSceLibcInternal.sprx` is with them.
+2. On the box, open **BIOS files**, pick **PlayStation 4** and press **A**. The
+   PS4 game list offers it too (X › Install PS4 system modules). The platform
+   needs at least one game in RomM.
+
+A full set is about 500 MB, and needs twice that free while it's unpacked, on top
+of the space Settings keeps free. The download speed limit applies. Keep the app
+open until it's done: closing it stops the install, and you start it again.
+
+| Batocera | Where they go |
+|---|---|
+| 43.1 | `system/configs/shadps4/user/sys_modules` |
+| 44 | `system/configs/shadPS4/sys_modules` |
+
+That's where each version's shadPS4 looks; a folder you set in shadPS4's own
+settings is used instead. After going from 43.1 to 44, install them again.
+
+- **Modules you put there yourself are never touched.** With any there, the app
+  installs nothing, as that would mix two firmwares. To have RomM's instead,
+  delete yours first.
+- **Another firmware in RomM** is offered, and replaces only the files the app
+  installed. Folders for single games (`CUSA…`) are left alone.
+- A zip that's damaged, still encrypted or something else changes nothing. Sony's
+  own update file (`PS4UPDATE.PUP`) is encrypted and can't be used.
+
 **Play now** asks first when a system has none of the BIOS files Batocera
 lists for it: the game would most likely close again at once. One of several
 alternatives (a file per region) being there is enough for it not to ask.

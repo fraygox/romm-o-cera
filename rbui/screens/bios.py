@@ -48,8 +48,12 @@ class BiosScreen(ListScreen):
         app = self.app
         if self.busy:
             return
+        ps4 = next((r["ps4"]["offer"] for r in rows if r.get("ps4")), None)
+        offers = [(r["system"], o) for r in rows if not r.get("ps4") for o in r["offers"]]
+        if ps4 and not offers:                   # a big zip of its own: asked about, with its size
+            self.app.get_ps4_modules(ps4, self.load)
+            return
         self.busy = True
-        offers = [(r["system"], o) for r in rows for o in r["offers"]]
 
         def run():
             done = []
@@ -81,7 +85,10 @@ class BiosScreen(ListScreen):
                 self.app.toast("Not in RomM either: " + ", ".join(os.path.basename(m["file"])
                                                                     for m in r["missing"][:4]), theme.AMBER)
         elif a == "x" and any(r["offers"] for r in self.items):
-            todo = [r for r in self.items if r["offers"]]
+            todo = [r for r in self.items if r["offers"] and not r.get("ps4")]
+            if not todo:
+                self.fetch([r for r in self.items if r["offers"]])
+                return
             k = sum(len(r["offers"]) for r in todo)
             self.app.modal = Confirm(self.app, "Get %d BIOS file%s from RomM?" % (k, "" if k == 1 else "s"),
                                      "For %s. Each is checked against Batocera's checksum; a wrong file "
@@ -118,11 +125,17 @@ class BiosScreen(ListScreen):
             name, sub, pill = row(it)
             list_row(c, self.f, r, on, name, sub, pill, bios_pill(it)[1], slot="bios")
         it = self.items[self.sel]
-        pill, col, _ = bios_pill(it)
+        pill, col, sub = bios_pill(it)
         p = Panel(c, self.f, pan, app=self.app, key=self.sel, slot="bios-panel")
-        p.foot("Files go to /userdata/bios")
+        ps4 = it.get("ps4")
+        p.foot("Files go to " + (ps4["folder"] if ps4 else "/userdata/bios"))
         p.actions(hint_actions(self))
         p.title(it["name"], pill, col)
+        if ps4:
+            p.prose(self.app.ps4_progress() or sub, color=theme.ACCENT_HI if self.app.ps4_job else None, lines=2)
+            p.prose("shadPS4 loads parts of a PS4's own firmware for some games: decrypted modules from your own "
+                    "console, as a zip in your RomM's PS4 firmware. None come with the app.", color=theme.DIM, lines=5)
+            return
         p.fact("Files it needs", len(it["required"]))
         offered = {os.path.basename(m["file"]) for m, _ in it["offers"]}
         missing = [os.path.basename(m["file"]) for m in it["missing"]]

@@ -247,14 +247,50 @@ def bios_rows(app):
     except OSError:
         pass
     rows = rommlib.bios_status(app.api if app.platforms else None, by_sys, with_games)
+    ps4 = ps4_row(app, by_sys.get("ps4", []), "ps4" in with_games)
+    if ps4:
+        rows.append(ps4)
     for r in rows:
         r["here"] = r["system"] in with_games
     return sorted(rows, key=lambda r: (not r["here"], 0 if r["offers"] else 1 if r["missing"] else 2,
                                        r["name"].lower()))
 
 
+def ps4_row(app, pids, games):
+    """The BIOS row for PS4 system modules (shadPS4's, not in Batocera's BIOS list): "ps4" holds
+    rommlib.ps4_modules_state. None without shadPS4, or with no PS4 games and nothing in RomM."""
+    if rommlib.ps4_modules_dir() is None:
+        return None
+    try:
+        zips = rommlib.ps4_module_zips(app.api, pids) if pids and app.api else []
+    except rommlib.RommError:
+        zips = []
+    st = rommlib.ps4_modules_state(zips)
+    if not games and not zips:
+        return None
+    what = {"file": "system modules"}
+    return {"system": "ps4", "name": rommlib.system_name("ps4"), "required": ["system modules"], "fetched": {},
+            "missing": [what] if st["state"] == "none" else [], "offers": [(what, st["offer"])] if st["offer"] else [],
+            "ps4": st}
+
+
+def ps4_pill(st):
+    if st["state"] == "none":
+        if st["offer"]:
+            return "In your RomM", theme.ACCENT_HI, "System modules: %s" % st["offer"][0]["file_name"]
+        return "None here, not in RomM", theme.AMBER, "System modules, which some games need"
+    n = plural(st["count"], "system module")
+    if st["state"] == "yours":
+        return "Here", theme.GREEN, "%s, put there another way" % n
+    if st["state"] == "other":
+        return "RomM has another", theme.ACCENT_HI, "%s from %s" % (n, st["zip"])
+    return "Installed", theme.GREEN, "%s from %s" % (n, st["zip"])
+
+
 def bios_pill(it):
     """(pill text, colour, detail line) for one system's BIOS row."""
+    if it.get("ps4"):
+        return ps4_pill(it["ps4"])
     nmiss, noff = len(it["missing"]), len(it["offers"])
     if not nmiss:
         sub = "%d file%s" % (len(it["required"]), "" if len(it["required"]) == 1 else "s")

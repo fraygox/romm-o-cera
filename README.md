@@ -76,6 +76,9 @@ open-source games plus invented "lorem ipsum" titles, with generated covers.</su
   Eden can't start is rewritten so it does. Your own `prod.keys` and
   `title.keys` can come from your RomM too; none come with the app.
   → [Switch games](docs/switch.md)
+- **PS4 system modules for shadPS4**, unpacked from a zip in your RomM to where
+  it looks for them. They're your own, from your console; none come with the app.
+  → [PS4 system modules](docs/on-this-box.md#ps4-system-modules)
 - **Make it yours.** Button labels match your controller (Xbox, PlayStation,
   Nintendo) or keyboard; 26 colour themes in a picker that previews them
   live, OLED versions, a Custom theme of your own colours, or a theme that

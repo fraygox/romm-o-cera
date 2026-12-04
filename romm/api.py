@@ -260,12 +260,12 @@ class Api:
             return rom_id
         return self.get("/api/roms/%d/files" % -rom_id)["rom_id"]
 
-    def download_firmware(self, fw_id, name, part, cap, what, too_big):
+    def download_firmware(self, fw_id, name, part, cap, what, too_big, tick=None):
         """Stream a RomM firmware file to `part`: capped at `cap` bytes, never
         whole in memory, and on disk (fsync) before it returns, so a power cut
         can't leave an empty file once the caller renames it in. Raises
         RommError ("<what> download failed …", or too_big past the cap) with
-        `part` removed."""
+        `part` removed. tick(bytes so far): after each piece; it may sleep."""
         try:
             r = self.s.get("%s/api/firmware/%d/content/%s" % (self.base, fw_id, urllib.parse.quote(name)),
                            timeout=60, stream=True)
@@ -282,6 +282,8 @@ class Api:
                     if n > cap:
                         raise _core.RommError(too_big)
                     f.write(chunk)
+                    if tick:
+                        tick(n)
                 f.flush()
                 os.fsync(f.fileno())
         except (_core.RommError, requests.RequestException, OSError) as e:

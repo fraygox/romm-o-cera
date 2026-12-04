@@ -758,6 +758,53 @@ class App:
                 api.down = was               # what the header says about the connection stays
         self.bg(lambda: rommlib.fetch_switch_keys(api, pids), done, err)
 
+    # ---- the user's own PS4 system modules, from a zip in RomM's PS4 firmware (rommlib.install_ps4_modules)
+    ps4_job = None                           # {"stage", "done", "total"} while one is being installed
+
+    def ps4_progress(self):
+        """"Downloading 43%" while PS4 system modules are being installed, else None."""
+        j = self.ps4_job
+        return j and "%s %d%%" % (j["stage"], 100 * j["done"] / j["total"] if j["total"] else 0)
+
+    def get_ps4_modules(self, zips, then=None):
+        """Ask, then install PS4 system modules from one of zips (RomM's firmware records)."""
+        if self.ps4_job:
+            self.toast("PS4 system modules: %s" % self.ps4_progress().lower())
+            return
+        if len(zips) > 1:
+            self.modal = ActionMenu(self, "Which PS4 system modules?", [
+                (z["file_name"], human_size(z.get("file_size_bytes") or 0),
+                 lambda z=z: self.get_ps4_modules([z], then)) for z in zips])
+            return
+        z = zips[0]
+        self.modal = Confirm(self, "Install PS4 system modules?",
+                             "%s (%s) from your RomM, unpacked to where shadPS4 looks for them. They must be from "
+                             "your own console: none come with the app. Keep the app open until it's done."
+                             % (z["file_name"], human_size(z.get("file_size_bytes") or 0)),
+                             "Install", lambda: self._install_ps4_modules(z, then))
+
+    def _install_ps4_modules(self, z, then):
+        api, reserve = self.api, rommlib.keep_free_bytes(self.cfg)
+        job = self.ps4_job = {"stage": "Downloading", "done": 0, "total": z.get("file_size_bytes") or 0}
+        last = [time.time(), 0]
+
+        def progress(stage, done, total):
+            job.update(stage=stage, done=done, total=total)
+            limit = self.downloader.speed_limit()
+            if stage == "Downloading" and limit:         # Settings' download speed limit
+                time.sleep(min(5.0, max(0.0, (done - last[1]) / limit - (time.time() - last[0]))))
+            last[:] = [time.time(), done]
+
+        def ended(msg, color):
+            self.ps4_job = None
+            self.toast(msg, color)
+            if then:
+                then()
+        self.toast("Getting PS4 system modules from your RomM…")
+        self.bg(lambda: rommlib.install_ps4_modules(api, z, reserve, progress),
+                lambda n: ended("{:,} PS4 system modules installed for shadPS4".format(n), theme.GREEN),
+                lambda e: ended(str(e), theme.RED))
+
     def extras_where(self):
         """Where a game's update and DLC go, as the box's share shows it."""
         return os.path.relpath(rommlib.extras_home(), rommlib.USERDATA)
@@ -1121,6 +1168,9 @@ class App:
         said = []
         if work:                                    # it runs in the app: closing stops it (#13)
             said.append(work_note(work))
+        if self.ps4_job:
+            said.append("PS4 system modules are still being installed. Quitting stops that; nothing is installed "
+                        "until you start it again.")
         if n and not self.cfg["background_downloads"]:
             said.append("{:,} download{} still running. They're paused and resume "
                         "next time you open RomM-o-Cera (or turn on \"Keep "
