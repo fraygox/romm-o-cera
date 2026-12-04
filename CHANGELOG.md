@@ -3,6 +3,25 @@
 Every stable release. Nightly builds: the commits on main since the last one.
 Releases up to v0.8.0: [GitHub Releases](https://github.com/fraygox/romm-o-cera/releases).
 
+## v0.17.0 (2026-12-04)
+
+Game versions told apart, drawing on the graphics card, and PS4 packages, modules and Switch keys of your own
+
+Thanks to @gorucci for suggesting the work on game versions (#17) and trying it in the nightlies.
+
+### Features
+- **feat:** Versions of one game are easy to tell apart. A rom hack, translation or revision that shares its title with others says which it is, in the app and in EmulationStation, and a game's page names its other versions: Y lists them. Hacks and translations kept in a game's own folder in RomM (`hack/`, `translation/`) are listed too, and each downloads as a game of its own. Games you already have keep their name in EmulationStation until you download them again. See [Other versions of a game](https://fraygox.github.io/romm-o-cera/browsing-and-downloading/#other-versions-of-a-game) (#17).
+- **feat:** The graphics card draws the app, as often as the screen refreshes: up to 120 frames a second where Batocera runs it at 120 Hz. A box without a graphics card it can use draws as before. Settings › This app has Draw with the GPU (turn it off if the picture is wrong), a Frame rate limit and a Frame counter.
+- **feat:** Your own Switch keys (`prod.keys`, `title.keys`), kept in RomM as Switch firmware, are copied to Eden by themselves. None come with the app, and key files you put there yourself are never replaced. See [Switch games](https://fraygox.github.io/romm-o-cera/switch/).
+- **feat:** Your own PS4 system modules, kept in RomM as a zip in the PS4 firmware, can be installed for shadPS4 from On this box › BIOS files. None come with the app. See [PS4 system modules](https://fraygox.github.io/romm-o-cera/on-this-box/#ps4-system-modules).
+- **feat:** PS4 packages (`.pkg`) of homebrew and your own unlocked dumps can be unpacked into game folders shadPS4 starts, with their update merged in and their DLC where shadPS4 looks for it. Off by default: Settings › Disc compression › Unpack PS4 packages downloads a separate tool from its own GitHub page (it's in Settings › Credits and licenses). PlayStation Store packages can't be unpacked. See [PS4 packages](https://fraygox.github.io/romm-o-cera/on-this-box/#ps4-packages).
+
+### Fixes
+- **fix:** A disc game RomM keeps as a zip in a folder of its own is unpacked after download, so EmulationStation lists it.
+- **fix:** A PS4 package that can't start no longer says "Ready to play": Activity says what's in the way.
+- **fix:** After background downloads, EmulationStation's popup no longer calls a game ready while it still has to be converted to play (a solid Switch .nsz, say): it says it's being set up.
+- **fix:** A failed conversion shows its reason under Lately and in Conversions, not the file's path.
+
 ## v0.16.0 (2026-12-02)
 
 Switch updates and DLC for Eden, and box art back with "Show filenames" on
