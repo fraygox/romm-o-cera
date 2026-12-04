@@ -2,9 +2,12 @@
 
 Batocera has no Switch emulator of its own, and RomM-o-Cera doesn't install
 one. On a box where you've added one, Switch games download like any others,
-and the app does two more things for [Eden](https://eden-emu.dev): it rewrites
-the `.nsz` and `.xcz` files Eden can't start, and gets a game's update and DLC to where
-Eden loads them.
+and the app does three more things for [Eden](https://eden-emu.dev): it rewrites
+the `.nsz` and `.xcz` files Eden can't start, gets a game's update and DLC to where
+Eden loads them, and copies [your own keys](#your-own-keys) from your RomM to it.
+
+**RomM-o-Cera comes with no Switch keys or firmware, and downloads them from
+nowhere but your own RomM server.** You provide them, from a console you own.
 
 ## What the box needs
 
@@ -12,13 +15,42 @@ Eden loads them.
   `system/configs/emulationstation` whose games are in `roms/switch`). Games
   come in whatever formats it lists, usually `.nsp`, `.nsz`, `.xci` and `.xcz`.
 - **The emulator, with your own keys and firmware**, set up as its own guide
-  says. RomM-o-Cera comes with none.
+  says. RomM-o-Cera comes with none. The keys can come from
+  [your RomM](#your-own-keys); the firmware you install yourself.
 
 | Your setup | Games | Solid `.nsz`/`.xcz` rewritten | Updates and DLC |
 |---|---|---|---|
 | [New-batocera-switch](https://github.com/foclabroc/New-batocera-switch) (`eden-emu`, `eden-pgo`, `eden-nightly`) | yes | yes | go into the add-on's own folders, which Eden already loads; nothing to set |
 | Eden added by hand, as an emulator called `eden` or `eden-…` | yes | yes | go into the app's folder, which it offers to add to Eden |
 | Another Switch emulator | yes | yes, while the switch is on | downloaded, but you point the emulator at them |
+
+## Your own keys
+
+Eden needs `prod.keys`, and for some games `title.keys`, dumped from **your own
+console**. None come with the app, and it never looks for them anywhere but
+your RomM. Keep them there and every box gets them:
+
+1. Upload `prod.keys` (and `title.keys`, if you have one) to RomM as
+   **firmware** for the **Nintendo Switch** platform. Or put them in RomM's
+   library at `bios/switch/` and rescan Switch. The names must be exactly
+   these; a zip of them isn't read.
+2. Open RomM-o-Cera. Each time it connects, it copies them to Eden and says so
+   when it did. The platform needs at least one game in RomM.
+
+| Your setup | Where they go |
+|---|---|
+| New-batocera-switch | `bios/switch/keys` |
+| Eden added by hand | the `keys` folder of Eden's data folder: `saves/switch/eden`, `system/configs/eden` or `system/.local/share/eden`. Eden makes it when it first starts, so start Eden once before this. With more than one, the Eden started last |
+| Another Switch emulator, or Eden's data somewhere else | not copied: put them in yourself |
+
+- **Key files you put there yourself are never replaced**, even when RomM's are
+  newer. To have RomM's instead, delete yours and open the app again.
+- **A newer `prod.keys` in RomM** replaces the copy the app made.
+- A file that doesn't hold Switch keys isn't copied, and the app says so.
+
+Setting: **Switch keys from your RomM** (Settings → Downloads), on by default.
+Turning it off leaves the keys already copied where they are. Turning it on
+copies them at once and says how it went.
 
 ## `.nsz` and `.xcz` files Eden can't start
 
@@ -70,6 +102,6 @@ a file already where one would go is left as it is.
 
 ## Not handled
 
-- Installing Eden, its keys or its firmware.
+- Installing Eden or its firmware.
 - Compressing `.nsp` to `.nsz`, or `.xci` to `.xcz`.
 - Mods and cheats.

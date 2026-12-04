@@ -998,6 +998,7 @@ SCENES = [
     ("settings-metadata", lambda: app.push(settings_at("esvideo"))),
     ("settings-hub-metadata", lambda: app.push(settings_at("§", 3))),
     ("settings-compression", lambda: app.push(settings_at("rvz"))),
+    ("settings-switchkeys", lambda: app.push(settings_at("switchkeys"))),
     ("settings-nszblock", lambda: app.push(settings_at("nszblock"))),
     ("settings-app", lambda: app.push(settings_at("credits"))),
     ("settings-sounds", lambda: (app.cfg.update(sounds="quiet", popup_sounds="off"), app.push(settings_at("popupsounds")))),

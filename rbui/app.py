@@ -389,6 +389,7 @@ class App:
                     self.romm_version, self.music_total = v
             self.bg(about, told, lambda e: None)
             self.sync_music()
+            self.sync_switch_keys()
 
         first, self.fetched = not self.fetched, True
 
@@ -719,6 +720,43 @@ class App:
             self._eden = None
             self.bg(rommlib.eden_state, lambda st: setattr(self, "_eden", st), lambda e: None)
         return self._eden
+
+    def sync_switch_keys(self, asked=False):
+        """Copy the user's own prod.keys and title.keys from RomM's Switch firmware to Eden, in the
+        background: at each connect, saying so only when one was copied or can't be used. asked:
+        the setting was just turned on, so say how it went whatever it was."""
+        if not self.cfg["switch_keys"]:
+            return
+        pids = [p["id"] for p in self.platforms if p.get("_system") == "switch"]
+        if not pids and not asked:
+            return
+        api, was = self.api, getattr(self.api, "down", None)
+
+        def done(r):
+            names = " and ".join
+            if r["bad"]:
+                self.toast("%s in RomM's Switch firmware can't be read as Switch keys: not copied" % names(r["bad"]),
+                           theme.AMBER)
+            if r["copied"]:
+                self.toast("%s copied from your RomM to Eden" % names(r["copied"]), theme.GREEN)
+            if not asked or r["bad"] or r["copied"]:
+                return
+            if not r["romm"]:
+                self.toast("No Switch keys in your RomM: add your own prod.keys and title.keys to its Switch "
+                           "firmware (none come with the app)", theme.AMBER)
+            elif not r["folder"]:
+                self.toast("Eden's keys folder isn't here yet: start Eden once, then open this app again", theme.AMBER)
+            elif r["yours"]:
+                self.toast("Eden has its own %s: left as it is" % names(r["yours"]), theme.AMBER)
+            else:
+                self.toast("Eden has your RomM's Switch keys", theme.GREEN)
+
+        def err(e):
+            if asked:
+                self.toast(str(e), theme.RED)
+            else:
+                api.down = was               # what the header says about the connection stays
+        self.bg(lambda: rommlib.fetch_switch_keys(api, pids), done, err)
 
     def extras_where(self):
         """Where a game's update and DLC go, as the box's share shows it."""

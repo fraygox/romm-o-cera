@@ -117,6 +117,7 @@ class SettingsScreen(Screen):
             table("notify"),
             table("notifyapp"),
             ("arcade", "Arcade games go to", "roms/" + arcade, "fbneo (forgiving) or mame (exact sets)"),
+            table("switchkeys"),
             sec("Metadata"),
             table("esimage"),
             table("esvideo"),
@@ -258,6 +259,7 @@ class SettingsScreen(Screen):
         "cache_limit": _cache_limit,
         "update_channel": _update_channel,
         "check_updates": _check_updates,
+        "switch_keys": lambda screen, app: app.sync_switch_keys(asked=True),
         "gpu": lambda screen, app: gpu_works(),      # on again after it failed: try it again
     }
 

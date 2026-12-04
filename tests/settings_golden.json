@@ -2528,6 +2528,69 @@
    ],
    "wake": 0
   },
+  "bare/defaults/switchkeys/left": {
+   "bg": 0,
+   "cfg": {
+    "switch_keys": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/switchkeys/ok": {
+   "bg": 0,
+   "cfg": {
+    "switch_keys": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/switchkeys/right": {
+   "bg": 0,
+   "cfg": {
+    "switch_keys": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
   "bare/defaults/test/left": {
    "bg": 0,
    "cfg": {},
@@ -5240,6 +5303,54 @@
    ],
    "wake": 0
   },
+  "full/changed/switchkeys/left": {
+   "bg": 0,
+   "cfg": {
+    "switch_keys": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/switchkeys/ok": {
+   "bg": 0,
+   "cfg": {
+    "switch_keys": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/switchkeys/right": {
+   "bg": 0,
+   "cfg": {
+    "switch_keys": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/changed/test/left": {
    "bg": 0,
    "cfg": {},
@@ -7903,6 +8014,54 @@
    ],
    "wake": 0
   },
+  "full/defaults/switchkeys/left": {
+   "bg": 0,
+   "cfg": {
+    "switch_keys": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/switchkeys/ok": {
+   "bg": 0,
+   "cfg": {
+    "switch_keys": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/switchkeys/right": {
+   "bg": 0,
+   "cfg": {
+    "switch_keys": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/defaults/test/left": {
    "bg": 0,
    "cfg": {},
@@ -10451,6 +10610,51 @@
      "None"
     ]
    ],
+   "wake": 0
+  },
+  "full/odd/switchkeys/left": {
+   "bg": 0,
+   "cfg": {
+    "switch_keys": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/switchkeys/ok": {
+   "bg": 0,
+   "cfg": {
+    "switch_keys": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/switchkeys/right": {
+   "bg": 0,
+   "cfg": {
+    "switch_keys": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
    "wake": 0
   },
   "full/odd/test/left": {
@@ -13075,6 +13279,54 @@
      "None"
     ]
    ],
+   "wake": 0
+  },
+  "tools/changed/switchkeys/left": {
+   "bg": 0,
+   "cfg": {
+    "switch_keys": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/switchkeys/ok": {
+   "bg": 0,
+   "cfg": {
+    "switch_keys": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/switchkeys/right": {
+   "bg": 0,
+   "cfg": {
+    "switch_keys": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
    "wake": 0
   },
   "tools/changed/test/left": {
@@ -15764,6 +16016,54 @@
    ],
    "wake": 0
   },
+  "tools/defaults/switchkeys/left": {
+   "bg": 0,
+   "cfg": {
+    "switch_keys": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/switchkeys/ok": {
+   "bg": 0,
+   "cfg": {
+    "switch_keys": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/switchkeys/right": {
+   "bg": 0,
+   "cfg": {
+    "switch_keys": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "tools/defaults/test/left": {
    "bg": 0,
    "cfg": {},
@@ -16465,6 +16765,7 @@
   "squashfs": "Packs Xbox games into squashfs, usually 15-45% smaller, which Batocera opens at launch. Lossless, verified before the original is deleted. Full disc images need Make Xbox images bootable.",
   "style": "Which symbols the hints show. Auto picks them from the controller's name.",
   "swap": "Which face button confirms. Batocera's default is the bottom one.",
+  "switchkeys": "Copies prod.keys and title.keys from your RomM's Switch firmware to Eden. They must be your own, from a console you own: none come with the app. Key files you put there yourself are never replaced.",
   "test": "Asks RomM for its platform list right now and says how many it found.",
   "theme": "Colours for the whole app. {A} shows every theme, previewed live: {A} keeps one, {B} goes back, {Y} picks its OLED version. Left and right step through them here.",
   "themeauto": "A PlayStation, Xbox or Nintendo controller shows the theme made for it instead of yours. High contrast and Custom are always kept.",
@@ -17186,6 +17487,24 @@
     "Back"
    ]
   ],
+  "switchkeys": [
+   [
+    "A",
+    "Change"
+   ],
+   [
+    "LEFT RIGHT",
+    "Choose"
+   ],
+   [
+    "L R",
+    "Section"
+   ],
+   [
+    "B",
+    "Back"
+   ]
+  ],
   "test": [
    [
     "A",
@@ -17526,6 +17845,12 @@
     "Arcade games go to",
     "roms/mame",
     "fbneo (forgiving) or mame (exact sets)"
+   ],
+   [
+    "switchkeys",
+    "Switch keys from your RomM",
+    "On",
+    "Your own prod.keys and title.keys, for Eden"
    ],
    [
     "§",
@@ -17902,6 +18227,12 @@
     "fbneo (forgiving) or mame (exact sets)"
    ],
    [
+    "switchkeys",
+    "Switch keys from your RomM",
+    "On",
+    "Your own prod.keys and title.keys, for Eden"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -18274,6 +18605,12 @@
     "Arcade games go to",
     "roms/fbneo",
     "fbneo (forgiving) or mame (exact sets)"
+   ],
+   [
+    "switchkeys",
+    "Switch keys from your RomM",
+    "On",
+    "Your own prod.keys and title.keys, for Eden"
    ],
    [
     "§",
@@ -18650,6 +18987,12 @@
     "fbneo (forgiving) or mame (exact sets)"
    ],
    [
+    "switchkeys",
+    "Switch keys from your RomM",
+    "On",
+    "Your own prod.keys and title.keys, for Eden"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -19016,6 +19359,12 @@
     "Arcade games go to",
     "roms/fbneo",
     "fbneo (forgiving) or mame (exact sets)"
+   ],
+   [
+    "switchkeys",
+    "Switch keys from your RomM",
+    "On",
+    "Your own prod.keys and title.keys, for Eden"
    ],
    [
     "§",
@@ -19386,6 +19735,12 @@
     "fbneo (forgiving) or mame (exact sets)"
    ],
    [
+    "switchkeys",
+    "Switch keys from your RomM",
+    "On",
+    "Your own prod.keys and title.keys, for Eden"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -19754,6 +20109,12 @@
     "fbneo (forgiving) or mame (exact sets)"
    ],
    [
+    "switchkeys",
+    "Switch keys from your RomM",
+    "On",
+    "Your own prod.keys and title.keys, for Eden"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -20120,6 +20481,12 @@
     "Arcade games go to",
     "roms/fbneo",
     "fbneo (forgiving) or mame (exact sets)"
+   ],
+   [
+    "switchkeys",
+    "Switch keys from your RomM",
+    "On",
+    "Your own prod.keys and title.keys, for Eden"
    ],
    [
     "§",

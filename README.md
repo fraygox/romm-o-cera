@@ -73,7 +73,9 @@ open-source games plus invented "lorem ipsum" titles, with generated covers.</su
   → [PS3 games](docs/ps3.md)
 - **Switch games for Eden**, on a box that has it: a game's update and DLC
   come from RomM with it and Eden loads them, and an `.nsz` or `.xcz`
-  Eden can't start is rewritten so it does. → [Switch games](docs/switch.md)
+  Eden can't start is rewritten so it does. Your own `prod.keys` and
+  `title.keys` can come from your RomM too; none come with the app.
+  → [Switch games](docs/switch.md)
 - **Make it yours.** Button labels match your controller (Xbox, PlayStation,
   Nintendo) or keyboard; 26 colour themes in a picker that previews them
   live, OLED versions, a Custom theme of your own colours, or a theme that
@@ -163,7 +165,7 @@ Easiest to read on the **[documentation site](https://fraygox.github.io/romm-o-c
 | [Disc compression](docs/disc-compression.md) | CHD, RVZ, Xbox, 3DS, Xbox 360, Wii U, converting a library you already have |
 | [PS3 games](docs/ps3.md) | `.ps3` game folders, encrypted discs, where disc keys go (`bios/ps3keys`), keys in RomM |
 | [Wii U games](docs/wiiu.md) | `.wud`, `.wux` and `.wua`, the two Wii U switches, disc keys, updates and DLC |
-| [Switch games](docs/switch.md) | what the box needs, Eden and the Switch add-on, `.nsz` and `.xcz`, updates and DLC |
+| [Switch games](docs/switch.md) | what the box needs, Eden and the Switch add-on, your own keys from your RomM (none come with the app), `.nsz` and `.xcz`, updates and DLC |
 | [Settings](docs/settings.md) | every setting and `config.json` key, resetting settings |
 | [Themes](docs/themes.md) | the theme picker, every theme, your own Custom theme, matching your controller |
 | [Connecting to RomM](docs/connecting.md) | HTTPS, certificates, network share, auth proxies |

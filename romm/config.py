@@ -125,6 +125,12 @@ SETTINGS = (
             kind="onoff", effects=("downloader",),
             help="Eden can't start a solid-compressed .nsz or .xcz. This rewrites it block-compressed (about 15% bigger), "
                  "which Eden plays. Lossless, no keys needed; checked before the original is replaced."),
+    Setting("switch_keys", True,        # prod.keys and title.keys in RomM's Switch firmware -> Eden's keys folder
+            row="switchkeys", label="Switch keys from your RomM", sub="Your own prod.keys and title.keys, for Eden",
+            kind="onoff", effects=("switch_keys",),
+            help="Copies prod.keys and title.keys from your RomM's Switch firmware to Eden. They must be your own, "
+                 "from a console you own: none come with the app. Key files you put there yourself are never "
+                 "replaced."),
     Setting("zar", False,               # Xbox 360 images -> .zar for xenia-canary (downloads two small tools)
             row="zar", label="Xbox 360 to .zar",
             help="Turns Xbox 360 images into .zar for xenia-canary, often 40-60% smaller. It keeps the game's "
