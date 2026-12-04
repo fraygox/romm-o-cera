@@ -185,6 +185,7 @@ file is saved in `/userdata/system/romm-browser/profiles/`.
 | `switch_keys` | `true` | copy your own `prod.keys` and `title.keys` from your RomM's Switch firmware to Eden; none come with the app, and key files you put there yourself are never replaced ([Your own keys](switch.md#your-own-keys)) |
 | `ps3_folders` | `true` | PS3 disc images (loose or zipped `.iso`) become `.ps3` game folders ([PS3 games](ps3.md)) |
 | `ps3_decrypt` | `false` | decrypt encrypted PS3 discs with disc keys for games you own, from `/userdata/bios/ps3keys` ([where disc keys go](ps3.md#where-disc-keys-go)) |
+| `ps4_pkg` | `false` | unpack PS4 packages (`.pkg`) of your own games and homebrew, with their update and DLC, into game folders; turning it on in Settings downloads Orbis, a separate project, from its own GitHub page ([PS4 packages](on-this-box.md#ps4-packages)) |
 | `x360_packages` | `true` | turn an Xbox 360 disc that only starts a package on it into a launcher and its packages, which Batocera can start (x86_64; downloads the two small Xbox 360 tools the first time there is an Xbox 360 image) |
 | `zar` | `false` | convert Xbox 360 images to `.zar` for xenia-canary (x86_64; turning it on in Settings downloads two small tools) |
 | `wux` | `true` | compress Wii U disc images (`.wud`) to `.wux`, lossless, no keys needed (x86_64 and 64-bit ARM; needs wuatool, fetched by itself once there are Wii U disc images here) |

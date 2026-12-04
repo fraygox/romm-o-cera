@@ -72,6 +72,8 @@ def _pin(monkeypatch, env):
     monkeypatch.setattr(rommlib, "dolphin_tool_path", lambda: e["dolphin"])
     monkeypatch.setattr(rommlib, "zar_supported", lambda: e["zar"])
     monkeypatch.setattr(rommlib, "x360_tools", lambda: e["x360"])
+    monkeypatch.setattr(rommlib, "orbis_supported", lambda: env != "bare")
+    monkeypatch.setattr(rommlib, "orbis_path", lambda: "/opt/tools/orbis" if env == "tools" else None)
     monkeypatch.setattr(rommlib, "backup_version", lambda *a, **k: e["backup"])
     monkeypatch.setattr(rommlib, "config_unreadable", lambda: e["unreadable"])
     monkeypatch.setattr(rommlib.Api, "platforms", lambda self, *a, **k: [])
@@ -250,7 +252,7 @@ DEFAULTS_LITERAL = [
     ("chd_low_memory", "auto"), ("keep_free_gb", 20), ("menu_music", False), ("menu_music_cap_gb", 10),
     ("extract_parallel", True), ("rvz", False),
     ("xbox_bootable", True), ("squashfs", False), ("z3ds", True), ("nsz_block", True), ("switch_keys", True), ("zar", False), ("x360_packages", True), ("wux", True), ("wua", False), ("ps3_folders", True),
-    ("ps3_decrypt", False), ("cache_limit_mb", 1024), ("download_hours", "any"), ("background_downloads", True),
+    ("ps3_decrypt", False), ("ps4_pkg", False), ("cache_limit_mb", 1024), ("download_hours", "any"), ("background_downloads", True),
     ("download_speed", 0), ("speed_while_playing", 0), ("notify", True), ("notify_app", True), ("manuals", True),
     ("es_image", "screenshot"),
     ("es_video_mb", 50), ("es_extra_art", True), ("es_tags", True), ("sounds", "normal"),
@@ -288,7 +290,8 @@ FRESH = {
     "keep_free": 20 << 30, "cache_limit": 1024 << 20, "chd_threads": 6, "chd_low_memory": False,
     "in_hours": True, "hours": "Any time", "token": "", "verify": True, "base": "", "api_verify": True,
     "conv_createcd": True, "conv_createdvd": True, "conv_cso": True, "conv_rvz": False, "conv_squashfs": False,
-    "conv_z3ds": True, "conv_xpkg": True, "conv_zar": False, "conv_wua": False, "conv_wux": False, "conv_ps3": True, "conv_nsz": True, "on_swap_ab": False, "on_check_updates": True,
+    "conv_z3ds": True, "conv_xpkg": True, "conv_zar": False, "conv_wua": False, "conv_wux": False, "conv_ps3": True, "conv_nsz": True, "conv_ps4pkg": False,
+    "on_swap_ab": False, "on_check_updates": True,
     "on_extract_parallel": True, "on_background_downloads": True, "on_notify": True, "on_manuals": True,
     "sfx": 1.0, "speed": 0.0, "platform_map": {}, "video_max": 50 << 20, "es_image": "screenshot",
 }

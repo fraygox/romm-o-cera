@@ -135,7 +135,7 @@ def conversion_rows():
         srcs = d.get("sources") or [""]
         rows.append({"kind": d.get("result"), "name": d.get("task"), "task": d.get("retry"),
                      "title": os.path.splitext(os.path.basename(srcs[0]))[0], "discs": len(srcs),
-                     "message": d.get("message") or "", "time": d.get("time", 0), "mode": d.get("mode"),
+                     "message": d.get("message") or "", "note": d.get("note") or "", "time": d.get("time", 0), "mode": d.get("mode"),
                      "sizes": rommlib.result_sizes(d)})
     return rows
 
@@ -356,27 +356,17 @@ def work_label(w):
 RESULT_LABELS = {"ok": "Done", "failed": "Failed", "skipped": "Skipped", "waiting": "Waiting", "stopped": "Stopped"}
 
 
-_TAG = re.compile(r"^(?:SKIP|FAIL|STOPPED|WAIT)\s+(?:(?:%s)\s+)?" % "|".join(
-    re.escape(m) for m in sorted(rommlib.CONVERT_LABELS, key=len, reverse=True)))
-
-
 def reason(msg):
     """A conversion's note as people read it: the worker's own tag ("SKIP z3ds ", "FAIL ")
     and the "file.ext: " in front of the reason left out, the rest whole, a capital first."""
-    msg = _TAG.sub("", (msg or "").strip())
-    head, sep, rest = msg.partition(": ")
-    if sep and re.search(r"\.\w{1,5}$", head):
-        msg = rest
+    msg = rommlib.conversion_reason(msg)
     return msg[:1].upper() + msg[1:]
 
 
 def short_reason(msg):
     """A failure's reason for one narrow line: reason() without a trailing "(…)" aside, which
     the Conversions screen's panel still shows whole."""
-    msg = _TAG.sub("", (msg or "").strip())
-    head, sep, rest = msg.partition(": ")
-    if sep and re.search(r"\.\w{1,5}$", head):          # "Lorem (USA).cue: …"
-        msg = rest
+    msg = rommlib.conversion_reason(msg)
     if msg.endswith(")") and " (" in msg:
         msg = msg[:msg.rfind(" (")]
     return msg
@@ -388,5 +378,6 @@ def result_line(r, mode):
     if r.get("kind") == "ok":
         sizes = r.get("sizes")
         return ("to %s" % mode if mode else "Compressed") + (
-            " · %s, now %s" % (human_size(sizes[0]), human_size(sizes[1])) if sizes else "")
+            " · %s, now %s" % (human_size(sizes[0]), human_size(sizes[1])) if sizes else "") + (
+            " · " + r["note"] if r.get("note") else "")          # a PS4 game's update and DLC
     return short_reason(r.get("message") or "")

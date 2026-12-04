@@ -1985,6 +1985,63 @@
    ],
    "wake": 0
   },
+  "bare/defaults/ps4pkg/left": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "shadPS4 isn't on this box",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/ps4pkg/ok": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "shadPS4 isn't on this box",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/ps4pkg/right": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "shadPS4 isn't on this box",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
   "bare/defaults/resetcfg/left": {
    "bg": 0,
    "cfg": {},
@@ -4892,6 +4949,57 @@
    "toasts": [],
    "wake": 0
   },
+  "full/changed/ps4pkg/left": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": [
+    "Confirm",
+    "Download Orbis?"
+   ],
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/ps4pkg/ok": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": [
+    "Confirm",
+    "Download Orbis?"
+   ],
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/ps4pkg/right": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": [
+    "Confirm",
+    "Download Orbis?"
+   ],
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/changed/resetcfg/left": {
    "bg": 0,
    "cfg": {},
@@ -7603,6 +7711,57 @@
    "toasts": [],
    "wake": 0
   },
+  "full/defaults/ps4pkg/left": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": [
+    "Confirm",
+    "Download Orbis?"
+   ],
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/ps4pkg/ok": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": [
+    "Confirm",
+    "Download Orbis?"
+   ],
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/ps4pkg/right": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": [
+    "Confirm",
+    "Download Orbis?"
+   ],
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/defaults/resetcfg/left": {
    "bg": 0,
    "cfg": {},
@@ -10217,6 +10376,54 @@
    },
    "gone": [],
    "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/ps4pkg/left": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": [
+    "Confirm",
+    "Download Orbis?"
+   ],
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/ps4pkg/ok": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": [
+    "Confirm",
+    "Download Orbis?"
+   ],
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/ps4pkg/right": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": [
+    "Confirm",
+    "Download Orbis?"
+   ],
    "prune": [],
    "pushed": [],
    "reconnect": false,
@@ -12856,6 +13063,69 @@
    "sfx": [],
    "sfx_level": [],
    "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/ps4pkg/left": {
+   "bg": 0,
+   "cfg": {
+    "ps4_pkg": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "PS4 packages will be unpacked into game folders",
+     "GREEN"
+    ]
+   ],
+   "wake": 0
+  },
+  "tools/changed/ps4pkg/ok": {
+   "bg": 0,
+   "cfg": {
+    "ps4_pkg": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "PS4 packages will be unpacked into game folders",
+     "GREEN"
+    ]
+   ],
+   "wake": 0
+  },
+  "tools/changed/ps4pkg/right": {
+   "bg": 0,
+   "cfg": {
+    "ps4_pkg": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "PS4 packages will be unpacked into game folders",
+     "GREEN"
+    ]
+   ],
    "wake": 0
   },
   "tools/changed/resetcfg/left": {
@@ -15593,6 +15863,69 @@
    "toasts": [],
    "wake": 0
   },
+  "tools/defaults/ps4pkg/left": {
+   "bg": 0,
+   "cfg": {
+    "ps4_pkg": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "PS4 packages will be unpacked into game folders",
+     "GREEN"
+    ]
+   ],
+   "wake": 0
+  },
+  "tools/defaults/ps4pkg/ok": {
+   "bg": 0,
+   "cfg": {
+    "ps4_pkg": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "PS4 packages will be unpacked into game folders",
+     "GREEN"
+    ]
+   ],
+   "wake": 0
+  },
+  "tools/defaults/ps4pkg/right": {
+   "bg": 0,
+   "cfg": {
+    "ps4_pkg": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "PS4 packages will be unpacked into game folders",
+     "GREEN"
+    ]
+   ],
+   "wake": 0
+  },
   "tools/defaults/resetcfg/left": {
    "bg": 0,
    "cfg": {},
@@ -16756,6 +17089,7 @@
   "profile": "Times every frame for 5 seconds, then notes for 5 more which parts of the app the time goes to. Go to what's slow and use it meanwhile. The file goes to the profiles folder beside config.json: it holds times and the app's own function names, nothing about your server or games.",
   "ps3decrypt": "Decrypts PS3 discs with the disc keys of games you own: put them in bios/ps3keys or RomM's PS3 firmware (none come with the app). A wrong key is never used.",
   "ps3folders": "Turns PS3 disc images (.iso, zipped or not) into .ps3 folders, the layout RPCS3 installs updates and DLC for. Checked before the image is deleted. Encrypted discs need Decrypt PS3 discs.",
+  "ps4pkg": "Unpacks PS4 packages (.pkg) of your own games and homebrew, with their update and DLC, so shadPS4 can start them. Packages from the PlayStation Store are locked to their console and can't be. Downloads Orbis, a separate project, from its own GitHub page.",
   "resetcfg": "Puts every setting back to its default, server and token included. The old file is kept as config.json.bad-…, so nothing is lost.",
   "rollback": "Swaps the previous version back in and restarts the app. The current one is kept, so this can be undone too.",
   "rvz": "Turns GameCube, Wii and Triforce images into RVZ, usually 30-60% smaller and lossless; the original is deleted once the copy is verified. Downloads dolphin-tool (about 8 MB) once.",
@@ -17330,6 +17664,24 @@
    ]
   ],
   "ps3folders": [
+   [
+    "A",
+    "Change"
+   ],
+   [
+    "LEFT RIGHT",
+    "Choose"
+   ],
+   [
+    "L R",
+    "Section"
+   ],
+   [
+    "B",
+    "Back"
+   ]
+  ],
+  "ps4pkg": [
    [
     "A",
     "Change"
@@ -17967,6 +18319,12 @@
     "Uses disc keys for games you own"
    ],
    [
+    "ps4pkg",
+    "Unpack PS4 packages",
+    "Not available",
+    "shadPS4 isn't on this box"
+   ],
+   [
     "chdthreads",
     "Compression threads",
     "3 of 8",
@@ -18345,6 +18703,12 @@
     "Decrypt PS3 discs",
     "Not available",
     "Uses disc keys for games you own"
+   ],
+   [
+    "ps4pkg",
+    "Unpack PS4 packages",
+    "Not available",
+    "shadPS4 isn't on this box"
    ],
    [
     "chdthreads",
@@ -18727,6 +19091,12 @@
     "Uses disc keys for games you own"
    ],
    [
+    "ps4pkg",
+    "Unpack PS4 packages",
+    "Not available",
+    "shadPS4 isn't on this box"
+   ],
+   [
     "chdthreads",
     "Compression threads",
     "6 of 8",
@@ -19107,6 +19477,12 @@
     "Uses disc keys for games you own"
    ],
    [
+    "ps4pkg",
+    "Unpack PS4 packages",
+    "Off",
+    "Turning it on downloads Orbis, a separate project"
+   ],
+   [
     "chdthreads",
     "Compression threads",
     "3 of 8",
@@ -19479,6 +19855,12 @@
     "Decrypt PS3 discs",
     "Off",
     "Uses disc keys for games you own"
+   ],
+   [
+    "ps4pkg",
+    "Unpack PS4 packages",
+    "Off",
+    "Turning it on downloads Orbis, a separate project"
    ],
    [
     "chdthreads",
@@ -19855,6 +20237,12 @@
     "Uses disc keys for games you own"
    ],
    [
+    "ps4pkg",
+    "Unpack PS4 packages",
+    "Off",
+    "Turning it on downloads Orbis, a separate project"
+   ],
+   [
     "chdthreads",
     "Compression threads",
     "6 of 8",
@@ -20229,6 +20617,12 @@
     "Uses disc keys for games you own"
    ],
    [
+    "ps4pkg",
+    "Unpack PS4 packages",
+    "Off",
+    "Turning it on downloads Orbis, a separate project"
+   ],
+   [
     "chdthreads",
     "Compression threads",
     "3 of 8",
@@ -20601,6 +20995,12 @@
     "Decrypt PS3 discs",
     "Off",
     "Uses disc keys for games you own"
+   ],
+   [
+    "ps4pkg",
+    "Unpack PS4 packages",
+    "Off",
+    "Turning it on downloads Orbis, a separate project"
    ],
    [
     "chdthreads",

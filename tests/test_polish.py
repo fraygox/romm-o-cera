@@ -353,7 +353,7 @@ def test_a_conversions_reason_leaves_the_workers_tags_out(rb):
     msg = "SKIP z3ds Runbow Pocket (USA).3ds: an encrypted dump (Azahar runs decrypted ones only)"
     assert reason(msg) == "An encrypted dump (Azahar runs decrypted ones only)"
     assert short_reason(msg) == "an encrypted dump"
-    assert reason("FAIL /x/y.cue rc=1 boom") == "/x/y.cue rc=1 boom"
+    assert reason("FAIL /x/y.cue rc=1 boom") == "Boom"       # (the path and code stay in the log)
     assert reason("Misplaced.iso: not a disc image") == "Not a disc image"
 
 

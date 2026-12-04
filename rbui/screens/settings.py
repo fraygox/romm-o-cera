@@ -23,6 +23,11 @@ from rbui.startup import gpu_works
 from rbui.widgets.hero import day
 
 
+def tool_for(key):
+    """The tool a switch (its config key) needs downloaded."""
+    return next(c.tool for c in rommlib.CONVERTERS if c.setting == key)
+
+
 class SettingsScreen(Screen):
     """Everything in config.json, editable with the pad. Saved immediately.
     A hub (a row a section, the panel showing its values) opens each section
@@ -38,7 +43,7 @@ class SettingsScreen(Screen):
         "Controller": ("Button labels and the confirm button", "style"),
         "Downloads": ("When, how fast and how much room", "hours"),
         "Metadata": ("What EmulationStation gets for a game", "esimage"),
-        "Disc compression": ("CHD, RVZ, 3DS, Xbox, Wii U and PS3", None),
+        "Disc compression": ("CHD, RVZ, 3DS, Xbox, Wii U, PS3 and PS4", None),
         "This app": ("Theme, sounds, covers, BIOS, docs", "theme"),
         "Updates": ("Channel, daily check, what's new", "update"),
     }
@@ -79,13 +84,13 @@ class SettingsScreen(Screen):
 
         def tool_row(key):
             """A switch whose converter needs a download: its state, or how far the download is."""
-            spec = rommlib.CONVERTER[key].tool
+            spec = tool_for(key)
             if getattr(self.app, spec.setting + "_busy", False):        # per tool: two switches can share one
                 pr = getattr(self.app, spec.setting + "_progress", None)
                 return {"label": "Downloading %d%%" % (pr * 100) if pr is not None else "Downloading…",
                         "help": self.TOOL_TEXT[key]["fetching"]}
             return rommlib.tool_state(spec, cfg, key)
-        rvz, zar, wux, wua = tool_row("rvz"), tool_row("zar"), tool_row("wux"), tool_row("wua")
+        rvz, zar, wux, wua, ps4 = (tool_row(k) for k in ("rvz", "zar", "wux", "wua", "ps4_pkg"))
         sec = SettingsScreen.section
 
         def row(rid, value, sub=None):            # a config.json row: name and grey line from the table
@@ -137,6 +142,7 @@ class SettingsScreen(Screen):
             row("wua", wua["label"], wua["help"]),
             table("ps3folders"),
             row("ps3decrypt", onoff(cfg["ps3_decrypt"]) if rommlib.ps3_decrypt_supported() else "Not available"),
+            row("ps4pkg", ps4["label"], ps4["help"]),
             row("chdthreads", ("Auto (%d of %d)" % (rommlib.auto_chd_threads(), rommlib.cpu_threads()))
                 if str(cfg["chd_threads"]) == "auto" else
                 "%d of %d" % (rommlib.chd_threads(cfg), rommlib.cpu_threads())),
@@ -446,8 +452,8 @@ class SettingsScreen(Screen):
                 i = opts.index(cur) if isinstance(cur, bool) else 0
                 cfg["chd_low_memory"] = opts[(i + (-1 if a == "left" else 1)) % len(opts)]
                 app.apply_config()
-            elif key in self.TOOL_TEXT:
-                self._toggle_tool(key)
+            elif key in self.TOOL_TEXT or key == "ps4pkg":
+                self._toggle_tool("ps4_pkg" if key == "ps4pkg" else key)
             elif key == "ps3decrypt":
                 self._toggle_ps3_decrypt()
             elif key == "credits" and a == "ok":
@@ -551,15 +557,27 @@ class SettingsScreen(Screen):
                 "fetching": "wuatool, from RomM-o-Cera's GitHub releases",
                 "done": "wuatool {version} installed: Wii U discs with their key become .wua",
                 "failed": "wuatool download failed ({error})"},
+        "ps4_pkg": {"cpu": "Orbis is made for x86_64 and 64-bit ARM boxes only",
+                    "busy": "Orbis is still downloading",
+                    "off": "PS4 packages stay as they are (Orbis stays installed)",
+                    "on": "PS4 packages will be unpacked into game folders",
+                    "title": "Download Orbis?",
+                    "body": "Orbis {version}{size} is a separate project, not part of RomM-o-Cera. It comes from its own page, "
+                            "github.com/Antti/orbis. For homebrew and unlocked dumps of games you own; "
+                            "PlayStation Store packages can't be unpacked.",
+                    "start": "Downloading Orbis…",
+                    "fetching": "Orbis, from its own GitHub page",
+                    "done": "Orbis {version} installed. For packages already here, use Compress games",
+                    "failed": "Orbis download failed ({error})"},
     }
 
     def _toggle_tool(self, key):
         """Turn a converter on or off; the first time on, download its tool (asked first)."""
         app, cfg = self.app, self.app.cfg
-        spec, say = rommlib.CONVERTER[key].tool, self.TOOL_TEXT[key]
+        spec, say = tool_for(key), self.TOOL_TEXT[key]
         busy = spec.setting + "_busy"             # per tool: Wii U's two switches share wuatool
         if not spec.supported():
-            app.toast(say["cpu"], theme.AMBER)
+            app.toast(spec.unfit() or say["cpu"], theme.AMBER)
             return
         if getattr(app, busy, False):
             app.toast(say["busy"])

@@ -1,14 +1,14 @@
-"""Converter tools RomM-o-Cera downloads: dolphin-tool, the Xbox 360 tools, wuatool."""
+"""Converter tools RomM-o-Cera downloads: dolphin-tool, the Xbox 360 tools, wuatool, Orbis."""
 import os
 import shutil
 import struct
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable
 
 import requests
 
-from . import core as _core, config as _config, net as _net
+from . import core as _core, config as _config, net as _net, ps4 as _ps4
 
 
 # ---------------------------------------------------------- dolphin-tool (GameCube / Wii -> RVZ)
@@ -66,6 +66,8 @@ class ToolSpec:
     supported: Callable        # () -> built for this box's CPU
     installed: Callable        # () -> what the converter runs (paths), or None when not installed
     purpose: str = ""          # what it's for, in "Getting <slug> for <purpose>…" (fetched by itself)
+    appimage: dict = field(default_factory=dict)   # the download is one AppImage, not an archive: {path in it: our name}
+    unfit: Callable = lambda: ""   # why this box has no use for it, whatever its CPU ("" when it has)
 
     @property
     def folder(self):
@@ -99,7 +101,8 @@ def tool_state(spec, cfg, setting=None):
     setting, or another one sharing it (setting: Wii U to .wux and Decrypt Wii U
     discs share wuatool). On, its grey line is the Setting's own, if it has one."""
     if not spec.supported():
-        return {"label": "Not on this CPU", "help": spec.help["cpu"]}
+        unfit = spec.unfit()
+        return {"label": "Not available" if unfit else "Not on this CPU", "help": unfit or spec.help["cpu"]}
     key = setting or spec.setting
     on = _config.config_value(cfg, key)
     if on and spec.installed():
@@ -132,9 +135,10 @@ TOOL_DOLPHIN = ToolSpec(
     lambda: rvz_supported(), lambda: dolphin_tool_path(), "GameCube and Wii to RVZ")
 
 
-def _fetch_tool_archive(label, url, want, dest, progress=None):
+def _fetch_tool_archive(label, url, want, dest, progress=None, appimage=None):
     """Download a tool archive, check its pinned SHA-256 and unpack it into
-    dest + ".new" (returned). Refuses links, absolute paths and "..";"""
+    dest + ".new" (returned). Refuses links, absolute paths and "..".
+    appimage: it's an AppImage, and only these files are taken out of it."""
     import hashlib
     import tarfile
     if not want:
@@ -147,6 +151,9 @@ def _fetch_tool_archive(label, url, want, dest, progress=None):
         with _net.plain_get(url, stream=True, timeout=30) as r:
             if r.status_code != 200:
                 _net.discard(r)
+                if appimage and r.status_code in (404, 410):       # another project's release: it can go
+                    raise _core.RommError("This version of %s isn't on its GitHub page any more. A newer "
+                                          "RomM-o-Cera may use another one." % label)
                 raise _core.RommError("Couldn't download %s (HTTP %d)." % (label, r.status_code))
             total = int(r.headers.get("Content-Length") or 0)
             got = 0
@@ -163,7 +170,10 @@ def _fetch_tool_archive(label, url, want, dest, progress=None):
         except OSError:
             pass
         if isinstance(e, requests.RequestException):
-            raise _core.RommError("Couldn't download %s (%s)." % (label, e.__class__.__name__)) from None
+            if isinstance(e, (requests.ConnectionError, requests.Timeout)):
+                raise _core.RommError("Couldn't reach GitHub to download %s. Check this box's internet connection, "
+                                      "then try again." % label) from None
+            raise _core.RommError("The %s download was cut off. Try again." % label) from None
         raise
     if h.hexdigest() != want:
         os.remove(tgz)
@@ -171,6 +181,15 @@ def _fetch_tool_archive(label, url, want, dest, progress=None):
     staging = dest + ".new"
     shutil.rmtree(staging, ignore_errors=True)
     os.makedirs(staging)
+    if appimage:
+        try:
+            _open_appimage(label, tgz, staging, appimage)
+        except BaseException:
+            shutil.rmtree(staging, ignore_errors=True)
+            raise
+        finally:
+            os.remove(tgz)
+        return staging
     with tarfile.open(tgz) as t:
         for m in t.getmembers():
             if not (m.isfile() or m.isdir()) or m.name.startswith(("/", "..")) or "/../" in m.name:
@@ -183,17 +202,35 @@ def _fetch_tool_archive(label, url, want, dest, progress=None):
     return staging
 
 
+def _open_appimage(label, path, staging, files):
+    """Take files ({path in it: name}) out of a checked AppImage into staging. Its program is then
+    run by itself: no FUSE mount to leave behind, and pausing or stopping it reaches it directly."""
+    os.chmod(path, 0o755)
+    work = os.path.join(staging, "appimage")
+    os.makedirs(work)
+    for inner, name in files.items():
+        try:
+            subprocess.run([path, "--appimage-extract", inner], cwd=work, capture_output=True, timeout=120)
+            os.replace(os.path.join(work, "squashfs-root", *inner.split("/")), os.path.join(staging, name))
+        except (OSError, subprocess.SubprocessError) as e:
+            raise _core.RommError("%s was downloaded but couldn't be unpacked on this box (%s)." % (
+                label, getattr(e, "strerror", None) or e.__class__.__name__)) from None
+    shutil.rmtree(work, ignore_errors=True)
+
+
 def install_tool(spec, progress=None, url=None, sha256=None):
     """Download, check and unpack the tool into DATA_DIR/tools, and run each
     program once. Returns spec.installed(). The archive holds the programs,
     their licenses and their exact source (SOURCE.txt)."""
     are = len(spec.exes) > 1
     if not spec.supported():
+        if spec.unfit():
+            raise _core.RommError(spec.unfit() + ".")
         raise _core.RommError("%s %s built for this CPU (%s)." % (spec.subject, "aren't" if are else "isn't", _machine()))
     url = url or os.environ.get("ROMM_BROWSER_%s_URL" % spec.env) or spec.pin["url"]
     want = (sha256 or os.environ.get("ROMM_BROWSER_%s_SHA256" % spec.env) or spec.pin["sha256"]).lower()
     dest = tool_dir(spec)
-    staging = _fetch_tool_archive(spec.label, url, want, dest, progress)
+    staging = _fetch_tool_archive(spec.label, url, want, dest, progress, spec.appimage)
     top = os.path.join(staging, spec.folder)
     root = top if os.path.isdir(top) else staging
     exe = [os.path.join(root, n) for n in spec.exes]
@@ -299,3 +336,40 @@ TOOL_WIIU = ToolSpec(
     {"cpu": "wuatool is built for x86_64 and 64-bit ARM only", "on": "Smaller files Cemu opens directly",
      "missing": "{A} downloads wuatool (once, about 2 MB)", "off": "Turning it on downloads wuatool once"},
     lambda: wua_supported(), lambda: wuatool_path(), "Wii U compression")
+
+
+# ---------------------------------------------------------- PS4 packages -> game folders (Orbis)
+
+# Orbis (github.com/Antti/orbis, MIT or Apache-2.0) is somebody else's program: it's neither in
+# RomM-o-Cera nor on its releases. Turning on Unpack PS4 packages downloads this one version from
+# Orbis's own GitHub page, checked by SHA-256. Never mirror it: it holds the keys packages are opened
+# with, and none of those are ours to hand out. A newer version: check its command line still says
+# what rb_chd.convert_ps4pkg reads, then change the three values.
+_ORBIS_BASE = "https://github.com/Antti/orbis/releases/download/v0.6.0/orbis-cli-0.6.0-linux-"
+ORBIS_ALL = {
+    "x86_64": {"url": _ORBIS_BASE + "x86_64.AppImage",
+               "sha256": "698328815d4ffc3395bb4364b65095598c06bef34d900ac4bfe5b30fd77efbdd", "size": 2271736},
+    "aarch64": {"url": _ORBIS_BASE + "aarch64.AppImage", "sha256": "d35a44fdd77a0ac3fa90871addb7d6ff03c0f9b62a6a8357a26dfd7f74a370f2", "size": 2193928},
+}
+ORBIS = dict({"version": "0.6.0"}, **ORBIS_ALL.get(_machine(), {"url": "", "sha256": "", "size": 0}))
+
+
+def orbis_path():
+    """The installed orbis, or None."""
+    p = tool_paths(TOOL_ORBIS)
+    return p[0] if p else None
+
+
+def orbis_supported():
+    return _machine() in ORBIS_ALL and os.path.exists(_ps4.SHADPS4_BIN)
+
+
+TOOL_ORBIS = ToolSpec(
+    "ps4_pkg", "orbis", "Orbis", "Orbis", ORBIS, ("orbis",), ((("--version",), "orbis"),), "ORBIS",
+    "Orbis's own v%s release" % ORBIS["version"],
+    {"cpu": "Orbis is made for x86_64 and 64-bit ARM only", "on": "Packages become games shadPS4 can start",
+     "missing": "{A} downloads Orbis again", "off": "Turning it on downloads Orbis, a separate project"},
+    lambda: orbis_supported(), lambda: orbis_path(), "PS4 packages",
+    appimage={"usr/bin/orbis": "orbis", "usr/share/licenses/orbis/LICENSE-MIT": "LICENSE-MIT",
+              "usr/share/licenses/orbis/LICENSE-APACHE": "LICENSE-APACHE"},
+    unfit=lambda: "" if os.path.exists(_ps4.SHADPS4_BIN) else "shadPS4 isn't on this box")

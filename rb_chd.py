@@ -115,6 +115,11 @@ def _drop_old_tools():
             note("chd: removed %s (replaced by %s)" % (os.path.basename(d), spec.folder))
 
 
+class NoRoom(Exception):
+    """What a converter makes turns out to need more room than there is (args[0] bytes):
+    the task waits for it."""
+
+
 class MemoryGuard(Exception):
     """chdman was stopped to protect the box's memory. .retry: try again later
     (a game needed the RAM) rather than give up on this disc."""
@@ -157,24 +162,26 @@ def _meminfo():
     return out
 
 
-def _rss(pid):
+def _rss(pid, mapped=False):
+    """The memory a tool holds. mapped: it reads its input through a memory map, whose pages count
+    as its own but are only the file's cache, given back when needed: those are left out."""
     try:
         with open("/proc/%d/status" % pid) as f:
             for ln in f:
-                if ln.startswith("VmRSS:"):
+                if ln.startswith("RssAnon:" if mapped else "VmRSS:"):
                     return int(ln.split()[1]) * 1024
     except (OSError, ValueError):
         pass
     return 0
 
 
-def memory_check(pid, busy):
+def memory_check(pid, busy, mapped=False):
     """None if fine, else a MemoryGuard to stop chdman with."""
     mi = _meminfo()
     total, avail = mi.get("MemTotal", 0), mi.get("MemAvailable", 0)
     if not total:
         return None
-    rss = _rss(pid)
+    rss = _rss(pid, mapped)
     if rss > total * MEM_SHARE_MAX:
         return MemoryGuard("chdman needed %s of RAM (over half of this box's)" % rommlib.human_size(rss), False)
     if avail < total * MEM_FREE_MIN and rss > 256 << 20:
@@ -215,6 +222,8 @@ def record(task_name, task, result):
     sizes = _state.pop("sizes", None)
     if result == "ok" and sizes:
         entry["in_size"], entry["out_size"] = sizes          # Compress's "after" estimate reads these
+    if result == "ok" and _state.get("note"):
+        entry["note"] = _state["note"]           # a PS4 game: its update and DLC, in or not and why
     try:
         lines = []
         results = rommlib.chd_results_path()
@@ -263,9 +272,11 @@ def _die_with_parent():
         pass
 
 
-def run_tool(argv, keep_stdout=False):
+def run_tool(argv, keep_stdout=False, mapped=False, percent=None, whole=False):
     """Run a converter at nice 19; pause it (SIGSTOP) whenever a game starts;
-    stop it if memory runs out (MemoryGuard). Returns (rc, last output)."""
+    stop it if memory runs out (MemoryGuard). Returns (rc, last output).
+    mapped: see _rss. percent(): how far it is, for a tool that doesn't print it
+    (its output isn't looked at then). whole: all it printed, up to 1 MB."""
     cmd = ["nice", "-n", "19"] + list(argv)   # no ionice in Batocera
     # stderr goes to a file, never a pipe: chdman prints progress all the way
     # through, and a pipe nobody drains until exit fills up (64 KB) and blocks
@@ -291,9 +302,11 @@ def run_tool(argv, keep_stdout=False):
         while p.poll() is None:
             time.sleep(TOOL_POLL)
             try:                                  # progress for the Conversions screen
+                if percent:
+                    status(pct=percent())
                 errf.seek(0, 2)
                 errf.seek(max(0, errf.tell() - 400))
-                m = PCT_RE.findall(errf.read())
+                m = () if percent else PCT_RE.findall(errf.read())
                 if m:
                     status(pct=min(100.0, float(m[-1])))
             except (OSError, ValueError):
@@ -303,7 +316,7 @@ def run_tool(argv, keep_stdout=False):
                 break                             # finally: resume + stop the tool
             why = busy_reason()
             busy = why != ""
-            guard = memory_check(p.pid, busy)
+            guard = memory_check(p.pid, busy, mapped) if mapped else memory_check(p.pid, busy)
             if guard:
                 break                             # finally: resume + stop chdman
             if busy and not paused:
@@ -332,10 +345,10 @@ def run_tool(argv, keep_stdout=False):
     if p.returncode == 127:
         raise ChdmanMissing() if argv[0] == "chdman" else ToolMissing(argv[0])
     errf.seek(0, 2)
-    errf.seek(max(0, errf.tell() - 4000))
+    errf.seek(max(0, errf.tell() - (1 << 20 if whole else 4000)))
     err = errf.read().replace("\r", "\n")
     errf.close()
-    return p.returncode, err.strip()[-600 if keep_stdout else -300:]
+    return p.returncode, err.strip() if whole else err.strip()[-600 if keep_stdout else -300:]
 
 
 def sources_of(cue_or_gdi):
@@ -485,8 +498,8 @@ def made_from(out, src):
 def already_here(out):
     """Why a game whose output name a file already has is skipped (the planner's reason
     too): that file may be another copy of the game, or another disc's or game's."""
-    return "a file named %s is already here (another copy of it, or another disc or game)" \
-        % os.path.basename(out)
+    return "a %s named %s is already here (another copy of it, or another disc or game)" \
+        % ("folder" if os.path.isdir(out) else "file", os.path.basename(out))
 
 
 def unmark(out):
@@ -1235,6 +1248,252 @@ def convert_ps3(src, tmp):
     return 0, ""
 
 
+# a PS4 package's store licence: Orbis has no key for it, and no emulator reads it
+PKG_LICENCES = {"sce_sys/license.info", "sce_sys/license.dat"}
+PKG_SKIPPED = re.compile(r"(?m)^warning: skipped (.+?): ")
+
+
+def _orbis_why(rc, out):
+    """Orbis's words for a failure as one plain reason."""
+    low = out.lower()
+    m = re.search(r"(?m)^warning: filesystem unavailable: (.+?)(?:; showing .*)?$", out)
+    if "ekpfs" in low or "entry key" in low or "no decryption key" in low:
+        return "it's a locked PlayStation Store package: only homebrew and unlocked dumps of your own games " \
+               "can be unpacked"
+    if "mismatch" in low or "integrity range outside file" in low or "decompress" in low \
+            or (m and re.search(r"(outer|inner) pfs|pfs_image", m.group(1).lower())):
+        return "it's damaged (its own checksums don't match): download it again, or replace RomM's copy"
+    if "no space left" in low:
+        return "the drive filled up while unpacking it: free some space, then try again from Compress"
+    if "input/output error" in low:
+        return "the drive couldn't be read or written (input/output error)"
+    said = ([m.group(1)] if m else []) + [ln[7:] for ln in out.splitlines() if ln.startswith("error: ")]
+    return "Orbis couldn't unpack it: %s" % (said[-1][:200] if said else "it stopped with code %d" % rc)
+
+
+def _orbis_left_out(rc, out):
+    """Why Orbis's "incomplete" (3) isn't good enough, "" when only the store licence is missing."""
+    if rc not in (0, 3):
+        return _orbis_why(rc, out)
+    lost = [p for p in PKG_SKIPPED.findall(out) if p not in PKG_LICENCES]
+    return "%d of its files are locked (%s)" % (len(lost), ", ".join(lost[:3])) if lost else ""
+
+
+def _orbis_list(exe, src):
+    """{path: size} of every file in the package, from its own lists (no data is read), or a reason."""
+    try:
+        p = subprocess.run([exe, "list", "-q", "--json", src], capture_output=True, timeout=900,
+                           preexec_fn=_die_with_parent)
+    except subprocess.TimeoutExpired:
+        return None, "reading its file list took too long (a slow or failing drive?)"
+    err = p.stderr.decode("utf-8", "replace")
+    if p.returncode != 0:                        # (3: the game's files can't be listed, only what's around them)
+        return None, _orbis_why(p.returncode, err)
+    try:
+        items = json.loads(p.stdout)["items"]
+        return {i["path"]: i["size"] for i in items if i["kind"] == "file"}, ""
+    except (ValueError, KeyError, TypeError):
+        return None, "Orbis's file list couldn't be read"
+
+
+_PARTS = {}                     # this run's {".part" folder: its update and add-ons (convert_ps4pkg)}
+_ADDONS_OF = {}                 # this run's {game folder: its add-ons' folders}: go with it if it's dropped
+
+
+def _sure(exe, src):
+    """Every checksum the package holds checked: "" when it's whole and all of it can be read."""
+    rc, out = run_tool([exe, "verify", "--integrity", "-q", src], keep_stdout=True, mapped=True, whole=True)
+    why = _orbis_left_out(rc, out)
+    if not why and "incomplete integrity verification" in out:
+        note("chd: note %s: the package doesn't hold a checksum for all of it" % os.path.basename(src))
+    return why
+
+
+def _unpacked_bad(folder, want):
+    """The files of want ({path: size}) that aren't in folder whole."""
+    got = {r.replace(os.sep, "/"): os.path.getsize(p) for r, p in _tree(folder).items()}
+    return [r for r in want if r not in PKG_LICENCES and got.get(r) != want[r]]
+
+
+def _update_refused(out):
+    """Orbis's words for an update that can't go into this game, as one plain reason."""
+    low = out.lower()
+    if "cumulative or first update" in low:
+        return "it only holds the changes to an earlier version (a delta update): a full one is needed"
+    if "newer" in low or "downgrade" in low:
+        return "it isn't newer than the game"
+    if "content_id" in low or "title_id" in low or "must match" in low:
+        return "it's for another edition of the game"
+    said = [ln[7:] for ln in out.splitlines() if ln.startswith("error: ")]
+    return "Orbis can't add it to this game: %s" % (said[-1][:200] if said else "it didn't say why")
+
+
+def _app_files():
+    """Every file installed.json has as the app's, still as the app wrote it (normalised)."""
+    owned = getattr(rommlib, "owned_files", lambda rec: None)
+    return {p for r in rommlib.Library().installed.values() for p in owned(r) or ()}
+
+
+def _plan_parts(exe, src):
+    """The update and add-ons that go with the game package src, each with its file list:
+    (update or None, [add-on], [(package, why it stays packed)]), each one {"path", "want", "info"}.
+    One that can't be used never holds up the game."""
+    ups, dlc = getattr(rommlib, "pkg_parts")(src)
+    mine = _app_files()
+    if os.path.normpath(src) in mine:            # downloaded: only with what was downloaded, never a package put beside it since
+        ups, dlc = [[p for p in ps if os.path.normpath(p) in mine] for ps in (ups, dlc)]
+    upd, addons, left = None, [], []
+    for p in ups + dlc:
+        info, why, want = getattr(rommlib, "pkg_info")(p), "", None
+        if info["kind"] == "update" and upd:
+            continue                             # an older one, or another copy: the best one holds it all
+        have = os.path.getsize(p)
+        if info["delta"]:
+            why = _update_refused("cumulative or first update")
+        elif have < info["size"]:
+            why = "it's cut short (%s of %s)" % (rommlib.human_size(have), rommlib.human_size(info["size"]))
+        elif info["data"]:
+            want, why = _orbis_list(exe, p)
+        else:
+            want = {}                            # only unlocks something: no files but what describes it
+        why = why or (info["data"] and _sure(exe, p)) or ""
+        st = os.stat(p)
+        part = {"path": p, "want": want, "info": info, "sig": (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns)}
+        if why:
+            left.append((p, why))
+        elif info["kind"] == "update":
+            upd = part
+        else:
+            addons.append(part)
+    if upd:
+        left = [x for x in left if x[0] not in ups]      # (another one did)
+    return upd, addons, left
+
+
+def convert_ps4pkg(src, tmp):
+    """PS4 package -> the game folder shadPS4 starts ("Name.ps4game", romm/pkg.py), unpacked by Orbis,
+    with the game's update merged in and its add-ons unpacked beside (the caller lands those). Orbis's
+    exit code alone says little (a damaged package unpacks with the same one as a good one), so: the
+    file list first (a locked package ends here), then every checksum the package holds, then the
+    files, each compared with the lists by size before the caller deletes the packages. The update is
+    unpacked over the fresh folder once Orbis's own plan for merging it has no objection: the same
+    files its "install --merge" makes, without the copies that one keeps for going back."""
+    # (names new in this release: an older app that loads this worker has no "ps4pkg" task to give it)
+    exe = getattr(rommlib, "orbis_path", lambda: None)()
+    if not exe:
+        raise ToolMissing("orbis")
+    _drop(tmp)                                      # half a folder from an interrupted run
+    status(step="Reading the package", pct=None)
+    want, why = _orbis_list(exe, src)
+    if want is None:
+        return 2, why
+    if "eboot.bin" not in want or "sce_sys/param.sfo" not in want:
+        return 2, "there's no game in it to start (no eboot.bin)"
+    cfg = rommlib.load_config()
+
+    def room(total):
+        if rommlib.free_bytes(os.path.dirname(tmp)) - total < rommlib.keep_free_bytes(cfg):
+            raise NoRoom(total)
+    total = sum(want.values())
+    room(total)
+    status(step="Checking the package", pct=None)
+    why = _sure(exe, src)
+    if why:
+        return 3, why
+    status(step="Checking its update and DLC", pct=None)
+    upd, addons, left = _plan_parts(exe, src)
+    room(total + sum(sum(p["want"].values()) for p in addons + ([upd] if upd else [])))
+    status(step="Unpacking", pct=0)
+
+    def percent():
+        return min(99, round(100 * rommlib.path_size(tmp) / total)) if total else None
+
+    def unpack(pkg, to, *how, percent=None):
+        rc, out = run_tool([exe, "extract", "-q", *how, pkg, "-o", to], keep_stdout=True, mapped=True,
+                           percent=percent, whole=True)
+        return _orbis_left_out(rc, out)
+    why = unpack(src, tmp, percent=percent)
+    if why:
+        return 4, why
+    bad = _unpacked_bad(tmp, want)
+    if bad:
+        return 5, "%d of its %d files didn't unpack whole (%s)" % (len(bad), len(want), bad[0])
+    if upd:
+        status(step="Adding its update", pct=None)
+        rc, out = run_tool([exe, "install", upd["path"], "--base", tmp, "--merge", "--dry-run"], keep_stdout=True,
+                           mapped=True, whole=True)
+        if rc != 0:
+            left.append((upd["path"], _update_refused(out)))
+            upd = None
+        else:
+            why = unpack(upd["path"], tmp, "--force")
+            if why:
+                return 4, "adding its update: %s" % why
+            want = dict(want, **upd["want"])
+            bad = _unpacked_bad(tmp, want)
+            if bad:
+                return 5, "%d files of its update didn't unpack whole (%s)" % (len(bad), bad[0])
+    done = []
+    for a in addons:                                # inside the game's folder until the caller lands them
+        status(step="Unpacking its DLC", pct=None)
+        work = os.path.join(tmp, ".dlc", a["info"]["label"])
+        os.makedirs(os.path.dirname(work), exist_ok=True)
+        why = unpack(a["path"], work, *([] if a["info"]["data"] else ["--metadata-only"]))
+        bad = [] if why else _unpacked_bad(work, a["want"]) or (       # (shadPS4 knows it by its param.sfo)
+            [] if os.path.isfile(os.path.join(work, "sce_sys", "param.sfo")) else ["sce_sys/param.sfo"])
+        if why or bad:
+            shutil.rmtree(work, ignore_errors=True)
+            left.append((a["path"], why or "it didn't unpack whole (%s)" % bad[0]))
+        else:
+            done.append((work, a))
+    status(step="Verifying", pct=None)
+    name = os.path.basename(tmp)[:-len(".part")]
+    with open(os.path.join(tmp, os.path.basename(getattr(rommlib, "pkg_launcher")(name))), "w"):
+        pass                                        # what EmulationStation lists
+    for p in _tree(tmp).values():                   # on disk before the package is deleted
+        rommlib.sync_file(p)
+    for dp, _, _ in os.walk(tmp):
+        _sync_dir(dp)
+    _PARTS[tmp] = {"update": upd, "addons": done, "left": left}
+    return 0, "%d files" % len(want)
+
+
+def _land_addons(parts, tmp, out, srcs):
+    """Move a PS4 game's unpacked add-ons from its own unfinished folder to where shadPS4 looks.
+    One already there that the app didn't put there is the owner's: never replaced."""
+    for work, a in parts["addons"]:
+        to = getattr(rommlib, "pkg_dlc_dir")(a["info"]["title_id"], a["info"]["label"])
+        if os.path.lexists(to) and (made_from(to, srcs[0]) or os.path.normpath(to) in downloaded_paths()):
+            _drop(to)
+        if os.path.lexists(to):
+            parts["left"].append((a["path"], "shadPS4 has that add-on already (%s)" % os.path.relpath(to, rommlib.ROMS_ROOT)))
+            continue
+        os.makedirs(os.path.dirname(to), exist_ok=True)
+        try:
+            mark_made(to, srcs, work)
+        except OSError:
+            pass
+        os.replace(work, to)
+        _sync_dir(os.path.dirname(to))
+        _ADDONS_OF.setdefault(out, []).append(to)
+        parts.setdefault("landed", []).append(a)
+    shutil.rmtree(os.path.join(tmp, ".dlc"), ignore_errors=True)
+
+
+def _parts_note(parts):
+    """What went into a PS4 game besides its package, and what didn't and why: one line, or ""."""
+    u, n = parts["update"], len(parts.get("landed") or ())
+    v = u and u["info"]["version"]
+    got = (["its update%s" % (" %d.%02d" % divmod(v, 100) if v else "")] if u else []) + (["%d DLC" % n] if n else [])
+    out = "with " + " and ".join(got) if got else ""
+    if parts["left"]:
+        p, why = parts["left"][0]
+        more = len(parts["left"]) - 1
+        out = "%s stays packed: %s%s%s" % (os.path.basename(p), why, " (and %d more)" % more if more else "",
+                                           "; unpacked " + out if out else "")       # (what's wrong first)
+    return out
+
+
 def _drop(path):
     """Remove a finished or partial output: a file, or a game folder (PS3); and
     the packages folder this run made beside a launcher (package_disc)."""
@@ -1242,6 +1501,9 @@ def _drop(path):
     beside = _PACKAGE_OF.pop(path, None)
     if beside and os.path.isabs(beside):
         _drop(beside)
+    _PARTS.pop(path, None)
+    for q in _ADDONS_OF.pop(path, ()):
+        _drop(q)
     if os.path.isdir(path) and not os.path.islink(path):
         shutil.rmtree(path, ignore_errors=True)
     elif os.path.lexists(path):
@@ -1259,6 +1521,7 @@ RUNNERS = {
     "cso": lambda src, tmp, threads: convert_cso(src, tmp, threads),
     "ps3": lambda src, tmp, threads: convert_ps3(src, tmp),
     "nsz": lambda src, tmp, threads: convert_nsz(src, tmp, threads),
+    "ps4pkg": lambda src, tmp, threads: convert_ps4pkg(src, tmp),
 }
 
 
@@ -1668,6 +1931,15 @@ def convert(task):
             for m in made + [tmp]:
                 _drop(m)
             raise
+        except NoRoom as e:
+            need = e.args[0]
+            note("chd: WAIT for space %s (unpacks to %s, %s free, keeping %s free)" % (
+                os.path.basename(src), rommlib.human_size(need), rommlib.human_size(rommlib.free_bytes(out_dir)),
+                rommlib.human_size(keep)))
+            for m in made + [tmp]:
+                _drop(m)
+            _state["wait"], _state["room"] = "space", (out_dir, need)
+            return None
         except MemoryGuard as g:
             note("chd: STOPPED %s: %s; %s" % (os.path.basename(src), g,
                         "will try again later" if g.retry else "leaving it as it is"))
@@ -1733,6 +2005,16 @@ def convert(task):
                 return False
             note("chd: %s only starts a package: keeping its packages and a launcher, not a .zar"
                  % os.path.basename(src))
+        parts = _PARTS.pop(tmp, None)
+        if parts:
+            # a PS4 game's update went into it, its add-ons land beside: their packages go with the game's
+            _land_addons(parts, tmp, out, srcs)
+            used = ([parts["update"]] if parts["update"] else []) + parts.get("landed", [])
+            also.setdefault(src, []).extend(p["path"] for p in used)
+            before.update((p["path"], p["sig"]) for p in used)
+            _state["note"] = _parts_note(parts)
+            if parts["left"]:
+                note("chd: %s: %s" % (os.path.basename(src), _state["note"]))
         # the output must be on disk before it takes its name, and before any original
         # is deleted: after a power cut a renamed-but-unflushed file comes back empty or
         # broken (seen on ext4). A folder output (PS3) was synced file by file as it was made
@@ -1822,6 +2104,7 @@ def convert(task):
     in_size = sum(os.path.getsize(p) for s in srcs for p in goes[s] if os.path.isfile(p)) + sum(inplace_sizes.values())
     # the packages folder beside a launcher (package_disc) is the game's too
     beside = [f for f in dict.fromkeys(_PACKAGE_OF.get(m) for m in made) if f]
+    beside += [q for m in made for q in _ADDONS_OF.get(m, ())]
     out_size = sum(rommlib.path_size(m) for m in made + beside)
     hide = []
     moved = set()                                # playlists of the folder now written beside the CHDs
@@ -1875,6 +2158,17 @@ def convert(task):
     entry = {s: primary or o for s, o in plan}
     primary = primary or made[0]
 
+    # what else was downloaded with a PS4 game and didn't go into it (an update that can't be used):
+    # still the game's, so its record keeps it (the folder around it is dropped from it) and deleting
+    # the game takes it
+    if mode == "ps4pkg" and folder_root:
+        ours = sorted(p for p in _app_files() if p.startswith(os.path.normpath(folder_root) + os.sep)
+                      and os.path.isfile(p) and p not in {os.path.normpath(g) for s in srcs for g in goes[s]})
+        if ours:
+            beside += ours
+            note("chd: %s: kept as it came: %s" % (
+                os.path.basename(folder_root), ", ".join(os.path.basename(p) for p in ours[:3])))
+
     # record the rename before deleting anything: a crash after this leaves
     # duplicates at worst, never a CHD whose game info can't follow it
     for s, o in plan:
@@ -1910,7 +2204,10 @@ def convert(task):
         # kept only for the user's own files (a manual, notes): no game is in it any more, so
         # an entry naming the folder (the download's, handed over later) follows the CHD
         rename[folder_root] = primary
-    rommlib.append_gamelist({"system": system, "rename": rename, "hide": hide})
+    listed = rename
+    if mode == "ps4pkg":                         # ES lists the file inside the game's folder; the record names the folder
+        listed = {k: getattr(rommlib, "pkg_launcher")(v) if v in made else v for k, v in rename.items()}
+    rommlib.append_gamelist({"system": system, "rename": listed, "hide": hide})
     # our record of the game points at the new file even when its folder stays for other files
     try:
         rommlib.Library().rename_paths(dict(rename, **{folder_root: primary}) if folder_root else rename,
@@ -1946,6 +2243,7 @@ def convert(task):
     for m in made + beside:
         unmark(m)                                # finished: a later file of this name is someone else's
     _PACKAGE_OF.clear()
+    _ADDONS_OF.clear()
     _state["sizes"] = (in_size, out_size)
     note("chd: OK %s -> %s  (%s -> %s)" % (
         os.path.relpath(srcs[0], sysdir), os.path.relpath(primary, sysdir),
@@ -2081,6 +2379,7 @@ def work(fd, waiting=None):
                 task = json.load(f)
             _state["last"] = ""
             _state.pop("sizes", None)
+            _state.pop("note", None)
             status(task=tasks[0], since=time.time(), file=os.path.basename((task.get("sources") or [""])[0]),
                    step="Starting", pct=None, paused="")
             if _new("stop_requested", tasks[0]):

@@ -159,6 +159,11 @@ SETTINGS = (
             row="ps3decrypt", label="Decrypt PS3 discs", sub="Uses disc keys for games you own",
             help="Decrypts PS3 discs with the disc keys of games you own: put them in bios/ps3keys or RomM's PS3 "
                  "firmware (none come with the app). A wrong key is never used."),
+    Setting("ps4_pkg", False,           # PS4 packages (.pkg), updates and DLC -> game folders (downloads Orbis when turned on)
+            row="ps4pkg", label="Unpack PS4 packages",
+            help="Unpacks PS4 packages (.pkg) of your own games and homebrew, with their update and DLC, so shadPS4 can "
+                 "start them. Packages from the PlayStation Store are locked to their console and can't be. Downloads "
+                 "Orbis, a separate project, from its own GitHub page."),
     Setting("cache_limit_mb", 1024,     # cover cache size cap; least recently used covers go first (0 = no cap)
             row="cachelimit", label="Cover cache limit", sub="Least recently seen covers are removed first",
             kind="choice", choices=CACHE_LIMITS_MB, effects=("cache_limit",),

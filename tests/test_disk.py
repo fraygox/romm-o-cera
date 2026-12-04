@@ -605,6 +605,7 @@ def test_forecast_asks_every_converter_for_its_working_space(monkeypatch):
                       ("wua_enabled", "wua")):
         monkeypatch.setattr(rommlib, name, lambda cfg, system=None, key=key: bool(cfg.get(key)))
     monkeypatch.setattr(rommlib, "rvz_enabled", lambda cfg: bool(cfg.get("rvz")))
+    monkeypatch.setattr(rommlib, "orbis_path", lambda: "/x/orbis")
     on = dict(rommlib.DEFAULT_CONFIG, **{c.setting: True for c in rommlib.CONVERTERS})
     off = dict(rommlib.DEFAULT_CONFIG, **{c.setting: False for c in rommlib.CONVERTERS})
     for system in sorted(set().union(*(c.systems for c in rommlib.CONVERTERS))):

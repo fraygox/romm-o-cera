@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 import rommlib
-from . import core as _core, config as _config, discs as _discs, tools as _tools, ps3 as _ps3, wiiu as _wiiu, switch as _switch
+from . import core as _core, config as _config, discs as _discs, tools as _tools, ps3 as _ps3, wiiu as _wiiu, switch as _switch, pkg as _pkg
 
 
 _CHDMAN = {}       # (path, mtime, size) -> whether it ran: asked once per chdman, not per frame
@@ -883,7 +883,7 @@ def nsz_audit(path, orig, deep, cancel=None):
 
 
 # what a converter's check() raises for a file it can't convert (planner and worker skip it)
-CHECK_ERRORS = (Z3dsError, _discs.CsoError, OSError, _ps3.Ps3Error, _wiiu.WiiuError, _switch.SwitchError)
+CHECK_ERRORS = (Z3dsError, _discs.CsoError, OSError, _ps3.Ps3Error, _wiiu.WiiuError, _switch.SwitchError, _pkg.PkgError)
 
 
 # ---------------------------------------------------------- which conversion applies
@@ -925,6 +925,9 @@ class Converter:
                                # "<label> queued", "compressing to <label>…", "compressed to <label>",
                                # "Being compressed to <label>", "Waiting to be compressed to <label>";
                                # and the game doesn't play until it's done (see needed_to_play)
+    listed: str = ""           # what EmulationStation lists of the output, when not the output itself (a file in it)
+    never_plays: bool = False  # no emulator here opens its sources at all (a PS4 package): not ready to play
+                               # without it, its tool here or not; and only a file its check takes is queued
 
     def switched_on(self, cfg, system):
         """Its switch is on. A file it takes is queued even while its tool is still
@@ -1040,6 +1043,17 @@ CONVERTERS = (
               audit=nsz_audit, in_place=True, priority=("switch",),
               words=("waiting to be set up for Eden", "being set up for Eden…", "set up for Eden",
                      "Being set up for Eden", "Waiting to be set up for Eden")),
+    # PS4: a package becomes the folder "Name.ps4game", with the "Name.ps4" EmulationStation lists in it, and its
+    # update and add-ons go in too (orbis, rb_chd.convert_ps4pkg; romm/pkg.py says why this layout).
+    # How much it unpacks to only orbis can tell: the worker asks it
+    Converter("ps4pkg", "PS4 folder", "ps4", frozenset(_pkg.PKG_SYSTEMS), {".pkg": _pkg.PKG_FOLDER},
+              "ps4_pkg", _config.SETTING["ps4_pkg"].label, "turned off, or Orbis isn't installed",
+              lambda cfg, system: bool(_config.config_value(cfg, "ps4_pkg")) and _tools.orbis_path() is not None,
+              on=lambda cfg, system: bool(_config.config_value(cfg, "ps4_pkg")),
+              check=lambda src: _pkg.pkg_check(src), tool=_tools.TOOL_ORBIS, priority=("ps4",), never_plays=True, listed=_pkg.PKG_LAUNCHER,
+              audit=lambda path, orig, deep, cancel=None: _pkg.pkg_folder_check(
+                  path, deep, stop=lambda: check_stop_point(cancel)),
+              words=("waiting to be unpacked", "being unpacked…", "unpacked", "Being unpacked", "Waiting to be unpacked")),
 )
 CONVERTER = {c.mode: c for c in CONVERTERS}
 
@@ -1139,12 +1153,12 @@ def conversion_for(system, path, cfg=None, accepts=None, enabled=True, renamed=F
                 c = taker
             elif enabled and not c.switched_on(cfg, system):
                 return None
-            if enabled and c.in_place and c.check and os.path.isfile(path):
+            if enabled and (c.in_place or c.never_plays) and c.check and os.path.isfile(path):
                 try:                             # (a Switch .nsz or .xcz already block-compressed: nothing to do)
                     c.check(path)
                 except CHECK_ERRORS:
                     return None
-            if accepts is not None and not accepts(system, c.output_ext(ext)):
+            if accepts is not None and not accepts(system, c.listed or c.output_ext(ext)):
                 return None
             return c
     return None
@@ -1231,7 +1245,62 @@ def needed_to_play(mode):
     here: before that the file couldn't be read, and it may be an ordinary game."""
     c = CONVERTER.get(mode)
     # (without its tool nothing was told of the file yet: an ordinary disc is queued too, and plays)
-    return c is not None and bool(c.words) and (c.tool is None or c.tool.installed() is not None)
+    return c is not None and bool(c.words) and (c.never_plays or c.tool is None or c.tool.installed() is not None)
+
+
+_NOTE_TAG = re.compile(r"^(?:SKIP|FAIL|STOPPED|WAIT)\s+(?:(?:%s)\s+)?" % "|".join(
+    re.escape(c.mode) for c in sorted(CONVERTERS, key=lambda c: -len(c.mode))))
+_NOTE_RC = re.compile(r"^/.*? rc=-?\d+\s*", re.S)
+
+
+def conversion_reason(msg):
+    """A worker's note (a result's "message") as its reason alone: without the worker's own tag
+    ("SKIP z3ds ", "FAIL ") and the file or path in front."""
+    msg = _NOTE_TAG.sub("", (msg or "").strip())
+    if _NOTE_RC.match(msg):                             # "/userdata/roms/.../Lorem.pkg rc=2 ..."
+        return _NOTE_RC.sub("", msg, 1) or "the converter stopped without saying why"
+    if msg.startswith("in use /"):
+        return "a game was running from it"
+    head, sep, rest = msg.partition(": ")
+    return rest if sep and re.search(r"\.\w{1,5}$", head) else msg       # "Lorem (USA).cue: ..."
+
+
+def not_unpacked(system, paths, cfg, state=None):
+    """Why a PS4 game among paths can't start: it's still a package, and what's in the way of
+    unpacking it. None when it isn't one, or it's unpacked. state: conversions_state() read already."""
+    paths = [p for p in paths if os.path.exists(p)]
+    if system not in _pkg.PKG_SYSTEMS:
+        return None
+    inside = [n for p in paths if os.path.isdir(p) and _ext(p) not in (".ps4", _pkg.PKG_FOLDER) for n in os.listdir(p)]
+    if any(_ext(p) in (".ps4", ".zar", _pkg.PKG_FOLDER) for p in paths + inside):
+        return None
+    conv = CONVERTER["ps4pkg"]
+    several = None
+    try:
+        src = _pkg.game_package(paths)
+    except _pkg.PkgSeveral as e:
+        src, several = "", str(e)
+    except _pkg.PkgError as e:
+        return str(e)
+    if src is None:
+        return None
+    if not conv.tool.supported():
+        return conv.tool.unfit() or conv.tool.help["cpu"]
+    if not _config.config_value(cfg, conv.setting):
+        return "turn on %s in Settings, then use Compress games" % conv.setting_name
+    if several:
+        return several
+    state = state or conversions_state()
+    if any(isinstance(t, dict) and src in (t.get("sources") or ()) for _, t in state["queue"]):
+        return "it's queued: it plays once it's unpacked"
+    for e in reversed(state["results"]):
+        if isinstance(e, dict) and src in (e.get("sources") or ()):
+            if e.get("result") in ("failed", "skipped") and e.get("message"):
+                return conversion_reason(e["message"])
+            break
+    return "not unpacked yet: use Compress games (On this box)"
+
+
 CONVERT_OUTPUTS = {c.mode: c.outputs for c in CONVERTERS}
 
 
@@ -1409,7 +1478,7 @@ def clear_stop():
 # usually weigh against their sources (CD images ~60%, GameCube/Wii junk dropped, a .cso
 # already compressed, a PS3 folder the same game unpacked).
 TYPICAL_RATIO = {"createcd": 0.6, "createdvd": 0.7, "cso": 0.95, "rvz": 0.45, "squashfs": 0.7, "z3ds": 0.6,
-                 "zar": 0.7, "wua": 0.4, "wux": 0.4, "ps3": 1.0, "nsz": 1.15}
+                 "zar": 0.7, "wua": 0.4, "wux": 0.4, "ps3": 1.0, "nsz": 1.15, "ps4pkg": 1.0}
 _UNITS = {"B": 1, "KB": 1 << 10, "MB": 1 << 20, "GB": 1 << 30, "TB": 1 << 40}
 _OK_SIZES = re.compile(r"\(([\d.]+) (B|KB|MB|GB|TB) -> ([\d.]+) (B|KB|MB|GB|TB)\)\s*$")
 

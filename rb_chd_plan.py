@@ -107,6 +107,22 @@ def _flat(root, files, named):
     return out
 
 
+def _package_root(system, path):
+    """A PS4 package that's the one game in a folder the app downloaded (its updates and add-ons
+    beside it don't count): that folder, so the game lands beside it as it does right after a
+    download. Else path: in a folder of the owner's the game stays where they put it."""
+    top, mine = os.path.normpath(os.path.join(rommlib.ROMS_ROOT, system)), rb_chd.downloaded_paths()
+    folder = os.path.normpath(os.path.dirname(path))
+    while folder not in mine:
+        if len(folder) <= len(top):
+            return path
+        folder = os.path.dirname(folder)
+    try:                                       # (newer than v0.16.0, as the converter itself is)
+        return folder if getattr(rommlib, "game_package")([folder]) == path else path
+    except getattr(rommlib, "PkgError"):
+        return path
+
+
 def _gdi_pairs(files):
     """A .cue beside a .gdi of the same game (some DC dumps ship both): the gdi
     is the one converted. Returns (files to plan, {gdi: [cues set aside]}). Only
@@ -369,12 +385,16 @@ def candidates(systems=None, cfg=None, skipped=None):
                         conv.check(files[0])
                     except rommlib.CHECK_ERRORS:
                         continue
+            if getattr(conv, "never_plays", False) and os.path.isfile(root):
+                root = _package_root(system, root)
             if conv.planner_skips_done and os.path.exists(conv.output_path(files[0])):
                 continue                         # already packed (the original stays until verified)
             if conv.check:
                 try:
                     conv.check(files[0])
                 except rommlib.CHECK_ERRORS as e:
+                    if conv.mode == "ps4pkg" and getattr(rommlib, "pkg_with_game")(files[0]):
+                        continue                 # an update or add-on: goes with its game's package
                     if skipped is not None and not getattr(e, "quiet", False):    # (quiet: just not its kind)
                         skipped.append((system, files[0], str(e)))
                     continue
@@ -389,6 +409,9 @@ def candidates(systems=None, cfg=None, skipped=None):
             if missing:                          # the worker could only fail on it, every time
                 skip(system, files[0], "a track is missing: %s" % os.path.basename(missing))
                 continue
+            if conv.mode == "ps4pkg":            # its update and add-ons go into it, and then too
+                ups, dlc = getattr(rommlib, "pkg_parts")(files[0])
+                parts += ups[:1] + dlc
             for a in also:                       # set-aside sheets: their own tracks go too
                 parts += [p for p in rb_chd.sources_of_quiet(a) if os.path.isfile(p)]
             try:

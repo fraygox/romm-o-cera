@@ -33,6 +33,8 @@ CONVERTER_NOTE = {
                   "It replaces the original only after every part checks out.",
     "PS3 folder": "Each disc image becomes a .ps3 game folder that EmulationStation lists right away. "
                   "It's the game unpacked, so about the same size.",
+    "PS4 folder": "Each package (.pkg) is unpacked into a game folder that EmulationStation lists right away, with its "
+                  "update and DLC in it. The packages go only after every file checks out.",
 }
 
 
@@ -114,11 +116,12 @@ def cant_convert_advice(system, why):
                                  "the decrypted one instead.")):
         if w.startswith(start):
             return fix
-    if w.startswith("a file named") or "and its originals are both here" in w:     # (an older planner's)
+    if w.startswith(("a file named", "a folder named")) or "and its originals are both here" in w:     # (an older planner's)
         return ("If it's another copy of this game, keep the one that plays and delete the other (the "
                 "compressed file or the original files). If it's a different disc or game, rename one "
                 "of them so they get different names.")
-    fix = {"3ds": "a decrypted dump", "ps3": "the disc's key in bios/ps3keys"}.get(system, "a good copy")
+    fix = {"3ds": "a decrypted dump", "ps3": "the disc's key in bios/ps3keys",
+           "ps4": "an unlocked package of the game itself"}.get(system, "a good copy")
     return "Replace it with %s and it shows up in Compress." % fix
 
 

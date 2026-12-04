@@ -372,8 +372,8 @@ setsid nohup python3 rb_chd.py >/dev/null 2>&1 &
 It queues CD/DVD games for CHD (even with CHD turned off), and GameCube/Wii
 images for RVZ, 3DS games for `.zcci`, Xbox 360 images for `.zar`, Wii U
 discs for `.wua` (or `.wux`, see above), PS3 disc images for `.ps3` folders and solid Switch `.nsz` and `.xcz`
-files for Eden when those are on. What it can't convert
-(encrypted 3DS dumps, PS3 or Wii U discs without a key, damaged `.cso` files) is
+files for Eden, and PS4 packages for game folders when those are on. What it can't convert
+(encrypted 3DS dumps, PS3 or Wii U discs without a key, damaged `.cso` files, PS4 updates without their game) is
 listed as skipped, with the reason. Games already queued are left out.
 Xbox: with Make Xbox images bootable on, full disc images are cut to their
 game partition and `.xiso` files renamed right away (even with Xbox to
@@ -385,6 +385,11 @@ packing.
 Not compression: PS3 disc images become `.ps3` game folders RPCS3 boots and
 updates. Encrypted discs use disc keys for games you own. See
 [PS3 games](ps3.md).
+
+## PS4 packages — off by default
+
+Not compression either: packages (`.pkg`), with their update and DLC, become the
+game folders shadPS4 plays. See [PS4 packages](on-this-box.md#ps4-packages).
 
 ## Not offered (yet)
 

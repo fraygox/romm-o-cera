@@ -4,7 +4,7 @@ import re
 import subprocess
 import zipfile
 
-from . import (core as _core, config as _config, discs as _discs, es as _es, ps3 as _ps3, convert as _convert,
+from . import (core as _core, config as _config, discs as _discs, es as _es, ps3 as _ps3, pkg as _pkg, convert as _convert,
                leftovers as _leftovers, downloader as _downloader, library as _library)
 
 
@@ -55,6 +55,9 @@ def _unseen_why(kind, system, ext, to, path=None):
             return "PS3 disc in a zip that can't be read"
         return "PS3 disc in a zip: Unpack makes it a game folder%s" % (
             "" if need["plain"] else " (its disc key is here)")
+    if system in _pkg.PKG_SYSTEMS and ext == ".pkg" and path:
+        return "PS4 package: %s" % (_convert.not_unpacked(system, [path], _config.load_config())
+                                    or "it isn't unpacked yet")
     if kind == "archive":
         return "%s doesn't list %s — ES can't see it" % (_es.system_name(system), ext)
     if kind == "wrong":
@@ -99,6 +102,7 @@ def find_unseen(es, cancel=None):
             top = dp == sysdir
             dns[:] = sorted(d for d in dns if not d.startswith(".") and d not in _core.MEDIA_DIRS
                             and not folders and os.path.splitext(d)[1].lower() not in exts
+                            and not d.lower().endswith(_pkg.PKG_FOLDER) and not _pkg.is_dlc_folder(os.path.join(dp, d), system)
                             and not os.path.islink(os.path.join(dp, d)))
             names = [n for n in fns if not n.startswith(".")]
             listed = [n for n in names if os.path.splitext(n)[1].lower() in exts]

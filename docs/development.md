@@ -250,12 +250,13 @@ modules, in import order (each uses only the ones above it):
 | `romm/covers.py` | the cover cache |
 | `romm/net.py` | the HTTP session every request goes through: shared connections, a per-server limit that backs off when the server is busy, retries |
 | `romm/api.py` | the RomM API client and pairing |
-| `romm/tools.py` | the tools a converter downloads (dolphin-tool, the Xbox 360 tools, wuatool), each described once as a `ToolSpec` (pinned archives, Settings row state, credits' commits) that its Converter names (`Converter.tool`), and their one installer |
+| `romm/tools.py` | the tools a converter downloads (dolphin-tool, the Xbox 360 tools, wuatool, Orbis), each described once as a `ToolSpec` (pinned archives, Settings row state, credits' commits) that its Converter names (`Converter.tool`), and their one installer |
 | `romm/bios.py` | BIOS checks and fetching |
 | `romm/ps3.py` | PS3 discs |
 | `romm/wiiu.py` | Wii U discs: disc keys (Cemu's keys.txt, bios/wiiukeys, RomM's firmware) and the check before a .wua |
 | `romm/switchkeys.py` | the user's own Switch keys, copied from RomM's Switch firmware to where Eden reads them |
 | `romm/ps4.py` | the user's own PS4 system modules, from a zip in RomM's PS4 firmware to shadPS4's folder |
+| `romm/pkg.py` | PS4 packages: what one is, from its header, which update and DLC go with it, where they land, and the check of the `.ps4game` folder it becomes. Orbis, which unpacks them, is another project's program, downloaded from its own release when the switch is turned on; never bundle or mirror it |
 | `romm/stfs.py` | Xbox 360 packages (STFS): what one holds, and its files unpacked with every block checked against the package's SHA-1 |
 | `romm/convert.py` | conversions: the Converter table, Z3DS, .zar checks, the conversion queue (the screens read what the worker publishes through `conversions_state()`, never its files) |
 | `romm/library.py` | installed.json (`Library`: everything outside reads its records through `snapshot()`, never its lock or fields; a damaged file is kept as `.bad-<date>` and carries on from what `salvage_records` gets out of it, filled in from `installed.json.bak` (a copy of the file as of a good write, at most a minute old; never a hard link, which damage in place would take too); `LibraryUnreadable` only when it can't be read right now or that copy couldn't be kept), what counts as a game file in roms/ (`is_game_name`: never a `.part`, save, state or image), deleting a game (`uninstall`: `GameBusy` while it converts), multi-disc sets (`disc_info`), what ES starts (`play_target`, `primary_path`), gamelist entries (`gamelist_entry`; what of RomM's record becomes which ES field and media tag: `es_media`, `es_region`, `es_lang`), RomM resource paths (`resource_path`, `manual_path`), the media-skip notes (`media-skipped.json`: `record_media_skip`, `skipped_tags`), and a game under a new file name (`migrate_saves`, `fix_m3us`) |

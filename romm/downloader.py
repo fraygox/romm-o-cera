@@ -18,7 +18,7 @@ import zlib
 import requests
 
 from . import (core as _core, config as _config, net as _net, discs as _discs, es as _es, ps3 as _ps3, convert as _convert,
-               library as _library, leftovers as _leftovers, extras as _extras, switch as _switch)
+               library as _library, leftovers as _leftovers, extras as _extras, switch as _switch, pkg as _pkg)
 
 
 # Systems whose downloads are usually archives of disc images: extracting
@@ -1907,7 +1907,10 @@ class Downloader:
         if any(getattr(j, k, None) for k in ("extras_wrote", "extras_left", "extras_failed")):
             warn = self._finish_extras(j) or warn
         j.state = Job.DONE
-        j.message = "Ready to play" + (", checksum OK" if j.verified else "") + (", but " + warn if warn else "")
+        # a PS4 package nothing here will unpack doesn't play: said instead of "Ready"
+        left = None if j.chd_task else _convert.not_unpacked(system, results, self.cfg)
+        j.message = ("Downloaded, not playable: " + left if left else
+                     "Ready to play" + (", checksum OK" if j.verified else "")) + (", but " + warn if warn else "")
         _core.log("OK %s -> %s%s%s" % (j.name, results, " [verified]" if j.verified else "",
                                        " WARNING: " + warn if warn else ""))
 
@@ -2300,7 +2303,8 @@ class Downloader:
             self._convert(j, system, [path], [path])   # read in place: no unzipped copy beside it
             return [path]
         if ext not in _core.ARCHIVE_EXTS or system in _core.ZIP_NATIVE:
-            if ext in _core.DISC_EXTS:                   # a bare .iso/.cue/...: convert it like an extracted one
+            # a bare .iso/.cue/... (or PS4 .pkg): convert it like an extracted one
+            if ext in _core.DISC_EXTS or self._game_package(system, [path]):
                 self._convert(j, system, [path], [path])
             elif ext == ".zip":
                 self._zip_kept_ok(j, path)               # arcade: the zip is the game
@@ -2386,7 +2390,9 @@ class Downloader:
         # only what this download wrote is compressed: a sheet of someone else's in the same
         # folder (a translation, another release) is never joined to it
         wrote = {os.path.normpath(p) for p in getattr(j, "wrote", None) or []}
-        playable = [p for p in self._playable_paths(system, out) if not wrote or os.path.normpath(p) in wrote]
+        # (PS4: the game's package alone, never with its update or add-ons as one set)
+        playable = [p for p in (self._game_package if system in _pkg.PKG_SYSTEMS else self._playable_paths)(system, out)
+                    if not wrote or os.path.normpath(p) in wrote]
         try:
             self._convert(j, system, playable, out)
         except Exception as e:                   # not deferred (Unpack from Games ES can't see)
@@ -2542,10 +2548,23 @@ class Downloader:
             top = sorted(os.path.join(folder, n) for n in os.listdir(folder))
         except OSError:
             top = []
+        if j.system in _pkg.PKG_SYSTEMS:         # the game's package, never its update or add-ons beside it
+            playable, top = [], self._game_package(j.system, [folder])
         playable += [p for p in top if os.path.isfile(p) and p not in playable
                      and _convert.conversion_for(j.system, p, self.cfg, self._accepts) is not None]
         self._convert(j, j.system, playable, [folder])
         return [folder]
+
+    @staticmethod
+    def _game_package(system, roots):
+        """[the PS4 package in roots that's the game], [] when there's none (or it can't be told
+        which: not_unpacked says why on its row)."""
+        try:
+            src = _pkg.game_package(roots) if system in _pkg.PKG_SYSTEMS else None
+        except _pkg.PkgError as e:
+            _core.log("PS4 package in %s: %s" % (roots[0], e))
+            src = None
+        return [src] if src else []
 
     def _playable_paths(self, system, roots):
         found = []

@@ -18,7 +18,7 @@ COMPARE_LABELS = {MATCHES: "Matches RomM", COMPRESSED: "Matches RomM (compressed
                   NEWER: "Newer in RomM", DIFFERS: "Differs from RomM's", NOT_IN_ROMM: "Not in RomM"}
 _RANK = {MATCHES: 0, COMPRESSED: 1, DIFFERS: 2, NEWER: 3}        # a set of discs shows its worst
 # folders named like a file ("Game.ps3"): the only folder "extensions" that aren't part of the name
-_FOLDER_EXTS = {".ps3", ".xbox360", ".wiiu", ".pc", ".psvita", ".daphne", ".scummvm", ".squashfs"}
+_FOLDER_EXTS = {".ps3", ".ps4", ".ps4game", ".xbox360", ".wiiu", ".pc", ".psvita", ".daphne", ".scummvm", ".squashfs"}
 # the RomM fields Compare reads (roms_all keeps only these: a big platform's
 # full records are hundreds of MB)
 COMPARE_FIELDS = ("id", "name", "fs_name", "fs_name_no_ext", "fs_extension", "fs_size_bytes", "sha1_hash",

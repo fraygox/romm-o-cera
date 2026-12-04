@@ -64,7 +64,7 @@ _es_media_file = getattr(rommlib, "es_media_file", lambda *a: None)
 # next release: rommlib.FOLDER_GAME_EXTS (library.py) and rommlib.EsError (es.py, in v0.11.2 but
 # not listed in PREVIOUS_RELEASE_NAMES yet)
 _FOLDER_GAME_EXTS = getattr(rommlib, "FOLDER_GAME_EXTS", None) or frozenset(
-    {".ps3", ".xbox360", ".wiiu", ".pc", ".psvita", ".daphne", ".scummvm"})
+    {".ps3", ".ps4", ".ps4game", ".xbox360", ".wiiu", ".pc", ".psvita", ".daphne", ".scummvm"})
 
 
 class _NoEsError(Exception):

@@ -191,7 +191,7 @@ on the `wiiu-tools` release,
 GPL-2.0-or-later), **pygame**/**SDL** (LGPL-2.1 / zlib), **Requests**
 (Apache-2.0) and **7-Zip** (LGPL-2.1) as shipped by Batocera, and the
 **Rubik** font (OFL-1.1). It runs on **Batocera.linux** and talks to **RomM**
-(AGPL-3.0). The same list is in Settings → Credits and licenses.
+(AGPL-3.0). The full list is in Settings → Credits and licenses.
 
 The screenshots show real homebrew games by their authors, published under open
 licenses (MIT, zlib, GPL, CC0, CC-BY and others): their names, title screens and

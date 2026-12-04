@@ -14,7 +14,7 @@ import unicodedata
 import urllib.parse
 import xml.etree.ElementTree as ET
 
-from . import core as _core, config as _config, discs as _discs, es as _es, convert as _convert, extras as _extras
+from . import core as _core, config as _config, discs as _discs, es as _es, convert as _convert, extras as _extras, pkg as _pkg
 
 
 # Filename tags that mark something other than a finished release. Matched as
@@ -47,7 +47,7 @@ NOT_GAME_EXTS = frozenset({
     ".ips", ".ups", ".bps", ".ppf", ".xdelta", ".aps", ".cht"})
 _STATE_RE = re.compile(r"\.state(?:\d+|\.auto)?$", re.I)        # .state, .state1, .state.auto
 # folders named like a file ("Game.ps3"): the folder "extensions" ES lists as one game
-FOLDER_GAME_EXTS = frozenset({".ps3", ".xbox360", ".wiiu", ".pc", ".psvita", ".daphne", ".scummvm"})
+FOLDER_GAME_EXTS = frozenset({".ps3", ".ps4", _pkg.PKG_FOLDER, ".xbox360", ".wiiu", ".pc", ".psvita", ".daphne", ".scummvm"})
 # folders the app makes beside a game's entry and fills itself (an Xbox 360 package disc's
 # packages, unpacked: pictures and data files of any name): deleted whole with the game
 OWN_FOLDER_EXTS = frozenset({".packages"})
@@ -136,6 +136,8 @@ def holds_game(path, system=None):
     to one file beside it, or a folder made by hand. A file: is_game_name."""
     if not os.path.isdir(path):
         return is_game_name(os.path.basename(path), system)
+    if _pkg.is_dlc_folder(path, system):
+        return False
     try:
         for dp, dns, fns in os.walk(path):
             dns[:] = [d for d in dns if d not in _core.MEDIA_DIRS and not in_progress_name(d)]
@@ -199,7 +201,8 @@ def remove_game_path(p, system=None):
         if os.path.lexists(p):
             os.remove(p)
         return size, []
-    if os.path.splitext(os.path.normpath(p))[1].lower() in FOLDER_GAME_EXTS | OWN_FOLDER_EXTS:
+    if os.path.splitext(os.path.normpath(p))[1].lower() in FOLDER_GAME_EXTS | OWN_FOLDER_EXTS \
+            or _pkg.is_pkg_dlc(p):
         size = _core.path_size(p)
         shutil.rmtree(p)
         return size, []
@@ -306,7 +309,7 @@ def their_files(paths, system, owned=(), refs=None):
                 if os.path.normpath(t).startswith(os.path.normpath(root) + os.sep):
                     add(t)
     for p in paths:
-        p = os.path.normpath(p)
+        p = os.path.normpath(_pkg.pkg_folder_of(p))
         if os.path.isdir(p) and not os.path.islink(p):
             if os.path.splitext(p)[1].lower() in FOLDER_GAME_EXTS or system in FOLDER_GAME_SYSTEMS:
                 add(p)
@@ -1541,6 +1544,12 @@ class Library:
                     continue
             gone.append(p)
             freed += max(0, size - _core.path_size(p)) if os.path.lexists(p) else size
+            if system in _pkg.PKG_SYSTEMS:              # an update kept packed, an add-on: the folders it was alone in
+                d = os.path.dirname(os.path.normpath(p))
+                with contextlib.suppress(OSError):     # (only while they're empty)
+                    while d.startswith(os.path.normpath(sysdir) + os.sep):
+                        os.rmdir(d)
+                        d = os.path.dirname(d)
         rid = str(rom["id"])
         # (its art, video and manual stay: a file there may be the owner's, or one they put in the
         # app's one's place; ES drops the entry, the files are left as they are)
@@ -1643,7 +1652,8 @@ DISC_RE = re.compile(r"\s*\((?:Disc|Disk|CD(?!32\))|DVD(?![59]\)))\s*([0-9]{1,2}
 def romm_game_files(rom):
     """The files of a RomM game that are the game on the box: the ones RomM
     calls the game, and a patch (.ips, .bps, .ppf...) lying beside them, which
-    the emulator applies from there. RomM 5.5 calls a patch file a "patch"
+    the emulator applies from there. A PS4 game kept as a package comes with its
+    update and add-ons: they go into it as it's unpacked. RomM 5.5 calls a patch file a "patch"
     wherever it lies; RomM up to 5.4 called one beside the game a game file.
     Manuals, DLC, updates and whatever is in a patch/ folder stay on RomM."""
     gp = (rom.get("full_path") or "").rstrip("/")
@@ -1656,6 +1666,9 @@ def romm_game_files(rom):
             fp = (f.get("full_path") or "").rstrip("/")
             if fp == gp or os.path.dirname(fp) == gp:
                 out.append(f)
+    if _core.PLATFORM_MAP.get(rom.get("platform_slug"), rom.get("platform_slug")) in _pkg.PKG_SYSTEMS \
+            and any((f.get("file_name") or "").lower().endswith(".pkg") for f in out):
+        out += [f for f in _pkg.romm_pkg_extras(rom.get("files") or []) if f not in out]
     return out
 
 
@@ -2090,9 +2103,15 @@ def primary_path(system, paths, es):
     exts = es.get(system)
     cands = []
     for p in paths:
-        if os.path.isdir(p):
-            for dp, _, fns in os.walk(p):
-                cands += [os.path.join(dp, f) for f in fns]
+        if p.lower().endswith(_pkg.PKG_FOLDER) and os.path.isdir(p):      # (tens of thousands of files: not walked)
+            cands += [q for q in [_pkg.pkg_launcher(p)] if os.path.isfile(q)]
+        elif os.path.isdir(p):
+            for dp, dns, fns in os.walk(p):
+                inner = [d for d in dns if os.path.splitext(d)[1].lower() in FOLDER_GAME_EXTS]
+                dns[:] = [d for d in dns if d not in inner]          # "Game/Game.ps4": one game, not its files
+                cands += [os.path.join(dp, f) for f in fns + inner]
+                cands += [q for q in (_pkg.pkg_launcher(os.path.join(dp, d)) for d in inner if d.lower().endswith(_pkg.PKG_FOLDER))
+                          if os.path.isfile(q)]
         elif os.path.exists(p):
             cands.append(p)
     if exts is not None:
@@ -2136,7 +2155,10 @@ def play_target(library, rom, system, es=None):
         if os.path.isdir(p) and ext and (ext in exts if exts is not None else ext in FOLDER_GAME_EXTS):
             return p, None
     prim = primary_path(system, paths, es)
-    return (prim, None) if prim else (None, "EmulationStation can't start these files")
+    if prim:
+        return prim, None
+    why = _convert.not_unpacked(system, paths, _config.load_config())
+    return None, why[:1].upper() + why[1:] if why else "EmulationStation can't start these files"
 
 
 RESOURCES = "/assets/romm/resources/"

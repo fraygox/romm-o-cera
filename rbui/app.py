@@ -444,7 +444,20 @@ class App:
             lands = rommlib.space_needed(rom, system) if inner is None else inner
             word = "up to " if rommlib.unpacked_upper_bound(rom, system) else "" if inner is not None else "about "
             parts.append("%s%s once unpacked" % (word, human_size(lands)))
-        if lay and lay["convert"] == rommlib.CONVERTER["ps3"].label:
+        detail = self.details.get(rom.get("id")) or rom
+        extra = system in rommlib.PKG_SYSTEMS and any(str(f.get("category")).lower() in ("update", "dlc")
+                                                      for f in rommlib.romm_game_files(detail))
+        pkg = system in rommlib.PKG_SYSTEMS and any(
+            n.lower().endswith(".pkg") for n in [rom.get("fs_name") or ""] +
+            [f.get("file_name") or "" for f in detail.get("files") or []])
+        if pkg:
+            conv = rommlib.CONVERTER["ps4pkg"]
+            parts.append("then unpacked into a game folder in the background%s" % (
+                ", update and DLC included" if extra else "") if conv.switched_on(self.cfg, system) else
+                         "a package (.pkg), which can't start as it is: %s" % (
+                             "turn on %s in Settings first" % conv.setting_name if conv.tool.supported() else
+                             conv.tool.unfit() or conv.tool.help["cpu"]))
+        elif lay and lay["convert"] == rommlib.CONVERTER["ps3"].label:
             parts.append("then made into a .ps3 game folder in the background (read from the zip)")
         elif lay and lay["convert"]:
             parts.append("then compressed to %s in the background" % lay["convert"])
@@ -1686,7 +1699,11 @@ class App:
         now is (tapping the toast plays it)."""
         title = (j.group.get("title") or j.label) if j.group else j.label
         play = self.play_entry(j.rom, j.system, title)[2]
-        if getattr(j, "chd_task", None) and rommlib.needed_to_play(getattr(j, "chd_mode", None)):
+        packed = None if getattr(j, "chd_task", None) else \
+            rommlib.not_unpacked(j.system, self.library.paths_for(j.rom, j.system), self.cfg)
+        if packed:
+            self.toast("Downloaded: %s · %s" % (j.label, packed), theme.AMBER)
+        elif getattr(j, "chd_task", None) and rommlib.needed_to_play(getattr(j, "chd_mode", None)):
             # a disc that can't start until it's set up: not "Ready" yet (Activity shows it getting ready)
             self.toast("Downloaded: %s · it plays once it's set up" % j.label, theme.AMBER)
         elif play:

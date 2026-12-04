@@ -181,6 +181,58 @@ settings is used instead. After going from 43.1 to 44, install them again.
 lists for it: the game would most likely close again at once. One of several
 alternatives (a file per region) being there is enough for it not to ask.
 
+### PS4 packages
+
+shadPS4 on Batocera plays a game's unpacked files, never a package (`.pkg`). A
+package you download stays as it is, and Activity says "Not playable", until you
+turn on **Settings › Disc compression › Unpack PS4 packages** (off by default).
+Then:
+
+1. The app asks, and downloads **Orbis** (about 2 MB, x86_64 and 64-bit ARM,
+   checked by SHA-256). Orbis is
+   [a separate open-source project](https://github.com/Antti/orbis): it isn't
+   part of RomM-o-Cera, and it comes from its own GitHub page.
+2. Packages you download are unpacked in the background, with their update and
+   DLC, and EmulationStation lists the game. Packages already on the box: On this
+   box › Compress games already here.
+3. A package is deleted only after every checksum it holds matches, Orbis has
+   unpacked it, and every file in its list is there with the right size.
+
+**Updates and DLC.** Keep them in RomM in the game's own folder:
+
+```
+ps4/Game/Game.pkg
+ps4/Game/update/Game v1.09.pkg
+ps4/Game/dlc/Extra level.pkg
+```
+
+Downloading the game then fetches its newest update and all its DLC too. The
+update goes into the game, so it starts as that version. DLC goes to
+`roms/ps4/DLC`, where Batocera has shadPS4 look for it. For an update you add to
+RomM later, use **Download again** on the game. If an update or DLC can't be
+used, the game is still unpacked without it, and Activity says why.
+
+On the box a game is the folder `roms/ps4/Game.ps4game`, with the game's files and
+an empty `Game.ps4`, which is what EmulationStation lists. Delete games in the
+app: deleting one in EmulationStation removes only that empty file.
+
+While it's unpacked, a game needs room for its packages and the folder. If there
+isn't enough, it waits.
+
+It's for homebrew and for unlocked dumps of games you own. What stays packed,
+with the reason shown in Activity and on the Compress screen:
+
+- **Packages from the PlayStation Store** are locked to their console. Nothing
+  here can open them.
+- **Updates that only hold changes** to an earlier version (delta updates), and
+  updates for another edition of the game.
+- **Damaged or cut short packages**: download them again.
+- **Several games' packages downloaded in one folder**: Compress games already
+  here unpacks each, inside that folder.
+
+Some games also need [PS4 system modules](#ps4-system-modules), and not every
+game runs in shadPS4.
+
 ## Check games
 
 The last check's findings, damaged ones first, beside a panel that says what's
@@ -218,6 +270,7 @@ made from:
 | `.wux` | its header and sector index, cut short, its disc's size against RomM's `.wud` | expanded whole by wuatool; CRC32 and SHA-1 against RomM's `.wud` |
 | `.wua` | its footer, cut short | its whole SHA-256 |
 | `.ps3` folder | `EBOOT.BIN`, `PARAM.SFO` (with the game's ID), `PS3_DISC.SFB` | every file read to its end |
+| `.ps4game` folder | `eboot.bin` and `sce_sys/param.sfo` are there and are what they should be, and so is the `.ps4` EmulationStation lists | every file read to its end |
 
 A check that needs a tool the box doesn't have (`chdman`; `dolphin-tool`,
 which turning on GameCube and Wii to RVZ installs; `unsquashfs` 4.5 or later)

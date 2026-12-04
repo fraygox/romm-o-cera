@@ -58,6 +58,10 @@ ALERTS = {
 }
 
 
+# next release: rommlib.needed_to_play itself (v0.16.0's isn't in the names a worker may use)
+NEEDED = getattr(rommlib, "needed_to_play", lambda mode: False)
+
+
 def _rejected(message):
     m = message or ""
     return m.startswith(("RomM rejected the token", "RomM refused:")) or m in ("Download failed: HTTP 401", "Download failed: HTTP 403")
@@ -71,7 +75,7 @@ class Notes:
 
     def __init__(self, cfg):
         self.on = cfg.get("notify", rommlib.DEFAULT_CONFIG["notify"])
-        self.ready, self.failed = [], []
+        self.ready, self.failed, self.packed, self.setup = [], [], [], []
         self.seen = set()
         self.alerts = {}               # ALERTS key -> text, waiting to be shown
         self.alerted = set()
@@ -86,7 +90,12 @@ class Notes:
             if id(j) in self.seen or getattr(j, "restored", False):    # restored: an earlier run's
                 continue
             if j.state == rommlib.Job.DONE:
-                self.ready.append(j.name)
+                if (j.message or "").startswith("Downloaded"):      # a PS4 package that isn't unpacked
+                    self.packed.append(j.name)
+                elif getattr(j, "chd_task", None) and NEEDED(getattr(j, "chd_mode", None)):
+                    self.setup.append(j.name)                       # plays once its conversion is done, if that works
+                else:
+                    self.ready.append(j.name)
             elif j.state == rommlib.Job.FAILED:
                 self.failed.append(j.name)
                 if _rejected(j.message) and "token" not in self.alerted:
@@ -102,12 +111,17 @@ class Notes:
         if self.ready:
             parts.append("{:,} game{} ready: {}".format(len(self.ready), "" if len(self.ready) == 1 else "s",
                                                        names(self.ready)))
+        if self.setup:
+            parts.append("{:,} downloaded, being set up to play: {}".format(len(self.setup), names(self.setup)))
+        if self.packed:
+            parts.append("{:,} downloaded but not playable (Activity says why): {}".format(
+                len(self.packed), names(self.packed)))
         if self.failed:
             parts.append("{:,} failed: {}".format(len(self.failed), names(self.failed)))
         return "RomM-o-Cera: " + "; ".join(parts)
 
     def flush(self, force=False):
-        if not (self.alerts or self.on and (self.ready or self.failed)):
+        if not (self.alerts or self.on and (self.ready or self.failed or self.packed or self.setup)):
             return
         if not force and rommlib.es_running_game() != "":
             return                      # a game is up (or ES unreachable): later
@@ -115,8 +129,8 @@ class Notes:
             if rommlib.es_messagebox(text):
                 self.alerted.add(k)
                 del self.alerts[k]
-        if self.on and (self.ready or self.failed) and rommlib.es_notify(self.text()):
-            self.ready, self.failed = [], []
+        if self.on and (self.ready or self.failed or self.packed or self.setup) and rommlib.es_notify(self.text()):
+            self.ready, self.failed, self.packed, self.setup = [], [], [], []
 
 
 def main():

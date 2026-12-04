@@ -10,7 +10,7 @@ import time
 import zipfile
 
 from . import (core as _core, discs as _discs, es as _es, ps3 as _ps3, wiiu as _wiiu, convert as _convert,
-               library as _library, extras as _extras, switch as _switch)
+               library as _library, extras as _extras, switch as _switch, pkg as _pkg)
 
 
 # ---------------------------------------------------------- leftovers
@@ -301,11 +301,13 @@ def _leftover_folder(sysdir, d):
     """An empty folder RomM-o-Cera could have left: a game folder directly in
     the system folder, or a "(Disc N)" folder a CHD conversion emptied —
     never a folder inside a game's own data (".ps3" etc.)."""
-    if os.path.splitext(d)[1].lower() in (".ps3", ".xbox360", ".wiiu", ".pc", ".psvita", ".nsp"):
+    if os.path.splitext(d)[1].lower() in (".ps3", ".ps4", _pkg.PKG_FOLDER, ".xbox360", ".wiiu", ".pc", ".psvita", ".nsp"):
         return False
     rel = os.path.relpath(d, sysdir).split(os.sep)
-    if any(os.path.splitext(x)[1].lower() in (".ps3", ".xbox360", ".wiiu", ".pc", ".psvita") for x in rel):
+    if any(os.path.splitext(x)[1].lower() in (".ps3", ".ps4", _pkg.PKG_FOLDER, ".xbox360", ".wiiu", ".pc", ".psvita") for x in rel):
         return False
+    if rel[0] == _pkg.PKG_DLC_FOLDER and os.path.basename(sysdir) in _pkg.PKG_SYSTEMS:
+        return False                             # shadPS4's own folder
     return len(rel) == 1 or bool(_library.DISC_RE.search(os.path.basename(d)))
 
 
@@ -318,12 +320,12 @@ CONVERT_PARTS = tuple(dict.fromkeys([e + ".part" for c in _convert.CONVERTERS if
                                     [e + ".part" for e in _convert.Z3DS_EXTS] + [_discs.CSO_TEMP_SUFFIX]))
 
 
-# a converted game folder (PS3): never looked inside; its unfinished one is a leftover
-FOLDER_OUTPUTS = tuple(e for c in _convert.CONVERTERS for e in c.outputs if e == ".ps3")
+# a converted game folder (PS3, PS4): never looked inside; its unfinished one is a leftover
+FOLDER_OUTPUTS = tuple(e for c in _convert.CONVERTERS for e in c.outputs if e in (".ps3", _pkg.PKG_FOLDER))
 # what can sit beside a converted copy of the same game: originals, archives, loose tracks (never a
-# .sbi/.sub: COPY_SIDECARS)
-COPY_SOURCES = tuple(dict.fromkeys(list(_core.ARCHIVE_EXTS) + [e for c in _convert.CONVERTERS for e in c.sources + c.renamed_sources]
-                                   + [".bin", ".img", ".raw"]))
+# .sbi/.sub: COPY_SIDECARS; nor a .pkg: beside a PS3 game it can be its update)
+COPY_SOURCES = tuple(dict.fromkeys(list(_core.ARCHIVE_EXTS) + [e for c in _convert.CONVERTERS for e in c.sources + c.renamed_sources
+                                                              if not c.never_plays] + [".bin", ".img", ".raw"]))
 COPY_OUTPUTS = tuple(dict.fromkeys(e for c in _convert.CONVERTERS for e in c.outputs))
 _TRACK = re.compile(r"\s*\(track \d+\)$", re.I)
 
@@ -707,6 +709,8 @@ def find_leftovers(pending_roms=(), chd_busy=None):
             parts = os.path.relpath(dp, sysdir).split(os.sep)
             if any(part.startswith(UNPACK_STAGE) for part in parts):
                 continue                                 # inside an unpack folder: offered whole (below)
+            if system in _pkg.PKG_SYSTEMS and parts[0] == _pkg.PKG_DLC_FOLDER:
+                continue                                 # add-ons' data
             if any(part in _core.MEDIA_DIRS or part.lower().endswith(FOLDER_OUTPUTS)
                    or part.lower().endswith(tuple(e + ".part" for e in FOLDER_OUTPUTS)) for part in parts):
                 continue                                 # inside a game folder (or a half-made one)

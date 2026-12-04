@@ -128,7 +128,7 @@ class DownloadsScreen(ListScreen):
         """What the conversion worker publishes and the space forecast: disk reads, once a second."""
         d = self.app.downloader
         self.convs, self.held, self.conv_at = conversion_rows(), rommlib.conversions_held(), time.time()
-        self._chd_st = {}
+        self._chd_st, self._packed, self.conv_state = {}, {}, rommlib.conversions_state()
         self._fc = rommlib.queue_forecast(d.jobs, rommlib.free_bytes(), rommlib.keep_free_bytes(self.app.cfg),
                                           rommlib.chd_enabled(self.app.cfg), self.app.cfg)
         self._run = self.run_counts(d.jobs)
@@ -482,6 +482,8 @@ class DownloadsScreen(ListScreen):
         if j.state == J.DONE:
             if not self.still_here(j):
                 return "Deleted", theme.FAINT        # (#13: "Deleted since" read as cut short)
+            if self.not_unpacked(j):                     # a PS4 package: nothing starts it as it is
+                return "Not playable", theme.AMBER
             if ", but " in (j.message or ""):            # in and playable; a step after it didn't go through
                 return "Ready to play", theme.AMBER
             if self.chd_state(j) in ("queued", "compressing") and rommlib.needed_to_play(getattr(j, "chd_mode", None)):
@@ -508,6 +510,9 @@ class DownloadsScreen(ListScreen):
             parts.append(rommlib.hours_label(self.app.cfg["download_hours"]))
         elif j.state == J.QUEUED and j.attempts and j.retry_at > time.time():
             parts.append(j.message.split(" Retrying")[0])
+        if j.state == J.DONE and self.not_unpacked(j):
+            warn = (j.message or "").partition(", but ")[2]
+            return sentence(self.not_unpacked(j)) + (" · " + warn if warn else ""), theme.AMBER
         if j.state == J.DONE and ", but " in (j.message or ""):
             return sentence(j.message.split(", but ", 1)[1]), theme.AMBER     # e.g. installed.json can't be updated now
         if j.state == J.DONE:
@@ -518,6 +523,12 @@ class DownloadsScreen(ListScreen):
             word = {"queued": words[0], "compressing": words[1], "done": words[2]}.get(st)
             if word:
                 parts.append(word)
+            if st == "done" and j.system == "ps4":       # its update and DLC: in it, or why not
+                note = next((e.get("note") for e in reversed(self.conv_state["results"]) if e.get("task") == j.chd_task), None)
+                if note and " stays packed: " in note:
+                    return sentence(note), theme.AMBER
+                if note:
+                    return "%s %s" % (sentence(word), note), theme.FAINT      # "Unpacked with its update 1.09 and 2 DLC"
         return " · ".join(parts), theme.FAINT
 
     def chd_state(self, j):
@@ -527,6 +538,17 @@ class DownloadsScreen(ListScreen):
             task = getattr(j, "chd_task", None)
             cache[id(j)] = rommlib.chd_status(task, self.app.library, j.rom.get("id"),
                                               getattr(j, "chd_mode", None)) if task else None
+        return cache[id(j)]
+
+    def not_unpacked(self, j):
+        """Why a finished PS4 download can't start (rommlib.not_unpacked), None while its unpacking is
+        queued or running (cached per refresh, as chd_state)."""
+        if j.system != "ps4" or self.chd_state(j) in ("queued", "compressing"):
+            return None
+        cache = self.__dict__.setdefault("_packed", {})
+        if id(j) not in cache:
+            cache[id(j)] = rommlib.not_unpacked(j.system, self.app.library.paths_for(j.rom, j.system), self.app.cfg,
+                                                 self.conv_state)
         return cache[id(j)]
 
     def aside(self, c, j, col):

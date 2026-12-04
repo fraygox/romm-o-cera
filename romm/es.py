@@ -5,7 +5,7 @@ import re
 import urllib.parse
 import xml.etree.ElementTree as ET
 
-from . import core as _core, discs as _discs
+from . import core as _core, discs as _discs, pkg as _pkg
 
 
 ES_API = os.environ.get("ROMM_BROWSER_ES", "http://127.0.0.1:1234")     # Batocera ES's HTTP API
@@ -271,15 +271,19 @@ def playlists_naming(system, paths):
 
 def game_files(path):
     """Everything that makes up the game ES lists at `path`: a playlist's
-    discs, a cue/gdi's tracks — never anything outside its system folder."""
+    discs, a cue/gdi's tracks, the folder of a PS4 game unpacked here (ES lists an empty file
+    in it) and its add-ons — never anything outside its system folder."""
     out, seen = [], set()
 
     def add(p):
-        p = os.path.normpath(p)
+        p = os.path.normpath(_pkg.pkg_folder_of(p))
         if p in seen or not os.path.lexists(p):
             return
         seen.add(p)
         out.append(p)
+        if p.lower().endswith(_pkg.PKG_FOLDER):
+            for q in _pkg.pkg_dlc_of(p):
+                add(q)
         low = p.lower()
         if low.endswith(".m3u") and os.path.isfile(p):
             for q in m3u_paths(p):
@@ -396,6 +400,15 @@ def delete_game(system, path, library=None, pins=None, extras=False):
             _core.log("DELETE %s: ES's removal not queued: %r" % (system, e))
     if library is not None and gone:
         done, dropped = {os.path.normpath(p) for p in gone}, set()
+
+        if extras and not failed and system in _pkg.PKG_SYSTEMS:
+            # a PS4 game's packages that didn't go into it (an update kept packed) go too, as on its page
+            for rid, rec in library.snapshot().items():
+                if isinstance(rec, dict) and done & {os.path.normpath(x) for x in rec.get("paths") or []} and \
+                        any(os.path.lexists(x) for x in rec["paths"]):
+                    more, size = library.uninstall({"id": rid, "name": rec.get("name") or name}, system)
+                    gone += more
+                    freed += size
 
         ups = set()                          # the folders holding what went (a folder download's record)
         for q in done:

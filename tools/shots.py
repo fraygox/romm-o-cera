@@ -564,6 +564,49 @@ def ps4_modules(then=None):
     app._after = after
 
 
+PS4_REAL = rommlib.orbis_supported, rommlib.not_unpacked
+PS4_ROM = {"id": 990001, "name": "Lorem Loader", "fs_name": "Lorem Loader.pkg", "fs_name_no_ext": "Lorem Loader",
+           "fs_size_bytes": 6 << 20, "platform_id": 1, "files": []}
+
+
+def ps4_noted(*notes):
+    """Finished PS4 downloads whose update and DLC went in, or stayed packed and why (Activity, Conversions)."""
+    import json as _j
+    no_conversions()
+    jobs = []
+    with open(os.path.join(rommlib.DATA_DIR, "chd-results.jsonl"), "w") as f:
+        for n, note in enumerate(notes):
+            j = J(dict(PS4_ROM, id=4300 + n), "ps4")
+            j.state, j.message, j.chd_task, j.chd_mode = J.DONE, "Ready to play", "0-ps4-%d.json" % n, "ps4pkg"
+            jobs.append(j)
+            f.write(_j.dumps({"time": time.time() - 60 * n - 60, "task": j.chd_task, "result": "ok", "mode": "ps4pkg",
+                              "message": "OK", "sources": ["Lorem %d.pkg" % n], "in_size": 12200 * MB,
+                              "out_size": 12400 * MB, "note": note}) + "\n")
+    app.downloader.jobs.__init__(jobs)
+    rommlib.not_unpacked = lambda system, paths, cfg, state=None: None
+    scr = rb.DownloadsScreen(app)
+    scr.still_here, scr.chd_state = lambda j, now=None: True, lambda j: "done"
+    app.push(scr)
+
+
+def ps4_packages(why=None, confirm=False):
+    """Activity with a finished PS4 package that can't start (why), or the question Unpack PS4 packages asks."""
+    rommlib.orbis_supported = lambda: True
+    if confirm:
+        s = settings_at("ps4pkg")
+        app.push(s)
+        s.action("ok")
+        return
+    j = rommlib.Job(dict(PS4_ROM), "ps4")
+    j.state, j.message, j.restored = rommlib.Job.DONE, "Downloaded, not playable: " + why, False
+    j.done_bytes = j.total_bytes = 6 << 20
+    app.downloader.jobs.append(j)
+    rommlib.not_unpacked = lambda system, paths, cfg, state=None: why if system == "ps4" else None
+    scr = rb.DownloadsScreen(app)
+    scr.still_here = lambda j, now=None: True
+    app.push(scr)
+
+
 def switch_page(here=False, state="ready", extras_here=False, then=None):
     """The invented Switch game RomM keeps with its update and two DLC packs (tools/mock_romm.py):
     its page; here: on the box (extras_here: its update and DLC too); then: what to do once drawn."""
@@ -1017,6 +1060,14 @@ SCENES = [
     ("settings-metadata", lambda: app.push(settings_at("esvideo"))),
     ("settings-hub-metadata", lambda: app.push(settings_at("§", 3))),
     ("settings-compression", lambda: app.push(settings_at("rvz"))),
+    ("settings-ps4pkg", lambda: app.push(settings_at("ps4pkg"))),
+    ("settings-ps4pkg-confirm", lambda: ps4_packages(confirm=True)),
+    ("downloads-ps4-off", lambda: ps4_packages("turn on Unpack PS4 packages in Settings, then use Compress games")),
+    ("downloads-ps4-noted", lambda: ps4_noted(
+        "Lorem Quest [v01.12].pkg stays packed: it only holds the changes to an earlier version (a delta update): a full "
+        "one is needed (and 2 more); unpacked with its update 1.09 and 2 DLC", "with its update 1.09 and 2 DLC")),
+    ("downloads-ps4-locked", lambda: ps4_packages(
+        "it's a locked PlayStation Store package: only homebrew and unlocked dumps of your own games can be unpacked")),
     ("settings-switchkeys", lambda: app.push(settings_at("switchkeys"))),
     ("settings-nszblock", lambda: app.push(settings_at("nszblock"))),
     ("settings-app", lambda: app.push(settings_at("credits"))),
@@ -1193,6 +1244,8 @@ def reset():
     app.music["result"] = {}
     app.player.stop()                             # the Play music scenes' state
     app.player.queue, app.player.order, app.player.shuffle, app.player.error, app.player.out = [], [], False, "", None
+    rommlib.orbis_supported, rommlib.not_unpacked = PS4_REAL      # ps4_packages' stand-ins
+    app.downloader.jobs[:] = [j for j in app.downloader.jobs if j.rom["id"] != PS4_ROM["id"]]
     rommlib.VERSION_LABEL = VERSION_LABEL         # a nightly's label (whats-new-nightly)
 
 

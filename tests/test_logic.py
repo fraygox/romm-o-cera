@@ -1364,7 +1364,7 @@ def test_one_converter_per_file_and_the_planner_knows_every_system():
     assert rb_chd_plan.ORDER == ["psx", "dreamcast", "ps2", "neogeocd", "saturn", "megacd", "pcenginecd", "3do",
                                  "amigacd32", "amigacdtv", "cdi", "pcfx", "psp", "sega32x", "supergrafx",
                                  "gamecube", "wii", "triforce", "xbox", "3ds",
-                                 "xbox360", "wiiu", "ps3", "switch"]
+                                 "xbox360", "wiiu", "ps3", "switch", "ps4"]
     assert rommlib.conversion_for("ps2", "/r/G.cue", {"chd": True}).mode == "createcd"
     assert rommlib.conversion_for("ps2", ".iso", {"chd": True}).mode == "createdvd"
     assert rommlib.conversion_for("psx", ".iso", {"chd": True}) is None

@@ -35,6 +35,7 @@ MODE_AREAS = {
     "wua": ("romm/wiiu.py", "romm/tools.py"),
     "wux": ("romm/wiiu.py", "romm/tools.py"),
     "ps3": ("romm/ps3.py",),
+    "ps4pkg": ("romm/pkg.py", "romm/tools.py"),     # what a package is; Orbis's pin and installer
 }
 # settings a converter needs besides its own switch
 NEEDS = {"squashfs": {"xbox_bootable": True}, "ps3": {"ps3_decrypt": True}}
