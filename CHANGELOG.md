@@ -3,10 +3,6 @@
 Every stable release. Nightly builds: the commits on main since the last one.
 Releases up to v0.8.0: [GitHub Releases](https://github.com/fraygox/romm-o-cera/releases).
 
-## Unreleased
-
-- Checked with RomM 5.5.2; RomM 5.3 and 5.4 still work. RomM 5.5 gives arcade sets a platform per emulator: its `mame` and `fbneo` platforms go to the Batocera folders of the same name, `fba` to `roms/fbneo` and `mame-advmame` to `roms/mame`. **Arcade games go to** in Settings still moves only RomM's own `arcade` platform.
-
 ## v0.17.0 (2026-12-04)
 
 Game versions told apart, drawing on the graphics card, and PS4 packages, modules and Switch keys of your own
