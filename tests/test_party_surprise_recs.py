@@ -46,6 +46,19 @@ def test_rom_filters_falls_back_on_an_older_romm(monkeypatch):
     assert asked == ["/api/roms/filters", "/api/roms"]
 
 
+def test_all_tags_come_from_the_filters_route(monkeypatch):
+    """RomM 5.5 no longer puts filter_values in a listing: the tags come from /api/roms/filters."""
+    api = rommlib.Api("http://127.0.0.1:9", "x")
+    asked = []
+
+    def get(path, params=None, timeout=20):
+        asked.append(path)
+        return {"tags": ["Proto", "Beta", None]} if path == "/api/roms/filters" else {"items": []}
+    monkeypatch.setattr(api, "get", get)
+    assert api.all_tags() == ["Proto", "Beta"]
+    assert asked == ["/api/roms/filters"]
+
+
 def _pump(app, until, timeout=10):
     end = time.time() + timeout
     while time.time() < end:

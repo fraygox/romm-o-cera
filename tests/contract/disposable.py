@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run tests/test_contract.py against a throwaway RomM of a given version.
 
-  python tests/contract/disposable.py --tag 5.4.0 [--keep] [--image rommapp/romm]
+  python tests/contract/disposable.py --tag 5.5.2 [--keep] [--image rommapp/romm]
 
 Starts MariaDB + rommapp/romm:<tag> in their own docker network (RomM
 published on 127.0.0.1 only), generates a small library (carts across A–Z,
@@ -13,9 +13,13 @@ enabled: every game stays "unidentified", which is fine — the tests check API
 shape, not matching.
 
 Exit code = pytest's (0 pass, 1 tests failed); 3 = the harness itself failed
-(couldn't start/scan RomM). Needs docker, requests, pytest, python-socketio.
+(couldn't start/scan RomM). Needs docker and requests. The scan and the tests
+also need python-socketio, pytest and pygame: where this Python lacks one of
+them, those two steps run in the test image (rb-test:local, built from
+tests/Dockerfile when it isn't there), joined to the throwaway network.
 """
 import argparse
+import importlib.util
 import json
 import os
 import secrets
@@ -73,6 +77,8 @@ def make_library(root):
     os.makedirs(os.path.join(roms, "gba"))
     with zipfile.ZipFile(os.path.join(roms, "gba", "Contract Cart (World).zip"), "w") as z:
         z.writestr("Contract Cart (World).gba", rnd(64 * 1024))
+    with zipfile.ZipFile(os.path.join(roms, "gba", "Contract Cart (World) (Proto).zip"), "w") as z:
+        z.writestr("Contract Cart (World) (Proto).gba", rnd(64 * 1024))    # a filename tag for the tag filter
     psx = os.path.join(roms, "psx", "Contract Disc (USA)")
     os.makedirs(psx)
     open(os.path.join(psx, "Contract Disc (USA).bin"), "wb").write(rnd(2352 * 64))
@@ -112,12 +118,17 @@ def wait_http(url, timeout):
     raise HarnessError("RomM did not come up at %s within %ds" % (url, timeout))
 
 
-def scan(base, user, pw):
-    import socketio
+def login(base, user, pw):
     s = requests.Session()
     r = s.post(base + "/api/login", auth=(user, pw), timeout=20)
     if r.status_code not in (200, 204):
         raise HarnessError("login failed: HTTP %d" % r.status_code)
+    return s
+
+
+def scan(base, user, pw):
+    import socketio
+    s = login(base, user, pw)
     cookie = "; ".join("%s=%s" % (c.name, c.value) for c in s.cookies)
     done = {"ok": None, "msg": ""}
     sio = socketio.Client(reconnection=False)
@@ -141,15 +152,50 @@ def scan(base, user, pw):
         raise HarnessError("scan did not finish within 10 min")
     if not done["ok"]:
         raise HarnessError("scan refused: " + done["msg"])
-    return s
+
+
+def host_can_test():
+    """Whether this Python can scan and run the tests itself."""
+    return all(importlib.util.find_spec(m) for m in ("socketio", "websocket", "pytest", "pygame"))
+
+
+def ensure_image(image):
+    if sh("docker", "images", "-q", image, capture=True):
+        return
+    log("building %s (this Python lacks socketio, pytest or pygame)" % image)
+    sh("docker", "build", "-q", "-t", image, os.path.join(APP, "tests"))
+
+
+def in_image(image, network, env, *cmd):
+    """Run cmd in the test image as the calling user, on the throwaway network, with
+    the checkout mounted where it is. Returns the exit code; output passes through."""
+    args = ["docker", "run", "--rm", "--network", network,
+            "--user", "%d:%d" % (os.getuid(), os.getgid()), "-e", "HOME=/tmp"]
+    for k in env:                      # values come from this process's environment,
+        args += ["-e", k]              # so they never show in a process list
+    args += ["-v", "%s:%s" % (APP, APP), "-w", APP, image] + list(cmd)
+    return subprocess.run(args, env=dict(os.environ, **env)).returncode
+
+
+def scan_only():
+    """The scan step alone, as the test image runs it (see main)."""
+    try:
+        scan(os.environ["CONTRACT_BASE"], os.environ["CONTRACT_USER"], os.environ["CONTRACT_PW"])
+    except HarnessError as e:
+        log("HARNESS ERROR: %s" % e)
+        sys.exit(3)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tag", required=True, help="rommapp/romm image tag, e.g. 5.4.0")
+    ap.add_argument("--tag", required=True, help="rommapp/romm image tag, e.g. 5.5.2")
     ap.add_argument("--image", default="rommapp/romm")
     ap.add_argument("--db-image", default="mariadb:11.4")
     ap.add_argument("--keep", action="store_true", help="leave containers running (debug)")
+    ap.add_argument("--test-image", default="rb-test:local",
+                    help="image for the scan and the tests when this Python can't run them")
+    ap.add_argument("--in-image", action="store_true",
+                    help="use the test image even when this Python could run them")
     ap.add_argument("pytest_args", nargs="*")
     a = ap.parse_args()
 
@@ -161,7 +207,11 @@ def main():
     dbpw = secrets.token_hex(16)
     user, pw = "contract", "Contract-" + secrets.token_hex(8)
     rc = 3
+    boxed = a.in_image or not host_can_test()
+    inner = "http://%s-romm:8080" % run      # RomM as a container on its network sees it
     try:
+        if boxed:
+            ensure_image(a.test_image)
         make_library(work)
         for d in ("resources", "assets"):
             os.makedirs(os.path.join(work, d))
@@ -194,7 +244,14 @@ def main():
         if r.status_code not in (200, 201):
             raise HarnessError("creating first admin failed: HTTP %d %s" % (r.status_code, r.text[:200]))
         log("scanning")
-        sess = scan(base, user, pw)
+        if boxed:
+            if in_image(a.test_image, run,
+                        {"CONTRACT_BASE": inner, "CONTRACT_USER": user, "CONTRACT_PW": pw},
+                        "python", os.path.abspath(__file__), "--scan-only") != 0:
+                raise HarnessError("scan failed in %s" % a.test_image)
+        else:
+            scan(base, user, pw)
+        sess = login(base, user, pw)
         plats = requests.get(base + "/api/platforms", auth=(user, pw), timeout=20).json()
         counts = {p["fs_slug"]: p["rom_count"] for p in plats}
         log("scanned: %s" % counts)
@@ -218,10 +275,15 @@ def main():
         token = t.json()["raw_token"]
 
         log("running contract tests")
-        env = dict(os.environ, ROMM_CONTRACT_URL=base, ROMM_CONTRACT_TOKEN=token)
-        rc = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-rs",
-                             os.path.join(APP, "tests", "test_contract.py")] + a.pytest_args,
-                            cwd=APP, env=env).returncode
+        pytest_cmd = ["-m", "pytest", "-q", "-p", "no:cacheprovider", "-rs",
+                      os.path.join(APP, "tests", "test_contract.py")] + a.pytest_args
+        if boxed:
+            rc = in_image(a.test_image, run,
+                          {"ROMM_CONTRACT_URL": inner, "ROMM_CONTRACT_TOKEN": token},
+                          "python", *pytest_cmd)
+        else:
+            env = dict(os.environ, ROMM_CONTRACT_URL=base, ROMM_CONTRACT_TOKEN=token)
+            rc = subprocess.run([sys.executable] + pytest_cmd, cwd=APP, env=env).returncode
         rc = 0 if rc == 0 else 1
     except HarnessError as e:
         log("HARNESS ERROR: %s" % e)
@@ -244,4 +306,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--scan-only"]:
+        scan_only()
+    else:
+        main()

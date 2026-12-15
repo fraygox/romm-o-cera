@@ -802,7 +802,7 @@ class Handler(BaseHTTPRequestHandler):
                 "developers": sorted({d for m in md for d in m["developers"]}), "game_modes": [],
                 "age_ratings": [], "player_counts": sorted({m["player_count"] for m in md if m["player_count"]}),
                 "regions": sorted({x for r in cls.roms for x in r["regions"]}),
-                "languages": [], "tags": sorted({t for r in cls.roms for t in r["tags"]}),
+                "languages": [], "tags": sorted({t for r in cls.roms for t in r["tags"]} | {"Homebrew"}),
                 "platforms": sorted({r["platform_id"] for r in cls.roms})}
 
     @classmethod
@@ -951,7 +951,7 @@ class Handler(BaseHTTPRequestHandler):
                     for r in items[off:off + lim]]
             out = {"items": page, "total": len(items), "offset": off, "limit": lim}
             if (q.get("with_filter_values") or ["false"])[0] == "true":
-                out["filter_values"] = {"tags": sorted({t for r in self.roms for t in r["tags"]} | {"Homebrew"})}
+                out["filter_values"] = self.filter_values()   # RomM 5.4 and older; 5.5 dropped it from the listing
             if (q.get("with_char_index") or ["false"])[0] == "true" and order != "id":
                 ci = {}
                 for i, r in enumerate(items):          # like RomM: first char -> first offset

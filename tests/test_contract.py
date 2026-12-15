@@ -270,11 +270,14 @@ def test_similar_games(api, busiest):
         assert {"id", "name", "platform_id"} <= set(x)
 
 
-def test_verified_and_tag_filters_accepted(api, busiest):
+def test_verified_and_tag_filters_accepted(api, busiest, platforms):
     total = api.roms(platform_ids=[busiest["id"]], limit=1)["total"]
     assert api.roms(platform_ids=[busiest["id"]], limit=1, verified=True)["total"] <= total
     tags = api.all_tags()
     assert isinstance(tags, list)
+    seen = {t for p in platforms[:40] if p.get("rom_count")
+            for r in api.roms(platform_ids=[p["id"]], limit=50)["items"] for t in r.get("tags") or []}
+    assert seen <= set(tags), "tags on games that the library's tag list lacks: %s" % sorted(seen - set(tags))[:5]
     junk = rommlib.junk_tags(tags)
     if junk:
         assert api.roms(platform_ids=[busiest["id"]], limit=1, exclude_tags=junk)["total"] <= total

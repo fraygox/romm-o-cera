@@ -151,7 +151,7 @@ docker run --rm --user $(id -u):$(id -g) -e HOME=/tmp -v $PWD:$PWD -w $PWD rb-te
   python -m pytest -q -p no:cacheprovider -n 6 --dist worksteal tests
 ROMM_CONTRACT_URL=https://romm.example.com ROMM_CONTRACT_TOKEN=rmm_… \
   python -m pytest tests/test_contract.py    # your RomM still has the API the app uses
-python tests/contract/disposable.py --tag 5.4.0   # same, against a throwaway RomM (needs docker)
+python tests/contract/disposable.py --tag 5.5.2   # same, against a throwaway RomM (needs docker)
 ```
 
 The suite runs in parallel with the optional `pytest-xdist`
@@ -168,7 +168,10 @@ default.
 
 The contract tests are read-only and download only the smallest file they
 find. `disposable.py` is handy before upgrading RomM: run it with the new tag
-first.
+first. It needs only docker and `requests` on the host: when your Python has no
+`python-socketio`, `pytest` or `pygame`, it scans and runs the tests in the
+`rb-test:local` image (and builds the image if it isn't there). `--in-image`
+does that even when your Python has them.
 
 ### Format tests on a test box
 

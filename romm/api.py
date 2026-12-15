@@ -384,9 +384,7 @@ class Api:
 
     def all_tags(self):
         """Every filename tag in the library (for the "hide prototypes…" filter)."""
-        page = self.get("/api/roms", {"limit": 1, "with_filter_values": "true",
-                                      "with_char_index": "false", "with_rom_id_index": "false"})
-        return (page.get("filter_values") or {}).get("tags") or []
+        return [t for t in self.rom_filters().get("tags") or [] if isinstance(t, str)]
 
     def firmware(self, platform_id):
         return self.get("/api/firmware", {"platform_id": platform_id})
