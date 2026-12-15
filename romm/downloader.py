@@ -18,7 +18,8 @@ import zlib
 import requests
 
 from . import (core as _core, config as _config, net as _net, discs as _discs, es as _es, ps3 as _ps3, convert as _convert,
-               library as _library, leftovers as _leftovers, extras as _extras, switch as _switch, pkg as _pkg)
+               library as _library, leftovers as _leftovers, extras as _extras, switch as _switch, pkg as _pkg,
+               tools as _tools)
 
 
 # Systems whose downloads are usually archives of disc images: extracting
@@ -1922,11 +1923,11 @@ class Downloader:
         if j.rom.get("_extras") != "only":
             j.total_bytes += _extras.extras_bytes(extras)
         mine = {os.path.normpath(p) for p in _extras.extras_here(rom)}    # (a rewritten .nsz isn't RomM's size)
-        home = _extras.extras_home()
+        home = _extras.extras_home(j.system)
         for f in extras:
             dest = _extras.extras_dest(rom, f, home)
             size = f.get("file_size_bytes")
-            if os.path.normpath(dest) in mine:
+            if os.path.normpath(dest) in mine or _extras.extras_have(rom, dest, mine):   # (a PS4 add-on: unpacked already)
                 j.done_bytes += size or 0
                 j.extras_wrote = j.extras_wrote + [dest]
                 continue
@@ -1959,7 +1960,7 @@ class Downloader:
     def _process_extras_only(self, j, rom, extras):
         """"Get its update and DLC" for a game already here: only those files."""
         j.total_bytes, j.done_bytes, j.verified = _extras.extras_bytes(extras), 0, None
-        home = _extras.extras_home()
+        home = _extras.extras_home(j.system)
         os.makedirs(home, exist_ok=True)
         need = j.total_bytes + (_config.keep_free_bytes(self.cfg) or space_margin(j.total_bytes))
         free = self._free_bytes(home) - self.unpacking_bytes
@@ -1974,11 +1975,39 @@ class Downloader:
         return {"kind": "extras", "heavy": False}
 
     def _finish_extras(self, j):
-        """Make each solid .nsz or .xcz playable for Eden, then record the files. A warning, or None."""
+        """Make each solid .nsz or .xcz playable for Eden (a PS4 add-on package: unpack it where shadPS4
+        looks), then record the files. A warning, or None."""
         warn = getattr(j, "extras_failed", "") or None
         if not warn and getattr(j, "extras_left", None):
             warn = "%s was there already and was left as it is" % os.path.basename(j.extras_left[0])
         for p in j.extras_wrote:
+            if j.system in _pkg.PKG_SYSTEMS:
+                if not (p.lower().endswith(".pkg") and os.path.isfile(p)):
+                    continue                       # unpacked already
+                exe = _tools.orbis_path()
+                if not exe:
+                    warn = warn or "its DLC stays packed until Orbis is here (Unpack PS4 packages in Settings)"
+                    continue
+                # room for it unpacked beside its package (deleted once it's whole), and the reserve
+                need = os.path.getsize(p) + (_config.keep_free_bytes(self.cfg) or space_margin(os.path.getsize(p)))
+                there = os.path.join(_core.ROMS_ROOT, "ps4")
+                os.makedirs(there, exist_ok=True)
+                free = self._free_bytes(there)
+                if free < need:
+                    warn = warn or "%s stays packed: %s more room is needed to unpack it" % (
+                        os.path.basename(p), _core.human_size(need - free))
+                    continue
+                j.message = "Unpacking its DLC for shadPS4"
+
+                def stop():
+                    if j.cancel.is_set():
+                        raise Cancelled()
+                try:
+                    _extras.unpack_ps4_dlc(j.rom, p, exe, stop=stop, paused=lambda: bool(_es.es_running_game()))
+                except (_pkg.PkgError, OSError) as e:      # the package stays, recorded: Remove takes it
+                    _core.log("extras %s: %r" % (p, e))
+                    warn = warn or "%s stays packed: %s" % (os.path.basename(p), e)
+                continue
             try:
                 if p.lower().endswith(_switch.NSZ_EXTS) and _convert.nsz_enabled(self.cfg, j.system):   # "Switch .nsz/.xcz for Eden"
                     j.message = "Setting up its update and DLC for Eden"

@@ -5,15 +5,21 @@ RomM files a game's update and DLC in update/ and dlc/ beside it (file categorie
 their own outside roms/switch (ES would list each one as a game there), one folder per game, and
 Eden loads them from it as External Content (no NAND install): it looks in subfolders too, and
 matches each file to its game by the title ID inside it. Which folder depends on how Eden was put
-on the box (extras_home). Only files the app wrote are ever deleted, as it wrote them."""
+on the box (extras_home). Only files the app wrote are ever deleted, as it wrote them.
+
+PS4: a game kept as .zar has its update inside already, so only its DLC is offered. Each add-on
+package is fetched to a folder of the app's (ps4_root), then unpacked where shadPS4 looks
+(roms/ps4/DLC/<title ID>/<label>, romm/pkg.py) and deleted: the files it unpacked to are what's
+recorded. A game kept as a package brings its DLC as it's unpacked (romm_game_files), not here."""
 import json
 import os
 import re
+import shutil
 import threading
 
-from . import core as _core, es as _es, switch as _switch
+from . import core as _core, es as _es, pkg as _pkg, switch as _switch
 
-EXTRAS_SYSTEMS = {"switch"}
+EXTRAS_SYSTEMS = {"switch", "ps4"}
 EXTRAS_CATEGORIES = ("update", "dlc")
 # "[v131072]", or a bare "Update v1507328.nsp"
 _VERSION_RE = re.compile(r"(?:^|[\[\s_(])v(\d+)(?=[\])\s_.]|$)", re.I)
@@ -51,8 +57,20 @@ def uses_addon():
     return any(n.startswith("eden-") for n in _eden_names())
 
 
-def extras_home():
-    """Where updates and DLC go on this box: the add-on's folder when it's in use, else the app's own."""
+def ps4_root():
+    """Where a PS4 game's add-on packages wait to be unpacked: saves/ps4/dlc-packages."""
+    return os.path.join(_core.USERDATA, "saves", "ps4", "dlc-packages")
+
+
+def ps4_dlc_root():
+    return os.path.join(_core.ROMS_ROOT, "ps4", _pkg.PKG_DLC_FOLDER)
+
+
+def extras_home(system=None):
+    """Where updates and DLC go on this box: for a PS4 game (system), the app's folder of packages;
+    else the Switch add-on's folder when it's in use, else the app's own."""
+    if system in _pkg.PKG_SYSTEMS:
+        return ps4_root()
     return addon_root() if uses_addon() else extras_root()
 
 
@@ -72,7 +90,7 @@ def extras_folder(rom, category, home=None):
 def extras_parts(rom):
     """The unfinished downloads (.part) in the game's folders, wherever they were going."""
     out = []
-    for home in (extras_root(), addon_root()):
+    for home in (extras_root(), addon_root(), ps4_root()):
         for c in EXTRAS_CATEGORIES:
             d = extras_folder(rom, c, home)
             names = os.listdir(d) if os.path.isdir(d) else []
@@ -83,9 +101,9 @@ def extras_parts(rom):
 
 def _root_of(p):
     """The folder of updates and DLC p is strictly inside (the app's own, the add-on's update or
-    dlc), None for a path anywhere else."""
+    dlc, the PS4 packages' or shadPS4's add-ons'), None for a path anywhere else."""
     return next((r for r in [extras_root()] + [os.path.join(addon_root(), c) for c in EXTRAS_CATEGORIES]
-                 if _core._inside(p, r)), None)
+                 + [ps4_root(), ps4_dlc_root()] if _core._inside(p, r)), None)
 
 
 def _version(name):
@@ -96,11 +114,18 @@ def _version(name):
 def romm_extra_files(rom, system):
     """The update and DLC files RomM lists for a game (its detail record), [] for another
     system. Only the newest update ([vNNNN] in its name; Eden turns on one at a time), then
-    every DLC by name."""
+    every DLC by name. PS4: a .zar game's add-on packages only (its update is in it already)."""
     if system not in EXTRAS_SYSTEMS:
         return []
     files = [dict(f, category=str(f.get("category")).lower()) for f in rom.get("files") or []
              if str(f.get("category")).lower() in EXTRAS_CATEGORIES and f.get("id") and f.get("file_name")]
+    if system in _pkg.PKG_SYSTEMS:
+        game = [(f.get("file_name") or "").lower() for f in rom.get("files") or []
+                if f.get("category") in (None, "game")]
+        if not any(n.endswith(".zar") for n in game) or any(n.endswith(".pkg") for n in game):
+            return []                    # a package brings its own as it's unpacked (romm_game_files)
+        return sorted((f for f in files if f["category"] == "dlc" and f["file_name"].lower().endswith(".pkg")),
+                      key=lambda f: f["file_name"].lower())
     ups = [f for f in files if f["category"] == "update"]
     dlc = sorted((f for f in files if f["category"] == "dlc"), key=lambda f: f["file_name"].lower())
     newest = max(ups, key=lambda f: (_version(f["file_name"]), f["file_name"]), default=None)
@@ -155,7 +180,7 @@ def record_extras(rom, paths):
                 files[os.path.normpath(p)] = _sig(p)
             except OSError:
                 pass
-        got[str(rom["id"])] = {"name": rom.get("name"), "files": files}
+        got[str(rom["id"])] = dict(rec, name=rom.get("name"), files=files)     # (a PS4 one's "unpacked" stays)
         os.makedirs(os.path.dirname(_store_path()), exist_ok=True)
         _core.atomic_write_json(_store_path(), got)
 
@@ -173,10 +198,71 @@ def extras_here(rom):
     return sorted(p for p, sig in (rec.get("files") or {}).items() if _still_ours(p, sig))
 
 
-def extras_on_box(rom, files):
-    """True when every file of `files` (romm_extra_files) is here as the app wrote it."""
-    here, home = {os.path.normpath(p) for p in extras_here(rom)}, extras_home()
-    return bool(files) and all(os.path.normpath(extras_dest(rom, f, home)) in here for f in files)
+def extras_have(rom, dest, here=None):
+    """dest (extras_dest) is here as the app wrote it, or (a PS4 add-on) what it was unpacked to is:
+    its param.sfo, which shadPS4 knows it by, still as the app wrote it. A PS4 package still waiting
+    to be unpacked isn't (shadPS4 can't use it yet: Get its update and DLC unpacks it)."""
+    here = {os.path.normpath(p) for p in extras_here(rom)} if here is None else here
+    if os.path.normpath(dest) in here and not _core._inside(dest, ps4_root()):
+        return True
+    to = ((_load().get(str(rom["id"])) or {}).get("unpacked") or {}).get(os.path.normpath(dest))
+    return bool(to) and os.path.normpath(os.path.join(to, *_pkg.PKG_SFO.split("/"))) in here
+
+
+def extras_on_box(rom, files, system=None):
+    """True when every file of `files` (romm_extra_files for system) is here as the app wrote it."""
+    here, home = {os.path.normpath(p) for p in extras_here(rom)}, extras_home(system)
+    return bool(files) and all(extras_have(rom, extras_dest(rom, f, home), here) for f in files)
+
+
+def _ps4_mine(rec):
+    """The folders in roms/ps4/DLC the game's record says the app unpacked and that are still only
+    the app's: every file in one is a file it recorded, as it wrote it. (One the record names with
+    none of its files recorded yet: a power cut after it was put there, before they were noted.)"""
+    files, out = rec.get("files") or {}, []
+    for to in (rec.get("unpacked") or {}).values():
+        if not os.path.isdir(to):
+            continue
+        inside = {p: s for p, s in files.items() if _core._inside(p, to)}
+        there = [os.path.normpath(os.path.join(dp, n)) for dp, _, ns in os.walk(to) for n in ns]
+        if not inside or all(p in inside and _still_ours(p, inside[p]) for p in there):
+            out.append(to)
+    return out
+
+
+def unpack_ps4_dlc(rom, path, exe, stop=None, paused=None):
+    """Unpack the add-on package path (fetched for the PS4 game rom) where shadPS4 looks, record the
+    files it became in its place, then delete it. Its folder there from an earlier time is the app's
+    to replace only when it's still only the app's (_ps4_mine). Where it goes is recorded before
+    anything's written there, so Remove and deleting the game always find it. stop, paused: as
+    pkg.unpack_dlc takes them. Returns that folder; PkgError (the package stays) says why not."""
+    rid, src = str(rom["id"]), os.path.normpath(path)
+
+    def noted(to):
+        with _lock:
+            got = _load()
+            rec = got.get(rid) or {"name": rom.get("name"), "files": {}}
+            got[rid] = dict(rec, unpacked=dict(rec.get("unpacked") or {}, **{src: os.path.normpath(to)}))
+            _core.atomic_write_json(_store_path(), got)
+    to, made = _pkg.unpack_dlc(exe, path, _ps4_mine(_load().get(rid) or {}), before=noted, stop=stop, paused=paused)
+    with _lock:
+        got = _load()
+        rec = got.get(rid) or {"name": rom.get("name"), "files": {}}
+        files = {p: s for p, s in (rec.get("files") or {}).items()
+                 if os.path.normpath(p) != src and not _core._inside(p, to)}
+        for p in made:
+            files[os.path.normpath(p)] = _sig(p)
+        got[rid] = dict(rec, files=files)
+        _core.atomic_write_json(_store_path(), got)
+    os.remove(path)                       # its files recorded first: a power cut leaves a package to unpack again
+    d = os.path.dirname(path)
+    while _root_of(d):                    # its emptied folders, up to the shared one
+        try:
+            os.rmdir(d)
+        except OSError:
+            break
+        d = os.path.dirname(d)
+    return to
 
 
 def extras_files():
@@ -210,7 +296,12 @@ def remove_extras(rom):
             except OSError as e:
                 _core.log("extras %s: %s" % (p, e))
                 left[p] = sig
-        for d in {os.path.dirname(p) for p in rec.get("files") or {}}:
+        unpacked = rec.get("unpacked") or {}
+        for to in set(unpacked.values()):         # a PS4 add-on's half-made folder (a power cut while unpacking)
+            work = _pkg.dlc_work(to)
+            if _root_of(work) and os.path.isdir(work) and not os.path.islink(work):
+                shutil.rmtree(work, ignore_errors=True)
+        for d in {os.path.dirname(p) for p in rec.get("files") or {}} | set(unpacked.values()):
             while _root_of(d):                    # up to the shared folder, which stays
                 try:
                     os.rmdir(d)                   # only when it's empty
@@ -220,7 +311,8 @@ def remove_extras(rom):
                     break
                 d = os.path.dirname(d)
         if left:
-            got[rid] = dict(rec, files=left)
+            got[rid] = dict(rec, files=left, unpacked={k: v for k, v in unpacked.items()
+                                                        if any(_core._inside(p, v) for p in left)})
         else:
             got.pop(rid, None)
         _core.atomic_write_json(_store_path(), got)

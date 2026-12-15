@@ -177,9 +177,10 @@ your phone. Anything RomM doesn't have is left out.
   it came from), and for a game on the box Delete and Download again (for one put here
   another way, the confirm says it wasn't downloaded by RomM-o-Cera and lists
   the files that go or get replaced). A Switch game on the box whose update
-  and DLC RomM has also gets **Get its update and DLC** and, once they're
+  and DLC RomM has (or a PS4 `.zar` game whose DLC it has) also gets **Get its update and DLC** and, once they're
   here, **Remove its update and DLC** (see
-  [Switch updates and DLC](#switch-updates-and-dlc)).
+  [Switch updates and DLC](#switch-updates-and-dlc); for a PS4 game, **Get its
+  DLC** and **Remove its DLC**).
 - **Y** opens the game's other versions, when RomM has any (see below).
 - **Left/right** go to the previous or next game of the list; **B** goes back.
 
@@ -370,7 +371,9 @@ RomM keeps a Switch game's update and DLC in `update/` and `dlc/` folders
 beside the game. The game's page lists them ("Update & DLC: Update and 3 DLC
 · 1.4 GB"), and its download prompt asks whether to bring them along. Where
 they go, and how Eden loads them, is under
-[Switch games](switch.md#updates-and-dlc).
+[Switch games](switch.md#updates-and-dlc). A PS4 game kept as `.zar` gets its
+DLC the same way, unpacked for shadPS4 (see
+[PS4 packages](on-this-box.md#ps4-packages)).
 
 ### Play now
 

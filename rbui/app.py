@@ -818,12 +818,17 @@ class App:
                 lambda n: ended("{:,} PS4 system modules installed for shadPS4".format(n), theme.GREEN),
                 lambda e: ended(str(e), theme.RED))
 
-    def extras_where(self):
-        """Where a game's update and DLC go, as the box's share shows it."""
+    def extras_where(self, system=None):
+        """Where a game's update and DLC go, as the box's share shows it (a PS4 game's DLC: where
+        it's unpacked to, the packages it came as being gone by then)."""
+        if system in rommlib.PKG_SYSTEMS:
+            return os.path.relpath(rommlib.ps4_dlc_root(), rommlib.USERDATA)
         return os.path.relpath(rommlib.extras_home(), rommlib.USERDATA)
 
-    def extras_note(self):
+    def extras_note(self, system=None):
         """What happens to the update and DLC on this box, for a menu's grey line."""
+        if system in rommlib.PKG_SYSTEMS:
+            return "unpacked for shadPS4 in %s" % self.extras_where(system)
         st = self.eden_state()
         if st == "ready":
             return "Eden loads them"
@@ -831,10 +836,11 @@ class App:
             return "Eden can load them"
         return "saved to %s" % self.extras_where()
 
-    def eden_first(self, go):
+    def eden_first(self, go, system=None):
         """Before fetching a game's update and DLC: when Eden is here but doesn't load their
-        folder yet, offer to add it to Eden's External Content folders, or to go on without."""
-        if self.eden_state(fresh=True) != "found":
+        folder yet, offer to add it to Eden's External Content folders, or to go on without.
+        (A PS4 game's: straight on, shadPS4 always looks where they go.)"""
+        if system in rommlib.PKG_SYSTEMS or self.eden_state(fresh=True) != "found":
             go()
             return
         cfg, root = rommlib.eden_config(), rommlib.extras_root()

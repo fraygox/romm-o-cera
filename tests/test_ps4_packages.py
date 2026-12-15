@@ -613,3 +613,176 @@ def test_a_task_waits_for_orbis_and_the_row_says_what_for(box, monkeypatch):
     box.run()
     assert os.listdir(rommlib.CHD_QUEUE_DIR) == [j.chd_task] and rommlib.conversions_waiting_for_tools(box.config) == {"orbis": 1}
     assert rommlib.needed_to_play("ps4pkg")                  # its tool missing: still not ready to play
+
+
+# ------------------------------------------------- a game kept as .zar: its DLC alone (romm/extras.py)
+
+ZAR_ROM = {"id": 9, "name": "Lorem Quest", "platform_slug": "ps4", "fs_name_no_ext": "Lorem Quest"}
+KEY = ("dlc/Key.pkg", {"kind": (0x1C, 0x0A000000), "cid": "LOAD00001_00-UNLOCKTHING00001"})
+
+
+def test_romm_offers_a_zar_games_dlc_and_never_its_update():
+    def f(name, cat=None, sub=""):
+        return {"id": 1, "file_name": name, "category": cat, "full_path": "roms/ps4/L/%s%s" % (sub, name), "file_size_bytes": 1}
+    rest = [f("L [v01.09].pkg", "update", "update/"), f("B DLC.pkg", "dlc", "dlc/"), f("A DLC.pkg", "dlc", "dlc/"),
+            f("notes.txt", "dlc", "dlc/"), f("guide.pdf", "manual", "manual/")]
+    zar = {"platform_slug": "ps4", "full_path": "roms/ps4/L", "files": [f("L.zar")] + rest}
+    names = lambda r: [x["file_name"] for x in rommlib.romm_extra_files(r, "ps4")]
+    assert names(zar) == ["A DLC.pkg", "B DLC.pkg"]             # the update is in the .zar already
+    assert rommlib.extras_about(rommlib.romm_extra_files(zar, "ps4")) == "2 DLC"
+    assert names(dict(zar, files=[f("L.pkg")] + rest)) == []    # a package brings its own as it's unpacked
+    assert names(dict(zar, files=[f("L.zar"), f("L.pkg")] + rest)) == []
+    assert [x["file_name"] for x in rommlib.romm_game_files(zar)] == ["L.zar"]
+
+
+def zar_dlc(box, *parts):
+    """Add-on packages fetched for ZAR_ROM ([(name under dlc/, make_pkg's arguments)]), and the job they came in."""
+    home = rommlib.extras_home("ps4")
+    assert home == rommlib.ps4_root() and rommlib.extras_home() != home
+    paths = [make_pkg(rommlib.extras_dest(ZAR_ROM, {"category": "dlc", "file_name": n.split("/")[-1]}, home), **kw)
+             for n, kw in parts]
+    rommlib.record_extras(ZAR_ROM, paths)
+    j = rommlib.Job(ZAR_ROM, "ps4")
+    j.extras_wrote, j.extras_left, j.extras_failed = list(paths), [], ""
+    return paths, j
+
+
+def files_of(*parts):
+    return [{"id": i + 1, "category": "dlc", "file_name": n.split("/")[-1]} for i, (n, _) in enumerate(parts)]
+
+
+def test_a_zar_games_dlc_is_unpacked_where_shadps4_looks_and_goes_with_it(box):
+    paths, j = zar_dlc(box, EXTRA, KEY)
+    assert box.dl()._finish_extras(j) is None
+    dlc = os.path.join(box.dir, "DLC", "LOAD00001")
+    assert tree(dlc) == {**{"EXTRALEVEL000001/" + k: v for k, v in ADDON.items()},
+                         "UNLOCKTHING00001/sce_sys/param.sfo": ADDON["sce_sys/param.sfo"]}
+    assert box.ran() == ["list:dlc", "verify:dlc", "extract:dlc", "extract:dlc"]     # (one that only unlocks: no data to check)
+    assert not any(os.path.exists(p) for p in paths) and os.listdir(rommlib.ps4_root()) == []    # the packages go
+    assert not [n for n in os.listdir(dlc) if n.startswith(".")]
+    files = files_of(EXTRA, KEY)
+    assert rommlib.extras_on_box(ZAR_ROM, files, "ps4")
+    assert sorted(rommlib.extras_here(ZAR_ROM)) == sorted(os.path.join(dp, n) for dp, _, ns in os.walk(dlc) for n in ns)
+    # fetched again: nothing is fetched or unpacked, it's here already
+    d, again = box.dl(), rommlib.Job(ZAR_ROM, "ps4")
+    d._fetch_new = lambda *a, **k: pytest.fail("fetched again")
+    again.total_bytes = again.done_bytes = 0
+    d._fetch_extras(again, ZAR_ROM, files)
+    assert again.extras_left == [] and d._finish_extras(again) is None and len(box.ran()) == 4
+    # deleting the game (or Remove its update and DLC) takes what was unpacked, and only that
+    os.makedirs(os.path.join(box.dir, "DLC", "LOAD00002", "OWNERSOWN0000001"))
+    assert rommlib.remove_extras(ZAR_ROM) > 0
+    assert os.listdir(os.path.join(box.dir, "DLC")) == ["LOAD00002"] and not rommlib.extras_on_box(ZAR_ROM, files, "ps4")
+
+
+def test_an_add_on_unpacked_before_by_the_app_is_replaced_but_never_the_owners(box):
+    (a,), j = zar_dlc(box, EXTRA)
+    box.dl()._finish_extras(j)
+    to = os.path.join(box.dir, "DLC", "LOAD00001", "EXTRALEVEL000001")
+    (b,), j = zar_dlc(box, EXTRA)                     # RomM's copy fetched again (Remove, then Get): the app's own goes
+    assert box.dl()._finish_extras(j) is None and not os.path.exists(b) and tree(to) == ADDON
+    rommlib.remove_extras(ZAR_ROM)
+    os.makedirs(to)
+    open(os.path.join(to, "mine.dat"), "wb").write(b"m")
+    (c,), j = zar_dlc(box, EXTRA)
+    warn = box.dl()._finish_extras(j)
+    assert "Extra.pkg stays packed: shadPS4 has that add-on already" in warn and os.path.isfile(c)
+    assert tree(to) == {"mine.dat": b"m"}
+    rommlib.remove_extras(ZAR_ROM)                    # the package the app fetched goes; the owner's folder stays
+    assert not os.path.exists(c) and tree(to) == {"mine.dat": b"m"}
+
+
+@pytest.mark.parametrize("env, mode, words", [
+    ("FAKE_DLC", "damaged", "Orbis couldn't read it: integrity verification failed"),
+    ("FAKE_DLC", "part", "1 of its files are locked (eboot.bin)"),
+    ("FAKE_DLC", "short", "it didn't unpack whole (assets/x.dat)"),
+])
+def test_an_add_on_that_cant_be_used_stays_packed_and_says_why(box, monkeypatch, env, mode, words):
+    monkeypatch.setenv(env, mode)
+    addon = dict(ADDON, **{"assets/x.dat": b"x" * 10}) if mode == "short" else ADDON
+    monkeypatch.setenv("FAKE_FILES", json.dumps(
+        {n: {k: v.hex() for k, v in f.items()} for n, f in (("game", FILES), ("update", NEW), ("dlc", addon))}))
+    (a,), j = zar_dlc(box, EXTRA)
+    warn = box.dl()._finish_extras(j)
+    assert warn.startswith("Extra.pkg stays packed: ") and words in warn, warn
+    assert os.path.isfile(a) and not os.path.exists(os.path.join(box.dir, "DLC", "LOAD00001", "EXTRALEVEL000001"))
+    d = os.path.join(box.dir, "DLC", "LOAD00001")
+    assert not os.path.isdir(d) or os.listdir(d) == []               # no half-made folder left
+    assert a in rommlib.extras_here(ZAR_ROM)          # still the app's: Remove takes it
+
+
+def test_without_orbis_its_dlc_waits_packed(box, monkeypatch):
+    here = T.orbis_path
+    monkeypatch.setattr(T, "orbis_path", lambda: None)
+    (a,), j = zar_dlc(box, EXTRA)
+    assert "stays packed until Orbis is here" in box.dl()._finish_extras(j) and os.path.isfile(a) and box.ran() == []
+    files = files_of(EXTRA)
+    assert not rommlib.extras_on_box(ZAR_ROM, files, "ps4")  # so the game's page still offers Get its update and DLC
+    monkeypatch.setattr(T, "orbis_path", here)        # Orbis came (the switch turned on)
+    d, again = box.dl(), rommlib.Job(ZAR_ROM, "ps4")
+    d._fetch_new = lambda *a, **k: pytest.fail("fetched again")      # the package waiting is used
+    again.total_bytes = again.done_bytes = 0
+    d._fetch_extras(again, ZAR_ROM, files)
+    assert d._finish_extras(again) is None and not os.path.exists(a) and rommlib.extras_on_box(ZAR_ROM, files, "ps4")
+
+
+def test_a_power_cut_after_an_add_on_lands_leaves_it_the_apps(box):
+    (a,), j = zar_dlc(box, EXTRA)
+    box.dl()._finish_extras(j)
+    to = os.path.join(box.dir, "DLC", "LOAD00001", "EXTRALEVEL000001")
+    store = os.path.join(rommlib.DATA_DIR, "extras.json")
+    rec = json.load(open(store))
+    rec["9"]["files"] = {}                            # its files not noted yet when the box went off
+    json.dump(rec, open(store, "w"))
+    (b,), j = zar_dlc(box, EXTRA)                     # Get its DLC again: the app's own folder is replaced
+    assert box.dl()._finish_extras(j) is None and tree(to) == ADDON
+    os.makedirs(rommlib.dlc_work(to))                 # half of one, from a power cut while unpacking
+    open(os.path.join(rommlib.dlc_work(to), "x"), "wb").write(b"x" * 9)
+    rommlib.remove_extras(ZAR_ROM)                    # Remove finds both
+    assert not os.path.exists(os.path.join(box.dir, "DLC", "LOAD00001"))
+
+
+def test_an_owners_file_in_the_apps_add_on_folder_keeps_it_theirs(box):
+    (a,), j = zar_dlc(box, EXTRA)
+    box.dl()._finish_extras(j)
+    to = os.path.join(box.dir, "DLC", "LOAD00001", "EXTRALEVEL000001")
+    open(os.path.join(to, "mod.dat"), "wb").write(b"m")
+    (b,), j = zar_dlc(box, EXTRA)
+    assert "shadPS4 has that add-on already" in box.dl()._finish_extras(j) and tree(to) == dict(ADDON, **{"mod.dat": b"m"})
+    rommlib.remove_extras(ZAR_ROM)                    # only what the app wrote goes
+    assert tree(to) == {"mod.dat": b"m"} and not os.path.exists(b)
+
+
+def test_without_room_to_unpack_it_it_waits(box, monkeypatch):
+    (a,), j = zar_dlc(box, EXTRA)
+    d = box.dl()
+    monkeypatch.setattr(d, "_free_bytes", lambda path: 10)
+    assert "more room is needed to unpack it" in d._finish_extras(j) and os.path.isfile(a) and box.ran() == []
+
+
+def test_cancelling_stops_orbis_and_keeps_the_package(box):
+    (a,), j = zar_dlc(box, EXTRA)
+    j.cancel.set()
+    with pytest.raises(rommlib.Cancelled):
+        box.dl()._finish_extras(j)
+    d = os.path.join(box.dir, "DLC", "LOAD00001")
+    assert os.path.isfile(a) and (not os.path.isdir(d) or os.listdir(d) == [])
+    assert a in rommlib.extras_here(ZAR_ROM)
+
+
+def test_orbis_waits_while_a_game_runs_and_dies_with_a_stop(tmp_path):
+    from romm import pkg as P
+    exe = tmp_path / "slow"
+    exe.write_text("#!/bin/sh\nsleep 2\necho done\n")
+    exe.chmod(0o755)
+    asked = []
+
+    def paused():
+        asked.append(1)
+        return len(asked) == 1                       # a game running at first, then not
+    assert P._dlc_orbis(str(exe), paused=paused) == (0, "done\n") and len(asked) >= 2
+
+    def stop():
+        raise KeyError("stopped")
+    with pytest.raises(KeyError):
+        P._dlc_orbis(str(exe), stop=stop)

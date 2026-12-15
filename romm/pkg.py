@@ -10,9 +10,16 @@ nor any key comes with RomM-o-Cera). rb_chd.convert_ps4pkg runs it.
 
 Orbis opens homebrew and dumps made as "fake" packages. One from the PlayStation Store is locked
 to its console: nothing here can open it, and only trying tells."""
+import ctypes
+import json
 import os
 import re
+import shutil
+import signal
 import struct
+import subprocess
+import threading
+import time
 
 from . import core as _core
 
@@ -242,6 +249,139 @@ def is_pkg_dlc(path):
     """path is one add-on's folder there."""
     rel = os.path.relpath(os.path.normpath(path), os.path.join(_core.ROMS_ROOT, "ps4", PKG_DLC_FOLDER)).split(os.sep)
     return len(rel) == 2 and ".." not in rel
+
+
+# -------------------------------------- one add-on on its own (a game kept as .zar: romm/extras.py)
+# The same rules as the worker's for a package's add-ons (rb_chd: _orbis_left_out, _unpacked_bad), which
+# workers can't take from here until the release after this one (# next release: rb_chd may use these).
+PKG_LICENCES = {"sce_sys/license.info", "sce_sys/license.dat"}     # the store's lock: shadPS4 never reads it
+_DLC_SKIPPED = re.compile(r"(?m)^warning: skipped (.+?): ")
+DLC_TIMEOUT = 4 * 3600                   # one Orbis step (a 7 GB add-on unpacks in minutes on a slow drive)
+
+
+def _dlc_die_with_parent():
+    """In Orbis, before it starts: the kernel stops it if the app goes (even killed), so it never
+    runs on unseen, or twice into the same folder."""
+    try:
+        ctypes.CDLL("libc.so.6", use_errno=True).prctl(1, 9)     # PR_SET_PDEATHSIG, SIGKILL
+    except (OSError, AttributeError):
+        pass
+
+
+def _dlc_orbis(exe, *args, stop=None, paused=None):
+    """(exit code, all Orbis printed), at the lowest priority. stop() is called every second and
+    raises to end it (Orbis is killed, its exception goes on); while paused() is true (a game
+    started, asked every few seconds) Orbis is stopped (SIGSTOP) and continued after."""
+    try:
+        p = subprocess.Popen(["nice", "-n", "19", exe] + list(args), stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, preexec_fn=_dlc_die_with_parent)
+    except OSError as e:
+        raise PkgError("Orbis couldn't be started (%s)" % (e.strerror or e)) from None
+    chunks, held = [], False
+    reader = threading.Thread(target=lambda: chunks.append(p.stdout.read()), daemon=True)
+    reader.start()
+    try:
+        until, tick = time.monotonic() + DLC_TIMEOUT, 0
+        while p.poll() is None:
+            if time.monotonic() > until:
+                raise PkgError("Orbis took too long (a slow or failing drive?)")
+            if stop:
+                stop()
+            if paused and tick % 5 == 0:
+                want = bool(paused())
+                if want != held:
+                    p.send_signal(signal.SIGSTOP if want else signal.SIGCONT)
+                    held = want
+            if held:
+                until += 1                       # (time stopped for a game doesn't count)
+            tick += 1
+            try:
+                p.wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                pass
+    finally:
+        if p.poll() is None:
+            p.kill()
+            p.wait()
+        reader.join(timeout=5)
+    return p.returncode, b"".join(chunks).decode("utf-8", "replace")
+
+
+def _dlc_left_out(rc, out):
+    """Why Orbis's answer isn't good enough, "" when all it left out is the store's lock (exit 3)."""
+    if rc not in (0, 3):
+        said = [ln[7:] for ln in out.splitlines() if ln.startswith("error: ")]
+        return "Orbis couldn't read it: %s" % (said[-1][:200] if said else "exit %d" % rc)
+    lost = [p for p in _DLC_SKIPPED.findall(out) if p not in PKG_LICENCES]
+    return "%d of its files are locked (%s)" % (len(lost), ", ".join(lost[:3])) if lost else ""
+
+
+def _dlc_files(folder):
+    return {os.path.relpath(os.path.join(dp, n), folder).replace(os.sep, "/"): os.path.join(dp, n)
+            for dp, _, fns in os.walk(folder) for n in fns}
+
+
+def dlc_target(src):
+    """(the folder the add-on package src unpacks to, its pkg_info); PkgError for one that can't."""
+    info = pkg_info(src)
+    if info["kind"] != "dlc" or not info["title_id"] or not info["label"]:
+        raise PkgError("it isn't a game's add-on (DLC)")
+    return pkg_dlc_dir(info["title_id"], info["label"]), info
+
+
+def dlc_work(to):
+    """Where an add-on is put together before it takes the name to: a dot folder beside it."""
+    return os.path.join(os.path.dirname(to), "." + os.path.basename(to) + ".part")
+
+
+def unpack_dlc(exe, src, mine=(), before=None, stop=None, paused=None):
+    """Unpack the add-on package src where shadPS4 looks (pkg_dlc_dir), checked first (every checksum
+    it holds) and after (each file whole, by Orbis's own list). It's put together beside, as a dot
+    folder (dlc_work), and only takes its name once whole. A folder already there is replaced only
+    when it's in mine (the app's); anyone else's stays. before(to) is called once that's settled and
+    before anything is written (the caller records it). stop, paused: as _dlc_orbis takes them.
+    Returns (its folder, [its files]); PkgError says why not."""
+    to, info = dlc_target(src)
+    have = os.path.getsize(src)
+    if have < info["size"]:
+        raise PkgError("it's cut short (%s of %s)" % (_core.human_size(have), _core.human_size(info["size"])))
+    if os.path.lexists(to) and os.path.normpath(to) not in {os.path.normpath(m) for m in mine}:
+        raise PkgError("shadPS4 has that add-on already (%s)" % os.path.relpath(to, _core.ROMS_ROOT))
+    want = {}
+    if info["data"]:                     # one that only unlocks something holds nothing but what describes it
+        rc, out = _dlc_orbis(exe, "list", "-q", "--json", src, stop=stop, paused=paused)
+        if rc != 0:
+            raise PkgError(_dlc_left_out(rc, out) or "Orbis can't list its files")
+        try:
+            listed = json.JSONDecoder().raw_decode(out[out.index("{"):])[0]     # (its warnings may follow)
+            want = {i["path"]: i["size"] for i in listed["items"] if i["kind"] == "file"}
+        except (ValueError, KeyError, TypeError):
+            raise PkgError("Orbis's file list couldn't be read") from None
+        why = _dlc_left_out(*_dlc_orbis(exe, "verify", "--integrity", "-q", src, stop=stop, paused=paused))
+        if why:
+            raise PkgError(why)
+    work = dlc_work(to)
+    if before:
+        before(to)                                   # recorded before anything's written (a power cut)
+    shutil.rmtree(work, ignore_errors=True)          # half of one from an interrupted run
+    os.makedirs(os.path.dirname(work), exist_ok=True)
+    try:
+        why = _dlc_left_out(*_dlc_orbis(exe, "extract", "-q", *([] if info["data"] else ["--metadata-only"]), src, "-o", work,
+                                        stop=stop, paused=paused))
+        got = _dlc_files(work) if os.path.isdir(work) else {}
+        bad = [r for r in want if r not in PKG_LICENCES and (r not in got or os.path.getsize(got[r]) != want[r])]
+        if not why and PKG_SFO not in got:
+            bad.insert(0, PKG_SFO)                       # (shadPS4 knows an add-on by its param.sfo)
+        if why or bad:
+            raise PkgError(why or "it didn't unpack whole (%s)" % bad[0])
+        for p in got.values():
+            _core.sync_file(p)                           # on disk before it takes its name (a power cut)
+        if os.path.lexists(to):
+            shutil.rmtree(to)                            # the app's own, from before (mine)
+        os.replace(work, to)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return to, sorted(_dlc_files(to).values())
 
 
 def pkg_folder_check(path, full=False, stop=None):

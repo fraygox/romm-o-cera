@@ -39,6 +39,11 @@ def plain_note(content):
     return " ".join(s for _, s in rommlib.release_note_lines(content))
 
 
+def extras_words(system):
+    """What RomM-o-Cera fetches beside a game: a PS4 .zar game's DLC alone (its update is in it)."""
+    return "DLC" if system in rommlib.PKG_SYSTEMS else "update and DLC"
+
+
 class GameScreen(Screen):
     """One game, the whole screen. A: its verb (Play now / Download, as a list's A), X: its
     Actions, left/right: the previous or next game of the list it came from (source: a screen
@@ -157,7 +162,7 @@ class GameScreen(Screen):
         if want != self.extras_for:
             self.extras_for = want
             try:
-                self.extras_got = rommlib.extras_on_box(self.rom, files)
+                self.extras_got = rommlib.extras_on_box(self.rom, files, system)
             except OSError:
                 self.extras_got = False
         return files, self.extras_got
@@ -173,8 +178,9 @@ class GameScreen(Screen):
         files, here = got
         out = "%s · %s" % (rommlib.extras_about(files), human_size(rommlib.extras_bytes(files)))
         if here:
-            out += " · " + ("in Eden" if self.app.eden_state() == "ready" else
-                            "in %s" % self.app.extras_where())
+            system = self.app.system_for(self.rom)
+            out += " · " + ("in Eden" if system not in rommlib.PKG_SYSTEMS and self.app.eden_state() == "ready" else
+                            "in %s" % self.app.extras_where(system))
         return out
 
     def notes(self, rec):
@@ -306,10 +312,12 @@ class GameScreen(Screen):
         if got and installed and not got[1]:
             files = got[0]
             about = "%s · %s" % (rommlib.extras_about(files), human_size(rommlib.extras_bytes(files)))
-            box.append(("Get its update and DLC", "%s · %s" % (about, app.extras_note()),
-                        lambda: app.eden_first(lambda: app.start_download(rom, extras="only"))))
+            system = app.system_for(rom)
+            box.append(("Get its %s" % extras_words(system), "%s · %s" % (about, app.extras_note(system)),
+                        lambda: app.eden_first(lambda: app.start_download(rom, extras="only"), system)))
         if self.status()[0] != "active" and rommlib.extras_here(rom):     # (also once the game itself is gone)
-            box.append(("Remove its update and DLC", ("Keeps the game · " if installed else "") + app.extras_where(),
+            system = app.system_for(rom)
+            box.append(("Remove its %s" % extras_words(system), ("Keeps the game · " if installed else "") + app.extras_where(system),
                         self.ask_remove_extras))
         if installed:
             entries += [None] + box + [e for e in ManageMenu(app, rom, then=self.then).entries if e and e[0] != "Play now"]
@@ -324,9 +332,11 @@ class GameScreen(Screen):
 
     def ask_remove_extras(self):
         app, rom = self.app, self.rom
-        app.modal = Confirm(app, "Remove its update and DLC?",
-                            "Its update and DLC files go from %s%s." % (
-                                app.extras_where(), "; the game stays" if self.status()[0] == "installed" else ""),
+        system = app.system_for(rom)
+        app.modal = Confirm(app, "Remove its %s?" % extras_words(system),
+                            "Its %s files go from %s%s." % (
+                                extras_words(system), app.extras_where(system),
+                                "; the game stays" if self.status()[0] == "installed" else ""),
                             "Remove", lambda: app.remove_extras(rom, then=self.forget_extras), danger=True)
 
     def forget_extras(self):

@@ -230,6 +230,26 @@ with the reason shown in Activity and on the Compress screen:
 - **Several games' packages downloaded in one folder**: Compress games already
   here unpacks each, inside that folder.
 
+**Games kept as `.zar`.** A game that's already unpacked and packed into one
+`.zar` (with its update inside) can have its DLC beside it in RomM:
+
+```
+ps4/Game/Game.zar
+ps4/Game/dlc/Extra level.pkg
+```
+
+The game's page lists the DLC, and the download prompt asks whether to bring it
+along (**Get its DLC** fetches it for a game already here). Each
+add-on is checked and unpacked to `roms/ps4/DLC`, where Batocera has shadPS4
+look, and its package is deleted. This needs Orbis too: until **Unpack PS4
+packages** is on, the packages wait in `saves/ps4/dlc-packages` and the download
+says so; once Orbis is here, **Get its DLC** unpacks them. Unpacking waits
+while a game is running, and while there isn't room for it beside its package.
+An add-on folder in `roms/ps4/DLC` that the app didn't make is never
+replaced, nor one you've added files to. **Remove its DLC**, and deleting the
+game, take only what the app unpacked. An update in RomM's `update/` folder isn't fetched for a
+`.zar` game: put it into the `.zar`.
+
 Some games also need [PS4 system modules](#ps4-system-modules), and not every
 game runs in shadPS4.
 

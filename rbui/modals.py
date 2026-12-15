@@ -750,7 +750,7 @@ class DownloadConfirm(Confirm):
                     self.body = about + self._body(rom, system, st)
             app.bg(lambda: rommlib.zip_listing(app.api, rom, system), listed, lambda e: None)
         if system in rommlib.EXTRAS_SYSTEMS and st[0] != "installed" and replace is None:
-            # a Switch game's update and DLC in RomM: offered beside the game, as a disc set's discs are
+            # a Switch game's update and DLC (a PS4 .zar game's DLC) in RomM: offered beside the game, as a disc set's discs are
             self.pending = True
             self.body = "Looking for its update and DLC in RomM…"
             app.bg(lambda: app.details.get(rom["id"]) or app.api.rom(rom["id"]),
@@ -801,9 +801,10 @@ class DownloadConfirm(Confirm):
         about = rommlib.extras_about(extras)
         size = game + rommlib.extras_bytes(extras)
         entries = [("Download with its %s" % about.replace("Update", "update"),
-                    "%s · %s" % (human_size(size), app.extras_note()),
-                    lambda: app.eden_first(lambda: app.start_download(rom, extras=True))),
-                   ("Only the game", "%s · the update and DLC stay in RomM" % human_size(game),
+                    "%s · %s" % (human_size(size), app.extras_note(system)),
+                    lambda: app.eden_first(lambda: app.start_download(rom, extras=True), system)),
+                   ("Only the game", "%s · %s in RomM" % (human_size(game), "the DLC stays" if system in rommlib.PKG_SYSTEMS
+                                                          else "the update and DLC stay"),
                     lambda: app.start_download(rom))]
         app.modal = ActionMenu(app, self.title, entries)
 
