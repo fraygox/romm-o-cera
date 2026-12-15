@@ -27,6 +27,17 @@ def test_romms_own_names_map_as_before_and_overrides_win(tmp_path, monkeypatch):
     assert rommlib.platform_system({"fs_slug": "psx", "slug": "psx"}, {"psx": None}) is None      # hidden
 
 
+def test_romm_5_5_arcade_platforms_by_emulator(tmp_path, monkeypatch):
+    """RomM 5.5 gives arcade sets a platform per emulator (mame, mame-advmame, fbneo, fba) and
+    folds the retired board slugs (cps1...) into arcade."""
+    _es(tmp_path, monkeypatch, ["fbneo", "mame", "naomi"])
+    for fs, slug, system in (("mame", "mame", "mame"), ("fbneo", "fbneo", "fbneo"), ("fba", "fba", "fbneo"),
+                             ("mame-advmame", "mame-advmame", "mame"), ("cps1", "arcade", "fbneo"),
+                             ("naomi", "naomi", "naomi"), ("roms-fba", "fba", "fbneo")):
+        assert rommlib.platform_system({"fs_slug": fs, "slug": slug}) == system
+    assert rommlib.platform_system({"fs_slug": "teknoparrot", "slug": "teknoparrot"}) is None
+
+
 def test_a_folder_bound_in_romms_config_goes_by_romms_slug(tmp_path, monkeypatch):
     _es(tmp_path, monkeypatch, ["megadrive", "psx"])
     assert rommlib.platform_system({"fs_slug": "my-md-games", "slug": "genesis"}) == "megadrive"

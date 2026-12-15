@@ -26,7 +26,8 @@ The rows that aren't a setting do something when you press A:
 
 - **Arcade games go to** switches where RomM's arcade platform lands:
   `roms/fbneo` (forgiving about romset versions) or `roms/mame` (needs exact
-  sets).
+  sets). RomM 5.5's per-emulator arcade platforms go where their name says:
+  `mame` and `mame-advmame` to `roms/mame`, `fbneo` and `fba` to `roms/fbneo`.
 
 The other rows are settings, each explained in the panel when it's selected
 and listed with its key under [`config.json`](#configjson): among them

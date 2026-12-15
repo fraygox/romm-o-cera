@@ -52,7 +52,7 @@ UA = "romm-o-cera/" + rommlib.VERSION
 PLATFORM_MAP = {
     "3do": "3do", "3ds": "3ds", "new-nintendo-3ds": "3ds", "64dd": "n64dd",
     "amiga": "amiga500", "amiga-cd32": "amigacd32", "commodore-cdtv": "amigacdtv",
-    "arcade": "fbneo",
+    "arcade": "fbneo", "fba": "fbneo", "mame-advmame": "mame",   # (RomM 5.5 gives arcade sets a platform per emulator)
     "atari2600": "atari2600", "atari5200": "atari5200", "atari7800": "atari7800",
     "atari-jaguar-cd": "jaguarcd", "jaguar": "jaguar", "atari-st": "atarist",
     "lynx": "lynx", "c64": "c64", "colecovision": "colecovision",
