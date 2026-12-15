@@ -3,6 +3,22 @@
 Every stable release. Nightly builds: the commits on main since the last one.
 Releases up to v0.8.0: [GitHub Releases](https://github.com/fraygox/romm-o-cera/releases).
 
+## v0.18.0 (2026-12-15)
+
+A PS4 .zar game's DLC from RomM, and RomM 5.5
+
+### Features
+- **feat:** A PS4 game kept as `.zar` gets its DLC from RomM. The game's page lists the DLC, the download prompt asks whether to bring it along, and a game already here has Get its DLC and Remove its DLC. Each add-on is checked and unpacked to `roms/ps4/DLC`, where shadPS4 looks, and its package is deleted. It needs Settings › Disc compression › Unpack PS4 packages; until that's on, the packages wait and the download says so. An add-on folder the app didn't make is never replaced. See [PS4 packages](https://fraygox.github.io/romm-o-cera/on-this-box/#ps4-packages).
+- **feat:** RomM 5.5's arcade platforms by emulator show up: `fba` goes to `roms/fbneo` and `mame-advmame` to `roms/mame`, as `mame` and `fbneo` already went to the Batocera folders of the same name.
+
+### Fixes
+- **fix:** Hide prototypes, demos & hacks works with RomM 5.5, where it hid nothing.
+- **fix:** With several games in one folder, Play starts the same one whatever order the drive lists them in.
+
+### Good to know
+- Checked with RomM 5.5.2. RomM 5.3 and 5.4 still work.
+- Arcade games go to in Settings still moves only RomM's own `arcade` platform.
+
 ## v0.17.0 (2026-12-04)
 
 Game versions told apart, drawing on the graphics card, and PS4 packages, modules and Switch keys of your own
