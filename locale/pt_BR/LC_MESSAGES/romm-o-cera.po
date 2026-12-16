@@ -3264,9 +3264,9 @@ msgid "Platforms"
 msgstr "Plataformas"
 
 #: rbui/screens/collection.py
-msgid "Roll one of its {:,} games for tonight"
+msgid "Roll its only game for tonight"
 msgid_plural "Roll one of its {:,} games for tonight"
-msgstr[0] "Sortear um dos {:,} jogos dela para hoje à noite"
+msgstr[0] "Sortear um jogo dela ({:,}) para hoje à noite"
 msgstr[1] "Sortear um dos {:,} jogos dela para hoje à noite"
 
 #: rbui/screens/collection.py

@@ -454,7 +454,7 @@ class CollectionScreen(Screen):
             dl = (_("Download the rest"), sub, lambda: self.download_rest(it))
         e = [(_("Open"), "", lambda: app.push(self.list_of(it))),
              compare_entry(app, it["full"], collection=it),
-             (_("Game night"), _n("Roll one of its {:,} games for tonight", "Roll one of its {:,} games for tonight",
+             (_("Game night"), _n("Roll its only game for tonight", "Roll one of its {:,} games for tonight",
                                   it["count"]).format(it["count"]),
               lambda: app.push(GameNightScreen(app, Scope.collection(app, it)))),
              dl]
