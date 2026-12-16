@@ -221,9 +221,26 @@ def _font_for(font, chain, ch):
     return next((f for f in chain if _has_glyph(FONT_PATH[f], ch)), font)
 
 
+AUDIT_SEEN = {}        # in the audit language ("xx", tools/i18n.py audit): text drawn that no tr() made -> times
+
+
+def audit(s):
+    """In the audit language: note a string about to be drawn that didn't come from tr(), and
+    take the mark off one that did. Returns the string to draw."""
+    if rommlib.language() != "xx" or not isinstance(s, str):
+        return s
+    if rommlib.AUDIT in s:
+        return s.replace(rommlib.AUDIT, "")
+    if sum(ch.isalpha() for ch in s) >= 2:
+        AUDIT_SEEN[s] = AUDIT_SEEN.get(s, 0) + 1
+    return s
+
+
 def _runs(font, s):
     """Split s into (font, chunk) runs: each character in the first font of
     font + FALLBACK[font] that has it."""
+    if rommlib.AUDIT in s:
+        s = s.replace(rommlib.AUDIT, "")
     chain = FALLBACK.get(font)
     if not chain or s.isascii():
         return [(font, s)]
@@ -292,6 +309,7 @@ FONTS = {}            # the app's Fonts, so text() can draw {TOKEN} glyphs anywh
 
 
 def text(surf, font, s, pos, color=None, anchor="topleft", maxw=None):
+    s = audit(s)
     color = theme.TEXT if color is None else color
     s = s or ""
     if "{" in s and FONTS.get("f") and GLYPH_RE.search(s):
@@ -318,6 +336,7 @@ def wrap(font, s, width, max_lines=None, whole_words=False):
     """s wrapped to width by word; a word wider than the line is split where it stops fitting
     (a CJK run has no spaces), or with whole_words kept whole and cut with "…" (a name in a
     narrow box reads better short than broken mid-word). max_lines: the last line ends in "…"."""
+    s = audit(s)
     lines = []
     for para in (s or "").replace("\r", "").split("\n"):
         cur = ""
@@ -509,6 +528,7 @@ def rich_text(surf, fonts, font, s, pos, color=None, anchor="topleft", maxw=None
     the same glyph the hint bar uses, in the active controller style, so
     prose and hints always match. Supports topleft/midleft anchors; maxw
     shortens the text (never a glyph) with "…"."""
+    s = audit(s)
     color = theme.TEXT if color is None else color
     if maxw and rich_width(fonts, font, s) > maxw:
         s = rich_lines(fonts, font, s, maxw, 1)[0]
@@ -703,6 +723,7 @@ def scroll_elapsed(slot, sig, t=None):
 
 def wrapped(font, s, width):
     """Lines of s wrapped to width, {TOKEN} glyphs kept whole; cached per (font, text, width)."""
+    s = audit(s)
     key = (id(font), s, width)
     lines = _WRAPS.get(key)
     if lines is None:
@@ -786,6 +807,7 @@ def scroll_text(surf, font, s, rect, color=None, key=None, line_h=None, bg=None,
     Returns the rect the text took up (its height is the text's, at most rect's; one that
     scrolls shows whole lines at rest, so its height is a whole number of lines); scroll_fits()
     tells beforehand whether it will move."""
+    s = audit(s)
     color = theme.TEXT if color is None else color
     rect = pygame.Rect(rect)
     s = "\n".join(s) if isinstance(s, (list, tuple)) else (s or "")
@@ -874,6 +896,7 @@ def marquee(surf, font, s, pos, color=None, maxw=None, focused=True, anchor="top
     """A one-line label in maxw: unfocused (or fitting) it's text() with its "…"; focused and too
     long it slides left after MARQUEE_WAIT to show its end, waits, and comes back, its cut edges
     fading into bg (default PANEL_HI, the focused row). topleft or midleft anchors."""
+    s = audit(s)
     s = s or ""
     rich = bool(FONTS.get("f") and "{" in s and GLYPH_RE.search(s))
     w = rich_width(FONTS["f"], font, s) if rich else measure(font, s) if maxw else 0

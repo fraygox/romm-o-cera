@@ -159,6 +159,7 @@ class SettingsScreen(Screen):
                 "Auto (%s)" % ", ".join([onoff(rommlib.chd_low_memory(cfg))] +
                                         (["%s RAM" % human_size(rommlib.total_ram())] if rommlib.total_ram() else []))),
             sec("Appearance"),
+            table("language"),
             row("theme", self._theme_value()),
             table("themeauto"),
             table("colltiles"),
@@ -219,6 +220,7 @@ class SettingsScreen(Screen):
         "keepfree": lambda cfg: "%d GB" % float(cfg["keep_free_gb"]) if cfg["keep_free_gb"] else "Nothing (fill the disk)",
         "speedall": lambda cfg: "%g MB/s" % float(cfg["download_speed"]) if cfg["download_speed"] else "No limit",
         "speed": lambda cfg: "%g MB/s" % float(cfg["speed_while_playing"]) if cfg["speed_while_playing"] else "No limit",
+        "language": lambda cfg: rommlib.LANGUAGE_NAMES.get(cfg["language"], "English"),
         "soundstyle": lambda cfg: SOUND_STYLES.get(cfg["sound_style"], SOUND_STYLES["classic"])[0],
         "sounds": lambda cfg: {"normal": "On", "quiet": "Quiet", "off": "Off"}.get(cfg["sounds"], "On"),
         "popupsounds": lambda cfg: {"normal": "On", "quiet": "Quiet", "off": "Off"}.get(cfg["popup_sounds"], "On"),
@@ -286,6 +288,7 @@ class SettingsScreen(Screen):
         "check_updates": _check_updates,
         "switch_keys": lambda screen, app: app.sync_switch_keys(asked=True),
         "remote_install": lambda screen, app: app.remote_changed(),
+        "language": lambda screen, app: rommlib.set_language(app.cfg["language"]),
         "gpu": lambda screen, app: gpu_works(),      # on again after it failed: try it again
     }
 

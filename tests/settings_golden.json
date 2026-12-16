@@ -1309,6 +1309,69 @@
    ],
    "wake": 0
   },
+  "bare/defaults/language/left": {
+   "bg": 0,
+   "cfg": {
+    "language": "ko"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/language/ok": {
+   "bg": 0,
+   "cfg": {
+    "language": "fr"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/language/right": {
+   "bg": 0,
+   "cfg": {
+    "language": "fr"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
   "bare/defaults/manuals/left": {
    "bg": 0,
    "cfg": {
@@ -4662,6 +4725,54 @@
    "toasts": [],
    "wake": 0
   },
+  "full/changed/language/left": {
+   "bg": 0,
+   "cfg": {
+    "language": "ko"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/language/ok": {
+   "bg": 0,
+   "cfg": {
+    "language": "fr"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/language/right": {
+   "bg": 0,
+   "cfg": {
+    "language": "fr"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/changed/manuals/left": {
    "bg": 0,
    "cfg": {
@@ -7615,6 +7726,54 @@
    "toasts": [],
    "wake": 0
   },
+  "full/defaults/language/left": {
+   "bg": 0,
+   "cfg": {
+    "language": "ko"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/language/ok": {
+   "bg": 0,
+   "cfg": {
+    "language": "fr"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/language/right": {
+   "bg": 0,
+   "cfg": {
+    "language": "fr"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/defaults/manuals/left": {
    "bg": 0,
    "cfg": {
@@ -10533,6 +10692,51 @@
    "toasts": [],
    "wake": 0
   },
+  "full/odd/language/left": {
+   "bg": 0,
+   "cfg": {
+    "language": "ko"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/language/ok": {
+   "bg": 0,
+   "cfg": {
+    "language": "fr"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/language/right": {
+   "bg": 0,
+   "cfg": {
+    "language": "fr"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/odd/manuals/left": {
    "bg": 0,
    "cfg": {
@@ -13387,6 +13591,54 @@
    "bg": 0,
    "cfg": {
     "keep_free_gb": 100
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/language/left": {
+   "bg": 0,
+   "cfg": {
+    "language": "ko"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/language/ok": {
+   "bg": 0,
+   "cfg": {
+    "language": "fr"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/language/right": {
+   "bg": 0,
+   "cfg": {
+    "language": "fr"
    },
    "gone": [],
    "modal": null,
@@ -16388,6 +16640,54 @@
    "toasts": [],
    "wake": 0
   },
+  "tools/defaults/language/left": {
+   "bg": 0,
+   "cfg": {
+    "language": "ko"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/language/ok": {
+   "bg": 0,
+   "cfg": {
+    "language": "fr"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/language/right": {
+   "bg": 0,
+   "cfg": {
+    "language": "fr"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "tools/defaults/manuals/left": {
    "bg": 0,
    "cfg": {
@@ -18377,6 +18677,7 @@
   "gpu": "The graphics card draws the app, as often as the screen refreshes: 60 times a second on most TVs, 120 where Batocera runs this app at 120 Hz. A box without one SDL can use draws on the processor either way. Turn it off if the picture is wrong. Changes when the app starts next.",
   "hours": "Downloads only start inside this window, e.g. overnight; one still running pauses when it closes. Download now in Activity skips the wait.",
   "keepfree": "Downloads and conversions never leave less than this free. One that doesn't fit waits for room; smaller ones keep going.",
+  "language": "The app's menus and messages in your language. Game names, descriptions and platform names come from RomM as they are.",
   "manuals": "Brings each game's PDF manual from RomM; it opens from the game's menu in EmulationStation.",
   "maxfps": "The most frames a second the app draws. Fewer use less power and leave more of the processor to downloads. Best is a limit your screen's rate is a multiple of, such as 60 on a 120 Hz screen.",
   "notify": "A popup in EmulationStation when background downloads finish.",
@@ -18777,6 +19078,24 @@
    ]
   ],
   "keepfree": [
+   [
+    "A",
+    "Change"
+   ],
+   [
+    "LEFT RIGHT",
+    "Choose"
+   ],
+   [
+    "L R",
+    "Section"
+   ],
+   [
+    "B",
+    "Back"
+   ]
+  ],
+  "language": [
    [
     "A",
     "Change"
@@ -19732,6 +20051,12 @@
     ""
    ],
    [
+    "language",
+    "Language",
+    "English",
+    "The language of the app's own text"
+   ],
+   [
     "theme",
     "Theme",
     "Xbox OLED",
@@ -20158,6 +20483,12 @@
     "Appearance",
     "",
     ""
+   ],
+   [
+    "language",
+    "Language",
+    "English",
+    "The language of the app's own text"
    ],
    [
     "theme",
@@ -20588,6 +20919,12 @@
     ""
    ],
    [
+    "language",
+    "Language",
+    "English",
+    "The language of the app's own text"
+   ],
+   [
     "theme",
     "Theme",
     "Default",
@@ -21016,6 +21353,12 @@
     ""
    ],
    [
+    "language",
+    "Language",
+    "English",
+    "The language of the app's own text"
+   ],
+   [
     "theme",
     "Theme",
     "Xbox OLED",
@@ -21436,6 +21779,12 @@
     "Appearance",
     "",
     ""
+   ],
+   [
+    "language",
+    "Language",
+    "English",
+    "The language of the app's own text"
    ],
    [
     "theme",
@@ -21860,6 +22209,12 @@
     ""
    ],
    [
+    "language",
+    "Language",
+    "English",
+    "The language of the app's own text"
+   ],
+   [
     "theme",
     "Theme",
     "Default",
@@ -22282,6 +22637,12 @@
     ""
    ],
    [
+    "language",
+    "Language",
+    "English",
+    "The language of the app's own text"
+   ],
+   [
     "theme",
     "Theme",
     "Xbox OLED",
@@ -22702,6 +23063,12 @@
     "Appearance",
     "",
     ""
+   ],
+   [
+    "language",
+    "Language",
+    "English",
+    "The language of the app's own text"
    ],
    [
     "theme",

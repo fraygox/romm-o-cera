@@ -184,6 +184,7 @@ Easiest to read on the **[documentation site](https://fraygox.github.io/romm-o-c
 | [Controls](docs/controls.md) | controller, keyboard, touch and mouse, every screen's buttons |
 | [Reporting a problem](docs/reporting-a-problem.md) | what to send (the problem form asks for it): the version, the log and how to get it, a controller's lines in it, a folder's files |
 | [Development](docs/development.md) | no-box development, screenshots, the docs site, releasing, tool builds, tests, files |
+| [Translating](docs/translating.md) | the app's languages, fixing or adding a translation |
 
 ## Credits
 

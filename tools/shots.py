@@ -1443,6 +1443,11 @@ if args.readme:
         if os.path.exists(src):
             shutil.copy(src, os.path.join(dst, "themes", name + ".png"))
     print("README screenshots updated in", dst)
+if rommlib.language() == "xx":       # the audit language: what reached the screen without going through tr()
+    seen = sorted(rb.draw.AUDIT_SEEN.items(), key=lambda kv: kv[0].lower())
+    with open(os.path.join(args.out, "untranslated.txt"), "w", encoding="utf-8") as f:
+        f.write("".join("%5d  %s\n" % (n, s_.replace("\n", "\\n")) for s_, n in seen))
+    print("%d strings drawn without tr(): %s" % (len(seen), os.path.join(args.out, "untranslated.txt")))
 print("%d screenshots in %s (%d scenes x %d styles)" % (sum(len(v) for v in results.values()), args.out,
                                                         len(SCENES), len(styles)))
 for f_ in failures:

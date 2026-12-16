@@ -22,3 +22,4 @@ EmulationStation takes new games, where PS4 system modules go), the page says so
 | [Controls](controls.md) | Controller, keyboard, touch and mouse, menus and dialogs, what each button does on every screen |
 | [Reporting a problem](reporting-a-problem.md) | What to send with a report (the problem form asks for it): the version, getting the log off the box, the controller lines in it, a folder's files |
 | [Development](development.md) | Running without a box, the screenshot harness, the docs site, releasing, converter tool builds, tests, the romm and rbui packages, what each file does |
+| [Translating](translating.md) | The app's languages, fixing or adding a translation, marking text in the code |

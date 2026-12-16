@@ -6,7 +6,7 @@ import urllib.parse
 from dataclasses import dataclass
 from typing import Callable, Optional
 
-from . import core as _core
+from . import core as _core, i18n as _i18n
 
 
 def _parses(fn):
@@ -290,6 +290,12 @@ SETTINGS = (
             help="Frames shows how many frames a second the app draws. Details adds how long one takes and what "
                  "the time goes on, with a graph of the last 120. A screen where nothing moves is drawn a few times a "
                  "second only; Details keeps it at the full rate."),
+    Setting("language", "en",           # the language the app speaks: a code of i18n.LANGUAGES
+            row="language", label="Language", sub="The language of the app's own text",
+            kind="choice", choices=_i18n.LANGUAGE_CODES, effects=("language",),
+            valid=lambda v: v in _i18n.LANGUAGE_CODES,
+            help="The app's menus and messages in your language. Game names, descriptions and platform names "
+                 "come from RomM as they are."),
     Setting("theme", "default",         # colours: a THEMES key (rbui/theme.py), e.g. default, xbox_oled, synthwave
             row="theme", label="Theme", sub="Colours for the whole app, previewed live",
             help="Colours for the whole app. {A} shows every theme, previewed live: {A} keeps one, {B} goes back, "
@@ -549,6 +555,7 @@ def load_config():
     cfg.update(_from_env())
     cfg["verify_tls"] = norm_verify(cfg.get("verify_tls", True))
     cfg["token"] = (cfg.get("token") or "").strip()
+    _i18n.set_language(cfg["language"])
     return cfg
 
 

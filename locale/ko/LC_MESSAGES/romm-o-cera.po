@@ -1,0 +1,10 @@
+# RomM-o-Cera's text in ko. Made by tools/i18n.py: see docs/translating.md.
+msgid ""
+msgstr ""
+"Project-Id-Version: RomM-o-Cera\n"
+"Report-Msgid-Bugs-To: https://github.com/fraygox/romm-o-cera/issues\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ko\n"
+"Plural-Forms: nplurals=1; plural=0;\n"

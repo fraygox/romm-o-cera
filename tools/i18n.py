@@ -1,0 +1,312 @@
+#!/usr/bin/env python3
+"""The app's translations (GNU gettext): romm/i18n.py reads them, this makes and checks them.
+
+  tools/i18n.py extract     the strings marked in the code -> locale/romm-o-cera.pot
+  tools/i18n.py update      extract, then every locale/<lang>/LC_MESSAGES/romm-o-cera.po follows the
+                            .pot (new strings added empty, ones no longer in the code dropped) and
+                            its .mo is compiled
+  tools/i18n.py compile     the .mo of every .po
+  tools/i18n.py check       exits 1 when the .pot or a .mo is out of date, or a translation is
+                            missing, or one doesn't keep its msgid's placeholders
+  tools/i18n.py stats       how much of each language is translated
+
+Marked strings are calls with a literal: _("…") / tr("…"), _n("one", "many", n) / trn(…),
+_c("context", "…") / trc(…), N_("…"). No gettext tools are needed: this reads the code with
+Python's ast and reads and writes .po and .mo itself (stdlib only, so it runs on the host)."""
+import ast
+import os
+import re
+import struct
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DOMAIN = "romm-o-cera"
+LOCALE = os.path.join(ROOT, "locale")
+POT = os.path.join(LOCALE, DOMAIN + ".pot")
+SINGLE, PLURAL, CONTEXT = {"_", "tr", "N_"}, {"_n", "trn"}, {"_c", "trc"}
+# gettext's plural rules, per language (https://www.gnu.org/software/gettext/manual/html_node/Plural-forms.html)
+PLURALS = {
+    "fr": "nplurals=2; plural=(n > 1);", "pt_BR": "nplurals=2; plural=(n > 1);",
+    "es": "nplurals=2; plural=(n != 1);", "de": "nplurals=2; plural=(n != 1);", "it": "nplurals=2; plural=(n != 1);",
+    "ja": "nplurals=1; plural=0;", "zh_CN": "nplurals=1; plural=0;", "ko": "nplurals=1; plural=0;",
+    "ru": "nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);",
+    "pl": "nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);",
+}
+
+
+def sources():
+    out = [os.path.join(ROOT, f) for f in sorted(os.listdir(ROOT))
+           if f == "rommlib.py" or f == "rommbrowser.pygame" or (f.startswith("rb_") and f.endswith(".py"))]
+    for d in ("romm", "rbui", "rbui/screens", "rbui/widgets"):
+        out += [os.path.join(ROOT, d, f) for f in sorted(os.listdir(os.path.join(ROOT, d))) if f.endswith(".py")]
+    return out
+
+
+def _str(node):
+    return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else None
+
+
+def extract():
+    """{(context or None, msgid, plural or None): [files]} and the calls that can't be read
+    ([(file, line, why)]): a marked call whose text isn't a literal."""
+    found, bad = {}, []
+    for path in sources():
+        rel = os.path.relpath(path, ROOT)
+        with open(path, encoding="utf-8") as f:
+            tree = ast.parse(f.read(), rel)
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            fn = node.func
+            name = fn.id if isinstance(fn, ast.Name) else fn.attr if isinstance(fn, ast.Attribute) else None
+            if name not in SINGLE | PLURAL | CONTEXT:
+                continue
+            a = [_str(x) for x in node.args]
+            if name in SINGLE:
+                key = (None, a[0], None) if len(a) == 1 and a[0] is not None else None
+            elif name in PLURAL:
+                key = (None, a[0], a[1]) if len(a) == 3 and a[0] is not None and a[1] is not None else None
+            else:
+                key = (a[0], a[1], None) if len(a) == 2 and a[0] is not None and a[1] is not None else None
+            if key is None:
+                if name == "_" and not node.args:
+                    continue                    # (a throwaway variable called as a function: not ours)
+                bad.append((rel, node.lineno, "%s() needs literal text" % name))
+            elif not key[1]:
+                bad.append((rel, node.lineno, "%s() of an empty string" % name))
+            else:
+                refs = found.setdefault(key, [])
+                if rel not in refs:
+                    refs.append(rel)
+    return found, bad
+
+
+# ---------------------------------------------------------------- .po / .pot
+
+def _q(s):
+    out = s.replace("\\", "\\\\").replace('"', '\\"').replace("\t", "\\t")
+    lines = out.split("\n")
+    if len(lines) == 1:
+        return '"%s"' % out
+    return '""\n' + "\n".join('"%s"' % (ln + ("\\n" if i < len(lines) - 1 else "")) for i, ln in enumerate(lines)
+                              if ln or i < len(lines) - 1)
+
+
+def _unq(s):
+    return re.sub(r"\\(.)", lambda m: {"n": "\n", "t": "\t"}.get(m.group(1), m.group(1)), s)
+
+
+def read_po(path):
+    """(header text, {(context, msgid, plural): [msgstr, ...]}, {key: [comment lines]})."""
+    entries, comments, header = {}, {}, ""
+    cur, field, notes = {}, None, []
+
+    def flush():
+        nonlocal cur, notes, header
+        if "msgid" in cur:
+            strs = [cur.get("msgstr[%d]" % i, "") for i in range(8) if "msgstr[%d]" % i in cur] or [cur.get("msgstr", "")]
+            if cur["msgid"] == "" and "msgctxt" not in cur:
+                header = strs[0]
+            else:
+                key = (cur.get("msgctxt"), cur["msgid"], cur.get("msgid_plural"))
+                entries[key] = strs
+                comments[key] = [n for n in notes if n.startswith("# ") or n == "#"]
+        cur, notes = {}, []
+    with open(path, encoding="utf-8") as f:
+        for raw in f:
+            line = raw.rstrip("\n")
+            if not line.strip():
+                flush()
+                field = None
+            elif line.startswith("#"):
+                notes.append(line)
+            elif line.startswith('"'):
+                cur[field] += _unq(line[1:-1])
+            else:
+                m = re.match(r'^(msgctxt|msgid_plural|msgid|msgstr(?:\[\d\])?) "(.*)"$', line)
+                if not m:
+                    raise ValueError("%s: can't read %r" % (path, line))
+                field = m.group(1)
+                cur[field] = _unq(m.group(2))
+    flush()
+    return header, entries, comments
+
+
+def po_header(lang=None):
+    h = ["Project-Id-Version: RomM-o-Cera", "Report-Msgid-Bugs-To: https://github.com/fraygox/romm-o-cera/issues",
+         "MIME-Version: 1.0", "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: 8bit"]
+    if lang:
+        h += ["Language: " + lang, "Plural-Forms: " + PLURALS[lang]]
+    return "\n".join(h) + "\n"
+
+
+def nplurals(lang):
+    return int(re.search(r"nplurals=(\d)", PLURALS[lang]).group(1))
+
+
+def write_po(path, lang, found, old=None, old_comments=None):
+    """A .pot (lang None) or a .po with what `old` had of the strings in found, in a fixed order."""
+    old, old_comments = old or {}, old_comments or {}
+    out = ["# RomM-o-Cera's text%s. Made by tools/i18n.py: see docs/translating.md." % (" in " + lang if lang else ""),
+           'msgid ""', "msgstr " + _q(po_header(lang)), ""]
+    for key in sorted(found, key=lambda k: (found[k][0], k[1], k[0] or "", k[2] or "")):
+        ctx, msgid, plural = key
+        out += old_comments.get(key, [])
+        out.append("#: " + " ".join(found[key]))
+        if ctx:
+            out.append("msgctxt " + _q(ctx))
+        out.append("msgid " + _q(msgid))
+        have = old.get(key) or []
+        if plural:
+            out.append("msgid_plural " + _q(plural))
+            n = nplurals(lang) if lang else 2
+            out += ["msgstr[%d] %s" % (i, _q(have[i] if i < len(have) else "")) for i in range(n)]
+        else:
+            out.append("msgstr " + _q(have[0] if have else ""))
+        out.append("")
+    text = "\n".join(out)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    if not os.path.exists(path) or open(path, encoding="utf-8").read() != text:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        return True
+    return False
+
+
+def po_path(lang):
+    return os.path.join(LOCALE, lang, "LC_MESSAGES", DOMAIN + ".po")
+
+
+def languages():
+    return sorted(d for d in os.listdir(LOCALE) if os.path.exists(po_path(d))) if os.path.isdir(LOCALE) else []
+
+
+# ---------------------------------------------------------------- .mo
+
+def mo_bytes(lang, entries):
+    """The GNU .mo of a language's translated strings (untranslated ones are left out: English shows)."""
+    cat = {"": po_header(lang)}
+    for (ctx, msgid, plural), strs in entries.items():
+        if not all(strs):
+            continue
+        k = (ctx + "\x04" if ctx else "") + msgid + ("\x00" + plural if plural else "")
+        cat[k] = "\x00".join(strs)
+    keys = sorted(cat, key=lambda k: k.encode("utf-8"))
+    ids = [k.encode("utf-8") for k in keys]
+    vals = [cat[k].encode("utf-8") for k in keys]
+    n = len(keys)
+    o_ids, o_vals = 28, 28 + 8 * n
+    at = 28 + 16 * n
+    id_tab, val_tab, blob = [], [], b""
+    for b in ids:
+        id_tab.append((len(b), at + len(blob)))
+        blob += b + b"\x00"
+    for b in vals:
+        val_tab.append((len(b), at + len(blob)))
+        blob += b + b"\x00"
+    out = struct.pack("<7I", 0x950412de, 0, n, o_ids, o_vals, 0, 0)
+    for ln, off in id_tab + val_tab:
+        out += struct.pack("<2I", ln, off)
+    return out + blob
+
+
+def compile_all(write=True):
+    """Compile every .po; returns the languages whose .mo was (or, write=False, would be) changed."""
+    changed = []
+    for lang in languages():
+        _, entries, _ = read_po(po_path(lang))
+        data = mo_bytes(lang, entries)
+        mo = po_path(lang)[:-3] + ".mo"
+        if not os.path.exists(mo) or open(mo, "rb").read() != data:
+            changed.append(lang)
+            if write:
+                with open(mo, "wb") as f:
+                    f.write(data)
+    return changed
+
+
+# ---------------------------------------------------------------- checks
+
+PERCENT = re.compile(r"%(?:\([A-Za-z_]\w*\))?[-+#0]*\d*(?:\.\d+)?[sdfgixXr%]")     # (no space flag: "100% done")
+BRACE = re.compile(r"\{[^{}]*\}")
+
+
+def placeholders(s):
+    """What a string's formatting takes: its %-specs in order (named ones sorted: they can move)
+    and its {…} fields (format fields and {A}-style button glyphs alike), sorted."""
+    pct = [p for p in PERCENT.findall(s) if p != "%%"]
+    named = sorted(p for p in pct if "(" in p)
+    return [p for p in pct if "(" not in p], named, sorted(BRACE.findall(s))
+
+
+def problems(lang, found, entries):
+    """[(msgid, what's wrong)] of a language's .po against the code's strings."""
+    out = []
+    for key in found:
+        strs = entries.get(key)
+        if strs is None or not all(strs):
+            out.append((key[1], "not translated"))
+            continue
+        want = [placeholders(key[1])] + ([placeholders(key[2])] if key[2] else [])
+        for i, s in enumerate(strs):
+            if placeholders(s) not in want:
+                out.append((key[1], "placeholders differ: %r" % s))
+            for edge in ("\n",):
+                if key[1].endswith(edge) != s.endswith(edge) or key[1].startswith(edge) != s.startswith(edge):
+                    out.append((key[1], "line break at an end differs: %r" % s))
+            if key[1].startswith(" ") != s.startswith(" ") or key[1].endswith(" ") != s.endswith(" "):
+                out.append((key[1], "space at an end differs: %r" % s))
+    return out
+
+
+def main(argv):
+    cmd = argv[1] if len(argv) > 1 else "check"
+    found, bad = extract()
+    for rel, line, why in bad:
+        print("%s:%d: %s" % (rel, line, why))
+    if cmd == "extract":
+        print("%d strings%s" % (len(found), ", .pot written" if write_po(POT, None, found) else ""))
+        return 1 if bad else 0
+    if cmd == "update":
+        write_po(POT, None, found)
+        for lang in argv[2:] or languages() or sorted(PLURALS):
+            old, notes = {}, {}
+            if os.path.exists(po_path(lang)):
+                _, old, notes = read_po(po_path(lang))
+            write_po(po_path(lang), lang, found, old, notes)
+        print("%d strings; compiled: %s" % (len(found), ", ".join(compile_all()) or "nothing new"))
+        return 1 if bad else 0
+    if cmd == "compile":
+        print("compiled: %s" % (", ".join(compile_all()) or "nothing new"))
+        return 0
+    if cmd == "stats":
+        for lang in languages():
+            _, entries, _ = read_po(po_path(lang))
+            done = sum(1 for k in found if entries.get(k) and all(entries[k]))
+            print("%-6s %5d / %d" % (lang, done, len(found)))
+        return 0
+    if cmd == "check":
+        bad_n = len(bad)
+        _, pot, _ = read_po(POT) if os.path.exists(POT) else ("", {}, {})
+        if set(pot) != set(found):
+            print("locale/%s.pot is out of date: run tools/i18n.py update" % DOMAIN)
+            bad_n += 1
+        for lang in languages():
+            _, entries, _ = read_po(po_path(lang))
+            if set(entries) != set(found):
+                print("%s: the .po doesn't follow the .pot: run tools/i18n.py update" % lang)
+                bad_n += 1
+            for msgid, why in problems(lang, found, entries):
+                print("%s: %r: %s" % (lang, msgid[:70], why))
+                bad_n += 1
+        for lang in compile_all(write=False):
+            print("%s: the .mo is out of date: run tools/i18n.py compile" % lang)
+            bad_n += 1
+        print("%d strings, %d languages, %d problems" % (len(found), len(languages()), bad_n))
+        return 1 if bad_n else 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
