@@ -9,7 +9,7 @@ import rommlib
 from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v
 from rbui import draw, theme
 from rbui.theme import mix, SR
-from rbui.draw import _fade, button_glyph, circle, marquee, measure, progress_bar, rrect, smooth_scale, text
+from rbui.draw import _fade, button_glyph, circle, fitting_font, marquee, measure, progress_bar, rrect, smooth_scale, text
 from rbui.widgets.tiles import cover_variant
 
 VERB_H = 52                 # the verb button's height
@@ -39,12 +39,13 @@ def verb_button(c, f, rect, label, kind="go", detail="", glyph="A", frac=0.0):
     gx = rect.left + 18
     if glyph:
         gx += button_glyph(c, f, glyph, gx, rect.centery - 11) + 12
-    lw = min(measure(f.h3, label), rect.right - 20 - gx)
+    font = fitting_font(label, rect.right - 20 - gx, f.h3, f.body)      # a long label: a size smaller
+    lw = min(measure(font, label), rect.right - 20 - gx)
     room = rect.right - 20 - (gx + lw + 16)             # the label first; the detail gets what's left
     if detail and measure(f.small, detail) <= room:      # whole or not at all
         text(c, f.small, detail, (rect.right - 20, rect.centery), ink if kind == "go" else theme.DIM,
              "midright")
-    text(c, f.h3, label, (gx, rect.centery), theme.GREEN if play else theme.DIM if kind == "quiet" else ink,
+    text(c, font, label, (gx, rect.centery), theme.GREEN if play else theme.DIM if kind == "quiet" else ink,
          "midleft", maxw=lw + 1)
     return rect
 

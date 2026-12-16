@@ -13,9 +13,10 @@ import pygame
 from rbui import theme
 from rbui.theme import H, mix, W
 from rbui.draw import (card, chevron as draw_chevron, circle, doc_layout, focus_box, hline, installed_mark,
-                       marquee, measure, meter, progress_bar, rich_text, rrect, scroll_doc, scroll_text, text, wrap)
+                       marquee, measure, meter, progress_bar, rich_text, rich_width, rrect, scroll_doc, scroll_text, text,
+                       wrap)
 from rbui.widgets.chips import button_chip, button_chip_width, status_chip, tag as draw_tag
-from rbui.widgets.factsheet import FACT_ROW, facts
+from rbui.widgets.factsheet import fact_row_h, facts
 from rbui.widgets.hero import verb_button, VERB_H
 from rbui.widgets.tiles import cover, placeholder
 
@@ -67,7 +68,7 @@ def list_row(c, f, r, on, label, sub="", status="", status_color=None, label_col
     """One row: the focus box, a mark at the left (mark(center) draws a tick box or dot and
     returns True when it did; mark_w is the room it takes) or a thumbnail (thumb(rect) draws a
     cover in a 3:4 box down the row's left), the label with a grey line under it (the focused
-    row's slide when too long), a short status right-aligned in the row (status_tick: the
+    row's slide when too long; in a row tall enough, two lines), a short status right-aligned in the row (status_tick: the
     on-the-box tick before it) and, left of it, a tag (chips.tag: a system, "queued"); chevron:
     a › at the right end (the row opens something). box: None, the focus box when on; a colour,
     draw.card filled with it (the focus box when on); False, none (the caller drew it). aside: a
@@ -114,12 +115,45 @@ def list_row(c, f, r, on, label, sub="", status="", status_color=None, label_col
             right -= 22
     if tag:
         right = draw_tag(c, f.tiny, tag, (right, r.centery), "midright", color=tag_color).left - 16
+    sub_w = (sub_right or right) - tx
+    two = None                            # a tall row's grey line too long for one line: two lines
+    if sub and aside is None and r.height >= lh + 2 * sh + 8 and "{" not in sub and measure(f.small, sub) > sub_w:
+        two = wrap(f.small, sub, sub_w)
+        if len(two) == 2:
+            top = r.centery - (lh + 2 * sh) / 2
+        else:
+            two = None
     marquee(c, f.row, label, (tx, top), label_color or (theme.TEXT if on else theme.DIM), maxw=right - tx,
             focused=on, slot=slot + "-label")
-    if sub:
-        marquee(c, f.small, sub, (tx, top + lh), sub_color or theme.FAINT, maxw=(sub_right or right) - tx,
+    if two:
+        for k, ln in enumerate(two):
+            text(c, f.small, ln, (tx, top + lh + k * sh), sub_color or theme.FAINT)
+    elif sub:
+        marquee(c, f.small, sub, (tx, top + lh), sub_color or theme.FAINT, maxw=sub_w,
                 focused=on, slot=slot + "-sub")
     return tx
+
+
+def heading(c, font, s, pos, width, color=None, line_h=30):
+    """A side panel's heading at pos (topleft): on two lines when it's too long for one (cut at
+    the second). Returns how much taller than one line it came out, for what goes under it."""
+    lines = [s] if measure(font, s) <= width else wrap(font, s, width, 2)
+    for k, ln in enumerate(lines):
+        text(c, font, ln, (pos[0], pos[1] + line_h * k), theme.TEXT if color is None else color, maxw=width)
+    return line_h * (len(lines) - 1)
+
+
+def pair_line(c, f, x0, x1, y, label, value, color, label_color, line_h):
+    """A label at x0 and its value ending at x1 on one line, in f.small; when they don't both fit
+    (16 px apart), the value goes on the next line, right-aligned. Returns the height used."""
+    lw, vw = measure(f.small, label), measure(f.small, value)
+    if lw + 16 + vw <= x1 - x0:
+        text(c, f.small, value, (x1, y), color, "topright")
+        text(c, f.small, label, (x0, y), label_color)
+        return line_h
+    text(c, f.small, label, (x0, y), label_color, maxw=x1 - x0)
+    text(c, f.small, value, (x1, y + line_h - 4), color, "topright", maxw=x1 - x0)
+    return 2 * line_h - 4
 
 
 def notice(c, f, rect, title, body, color=None, slot="notice"):
@@ -279,7 +313,7 @@ class Panel:
     def facts(self, pairs, cols=2, lines=None, strong=(), colors=None):
         """factsheet.facts in the panel's width: label-over-value cells in cols columns, scrolling
         when they're taller than `lines` fact rows (default: all the room left)."""
-        h = self.room() if lines is None else min(self.room(), lines * FACT_ROW)
+        h = self.room() if lines is None else min(self.room(), lines * fact_row_h(self.f, pairs))
         if h < 40:
             return
         used = facts(self.c, self.f, pairs, (self.x, self.y, self.w, h), cols, key=self.key, slot=self._slot(),
@@ -287,11 +321,10 @@ class Panel:
         self.y = used.bottom + 6 if used.height else self.y
 
     def pair(self, label, value, color=None, label_color=None):
-        """Label on the left, value on the right of one line (a long label ends in "…")."""
-        vr = text(self.c, self.f.small, value, (self.x + self.w, self.y), color or theme.DIM, "topright",
-                  maxw=self.w * 2 // 3)
-        text(self.c, self.f.small, label, (self.x, self.y), label_color or theme.FAINT, maxw=vr.left - 16 - self.x)
-        self.y += 24
+        """Label on the left, value on the right of one line; when both don't fit there, the
+        value goes right-aligned on a line of its own under the label."""
+        self.y += pair_line(self.c, self.f, self.x, self.x + self.w, self.y, label, value, color or theme.DIM,
+                            label_color or theme.FAINT, 24)
 
     def bar(self, frac, color=None):
         """A progress bar across the panel: frac (0..1) of it in color, or parts as for meter."""
@@ -341,9 +374,12 @@ class Panel:
             if color is not None:
                 circle(self.c, color, (x + 6, self.y + 10), 6)
                 x += 20
-            text(self.c, self.f.small, label, (x, self.y + 10), theme.DIM if color is not None else theme.FAINT,
-                 "midleft", maxw=self.x + self.w - x)
-            self.y += 24
+            col = theme.DIM if color is not None else theme.FAINT
+            room = self.x + self.w - x
+            lines = [label] if measure(self.f.small, label) <= room else wrap(self.f.small, label, room, 2)
+            for ln in lines:                        # a long one on two lines
+                text(self.c, self.f.small, ln, (x, self.y + 10), col, "midleft", maxw=room)
+                self.y += 24 if ln is lines[-1] else 21
         self.y += 6
 
     def rule(self):
@@ -376,15 +412,26 @@ class Panel:
 
     def foot(self, s, color=None, right="", right_color=None):
         """A rule and one line ({TOKEN} glyphs work) at the bottom; right: a second, shorter one
-        at its right end (a server address)."""
+        at its right end (a server address), or on a line of its own under it when both don't fit."""
         y = self.bottom - 22
-        hline(self.c, theme.LINE, (self.x, y - 20), (self.x + self.w, y - 20))
         left = self.x + self.w
+        if right and rich_width(self.f, self.f.small, s) + 16 + measure(self.f.small, right) > self.w:
+            # both don't fit on one line: the second goes on a line of its own under the first
+            text(self.c, self.f.small, right, (self.x + self.w, y), right_color or theme.FAINT, "midright",
+                 maxw=self.w)
+            right, y = "", y - 24
+        if not right and rich_width(self.f, self.f.small, s) > self.w:      # a long one: two lines (more scroll)
+            scroll_text(self.c, self.f.small, s, (self.x, y - 33, self.w, 44), color or theme.DIM, line_h=22,
+                        slot=self.slot + "-foot")
+            y -= 22
+            s = ""
+        hline(self.c, theme.LINE, (self.x, y - 20), (self.x + self.w, y - 20))
         if right:
             room = max(self.w * 2 // 5, self.w - 16 - measure(self.f.small, s))
             left = text(self.c, self.f.small, right, (self.x + self.w, y), right_color or theme.FAINT, "midright",
                         maxw=room).left - 16
-        rich_text(self.c, self.f, self.f.small, s, (self.x, y), color or theme.DIM, "midleft", maxw=left - self.x)
+        if s:
+            rich_text(self.c, self.f, self.f.small, s, (self.x, y), color or theme.DIM, "midleft", maxw=left - self.x)
         self.bottom = y - 36
 
 

@@ -211,8 +211,8 @@ def collection_tile(c, app, name, cells, rect, focused=False, sub="", frac=None,
             text(c, f.small, ln, (rect.left, y + i * TILE_LINE), theme.TEXT if focused else theme.DIM,
                  maxw=rect.width)
     if sub:
-        text(c, f.tiny, sub, (rect.left, rect.bottom - 18), theme.GREEN if frac and frac >= 1 else theme.FAINT,
-             maxw=rect.width)
+        marquee(c, f.tiny, sub, (rect.left, rect.bottom - 18), theme.GREEN if frac and frac >= 1 else theme.FAINT,
+                maxw=rect.width, focused=focused, bg=theme.BG, slot=("tile-sub", slot or tuple(rect)))
     return m
 
 
@@ -237,7 +237,8 @@ def collection_card(c, app, name, roms, rect, focused=False, sub=""):
         for i, ln in enumerate(wrap(f.body, name, tw, 2)):
             text(c, f.body, ln, (tx, rect.top + 12 + i * 24), theme.DIM)
     if sub:
-        text(c, f.small, sub, (tx, rect.bottom - 30), theme.FAINT, maxw=tw)
+        marquee(c, f.small, sub, (tx, rect.bottom - 30), theme.FAINT, maxw=tw, focused=focused, bg=theme.PANEL_HI,
+                slot=("card-sub",) + tuple(rect))
     return rect
 
 

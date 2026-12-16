@@ -1,12 +1,13 @@
 """Pills and chips: a row of pills that ends flush at its column's edge (Home's rail, filter
-rows), a button chip with its pad glyph, a small status chip, a quiet tag, and a star rating."""
+rows) or, when their labels can't all fit, slides to keep the focused one in view, a button chip
+with its pad glyph, a small status chip, a quiet tag, and a star rating."""
 import math
 
 import pygame
 from rbui import theme
-from rbui.theme import ink_on, mix, S
-from rbui.draw import (button_glyph, circle, glyph_width, focus_box, installed_mark, marquee, measure, polygon, rrect,
-                       text)
+from rbui.theme import ink_on, mix, S, SR
+from rbui.draw import (_clip_to, _fade, button_glyph, circle, glyph_width, focus_box, installed_mark, marquee, measure,
+                       polygon, rrect, text)
 
 PILL_H, PILL_GAP, PILL_PAD = 38, 10, 16
 MIN_PAD = 6                 # a tight row still keeps this much padding each side of a label
@@ -49,14 +50,39 @@ def fill_widths(naturals, width, gap=PILL_GAP, least=None):
 
 def pill_rects(font, labels, x0, x1, y, h=PILL_H, gap=PILL_GAP, lead=None):
     """Rects for pills holding labels, from x0 ending flush at x1. lead: extra room before each
-    label (a dot), per pill or one for all."""
+    label (a dot), per pill or one for all. When even tight pills (MIN_PAD each side) are wider
+    than x1 - x0 together, each is its tight width and the row runs on past x1 (pill_row slides it)."""
     leads = lead if isinstance(lead, (list, tuple)) else [lead or 0] * len(labels)
     nat = [measure(font, lab) + 2 * PILL_PAD + leads[i] for i, lab in enumerate(labels)]
+    # the narrowest each can be with its whole label: MIN_PAD each side (and a dot's 4 px more)
+    least = [w - 2 * (PILL_PAD - MIN_PAD) + (4 if leads[i] else 0) for i, w in enumerate(nat)]
     out, x = [], x0
-    for w in fill_widths(nat, x1 - x0, gap):
+    room = x1 - x0 - gap * (len(labels) - 1)
+    for w in ([int(w) + 1 for w in least] if sum(least) > room else fill_widths(nat, x1 - x0, gap, least)):
         out.append(pygame.Rect(x, y, w, h))
         x += w + gap
     return out
+
+
+_SLID = {}          # a sliding pill row (its slot) -> how far it's slid (logical px)
+FADE_W = 28         # logical px: the fade at a sliding row's edge where more pills are
+
+
+def _slide(slot, rects, x0, x1, keep):
+    """How far a row of rects wider than x0..x1 slides: as before, moved just enough to show
+    the pill `keep` (its focused or chosen one) whole, clear of the edge fades."""
+    over = rects[-1].right - x1
+    off = min(max(0, _SLID.get(slot, 0)), over)
+    if keep is not None and 0 <= keep < len(rects):
+        r = rects[keep]
+        lo = 0 if keep == 0 else FADE_W
+        hi = 0 if keep == len(rects) - 1 else FADE_W
+        if r.left - off < x0 + lo:
+            off = r.left - x0 - lo
+        elif r.right - off > x1 - hi:
+            off = r.right - x1 + hi
+    off = _SLID[slot] = max(0, min(off, over))
+    return off
 
 
 def pill_row(c, font, labels, x0, x1, y, focus=None, active=None, dots=None, h=PILL_H, gap=PILL_GAP,
@@ -66,6 +92,40 @@ def pill_row(c, font, labels, x0, x1, y, focus=None, active=None, dots=None, h=P
     pill (None for none) drawn before its label. on_tap(i) with app: tap targets. Returns the rects."""
     dots = dots or [None] * len(labels)
     rects = pill_rects(font, labels, x0, x1, y, h, gap, [16 if d else 0 for d in dots])
+    if rects and rects[-1].right > x1:
+        return _sliding_row(c, font, labels, rects, x0, x1, focus, active, dots, h, app, on_tap, bg)
+    return _pills(c, font, labels, rects, x0, y, focus, active, dots, h, app, on_tap, bg)
+
+
+def _sliding_row(c, font, labels, rects, x0, x1, focus, active, dots, h, app, on_tap, bg):
+    """pill_row for labels too long to share its width: every pill keeps its whole label and the
+    row slides sideways to show the focused one (or the chosen one), fading at an edge where more
+    pills are. Returns the rects where they're drawn."""
+    y = rects[0].top
+    off = _slide(("pills", x0, y, len(labels)), rects, x0, x1, focus if focus is not None else active)
+    rects = [r.move(-off, 0) for r in rects]
+    box = pygame.Rect(x0, y, x1 - x0, h)
+    old = _clip_to(c, SR(box))
+    try:
+        _pills(c, font, labels, rects, x0, y, focus, active, dots, h, None, None, bg)
+    finally:
+        c.set_clip(old)
+    under = theme.BG
+    pr = SR(box)
+    fw = max(2, S(FADE_W))
+    if off > 0:
+        _fade(c, under, pygame.Rect(pr.left, pr.top, fw, pr.height), "left")
+    if rects[-1].right > x1:
+        _fade(c, under, pygame.Rect(pr.right - fw, pr.top, fw, pr.height), "right")
+    if app is not None and on_tap:
+        for i, r in enumerate(rects):
+            seen = r.clip(box)
+            if seen.width > 0:
+                app.hit(seen, lambda i=i: on_tap(i))
+    return rects
+
+
+def _pills(c, font, labels, rects, x0, y, focus, active, dots, h, app, on_tap, bg):
     for i, (lab, r) in enumerate(zip(labels, rects)):
         if app is not None and on_tap:
             app.hit(r, lambda i=i: on_tap(i))

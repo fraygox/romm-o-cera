@@ -5,7 +5,8 @@ import pygame
 from rbui import theme
 from rbui.theme import (apply_theme, CUSTOM_MODES, H, custom_from, custom_palette, hue_name, palette_of, set_custom, SR,
                         THEME_DESC, THEME_GROUPS, theme_base, theme_oled, THEMES)
-from rbui.draw import card, chevron, circle, focus_box, polyline, rich_text, rich_width, rrect, scroll_text, scrollbar, text
+from rbui.draw import (card, chevron, circle, fitting_font, focus_box, marquee, polyline, rich_text, rich_width, rrect, scroll_text,
+                       scrollbar, text)
 from rbui.pads import theme_for
 from rommlib import tr as _, trv as _v, N_
 from rbui.screens.base import Screen
@@ -313,8 +314,9 @@ class ThemePickerScreen(Screen):
         name = THEMES[self.key(i)][0]               # the English name: the pill says OLED, the name needn't
         if o:
             name = name[:-5] if name.endswith(" OLED") else name
-        text(c, self.f.body, _v(name), (rr.left + 12, rr.top + 139), theme.TEXT if on else theme.DIM,
-             maxw=rr.width - (78 if o else 24))
+        marquee(c, self.f.body, _v(name), (rr.left + 12, rr.top + 139), theme.TEXT if on else theme.DIM,
+                maxw=rr.width - (78 if o else 24), focused=on, bg=theme.PANEL_HI if on else theme.PANEL,
+                slot="theme-card")
         if o:
             pill = pygame.Rect(rr.right - 60, rr.top + 136, 50, 24)
             lit = k == o
@@ -398,7 +400,9 @@ class ThemePickerScreen(Screen):
         badge = pygame.Rect(x, p.bottom - 52, w, 32)
         rrect(c, theme.BG2, badge, 16)
         ratio = text_contrast({n: getattr(theme, n) for n in theme.PALETTE})
-        text(c, self.f.small, _("Easy to read · text %.0f:1") % ratio, badge.center, theme.GREEN, "center", maxw=w - 20)
+        badge_s = _("Easy to read · text %.0f:1") % ratio
+        text(c, fitting_font(badge_s, w - 20, self.f.small, self.f.tiny), badge_s, badge.center, theme.GREEN, "center",
+             maxw=w - 20)
 
 
 class CustomThemeScreen(Screen):
@@ -590,5 +594,6 @@ class CustomThemeScreen(Screen):
         draw_meanings(c, self.f, x, mini.bottom + 18, w)
         badge = pygame.Rect(x, p.bottom - 52, w, 32)
         rrect(c, theme.BG2, badge, 16)
-        text(c, self.f.small, _("Easy to read · text %.0f:1") % text_contrast(pal), badge.center, theme.GREEN, "center",
+        badge_s = _("Easy to read · text %.0f:1") % text_contrast(pal)
+        text(c, fitting_font(badge_s, w - 20, self.f.small, self.f.tiny), badge_s, badge.center, theme.GREEN, "center",
              maxw=w - 20)

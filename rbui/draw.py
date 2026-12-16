@@ -451,6 +451,24 @@ def _render_run(f, chunk, color):
         return pygame.Surface((0, f.get_height()), pygame.SRCALPHA)
 
 
+def line_extra(font, s):
+    """How much taller (logical px) a line of s is than one in font's own letters: a fallback
+    font's characters (CJK, kana, Hangul) keep font's baseline but take their own line height,
+    so a layout that steps lines by a constant made for font adds this for such a line."""
+    if not s or s.isascii() or not FALLBACK.get(font):
+        return 0
+    h = max(f.get_height() for f, _chunk in _runs(font, s))
+    return max(0, h - font.get_height()) / theme.K
+
+
+def fitting_font(s, width, *fonts):
+    """The first of fonts (largest first) that draws s within width; else the last."""
+    for f in fonts:
+        if measure(f, s) <= width:
+            return f
+    return fonts[-1]
+
+
 def measure(font, s):
     """width in logical units"""
     return sum(f.size(chunk)[0] for f, chunk in _runs(font, s)) / theme.K
@@ -488,9 +506,12 @@ def render_cached(font, s, color):
 
 
 def render(font, s, color):
+    """s drawn in font, its characters a fallback font draws (CJK, Hangul, symbols) on the
+    font's own baseline and in a box of its own height, so text in any script lines up with
+    the rest and takes the room the layout gave the font."""
     runs = _runs(font, s)
-    if len(runs) == 1:
-        return _render_run(runs[0][0], runs[0][1], color)
+    if len(runs) == 1 and runs[0][0] is font:
+        return _render_run(font, runs[0][1], color)
     imgs = [(f, _render_run(f, chunk, color)) for f, chunk in runs]
     h = font.get_height()
     out = pygame.Surface((sum(i.get_width() for _, i in imgs), h), pygame.SRCALPHA)

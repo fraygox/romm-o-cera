@@ -1,5 +1,6 @@
 """rbui/widgets: shelves end flush with their column at any width and scroll with the focus,
-pill rows share their slack so they end exactly at the column edge, facts too tall for their
+pill rows share their slack so they end exactly at the column edge (or, too long for it,
+slide to the focused pill), facts too tall for their
 box scroll in it (the shared scroller), scaled covers leave memory with their cover, and the
 verb button says the right thing for each state of a game."""
 import types
@@ -104,12 +105,18 @@ def test_shelf_draw_registers_a_tap_for_each_tile(rb, app, fonts):
 def test_pills_share_the_slack_and_end_exactly_at_the_edge(rb, fonts, width):
     labels = ["Search", "Platforms", "Collections", "Downloads", "On this box", "Settings"]
     rects = rb.pill_rects(fonts.body, labels, 48, 48 + width, 84)
-    assert rects[0].left == 48 and rects[-1].right == 48 + width
+    assert rects[0].left == 48
     assert all(b.left - a.right == rb.PILL_GAP for a, b in zip(rects, rects[1:]))
     nat = [rb.measure(fonts.body, s) + 2 * rb.PILL_PAD for s in labels]
+    floors = [n - 2 * (rb.PILL_PAD - rb.MIN_PAD) for n in nat]
+    if sum(floors) + rb.PILL_GAP * (len(labels) - 1) > width:
+        # not even tight pills fit: each keeps its whole label and the row runs on (pill_row slides it)
+        assert rects[-1].right > 48 + width
+        assert all(r.width >= rb.measure(fonts.body, s) + 2 * rb.MIN_PAD for r, s in zip(rects, labels))
+        return
+    assert rects[-1].right == 48 + width
     grow = [r.width - n for r, n in zip(rects, nat)]
-    if all(r.width >= n - 2 * (rb.PILL_PAD - rb.MIN_PAD) for r, n in zip(rects, nat)):
-        assert max(grow) - min(grow) <= 2           # roomy or a little tight: everyone grows/shrinks alike
+    assert max(grow) - min(grow) <= 2               # roomy or a little tight: everyone grows/shrinks alike
 
 
 def test_fill_widths_keeps_floors_then_shrinks_in_proportion(rb):
@@ -123,12 +130,29 @@ def test_fill_widths_keeps_floors_then_shrinks_in_proportion(rb):
 def test_a_pill_row_draws_inside_its_column(rb, fonts):
     import pygame
     c = _canvas(rb)
-    rects = rb.pill_row(c, fonts.body, ["All · 12", "Matches RomM · 8", "Newer in RomM · 2"], 48, 500, 84,
-                        focus=1, dots=[None, rb.GREEN, rb.BLUE])
-    probe = c.copy()
-    probe.fill(rb.BG, pygame.Rect(48, 84, 452, 38))
-    assert pygame.image.tobytes(probe, "RGB") == pygame.image.tobytes(_canvas(rb), "RGB")
-    assert rects[-1].right == 500
+    for x1 in (500, 380):                               # sharing the row, and sliding in it
+        c = _canvas(rb)
+        rects = rb.pill_row(c, fonts.body, ["All · 12", "Matches RomM · 8", "Newer in RomM · 2"], 48, x1, 84,
+                            focus=1, dots=[None, rb.GREEN, rb.BLUE])
+        probe = c.copy()
+        probe.fill(rb.BG, pygame.Rect(48, 84, x1 - 48, 38))
+        assert pygame.image.tobytes(probe, "RGB") == pygame.image.tobytes(_canvas(rb), "RGB")
+        assert rects[-1].right >= x1 and 48 <= rects[1].left and rects[1].right <= x1   # the focused one in view
+
+
+def test_a_pill_row_too_long_for_its_column_slides_to_the_focused_pill(rb, fonts, monkeypatch):
+    """Labels that can't share the row keep their whole text; the row slides so the focused
+    pill shows whole, and stays put while the focus moves within view."""
+    monkeypatch.setattr(rb.chips, "_SLID", {})
+    labels = ["Plattformen", "Sammlungen", "Aktivität", "Auf diesem Gerät", "Einstellungen", "Musik"]
+    seen = []
+    for focus in (0, 5, 4, 0):
+        rects = rb.pill_row(_canvas(rb), fonts.body, labels, 48, 450, 84, focus=focus)
+        r = rects[focus]
+        assert 48 <= r.left and r.right <= 450, (focus, r)
+        assert all(q.width >= rb.measure(fonts.body, s) + 2 * rb.MIN_PAD for q, s in zip(rects, labels))
+        seen.append(rects[0].left)
+    assert seen[0] == 48 and seen[1] < 48 and seen[2] == seen[1] and seen[3] == 48
 
 
 # ------------------------------------------------------------------ facts

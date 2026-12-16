@@ -6,7 +6,7 @@ from rbui import theme
 from rbui.draw import card, hline, measure, meter, rrect, scroll_text, scrollbar, state_stripe, text
 from rbui.theme import W
 from rbui.widgets.chips import switch
-from rbui.widgets.layout import list_head, list_row, split, ROWS_TOP
+from rbui.widgets.layout import heading, list_head, list_row, split, ROWS_TOP
 from rbui.screens.base import ListScreen, Screen
 from rbui.screens.text_input import TextInputScreen
 from rbui.modals import Confirm
@@ -352,9 +352,9 @@ class MusicScreen(ListScreen):
         f = self.f
         key, label, ok = row[0], row[1], row[4]
         kind = key.partition(":")[0]
-        text(c, f.h2, label, (p.left + 28, p.top + 22), theme.TEXT, maxw=p.width - 56)
+        top = p.top + 72 + heading(c, f.h2, label, (p.left + 28, p.top + 22), p.width - 56)
         body = self.about(kind, key, ok)
-        scroll_text(c, f.body, body, (p.left + 28, p.top + 72, p.width - 56, p.bottom - 84 - (p.top + 72)), theme.DIM,
+        scroll_text(c, f.body, body, (p.left + 28, top, p.width - 56, p.bottom - 84 - top), theme.DIM,
                     bg=theme.PANEL, line_h=26, slot=("music-panel", key), key=key)
         hline(c, theme.LINE, (p.left + 28, p.bottom - 74), (p.right - 28, p.bottom - 74))
         st = self.stats or {}
@@ -507,8 +507,9 @@ class MusicPickScreen(ListScreen):
             scrollbar(c, (lst.right + 6, ROWS_TOP, 4, self.ROW_H * self.ROWS - 6), self.ROWS / len(rows),
                       self.scroll / max(1, len(rows) - self.ROWS))
         rrect(c, theme.PANEL, pan, 16)
-        text(c, f.h2, self.title, (pan.left + 28, pan.top + 22), theme.TEXT, maxw=pan.width - 56)
-        scroll_text(c, f.body, self.about, (pan.left + 28, pan.top + 72, pan.width - 56, pan.height - 100), theme.DIM,
+        extra = heading(c, f.h2, self.title, (pan.left + 28, pan.top + 22), pan.width - 56)
+        scroll_text(c, f.body, self.about, (pan.left + 28, pan.top + 72 + extra, pan.width - 56, pan.height - 100 - extra),
+                    theme.DIM,
                     bg=theme.PANEL, line_h=26, slot="music-pick-about")
 
 

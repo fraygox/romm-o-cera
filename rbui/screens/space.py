@@ -6,7 +6,7 @@ import rommlib
 from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
 from rbui import pads, theme
 from rbui.theme import H, W
-from rbui.draw import circle, focus_box, hline, rrect, scroll_text, text
+from rbui.draw import circle, focus_box, hline, marquee, measure, rrect, scroll_text, text
 from rbui.screens.base import letter_of, ListScreen
 from rbui.screens.box_data import (disk_space, pending_roms, space_bar, space_parts, storage_by_system,
                                    work_begin, work_end, work_step)
@@ -97,8 +97,9 @@ class SpaceScreen(ListScreen):
             else:
                 rrect(c, theme.PANEL, r, 12)
             text(c, self.f.h3, _v(label), (r.left + 22, r.top + 10), theme.TEXT if on else theme.DIM)
-            text(c, self.f.small, subs[i], (r.left + 22, r.top + 37),
-                 theme.AMBER if key == "leftovers" and lo else theme.FAINT, maxw=r.width - 44)
+            marquee(c, self.f.small, subs[i], (r.left + 22, r.top + 37),
+                    theme.AMBER if key == "leftovers" and lo else theme.FAINT, maxw=r.width - 44, focused=on,
+                    bg=theme.PANEL_HI if on else theme.PANEL, slot=("space-tile", i))
         hline(c, theme.LINE, (56, 316), (W - 56, 316))
         if not self.rows:
             text(c, self.f.body, _("No games on this box yet."), (56, self.TOP + 10), theme.DIM)
@@ -116,6 +117,8 @@ class SpaceScreen(ListScreen):
                 if r_[key] and room > 60:
                     circle(c, col, (x + 5, ty + 9), 5)
                     lab = "%s %s" % (_v(lab), human_size(r_[key]))
+                    if measure(self.f.small, lab) > room:      # its dot names it (the bar's key above): the size alone
+                        lab = human_size(r_[key])
                     x = text(c, self.f.small, lab, (x + 13, ty), theme.FAINT, maxw=room).right + 18
             x = bx
             for key, col, _lab in theme.SPACE_PARTS:

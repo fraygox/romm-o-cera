@@ -7,7 +7,7 @@ import re
 import pygame
 from rommlib import tr as _, trc as _c
 from rbui import pads, theme
-from rbui.draw import hline, measure, polyline, rrect, text
+from rbui.draw import hline, marquee, measure, polyline, rrect, text
 
 UNIT_GAP = 0.2          # the space between the grid and the context column, in key pitches
 CONTEXT_SPAN = 1.6      # a context key's width, in key pitches
@@ -263,7 +263,13 @@ class Keyboard:
                                   (cx - 4, cy), (cx - 9, cy), (cx, cy - 9)], 2)
             else:
                 font = f.key if len(k.label) <= 3 and k.kind != "primary" else f.h3
-                text(c, font, k.label, kr.center, col, "center", maxw=kr.width - 12)
+                if measure(font, k.label) > kr.width - 12 and font is f.h3:
+                    font = f.tiny               # a long word on a key (another language's): smaller letters
+                if measure(font, k.label) <= kr.width - 12:
+                    text(c, font, k.label, kr.center, col, "center")
+                else:                           # still too long: cut, and sliding on the focused key
+                    marquee(c, font, k.label, (kr.left + 6, kr.centery), col, maxw=kr.width - 12, focused=on,
+                            anchor="midleft", bg=fill, slot=("key", ri, ci))
         return pygame.Rect(rect)
 
 

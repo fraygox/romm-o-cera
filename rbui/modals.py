@@ -283,10 +283,16 @@ def dialog_buttons(app, c, r, label, on_ok, kind="go", back="", on_back=None, gl
     back = _("Back") if back == "" else back
     bx, by = r.left + 32, r.bottom - 58
     need = 18 + glyph_width(f, glyph) + 12 + int(measure(f.h3, label)) + 22
-    okr = verb_button(c, f, (bx, by, max(260, min(need, r.width - 64 - 16 - 180)), 40), label, kind, glyph=glyph)
+    room = r.width - 64 - 16
+    bw = 180                                    # the way out: narrower (to what it needs) for a long action
+    if back is not None and need > room - bw:
+        bw = max(18 + glyph_width(f, "B") + 12 + int(measure(f.h3, back)) + 22, room - need, 120)
+        bw = min(180, bw)
+    okr = verb_button(c, f, (bx, by, max(260, min(need, room - (bw if back is not None else 180))), 40), label, kind,
+                      glyph=glyph)
     app.hit(okr, on_ok)
     if back is not None:
-        nr = verb_button(c, f, (okr.right + 16, by, 180, 40), back, "quiet", glyph="B")
+        nr = verb_button(c, f, (okr.right + 16, by, bw, 40), back, "quiet", glyph="B")
         app.hit(nr, on_back)
 
 
@@ -661,10 +667,13 @@ class BulkDownload:
         return h + (52 if not self.space["fits"] else 0) + 82
 
     def _table(self, c, f, x, y, w):
-        nw, sw = 120, 130
+        games, dl = _("Games"), _c("table heading: the size to download", "Download")
+        # the number columns as wide as their heading needs, at least 120 and 130 (the names give way)
+        nw = max(120, int(measure(f.small, games)) + 8)
+        sw = max(130, int(measure(f.small, dl)) + 8)
         text(c, f.small, _("Platform"), (x, y), theme.FAINT)
-        text(c, f.small, _("Games"), (x + w - sw - 16, y), theme.FAINT, "topright")
-        text(c, f.small, _c("table heading: the size to download", "Download"), (x + w, y), theme.FAINT, "topright")
+        text(c, f.small, games, (x + w - sw - 16, y), theme.FAINT, "topright")
+        text(c, f.small, dl, (x + w, y), theme.FAINT, "topright")
         y += 28
         total = (_("All {:,}").format(len(self.rows)), len(self.items), self.size)
         for k, (label, n, b) in enumerate(self.rows + [total]):

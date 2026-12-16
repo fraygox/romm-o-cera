@@ -6,8 +6,8 @@ import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
 from rbui import theme
-from rbui.draw import (card, circle, focus_box, hline, meter, progress_bar, rich_text, rrect, scroll_text,
-                       state_stripe, text)
+from rbui.draw import (card, circle, focus_box, hline, measure, meter, progress_bar, rich_text, rich_width, rrect,
+                       scroll_text, state_stripe, text)
 from rbui.theme import W
 from rbui.widgets.layout import list_row
 from rbui.widgets.chips import status_chip, tag
@@ -242,12 +242,20 @@ class OnThisBoxScreen(Screen):
     def foot(self, c, p, s, col=None):
         col = theme.DIM if col is None else col
         hline(c, theme.LINE, (p.left + 28, p.bottom - 74), (p.right - 28, p.bottom - 74))
-        rich_text(c, self.f, self.f.body, s, (p.left + 28, p.bottom - 38), col, "midleft", maxw=p.width - 56)
+        if rich_width(self.f, self.f.body, s) <= p.width - 56:
+            rich_text(c, self.f, self.f.body, s, (p.left + 28, p.bottom - 38), col, "midleft")
+        else:                                   # two lines under the rule (more scroll there)
+            scroll_text(c, self.f.body, s, (p.left + 28, p.bottom - 64, p.width - 56, 48), col, line_h=24,
+                        slot="box-foot")
 
     def head(self, c, p, title, right=""):
-        text(c, self.f.h2, title, (p.left + 28, p.top + 22), theme.TEXT, maxw=p.width - 260)
+        """The panel's title, and a note at its right: the note gets at least 280 px, more when the
+        title leaves it room."""
+        w = p.width - 56
+        nw = min(measure(self.f.small, right), max(280, w - 24 - measure(self.f.h2, title))) if right else 0
+        text(c, self.f.h2, title, (p.left + 28, p.top + 22), theme.TEXT, maxw=min(w - 204, w - 24 - nw))
         if right:
-            text(c, self.f.small, right, (p.right - 28, p.top + 28), theme.FAINT, "topright", maxw=280)
+            text(c, self.f.small, right, (p.right - 28, p.top + 28), theme.FAINT, "topright", maxw=nw)
 
     def waiting(self, c, p, s):
         self.prose(c, p, s, p.top + 72)
@@ -418,7 +426,6 @@ class OnThisBoxScreen(Screen):
             text(c, self.f.h3, title, (x, yy), theme.TEXT)
             yy += 32
             for r in rows:
-                text(c, self.f.body, r["title"], (x, yy), theme.DIM, maxw=p.width - 300)
                 if r["kind"] == "queued" and r.get("tool"):
                     s, col = _("Waiting for %s") % r["tool"], theme.AMBER
                 elif r["kind"] == "queued":
@@ -426,7 +433,10 @@ class OnThisBoxScreen(Screen):
                 else:
                     s = _v(RESULT_LABELS.get(r["kind"], r["kind"] or ""))
                     col = {"ok": theme.GREEN, "failed": theme.RED}.get(r["kind"], theme.AMBER)
-                text(c, self.f.small, s, (p.right - 28, yy + 2), col, "topright", maxw=220)
+                # the state gets at least 220 px, more when the game's name leaves it room
+                sw = min(measure(self.f.small, s), max(220, p.width - 56 - 16 - measure(self.f.body, r["title"])))
+                text(c, self.f.body, r["title"], (x, yy), theme.DIM, maxw=min(p.width - 300, p.width - 56 - 16 - sw))
+                text(c, self.f.small, s, (p.right - 28, yy + 2), col, "topright", maxw=sw)
                 yy += 32
             yy += 18
         self.foot(c, p, _("Activity shows them too, beside the downloads."))

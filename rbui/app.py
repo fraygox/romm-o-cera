@@ -2134,33 +2134,43 @@ class App:
             globals_ = [g for g in globals_ if g[0] != "START"]     # Start means something else here
         if isinstance(top, DownloadsScreen):
             globals_ = [g for g in globals_ if g[0] != "SELECT"]
-        for btn, label in globals_:
-            label = {"Home": _("Home"), "Activity": _("Activity")}[label]
-            r = text(c, self.fonts.small, label, (rx, H - 23), theme.DIM, "midright")
+        hints = top.hints()
+        small = self.fonts.small
+
+        def width(hs, gap=22):
+            return sum(glyph_width(self.fonts, b) + 8 + measure(small, lab) + gap for b, lab in hs)
+        names = [{"Home": _("Home"), "Activity": _("Activity")}[label] for _b, label in globals_]
+        named = sum(glyph_width(self.fonts, b) + 8 + measure(small, n) + 22 for (b, _l), n in zip(globals_, names))
+        # too long, in turn: page up/down go (L1/R1 still work), the two global buttons show their
+        # glyphs only (they're the same everywhere), the hints sit closer
+        if 24 + width(hints) > rx - named:
+            hints = [h for h in hints if h[0] not in ("L", "R")]
+        bare = 24 + width(hints) - 22 > rx - named        # (no gap after the last)
+        if bare:
+            names = ["" for _n in names]
+        for (btn, _label), label in zip(globals_, names):
             gw = glyph_width(self.fonts, btn)
+            r = text(c, small, label, (rx, H - 23), theme.DIM, "midright") if label else pygame.Rect(rx + 8, H - 34, 0, 22)
             button_glyph(c, self.fonts, btn, r.left - 8 - gw, H - 34)
             self.hit((r.left - 16 - gw, H - 46, r.width + gw + 24, 46),
                      lambda a=TOKEN_ACTION[btn]: self.dispatch(a))
             rx = r.left - 8 - gw - 22
-        hints = top.hints()
-
-        def width(hs):
-            return sum(glyph_width(self.fonts, b) + 8 + measure(self.fonts.small, lab) + 22 for b, lab in hs)
-        if 24 + width(hints) > rx:                   # too long: page up/down go first (L1/R1 still work)
-            hints = [h for h in hints if h[0] not in ("L", "R")]
+        gap = 22 if 24 + width(hints) - 22 <= rx else 12
         fx = 24
-        for btn, label in hints:
-            if fx + glyph_width(self.fonts, btn) + 8 + measure(self.fonts.small, label) > rx:
+        for k, (btn, label) in enumerate(hints):
+            if fx + glyph_width(self.fonts, btn) + 8 + measure(small, label) > rx:
+                for _b, lab in hints[k:]:
+                    draw.fit_note("dropped", lab, small, rx - fx, measure(small, lab))
                 break
             x0 = fx
             gw = button_glyph(c, self.fonts, btn, fx, H - 34)
             fx += gw + 8
-            r = text(c, self.fonts.small, label, (fx, H - 23), theme.DIM, "midleft")
+            r = text(c, small, label, (fx, H - 23), theme.DIM, "midleft")
             if btn in TOKEN_ACTION:
                 self.hit((x0 - 8, H - 46, r.right - x0 + 16, 46), lambda a=TOKEN_ACTION[btn]: self.dispatch(a))
             if btn in TOKEN_BACK:                    # a two-way control: its left half goes the other way
                 self.hit((x0 - 8, H - 46, gw // 2 + 8, 46), lambda a=TOKEN_BACK[btn]: self.dispatch(a))
-            fx = r.right + 22
+            fx = r.right + gap
         self.modal_from = len(self.targets)
         if self.modal:
             self.modal.draw(c)
@@ -2169,6 +2179,7 @@ class App:
     TOAST_W = 900                  # the widest a toast's pill gets
 
     def draw_toasts(self, c):
+        draw.fit_layer()                         # (the fit check: a toast is over the screen)
         now = time.time()
         self.toasts = [t for t in self.toasts if t[2] > now][-3:]
         y = H - 64

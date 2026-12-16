@@ -5,7 +5,7 @@ import rommlib
 from rommlib import tr as _, trn as _n, N_
 from rbui import theme
 from rbui.theme import H, W
-from rbui.draw import text
+from rbui.draw import measure, text
 from rbui.screens.base import ListScreen
 from rbui.screens.box_data import bios_pill, bios_rows
 from rbui.modals import Confirm
@@ -119,11 +119,16 @@ class BiosScreen(ListScreen):
                                        if not it.get("here", True) else bios_pill(it)[2]), bios_pill(it)[0])
         lst, pan = split(need_width(self.f, [row(it) for it in self.items[:200]]))
         x = lst.left + 8
-        for label, col in ((_n("%d complete", "%d complete", ok) % ok, theme.GREEN),
-                           (_n("%d RomM can fill", "%d RomM can fill", can) % can, theme.ACCENT_HI),
-                           (_n("%d missing everywhere", "%d missing everywhere", gone) % gone, theme.AMBER)):
-            r = text(c, self.f.h3, label, (x, lst.top + 6), col, maxw=max(40, lst.right - 8 - x))
-            x = r.right + 24
+        counts = ((_n("%d complete", "%d complete", ok) % ok, theme.GREEN),
+                  (_n("%d RomM can fill", "%d RomM can fill", can) % can, theme.ACCENT_HI),
+                  (_n("%d missing everywhere", "%d missing everywhere", gone) % gone, theme.AMBER))
+        font, gap = self.f.h3, 24
+        if sum(measure(font, label) + gap for label, _col in counts) - gap > lst.width - 16:
+            font, gap = self.f.body, 16             # longer words (another language's): smaller, closer
+        for label, col in counts:
+            r = text(c, font, label, (x, lst.top + 6 + (font is not self.f.h3) * 2), col,
+                     maxw=max(40, lst.right - 8 - x))
+            x = r.right + gap
         for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width, gap=6):
             it = self.items[i]
             name, sub, pill = row(it)

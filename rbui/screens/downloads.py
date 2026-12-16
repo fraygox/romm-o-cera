@@ -6,7 +6,7 @@ import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import pads, theme
-from rbui.draw import card, circle, installed_mark, marquee, measure, progress_bar, state_stripe, text
+from rbui.draw import card, circle, installed_mark, marquee, measure, progress_bar, state_stripe, text, wrapped
 from rbui.screens.base import ListScreen
 from rbui.screens.box_data import (RESULT_LABELS, conversion_left, conversion_rows, conversion_status,
                                    work_label, work_text,
@@ -833,7 +833,8 @@ class DownloadsScreen(ListScreen):
             else:
                 head, body = _("No downloads yet"), _("Pick a game and press {A} to download it here.")
             text(c, f.h3, head, (lst.centerx, y0 + 120), theme.DIM, "center")
-            text(c, f.body, body, (lst.centerx, y0 + 160), theme.FAINT, "center", maxw=lst.width - 40)
+            for k, ln in enumerate(wrapped(f.body, body, lst.width - 40)[:3]):      # (a long one: lines under it)
+                text(c, f.body, ln, (lst.centerx, y0 + 160 + 26 * k), theme.FAINT, "center", maxw=lst.width - 40)
             return
         self.sel = min(self.sel, len(jobs) - 1)
         over = len(jobs) > self.ROWS

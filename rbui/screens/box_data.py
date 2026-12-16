@@ -211,13 +211,25 @@ def space_bar(surf, fonts, rect, parts, total, free, keep, cols=2, legend=True):
     usable = max(0, free - keep)
     items = [(_v(lab), n, col) for key, col, lab, n in parts if n] + \
         [(_("Free for downloads"), usable, None), (_("Kept free"), min(keep, total), "hatch")]
-    if cols > 1 and any(measure(fonts.small, lab) + measure(fonts.small, human_size(n)) + 64 > w // cols
-                        for lab, n, col in items):
-        cols = 1                                  # labels that don't fit beside each other go under each other
-    colw = w // cols
+    need = [measure(fonts.small, lab) + measure(fonts.small, human_size(n)) + 64 for lab, n, col in items]
+    widths = [w // cols] * cols
+    if any(nd > w // cols for nd in need):
+        # a column as wide as its longest label needs, the room left shared out; else fewer columns
+        # (labels that don't fit beside each other go under each other)
+        while cols > 1:
+            want = [max(need[k::cols]) for k in range(cols)]
+            if sum(want) <= w:
+                extra = (w - sum(want)) // cols
+                widths = [int(wd) + extra for wd in want]
+                break
+            cols -= 1
+        if cols == 1:
+            widths = [w]
+    starts = [sum(widths[:k]) for k in range(cols)]
     ly = y + h + 16
     for i, (lab, n, col) in enumerate(items):
-        lx, yy = x + (i % cols) * colw, ly + (i // cols) * 28
+        colw = widths[i % cols]
+        lx, yy = x + starts[i % cols], ly + (i // cols) * 28
         sw = pygame.Rect(lx, yy + 3, 14, 14)
         if col == "hatch":
             rrect(surf, theme.BG2, sw, 4)

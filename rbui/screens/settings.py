@@ -8,7 +8,7 @@ import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import APP_NAME, pads, server, theme
 from rbui.theme import S, THEMES
-from rbui.draw import card, chevron, hline, marquee, measure, rich_text, rrect, scroll_text, scrollbar, text
+from rbui.draw import card, chevron, hline, marquee, measure, rich_text, rich_width, rrect, scroll_text, scrollbar, text
 from rbui.pads import style_from_names, STYLE_NAMES
 from rbui.sfx import STYLES as SOUND_STYLES
 from rbui.screens.base import Screen
@@ -22,6 +22,7 @@ from rbui.screens.themes import ThemePickerScreen
 from rbui.modals import Confirm, InfoDialog
 from rbui.startup import gpu_works
 from rbui.widgets.hero import day
+from rbui.widgets.layout import heading, pair_line
 
 
 class SwitchValue(str):
@@ -807,6 +808,18 @@ class SettingsScreen(Screen):
         finally:
             self.frame_items = None
 
+    SUB_W = 420                    # a row's grey line at most
+    SUB_MIN = 300                  # ...and at least, beside a long value
+    VALUE_W = 240                  # a row's value gets at least this, more when its label leaves room
+    VALUE_GAP = 32                 # between the label and the value (the focused value's ‹ goes there)
+
+    def draw_value(self, c, value, right, cy, room, color, on):
+        """A row's value, ending at right: whole when it fits room, else cut and sliding when focused."""
+        if measure(self.f.body, value) <= room:
+            return text(c, self.f.body, value, (right, cy), color, "midright")
+        return marquee(c, self.f.body, value, (right - room, cy), color, maxw=room, focused=on, anchor="midleft",
+                       slot="settings-value")
+
     def draw_rows(self, c, items):
         sec = self.current()
         hub = sec is None
@@ -844,17 +857,25 @@ class SettingsScreen(Screen):
             self.app.hit(r, lambda i=i: self.tap_now(i))
             on = i == self.sel
             card(c, r, on)
-            text(c, self.f.h3, _v(label), (r.left + 22, r.top + 4), theme.TEXT if on else theme.DIM)
+            # the label and its grey line on the left, the value on the right: the value gets at
+            # least VALUE_W, more when the left side leaves it room; the focused row slides either
+            right = r.right - (40 if hub else 22)
+            room = right - (r.left + 22)
+            # (the grey line may give up some of its room, down to SUB_MIN, for a whole value)
+            left_w = max(measure(self.f.h3, _v(label)), min(self.SUB_MIN, rich_width(self.f, self.f.small, sub)))
+            vw = min(measure(self.f.body, value), max(self.VALUE_W, room - self.VALUE_GAP - left_w))
+            lw = room - self.VALUE_GAP - int(vw + 0.999)
+            marquee(c, self.f.h3, _v(label), (r.left + 22, r.top + 4), theme.TEXT if on else theme.DIM, maxw=lw,
+                    focused=on, slot="settings-label")
             warn = key == "url" and plain_http(self.app.cfg)       # its grey line warns
-            marquee(c, self.f.small, sub, (r.left + 22, r.top + 28), theme.AMBER if warn else theme.FAINT, maxw=420,
-                    focused=on, slot="settings-sub")
+            marquee(c, self.f.small, sub, (r.left + 22, r.top + 28), theme.AMBER if warn else theme.FAINT,
+                    maxw=min(self.SUB_W, lw) if value else lw, focused=on, slot="settings-sub")
             if hub:                                   # the section's state, and › : it opens
                 chevron(c, theme.DIM if on else theme.FAINT, (r.right - 18, r.centery), "right")
-                text(c, self.f.body, value, (r.right - 40, r.centery), theme.TEXT if on else theme.DIM, "midright",
-                     maxw=240)
+                self.draw_value(c, value, right, r.centery, vw, theme.TEXT if on else theme.DIM, on)
                 continue
             vcol = theme.ACCENT_HI if key in self.ACTIONS else (theme.TEXT if on else theme.DIM)
-            vr = text(c, self.f.body, value, (r.right - 22, r.centery), vcol, "midright", maxw=240)
+            vr = self.draw_value(c, value, right, r.centery, vw, vcol, on)
             if key not in self.STEPLESS:          # a tap left of the value's middle steps back
                 bx = min(vr.left - 28, vr.centerx - 60)
                 self.app.hit((bx, y, vr.centerx - bx, 52), lambda i=i: self.tap_now(i, "left"))
@@ -894,8 +915,7 @@ class SettingsScreen(Screen):
         items = self.items()
         key, label, value, sub = items[self.sel]
         text(c, self.f.small, _v(self.current()[1]), (p.left + 28, p.top + 24), theme.ACCENT_HI)
-        text(c, self.f.h2, _v(label), (p.left + 28, p.top + 46), theme.TEXT, maxw=p.width - 56)
-        yy = p.top + 92
+        yy = p.top + 92 + self.title(c, p, _v(label))
         room = 4 * 26 if key == "docs" else a - 40 - yy            # the QR code needs the room; else up to "Now:"
         yy = scroll_text(c, self.f.body, _v(SETTING_HELP[key]) if key in SETTING_HELP else sub,
                          (p.left + 28, yy, p.width - 56, room),
@@ -908,22 +928,26 @@ class SettingsScreen(Screen):
 
     PAIR_H = 26
 
+    def title(self, c, p, s):
+        """The side panel's title (two lines when it's long); returns the height the second added."""
+        return heading(c, self.f.h2, s, (p.left + 28, p.top + 46), p.width - 56)
+
     def draw_hub_panel(self, c, p, a):
         """The selected section: its name and each of its rows' current value."""
         items = self.items()
         head, title, rows = next(sec for sec in self.sections() if sec[0] == self.sel)
         text(c, self.f.small, _("SETTINGS"), (p.left + 28, p.top + 24), theme.ACCENT_HI)
-        text(c, self.f.h2, _v(title), (p.left + 28, p.top + 46), theme.TEXT, maxw=p.width - 56)
-        x0, x1, yy = p.left + 28, p.right - 28, p.top + 92
-        fit = (a - 24 - yy) // self.PAIR_H
-        more = len(rows) - fit if len(rows) > fit else 0
-        for i in rows[:len(rows) - more - (1 if more else 0)]:
+        x0, x1, yy = p.left + 28, p.right - 28, p.top + 92 + self.title(c, p, _v(title))
+        end = a - 24                            # the pairs stop here, the last line saying how many more
+        for k, i in enumerate(rows):
             key, label, value, sub = items[i]
-            vr = text(c, self.f.small, value, (x1, yy), theme.DIM, "topright", maxw=(x1 - x0) // 2)
-            text(c, self.f.small, _v(label), (x0, yy), theme.FAINT, maxw=vr.left - 16 - x0)
-            yy += self.PAIR_H
-        if more:
-            text(c, self.f.small, _n("and %d more…", "and %d more…", more + 1) % (more + 1), (x0, yy), theme.FAINT)
+            h = self.PAIR_H if measure(self.f.small, _v(label)) + 16 + measure(self.f.small, value) <= x1 - x0 \
+                else 2 * self.PAIR_H - 4
+            left = len(rows) - k
+            if yy + h > end or (left > 1 and yy + h + self.PAIR_H > end):
+                text(c, self.f.small, _n("and %d more…", "and %d more…", left) % left, (x0, yy), theme.FAINT)
+                break
+            yy += pair_line(c, self.f, x0, x1, yy, _v(label), value, theme.DIM, theme.FAINT, self.PAIR_H)
 
 
 def sec_rows(sections, header):

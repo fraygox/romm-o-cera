@@ -331,8 +331,8 @@ class WelcomeScreen(Screen):
     def draw_steps(self, c):
         f = self.f
         text(c, f.h1, _("Welcome"), (LEFT.left, LEFT.top + 2), theme.TEXT)
-        text(c, f.body, _("Four steps and your library's here."), (LEFT.left, LEFT.top + 48), theme.DIM,
-             maxw=LEFT.width)
+        scroll_text(c, f.body, _("Four steps and your library's here."), (LEFT.left, LEFT.top + 48, LEFT.width, 48),
+                    theme.DIM, line_h=23, bg=theme.BG, slot="welcome-lead")
         y = LEFT.top + 100
         for i, (label, sub) in enumerate(STEPS):
             n = i - 1                                   # the step it is (LANGUAGE_STEP first)
@@ -355,8 +355,8 @@ class WelcomeScreen(Screen):
                      sub_color=theme.GREEN if state == "done" else theme.DIM if state == "now" else theme.FAINT,
                      slot="welcome-step-%d" % i)
             y += STEP_H + STEP_GAP
-        text(c, f.small, _("Settings has all of this later, too."), (LEFT.left, LEFT.bottom - 82), theme.FAINT,
-             maxw=LEFT.width)
+        scroll_text(c, f.small, _("Settings has all of this later, too."), (LEFT.left, LEFT.bottom - 82, LEFT.width, 44),
+                    theme.FAINT, line_h=22, bg=theme.BG, slot="welcome-later")
 
     def draw_language(self, c, p):
         """Every language by its own name, in two columns; the one spoken now ticked."""
