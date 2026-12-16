@@ -93,6 +93,10 @@ def test_named_values_may_move_and_a_language_may_leave_some_out():
         assert tool.problems("fr", {key: ["a.py"]}, {key: [wrong]}), wrong
     key = (None, "Picked %(n)s game (%(size)s), then {X}", None)
     assert tool.problems("fr", {key: ["a.py"]}, {key: ["%(size)s, %(n)s jeux"]})          # the button is gone
+    key = (None, "%(h12)d am", None)                  # a name the English doesn't show, offered in the note
+    assert tool.problems("de", {key: ["a.py"]}, {key: ["%(h24)d:00"]})
+    assert tool.problems("de", {key: ["a.py"]}, {key: ["%(h24)d:00"]}, {key: ["Also given: %(h24)d, 0 to 23"]}) == []
+    assert tool.problems("de", {key: ["a.py"]}, {key: ["%(h24)s:00"]}, {key: ["Also given: %(h24)d, 0 to 23"]})
 
 
 def test_two_values_without_names_are_refused(tmp_path, monkeypatch):
@@ -116,12 +120,14 @@ def test_a_comment_for_translators_reaches_the_catalog(tmp_path, monkeypatch):
                    '#   comes before it\n'
                    'x = _("in %s") % s\n'
                    'y = _c("jukebox field", "By")      # i18n: the artist or composer\n'
-                   'z = _("Plain")\n', encoding="utf-8")
+                   'z = _("Plain")\n'
+                   'w = (_("Change"), _("Turn on/off"))    # i18n: only the first string on the line\n', encoding="utf-8")
     monkeypatch.setattr(tool, "sources", lambda: [str(src)])
     notes = {}
     found, _ = tool.extract(notes)
     assert notes == {(None, "in %s", None): ["a fragment: the system name comes before it"],
-                     ("jukebox field", "By", None): ["the artist or composer"]}
+                     ("jukebox field", "By", None): ["the artist or composer"],
+                     (None, "Change", None): ["only the first string on the line"]}
     pot = str(tmp_path / "x.pot")
     tool.write_po(pot, None, found, notes=notes)
     text = open(pot, encoding="utf-8").read()
@@ -139,14 +145,17 @@ def _dummy(token):
 def test_every_translation_with_named_values_formats_in_every_language():
     """Format each catalog entry whose msgid names its values with dummy values for those names, in
     every language and every plural form: a KeyError or TypeError here would be one on screen."""
-    found, _ = tool.extract()
+    notes = {}
+    found, _ = tool.extract(notes)
     tried = 0
     for lang in tool.languages():
         _, entries, _ = tool.read_po(tool.po_path(lang))
         for key in found:
             for msgid in [s for s in key[1:] if s]:
-                pct = [p for p in tool.placeholders(msgid)[1]]
-                fields = [b for b in tool.placeholders(msgid)[2] if tool._field(b) and not tool.BUTTON.fullmatch(b)]
+                extra = tool.offered(" ".join(notes.get(key, [])))       # names the code passes and the note offers
+                pct = tool.placeholders(msgid)[1] + sorted(p for p in extra if p.startswith("%"))
+                fields = [b for b in tool.placeholders(msgid)[2] if tool._field(b) and not tool.BUTTON.fullmatch(b)] + \
+                    sorted(b for b in extra if b.startswith("{"))
                 if not pct and not fields:
                     continue
                 for text in [msgid] + [t for t in entries.get(key) or [] if t]:
@@ -159,6 +168,17 @@ def test_every_translation_with_named_values_formats_in_every_language():
                         raise AssertionError("%s: %r: %r" % (lang, text, e))
                     tried += 1
     assert tried > 2000
+
+
+def test_a_number_with_decimals_takes_the_languages_mark(tmp_path, monkeypatch):
+    monkeypatch.delenv("ROMM_BROWSER_LANG", raising=False)
+    assert rommlib.num(1.25, 1) == "1.2" and rommlib.num(3, 2) == "3.00"
+    d = tmp_path / "locale" / "de" / "LC_MESSAGES"
+    d.mkdir(parents=True)
+    (d / (tool.DOMAIN + ".mo")).write_bytes(tool.mo_bytes("de", {("decimal mark", ".", None): [","]}))
+    monkeypatch.setattr(rommlib._i18n, "locale_dir", lambda: str(tmp_path / "locale"))
+    rommlib.set_language("de")
+    assert rommlib.num(1.5, 1) == "1,5" and rommlib.num(12, 0) == "12"
 
 
 def test_english_until_a_language_is_set_and_english_for_one_it_doesnt_have(monkeypatch):
