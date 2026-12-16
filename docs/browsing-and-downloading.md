@@ -391,6 +391,20 @@ read in the background; **B** stops it. **Compare again** is in the X menu.
   fetched, so none is left in the system's folder.
 - Manuals (PDF) come along from RomM and open from the game's menu in
   EmulationStation.
+- **Names in any language.** A name is drawn in the first font on the box
+  that has its letters: the app's own font for Latin, Cyrillic, Hebrew and
+  Arabic, Batocera's DejaVu for Greek and many symbols, and
+  EmulationStation's fonts for Chinese, Japanese and Korean. A character no
+  font on the box has (many emoji) shows as an empty box, never as nothing.
+  Right-to-left text (Hebrew, Arabic) is drawn left to right, so it reads
+  backwards. Invisible and control characters are left out, and a very
+  long name ends in "…". Files keep the name RomM gives them, with three
+  exceptions: one too long for the drive (over about 250 bytes: a hundred
+  Chinese or Japanese characters) is shortened, keeping its extension; on an
+  exFAT or FAT32 drive, characters it can't hold (`: * ? " < > |`) become
+  `_`; and a game copied from a Mac (accents stored apart) counts as the
+  game RomM has under the same name. Files already on the box are never
+  renamed.
 
 ### Switch updates and DLC
 
