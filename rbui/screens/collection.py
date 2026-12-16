@@ -6,7 +6,7 @@ import re
 
 import pygame
 import rommlib
-from rommlib import human_size
+from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import draw, pads, theme
 from rbui.theme import SR, W
 from rbui.draw import _fade, card, measure, scrollbar, text, wrap
@@ -22,10 +22,28 @@ from rbui.widgets.tiles import collection_tile, collection_tile_h, cover_capacit
 
 KNOWN_KINDS = re.compile(r"^(top\s*\d+|theme|series)$", re.I)
 TOP_N = re.compile(r"^top\s*(\d+)$", re.I)
-FIXED = {"top": "Top lists", "theme": "Themes", "series": "Series"}        # the shelves the known words get
-VIRTUAL_TYPES = [("genre", "Genre", "genre"), ("franchise", "Franchise", "franchise"),
-                 ("collection", "Series", "series"), ("company", "Company", "company"),
-                 ("mode", "Game mode", "game mode")]
+FIXED = {"top": N_("Top lists"), "theme": N_("Themes"), "series": N_("Series")}   # the shelves the known words get
+VIRTUAL_TYPES = [("genre", N_("Genre"), "genre"), ("franchise", N_("Franchise"), "franchise"),
+                 ("collection", N_("Series"), "series"), ("company", N_("Company"), "company"),
+                 ("mode", N_("Game mode"), "game mode")]
+# a virtual type's (wall with nothing on it, what its door says), whole sentences for each
+VIRTUAL_ABOUT = {
+    "genre": (N_("RomM has no genre for its games yet: it fills them in from game metadata."),
+              N_("Every game in RomM, grouped by genre. A group opens like any collection: what's here, "
+                 "what isn't, and the size to get the rest.")),
+    "franchise": (N_("RomM has no franchise for its games yet: it fills them in from game metadata."),
+                  N_("Every game in RomM, grouped by franchise. A group opens like any collection: what's here, "
+                     "what isn't, and the size to get the rest.")),
+    "collection": (N_("RomM has no series for its games yet: it fills them in from game metadata."),
+                   N_("Every game in RomM, grouped by series. A group opens like any collection: what's here, "
+                      "what isn't, and the size to get the rest.")),
+    "company": (N_("RomM has no company for its games yet: it fills them in from game metadata."),
+                N_("Every game in RomM, grouped by company. A group opens like any collection: what's here, "
+                   "what isn't, and the size to get the rest.")),
+    "mode": (N_("RomM has no game mode for its games yet: it fills them in from game metadata."),
+             N_("Every game in RomM, grouped by game mode. A group opens like any collection: what's here, "
+                "what isn't, and the size to get the rest.")),
+}
 
 COLUMN, SIDE = split(702, pygame.Rect(48, 84, W - 96, 572), 24)    # the shelves (or the wall), the focused one
 TILE_GAP = 14
@@ -35,8 +53,20 @@ WALL_HEAD = 32                      # the wall's heading
 WALL_GAP = 4                        # the least between wall rows; the rows share the height's slack evenly
 TILE_SIZES = {"small": (6, 7), "medium": (5, 6), "large": (4, 4)}   # Settings: tiles a shelf and a wall row show
 FOCUS_WAIT = 0.4                    # seconds a tile keeps the focus before its games are fetched
-KEPT = "Kept on this box"           # the shelf of the collections kept up with RomM (romm/tracked.py)
+KEPT = N_("Kept on this box")       # the shelf of the collections kept up with RomM (romm/tracked.py)
 ROMS_KEPT = 12                      # collections whose games stay in memory (the focused ones, latest last)
+YOURS, SMART, BROWSE, BACKLOG = N_("Your collections"), N_("Smart"), N_("Browse by"), N_("Backlog")
+# "All <shelf>" (Y on a shelf) for the shelves the app names; another kind's is "All " and its word
+ALL_OF = {"top": N_("All top lists"), "theme": N_("All themes"), "series": N_("All series"),
+          "yours": N_("All your collections"), "smart": N_("All smart")}
+# the app's own shelf and door names (kept in English in the records, the ids and the tests),
+# translated where they're shown; a kind or shelf named after RomM's collections is shown as it is
+NAMED = set(FIXED.values()) | {label for _vt, label, _u in VIRTUAL_TYPES} | {KEPT, YOURS, SMART, BROWSE, BACKLOG}
+
+
+def shown(label):
+    """A shelf's, kind's or door's name as the screen shows it."""
+    return _v(label) if label in NAMED else label
 
 
 def collection_kinds(names):
@@ -89,7 +119,7 @@ def collection_items(regular):
         it["shelf"] = key
         out.append(it)
     for it in out:
-        it["group"] = FIXED.get(it["shelf"]) or labels.get(it["shelf"]) or "Your collections"
+        it["group"] = FIXED.get(it["shelf"]) or labels.get(it["shelf"]) or YOURS
     return out
 
 
@@ -108,7 +138,7 @@ def group_collections(regular, smart=(), kept=lambda it: False):
         by.setdefault(it["shelf"], []).append(it)
     for c in sorted(smart, key=lambda c: c["name"].lower()):
         if c.get("rom_count"):
-            by.setdefault("smart", []).append(item(c, "smart_collection_id", "Smart", group="Smart"))
+            by.setdefault("smart", []).append(item(c, "smart_collection_id", SMART, group=SMART))
     custom = sorted(k for k in by if k not in FIXED and k not in ("yours", "smart"))
     out = []
     for key in ["top", "theme", "series"] + custom + ["yours", "smart"]:
@@ -119,11 +149,11 @@ def group_collections(regular, smart=(), kept=lambda it: False):
     mine = sorted((it for k in out for it in k["items"] if kept(it)), key=lambda it: it["full"].lower())
     if mine:
         out.insert(0, {"key": "kept", "label": KEPT, "items": mine})
-    doors = [{"full": label, "name": label, "kind": "", "group": "Browse by", "count": None, "browse": vt,
+    doors = [{"full": label, "name": label, "kind": "", "group": BROWSE, "count": None, "browse": vt,
               "unit": unit, "id": vt} for vt, label, unit in VIRTUAL_TYPES]
-    doors.append({"full": "Backlog", "name": "Backlog", "kind": "", "group": "Browse by", "count": None,
+    doors.append({"full": BACKLOG, "name": BACKLOG, "kind": "", "group": BROWSE, "count": None,
                   "screen": "backlog", "unit": "", "id": "backlog"})
-    out.append({"key": "browse", "label": "Browse by", "items": doors})
+    out.append({"key": "browse", "label": BROWSE, "items": doors})
     return out
 
 
@@ -332,23 +362,24 @@ class CollectionScreen(Screen):
     def crumbs(self):
         k, it = self.current()
         if self.vtype:
-            return ["Collections", self.vlabel]
+            return [_("Collections"), shown(self.vlabel)]
         if not k:
-            return ["Collections"]
-        return ["Collections", k["label"]] + (["All {:,}".format(len(k["items"]))] if self.wall else [])
+            return [_("Collections")]
+        return [_("Collections"), shown(k["label"])] + ([_("All {:,}").format(len(k["items"]))] if self.wall else [])
 
     def hints(self):
         k, it = self.current()
         if it is None:
-            return [("B", "Back")]
-        h = [("A", "Open")]
+            return [("B", _("Back"))]
+        h = [("A", _("Open"))]
         if not door(it):
-            h.append(("X", pads.ACTIONS))
+            h.append(("X", _v(pads.ACTIONS)))
         if not self.vtype and k["key"] != "browse":
-            h.append(("Y", "Shelves" if self.wall else "All kept" if k["key"] == "kept" else "All " + k["label"].lower()))
+            h.append(("Y", _("Shelves") if self.wall else _("All kept") if k["key"] == "kept" else
+                      _v(ALL_OF[k["key"]]) if k["key"] in ALL_OF else _("All %s") % k["label"].lower()))
         if self.wall and len(k["items"]) > self.per_wall() * self.wall_rows():
-            h += [("L", "Page up"), ("R", "Page down")]
-        return h + [("B", "Shelves" if self.wall and not self.vtype else "Back")]
+            h += [("L", _("Page up")), ("R", _("Page down"))]
+        return h + [("B", _("Shelves") if self.wall and not self.vtype else _("Back"))]
 
     def action(self, a):
         k, it = self.current()
@@ -407,29 +438,32 @@ class CollectionScreen(Screen):
         app, st = self.app, self.state(it)
         rest = it["count"] - st["here"]
         if not rest:
-            dl = ("Download the rest", "Every game is on this box already", None)
+            dl = (_("Download the rest"), _("Every game is on this box already"), None)
         elif it["count"] > GameListScreen.HOLD_MAX:            # too many to hold whole: listed for the download
-            dl = ("Download the rest", "{:,} games, skipping any already on this box".format(it["count"]),
+            dl = (_("Download the rest"), _n("{:,} games, skipping any already on this box",
+                                             "{:,} games, skipping any already on this box", it["count"]).format(it["count"]),
                   lambda: self.download_rest(it))
         else:
-            sub = "{:,} game{}".format(rest, "" if rest == 1 else "s")
+            sub = _n("{:,} game", "{:,} games", rest).format(rest)
             if st.get("rest") is not None:
                 sub += " · " + human_size(st["rest"])
             if st["here"]:
-                sub += ", skipping the {:,} already here".format(st["here"])
-            dl = ("Download the rest", sub, lambda: self.download_rest(it))
-        e = [("Open", "", lambda: app.push(self.list_of(it))),
+                sub = _n("{what}, skipping the {n:,} already here", "{what}, skipping the {n:,} already here",
+                         st["here"]).format(what=sub, n=st["here"])
+            dl = (_("Download the rest"), sub, lambda: self.download_rest(it))
+        e = [(_("Open"), "", lambda: app.push(self.list_of(it))),
              compare_entry(app, it["full"], collection=it),
-             ("Game night", "Roll one of its {:,} games for tonight".format(it["count"]),
+             (_("Game night"), _n("Roll one of its {:,} games for tonight", "Roll one of its {:,} games for tonight",
+                                  it["count"]).format(it["count"]),
               lambda: app.push(GameNightScreen(app, Scope.collection(app, it)))),
              dl]
         if it.get("param") in rommlib.TRACK_PARAMS:
             e.append(None)
             if app.kept(it):
-                e.append(("Stop keeping it on this box", "Its games stay; new ones no longer download by themselves",
+                e.append((_("Stop keeping it on this box"), _("Its games stay; new ones no longer download by themselves"),
                           lambda: self.keep(it, False)))
             else:
-                e.append(("Keep on this box", "Games added to it in RomM download by themselves",
+                e.append((_("Keep on this box"), _("Games added to it in RomM download by themselves"),
                           lambda: self.keep(it, True)))
         app.modal = ActionMenu(app, it["full"], e)
 
@@ -445,9 +479,9 @@ class CollectionScreen(Screen):
             self.wall = False
             self.row, self.col = at or (min(self.row, len(self.kinds) - 1), 0)
         if not on:
-            app.toast("%s is no longer kept on this box" % it["full"])
+            app.toast(_("%s is no longer kept on this box") % it["full"])
             return
-        app.toast("Keeping %s on this box" % it["full"], theme.GREEN)
+        app.toast(_("Keeping %s on this box") % it["full"], theme.GREEN)
         if it["count"] - self.state(it)["here"]:
             self.download_rest(it)
 
@@ -456,15 +490,15 @@ class CollectionScreen(Screen):
 
         def listed(roms):
             if app.modal is not None or app.stack[-1] is not self:
-                app.toast("List ready — press {X} on the collection again to download it", theme.AMBER)
+                app.toast(_("List ready — press {X} on the collection again to download it"), theme.AMBER)
                 return
-            app.queue_many(roms, "Download %s?" % it["full"])
+            app.queue_many(roms, _("Download %s?") % it["full"])
         if it["count"] > GameListScreen.HOLD_MAX:            # too many to hold whole: listed for the download
-            app.bulk_download("Download %s?" % it["full"], [(it["full"], {"collection": (it.get("param"), it["id"])},
-                                                             it["count"])], what="Every game of the collection.")
+            app.bulk_download(_("Download %s?") % it["full"], [(it["full"], {"collection": (it.get("param"), it["id"])},
+                                                                it["count"])], what=_("Every game of the collection."))
             return
         if self.box.get((it.get("param"), it["id"]), {}).get("roms") is None:
-            app.toast("Listing %s…" % it["full"])
+            app.toast(_("Listing %s…") % it["full"])
         self.fetch_roms(it, listed)
 
     # ---------------------------------------------------------------- drawing
@@ -506,19 +540,19 @@ class CollectionScreen(Screen):
 
     def draw(self, c):
         if self.kinds is None:
-            text(c, self.f.h2, "Loading…", (W // 2, 360), theme.DIM, "center")
+            text(c, self.f.h2, _("Loading…"), (W // 2, 360), theme.DIM, "center")
             return
         if self.draw_load_error(c):
             return
         k, it = self.current()
         if it is None:
             if self.vtype:
-                text(c, self.f.h2, "Nothing under %s" % self.vlabel, (W // 2, 300), theme.DIM, "center")
-                text(c, self.f.body, "RomM has no %s for its games yet: it fills them in from game metadata."
-                     % self.vlabel.lower(), (W // 2, 340), theme.FAINT, "center", maxw=W - 96)
+                text(c, self.f.h2, _("Nothing under %s") % shown(self.vlabel), (W // 2, 300), theme.DIM, "center")
+                text(c, self.f.body, _v(VIRTUAL_ABOUT[self.vtype][0]), (W // 2, 340), theme.FAINT, "center",
+                     maxw=W - 96)
                 return
-            text(c, self.f.h2, "No collections", (W // 2, 300), theme.DIM, "center")
-            text(c, self.f.body, "Make some in RomM and they show up here, grouped by their names.",
+            text(c, self.f.h2, _("No collections"), (W // 2, 300), theme.DIM, "center")
+            text(c, self.f.body, _("Make some in RomM and they show up here, grouped by their names."),
                  (W // 2, 340), theme.FAINT, "center")
             return
         if self.wall:
@@ -532,22 +566,22 @@ class CollectionScreen(Screen):
         """A tile's quiet line: how much of the collection is on this box, short enough for the tile."""
         n, here = it["count"], self.state(it)["here"]
         if not here:
-            return "{:,} game{}".format(n, "" if n == 1 else "s")
+            return _n("{:,} game", "{:,} games", n).format(n)
         if here >= n:
-            return "All {:,} here".format(n) if n > 1 else "On this box"
-        s = "{:,} of {:,} here".format(here, n)
-        return s if measure(self.f.tiny, s) <= width else s[:-5]        # the bar says "here" already
+            return _n("All {:,} here", "All {:,} here", n).format(n) if n > 1 else _("On this box")
+        s = _("{here:,} of {total:,} here").format(here=here, total=n)
+        return s if measure(self.f.tiny, s) <= width else _("{here:,} of {total:,}").format(here=here, total=n)   # the bar says "here" already
 
     def tile(self, c, it, r, on, slot):
         if door(it):                    # Browse by: a quiet door, not a collection
             dr = r.inflate(8, 8) if on else r
             card(c, dr, on, 8, bg=theme.BG2)
-            lines = wrap(self.f.h3, it["name"], dr.width - 16, 2)
+            lines = wrap(self.f.h3, shown(it["name"]), dr.width - 16, 2)
             y = dr.centery - 12 * len(lines)
             for i, ln in enumerate(lines):
                 text(c, self.f.h3, ln, (dr.centerx, y + i * 24), theme.TEXT if on else theme.DIM, "center")
             if it.get("screen"):
-                text(c, self.f.tiny, "your RomM list", (dr.centerx, y + len(lines) * 24 + 4), theme.FAINT, "center",
+                text(c, self.f.tiny, _("your RomM list"), (dr.centerx, y + len(lines) * 24 + 4), theme.FAINT, "center",
                      maxw=dr.width - 16)
             return dr
         st = self.state(it)
@@ -574,7 +608,7 @@ class CollectionScreen(Screen):
             on = r_i == self.row
             n = len(k["items"])
             note = "{:,} / {:,}".format(self.col + 1, n) if on and n > per else "{:,}".format(n)   # where you are: not "N of M here"
-            list_head(c, self.f, pygame.Rect(COLUMN.left - 8, y - 6, COLUMN.width + 16, SHELF_HEAD), k["label"], note,
+            list_head(c, self.f, pygame.Rect(COLUMN.left - 8, y - 6, COLUMN.width + 16, SHELF_HEAD), shown(k["label"]), note,
                       color=theme.TEXT if on else theme.DIM)
             sh = self.shelf_of.setdefault(k["key"], Shelf((side, th), TILE_GAP))
             sh.tile = (side, th)
@@ -594,9 +628,11 @@ class CollectionScreen(Screen):
         row = self.col // per
         self.wall_top = max(row - vis + 1, min(self.wall_top, row))
         here = sum(1 for it in items if not door(it) and self.state(it)["here"])
-        note = "{:,} collections".format(len(items)) + (" · {:,} with games here".format(here) if here else "")
+        n = len(items)
+        note = (_n("{n:,} collections · {here:,} with games here", "{n:,} collections · {here:,} with games here", n)
+                if here else _n("{n:,} collections", "{n:,} collections", n)).format(n=n, here=here)
         list_head(c, self.f, pygame.Rect(COLUMN.left - 8, COLUMN.top - 6, COLUMN.width + 16, SHELF_HEAD),
-                  k["label"], note)
+                  shown(k["label"]), note)
         y0 = COLUMN.top + WALL_HEAD
         for i, it in enumerate(items):
             r_i, c_i = divmod(i, per)
@@ -613,41 +649,43 @@ class CollectionScreen(Screen):
         p = Panel(c, self.f, SIDE, app=app, key=(k["key"], it["id"]), slot="coll-panel")
         p.actions(hint_actions(self, ("X", "Y")))
         if door(it):
-            p.verb("Open", "go", fn=lambda: self.action("ok"))
+            p.verb(_("Open"), "go", fn=lambda: self.action("ok"))
             if it.get("browse"):
-                p.title(it["name"], sub="RomM's own grouping")
-                p.prose("Every game in RomM, grouped by %s. A group opens like any collection: what's here, "
-                        "what isn't, and the size to get the rest." % it["unit"], lines=4)
+                p.title(shown(it["name"]), sub=_("RomM's own grouping"))
+                p.prose(_v(VIRTUAL_ABOUT[it["browse"]][1]), lines=4)
             else:
-                p.title("Backlog", sub="Your RomM list")
-                p.prose("The games you marked Backlog in RomM, with what fits on this box now.", lines=3)
+                p.title(_("Backlog"), sub=_("Your RomM list"))
+                p.prose(_("The games you marked Backlog in RomM, with what fits on this box now."), lines=3)
             return
         st = self.state(it)
         here, rest = st["here"], it["count"] - st["here"]
-        p.verb("Open", "go", "{:,} game{}".format(it["count"], "" if it["count"] == 1 else "s"),
+        p.verb(_("Open"), "go", _n("{:,} game", "{:,} games", it["count"]).format(it["count"]),
                fn=lambda: self.action("ok"))
         mh = max(120, min(224, p.room() - 230))
         mosaic(c, app, self.art.cells(it), (p.x + (p.w - mh) // 2, p.y, mh, mh))
         p.space(mh + 14)
-        p.title(it["name"], sub=it["kind"] or it["group"], sub_color=theme.FAINT, center=True)
+        p.title(it["name"], sub=shown(it["kind"]) or shown(it["group"]), sub_color=theme.FAINT, center=True)
         p.y -= 6
-        p.pair("On this box", "{:,} of {:,}".format(here, it["count"]), theme.GREEN if here else theme.DIM)
+        p.pair(_("On this box"), _("{here:,} of {total:,}").format(here=here, total=it["count"]),
+               theme.GREEN if here else theme.DIM)
         p.bar([(here / it["count"], theme.GREEN)] if it["count"] else [])
         if not rest:
-            p.pair("To get", "Nothing: all of it is here", theme.GREEN)
+            p.pair(_("To get"), _("Nothing: all of it is here"), theme.GREEN)
         elif st.get("rest") is None:
-            p.pair("To get the rest", "{:,} game{}".format(rest, "" if rest == 1 else "s"))
+            p.pair(_("To get the rest"), _n("{:,} game", "{:,} games", rest).format(rest))
         else:
-            p.pair("To get the rest", "{:,} game{} · {}".format(rest, "" if rest == 1 else "s", human_size(st["rest"])))
+            p.pair(_("To get the rest"), _n("{n:,} game · {size}", "{n:,} games · {size}", rest).format(
+                n=rest, size=human_size(st["rest"])))
             free = app.free_after_queue()
             if free is not None:
                 fits = st["rest"] <= free
-                p.pair("Room for it", ("Yes, %s free" if fits else "No: %s free") % human_size(free),
+                p.pair(_("Room for it"), (_("Yes, %s free") if fits else _("No: %s free")) % human_size(free),
                        theme.DIM if fits else theme.AMBER)
         rec = app.kept(it)
         if rec is not None:
-            p.pair("New games", "Download by themselves", theme.ACCENT_HI)
+            p.pair(_("New games"), _("Download by themselves"), theme.ACCENT_HI)
         if st.get("roms"):
             plats = {app.platform_by_id.get(r.get("platform_id"), {}).get("display_name") or
                      r.get("platform_display_name") or "" for r in st["roms"]}
-            p.pair("Platforms", next(iter(plats)) if len(plats) == 1 else "{:,} platforms".format(len(plats)))
+            p.pair(_("Platforms"), next(iter(plats)) if len(plats) == 1 else
+                   _n("{:,} platforms", "{:,} platforms", len(plats)).format(len(plats)))

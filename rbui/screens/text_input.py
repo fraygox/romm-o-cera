@@ -1,5 +1,6 @@
 """Screens typed on the shared keyboard: the base layout, and a Settings text field."""
 import pygame
+from rommlib import tr as _
 from rbui import theme
 from rbui.theme import W
 from rbui.draw import hline, marquee, rich_text, rrect, scroll_text, text
@@ -48,21 +49,21 @@ class TextInputScreen(KeyboardScreen):
     "token" or a list); mode "code" for a pairing code (letters and digits, upper case)."""
 
     def __init__(self, app, title, value, on_save, secret=False, context=None, mode="text", help=None,
-                 primary="Save"):
+                 primary=None):
         super().__init__(app)
         self.title, self.on_save, self.secret, self.help = title, on_save, secret, help
         self.saved = value or ""
-        self.kb = Keyboard(primary, self.save, value, context=context, mode=mode)
+        self.kb = Keyboard(_("Save") if primary is None else primary, self.save, value, context=context, mode=mode)
 
     @property
     def value(self):
         return self.kb.value
 
     def crumbs(self):
-        return ["Settings", self.title]
+        return [_("Settings"), self.title]
 
     def hints(self):
-        return self.kb.hints() + [("B", "Cancel")]
+        return self.kb.hints() + [("B", _("Cancel"))]
 
     def action(self, a):
         if a == "back":
@@ -82,8 +83,8 @@ class TextInputScreen(KeyboardScreen):
 
     def draw(self, c):
         f = self.f
-        note = "Letters and digits; the dash goes in by itself." if self.kb.mode == "code" else \
-            "{START} saves · {B} leaves it as it was"
+        note = _("Letters and digits; the dash goes in by itself.") if self.kb.mode == "code" else \
+            _("{START} saves · {B} leaves it as it was")
         p = self.draw_keyboard(c, self.title, secret=self.secret, shown=self.shown(), note=note)
         x, w = p.left + 24, p.width - 48
         text(c, f.h3, self.title, (x, p.top + 20), theme.TEXT, maxw=w)
@@ -91,7 +92,7 @@ class TextInputScreen(KeyboardScreen):
         if self.saved and self.kb.mode != "code":
             marquee(c, f.small, mask(self.saved) if self.secret else self.saved, (x, bottom - 22), theme.DIM, maxw=w,
                     bg=theme.PANEL, slot="text-input-saved")
-            text(c, f.small, "Saved now", (x, bottom - 44), theme.FAINT)
+            text(c, f.small, _("Saved now"), (x, bottom - 44), theme.FAINT)
             bottom -= 62
             hline(c, theme.LINE, (x, bottom), (p.right - 24, bottom))
             bottom -= 16

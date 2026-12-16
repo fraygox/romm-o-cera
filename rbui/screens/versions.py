@@ -1,7 +1,7 @@
 """RomM's other versions of a game (rom hacks, translations, revisions, regions): the line that names them
 on its page and in a list's panel, and the menu that goes to one."""
 import rommlib
-from rommlib import human_size
+from rommlib import human_size, tr as _, trn as _n
 from rbui import theme
 from rbui.draw import measure
 from rbui.modals import ActionMenu
@@ -24,16 +24,19 @@ def also(app, rom):
 def also_line(font, names, n, room):
     """"Also: French v1.2, Hard Mode", with as many names as fit room and the rest counted; "" without versions."""
     for k in range(len(names), 0, -1):
-        s = "Also: " + ", ".join(names[:k]) + (" and {:,} more".format(n - k) if n > k else "")
+        shown = ", ".join(names[:k])
+        s = _n("Also: {names} and {n:,} more", "Also: {names} and {n:,} more", n - k).format(names=shown, n=n - k) \
+            if n > k else _("Also: {names}").format(names=shown)
         if measure(font, s) <= room:
             return s
-    return "{:,} other version{}".format(n, "" if n == 1 else "s") if n else ""
+    return _n("{:,} other version", "{:,} other versions", n).format(n) if n else ""
 
 
 def versions_entry(app, rom, pick):
     """The Actions entry that opens the versions menu, as [entry]; [] when there's only this one."""
     n = also(app, rom)[1]
-    return [("Other versions", "{:,} more in RomM: regions, hacks, translations".format(n),
+    return [(_("Other versions"), _n("{:,} more in RomM: regions, hacks, translations",
+                                     "{:,} more in RomM: regions, hacks, translations", n).format(n),
              lambda: open_versions(app, rom, pick))] if n else []
 
 
@@ -51,11 +54,11 @@ def open_versions(app, rom, pick, on_page=False):
         for r, name in rommlib.version_rows(rom, roms):
             me = on_page and r["id"] == rom["id"]
             about = [rommlib.version_kind(r) or "/".join(r.get("regions") or []), human_size(rommlib.game_bytes(r)),
-                     "on this page" if me else ""]
+                     _("on this page") if me else ""]
             rows.append((name, ", ".join(x for x in about if x), None if me else lambda r=r: pick(r),
-                         "On this box" if app.rom_status(r)[0] == "installed" else None))
+                         _("On this box") if app.rom_status(r)[0] == "installed" else None))
         if any(r[2] for r in rows):
-            app.modal = ActionMenu(app, "Versions of %s" % (rom.get("name") or rom.get("fs_name_no_ext")), rows)
+            app.modal = ActionMenu(app, _("Versions of %s") % (rom.get("name") or rom.get("fs_name_no_ext")), rows)
         else:
-            app.toast("RomM has no other version of it now", theme.AMBER)
+            app.toast(_("RomM has no other version of it now"), theme.AMBER)
     app.bg(lambda: app.api.versions(rom), got)

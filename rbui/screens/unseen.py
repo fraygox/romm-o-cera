@@ -2,12 +2,12 @@
 import os
 
 import rommlib
-from rommlib import human_size
+from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import pads, theme
 from rbui.theme import H, W
 from rbui.draw import circle, text
 from rbui.screens.base import ListScreen
-from rbui.screens.box_data import plural, work_begin, work_end, work_step
+from rbui.screens.box_data import work_begin, work_end, work_step
 from rbui.modals import ActionMenu, Confirm
 from rbui.widgets.layout import Panel, ROWS_TOP, bubble_at, hint_actions, list_head, list_row, need_width, split
 
@@ -21,7 +21,7 @@ class UnseenScreen(ListScreen):
     several at once: unpack every picked archive, or delete them all."""
     ROWS, ROW_H = 9, 56
     MOVE_CHOICES = 5                   # the menu has no scrolling: the likeliest systems first
-    PICKS, PICK_WHAT, JUMP = True, "files", "System"
+    PICKS, PICK_WHAT, JUMP = True, "files", N_("System")
 
     def __init__(self, app):
         super().__init__(app)
@@ -44,12 +44,12 @@ class UnseenScreen(ListScreen):
         self.clamp()
 
     def crumbs(self):
-        return self.trail("Games ES can't see")
+        return self.trail(_("Games ES can't see"))
 
     def hints(self):
         if not self.items:
-            return [("B", "Back")]
-        return self.list_hints(("A", "Fix it"), ("X", pads.ACTIONS))
+            return [("B", _("Back"))]
+        return self.list_hints(("A", _("Fix it")), ("X", _v(pads.ACTIONS)))
 
     def jump_label(self, it):
         return it["system"]
@@ -57,7 +57,7 @@ class UnseenScreen(ListScreen):
     def action(self, a):
         if not self.items or self.busy:
             if self.busy and a in ("ok", "x", "y"):
-                self.app.toast("Still working on the last one…", theme.AMBER)
+                self.app.toast(_("Still working on the last one…"), theme.AMBER)
                 return
             return super().action(a)
         if self.nav(a) or self.pick_action(a):
@@ -70,19 +70,20 @@ class UnseenScreen(ListScreen):
     def pick_entries(self, todo):
         arcs = [i for i in todo if i["kind"] == "archive" and not i.get("twin")]
         size = sum(i["size"] for i in todo)
-        return [("Unpack %s" % plural(len(arcs), "archive"),
-                 "%s, as after a download" % human_size(sum(i["size"] for i in arcs)) if arcs
-                 else "None of the picked files is an archive to unpack", (lambda: self.ask_unpack_many(arcs)) if arcs else None),
-                ("Delete %s" % plural(len(todo), "file"), "%s, after you confirm" % human_size(size),
-                 lambda: self.ask_delete_many(todo))]
+        return [(_n("Unpack {:,} archive", "Unpack {:,} archives", len(arcs)).format(len(arcs)),
+                 _("%s, as after a download") % human_size(sum(i["size"] for i in arcs)) if arcs
+                 else _("None of the picked files is an archive to unpack"),
+                 (lambda: self.ask_unpack_many(arcs)) if arcs else None),
+                (_n("Delete {:,} file", "Delete {:,} files", len(todo)).format(len(todo)),
+                 _("%s, after you confirm") % human_size(size), lambda: self.ask_delete_many(todo))]
 
     def ask_unpack_many(self, arcs):
         app = self.app
         systems = sorted({i["system"] for i in arcs})
-        app.modal = Confirm(app, "Unpack %s?" % plural(len(arcs), "archive"),
-                            "Each is unpacked into its own system folder (%s) as after a download, compressed if "
-                            "that's on, and deleted once it's out. One that can't be unpacked is left as it is."
-                            % ", ".join(systems), "Unpack {:,}".format(len(arcs)), lambda: self.run_many("unpack", arcs))
+        app.modal = Confirm(app, _n("Unpack {:,} archive?", "Unpack {:,} archives?", len(arcs)).format(len(arcs)),
+                            _("Each is unpacked into its own system folder (%s) as after a download, compressed if "
+                              "that's on, and deleted once it's out. One that can't be unpacked is left as it is.")
+                            % ", ".join(systems), _("Unpack {:,}").format(len(arcs)), lambda: self.run_many("unpack", arcs))
 
     def ask_delete_many(self, todo):
         app = self.app
@@ -91,17 +92,22 @@ class UnseenScreen(ListScreen):
             size += it["size"]
             extra += len([p for p in rommlib.game_files(it["path"])
                           if os.path.normpath(p) != os.path.normpath(it["path"])])
-        also = ", with %s they name" % plural(extra, "file") if extra else ""
-        app.modal = Confirm(app, "Delete %s?" % plural(len(todo), "file"),
-                            "Deletes %s (%s)%s. Saves and states stay. This can't be undone."
-                            % (plural(len(todo), "file"), human_size(size), also),
-                            "Delete {:,}".format(len(todo)), lambda: self.run_many("delete", todo), danger=True)
+        n = len(todo)
+        files = _n("{:,} file", "{:,} files", n).format(n)
+        body = (_n("Deletes {files} ({size}), with {n:,} file they name. Saves and states stay. This can't be undone.",
+                   "Deletes {files} ({size}), with {n:,} files they name. Saves and states stay. This can't be undone.",
+                   extra) if extra else
+                _("Deletes {files} ({size}). Saves and states stay. This can't be undone.")).format(
+            files=files, size=human_size(size), n=extra)
+        app.modal = Confirm(app, _n("Delete {:,} file?", "Delete {:,} files?", n).format(n), body,
+                            _("Delete {:,}").format(n), lambda: self.run_many("delete", todo), danger=True)
 
     def run_many(self, what, todo):
         """Unpack or delete the picked files one after another; a failure is
         noted and the rest go on."""
         app = self.app
-        verb = {"unpack": "Unpacking", "delete": "Deleting"}[what]
+        verb = {"unpack": "Unpacking", "delete": "Deleting"}[what]          # (work_begin's: English)
+        step = _("Unpacking {n:,} of {total:,}…") if what == "unpack" else _("Deleting {n:,} of {total:,}…")
         if not work_begin(app, verb, len(todo), "file"):
             return
         self.busy = True
@@ -110,7 +116,7 @@ class UnseenScreen(ListScreen):
             done, failed, freed, tasks = 0, [], 0, False
             try:
                 for n, it in enumerate(todo, 1):
-                    self.progress = "{} {:,} of {:,}…".format(verb, n, len(todo))
+                    self.progress = step.format(n=n, total=len(todo))
                     if not work_step(app, n):    # the app is closing: stop between two
                         break
                     if not os.path.lexists(it["path"]):
@@ -123,7 +129,7 @@ class UnseenScreen(ListScreen):
                             freed += rommlib.delete_unseen(it, app.library)[1]
                         done += 1
                     except Exception as e:              # a damaged archive is noted, the rest go on
-                        why = str(e) if isinstance(e, rommlib.RommError) else "can't be read (%s)" % (
+                        why = str(e) if isinstance(e, rommlib.RommError) else _("can't be read (%s)") % (
                             e.strerror if isinstance(e, OSError) and e.strerror else e.__class__.__name__)
                         failed.append((os.path.basename(it["path"]), why))
             finally:
@@ -138,11 +144,12 @@ class UnseenScreen(ListScreen):
             if tasks and not app.headless:
                 app.spawn_helper("rb_chd.py")          # flock'd: no-op if already running
             if what == "unpack":
-                msg = "Unpacked {:,}{}".format(done, ", compressing in the background" if tasks else "")
+                msg = (_("Unpacked {:,}, compressing in the background") if tasks else _("Unpacked {:,}")).format(done)
             else:
-                msg = "Deleted {:,}, freed {}".format(done, human_size(freed))
+                msg = _("Deleted {n:,}, freed {size}").format(n=done, size=human_size(freed))
             if failed:
-                msg += " — {:,} couldn't be: {} ({})".format(len(failed), failed[0][0], failed[0][1])
+                msg = _n("{done} — {n:,} couldn't be: {name} ({why})", "{done} — {n:,} couldn't be: {name} ({why})",
+                         len(failed)).format(done=msg, n=len(failed), name=failed[0][0], why=failed[0][1])
                 rommlib.log("UNSEEN %s failed: %s" % (what, failed))
             self._done(msg, theme.AMBER if failed else theme.GREEN)
 
@@ -154,22 +161,22 @@ class UnseenScreen(ListScreen):
     def menu(self, it):
         app = self.app
         name = os.path.basename(it["path"])
-        leave = ("Leave it", "Stays where it is", lambda: None)
-        delete = ("Delete", "Removes it from the box after you confirm", lambda: self.ask_delete(it))
+        leave = (_("Leave it"), _("Stays where it is"), lambda: None)
+        delete = (_("Delete"), _("Removes it from the box after you confirm"), lambda: self.ask_delete(it))
         if self.busy:
-            app.toast("Still working on the last one…", theme.AMBER)
+            app.toast(_("Still working on the last one…"), theme.AMBER)
             return
         if it.get("twin"):
             entries = [delete, leave]
         elif it["kind"] == "archive":
-            entries = [("Unpack", "Shows what's inside first; unpacked here as after a download",
+            entries = [(_("Unpack"), _("Shows what's inside first; unpacked here as after a download"),
                         lambda: self.ask_unpack(it)), delete, leave]
         elif it["kind"] == "wrong":
-            entries = [("Move to %s" % app.system_name(s), "roms/%s/%s" % (s,
-                        "" if os.path.isdir(os.path.join(rommlib.ROMS_ROOT, s)) else " (new folder)"),
-                        lambda s=s: self.move_to(it, s)) for s in it["to"][:self.MOVE_CHOICES]] + [delete, leave]
+            entries = [(_("Move to %s") % app.system_name(s),
+                        ("roms/%s/" if os.path.isdir(os.path.join(rommlib.ROMS_ROOT, s)) else _("roms/%s/ (new folder)"))
+                        % s, lambda s=s: self.move_to(it, s)) for s in it["to"][:self.MOVE_CHOICES]] + [delete, leave]
         else:
-            entries = [("Leave it", "ES can't list it here; it does no harm", lambda: None), delete]
+            entries = [(_("Leave it"), _("ES can't list it here; it does no harm"), lambda: None), delete]
         app.modal = ActionMenu(app, name, entries)
 
     def ask_unpack(self, it):
@@ -178,34 +185,42 @@ class UnseenScreen(ListScreen):
 
         def shown(members):
             if not members:
-                app.toast("%s is empty or can't be read" % name, theme.RED)
+                app.toast(_("%s is empty or can't be read") % name, theme.RED)
                 return
             parts = ["%s (%s)" % (os.path.basename(m) or m, human_size(sz)) if sz is not None else m
                      for m, sz in members[:3]]
-            more = " and {:,} more".format((len(members) - 3)) if len(members) > 3 else ""
-            app.modal = Confirm(app, "Unpack %s?" % name,
-                                "Inside: %s%s. Unpacked into roms/%s/ as after a download (compressed "
-                                "if that's on); the archive is deleted once it's out."
-                                % (", ".join(parts), more, it["system"]), "Unpack", lambda: self.unpack(it))
+            more = len(members) - 3
+            body = (_n("Inside: {files} and {n:,} more. Unpacked into roms/{system}/ as after a download (compressed "
+                       "if that's on); the archive is deleted once it's out.",
+                       "Inside: {files} and {n:,} more. Unpacked into roms/{system}/ as after a download (compressed "
+                       "if that's on); the archive is deleted once it's out.", more) if more > 0 else
+                    _("Inside: {files}. Unpacked into roms/{system}/ as after a download (compressed "
+                      "if that's on); the archive is deleted once it's out.")).format(
+                files=", ".join(parts), n=more, system=it["system"])
+            app.modal = Confirm(app, _("Unpack %s?") % name, body, _("Unpack"), lambda: self.unpack(it))
         app.bg(lambda: rommlib.archive_contents(app.downloader, it["path"]), shown,
-               lambda e: app.toast("Can't read %s (%s)" % (name, e), theme.RED))
+               lambda e: app.toast(_("Can't read {name} ({why})").format(name=name, why=e), theme.RED))
 
     def ask_delete(self, it):
         app = self.app
         name = os.path.basename(it["path"])
         extra = [p for p in rommlib.game_files(it["path"]) if os.path.normpath(p) != os.path.normpath(it["path"])]
-        also = " with %s it names" % plural(len(extra), "file") if extra else ""
-        app.modal = Confirm(app, "Delete %s?" % name,
-                            "Deletes %s (%s)%s from roms/%s/. Saves and states stay. This can't be undone."
-                            % (name, human_size(it["size"]), also, it["system"]),
-                            "Delete", lambda: self.delete(it), danger=True)
+        n = len(extra)
+        body = (_n("Deletes {name} ({size}) with {n:,} file it names from roms/{system}/. Saves and states stay. "
+                   "This can't be undone.",
+                   "Deletes {name} ({size}) with {n:,} files it names from roms/{system}/. Saves and states stay. "
+                   "This can't be undone.", n) if n else
+                _("Deletes {name} ({size}) from roms/{system}/. Saves and states stay. This can't be undone.")).format(
+            name=name, size=human_size(it["size"]), n=n, system=it["system"])
+        app.modal = Confirm(app, _("Delete %s?") % name, body, _("Delete"), lambda: self.delete(it), danger=True)
 
     def delete(self, it):
         app = self.app
         name = os.path.basename(it["path"])
         self.busy = True
         app.bg(lambda: rommlib.delete_unseen(it, app.library),
-               lambda res: self._done("Deleted %s, freed %s" % (name, human_size(res[1]))), self._failed)
+               lambda res: self._done(_("Deleted {name}, freed {size}").format(name=name, size=human_size(res[1]))),
+               self._failed)
 
     def _done(self, msg, color=None):
         color = theme.GREEN if color is None else color
@@ -220,32 +235,32 @@ class UnseenScreen(ListScreen):
         app = self.app
         name = os.path.basename(it["path"])
         self.busy = True
-        app.toast("Unpacking %s…" % name)
+        app.toast(_("Unpacking %s…") % name)
 
         def ok(res):
             out, task = res
             if task and not app.headless:
                 app.spawn_helper("rb_chd.py")      # flock'd: no-op if already running
-            self._done("Unpacked %s%s — ES lists it when you leave RomM-o-Cera" % (
-                name, ", compressing in the background" if task else ""))
+            self._done((_("Unpacked %s, compressing in the background — ES lists it when you leave RomM-o-Cera") if task
+                        else _("Unpacked %s — ES lists it when you leave RomM-o-Cera")) % name)
         app.bg(lambda: rommlib.unpack_unseen(app.downloader, it), ok, self._failed)
 
     def move_to(self, it, system):
         app = self.app
         self.busy = True
         app.bg(lambda: rommlib.move_unseen(it, system, app.library, app.downloader.es),
-               lambda new: self._done("Moved to roms/%s/ — ES lists it when you leave RomM-o-Cera" % system),
+               lambda new: self._done(_("Moved to roms/%s/ — ES lists it when you leave RomM-o-Cera") % system),
                self._failed)
 
     def draw(self, c):
         if self.items is None:
-            text(c, self.f.h2, "Looking through roms/…", (W // 2, H // 2), theme.DIM, "center")
+            text(c, self.f.h2, _("Looking through roms/…"), (W // 2, H // 2), theme.DIM, "center")
             return
         if self.draw_load_error(c):
             return
         if not self.items:
-            text(c, self.f.h3, "ES sees every game file here.", (56, 86), theme.GREEN)
-            text(c, self.f.body, "No archives a system doesn't take and no games in the wrong system folder.",
+            text(c, self.f.h3, _("ES sees every game file here."), (56, 86), theme.GREEN)
+            text(c, self.f.body, _("No archives a system doesn't take and no games in the wrong system folder."),
                  (56, 124), theme.DIM, maxw=W - 112)
             return
         n_sys = len({i["system"] for i in self.items})
@@ -254,9 +269,11 @@ class UnseenScreen(ListScreen):
         lst, pan = split(need_width(self.f, [row(it) for it in self.items[:200]], mark=True))
         self.BUBBLE_AT = bubble_at(lst)
         picked = self.picked()
-        note = "{:,} picked, %s".format(len(picked)) % (human_size(sum(i["size"] for i in picked))) if picked else \
-            "in %s" % plural(n_sys, "system")
-        list_head(c, self.f, lst, "%s ES can't see" % plural(len(self.items), "file"), self.progress or note,
+        note = _n("{n:,} picked, {size}", "{n:,} picked, {size}", len(picked)).format(
+            n=len(picked), size=human_size(sum(i["size"] for i in picked))) if picked else \
+            _n("in {:,} system", "in {:,} systems", n_sys).format(n_sys)
+        list_head(c, self.f, lst, _n("{:,} file ES can't see", "{:,} files ES can't see", len(self.items)).format(
+            len(self.items)), self.progress or note,
                   theme.AMBER if self.progress else None)
         for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width):
             it = self.items[i]
@@ -271,15 +288,15 @@ class UnseenScreen(ListScreen):
         p = Panel(c, self.f, pan, app=self.app, key=self.sel, slot="unseen-panel")
         p.actions(hint_actions(self))
         p.title(os.path.basename(it["path"]), "%s · roms/%s" % (human_size(it["size"]), it["system"]))
-        p.prose(row(it)[1] + ".", label="Why ES can't see it", color=theme.AMBER if it["kind"] != "unknown" else None,
+        p.prose(row(it)[1] + ".", label=_("Why ES can't see it"), color=theme.AMBER if it["kind"] != "unknown" else None,
                 lines=3)
-        p.prose(("%s, which ES lists, has the same name: unpacked, the two would be listed as one game. If "
-                 "it's the same game, delete the archive; if it's another, rename one of them." % it["twin"])
+        p.prose((_("%s, which ES lists, has the same name: unpacked, the two would be listed as one game. If "
+                   "it's the same game, delete the archive; if it's another, rename one of them.") % it["twin"])
                 if it.get("twin")
-                else self.FIX.get(it["kind"], ""), label="What you can do", lines=4)
+                else _v(self.FIX.get(it["kind"], "")), label=_("What you can do"), lines=4)
         if it["kind"] == "wrong" and it.get("to"):
-            p.fact("Systems that take it", ", ".join(self.app.system_name(s) for s in it["to"][:self.MOVE_CHOICES]))
+            p.fact(_("Systems that take it"), ", ".join(self.app.system_name(s) for s in it["to"][:self.MOVE_CHOICES]))
 
-    FIX = {"archive": "Unpack it here, as after a download: ES then lists the game. Or delete it.",
-           "wrong": "Move it to a system folder that takes it, or delete it.",
-           "unknown": "Leave it (it does no harm) or delete it."}
+    FIX = {"archive": N_("Unpack it here, as after a download: ES then lists the game. Or delete it."),
+           "wrong": N_("Move it to a system folder that takes it, or delete it."),
+           "unknown": N_("Leave it (it does no harm) or delete it.")}

@@ -1,7 +1,7 @@
 """Backlog: the games you marked Backlog in RomM, in RomM's order, and what Download my backlog
 would fetch: what fits in the space left now and what waits for room."""
 import rommlib
-from rommlib import human_size
+from rommlib import human_size, tr as _, trn as _n, trv as _v
 from rbui import pads, theme
 from rbui.theme import H, W
 from rbui.draw import rom_title, scroll_text, text
@@ -52,7 +52,7 @@ class BacklogScreen(ListScreen):
         self.load()
 
     def crumbs(self):
-        return self.trail("Backlog")
+        return self.trail(_("Backlog"))
 
     def enter(self):
         self.plan_sig = None                        # back from Free up space: the room changed
@@ -128,14 +128,14 @@ class BacklogScreen(ListScreen):
         st = self.app.rom_status(rom)[0]
         if not self.app.system_for(rom) or st == "active":
             return None
-        return "Play now" if st == "installed" else "Download"
+        return _("Play now") if st == "installed" else _("Download")
 
     def download_all(self):
         p = self.plan
         if not p or not p["todo"]:
-            self.app.toast("Every game on your backlog is on this box or queued", theme.AMBER)
+            self.app.toast(_("Every game on your backlog is on this box or queued"), theme.AMBER)
             return
-        self.app.queue_many(p["todo"], "Download my backlog?")
+        self.app.queue_many(p["todo"], _("Download my backlog?"))
 
     def menu_entries(self):
         app, rom, p = self.app, self.current(), self.plan
@@ -143,20 +143,20 @@ class BacklogScreen(ListScreen):
         if rom is not None and self.verb_label(rom):
             e.append((self.verb_label(rom), rom_title(rom), lambda: press_verb(app, rom)))
         if p is None:
-            e.append(("Download my backlog", "Working out what fits…", None))
+            e.append((_("Download my backlog"), _("Working out what fits…"), None))
         elif p["todo"]:
-            e.append(("Download my backlog", "{:,} games, {}".format(len(p["todo"]), human_size(
-                p["fit_bytes"] + p["wait_bytes"])), self.download_all))
-        e.append(("Free up space", "Pick games on this box to delete", lambda: app.push(FreeUpScreen(app))))
-        e.append(("Reload from RomM", "", self.load))
+            e.append((_("Download my backlog"), _n("{n:,} games, {size}", "{n:,} games, {size}", len(p["todo"])).format(
+                n=len(p["todo"]), size=human_size(p["fit_bytes"] + p["wait_bytes"])), self.download_all))
+        e.append((_("Free up space"), _("Pick games on this box to delete"), lambda: app.push(FreeUpScreen(app))))
+        e.append((_("Reload from RomM"), "", self.load))
         return e
 
     def hints(self):
         rom = self.current()
-        h = [("A", "Open")] if rom is not None else []
-        h.append(("X", pads.ACTIONS))
+        h = [("A", _("Open"))] if rom is not None else []
+        h.append(("X", _v(pads.ACTIONS)))
         if self.plan and self.plan["todo"]:
-            h.append(("Y", "Download my backlog"))
+            h.append(("Y", _("Download my backlog")))
         return self.list_hints(*h)
 
     def action(self, a):
@@ -166,7 +166,7 @@ class BacklogScreen(ListScreen):
         if a == "ok" and rom is not None:
             self.app.push(GameScreen(self.app, rom, source=self))
         elif a == "x":
-            self.app.modal = ActionMenu(self.app, "Backlog", self.menu_entries())
+            self.app.modal = ActionMenu(self.app, _("Backlog"), self.menu_entries())
         elif a == "y":
             self.download_all()
         else:
@@ -178,14 +178,14 @@ class BacklogScreen(ListScreen):
         app, p = self.app, self.plan
         size = human_size(rom.get("fs_size_bytes"))
         if not app.system_for(rom):
-            return rom_title(rom), meta_line(app, rom), "No Batocera system", theme.FAINT, False
+            return rom_title(rom), meta_line(app, rom), _("No Batocera system"), theme.FAINT, False
         st = app.rom_status(rom)[0]
         if st == "installed":
-            status, col, tick = "On this box", theme.GREEN, True
+            status, col, tick = _("On this box"), theme.GREEN, True
         elif st == "active":
-            status, col, tick = "In the queue", theme.ACCENT_HI, False
+            status, col, tick = _("In the queue"), theme.ACCENT_HI, False
         elif p and rom["id"] in p["wait"]:
-            status, col, tick = "Waits for space · " + size, theme.AMBER, False
+            status, col, tick = _("Waits for space · %s") % size, theme.AMBER, False
         else:
             status, col, tick = size, theme.DIM, False
         return rom_title(rom), meta_line(app, rom), status, col, tick
@@ -195,10 +195,10 @@ class BacklogScreen(ListScreen):
         if self.draw_load_error(c):
             return
         if not self.items:
-            text(c, f.h2, "Loading your backlog…" if self.loading else "Nothing on your backlog", (W // 2, H // 2 - 20),
-                 theme.DIM, "center")
+            text(c, f.h2, _("Loading your backlog…") if self.loading else _("Nothing on your backlog"),
+                 (W // 2, H // 2 - 20), theme.DIM, "center")
             if not self.loading:
-                text(c, f.body, "Mark games Backlog in RomM and they show up here.", (W // 2, H // 2 + 20),
+                text(c, f.body, _("Mark games Backlog in RomM and they show up here."), (W // 2, H // 2 + 20),
                      theme.FAINT, "center")
             return
         if not self.loading and self.plan_sig != self.queue_sig():
@@ -208,10 +208,10 @@ class BacklogScreen(ListScreen):
         self.BUBBLE_AT = bubble_at(lst)
         p = self.plan
         n = len(self.items)
-        note = "{:,} in RomM".format(self.total if not self.filtered else n)
-        if p:
-            note += " · {:,} on this box".format(p["here"])
-        list_head(c, f, lst, "Backlog", note)
+        listed = self.total if not self.filtered else n
+        note = _("{listed:,} in RomM · {here:,} on this box").format(listed=listed, here=p["here"]) if p else \
+            _("{:,} in RomM").format(listed)
+        list_head(c, f, lst, _("Backlog"), note)
         for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width):
             rom = self.items[i]
             label, sub, status, col, tick = rows[i] if i < len(rows) else self.row(rom)
@@ -224,36 +224,38 @@ class BacklogScreen(ListScreen):
         f, p = self.f, self.plan
         rom = self.current()
         pn = Panel(c, f, pan, app=self.app, key=self.sel, slot="backlog-panel")
-        pn.title("Download my backlog", lines=1)
+        pn.title(_("Download my backlog"), lines=1)
         if p is None:
-            pn.prose("Still listing your backlog…" if self.loading else "Working out what fits…", color=theme.DIM,
+            pn.prose(_("Still listing your backlog…") if self.loading else _("Working out what fits…"), color=theme.DIM,
                      lines=2)
             return
         todo = p["todo"]
         if not todo:
-            pn.prose("Every game on your backlog is on this box already, or on its way." if self.items else "",
+            pn.prose(_("Every game on your backlog is on this box already, or on its way.") if self.items else "",
                      lines=3)
             return self.draw_game(pn, rom)
         total = p["fit_bytes"] + p["wait_bytes"]
         nf, nw = len(todo) - len(p["wait"]), len(p["wait"])
-        pn.figure(human_size(total), "{:,} game{} not on this box yet".format(len(todo), "" if len(todo) == 1 else "s"))
+        pn.figure(human_size(total), _n("{:,} game not on this box yet", "{:,} games not on this box yet",
+                                        len(todo)).format(len(todo)))
         share = p["fit_bytes"] / total if total else (1.0 if not nw else 0.0)
         pn.bar([(share, theme.ACCENT), (1 - share, theme.AMBER)] if nw else [(1.0, theme.ACCENT)])
         keep = rommlib.keep_free_bytes(self.app.cfg) or rommlib.space_margin(total)
-        legend = [(theme.ACCENT, "%d %s now · %s" % (nf, "fits" if nf == 1 else "fit", human_size(p["fit_bytes"])))
-                  ] if nf else []
+        legend = [(theme.ACCENT, _n("%(n)d fits now · %(size)s", "%(n)d fit now · %(size)s", nf) % {
+            "n": nf, "size": human_size(p["fit_bytes"])})] if nf else []
         if nw:
-            legend.append((theme.AMBER, "%d %s for space · %s" % (nw, "waits" if nw == 1 else "wait",
-                                                                 human_size(p["wait_bytes"]))))
-        legend.append((None, "%s free after the queue" % human_size(max(0, p["free"]))))
-        legend.append((None, "Keeping %s free (Settings)" % human_size(keep)))
+            legend.append((theme.AMBER, _n("%(n)d waits for space · %(size)s", "%(n)d wait for space · %(size)s", nw) % {
+                "n": nw, "size": human_size(p["wait_bytes"])}))
+        legend.append((None, _("%s free after the queue") % human_size(max(0, p["free"]))))
+        legend.append((None, _("Keeping %s free (Settings)") % human_size(keep)))
         pn.legend(legend)
-        pn.verb("Download {:,}".format(len(todo)), "go", human_size(total), glyph="Y", fn=self.download_all, foot=False)
+        pn.verb(_("Download {:,}").format(len(todo)), "go", human_size(total), glyph="Y", fn=self.download_all, foot=False)
         if nw:
-            note = ("{:,} start now; the other {:,} wait for room.".format(nf, nw)) if nf else "All of them wait for room."
-            note += " {X} %s has Free up space." % pads.ACTIONS
+            note = (_("{fit:,} start now; the other {wait:,} wait for room.").format(fit=nf, wait=nw)) if nf else \
+                _("All of them wait for room.")
+            note += " " + _("{X} %s has Free up space.") % _v(pads.ACTIONS)
         else:
-            note = "Queued in your backlog's order."
+            note = _("Queued in your backlog's order.")
         pn.prose(note, color=theme.FAINT, lines=2, line_h=21)
         room = int((pn.room() - 96) // 24)
         for name, n, b in p["platforms"][:max(0, room)]:
@@ -270,14 +272,14 @@ class BacklogScreen(ListScreen):
         st = app.rom_status(rom)[0]
         p = self.plan
         if not app.system_for(rom):
-            s = "Its platform has no Batocera system, so it can't come to this box."
+            s = _("Its platform has no Batocera system, so it can't come to this box.")
         elif st == "installed":
-            s = "Already on this box. Playing it is a press away."
+            s = _("Already on this box. Playing it is a press away.")
         elif st == "active":
-            s = "In the download queue."
+            s = _("In the download queue.")
         elif p and rom["id"] in p["wait"]:
-            s = "Waits for space: it starts once there's room."
+            s = _("Waits for space: it starts once there's room.")
         else:
-            s = "Fits now: %s to download." % human_size(rom.get("fs_size_bytes"))
+            s = _("Fits now: %s to download.") % human_size(rom.get("fs_size_bytes"))
         scroll_text(pn.c, self.f.small, s, (pn.x, pn.y, pn.w, min(pn.room(), 42)), theme.DIM, key=rom["id"],
                     line_h=21, slot="backlog-game")

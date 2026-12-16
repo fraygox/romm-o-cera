@@ -4,7 +4,7 @@ import time
 
 import pygame
 import rommlib
-from rommlib import human_size
+from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import pads, theme
 from rbui.theme import SR, W
 from rbui.draw import _fade, card, COVER_BOX, installed_mark, measure, rom_title, rrect, scrollbar, text, tick_box, wrap
@@ -34,13 +34,13 @@ class HomeScreen(Screen):
     status, Recommended for you, New in RomM, Collections. The panel beside them shows
     whatever has the focus: a game (its verb), a collection, or what's behind a rail pill.
     Focus is a shelf's key ("rail" for the rail), so a shelf turning up above keeps it put."""
-    RAIL = [("search", "Search", "Find any game across every platform"),
-            ("platforms", "Platforms", "Browse by console"),
-            ("collections", "Collections", "Series, Top-N lists and themes"),
-            ("downloads", "Activity", "Downloads and compressing, as they run"),
-            ("installed", "On this box", "Your games, space, BIOS files and checks"),
-            ("settings", "Settings", "Server, controller, downloads, compression")]
-    MUSIC = ("music", "Music", "RomM's soundtracks, played here or as your menu music")     # on the rail once RomM's jukebox holds a track
+    RAIL = [("search", N_("Search"), N_("Find any game across every platform")),
+            ("platforms", N_("Platforms"), N_("Browse by console")),
+            ("collections", N_("Collections"), N_("Series, Top-N lists and themes")),
+            ("downloads", N_("Activity"), N_("Downloads and compressing, as they run")),
+            ("installed", N_("On this box"), N_("Your games, space, BIOS files and checks")),
+            ("settings", N_("Settings"), N_("Server, controller, downloads, compression"))]
+    MUSIC = ("music", N_("Music"), N_("RomM's soundtracks, played here or as your menu music"))     # on the rail once RomM's jukebox holds a track
     RAIL_Y = 84
     Y0, Y1 = 138, 674               # the shelf area, under the rail and above the hint bar
     GAP = 12
@@ -221,27 +221,34 @@ class HomeScreen(Screen):
         playing = self.lists.get("playing") or {}
         if playing.get("items"):
             n = max(playing["total"], len(playing["items"]))
-            out.append(("playing", "Playing", "{:,} marked in RomM".format(n), playing["items"]))
+            out.append(("playing", _("Playing"), _n("{:,} marked in RomM", "{:,} marked in RomM", n).format(n),
+                        playing["items"]))
         recs = app.recs or []
         if recs:
-            seeds = list(dict.fromkeys(s for _, _, s in recs if s))
-            note = ("Because you played " + " and ".join(seeds[:2]) + (" and more" if len(seeds) > 2 else "")) \
-                if seeds else "Highly rated in your library"
-            out.append(("recommended", "Recommended for you", note, [r for r, _, _ in recs]))
+            seeds = list(dict.fromkeys(s for __, ___, s in recs if s))
+            if len(seeds) > 2:
+                note = _("Because you played {a} and {b} and more").format(a=seeds[0], b=seeds[1])
+            elif len(seeds) == 2:
+                note = _("Because you played {a} and {b}").format(a=seeds[0], b=seeds[1])
+            elif seeds:
+                note = _("Because you played %s") % seeds[0]
+            else:
+                note = _("Highly rated in your library")
+            out.append(("recommended", _("Recommended for you"), note, [r for r, __, ___ in recs]))
         if self.recent and app.platforms:
-            out.append(("new", "New in RomM", "{:,} games on {} platforms".format(
-                sum(p["rom_count"] for p in app.platforms), len(app.platforms)), self.recent))
+            out.append(("new", _("New in RomM"), _("{games:,} games on {platforms} platforms").format(
+                games=sum(p["rom_count"] for p in app.platforms), platforms=len(app.platforms)), self.recent))
         backlog = self.lists.get("backlog") or {}
         if backlog.get("items"):
             items = backlog["items"]
             here = [r for r in items if app.rom_status(r)[0] == "installed"]
             fetch = sum(r.get("fs_size_bytes") or 0 for r in items if r not in here)
             n = max(backlog["total"], len(items))
-            note = ["%d game%s" % (n, "" if n == 1 else "s")] + (["%d on this box" % len(here)] if here else []) + \
-                (["%s to download" % human_size(fetch)] if fetch else [])
-            out.append(("backlog", "Backlog", " · ".join(note), items))
+            note = [_n("%d game", "%d games", n) % n] + ([_("%d on this box") % len(here)] if here else []) + \
+                ([_("%s to download") % human_size(fetch)] if fetch else [])
+            out.append(("backlog", _("Backlog"), " · ".join(note), items))
         if self.colls:
-            out.append(("collections", "Collections", "{:,} in RomM".format(len(self.colls)), self.colls))
+            out.append(("collections", _("Collections"), _("{:,} in RomM").format(len(self.colls)), self.colls))
         return out
 
     def focused(self):
@@ -273,8 +280,8 @@ class HomeScreen(Screen):
     def hints(self):
         key, shelf, it = self.focused()
         if shelf and key != "collections":
-            return [("A", "Open"), ("X", pads.ACTIONS), ("Y", "Game night"), ("B", "Exit")]
-        return [("A", "Open"), ("Y", "Game night"), ("B", "Exit")]
+            return [("A", _("Open")), ("X", _v(pads.ACTIONS)), ("Y", _("Game night")), ("B", _("Exit"))]
+        return [("A", _("Open")), ("Y", _("Game night")), ("B", _("Exit"))]
 
     def action(self, a):
         if a == "y":
@@ -332,20 +339,20 @@ class HomeScreen(Screen):
         if key == "recommended":
             return self.open_recs()
         if key == "new":
-            return app.push(GameListScreen(app, "Recently added", order_by="id_desc"))
+            return app.push(GameListScreen(app, _("Recently added"), order_by="id_desc"))
         if key == "backlog":
             return app.push(BacklogScreen(app))
-        app.push(GameListScreen(app, "Playing", static=list(self.lists[key]["items"]), crumb="Playing"))
+        app.push(GameListScreen(app, _("Playing"), static=list(self.lists[key]["items"]), crumb=N_("Playing")))
 
     def game_actions(self, rom, shelf):
         """X on a game: what the list's menus offer for it, its page, and its shelf as a list."""
         app = self.app
         key, heading = shelf[0], shelf[1]
         name = rom_title(rom)
-        more = [("Open the game page", "Facts, screenshots and your RomM notes", lambda: self.open_page(rom, key)),
-                ("More like this", name, lambda: more_like(app, rom)),
+        more = [(_("Open the game page"), _("Facts, screenshots and your RomM notes"), lambda: self.open_page(rom, key)),
+                (_("More like this"), name, lambda: more_like(app, rom)),
                 *versions_entry(app, rom, lambda r: app.push(GameScreen(app, r))),
-                ("See the whole shelf", heading, lambda: self.open_shelf(key))]
+                (_("See the whole shelf"), heading, lambda: self.open_shelf(key))]
         if app.rom_status(rom)[0] == "installed":
             m = ManageMenu(app, rom)
             m.entries += [None] + more
@@ -368,8 +375,8 @@ class HomeScreen(Screen):
             app.open_jukebox()
         elif not app.platforms:
             app.load_platforms()
-            msg = app.error or ("No RomM platform maps to a Batocera system"
-                                if app.loaded else "Still loading platforms…")
+            msg = app.error or (_("No RomM platform maps to a Batocera system")
+                                if app.loaded else _("Still loading platforms…"))
             app.toast(msg, theme.AMBER)
         elif key == "search":
             app.push(SearchScreen(app))
@@ -380,15 +387,15 @@ class HomeScreen(Screen):
 
     def open_recs(self):
         app = self.app
-        app.push(GameListScreen(app, "Recommended for you", static=[rec[0] for rec in app.recs],
-                                why={rom["id"]: why for rom, why, _ in app.recs if why},
-                                crumb="Recommended for you"))
+        app.push(GameListScreen(app, _("Recommended for you"), static=[rec[0] for rec in app.recs],
+                                why={rom["id"]: why for rom, why, __ in app.recs if why},
+                                crumb=N_("Recommended for you")))
 
     def game_night(self):
         """Y: Game night, rolling from the whole library."""
         app = self.app
         if not app.platforms:
-            app.toast(app.error or "Still loading platforms…", theme.AMBER)
+            app.toast(app.error or _("Still loading platforms…"), theme.AMBER)
             return
         app.push(GameNightScreen(app, Scope.library(app)))
 
@@ -404,7 +411,7 @@ class HomeScreen(Screen):
     def draw_rail(self, c, key):
         n = self.app.downloader.active_count()
         self.set_rail()                            # (RomM's jukebox total arrives after Home opens)
-        labels = [label + (" · {:,}".format(n) if k == "downloads" and n else "") for k, label, _ in self.RAIL]
+        labels = [_v(label) + (" · {:,}".format(n) if k == "downloads" and n else "") for k, label, sub in self.RAIL]
         self.rail_rects = pill_row(c, self.f.body, labels, HOME_COLUMN.left, HOME_COLUMN.right, self.RAIL_Y,
                                    focus=self.rail_i if key == "rail" else None, app=self.app, on_tap=self.tap_rail)
 
@@ -412,8 +419,8 @@ class HomeScreen(Screen):
         app, col = self.app, HOME_COLUMN
         shelves = self.shelves()
         if not shelves:
-            msg = ("" if app.error else "Loading…") if not app.platforms else \
-                "Loading…" if self.recent is None else "Nothing new in RomM yet."
+            msg = ("" if app.error else _("Loading…")) if not app.platforms else \
+                _("Loading…") if self.recent is None else _("Nothing new in RomM yet.")
             text(c, self.f.body, msg, (col.left, self.Y0 + 4), theme.DIM)
             return
         pitch = self.pitch()
@@ -448,23 +455,23 @@ class HomeScreen(Screen):
 
     def draw_card(self, c, coll, rect, on):
         return collection_card(c, self.app, coll["full"], self.art.cells(coll), rect, on,
-                               sub="{:,} game{}".format(coll["count"], "" if coll["count"] == 1 else "s"))
+                               sub=_n("{:,} game", "{:,} games", coll["count"]).format(coll["count"]))
 
     def draw_panel(self, c, key, shelf, it):
         app = self.app
         p = Panel(c, self.f, HOME_PANEL, app=app, key=(key, it.get("id") if isinstance(it, dict) else it),
                   slot="home-panel")
-        u = rommlib.display_url(app.cfg["url"]) or "No server set"
+        u = rommlib.display_url(app.cfg["url"]) or _("No server set")
         insecure = u.lower().startswith("http://")
-        p.foot("%s free on this box" % human_size(self.free) if self.free is not None else "",
+        p.foot(_("%s free on this box") % human_size(self.free) if self.free is not None else "",
                right=u if insecure else u.split("://")[-1], right_color=theme.AMBER if insecure else theme.FAINT)
         if not app.platforms:
             if app.error:
-                p.title("Can't reach RomM", sub=u, sub_color=theme.FAINT)
+                p.title(_("Can't reach RomM"), sub=u, sub_color=theme.FAINT)
                 p.prose(app.error, color=theme.RED, lines=4, line_h=24)
-                p.line("Check Settings, then select any item to retry.", theme.FAINT)
+                p.line(_("Check Settings, then select any item to retry."), theme.FAINT)
             else:
-                p.title("Loading…")
+                p.title(_("Loading…"))
         elif key == "rail":
             self.panel_rail(p, it)
         elif key == "collections":
@@ -476,36 +483,38 @@ class HomeScreen(Screen):
         """A glance at what's behind a rail pill: [(name, value)]."""
         app = self.app
         if key == "search":
-            return [("Across every platform", "{:,} games".format(sum(p["rom_count"] for p in app.platforms))),
-                    ("Platforms", "{:,}".format(len(app.platforms)))]
+            total = sum(p["rom_count"] for p in app.platforms)
+            return [(_("Across every platform"), _n("{:,} games", "{:,} games", total).format(total)),
+                    (_("Platforms"), "{:,}".format(len(app.platforms)))]
         if key == "platforms":
             return [(p.get("display_name") or p["name"], "{:,}".format(p["rom_count"]))
                     for p in sorted(app.platforms, key=lambda p: -p["rom_count"])]
         if key == "collections":
             if self.colls is None:
-                return [("Loading…", "")]
+                return [(_("Loading…"), "")]
             return [(cl["full"], "{:,}".format(cl["count"])) for cl in self.colls] or \
-                [("No collections in RomM yet", "")]
+                [(_("No collections in RomM yet"), "")]
         if key == "downloads":
             jobs = [j for j in app.downloader.jobs if j.active]
-            return [(j.name, j.state) for j in jobs] or [("Nothing downloading right now", "")]
+            return [(j.name, j.state) for j in jobs] or [(_("Nothing downloading right now"), "")]
         if key == "music":
             st = rommlib.music_status()
-            return [("Menu music", "On" if app.cfg["menu_music"] else "Off"),
-                    ("In the menus", plural_tracks(st["tracks"]) + (" · " + human_size(st["bytes"]) if st["tracks"] else "")),
-                    ("In RomM", plural_tracks(app.music_total or 0))]
+            return [(_("Menu music"), _("On") if app.cfg["menu_music"] else _("Off")),
+                    (_("In the menus"), plural_tracks(st["tracks"]) + (" · " + human_size(st["bytes"]) if st["tracks"] else "")),
+                    (_("In RomM"), plural_tracks(app.music_total or 0))]
         if key == "installed":
-            return [("Games from RomM", "{:,}".format(self.on_box)),
-                    ("Free space", human_size(self.free) if self.free is not None else "?")]
+            return [(_("Games from RomM"), "{:,}".format(self.on_box)),
+                    (_("Free space"), human_size(self.free) if self.free is not None else "?")]
         if key == "settings":
-            u = rommlib.display_url(app.cfg["url"]) or "No server set"
-            return [("Server", u.split("://")[-1]),
-                    ("Theme", theme.THEMES.get(app.cfg.get("theme"), (app.cfg.get("theme") or "Default",))[0])]
+            u = rommlib.display_url(app.cfg["url"]) or _("No server set")
+            known = theme.THEMES.get(app.cfg.get("theme"))
+            return [(_("Server"), u.split("://")[-1]),
+                    (_("Theme"), _v(known[0]) if known else app.cfg.get("theme") or _("Default"))]
         return []
 
     def panel_rail(self, p, it):
         key, label, sub = it
-        p.title(label, sub=sub)
+        p.title(_v(label), sub=_v(sub))
         for name, value in self.rail_rows(key):
             if p.room() < 38:
                 break
@@ -513,25 +522,25 @@ class HomeScreen(Screen):
             p.rule()
 
     def panel_collection(self, p, coll):
-        p.verb("Open the collection", "go", fn=lambda: self.action("ok"))
+        p.verb(_("Open the collection"), "go", fn=lambda: self.action("ok"))
         mh = max(100, min(300, p.room() - 110))
         mw = mh * 232 // 300
         mosaic(p.c, self.app, self.art.cells(coll), (p.x + (p.w - mw) // 2, p.y, mw, mh))
         p.space(mh + 16)
-        p.title(coll["full"], sub="{:,} game{}".format(coll["count"], "" if coll["count"] == 1 else "s"), center=True)
+        p.title(coll["full"], sub=_n("{:,} game", "{:,} games", coll["count"]).format(coll["count"]), center=True)
 
     def status_line(self, key, rom):
         """Your RomM status of the game, how recently it was played here, else RomM's reason
         for recommending it."""
         st = rommlib.user_status(rom)
-        label = {"playing": "Playing", "backlog": "On your backlog"}.get(key) or st["label"] or \
-            ("Playing" if st["now_playing"] else "On your backlog" if st["backlogged"] else "")
+        label = {"playing": _("Playing"), "backlog": _("On your backlog")}.get(key) or st["label"] or \
+            (_("Playing") if st["now_playing"] else _("On your backlog") if st["backlogged"] else "")
         parts = [label] if label else []
         here = self.played.get(rom["id"])
         if here and here.get("last_played"):
-            parts.append("played here " + time_ago(here["last_played"]))
+            parts.append(_("played here %s") % time_ago(here["last_played"]))
         if not parts and key == "recommended":
-            return next((w for r, w, _ in self.app.recs or [] if r["id"] == rom["id"] and w), "")
+            return next((w for r, w, __ in self.app.recs or [] if r["id"] == rom["id"] and w), "")
         return " · ".join(parts)
 
     def panel_game(self, p, key, rom):
@@ -622,7 +631,7 @@ class PlatformScreen(Screen):
         app.bg(lambda: here_counts(app), lambda n: app.here_count.update(n), lambda e: None)
 
     def crumbs(self):
-        return ["Platforms", "Picking"] if self.picking else ["Platforms"]
+        return [_("Platforms"), _("Picking")] if self.picking else [_("Platforms")]
 
     def action(self, a):
         n = len(self.app.platforms)
@@ -651,9 +660,9 @@ class PlatformScreen(Screen):
             self.app.push(SearchScreen(self.app, platform=p))
         elif a == "x":
             self.app.modal = ActionMenu(self.app, p.get("display_name") or p["name"], [
-                ("Game night", "Roll a game from this platform for tonight",
+                (_("Game night"), _("Roll a game from this platform for tonight"),
                  lambda: self.app.push(GameNightScreen(self.app, Scope.platform(self.app, p)))),
-                ("Pick several platforms", "Then {A} picks, {X} downloads them whole, {B} stops",
+                (_("Pick several platforms"), _("Then {A} picks, {X} downloads them whole, {B} stops"),
                  self.start_picking)])
         else:
             super().action(a)
@@ -670,22 +679,22 @@ class PlatformScreen(Screen):
     def download_picked(self):
         plats = self.picked()
         if not plats:
-            self.app.toast("Pick platforms with {A} first", theme.AMBER)
+            self.app.toast(_("Pick platforms with {A} first"), theme.AMBER)
             return
         n = len(plats)
         scopes = [(p.get("display_name") or p["name"], {"platform_ids": [p["id"]]}, p.get("rom_count") or 0)
                   for p in plats]
-        self.app.bulk_download("Download {:,} platform{}?".format(n, "" if n == 1 else "s"), scopes, whole=True,
+        self.app.bulk_download(_n("Download {:,} platform?", "Download {:,} platforms?", n).format(n), scopes, whole=True,
                                after=self.stop_picking,
-                               what="Every game not on this box yet, one platform after another.")
+                               what=_("Every game not on this box yet, one platform after another."))
 
     def hints(self):
         if self.picking:
-            return [("A", "Pick"), ("X", "Download selected platforms"),
-                    ("Y", "Pick none" if self.picks and len(self.picks) == len(self.app.platforms) else "Pick all"),
-                    ("B", "Stop picking")]
-        return [("A", "Open"), ("X", pads.ACTIONS), ("Y", "Search platform"), ("L", "Page up"),
-                ("R", "Page down"), ("B", "Back")]
+            return [("A", _("Pick")), ("X", _("Download selected platforms")),
+                    ("Y", _("Pick none") if self.picks and len(self.picks) == len(self.app.platforms) else _("Pick all")),
+                    ("B", _("Stop picking"))]
+        return [("A", _("Open")), ("X", _v(pads.ACTIONS)), ("Y", _("Search platform")), ("L", _("Page up")),
+                ("R", _("Page down")), ("B", _("Back"))]
 
     def draw(self, c):
         plats = self.app.platforms
@@ -713,7 +722,7 @@ class PlatformScreen(Screen):
             if self.picking:                             # the tick box before the count: the name keeps its room
                 tick_box(c, (gx + 9, r.bottom - 19), p["id"] in self.picks)
                 gx += 28
-            games = "{:,} game{}".format(p["rom_count"], "" if p["rom_count"] == 1 else "s")
+            games = _n("{:,} game", "{:,} games", p["rom_count"]).format(p["rom_count"])
             here = self.app.here_count.get(p["id"])
             hx = gx + measure(self.f.small, games) + 16
             # what's on the box comes before the folder: "games", then the count, then the tag
@@ -746,19 +755,19 @@ class PlatformScreen(Screen):
         plats = self.picked()
         f = self.f
         if not plats:
-            text(c, f.body, "Pick platforms with {A}: every game of each comes down", (r.left + 22, r.centery),
+            text(c, f.body, _("Pick platforms with {A}: every game of each comes down"), (r.left + 22, r.centery),
                  theme.DIM, "midleft", maxw=r.width - 44)
             return
         games = sum(p.get("rom_count") or 0 for p in plats)
         sizes = [p.get("fs_size_bytes") for p in plats]
-        lead = text(c, f.h3, "%d platform%s" % (len(plats), "" if len(plats) == 1 else "s"),
+        lead = text(c, f.h3, _n("%d platform", "%d platforms", len(plats)) % len(plats),
                     (r.left + 22, r.centery), theme.TEXT, "midleft")
         now = time.time()
         if now - getattr(self, "_free_at", 0) > 1.0:          # a statvfs a second, not a frame (a share can be slow)
             self._free, self._free_at = rommlib.free_bytes(), now
-        free = text(c, f.body, "%s free" % human_size(self._free), (r.right - 22, r.centery),
+        free = text(c, f.body, _("%s free") % human_size(self._free), (r.right - 22, r.centery),
                     theme.DIM, "midright")
-        what = "{:,} game{}".format(games, "" if games == 1 else "s") + (
-            ", %s from RomM" % human_size(sum(sizes)) if all(sizes) else "")
+        what = _n("{n:,} game, {size} from RomM", "{n:,} games, {size} from RomM", games).format(
+            n=games, size=human_size(sum(sizes))) if all(sizes) else _n("{:,} game", "{:,} games", games).format(games)
         text(c, f.body, what, (lead.right + 20, r.centery), theme.DIM, "midleft",
              maxw=max(0, free.left - lead.right - 40))

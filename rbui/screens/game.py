@@ -3,7 +3,7 @@ RetroAchievements), screenshots, a QR to open it on your phone, and its one verb
 
 import pygame
 import rommlib
-from rommlib import human_size
+from rommlib import human_size, tr as _, trn as _n, trv as _v
 from rbui import pads, theme
 from rbui.theme import W
 from rbui.draw import button_glyph, card, glyph_width, marquee, measure, progress_bar, rom_title, scroll_fits, scroll_text, text
@@ -31,7 +31,7 @@ ROW_PITCH = 28                      # a line of the Your RomM strip
 
 def status_word(st):
     """The chip for your RomM status: Playing and the backlog first, then RomM's own word."""
-    return "Playing" if st["now_playing"] else "On your backlog" if st["backlogged"] else st["label"]
+    return _("Playing") if st["now_playing"] else _("On your backlog") if st["backlogged"] else st["label"]
 
 
 def plain_note(content):
@@ -39,9 +39,24 @@ def plain_note(content):
     return " ".join(s for _, s in rommlib.release_note_lines(content))
 
 
-def extras_words(system):
-    """What RomM-o-Cera fetches beside a game: a PS4 .zar game's DLC alone (its update is in it)."""
-    return "DLC" if system in rommlib.PKG_SYSTEMS else "update and DLC"
+def dlc_only(system):
+    """What RomM-o-Cera fetches beside a game is DLC alone: a PS4 .zar game's (its update is in it).
+    Otherwise it's an update and DLC; each sentence that says which is written out both ways."""
+    return system in rommlib.PKG_SYSTEMS
+
+
+def layout_facts(size, lay):
+    """(the Size fact, the Format fact) of a game whose files RomM's layout describes: the size with
+    what it takes unpacked, the format with its discs and what it becomes here."""
+    if lay["unpacked"]:
+        size = _("{size} · {unpacked} unpacked").format(
+            size=size, unpacked=("~" if lay["estimated"] else "") + human_size(lay["unpacked"]))
+    fmt = lay["label"]
+    if lay["discs"] > 1:
+        fmt = _("{n} discs, {format}").format(n=lay["discs"], format=fmt)
+    if fmt and lay["convert"]:
+        fmt = _("{format} (becomes {target})").format(format=fmt, target=lay["convert"])   # Rubik has no arrow glyph
+    return size, fmt
 
 
 class GameScreen(Screen):
@@ -137,15 +152,15 @@ class GameScreen(Screen):
         try:
             rommlib.save_music_sources(sel)
         except OSError as e:
-            app.toast("That couldn't be saved (%s)" % (e.strerror or e), theme.RED)
+            app.toast(_("That couldn't be saved (%s)") % (e.strerror or e), theme.RED)
             return
         self.menu_music = add
         if not add:
-            app.toast("Its soundtrack leaves the menu music")
+            app.toast(_("Its soundtrack leaves the menu music"))
         elif app.cfg["menu_music"]:
-            app.toast("Its soundtrack joins the menu music", theme.GREEN)
+            app.toast(_("Its soundtrack joins the menu music"), theme.GREEN)
         else:
-            app.toast("Saved. Menu music is off: switch it on under Music on Home")
+            app.toast(_("Saved. Menu music is off: switch it on under Music on Home"))
         app.sync_music()
 
     def extras(self, rec):
@@ -179,8 +194,8 @@ class GameScreen(Screen):
         out = "%s · %s" % (rommlib.extras_about(files), human_size(rommlib.extras_bytes(files)))
         if here:
             system = self.app.system_for(self.rom)
-            out += " · " + ("in Eden" if system not in rommlib.PKG_SYSTEMS and self.app.eden_state() == "ready" else
-                            "in %s" % self.app.extras_where(system))
+            out += " · " + (_("in Eden") if system not in rommlib.PKG_SYSTEMS and self.app.eden_state() == "ready" else
+                            _("in %s") % self.app.extras_where(system))
         return out
 
     def notes(self, rec):
@@ -227,34 +242,32 @@ class GameScreen(Screen):
         if copy:
             romm_fmt = lay["label"] if lay else ext
             if lay and ext in ("ZIP", "7Z", "RAR"):
-                romm_fmt += " in a %s" % ext.lower()
-            out = [("On this box", " · ".join(b for b in (copy["format"], human_size(copy["size"]),
-                                                       "roms/%s" % app.system_for(self.rom)) if b)),
-                   ("In RomM", " · ".join(b for b in (romm_fmt, size) if b))]
+                romm_fmt = _("{format} in a {archive}").format(format=romm_fmt, archive=ext.lower())
+            out = [(_("On this box"), " · ".join(b for b in (copy["format"], human_size(copy["size"]),
+                                                          "roms/%s" % app.system_for(self.rom)) if b)),
+                   (_("In RomM"), " · ".join(b for b in (romm_fmt, size) if b))]
         else:
             fmt = ext
             if lay:
-                if lay["unpacked"]:
-                    size += " · %s%s unpacked" % ("~" if lay["estimated"] else "", human_size(lay["unpacked"]))
-                fmt = ("%d discs, " % lay["discs"] if lay["discs"] > 1 else "") + lay["label"]
-                if fmt and lay["convert"]:
-                    fmt += " (becomes %s)" % lay["convert"]
-            out = [("Size", size), ("Format", fmt)]
+                size, fmt = layout_facts(size, lay)
+            out = [(_("Size"), size), (_("Format"), fmt)]
         ra = rommlib.ra_summary(rec)
         return out + [
-            ("Region", "/".join(rec.get("regions") or [])),
-            ("Developer", ", ".join((md.get("developers") or [])[:2])),
-            ("Update & DLC", self.extras_fact(rec)),
-            ("Achievements", ("%d · %d points" % ra) if ra and ra[0] else ""),
-            ("Manual", "Included" if rommlib.manual_path(rec) else ""),
-            ("Soundtrack", self.soundtrack_fact(rec)),
+            (_("Region"), "/".join(rec.get("regions") or [])),
+            (_("Developer"), ", ".join((md.get("developers") or [])[:2])),
+            (_("Update & DLC"), self.extras_fact(rec)),
+            (_("Achievements"), (_("%d · %d points") % ra) if ra and ra[0] else ""),
+            (_("Manual"), _("Included") if rommlib.manual_path(rec) else ""),
+            (_("Soundtrack"), self.soundtrack_fact(rec)),
         ]
 
     def soundtrack_fact(self, rec):
         ost = self.soundtrack(rec)
         if not ost:
             return ""
-        return "%s · %s%s" % (plural_tracks(ost[0]), minutes(ost[1]), " · in the menu music" if self.in_menu_music() else "")
+        if self.in_menu_music():
+            return _("{tracks} · {time} · in the menu music").format(tracks=plural_tracks(ost[0]), time=minutes(ost[1]))
+        return "%s · %s" % (plural_tracks(ost[0]), minutes(ost[1]))
 
     # ---- controls
     def verb(self):
@@ -263,12 +276,12 @@ class GameScreen(Screen):
     def hints(self):
         v = self.verb()
         out = [] if v["kind"] in ("busy", "off") else [("A", v["label"])]
-        out.append(("X", pads.ACTIONS))
+        out.append(("X", _v(pads.ACTIONS)))
         if also(self.app, self.rom)[1]:
-            out.append(("Y", "Versions"))
+            out.append(("Y", _("Versions")))
         if self.source is not None:
-            out.append(("LEFT RIGHT", "Next game"))
-        return out + [("B", "Back")]
+            out.append(("LEFT RIGHT", _("Next game")))
+        return out + [("B", _("Back"))]
 
     def crumbs(self):
         return self.trail(rom_title(self.rom))
@@ -296,16 +309,19 @@ class GameScreen(Screen):
         """The game's Actions: what its menu in a list offers (delete, download again when it's
         here), More like this, and Game night from the list it came from."""
         app, rom = self.app, self.rom
-        entries = [("More like this", "Games RomM says are like it", self.more_like)] + versions_entry(app, rom, self.show)
+        entries = [(_("More like this"), _("Games RomM says are like it"), self.more_like)] + \
+            versions_entry(app, rom, self.show)
         night = getattr(self.source, "game_night", None)
         if night:
-            entries.append(("Game night", "Roll a game from the list this one is in", night))
+            entries.append((_("Game night"), _("Roll a game from the list this one is in"), night))
         ost = self.soundtrack(self.record())
         if ost:
             about = "%s · %s" % (plural_tracks(ost[0]), minutes(ost[1]))
-            entries.append(("Play soundtrack", about + ", here in the app", self.play_soundtrack))
-            entries.append(("Remove soundtrack from menu music", about, self.toggle_menu_music) if self.in_menu_music() else
-                           ("Add soundtrack to menu music", about + ", played in EmulationStation's menus", self.toggle_menu_music))
+            entries.append((_("Play soundtrack"), _("%s, here in the app") % about, self.play_soundtrack))
+            entries.append((_("Remove soundtrack from menu music"), about, self.toggle_menu_music)
+                           if self.in_menu_music() else
+                           (_("Add soundtrack to menu music"), _("%s, played in EmulationStation's menus") % about,
+                            self.toggle_menu_music))
         got = self.extras(self.record())
         box = []                            # its update and DLC, with the rest that's about the box
         installed = self.status()[0] == "installed"
@@ -313,14 +329,17 @@ class GameScreen(Screen):
             files = got[0]
             about = "%s · %s" % (rommlib.extras_about(files), human_size(rommlib.extras_bytes(files)))
             system = app.system_for(rom)
-            box.append(("Get its %s" % extras_words(system), "%s · %s" % (about, app.extras_note(system)),
+            box.append((_("Get its DLC") if dlc_only(system) else _("Get its update and DLC"),
+                        "%s · %s" % (about, app.extras_note(system)),
                         lambda: app.eden_first(lambda: app.start_download(rom, extras="only"), system)))
         if self.status()[0] != "active" and rommlib.extras_here(rom):     # (also once the game itself is gone)
             system = app.system_for(rom)
-            box.append(("Remove its %s" % extras_words(system), ("Keeps the game · " if installed else "") + app.extras_where(system),
-                        self.ask_remove_extras))
+            where = app.extras_where(system)
+            box.append((_("Remove its DLC") if dlc_only(system) else _("Remove its update and DLC"),
+                        _("Keeps the game · %s") % where if installed else where, self.ask_remove_extras))
         if installed:
-            entries += [None] + box + [e for e in ManageMenu(app, rom, then=self.then).entries if e and e[0] != "Play now"]
+            play = app.play_entry(rom)[0]              # the menu's own Play now: the page's verb has it
+            entries += [None] + box + [e for e in ManageMenu(app, rom, then=self.then).entries if e and e[0] != play]
         elif box:
             entries += [None] + box
         app.modal = ActionMenu(app, rom_title(rom), entries)
@@ -333,11 +352,16 @@ class GameScreen(Screen):
     def ask_remove_extras(self):
         app, rom = self.app, self.rom
         system = app.system_for(rom)
-        app.modal = Confirm(app, "Remove its %s?" % extras_words(system),
-                            "Its %s files go from %s%s." % (
-                                extras_words(system), app.extras_where(system),
-                                "; the game stays" if self.status()[0] == "installed" else ""),
-                            "Remove", lambda: app.remove_extras(rom, then=self.forget_extras), danger=True)
+        where, stays = app.extras_where(system), self.status()[0] == "installed"
+        if dlc_only(system):
+            title = _("Remove its DLC?")
+            body = (_("Its DLC files go from %s; the game stays.") if stays else _("Its DLC files go from %s.")) % where
+        else:
+            title = _("Remove its update and DLC?")
+            body = (_("Its update and DLC files go from %s; the game stays.") if stays else
+                    _("Its update and DLC files go from %s.")) % where
+        app.modal = Confirm(app, title, body, _("Remove"), lambda: app.remove_extras(rom, then=self.forget_extras),
+                            danger=True)
 
     def forget_extras(self):
         self.extras_for = None              # read what's here again
@@ -389,7 +413,7 @@ class GameScreen(Screen):
         pairs = [p for p in self.facts(rec) if p[1]]
         y = facts(c, f, pairs, (TX, y, TW, max(FACT_ROW, min(2 * FACT_ROW, bottom - y - 40))), cols=3 if len(pairs) > 4 else 2,
                   key=rom["id"], slot="game-facts", bg=theme.BG,
-                  strong=("On this box", "In RomM")).bottom + 6
+                  strong=(_("On this box"), _("In RomM"))).bottom + 6
         summ = rec.get("summary") or ""
         fits = True
         if summ and bottom - y >= 40:
@@ -452,8 +476,9 @@ class GameScreen(Screen):
         p = self.box_facts().get("play") if self.status()[0] == "installed" else None
         if p and p.get("playcount"):
             n = p["playcount"]
-            play = "Played here %s · %d play%s" % (time_ago(p["last_played"]), n, "" if n == 1 else "s") \
-                if p.get("last_played") else "%d play%s here" % (n, "" if n == 1 else "s")
+            play = _n("Played here {when} · {n} play", "Played here {when} · {n} plays", n).format(
+                when=time_ago(p["last_played"]), n=n) if p.get("last_played") else \
+                _n("%d play here", "%d plays here", n) % n
         return (word, rating, note, play), self.ra(rec)
 
     def strip_height(self, rec):
@@ -475,19 +500,21 @@ class GameScreen(Screen):
             if rating:
                 x = stars(c, rating, (x, cy)) + 12
             if note and right - x > 40:
-                marquee(c, f.small, "“%s”" % note, (x, cy), theme.DIM, maxw=right - x, anchor="midleft",
+                marquee(c, f.small, _("“%s”") % note, (x, cy), theme.DIM, maxw=right - x, anchor="midleft",
                         bg=theme.PANEL, slot="game-note", key=rec["id"])
             cy += ROW_PITCH
         if ra:
             earned, total, hard = ra
             progress_bar(c, (r.left + 16, cy - 3, 180, 6), earned / total, theme.GREEN)
             lab = text(c, f.small, "RetroAchievements", (r.right - 16, cy), theme.FAINT, "midright")
-            s = "%d of %d achievements" % (earned, total) + (" · %d hardcore" % hard if hard else "")
+            s = _n("{earned} of {total} achievements · {hard} hardcore", "{earned} of {total} achievements · {hard} hardcore",
+                   total) if hard else _n("{earned} of {total} achievements", "{earned} of {total} achievements", total)
+            s = s.format(earned=earned, total=total, hard=hard)
             text(c, f.small, s, (r.left + 210, cy), theme.DIM, "midleft", maxw=lab.left - 16 - (r.left + 210))
 
     def draw_shots(self, c, rec, shots, loading=False):
         f = self.f
-        text(c, f.small, "Screenshots", (X0, SHOTS_Y - 24), theme.FAINT)
+        text(c, f.small, _("Screenshots"), (X0, SHOTS_Y - 24), theme.FAINT)
         n = len(shots)
         span = SIDE.left - SHOT_GAP - X0
         w = min(int(SHOT_H * 16 / 9), (span - SHOT_GAP * (n - 1)) // n)
@@ -510,7 +537,7 @@ class GameScreen(Screen):
         if self.qr is None:
             self.qr = rommlib.qr_matrix("%s/rom/%d" % (url, rid))
         draw_qr(c, self.qr, qr)
-        scroll_text(c, f.small, "Open it in RomM on your phone.", (cap.left, cap.top + 2, cap.width, cap.height - 24),
+        scroll_text(c, f.small, _("Open it in RomM on your phone."), (cap.left, cap.top + 2, cap.width, cap.height - 24),
                     theme.DIM, line_h=20, bg=theme.BG, slot="game-qr")
         host = url.split("://")[-1]
         text(c, f.tiny, "%s/rom/%d" % (host, rid), (cap.left, cap.bottom - 2), theme.FAINT, "bottomleft",

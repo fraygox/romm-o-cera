@@ -5,6 +5,7 @@ import random
 
 import pygame
 import rommlib
+from rommlib import tr as _, trn as _n, trv as _v, N_
 from rbui import pads, theme
 from rbui.theme import W
 from rbui.draw import card, hline, measure, rich_text, rom_title, scroll_text, text, wrap
@@ -15,8 +16,8 @@ from rbui.widgets.hero import game_state, meta_line, state_line, VERB_H
 from rbui.screens.game import GameScreen
 from rbui.widgets.tiles import cover, cover_tile
 
-PARTY = [(0, "Anyone"), (2, "2 players"), (3, "3 players"), (4, "4 players")]
-HERE = "Only what's on this box"
+PARTY = [(0, N_("Anyone")), (2, N_("2 players")), (3, N_("3 players")), (4, N_("4 players"))]
+HERE = N_("Only what's on this box")
 KEEP = 4                    # passed-on rolls kept on the left
 TRIES = 12                  # games read from the box's own records before giving up on a roll
 
@@ -36,7 +37,7 @@ class Scope:
     @classmethod
     def library(cls, app):
         pids = [p["id"] for p in app.platforms]
-        return cls("your library", query=lambda off, lim, n: app.api.roms(
+        return cls(_("your library"), query=lambda off, lim, n: app.api.roms(
             platform_ids=pids, offset=off, limit=lim, player_counts=party_counts(app, n)),
             random={"platform_ids": pids}, whole=True)
 
@@ -49,7 +50,7 @@ class Scope:
     @classmethod
     def collection(cls, app, it):
         pids, col = [p["id"] for p in app.platforms], (it["param"], it["id"])
-        return cls(it.get("full") or it.get("name") or "this collection", query=lambda off, lim, n: app.api.roms(
+        return cls(it.get("full") or it.get("name") or _("this collection"), query=lambda off, lim, n: app.api.roms(
             platform_ids=pids, collection=col, offset=off, limit=lim, player_counts=party_counts(app, n)),
             random={"platform_ids": pids, "collection": col})
 
@@ -208,7 +209,7 @@ class GameNightScreen(Screen):
         self.roll()
 
     def crumbs(self):
-        return self.trail("Game night")
+        return self.trail(_("Game night"))
 
     # -- rolling
     def roll(self):
@@ -261,18 +262,18 @@ class GameNightScreen(Screen):
     # -- input
     def menu_entries(self):
         rom = self.current()
-        return [("Roll again", "Another game from %s" % self.scope.where, self.roll)] + \
-            ([("Open the game page", "Facts, screenshots and your RomM notes", self.open_page)] if rom else []) + [
+        return [(_("Roll again"), _("Another game from %s") % self.scope.where, self.roll)] + \
+            ([(_("Open the game page"), _("Facts, screenshots and your RomM notes"), self.open_page)] if rom else []) + [
                 None,
-                ("Players", "", self.step_players, dict(PARTY)[self.opts["players"]], "choice"),
-                (HERE, "", self.toggle_here, self.opts["here"], "switch")]
+                (_("Players"), "", self.step_players, _v(dict(PARTY)[self.opts["players"]]), "choice"),
+                (_v(HERE), "", self.toggle_here, self.opts["here"], "switch")]
 
     def open_page(self):
         self.app.push(GameScreen(self.app, self.current()))
 
     def hints(self):
-        h = [("A", "Open")] if self.current() is not None else []
-        return h + [("Y", "Roll again"), ("X", pads.ACTIONS), ("LEFT RIGHT", "Players"), ("B", "Back")]
+        h = [("A", _("Open"))] if self.current() is not None else []
+        return h + [("Y", _("Roll again")), ("X", _v(pads.ACTIONS)), ("LEFT RIGHT", _("Players")), ("B", _("Back"))]
 
     def action(self, a):
         rom = self.current()
@@ -281,7 +282,7 @@ class GameNightScreen(Screen):
         elif a == "y":
             self.roll()
         elif a == "x":
-            self.app.modal = ActionMenu(self.app, "Game night", self.menu_entries(), refresh=self.menu_entries)
+            self.app.modal = ActionMenu(self.app, _("Game night"), self.menu_entries(), refresh=self.menu_entries)
         elif a in ("left", "right"):
             self.step_players(1 if a == "right" else -1)
         elif a in ("up", "down") and self.picks:
@@ -292,37 +293,44 @@ class GameNightScreen(Screen):
     # -- words
     def who(self):
         n = self.opts["players"]
-        return ("for %d+ players" % n) if n else ""
+        return (_("for %d+ players") % n) if n else ""
 
     def rolling_from(self):
         """The line under the passed-on rolls: what the rolls come from."""
-        who, where = self.who(), self.scope.where
-        if self.pool is None and self.opts["here"]:
-            s = "Rolling from the games on this box in %s" % where
-        elif not self.pool:
+        n, where, pool = self.opts["players"], self.scope.where, self.pool
+        if pool is None and self.opts["here"]:
+            return (_("Rolling from the games on this box in {where}, for {n}+ players").format(where=where, n=n) if n else
+                    _("Rolling from the games on this box in %s") % where)
+        if not pool:
             return ""
-        elif self.opts["here"] and (self.scope.whole or self.scope.systems):
-            s = "Rolling from {:,} game{} on this box".format(self.pool, "" if self.pool == 1 else "s")
-            if not self.scope.whole:
-                s += " in %s" % where
-            if who:
-                return s + ", keeping the ones " + who
+        if self.opts["here"] and (self.scope.whole or self.scope.systems):
+            if self.scope.whole:
+                s = _n("Rolling from {pool:,} game on this box, keeping the ones for {n}+ players",
+                       "Rolling from {pool:,} games on this box, keeping the ones for {n}+ players", pool) if n else \
+                    _n("Rolling from {pool:,} game on this box", "Rolling from {pool:,} games on this box", pool)
+            else:
+                s = _n("Rolling from {pool:,} game on this box in {where}, keeping the ones for {n}+ players",
+                       "Rolling from {pool:,} games on this box in {where}, keeping the ones for {n}+ players", pool) \
+                    if n else _n("Rolling from {pool:,} game on this box in {where}",
+                                 "Rolling from {pool:,} games on this box in {where}", pool)
         else:
-            s = "Rolling from {:,} game{} in {}".format(self.pool, "" if self.pool == 1 else "s", where)
-        return s + (", " + who if who else "")
+            s = _n("Rolling from {pool:,} game in {where}, for {n}+ players",
+                   "Rolling from {pool:,} games in {where}, for {n}+ players", pool) if n else \
+                _n("Rolling from {pool:,} game in {where}", "Rolling from {pool:,} games in {where}", pool)
+        return s.format(pool=pool, where=where, n=n)
 
     def nothing(self):
         """(heading, line) when the last roll found nothing."""
-        who = self.who()
-        where = "on this box" if self.opts["here"] else "in %s" % self.scope.where
+        n, here, where = self.opts["players"], self.opts["here"], self.scope.where
         if self.why == "skipped":
-            return ("Nothing turned up", "None of the games tried %s fit. Roll again, or change who's playing."
-                    % where)
-        if self.opts["here"]:
-            return ("No game %s %s" % (where, who) if who else "No game from %s on this box yet" % self.scope.where,
-                    "Turn off %s in {X} Actions, or download a few first." % HERE)
-        return ("No game %s %s" % (where, who) if who else "No game %s to pick from" % where,
-                "Fewer players widen it." if who else "")
+            return (_("Nothing turned up"),
+                    _("None of the games tried on this box fit. Roll again, or change who's playing.") if here else
+                    _("None of the games tried in %s fit. Roll again, or change who's playing.") % where)
+        if here:
+            return (_("No game on this box for %d+ players") % n if n else _("No game from %s on this box yet") % where,
+                    _("Turn off %s in {X} Actions, or download a few first.") % _v(HERE))
+        return (_("No game in {where} for {n}+ players").format(where=where, n=n) if n else _("No game in %s to pick from") % where,
+                _("Fewer players widen it.") if n else "")
 
     # -- drawing
     def draw(self, c):
@@ -333,22 +341,23 @@ class GameNightScreen(Screen):
     def draw_top(self, c):
         app, f = self.app, self.f
         y = 84
-        lead = text(c, f.h3, "Tonight", (48, y + 19), theme.TEXT, "midleft").right + 24
-        sw = switch_pill_width(f.body, HERE)
+        lead = text(c, f.h3, _("Tonight"), (48, y + 19), theme.TEXT, "midleft").right + 24
+        here = _v(HERE)
+        sw = switch_pill_width(f.body, here)
         sr = pygame.Rect(W - 48 - sw, y, sw, 38)
-        labels = [lab for _, lab in PARTY]
+        labels = [_v(lab) for __, lab in PARTY]
         x1 = lead + sum(measure(f.body, lab) + 2 * PILL_PAD for lab in labels) + PILL_GAP * (len(labels) - 1)
-        cur = [n for n, _ in PARTY].index(self.opts["players"])
+        cur = [n for n, __ in PARTY].index(self.opts["players"])
         pill_row(c, f.body, labels, lead, min(int(x1), sr.left - 24), y, focus=cur, app=app,
                  on_tap=lambda i: self.set_players(PARTY[i][0]))
         app.hit(sr, self.toggle_here)
-        switch_pill(c, f.body, HERE, sr, self.opts["here"])
+        switch_pill(c, f.body, here, sr, self.opts["here"])
 
     def draw_side(self, c):
         app, f, side = self.app, self.f, self.SIDE
         passed = self.picks[:-1]
         if passed:
-            text(c, f.small, "Passed on", (side.left, side.top), theme.FAINT)
+            text(c, f.small, _("Passed on"), (side.left, side.top), theme.FAINT)
         tw, th = self.TILE
         for k, rom in enumerate(passed):
             r = pygame.Rect(side.left, side.top + 28 + k * self.PITCH, tw, th)
@@ -380,8 +389,8 @@ class GameNightScreen(Screen):
         tx = cov.right + 28
         tw = p.right - 28 - tx
         y = p.top + 26
-        text(c, f.small, "Roll %d of %d" % (self.rolls - len(self.picks) + self.sel + 1, self.rolls), (tx, y),
-             theme.ACCENT_HI)
+        text(c, f.small, _("Roll %(n)d of %(total)d") % {"n": self.rolls - len(self.picks) + self.sel + 1,
+                                                          "total": self.rolls}, (tx, y), theme.ACCENT_HI)
         y += 26
         y = scroll_text(c, f.h1, rom_title(rom), (tx, y, tw, 2 * 42), theme.TEXT, key=rom["id"], line_h=42,
                         bg=bg, slot="night-title").bottom + 6
@@ -392,7 +401,7 @@ class GameNightScreen(Screen):
         n = rommlib.max_players((rom.get("metadatum") or {}).get("player_count"))
         if n:
             lit = min(n, self.opts["players"] or n)
-            player_dots(c, f, n, lit, (tx, y + 11), "%d can play" % n if n > 1 else "One player")
+            player_dots(c, f, n, lit, (tx, y + 11), _n("%d can play", "%d can play", n) % n if n > 1 else _("One player"))
             y += 36
         vb = pygame.Rect(tx, cov.bottom - VERB_H, tw, VERB_H)
         summary = (rom.get("summary") or "").strip()
@@ -407,23 +416,23 @@ class GameNightScreen(Screen):
         f = self.f
         hline(c, theme.LINE, (p.left + 28, y), (p.right - 28, y))
         if self.rolling:
-            s, col = "Rolling…", theme.DIM
+            s, col = _("Rolling…"), theme.DIM
         elif self.error:
-            s, col = "Couldn't roll: %s" % self.error, theme.RED
+            s, col = _("Couldn't roll: %s") % self.error, theme.RED
         elif self.why:
-            s, col = self.nothing()[0] + ". {Y} tries again.", theme.AMBER
+            s, col = _("%s. {Y} tries again.") % self.nothing()[0], theme.AMBER
         else:
-            s, col = "{Y} rolls again · the ones you pass on stay on the left", theme.DIM
+            s, col = _("{Y} rolls again · the ones you pass on stay on the left"), theme.DIM
         rich_text(c, f, f.body, s, (p.left + 28, (y + p.bottom) // 2), col, "midleft", maxw=p.width - 56)
 
     def draw_empty(self, c, p, bg):
         f = self.f
         x, w = p.left + 40, p.width - 80
         if self.rolling:
-            text(c, f.h2, "Rolling…", p.center, theme.DIM, "center")
+            text(c, f.h2, _("Rolling…"), p.center, theme.DIM, "center")
             return
         if self.error:
-            head, line, col = "Couldn't roll", self.error, theme.RED
+            head, line, col = _("Couldn't roll"), self.error, theme.RED
         else:
             (head, line), col = self.nothing(), theme.TEXT
         y = p.centery - 60
@@ -431,4 +440,4 @@ class GameNightScreen(Screen):
         if line:
             scroll_text(c, f.body, line, (x, y, w, 3 * 26), theme.DIM, line_h=26, bg=bg, slot="night-empty-line")
         if self.error or self.why == "skipped":     # only then can another roll find one
-            rich_text(c, f, f.body, "{Y} rolls again", (x, p.bottom - 44), theme.DIM, "midleft")
+            rich_text(c, f, f.body, _("{Y} rolls again"), (x, p.bottom - 44), theme.DIM, "midleft")

@@ -6,7 +6,7 @@ import time
 
 import pygame
 import rommlib
-from rommlib import human_size
+from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import pads, theme
 from rbui.draw import circle, installed_mark, text
 from rbui.modals import Confirm, DownloadConfirm
@@ -18,18 +18,22 @@ from rbui.widgets.layout import CONTENT, Panel, list_row, need_width, split
 TOP = 134                                   # the rows' y, under the filter pills
 AREA = pygame.Rect(CONTENT.left, TOP, CONTENT.width, CONTENT.bottom - TOP)
 # (key, pill label, statuses it shows)
-FILTERS = [("all", "All", None),
-           ("matches", "Matches RomM", (rommlib.MATCHES, rommlib.COMPRESSED)),
-           ("newer", "Newer in RomM", (rommlib.NEWER,)),
-           ("differs", "Differs", (rommlib.DIFFERS,)),
-           ("not_in_romm", "Not in RomM", (rommlib.NOT_IN_ROMM,))]
+FILTERS = [("all", N_("All"), None),
+           ("matches", N_("Matches RomM"), (rommlib.MATCHES, rommlib.COMPRESSED)),
+           ("newer", N_("Newer in RomM"), (rommlib.NEWER,)),
+           ("differs", N_("Differs"), (rommlib.DIFFERS,)),
+           ("not_in_romm", N_("Not in RomM"), (rommlib.NOT_IN_ROMM,))]
+# what an empty filter says, by its key
+NONE_HERE = {"all": N_("None here: all."), "matches": N_("None here: matches RomM."),
+             "newer": N_("None here: newer in RomM."), "differs": N_("None here: differs."),
+             "not_in_romm": N_("None here: not in RomM.")}
 
 
-ROW_LABEL = {rommlib.COMPRESSED: "Matches (compressed)"}      # a row's status, short enough for narrow lists
+ROW_LABEL = {rommlib.COMPRESSED: N_("Matches (compressed)")}      # a row's status, short enough for narrow lists
 
 
 def row_label(it):
-    return ROW_LABEL.get(it["status"], it["label"])
+    return _v(ROW_LABEL[it["status"]]) if it["status"] in ROW_LABEL else it["label"]
 
 
 def state_color(status):
@@ -74,53 +78,59 @@ def replaceable(it):
 
 
 def say(it, recorded=False):
-    """The one plain sentence about an item."""
+    """The one plain sentence about an item (a few sentences, each whole, for a set of discs)."""
     st, rom = it["status"], it.get("rom") or {}
     if st == rommlib.MATCHES:
         if it.get("renamed"):
-            return "The same file RomM has, here under another name. Nothing to do."
-        return "The same file RomM has. Nothing to do."
+            return _("The same file RomM has, here under another name. Nothing to do.")
+        return _("The same file RomM has. Nothing to do.")
     if st == rommlib.COMPRESSED:
         fmt = rommlib.rom_format(rom)
         # the compressed file, not a playlist listing it
         main = next((p for p in it.get("paths") or () if not p.lower().endswith(".m3u")), it["path"])
         if not recorded:
-            return ("A %s named like RomM's game: compressed from it, as far as names tell. Compare can't "
-                    "tell what's in it; Check games' Full check catches a damaged one." % rommlib.path_format(main))
-        return "RomM's %s, compressed here to %s to save space. The same game: nothing to do." % (
-            "files" if fmt == "Folder" else fmt, rommlib.path_format(main))
-    shared = " Its files here are shared with another game, so there's nothing of its own to replace."
+            return (_("A %s named like RomM's game: compressed from it, as far as names tell. Compare can't "
+                      "tell what's in it; Check games' Full check catches a damaged one.") % rommlib.path_format(main))
+        if fmt == "Folder":
+            return _("RomM's files, compressed here to %s to save space. The same game: nothing to do.") % \
+                rommlib.path_format(main)
+        return _("RomM's {format}, compressed here to {target} to save space. The same game: nothing to do.").format(
+            format=fmt, target=rommlib.path_format(main))
+    shared = _("Its files here are shared with another game, so there's nothing of its own to replace.")
     if st == rommlib.NEWER:
         n, r = len(targets(it)), len(replaceable(it))
         if n > 1 or (n == 1 and len(parts_of(it)) > 1):
-            head = "RomM has a newer copy of %s of this set's discs." % (("{:,}".format(n)) if n > 1 else "one")
+            head = _n("RomM has a newer copy of {:,} of this set's discs.", "RomM has a newer copy of {:,} of this set's discs.",
+                      n).format(n) if n > 1 else _("RomM has a newer copy of one of this set's discs.")
             if not r:
-                return head + (" Their files here are shared with other discs, so there's nothing of their own "
-                               "to replace." if n > 1 else shared.replace("another game", "other discs"))
-            if r < n:
-                return head + (" Only %d have files of their own here: getting them replaces those discs; "
-                               "saves are kept." % r if r > 1 else " Only one has files of its own here: getting "
-                               "it replaces that disc; saves are kept.")
-            return head + (" Getting them replaces those discs here; saves are kept." if n > 1 else
-                           " Getting it replaces that disc here; saves are kept.")
-        return ("RomM's copy changed since this one was downloaded." if recorded else
-                "RomM has a different copy under the same name.") + (
-            " Getting it replaces the file here; saves are kept." if r else shared)
+                tail = _("Their files here are shared with other discs, so there's nothing of their own to replace.") \
+                    if n > 1 else _("Its files here are shared with other discs, so there's nothing of its own to replace.")
+            elif r < n:
+                tail = _n("Only %d have files of their own here: getting them replaces those discs; saves are kept.",
+                          "Only %d have files of their own here: getting them replaces those discs; saves are kept.",
+                          r) % r if r > 1 else \
+                    _("Only one has files of its own here: getting it replaces that disc; saves are kept.")
+            else:
+                tail = _("Getting them replaces those discs here; saves are kept.") if n > 1 else \
+                    _("Getting it replaces that disc here; saves are kept.")
+            return head + " " + tail
+        return (_("RomM's copy changed since this one was downloaded.") if recorded else
+                _("RomM has a different copy under the same name.")) + " " + (
+            _("Getting it replaces the file here; saves are kept.") if r else shared)
+    get = _("Getting RomM's replaces the file here; saves are kept.")
     if st == rommlib.DIFFERS:
         main = it.get("path") or ""        # the file ES lists (a CHD before the .cue/.bin beside it)
         if main.lower().endswith(".m3u"):
             main = next((p for p in it.get("paths") or () if not p.lower().endswith(".m3u")), main)
         if main and rom and rommlib.path_format(main) != rommlib.rom_format(rom):
             # compressed from RomM's file, but not a whole one (compare's _bad_conversion): its size says nothing
-            return ("This %s isn't a whole one: it may have been cut short or damaged, so the game may not "
-                    "start." % rommlib.path_format(main)) + (" Getting RomM's replaces the file here; saves are "
-                                                             "kept." if replaceable(it) else shared)
-        return ("This copy isn't the size of RomM's file: it may have been cut short or changed since it "
-                "was downloaded." if recorded else
-                "RomM has a copy under the same name at another size. It may be the older one, or this "
-                "one may be trimmed or cut.") + (" Getting RomM's replaces the file here; saves are kept."
-                                                 if replaceable(it) else shared)
-    return "RomM has no game by this name: it was put here another way. It still plays."
+            return (_("This %s isn't a whole one: it may have been cut short or damaged, so the game may not "
+                      "start.") % rommlib.path_format(main)) + " " + (get if replaceable(it) else shared)
+        return (_("This copy isn't the size of RomM's file: it may have been cut short or changed since it "
+                  "was downloaded.") if recorded else
+                _("RomM has a copy under the same name at another size. It may be the older one, or this "
+                  "one may be trimmed or cut.")) + " " + (get if replaceable(it) else shared)
+    return _("RomM has no game by this name: it was put here another way. It still plays.")
 
 
 class CompareScreen(ListScreen):
@@ -128,7 +138,7 @@ class CompareScreen(ListScreen):
     pills (Y), the selected one's two copies side by side. The comparison runs in the
     background; B while it runs stops it."""
     ROWS, ROW_H = 9, 54
-    JUMP = "A–Z"
+    JUMP = N_("A–Z")
     BUBBLE_AT = (AREA.left + AREA.width // 4, AREA.centery)
 
     def __init__(self, app, title, platform=None, collection=None):
@@ -219,14 +229,14 @@ class CompareScreen(ListScreen):
 
     # -- input
     def crumbs(self):
-        return ["Platforms" if self.platform else "Collections", self.title, "Compare with RomM"]
+        return [_("Platforms") if self.platform else _("Collections"), self.title, _("Compare with RomM")]
 
     def hints(self):
         if self.comparing:
-            return [("B", "Stop")]
+            return [("B", _("Stop"))]
         it = self.current()
         own = [("A", self.verb(it))] if it and it["status"] in ACTIONABLE and replaceable(it) else []
-        return self.list_hints(*own, ("X", pads.ACTIONS), ("Y", "Filter"))
+        return self.list_hints(*own, ("X", _v(pads.ACTIONS)), ("Y", _("Filter")))
 
     def action(self, a):
         if a in ("back", "quit"):
@@ -248,17 +258,17 @@ class CompareScreen(ListScreen):
             super().action(a)
 
     def menu_title(self):
-        return "Compare with RomM"
+        return _("Compare with RomM")
 
     def list_actions(self):
-        return [("Compare again", "Read RomM's list for %s again" % self.title, self.start)]
+        return [(_("Compare again"), _("Read RomM's list for %s again") % self.title, self.start)]
 
     def list_controls(self):
-        return [("Show", "", self.cycle_filter, dict((k, lab) for k, lab, _ in FILTERS)[self.filt], "choice")]
+        return [(_("Show"), "", self.cycle_filter, _v(dict((k, lab) for k, lab, __ in FILTERS)[self.filt]), "choice")]
 
     @staticmethod
     def verb(it):
-        return "Get the newer one" if it["status"] == rommlib.NEWER else "Get RomM's copy"
+        return _("Get the newer one") if it["status"] == rommlib.NEWER else _("Get RomM's copy")
 
     def get_newer(self, it):
         """RomM's whole record of each game that changed (a set's other discs stay), then the usual
@@ -283,11 +293,14 @@ class CompareScreen(ListScreen):
                 def go():
                     for full, x in zip(fulls, want):
                         app.start_download(full, own(x), group(full))
-                modal = Confirm(app, display_name(it), "Download the %d discs RomM has newer copies of? "
-                                "Each replaces its own disc here; saves are kept." % len(fulls), "Download", go)
+                modal = Confirm(app, display_name(it), _n("Download the %d discs RomM has newer copies of? "
+                                                          "Each replaces its own disc here; saves are kept.",
+                                                          "Download the %d discs RomM has newer copies of? "
+                                                          "Each replaces its own disc here; saves are kept.",
+                                                          len(fulls)) % len(fulls), _("Download"), go)
             app.modal = modal
             self._watch.append(self.watch_for(it, want, modal))
-        app.toast("Asking RomM for %s…" % display_name(it))
+        app.toast(_("Asking RomM for %s…") % display_name(it))
         app.bg(lambda: [app.api.rom(x["rom"]["id"]) for x in want], got, lambda e: app.toast(str(e), theme.RED))
 
     WATCH_EVERY = 30                        # frames between looks at the downloads
@@ -382,21 +395,21 @@ class CompareScreen(ListScreen):
     def sub(self, it):
         size = human_size(it["size"]) if it.get("size") is not None else ""
         return " · ".join(x for x in ("roms/" + system_of(it), rommlib.path_format(it["path"]).lower()
-                                      if it.get("size") is not None else "folder", size) if x)
+                                      if it.get("size") is not None else _("folder"), size) if x)
 
     def queued(self, it):
         for rid in it.get("rom_ids") or ():
             j = self.app.downloader.job_for(rid)
             if j and j.active:
-                return "downloading"
+                return _("downloading")
         return None
 
     def draw_pills(self, c):
         fl = self.filters()
-        labels = [lab if self.comparing else "%s · %s" % (lab, "{:,}".format(self.count(st)))
-                  for _, lab, st in fl]
-        dots = [state_color(st[0] if st else None) for _, _, st in fl]
-        idx = [k for k, _, _ in fl].index(self.filt)
+        labels = [_v(lab) if self.comparing else "%s · %s" % (_v(lab), "{:,}".format(self.count(st)))
+                  for __, lab, st in fl]
+        dots = [state_color(st[0] if st else None) for __, ___, st in fl]
+        idx = [k for k, __, ___ in fl].index(self.filt)
         pill_row(c, self.f.body, labels, CONTENT.left, CONTENT.right, 84, focus=idx, dots=dots,
                  app=self.app, on_tap=None if self.comparing else self.set_filter)
 
@@ -405,9 +418,9 @@ class CompareScreen(ListScreen):
         self.draw_pills(c)
         if self.comparing:
             p = Panel(c, f, AREA, self.app, key="comparing", slot="cmp-wait")
-            p.title("Comparing with RomM…", "Reading RomM's list for %s" % self.title)
-            p.prose("Each game here is checked against RomM's copy: the same file, the same game compressed "
-                    "here, a newer copy in RomM, or a game RomM doesn't have. {B} stops.", lines=3)
+            p.title(_("Comparing with RomM…"), _("Reading RomM's list for %s") % self.title)
+            p.prose(_("Each game here is checked against RomM's copy: the same file, the same game compressed "
+                      "here, a newer copy in RomM, or a game RomM doesn't have. {B} stops."), lines=3)
             return
         self.poll_downloads()
         if self.draw_load_error(c, TOP):
@@ -415,17 +428,16 @@ class CompareScreen(ListScreen):
         rows = self.listed()
         if not self.result["items"]:
             p = Panel(c, f, AREA, self.app, key="none", slot="cmp-none")
-            p.title("None of these games are on this box" if self.collection else
-                    "No %s games on this box" % self.title)
-            p.prose("Download a few and compare again from the {X} menu.", lines=2)
+            p.title(_("None of these games are on this box") if self.collection else
+                    _("No %s games on this box") % self.title)
+            p.prose(_("Download a few and compare again from the {X} menu."), lines=2)
             return
         if self._need is None or self._need[0] != id(self.result):     # one width for every filter
             self._need = (id(self.result), need_width(f, [(display_name(it), self.sub(it), row_label(it))
                                                           for it in self.result["items"][:200]], mark=True))
         lst, pan = split(self._need[1], content=AREA)
         if not rows:
-            lab = dict((k, lab) for k, lab, _ in FILTERS)[self.filt]
-            text(c, f.body, "None here: %s." % lab.lower().replace("romm", "RomM"), (lst.left + 8, TOP + 12),
+            text(c, f.body, _v(NONE_HERE[self.filt]), (lst.left + 8, TOP + 12),
                  theme.FAINT, maxw=lst.width - 16)
         for i, r, on in self.row_rects(TOP, x=lst.left, w=lst.width):
             it = rows[i]
@@ -443,8 +455,8 @@ class CompareScreen(ListScreen):
                      tag=busy)
         self.draw_scrollbar(c, lst.right + 6, TOP)
         n = len(self.result["items"])
-        text(c, f.small, "{:,} game{} here · compared with RomM {}".format(
-            n, "" if n == 1 else "s", time_ago(self.when, minutes=True) or "just now"),
+        text(c, f.small, _n("{n:,} game here · compared with RomM {when}", "{n:,} games here · compared with RomM {when}",
+                            n).format(n=n, when=time_ago(self.when, minutes=True) or _("just now")),
             (lst.left + 8, TOP + self.ROWS * self.ROW_H + 6), theme.FAINT, maxw=lst.width - 16)
         self.draw_bubble(c)
         it = self.current()
@@ -462,28 +474,29 @@ class CompareScreen(ListScreen):
                 size = sum(x["rom"].get("fs_size_bytes") or 0 for x in want)
                 p.verb(self.verb(it), "go", human_size(size) if size else "", fn=lambda: self.action("ok"))
             else:
-                p.verb("Its files are shared", "off", glyph="", foot=True)
+                p.verb(_("Its files are shared"), "off", glyph="", foot=True)
         p.art(rom, name=display_name(it))
         p.title(display_name(it), lines=3, small=True)
         p.status(it["label"], state_color(it["status"]))
         p.under_art()
         here = rommlib.path_format(it["path"]) + (" · " + human_size(it["size"]) if it.get("size") is not None else "")
-        added = time_ago(self.added(it)) or "not known"
+        added = time_ago(self.added(it)) or _("not known")
         if rom:
-            pairs = [("Here", here), ("In RomM", "%s · %s" % (rommlib.rom_format(rom), human_size(rom.get("fs_size_bytes")))),
+            pairs = [(_("Here"), here),
+                     (_("In RomM"), "%s · %s" % (rommlib.rom_format(rom), human_size(rom.get("fs_size_bytes")))),
                      # a copy under another name: which file it is, beside RomM's name for it
-                     ("File" if it.get("renamed") else "Folder",
+                     (_("File") if it.get("renamed") else _("Folder"),
                       os.path.basename(it["path"]) if it.get("renamed") else "roms/" + system_of(it)),
-                     ("RomM's file", rom.get("fs_name") or "not known"),
-                     ("Added here", added),
-                     ("Updated in RomM", time_ago(rommlib.utc_seconds(rom.get("updated_at"))) or "not known")]
+                     (_("RomM's file"), rom.get("fs_name") or _("not known")),
+                     (_("Added here"), added),
+                     (_("Updated in RomM"), time_ago(rommlib.utc_seconds(rom.get("updated_at"))) or _("not known"))]
         else:
-            pairs = [("Here", here), ("Folder", "roms/" + system_of(it)), ("Added here", added)]
-        p.facts(pairs, cols=2, lines=4, strong=("Here", "In RomM"))
+            pairs = [(_("Here"), here), (_("Folder"), "roms/" + system_of(it)), (_("Added here"), added)]
+        p.facts(pairs, cols=2, lines=4, strong=(_("Here"), _("In RomM")))
         p.prose(say(it, self.recorded(it)))
 
 
 def compare_entry(app, title, platform=None, collection=None):
     """The "Compare with RomM" row of a platform's or collection's Actions menu."""
-    return ("Compare with RomM", "Which games here match RomM's, which RomM has newer",
+    return (_("Compare with RomM"), _("Which games here match RomM's, which RomM has newer"),
             lambda: app.push(CompareScreen(app, title, platform=platform, collection=collection)))
