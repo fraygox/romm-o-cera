@@ -132,7 +132,7 @@ def test_the_games_note_fits_under_its_verb(rb, app, monkeypatch):
     monkeypatch.setattr(app, "layout", lambda rom: {"convert": "CHD", "label": "CUE/BIN", "unpacked": 0,
                                                     "estimated": False, "discs": 1})
     notes = [rb.game_note(app, rom, ("remote", None)), rb.game_note(app, rom, ("installed", None))]
-    assert notes == ["Saved to roms/psx as CHD.", "Starts it in EmulationStation."]
+    assert notes == ["Saves to roms/psx as CHD.", "Starts it in EmulationStation."]
     for n in notes:
         assert rb.measure(app.fonts.small, n) <= rb.game.SIDE.width
 

@@ -768,16 +768,16 @@ msgid "RomM no longer knows this box: pair it again by scanning a code"
 msgstr "RomM이 이 기기를 더 이상 인식하지 못합니다: 코드를 스캔해 다시 페어링하세요"
 
 #: rbui/app.py
-msgid "Saved to roms/%(folder)s; %(free)s free afterwards."
-msgstr "roms/%(folder)s에 저장됨; 이후 여유 공간 %(free)s."
+msgid "Saves to roms/%(folder)s; %(free)s free afterwards."
+msgstr "roms/%(folder)s에 저장됩니다. 이후 여유 공간 %(free)s."
 
 #: rbui/app.py
-msgid "Saved to roms/%(folder)s; it waits for space (keeping %(keep)s free)."
-msgstr "roms/%(folder)s에 저장됨; 공간을 기다리는 중 (%(keep)s 여유 유지)."
+msgid "Saves to roms/%(folder)s; it waits for space (keeping %(keep)s free)."
+msgstr "roms/%(folder)s에 저장됩니다. 공간을 기다립니다(%(keep)s 여유 유지)."
 
 #: rbui/app.py rbui/widgets/hero.py
-msgid "Saved to roms/%s."
-msgstr "roms/%s에 저장됨."
+msgid "Saves to roms/%s."
+msgstr "roms/%s에 저장됩니다."
 
 #: rbui/app.py
 msgid "Sent from RomM: %s — queued"
@@ -8169,8 +8169,8 @@ msgstr "다운로드 다시 시도"
 
 #. folder is a system's folder ("psx"); format the file format it's converted to after the download ("CHD")
 #: rbui/widgets/hero.py
-msgid "Saved to roms/%(folder)s as %(format)s."
-msgstr "roms/%(folder)s에 %(format)s 형식으로 저장했습니다."
+msgid "Saves to roms/%(folder)s as %(format)s."
+msgstr "roms/%(folder)s에 %(format)s 형식으로 저장됩니다."
 
 #: rbui/widgets/hero.py
 msgid "Starts it in EmulationStation."

@@ -282,7 +282,7 @@ def test_the_game_verb_follows_the_games_state(rb, app, monkeypatch):
     monkeypatch.setattr(app, "rom_status", lambda r: ("remote", None))
     v = rb.game_verb(app, rom)
     assert (v["label"], v["kind"], v["detail"]) == ("Download", "go", "300.0 MB")
-    assert rb.game_note(app, rom) == "Saved to roms/psx."
+    assert rb.game_note(app, rom) == "Saves to roms/psx."
     monkeypatch.setattr(app, "rom_status", lambda r: ("installed", None))
     assert rb.game_verb(app, rom)["kind"] == "play" and rb.game_verb(app, rom)["label"] == "Play now"
     job = types.SimpleNamespace(state=rb.rommlib.Job.DOWNLOADING, done_bytes=1, total_bytes=4, speed=1 << 20)

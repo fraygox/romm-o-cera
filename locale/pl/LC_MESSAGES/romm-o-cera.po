@@ -808,16 +808,16 @@ msgid "RomM no longer knows this box: pair it again by scanning a code"
 msgstr "RomM nie zna już tego urządzenia: sparuj je ponownie, skanując kod"
 
 #: rbui/app.py
-msgid "Saved to roms/%(folder)s; %(free)s free afterwards."
-msgstr "Zapisano w roms/%(folder)s; potem wolne: %(free)s."
+msgid "Saves to roms/%(folder)s; %(free)s free afterwards."
+msgstr "Trafi do roms/%(folder)s; potem wolne: %(free)s."
 
 #: rbui/app.py
-msgid "Saved to roms/%(folder)s; it waits for space (keeping %(keep)s free)."
-msgstr "Zapisano w roms/%(folder)s; czeka na miejsce (rezerwa: %(keep)s)."
+msgid "Saves to roms/%(folder)s; it waits for space (keeping %(keep)s free)."
+msgstr "Trafi do roms/%(folder)s; czeka na miejsce (rezerwa: %(keep)s)."
 
 #: rbui/app.py rbui/widgets/hero.py
-msgid "Saved to roms/%s."
-msgstr "Zapisano w roms/%s."
+msgid "Saves to roms/%s."
+msgstr "Trafi do roms/%s."
 
 #: rbui/app.py
 msgid "Sent from RomM: %s — queued"
@@ -8655,8 +8655,8 @@ msgstr "Ponów pobieranie"
 
 #. folder is a system's folder ("psx"); format the file format it's converted to after the download ("CHD")
 #: rbui/widgets/hero.py
-msgid "Saved to roms/%(folder)s as %(format)s."
-msgstr "Zapisano w roms/%(folder)s jako %(format)s."
+msgid "Saves to roms/%(folder)s as %(format)s."
+msgstr "Trafi do roms/%(folder)s jako %(format)s."
 
 #: rbui/widgets/hero.py
 msgid "Starts it in EmulationStation."

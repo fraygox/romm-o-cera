@@ -768,15 +768,15 @@ msgid "RomM no longer knows this box: pair it again by scanning a code"
 msgstr "RomMがこの本体を認識しなくなりました。コードをスキャンして、もう一度ペアリングしてください"
 
 #: rbui/app.py
-msgid "Saved to roms/%(folder)s; %(free)s free afterwards."
+msgid "Saves to roms/%(folder)s; %(free)s free afterwards."
 msgstr "roms/%(folder)sに保存されます。完了後の空きは%(free)sです。"
 
 #: rbui/app.py
-msgid "Saved to roms/%(folder)s; it waits for space (keeping %(keep)s free)."
+msgid "Saves to roms/%(folder)s; it waits for space (keeping %(keep)s free)."
 msgstr "roms/%(folder)sに保存されます。空きができるまで待機します（%(keep)sを空けておきます）。"
 
 #: rbui/app.py rbui/widgets/hero.py
-msgid "Saved to roms/%s."
+msgid "Saves to roms/%s."
 msgstr "roms/%sに保存されます。"
 
 #: rbui/app.py
@@ -8169,8 +8169,8 @@ msgstr "ダウンロードを再試行"
 
 #. folder is a system's folder ("psx"); format the file format it's converted to after the download ("CHD")
 #: rbui/widgets/hero.py
-msgid "Saved to roms/%(folder)s as %(format)s."
-msgstr "roms/%(folder)sに%(format)sとして保存しました。"
+msgid "Saves to roms/%(folder)s as %(format)s."
+msgstr "roms/%(folder)sに%(format)sとして保存されます。"
 
 #: rbui/widgets/hero.py
 msgid "Starts it in EmulationStation."

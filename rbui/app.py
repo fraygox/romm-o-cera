@@ -489,10 +489,10 @@ class App:
         out = ", ".join(parts)
         after, keep = self.free_after_queue(), rommlib.keep_free_bytes(self.cfg)
         if after is None:
-            return out + ". " + _("Saved to roms/%s.") % system
+            return out + ". " + _("Saves to roms/%s.") % system
         after -= lands
-        return out + ". " + (_("Saved to roms/%(folder)s; %(free)s free afterwards.") % {"folder": system, "free": human_size(after)} if after >= keep else
-                             _("Saved to roms/%(folder)s; it waits for space (keeping %(keep)s free).") % {"folder": system, "keep": human_size(keep)})
+        return out + ". " + (_("Saves to roms/%(folder)s; %(free)s free afterwards.") % {"folder": system, "free": human_size(after)} if after >= keep else
+                             _("Saves to roms/%(folder)s; it waits for space (keeping %(keep)s free).") % {"folder": system, "keep": human_size(keep)})
 
     def detail(self, rom):
         """RomM's full record for rom ({} if it couldn't be fetched), or None
