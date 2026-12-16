@@ -471,7 +471,9 @@ class CustomThemeScreen(Screen):
         apply_theme(app.theme_key())        # what this controller shows (Match theme to controller)
 
     def hints(self):
-        return [("A", _("Use")), ("LEFT RIGHT", _("Change")), ("L", _("Bigger step back")), ("R", _("Bigger step")),
+        return [("A", _("Use")), ("LEFT RIGHT", _("Change")),
+                ("L", _("Bigger step down")),       # i18n: L in the colour editor: lower the value by a bigger step
+                ("R", _("Bigger step up")),         # i18n: R in the colour editor: raise the value by a bigger step
                 ("B", _("Back"))]
 
     def action(self, a):

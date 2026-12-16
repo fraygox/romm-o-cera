@@ -153,7 +153,7 @@ A question shows its buttons: **A** for what it offers ("Download",
 | Music › a shelf as a wall | Open | Play | Change the order | A–Z (in name order) |
 | Music › a list of tracks | Play from this track; on the one that's playing, pause or resume | Pause or resume; nothing from the list playing: play all | Shuffle, or back to the list's order | Previous and next track |
 | Music › search results | Open a soundtrack or a composer; play a track | | | |
-| Menu music | Switch a source, change the space, open | Sync now | Change or delete a mix | |
+| Menu music | Turn a source on or off, change the space, open | Sync now | Change or delete a mix | |
 | Mix editor | Pick values, change, save | | | |
 | Settings | Change / open | | | |
 | Theme picker | Use this theme (Custom: open it) | Edit a copy | OLED on/off | |

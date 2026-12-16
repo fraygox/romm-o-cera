@@ -31,7 +31,7 @@ ROW_PITCH = 28                      # a line of the Your RomM strip
 
 def status_word(st):
     """The chip for your RomM status: Playing and the backlog first, then RomM's own word."""
-    return _("Playing") if st["now_playing"] else _("On your backlog") if st["backlogged"] else st["label"]
+    return _("Playing") if st["now_playing"] else _("On your backlog") if st["backlogged"] else st["label"]    # i18n: your status for a game in RomM: Playing is RomM's Now Playing, On your backlog its Backlogged
 
 
 def plain_note(content):
@@ -53,7 +53,7 @@ def layout_facts(size, lay):
             size=size, unpacked=("~" if lay["estimated"] else "") + human_size(lay["unpacked"]))
     fmt = lay["label"]
     if lay["discs"] > 1:
-        fmt = _("{n} discs, {format}").format(n=lay["discs"], format=fmt)
+        fmt = _n("{n} disc, {format}", "{n} discs, {format}", lay["discs"]).format(n=lay["discs"], format=fmt)
     if fmt and lay["convert"]:
         fmt = _("{format} (becomes {target})").format(format=fmt, target=_v(lay["convert"]))   # Rubik has no arrow glyph
     return size, fmt
@@ -194,8 +194,9 @@ class GameScreen(Screen):
         out = "%s · %s" % (rommlib.extras_about(files), human_size(rommlib.extras_bytes(files)))
         if here:
             system = self.app.system_for(self.rom)
+            # i18n: where the update and DLC are installed: in the emulator Eden, or in a folder
             out += " · " + (_("in Eden") if system not in rommlib.PKG_SYSTEMS and self.app.eden_state() == "ready" else
-                            _("in %s") % self.app.extras_where(system))
+                            _("in %s") % self.app.extras_where(system))      # i18n: %s is a folder ("saves/ps4/dlc")
         return out
 
     def notes(self, rec):
@@ -257,7 +258,8 @@ class GameScreen(Screen):
             (_("Developer"), ", ".join((md.get("developers") or [])[:2])),
             (_("Update & DLC"), self.extras_fact(rec)),
             (_("Achievements"), (_("%(n)d · %(points)d points") % dict(zip(("n", "points"), ra))) if ra and ra[0] else ""),
-            (_("Manual"), _("Included") if rommlib.manual_path(rec) else ""),
+            (_("Manual"),
+             _("Included") if rommlib.manual_path(rec) else ""),    # i18n: the game's manual comes with it
             (_("Soundtrack"), self.soundtrack_fact(rec)),
         ]
 
@@ -478,7 +480,7 @@ class GameScreen(Screen):
             n = p["playcount"]
             play = _n("Played here {when} · {n} play", "Played here {when} · {n} plays", n).format(
                 when=time_ago(p["last_played"]), n=n) if p.get("last_played") else \
-                _n("%d play here", "%d plays here", n) % n
+                _n("Played %d time here", "Played %d times here", n) % n
         return (word, rating, note, play), self.ra(rec)
 
     def strip_height(self, rec):

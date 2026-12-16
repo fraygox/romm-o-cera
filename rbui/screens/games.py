@@ -640,7 +640,8 @@ class GameListScreen(ListScreen):
         if self.total is None:
             cnt = _("Loading…")
         elif self.dense:
-            cnt = (_("{:,} not on this box") if self.exhausted else _("{:,}+ not on this box")).format(self.total)
+            cnt = (_n("{:,} not on this box", "{:,} not on this box", self.total) if self.exhausted else
+                   _n("{:,}+ not on this box", "{:,}+ not on this box", self.total)).format(self.total)
         else:
             cnt = _n("{:,} game", "{:,} games", self.total).format(self.total) if self.total else \
                 _("Couldn't load") if self.load_error else _("No games found")
@@ -769,7 +770,8 @@ class GameListScreen(ListScreen):
             (_("Size"), size),
             (_("Format"), fmt),
             (_("Achievements"), (_("%(n)d · %(points)d points") % dict(zip(("n", "points"), ra))) if (ra := rommlib.ra_summary(rom)) and ra[0] else ""),
-            (_("Manual"), _("Included") if rommlib.manual_path(rom) else ""),
+            (_("Manual"),
+             _("Included") if rommlib.manual_path(rom) else ""),    # i18n: the game's manual comes with it
         ], (tx, y, tw, max(42, bottom - y)), cols=1, key=rom["id"], slot="detail-facts").bottom
         # summary
         sy = max(y, cov.bottom) + 18

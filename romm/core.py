@@ -436,6 +436,14 @@ def _keep_unreadable(path):
         pass
 
 
+def num(x, digits=1):
+    """A number with `digits` decimals as the language writes it, for the screen: "1.5", "1,5"
+    (logs and anything a program reads keep "%.1f")."""
+    s = "%.*f" % (digits, x)
+    mark = _i18n.trc("decimal mark", ".")   # i18n: the mark between a number's whole part and its decimals: "." or ","
+    return s if mark == "." else s.replace(".", mark.replace(_i18n.AUDIT, ""))
+
+
 def human_size(n):
     n = float(n or 0)
     for unit in ("B", "KB", "MB", "GB", "TB"):

@@ -37,7 +37,7 @@ def stfs_info(path):
         raise StfsError(_i18n.tr("not an STFS package (a game on demand's disc data)"))
     d = head[0x379:0x39D]                                    # the volume descriptor
     if d[0] != 0x24:
-        raise StfsError(_i18n.tr("its volume descriptor isn't one"))
+        raise StfsError(_i18n.tr("its volume descriptor is damaged"))
     return {"type": int.from_bytes(head[0x344:0x348], "big"), "title": int.from_bytes(head[0x360:0x364], "big"),
             "base": -(-int.from_bytes(head[0x340:0x344], "big") // STFS_BLOCK) * STFS_BLOCK,
             "tables": 1 if d[2] & 1 else 2, "active": bool(d[2] & 2),

@@ -440,7 +440,7 @@ def result_line(r, mode):
     (never the worker's own log line)."""
     if r.get("kind") == "ok":
         sizes = r.get("sizes")
-        return (_("to %s") % mode if mode else _("Compressed")) + (
+        return (_("to %s") % mode if mode else _("Compressed")) + (    # i18n: a conversion's target: %s is a file format ("to CHD")
             " · " + _("%(before)s, now %(after)s") % {"before": human_size(sizes[0]), "after": human_size(sizes[1])} if sizes else "") + (
             " · " + r["note"] if r.get("note") else "")          # a PS4 game's update and DLC
     return short_reason(r.get("message") or "")

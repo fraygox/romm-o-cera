@@ -7,9 +7,12 @@ from . import i18n as _i18n
 
 
 # RomM 5.4's own status words (RomUserStatus) and its web UI's names for them
-STATUS_LABELS = {"incomplete": _i18n.N_("Incomplete"), "finished": _i18n.N_("Finished"),
-                 "completed_100": _i18n.N_("Completed 100%"), "retired": _i18n.N_("Retired"),
-                 "never_playing": _i18n.N_("Never Playing")}
+# i18n: RomM's own name for this status: write it as RomM's web page shows it in your language
+STATUS_LABELS = {"incomplete": _i18n.N_("Incomplete"),
+                 "finished": _i18n.N_("Finished"),                # i18n: RomM's own name for this status: write it as RomM's web page shows it in your language
+                 "completed_100": _i18n.N_("Completed 100%"),     # i18n: RomM's own name for this status: write it as RomM's web page shows it in your language
+                 "retired": _i18n.N_("Retired"),                  # i18n: RomM's own name for this status: write it as RomM's web page shows it in your language
+                 "never_playing": _i18n.N_("Never Playing")}      # i18n: RomM's own name for this status: write it as RomM's web page shows it in your language
 
 # your lists: name -> (RomM's statuses filter values, any of them; order_by; order_dir)
 USER_LISTS = {

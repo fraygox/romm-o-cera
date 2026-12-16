@@ -317,13 +317,13 @@ def _not_all_deleted(name, failed):
     first = os.path.basename(failed[0][0])
     n = len(failed) - 1
     if name and n:
-        return _i18n.trn("Couldn't delete all of %(game)s: %(file)s and %(more)d more is still there",
-                         "Couldn't delete all of %(game)s: %(file)s and %(more)d more is still there", n) % {"game": name, "file": first, "more": n}
+        return _i18n.trn("Couldn't delete all of %(game)s: %(file)s and %(more)d more are still there",
+                         "Couldn't delete all of %(game)s: %(file)s and %(more)d more are still there", n) % {"game": name, "file": first, "more": n}
     if name:
         return _i18n.tr("Couldn't delete all of %(game)s: %(file)s is still there") % {"game": name, "file": first}
     if n:
-        return _i18n.trn("Couldn't delete all of the game: %(file)s and %(more)d more is still there",
-                         "Couldn't delete all of the game: %(file)s and %(more)d more is still there", n) % {"file": first, "more": n}
+        return _i18n.trn("Couldn't delete all of the game: %(file)s and %(more)d more are still there",
+                         "Couldn't delete all of the game: %(file)s and %(more)d more are still there", n) % {"file": first, "more": n}
     return _i18n.tr("Couldn't delete all of the game: %s is still there") % first
 
 

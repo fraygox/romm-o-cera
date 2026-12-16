@@ -139,7 +139,8 @@ class MusicScreen(ListScreen):
     def hints(self):
         rows = self.rows()
         key = rows[min(self.sel, len(rows) - 1)][0]
-        verb = _("Change") if key == "cap" else _("Open") if key in ("add_game", "new_mix") else _("Switch")
+        verb = _("Change") if key == "cap" else _("Open") if key in ("add_game", "new_mix") else \
+            _("Turn on/off")        # i18n: the A button's hint on a music source: turns it on or off
         return [("A", verb)] + ([("Y", _("Edit mix"))] if key.startswith("mix:") else []) + \
             [("X", _("Sync now")), ("B", _("Back"))]
 

@@ -80,7 +80,7 @@ def _new(name, *args):
 
 PAUSED = {"game": "a game runs", "es": "EmulationStation is busy", "hold": "you paused it"}
 PAUSED_STEP = {"game": N_("Paused while a game runs"), "es": N_("Paused while EmulationStation is busy"),
-               "hold": N_("Paused while you paused it")}
+               "hold": N_("Paused by you")}    # i18n: a conversion you paused (Pause in Conversions)
 
 
 class Stopped(Exception):
@@ -963,6 +963,7 @@ def _package_folder(work, files, crcs, title, tmp):
         try:
             _stfs_verify(os.path.join(tmp, title), pause=_idle)
         except _StfsError as e:
+            # i18n: package is the package's file name; problem is a reason from romm/stfs.py ("is damaged (…)", "can't be read (…)")
             return 5, tr("the package %(package)s %(problem)s") % {"package": title, "problem": e}
     # add-ons and the update: unpacked where they are, each block checked against the package's own SHA-1
     links = []
@@ -1332,7 +1333,7 @@ def _update_refused(out):
     if "cumulative or first update" in low:
         return tr("it only holds the changes to an earlier version (a delta update): a full one is needed")
     if "newer" in low or "downgrade" in low:
-        return tr("it isn't newer than the game")
+        return tr("it isn't newer than the game's own version")
     if "content_id" in low or "title_id" in low or "must match" in low:
         return tr("it's for another edition of the game")
     said = [ln[7:] for ln in out.splitlines() if ln.startswith("error: ")]

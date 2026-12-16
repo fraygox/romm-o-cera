@@ -215,7 +215,7 @@ THEME_DESC = {
     "synthwave": N_("Night drive: magenta and cyan on deep purple"),
     "sakura": N_("Soft blossom pink on a warm dusk"),
     "nord": N_("Arctic blue-greys, calm and low-glare"),
-    "solarized": N_("The classic low-contrast-noise palette, dark"),
+    "solarized": N_("The classic low-contrast palette, dark"),
     "dracula": N_("Purple-grey night with pink and green"),
     "paper": N_("A warm light theme for bright rooms"),
     "custom": N_("Your own: an accent colour, a background tint, and dark, OLED or light"),

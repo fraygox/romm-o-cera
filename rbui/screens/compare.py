@@ -24,9 +24,9 @@ FILTERS = [("all", N_("All"), None),
            ("differs", N_("Differs"), (rommlib.DIFFERS,)),
            ("not_in_romm", N_("Not in RomM"), (rommlib.NOT_IN_ROMM,))]
 # what an empty filter says, by its key
-NONE_HERE = {"all": N_("None here: all."), "matches": N_("None here: matches RomM."),
-             "newer": N_("None here: newer in RomM."), "differs": N_("None here: differs."),
-             "not_in_romm": N_("None here: not in RomM.")}
+NONE_HERE = {"all": N_("No games here."), "matches": N_("No game here matches RomM."),
+             "newer": N_("No game here is newer in RomM."), "differs": N_("No game here differs from RomM."),
+             "not_in_romm": N_("No game here is missing from RomM.")}
 
 
 ROW_LABEL = {rommlib.COMPRESSED: N_("Matches (compressed)")}      # a row's status, short enough for narrow lists

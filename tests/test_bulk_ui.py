@@ -250,7 +250,7 @@ def test_free_up_space_picks_nothing_when_every_game_here_is_not_enough(app, rb,
     app.push(rb.PlatformScreen(app))
     fu = rb.FreeUpScreen(app, free_gb=700)
     app.push(fu)
-    assert not fu.picks and "not the 700 GB" in toasts[-1]
+    assert not fu.picks and "less than the 700 GB" in toasts[-1]
 
 
 def test_paused_games_queued_again_are_counted_once(app, rb, monkeypatch):

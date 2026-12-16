@@ -56,9 +56,12 @@ SETTINGS = (
             help=_i18n.N_("Your RomM's address, e.g. https://romm.example.com. {A} edits it. Plain http:// sends the token "
                           "unencrypted.")),
     Setting("token", "",                # RomM client API token (read scopes)
-            row="token", label=_i18n.N_("API token"), sub=_i18n.N_("Made in RomM: Profile, Client API tokens"),
+            row="token", label=_i18n.N_("API token"),
+            # i18n: Profile and Client API Tokens are RomM's own names: write them as RomM's web page shows them in your language
+            sub=_i18n.N_("Made in RomM: Profile, Client API Tokens"),
             valid=_str_or_null,
-            help=_i18n.N_("A RomM client API token with read access: in RomM, Profile, Client API tokens. {A} edits it.")),
+            # i18n: Profile and Client API Tokens are RomM's own names: write them as RomM's web page shows them in your language
+            help=_i18n.N_("A RomM client API token with read access: in RomM, Profile, Client API Tokens. {A} edits it.")),
     Setting("device_id", "",            # this box's device at RomM, once paired with a code to scan ("" = a plain token)
             valid=_str_or_null),
     Setting("device_uid", "",           # this box's own id for RomM, made once: pairing again keeps the same device
@@ -71,8 +74,8 @@ SETTINGS = (
                           "picked it, and RomM hears how it went. It needs the box paired with a code to scan (Pair by "
                           "scanning a code), and works while RomM-o-Cera is open.")),
     Setting("remote_push", True,        # hold a connection open to RomM, to hear of a game sent here at once
-            row="remotepush", label=_i18n.N_("Hear from RomM at once"),
-            sub=_i18n.N_("A game you send starts within a second or two"),
+            row="remotepush", label=_i18n.N_("Hear from RomM at once"),    # i18n: a setting: a game sent from RomM's web page starts at once
+            sub=_i18n.N_("A game sent from RomM starts in seconds"),
             kind="onoff", effects=("remote_install",),
             help=_i18n.N_("The box keeps one connection open to RomM, and RomM says at once when a game is sent to it. "
                           "The box does the calling: nothing connects to it. Off, or when that connection can't be kept, "
@@ -395,12 +398,18 @@ def hours_label(v):
 
     def h(x):
         if x == 0:
-            return _i18n.tr("midnight")
+            return _i18n.tr("midnight")         # i18n: the hour 0:00, where download hours start or end ("midnight – 6 am")
         if x == 12:
-            return _i18n.tr("noon")
-        return (_i18n.tr("%d am") if x < 12 else _i18n.tr("%d pm")) % (x % 12 or 12)
+            return _i18n.tr("noon")             # i18n: the hour 12:00, where download hours start or end
+        hour = {"h12": x % 12 or 12, "h24": x}
+        if x < 12:
+            # i18n: an hour of the day, where download hours start or end ("1 am – 7 am"). Also given:
+            #   %(h24)d, the same hour from 0 to 23: a language that writes 24-hour time translates this
+            #   as "%(h24)d:00" (or "%(h24)d h").
+            return _i18n.tr("%(h12)d am") % hour
+        return _i18n.tr("%(h12)d pm") % hour    # i18n: the same as "%(h12)d am", after noon. Also given: %(h24)d, 13 to 23
     # a range of hours: "1 am – 7 am"
-    return _i18n.tr("%(start)s – %(end)s") % {"start": h(hb[0]), "end": h(hb[1])}
+    return _i18n.tr("%(start)s – %(end)s") % {"start": h(hb[0]), "end": h(hb[1])}    # i18n: a range of hours: "1 am – 7 am"
 
 
 def in_download_hours(cfg, now=None):

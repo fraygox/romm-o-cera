@@ -16,7 +16,7 @@ The rows that aren't a setting do something when you press A:
 **RomM server**
 
 - **Pair with RomM** signs the box in with the short code RomM shows when
-  you press Pair on a client API token, instead of typing the token: see
+  you press Pair device on a client API token, instead of typing the token: see
   [Connecting](connecting.md#signing-in-pair-with-a-code). It stores the token
   in `token`.
 - **Pair by scanning a code** signs the box in without typing: it shows a QR
@@ -179,7 +179,7 @@ file is saved in `/userdata/system/romm-browser/profiles/`.
 |---|---|---|
 | `url` | — | RomM base URL |
 | `token` | — | client API token |
-| `device_id` | — | written by the app: this box's device at RomM once it's paired by scanning a code; empty with a token you typed or got from RomM's Pair button |
+| `device_id` | — | written by the app: this box's device at RomM once it's paired by scanning a code; empty with a token you typed or got from RomM's Pair device button |
 | `device_uid` | — | written by the app: the box's own id for RomM, so pairing again keeps the same device |
 | `remote_install` | `true` | take the games sent to this box from RomM's web page; needs the box paired by scanning a code ([Sending a game from RomM](connecting.md#sending-a-game-from-romm)) |
 | `remote_push` | `true` | keep a connection open to RomM to hear at once of a game sent to this box; `false`: only ask every 30 seconds |

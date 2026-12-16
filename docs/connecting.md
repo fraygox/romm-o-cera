@@ -29,9 +29,9 @@ Typing a 68-character token on a controller is no fun, so RomM 5 can hand it
 over with a short code instead:
 
 1. In the app: **Settings → Server address**, enter your RomM's address.
-2. In RomM's web page: **Profile → Client API tokens**, create a token for this
+2. In RomM's web page: **Profile → Client API Tokens**, create a token for this
    box (scopes in the [README](../README.md#1-make-a-romm-token)) or pick an
-   existing one, and press **Pair**. RomM shows an 8-character code.
+   existing one, and press **Pair device**. RomM shows an 8-character code.
 3. In the app: **Settings → Pair with RomM**, type the code (upper or lower
    case, dashes and spaces are ignored) and press **Pair** (or Start). The
    code works once and only for about a minute, so have the box ready first.
@@ -66,7 +66,7 @@ QR code opens RomM at the address the box uses, so your phone must be able to
 reach that address.
 
 A box paired this way is one of your RomM **devices**. Deleting the device in
-RomM signs the box out; the app then says to pair again. A token typed in, or one from RomM's Pair button, is not a
+RomM signs the box out; the app then says to pair again. A token typed in, or one from RomM's Pair device button, is not a
 device: with one of those the box works as before, without the part below.
 
 ## Sending a game from RomM

@@ -393,7 +393,7 @@ class ConversionsScreen(ListScreen):
         if r.get("size"):
             p.fact(_("Size now"), human_size(r["size"]))
         if r.get("time"):
-            p.fact(_("Finished"), day(r["time"], clock=True))
+            p.fact(_c("when it ended", "Finished"), day(r["time"], clock=True))     # i18n: when the conversion ended
         if r.get("wait") == "space":
             p.prose(room_note(r), lines=4)
         elif r["kind"] in ("queued", "running"):

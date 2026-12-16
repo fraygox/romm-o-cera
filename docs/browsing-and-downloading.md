@@ -82,7 +82,7 @@ with an older RomM the app picks from the list's pages.
 ### Backlog
 
 **Collections › Browse by › Backlog** lists the games you marked
-Backlog in RomM, in RomM's order: a cover, on-the-box tick or size, and
+Backlogged in RomM, in RomM's order: a cover, on-the-box tick or size, and
 **Waits for space** in amber for those that won't fit yet. The panel sums up
 **Download my backlog** (**Y**): the total, how many aren't here yet, what
 fits now and what waits (against the space left once the queue has landed,

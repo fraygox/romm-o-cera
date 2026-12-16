@@ -1,4 +1,4 @@
-"""Backlog: the games you marked Backlog in RomM, in RomM's order, and what Download my backlog
+"""Backlog: the games you marked Backlogged in RomM, in RomM's order, and what Download my backlog
 would fetch: what fits in the space left now and what waits for room."""
 import rommlib
 from rommlib import human_size, tr as _, trn as _n
@@ -198,7 +198,8 @@ class BacklogScreen(ListScreen):
             text(c, f.h2, _("Loading your backlog…") if self.loading else _("Nothing on your backlog"),
                  (W // 2, H // 2 - 20), theme.DIM, "center")
             if not self.loading:
-                text(c, f.body, _("Mark games Backlog in RomM and they show up here."), (W // 2, H // 2 + 20),
+                # i18n: Backlogged is RomM's own name for the status: write it as RomM's web page shows it in your language
+                text(c, f.body, _("Mark games as Backlogged in RomM and they show up here."), (W // 2, H // 2 + 20),
                      theme.FAINT, "center")
             return
         if not self.loading and self.plan_sig != self.queue_sig():
@@ -251,7 +252,7 @@ class BacklogScreen(ListScreen):
         pn.legend(legend)
         pn.verb(_("Download {:,}").format(len(todo)), "go", human_size(total), glyph="Y", fn=self.download_all, foot=False)
         if nw:
-            note = (_("{fit:,} start now; the other {wait:,} wait for room.").format(fit=nf, wait=nw)) if nf else \
+            note = _("Starting now: {fit:,}. Waiting for room: {wait:,}.").format(fit=nf, wait=nw) if nf else \
                 _("All of them wait for room.")
             note += " " + _("{X} %s has Free up space.") % pads.ACTIONS
         else:

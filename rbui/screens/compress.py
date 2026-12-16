@@ -138,7 +138,7 @@ def cant_convert_advice(system, why):
     if system == "3ds":
         return _("Replace it with a decrypted dump and it shows up in Compress.")
     if system == "ps3":
-        return _("Replace it with the disc's key in bios/ps3keys and it shows up in Compress.")
+        return _("Add the disc's key to bios/ps3keys and it shows up in Compress.")
     if system == "ps4":
         return _("Replace it with an unlocked package of the game itself and it shows up in Compress.")
     return _("Replace it with a good copy and it shows up in Compress.")
@@ -164,8 +164,8 @@ def needs_text(app, c, say="text"):
     k = needs(app, c)
     k = k[:-1] + (_v(k[-1]),) if k[0] != "downloading" else k      # (a Setting's name: English, as set)
     if k[0] == "downloading":
-        return {"first": _("First %s is downloading….") % k[1],
-                "first_then": _("First %s is downloading…. Then these compress like the others.") % k[1]
+        return {"first": _("First %s is downloading…") % k[1],                         # i18n: %s is a tool's name
+                "first_then": _("First %s is downloading… Then these compress like the others.") % k[1]   # i18n: %s is a tool's name
                 }.get(say) or _("%s is downloading…") % k[1]
     if k[0] == "install":
         v = {"tool": k[1], "setting": k[2]}
@@ -228,7 +228,7 @@ def compress_queue(app, cands, done=None):
             k = n - prep
             app.toast_as("queued", _n("Queued %s game: it compresses in the background (On this box, Conversions)",
                          "Queued %s games: they compress in the background (On this box, Conversions)", k)
-                      % "{:,}".format(k) + ("; " + _n("%d Xbox made bootable", "%d Xbox made bootable", prep) % prep
+                      % "{:,}".format(k) + ("; " + _n("made %d Xbox game bootable", "made %d Xbox games bootable", prep) % prep     # i18n: follows "Queued 3 games: they compress in the background; "
                                             if prep else ""), theme.GREEN)
         else:
             app.toast(_n("Made %s Xbox game bootable", "Made %s Xbox games bootable", n) % "{:,}".format(n), theme.GREEN)
@@ -287,7 +287,8 @@ class CompressScreen(ListScreen):
         r = self.rows[self.sel]
         if r.get("cant"):
             return self.list_hints(("A", _("Why")))
-        return self.list_hints(("A", _("Games")), *[("X", _("Compress all %s") % self.app.system_name(r["system"]))]
+        every = _("Compress all: %s") % self.app.system_name(r["system"])      # i18n: %s is a system's name ("PlayStation")
+        return self.list_hints(("A", _("Games")), *[("X", every)]
                                if r["enabled"] else [])
 
     def action(self, a):
@@ -307,7 +308,8 @@ class CompressScreen(ListScreen):
             if not r["enabled"]:
                 self.app.toast(needs_toast(self.app, r), theme.AMBER)
             else:
-                compress_confirm(self.app, _("Compress every %s game here?") % self.app.system_name(r["system"]),
+                # i18n: %s is a system's name ("PlayStation")
+                compress_confirm(self.app, _("%s: compress every game here?") % self.app.system_name(r["system"]),
                                  [c for c in self.cands if c["system"] == r["system"]], self.enter)
         else:
             super().action(a)
@@ -317,7 +319,7 @@ class CompressScreen(ListScreen):
         if r.get("cant"):
             return _("can't convert"), theme.AMBER
         if r["enabled"]:
-            return _("to %s") % r["label"], theme.ACCENT_HI
+            return _("to %s") % r["label"], theme.ACCENT_HI    # i18n: a conversion's target: %s is a file format ("to CHD")
         return (_("needs a setting") if needs(self.app, r)[0] == "setting" else _("needs its tool")), theme.FAINT
 
     def draw(self, c):
@@ -483,7 +485,7 @@ class CompressSystemScreen(ListScreen):
         return [(_n("Compress all %s", "Compress all %s", n) % "{:,}".format(n),
                  _("%s · asks first: it can take hours") % human_size(sum(x["size"] for x in self.cands)),
                  lambda: compress_confirm(
-                     self.app, _n("Compress all %(n)s %(system)s game here?", "Compress all %(n)s %(system)s games here?", n)
+                     self.app, _n("%(system)s: compress the %(n)s game here?", "%(system)s: compress all %(n)s games here?", n)
                      % {"n": "{:,}".format(n), "system": self.app.system_name(self.system)}, list(self.cands), self.enter))]
 
     def pick_entries(self, cands):

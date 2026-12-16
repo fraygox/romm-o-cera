@@ -148,6 +148,7 @@ def media_note(media):
     """For a delete's confirm: the art, video and manual of the game that go with it."""
     if not media:
         return ""
+    # i18n: continues "Removes game.cue from roms/psx": the box art, video and manual files that go with the game
     return _n(" and its %d art, video and manual file", " and its %d art, video and manual files", len(media)) % len(media)
 
 
@@ -374,25 +375,18 @@ class InfoDialog(Confirm):
         if not self.plan:
             self.title = _("Nothing to fill in")
             if st.get("waiting"):
-                self.body = (_n("%(here)d games here, %(found)d found in RomM: %(complete)d have everything RomM has for them, and %(waiting)d "
-                                "already filled in are saved when you leave RomM-o-Cera.",
-                                "%(here)d games here, %(found)d found in RomM: %(complete)d have everything RomM has for them, and %(waiting)d "
-                                "already filled in are saved when you leave RomM-o-Cera.", st["on_box"])
-                             % {"here": st["on_box"], "found": st["matched"], "complete": st["complete"], "waiting": st["waiting"]})
+                self.body = _("Games here: %(here)d · found in RomM: %(found)d · with everything RomM has: %(complete)d.") % {
+                    "here": st["on_box"], "found": st["matched"], "complete": st["complete"]} + self._waiting(st)
             else:
-                self.body = (_n("%(here)d games here, %(found)d found in RomM, all already have everything RomM has for them.",
-                                "%(here)d games here, %(found)d found in RomM, all already have everything RomM has for them.",
-                                st["on_box"]) % {"here": st["on_box"], "found": st["matched"]})
+                self.body = _("Games here: %(here)d · found in RomM: %(found)d. All of them already have everything RomM has "
+                              "for them.") % {"here": st["on_box"], "found": st["matched"]}
             self.ok_label, self.on_ok = _("OK"), lambda: None
             return
         self.title = _n("Fill in info for {:,} game?", "Fill in info for {:,} games?", len(self.plan)).format(len(self.plan))
-        self.body = _n("{here:,} games here, {found:,} found in RomM, {complete:,} already complete. Only what's missing is added: "
-                       "info, and art where there's no file yet; art already on the box is never replaced. "
-                       "Saved when you leave RomM-o-Cera.",
-                       "{here:,} games here, {found:,} found in RomM, {complete:,} already complete. Only what's missing is added: "
-                       "info, and art where there's no file yet; art already on the box is never replaced. "
-                       "Saved when you leave RomM-o-Cera.", st["on_box"]
-                       ).format(here=st["on_box"], found=st["matched"], complete=st["complete"]) + self._waiting(st)
+        self.body = _("Games here: {here:,} · found in RomM: {found:,} · already complete: {complete:,}. Only what's missing "
+                      "is added: info, and art where there's no file yet; art already on the box is never replaced. "
+                      "Saved when you leave RomM-o-Cera.").format(here=st["on_box"], found=st["matched"],
+                                                                  complete=st["complete"]) + self._waiting(st)
         self.ok_label = _("Fill in {:,}").format(len(self.plan))
         self.on_ok = self._queue
 
@@ -713,7 +707,8 @@ class BulkDownload:
                 m = max(1, round(self.hours * 60))
                 t = _n("about %(minutes)d min at %(speed)s/s", "about %(minutes)d min at %(speed)s/s", m) % {"minutes": m, "speed": speed}
             elif self.hours < 48:
-                t = _("about %(hours).1f hours at %(speed)s/s") % {"hours": self.hours, "speed": speed}
+                # i18n: hours is a number with one decimal, already written with the language's decimal mark: "1.5"
+                t = _("about %(hours)s hours at %(speed)s/s") % {"hours": rommlib.num(self.hours, 1), "speed": speed}
             else:
                 d = round(self.hours / 24)
                 t = _n("about %(days)d days at %(speed)s/s", "about %(days)d days at %(speed)s/s", d) % {"days": d, "speed": speed}

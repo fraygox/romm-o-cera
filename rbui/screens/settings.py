@@ -938,7 +938,8 @@ def plain_http(cfg):
 # a text setting's help beside its keyboard, where {A} types and doesn't edit: its help without "{A} edits it."
 FIELD_HELP = {
     "url": N_("Your RomM's address, e.g. https://romm.example.com. Plain http:// sends the token unencrypted."),
-    "token": N_("A RomM client API token with read access: in RomM, Profile, Client API tokens."),
+    # i18n: Profile and Client API Tokens are RomM's own names: write them as RomM's web page shows them in your language
+    "token": N_("A RomM client API token with read access: in RomM, Profile, Client API Tokens."),
 }
 
 
@@ -950,7 +951,8 @@ def field_help(key):
 # Settings rows for a config.json key take their name, grey line and help from rommlib.SETTINGS
 SETTING_ROW = {s.row: s for s in rommlib.SETTINGS if s.row}
 SETTING_HELP = dict({s.row: s.help for s in rommlib.SETTINGS if s.row}, **{
-    "pair": N_("Sign in without typing the token: in RomM open Profile, Client API tokens, press Pair, and "
+    # i18n: Profile, Client API Tokens and Pair device are RomM's own names: write them as RomM's web page shows them in your language
+    "pair": N_("Sign in without typing the token: in RomM open Profile, Client API Tokens, press Pair device, and "
                "type the 8-character code here within a minute. Give each box its own token."),
     "pairqr": N_("Sign in without typing anything: the box shows a code, you scan it with your phone, sign in to "
                  "RomM and approve. RomM gives this box a token of its own, and can then send games to it from its "

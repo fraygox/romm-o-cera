@@ -3,7 +3,7 @@
 (TracksScreen). The playing itself is rbui/player.py."""
 import pygame
 import rommlib
-from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
+from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
 from rbui import draw, theme
 from rbui.theme import SR, W
 from rbui.draw import (_fade, button_glyph, card, cover_fit, marquee, measure, play_mark, progress_bar, rrect,
@@ -197,7 +197,7 @@ class AlbumFocus:
         by = artists[0] if len(artists) == 1 else _n("{:,} artist", "{:,} artists", len(artists)).format(len(artists)) \
             if artists else it.get("artist")
         if by:
-            p.pair(_("By"), by)
+            p.pair(_c("jukebox field", "By"), by)               # i18n: the artist or composer of an album or track
         if count:
             p.pair(_("Length"), "%s · %s" % (plural_tracks(count), minutes(secs)) if secs else plural_tracks(count))
         if tracks is None:
@@ -209,7 +209,7 @@ class AlbumFocus:
         p.space(6)
         p.rule()
         if it.get("sample"):
-            p.label(_("Some of what fits"))
+            p.label(_("A few tracks from this mix"))
         for t in tracks[:max(0, int(p.room() // 24))]:       # the first tracks, as far as there's room
             p.pair(track_title(t), clock(t["duration_seconds"]) if t.get("duration_seconds") else "", theme.FAINT, theme.DIM)
 
@@ -832,7 +832,7 @@ class MusicSearchScreen(ListScreen):
                     sub_color=theme.FAINT, center=True)
             p.y -= 6
             if it.get("artist"):
-                p.pair(_("By"), it["artist"])
+                p.pair(_c("jukebox field", "By"), it["artist"])   # i18n: the artist or composer of an album or track
             if it.get("seconds"):
                 p.pair(_("Length"), "%s · %s" % (plural_tracks(it["count"]), minutes(it["seconds"])))
         elif row["kind"] == "composer":
@@ -849,7 +849,7 @@ class MusicSearchScreen(ListScreen):
             p.space(h + 14)
             p.title(track_title(t), sub=t.get("artist") or "", center=True)
             p.y -= 6
-            p.pair(_("From"), t.get("album") or t.get("game_name") or "")
+            p.pair(_c("jukebox field", "From"), t.get("album") or t.get("game_name") or "")   # i18n: the album or game the track is from
             p.pair(_("System"), t.get("platform_name") or "")
 
 
@@ -1023,7 +1023,7 @@ class TracksScreen(ListScreen):
         p = Panel(c, self.f, pan, app=app, key=str(self.key), slot="tracks-panel")
         p.actions(hint_actions(self, ("X", "Y")))
         t = rows[min(self.sel, len(rows) - 1)]
-        p.verb(_("Play"), "go", _("from %(n)d. %(track)s") % {"n": self.sel + 1, "track": track_title(t)} if self.sel else _("from the top"),
+        p.verb(_("Play"), "go", _("from track %(n)d: %(track)s") % {"n": self.sel + 1, "track": track_title(t)} if self.sel else _("from the top"),
                fn=lambda: self.action("ok"))
         if self.mine() and pl.error:
             p.status(pl.error, theme.RED)

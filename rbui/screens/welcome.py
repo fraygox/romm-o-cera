@@ -385,7 +385,9 @@ class WelcomeScreen(Screen):
             p.foot(self.busy or (_("{START} connects when the token is complete.") if token else
                                  _("{START} connects when the address is complete.")))
         if token:
-            p.title(_("Type an API token"), _("In RomM: Profile › Client API tokens › New."), lines=1)
+            # i18n: Profile and Client API Tokens are RomM's own names: write them as RomM's web page shows them in your language
+            how = _("In RomM: Profile › Client API Tokens, then create a token.")
+            p.title(_("Type an API token"), how, lines=1)
         else:
             p.title(_("Where is your RomM?"), _("The address you open in a browser."), lines=1)
         cw = button_chip_width(f, "Y", _("Advanced"))
@@ -423,7 +425,8 @@ class WelcomeScreen(Screen):
         r = pygame.Rect(area.left + 12, y + 152, area.width - 24, 64)
         app.hit(r, self.open_token)
         list_row(c, f, r, self.adv_sel == 1, _("Type an API token instead"),
-                 _("For a RomM that can't pair: Profile › Client API tokens › New"), chevron=True,
+                 # i18n: Profile and Client API Tokens are RomM's own names: write them as RomM's web page shows them in your language
+                 _("For a RomM that can't pair: Profile › Client API Tokens, create a token"), chevron=True,
                  slot="welcome-adv-token")
         text(c, f.small, _("Both are in Settings later, too."), (x, area.bottom - 22), theme.FAINT, "midleft", maxw=w)
 
@@ -445,10 +448,11 @@ class WelcomeScreen(Screen):
     def draw_pair(self, c, p):
         f = self.f
         p.foot(self.busy or _("{START} checks the code; eight characters check by themselves."))
-        p.title(_("Type the code RomM shows"), _("RomM turned the saved token away. Pair again: Profile › Client API "
-                                                 "tokens › Pair.")
-                if self.rejected else _("In RomM: Profile › Client API tokens › Pair. It's good for a minute."),
-                lines=1)
+        # i18n: Profile, Client API Tokens and Pair device are RomM's own names: write them as RomM's web page shows them in your language
+        rejected = _("RomM turned the saved token away. Pair again: Profile › Client API Tokens › Pair device.")
+        # i18n: Profile, Client API Tokens and Pair device are RomM's own names: write them as RomM's web page shows them in your language
+        fresh = _("In RomM: Profile › Client API Tokens › Pair device. It's good for a minute.")
+        p.title(_("Type the code RomM shows"), rejected if self.rejected else fresh, lines=1)
         slots = code_slots(c, f, p.rect.centerx, p.y, self.code_kb.value)
         text(c, f.small, _("Letters and digits; the dash goes in by itself."), (p.rect.centerx, slots.bottom + 10),
              theme.FAINT, "midtop", maxw=p.w)

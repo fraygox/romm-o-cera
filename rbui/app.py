@@ -1234,7 +1234,7 @@ class App:
             return " — " + _("paused (Activity, {X} Actions resumes)")
         if rommlib.in_download_hours(self.cfg):
             return ""
-        return " — " + _("downloads run %s") % rommlib.hours_label(self.cfg["download_hours"])
+        return " — " + _("download hours: %s") % rommlib.hours_label(self.cfg["download_hours"])    # i18n: %s: the hours set in Settings ("1 am – 7 am"); this follows "Queued …"
 
     def rom_status(self, rom):
         """("active"|"failed"|"installed"|"remote", job or None). A finished

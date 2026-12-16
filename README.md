@@ -106,7 +106,7 @@ All the details are on the **[documentation site](https://fraygox.github.io/romm
 ### 1. Make a RomM token
 
 In RomM, log in as the user whose library the box should see (a Viewer-level
-user is enough). Go to **Profile → Client API tokens → Create** with these
+user is enough). Go to **Profile → Client API Tokens**, create a token with these
 scopes, and copy the token (`rmm_…`). The app only ever reads your library from RomM.
 
 ```
@@ -136,7 +136,7 @@ On the box:
    under **Pygame**.
 2. Open **Pygame → RomM-o-Cera**. A new box opens on **Welcome**: type your
    RomM's address and press Start.
-3. In RomM press **Pair** on the token, and type the code it shows (or, under
+3. In RomM press **Pair device** on the token, and type the code it shows (or, under
    **Advanced**, type the token itself). All of it is in **Settings** too:
    see [Connecting to RomM](docs/connecting.md).
 

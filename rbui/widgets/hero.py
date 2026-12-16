@@ -132,7 +132,8 @@ def game_note(app, rom, status=None):
         return _("Starts it in EmulationStation.")
     lay = app.layout(rom)
     if lay and lay["convert"]:
-        return _("Saved to roms/%(folder)s, then %(format)s.") % {"folder": system, "format": _v(lay["convert"])}
+        # i18n: folder is a system's folder ("psx"); format the file format it's converted to after the download ("CHD")
+        return _("Saved to roms/%(folder)s as %(format)s.") % {"folder": system, "format": _v(lay["convert"])}
     return _("Saved to roms/%s.") % system
 
 

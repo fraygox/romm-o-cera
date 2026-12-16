@@ -45,7 +45,7 @@ class SpaceScreen(ListScreen):
         self.clamp()
 
     def crumbs(self):
-        return self.trail(_("Space"))
+        return self.trail(_("Space"))    # i18n: a screen's name: the drive's space, and freeing some
 
     def hints(self):
         if self.sel < 2:
@@ -86,7 +86,7 @@ class SpaceScreen(ListScreen):
                 _("Looking…") if lo is None else _("Nothing to clean up") if not lo else
                 _("%s to clean up") % human_size(sum(i["size"] for i in lo))
                 if sum(i["size"] for i in lo) else
-                _n("%s leftover, nothing in them", "%s leftovers, nothing in them", len(lo)) % "{:,}".format(len(lo))]
+                _n("%s empty leftover", "%s empty leftovers", len(lo)) % "{:,}".format(len(lo))]
         tw = (W - 96 - 16) // 2
         for i, (key, label) in enumerate(self.TILES):
             r = pygame.Rect(48 + i * (tw + 16), 240, tw, 64)
@@ -182,7 +182,8 @@ class FreeUpScreen(ListScreen):
             if every >= gb << 30:
                 self.suggest(gb)
             else:                                  # never every game here for room it can't make
-                self.app.toast(_("Every game here comes to %(size)s: not the %(need)d GB that download needs")
+                # i18n: size is everything the games here take (e.g. "12.5 GB"); need is how many GB that download needs freed
+                self.app.toast(_("Everything here adds up to only %(size)s, less than the %(need)d GB to free for that download")
                                % {"size": human_size(every), "need": gb}, theme.AMBER)
 
     def leave(self):
@@ -279,12 +280,12 @@ class FreeUpScreen(ListScreen):
             for f in mine:                       # (pinned too: a "._" beside one is named, and only as it is now)
                 names.append(os.path.relpath(f, base))
         named = ""
-        if len(names) > 8:
-            named = " " + _n("Not downloaded by RomM-o-Cera (%(n)d): %(names)s and %(more)s more.",
-                             "Not downloaded by RomM-o-Cera (%(n)d): %(names)s and %(more)s more.", len(names) - 8) % {
-                "n": len(theirs), "names": ", ".join(names[:8]), "more": "{:,}".format(len(names) - 8)}
-        elif names:
-            named = " " + _("Not downloaded by RomM-o-Cera (%(n)d): %(names)s.") % {"n": len(theirs), "names": ", ".join(names)}
+        if names:
+            listed = ", ".join(names) if len(names) <= 8 else _n("{names} and {more:,} more", "{names} and {more:,} more",
+                                                                  len(names) - 8).format(names=", ".join(names[:8]),
+                                                                                         more=len(names) - 8)
+            # i18n: n is how many games; names lists their files ("a.cue, a.bin and 3 more")
+            named = " " + _("Not downloaded by RomM-o-Cera (%(n)d): %(names)s.") % {"n": len(theirs), "names": listed}
         n = len(todo)
         app.modal = Confirm(app, _n("Delete %s game?", "Delete %s games?", n) % "{:,}".format(n),
                             _("Frees about %s. Games RomM-o-Cera downloaded lose the files it wrote; "

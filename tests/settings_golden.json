@@ -18684,7 +18684,7 @@
   "notifyapp": "A popup in RomM-o-Cera as each download finishes. Off, Activity and the top bar still show how downloads are going, and a download that fails or needs you still says so.",
   "nszblock": "Eden can't start a solid-compressed .nsz or .xcz. This rewrites it block-compressed (about 15% bigger), which Eden plays. Lossless, no keys needed; checked before the original is replaced.",
   "overlap": "The next game downloads while one unpacks. Turn it off on slow storage (SD cards, USB sticks).",
-  "pair": "Sign in without typing the token: in RomM open Profile, Client API tokens, press Pair, and type the 8-character code here within a minute. Give each box its own token.",
+  "pair": "Sign in without typing the token: in RomM open Profile, Client API Tokens, press Pair device, and type the 8-character code here within a minute. Give each box its own token.",
   "pairqr": "Sign in without typing anything: the box shows a code, you scan it with your phone, sign in to RomM and approve. RomM gives this box a token of its own, and can then send games to it from its web page. It needs RomM 5.4 or newer.",
   "popupsounds": "The chime a popup makes when a download is ready, queued or failed. Off keeps the popups, without a sound.",
   "profile": "Times every frame for 5 seconds, then notes for 5 more which parts of the app the time goes to. Go to what's slow and use it meanwhile. The file goes to the profiles folder beside config.json: it holds times and the app's own function names, nothing about your server or games.",
@@ -18708,7 +18708,7 @@
   "theme": "Colours for the whole app. {A} shows every theme, previewed live: {A} keeps one, {B} goes back, {Y} picks its OLED version. Left and right step through them here.",
   "themeauto": "A PlayStation, Xbox or Nintendo controller shows the theme made for it instead of yours. High contrast and Custom are always kept.",
   "tls": "Checks your RomM's HTTPS certificate. Turn it off only for a self-signed certificate, or point it at your own CA bundle in config.json.",
-  "token": "A RomM client API token with read access: in RomM, Profile, Client API tokens. {A} edits it.",
+  "token": "A RomM client API token with read access: in RomM, Profile, Client API Tokens. {A} edits it.",
   "update": "Checks GitHub for a newer version, then downloads it, checks it and restarts to install it. Downloads pause meanwhile, and the current version is kept so you can go back.",
   "url": "Your RomM's address, e.g. https://romm.example.com. {A} edits it. Plain http:// sends the token unencrypted.",
   "whatsnew": "This version's release notes from GitHub: what changed, in a minute's read.",
@@ -19790,7 +19790,7 @@
     "token",
     "API token",
     "abcd…mnop",
-    "Made in RomM: Profile, Client API tokens"
+    "Made in RomM: Profile, Client API Tokens"
    ],
    [
     "pair",
@@ -19814,7 +19814,7 @@
     "remotepush",
     "Hear from RomM at once",
     "On",
-    "A game you send starts within a second or two"
+    "A game sent from RomM starts in seconds"
    ],
    [
     "tls",
@@ -20224,7 +20224,7 @@
     "token",
     "API token",
     "not set",
-    "Made in RomM: Profile, Client API tokens"
+    "Made in RomM: Profile, Client API Tokens"
    ],
    [
     "pair",
@@ -20248,7 +20248,7 @@
     "remotepush",
     "Hear from RomM at once",
     "On",
-    "A game you send starts within a second or two"
+    "A game sent from RomM starts in seconds"
    ],
    [
     "tls",
@@ -20658,7 +20658,7 @@
     "token",
     "API token",
     "not set",
-    "Made in RomM: Profile, Client API tokens"
+    "Made in RomM: Profile, Client API Tokens"
    ],
    [
     "pair",
@@ -20682,7 +20682,7 @@
     "remotepush",
     "Hear from RomM at once",
     "On",
-    "A game you send starts within a second or two"
+    "A game sent from RomM starts in seconds"
    ],
    [
     "tls",
@@ -21092,7 +21092,7 @@
     "token",
     "API token",
     "abcd…mnop",
-    "Made in RomM: Profile, Client API tokens"
+    "Made in RomM: Profile, Client API Tokens"
    ],
    [
     "pair",
@@ -21116,7 +21116,7 @@
     "remotepush",
     "Hear from RomM at once",
     "On",
-    "A game you send starts within a second or two"
+    "A game sent from RomM starts in seconds"
    ],
    [
     "tls",
@@ -21520,7 +21520,7 @@
     "token",
     "API token",
     "not set",
-    "Made in RomM: Profile, Client API tokens"
+    "Made in RomM: Profile, Client API Tokens"
    ],
    [
     "pair",
@@ -21544,7 +21544,7 @@
     "remotepush",
     "Hear from RomM at once",
     "On",
-    "A game you send starts within a second or two"
+    "A game sent from RomM starts in seconds"
    ],
    [
     "tls",
@@ -21948,7 +21948,7 @@
     "token",
     "API token",
     "not set",
-    "Made in RomM: Profile, Client API tokens"
+    "Made in RomM: Profile, Client API Tokens"
    ],
    [
     "pair",
@@ -21972,7 +21972,7 @@
     "remotepush",
     "Hear from RomM at once",
     "On",
-    "A game you send starts within a second or two"
+    "A game sent from RomM starts in seconds"
    ],
    [
     "tls",
@@ -22376,7 +22376,7 @@
     "token",
     "API token",
     "abcd…mnop",
-    "Made in RomM: Profile, Client API tokens"
+    "Made in RomM: Profile, Client API Tokens"
    ],
    [
     "pair",
@@ -22400,7 +22400,7 @@
     "remotepush",
     "Hear from RomM at once",
     "On",
-    "A game you send starts within a second or two"
+    "A game sent from RomM starts in seconds"
    ],
    [
     "tls",
@@ -22804,7 +22804,7 @@
     "token",
     "API token",
     "not set",
-    "Made in RomM: Profile, Client API tokens"
+    "Made in RomM: Profile, Client API Tokens"
    ],
    [
     "pair",
@@ -22828,7 +22828,7 @@
     "remotepush",
     "Hear from RomM at once",
     "On",
-    "A game you send starts within a second or two"
+    "A game sent from RomM starts in seconds"
    ],
    [
     "tls",

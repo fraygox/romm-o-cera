@@ -688,7 +688,7 @@ def recommendation_why(item):
 
 
 # ----------------------------------------------------------------- pairing
-# RomM 5.x: the owner of a client API token presses Pair on it in RomM's web
+# RomM 5.x: the owner of a client API token presses Pair device on it in RomM's web
 # UI and gets a short single-use code (8 characters, valid about a minute);
 # the device swaps it for the token, unauthenticated. RomM gives the token a
 # NEW secret when it's exchanged, so anything else using that token stops

@@ -221,7 +221,8 @@ class HomeScreen(Screen):
         playing = self.lists.get("playing") or {}
         if playing.get("items"):
             n = max(playing["total"], len(playing["items"]))
-            out.append(("playing", _("Playing"), _n("{:,} marked in RomM", "{:,} marked in RomM", n).format(n),
+            marked = _n("{:,} marked in RomM", "{:,} marked in RomM", n).format(n)  # i18n: how many games you marked Now Playing in RomM
+            out.append(("playing", _("Playing"), marked,
                         playing["items"]))
         recs = app.recs or []
         if recs:
@@ -236,8 +237,9 @@ class HomeScreen(Screen):
                 note = _("Highly rated in your library")
             out.append(("recommended", _("Recommended for you"), note, [r for r, __, ___ in recs]))
         if self.recent and app.platforms:
-            out.append(("new", _("New in RomM"), _("{games:,} games on {platforms} platforms").format(
-                games=sum(p["rom_count"] for p in app.platforms), platforms=len(app.platforms)), self.recent))
+            games, platforms = sum(p["rom_count"] for p in app.platforms), len(app.platforms)
+            out.append(("new", _("New in RomM"), _n("{:,} game", "{:,} games", games).format(games) + " · " +
+                        _n("%d platform", "%d platforms", platforms) % platforms, self.recent))
         backlog = self.lists.get("backlog") or {}
         if backlog.get("items"):
             items = backlog["items"]
@@ -534,7 +536,7 @@ class HomeScreen(Screen):
         for recommending it."""
         st = rommlib.user_status(rom)
         label = {"playing": _("Playing"), "backlog": _("On your backlog")}.get(key) or st["label"] or \
-            (_("Playing") if st["now_playing"] else _("On your backlog") if st["backlogged"] else "")
+            (_("Playing") if st["now_playing"] else _("On your backlog") if st["backlogged"] else "")    # i18n: your status for a game in RomM: Playing is RomM's Now Playing, On your backlog its Backlogged
         parts = [label] if label else []
         here = self.played.get(rom["id"])
         if here and here.get("last_played"):

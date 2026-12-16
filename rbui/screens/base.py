@@ -37,7 +37,7 @@ class Screen:
         return (st[i - 1].crumbs() if i > 0 else []) + list(more)
 
     def hints(self):
-        return [("A", _("Select")), ("B", _("Back"))]
+        return [("A", _("Select")), ("B", _("Back"))]    # i18n: the A button's hint: open or choose what's focused
 
     def action(self, a):
         if a == "back":
@@ -171,6 +171,7 @@ class ListScreen(Screen):
         back = _("Back") if back is None else back
         if self.picking or self.PICK_ALWAYS:
             n = self.pick_count()
+            # i18n: Pick: the A button's hint that ticks the focused item, to act on several at once
             own = [("A", _("Pick")), ("X", _n("Act on {:,}", "Act on {:,}", n).format(n) if n else pads.ACTIONS)] + \
                 [h for h in own if h[0] not in ("A", "X")]
             if not self.PICK_ALWAYS:

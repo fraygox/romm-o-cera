@@ -38,7 +38,7 @@ RomM-o-Cera v$VER — a RomM client for Batocera, by fraygox
    or  /userdata/roms/pygame/rommbrowser               (SSH / USB)
 2. On the box: Main Menu → Game Settings → Update Gamelists.
 3. Open Pygame → RomM-o-Cera → Settings: enter your RomM URL and a client
-   API token (RomM → Profile → Client API tokens; scopes me.read roms.read
+   API token (RomM → Profile → Client API Tokens; scopes me.read roms.read
    platforms.read assets.read collections.read firmware.read roms.user.read).
 
 Hotkey + Start exits. Docs: https://github.com/fraygox/romm-o-cera

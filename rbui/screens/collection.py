@@ -376,7 +376,8 @@ class CollectionScreen(Screen):
             h.append(("X", pads.ACTIONS))
         if not self.vtype and k["key"] != "browse":
             h.append(("Y", _("Shelves") if self.wall else _("All kept") if k["key"] == "kept" else
-                      _v(ALL_OF[k["key"]]) if k["key"] in ALL_OF else _("All %s") % k["label"].lower()))
+                      _v(ALL_OF[k["key"]]) if k["key"] in ALL_OF else
+                      _("See all: %s") % k["label"]))          # i18n: %s is the name of a row of shelves ("Genres")
         if self.wall and len(k["items"]) > self.per_wall() * self.wall_rows():
             h += [("L", _("Page up")), ("R", _("Page down"))]
         return h + [("B", _("Shelves") if self.wall and not self.vtype else _("Back"))]
@@ -655,7 +656,8 @@ class CollectionScreen(Screen):
                 p.prose(_v(VIRTUAL_ABOUT[it["browse"]][1]), lines=4)
             else:
                 p.title(_("Backlog"), sub=_("Your RomM list"))
-                p.prose(_("The games you marked Backlog in RomM, with what fits on this box now."), lines=3)
+                # i18n: Backlogged is RomM's own name for the status: write it as RomM's web page shows it in your language
+                p.prose(_("The games you marked as Backlogged in RomM, with what fits on this box now."), lines=3)
             return
         st = self.state(it)
         here, rest = st["here"], it["count"] - st["here"]

@@ -524,7 +524,8 @@ class CheckScreen(AuditScreen):
         return "ES" if f is DOOR else _c("noun", "Check") if f in (CHECK, NOTES) else self.app.system_name(f["system"])
 
     def unpickable_why(self, f):
-        return _("Games ES can't see opens on its own") if f is DOOR else \
+        # i18n: "Games ES can't see" is the name of a row in this list
+        return _("Games ES can't see opens a screen of its own: it can't be picked") if f is DOOR else \
             _("Nothing to download here") if f is NOTES else AuditScreen.unpickable_why(self, f)
 
     def hints(self):
