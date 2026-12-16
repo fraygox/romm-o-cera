@@ -57,8 +57,11 @@ python3 tools/i18n.py stats      # how much of each language is done
   system and emulator names, file names, folders (`roms/psx`) and file
   formats (CHD, RVZ) untranslated.
 - The text is read on a TV from the couch: prefer the short everyday word.
-  Many strings sit on one line of a list or a button; a translation much
-  longer than the English is cut with "…" or scrolls.
+  Most screens make room for a longer translation (a row slides, a title
+  takes two lines), but a few places can't grow: a keyboard key, a big
+  button, a list's header line. `ROMM_BROWSER_FIT=1 tools/shots.py` and
+  `tools/fit_report.py` list the translations too long for those (see
+  `docs/development.md`).
 - Use the words players of your language actually use for emulation
   (what Batocera, EmulationStation and RetroArch call things in it).
 - Address the player the way console menus do in your language, and keep it

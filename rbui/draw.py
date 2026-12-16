@@ -5,6 +5,7 @@ TEXT_BUDGET / COVER_BUDGET are set at start-up (startup.fit_memory_budgets): rea
 as draw.TEXT_BUDGET from other modules."""
 import os
 import re
+import sys
 import threading
 import unicodedata
 from collections import OrderedDict
@@ -114,6 +115,7 @@ def polygon(surf, color, pts, width=0):
 
 def veil(surf, rgba):
     """A see-through colour over the whole canvas (what's under a dialog)."""
+    fit_layer()
     if isinstance(surf, pygame.Surface):
         img = pygame.Surface(surf.get_size(), pygame.SRCALPHA)
         img.fill(rgba)
@@ -247,6 +249,104 @@ def audit(s):
             if AUDIT_SCENE[0]:
                 AUDIT_WHERE.setdefault(s, set()).add(AUDIT_SCENE[0])
     return s
+
+
+# ------------------------------------------------------------------ the fit check
+#
+# ROMM_BROWSER_FIT=1 (rommlib.FIT_CHECK, tools/shots.py writes fit.txt): the app's own text (what
+# tr() made, which then carries the AUDIT mark) is followed through drawing, and what didn't fit is
+# noted: "cut" (shortened with "…"), "dropped" (a hint left off the bar), "wide" (past the edge of
+# what it's drawn on) and "overlap" (its letters on another text's in the same frame and layer: what
+# a dialog or a toast covers is a layer below), and as "slides" a focusable row's line that's cut
+# while unfocused (marquee shows it whole when focused). Off, it costs one dict lookup per text.
+
+FIT = {"frame": [], "notes": [], "layer": 0, "mine": False, "slides": False}
+
+
+def fit_frame():
+    """Start noting a new frame (tools/shots.py: before the frame it saves)."""
+    FIT["frame"], FIT["notes"], FIT["layer"], FIT["mine"] = [], [], 0, False
+
+
+def fit_layer():
+    """What's drawn from here on is over what came before (a dialog's veil, a toast)."""
+    if rommlib.FIT_CHECK["on"]:
+        FIT["layer"] += 1
+
+
+def _caller():
+    """Where the text is drawn from: the first frame outside draw.py and the widgets, with the
+    widget it went through."""
+    f, via = sys._getframe(2), None
+    while f is not None:
+        fn = f.f_code.co_filename.replace("\\", "/")
+        if "/rbui/" in fn and not fn.endswith("/rbui/draw.py"):
+            if "/rbui/widgets/" in fn:
+                via = via or "%s.%s" % (os.path.basename(fn)[:-3], f.f_code.co_name)
+            else:
+                return "%s:%d %s" % (fn[fn.rindex("/rbui/") + 1:], f.f_lineno, f.f_code.co_name), via
+        f = f.f_back
+    return "?", via
+
+
+def fit_note(kind, s, font=None, room=None, need=None, rect=None):
+    """Note app text that didn't fit: kind "cut" / "wide" / "dropped"; room and need in logical px."""
+    if not rommlib.FIT_CHECK["on"]:
+        return
+    if kind == "cut" and FIT["slides"]:
+        kind = "slides"             # an unfocused row's line: it slides when the row is focused
+    where, via = _caller()
+    FIT["notes"].append({"kind": kind, "text": s.replace(rommlib.AUDIT, ""), "room": room, "need": need,
+                         "size": font.get_height() if font else None, "where": where, "via": via,
+                         "rect": tuple(rect) if rect is not None else None})
+
+
+_INK = {}       # id of a rendered Surface -> (Surface, its ink's rect, its ink's mask)
+
+
+def _fit_drawn(surf, img, r, s, mine):
+    """Note a text drawn at r (physical) for the overlap check: its ink, inside the clip."""
+    ink = _INK.get(id(img))
+    if ink is None or ink[0] is not img:
+        ink = _INK[id(img)] = (img, img.get_bounding_rect(), pygame.mask.from_surface(img, 96))
+        if len(_INK) > 4096:
+            _INK.clear()
+    raw = box = ink[1].move(r.topleft)
+    clip = surf.get_clip() if isinstance(surf, pygame.Surface) else None
+    if clip is not None:
+        box = box.clip(clip)
+    if not (box.width and box.height):
+        return                              # out of sight (scrolled away)
+    mine = mine or FIT["mine"]
+    FIT["frame"].append((FIT["layer"], box, s, mine, _caller() if mine else None, ink[2], r.topleft, id(surf)))
+    if mine and clip == surf.get_rect() and not clip.contains(raw):
+        # past the edge of what it's drawn on, where nothing clips it on purpose
+        over = max(clip.left - raw.left, raw.right - clip.right, clip.top - raw.top, raw.bottom - clip.bottom)
+        fit_note("wide", s, None, None, round(over / theme.K, 1), LR(raw))
+
+
+def fit_overlaps(least=2):
+    """Pairs of texts in the frame, one of them the app's, whose letters touch: more than least
+    logical px² of their ink (where it's seen) on the same pixels. [(text, other, its where,
+    (the overlap's width, height))]."""
+    out, seen, rows = [], set(), FIT["frame"]
+    t = least * theme.K * theme.K
+    for i, (la, a, sa, ma, wa, ka, pa, ca) in enumerate(rows):
+        for lb, b, sb, mb, wb, kb, pb, cb in rows[i + 1:]:
+            if la != lb or ca != cb or not (ma or mb) or sa == sb:      # (the same text over itself: on purpose)
+                continue
+            o = a.clip(b)
+            if not (o.width and o.height):
+                continue
+            both = ka.overlap_mask(kb, (pb[0] - pa[0], pb[1] - pa[1]))
+            seen_part = pygame.mask.Mask(ka.get_size())
+            seen_part.draw(pygame.mask.Mask(o.size, fill=True), (o.left - pa[0], o.top - pa[1]))
+            if both.overlap_area(seen_part, (0, 0)) > t:
+                s, other, where = (sa, sb, wa) if ma else (sb, sa, wb)
+                if (s, other) not in seen:
+                    seen.add((s, other))
+                    out.append((s, other, where, (o.width / theme.K, o.height / theme.K)))
+    return out
 
 
 def _part_of(core, ok, cut):
@@ -407,6 +507,9 @@ FONTS = {}            # the app's Fonts, so text() can draw {TOKEN} glyphs anywh
 
 def text(surf, font, s, pos, color=None, anchor="topleft", maxw=None):
     s = audit(s)
+    mine = False
+    if rommlib.FIT_CHECK["on"] and s and rommlib.AUDIT in s:
+        mine, s = True, s.replace(rommlib.AUDIT, "")
     color = theme.TEXT if color is None else color
     s = s or ""
     if "{" in s and FONTS.get("f") and GLYPH_RE.search(s):
@@ -418,13 +521,19 @@ def text(surf, font, s, pos, color=None, anchor="topleft", maxw=None):
              "midtop": pos[0] - w / 2, "midbottom": pos[0] - w / 2}.get(anchor, pos[0])
         top = {"center": pos[1] - lh / 2, "midleft": pos[1] - lh / 2, "midright": pos[1] - lh / 2,
                "bottomleft": pos[1] - lh, "bottomright": pos[1] - lh, "midbottom": pos[1] - lh}.get(anchor, pos[1])
+        if mine:
+            s = rommlib.AUDIT + s
         return rich_text(surf, f, font, s, (x, top), color, maxw=maxw)
     s = drawable(s)
     if maxw is not None and measure(font, s) > maxw:
+        if mine or FIT["mine"]:
+            fit_note("cut", s, font, maxw, measure(font, s))
         s = _fit(font, s, maxw, "…").rstrip() + "…"
     img = render_cached(font, s, color)
     r = img.get_rect(**{anchor: (S(pos[0]), S(pos[1]))})
     surf.blit(img, r)
+    if rommlib.FIT_CHECK["on"]:
+        _fit_drawn(surf, img, r, s, mine)
     return LR(r)
 
 
@@ -433,6 +542,7 @@ def wrap(font, s, width, max_lines=None, whole_words=False):
     (a CJK run has no spaces), or with whole_words kept whole and cut with "…" (a name in a
     narrow box reads better short than broken mid-word). max_lines: the last line ends in "…"."""
     s = audit(s)
+    mine = bool(rommlib.FIT_CHECK["on"] and s and rommlib.AUDIT in s)
     lines = []
     for para in (s or "").replace("\r\n", "\n").replace("\r", "\n").split("\n"):
         cur = ""
@@ -446,6 +556,8 @@ def wrap(font, s, width, max_lines=None, whole_words=False):
             cur = w
             if whole_words:
                 if measure(font, cur) > width:
+                    if mine:
+                        fit_note("cut", s, font, width, measure(font, cur))
                     cur = _fit(font, cur, width, "…", 1).rstrip() + "…"
                 continue
             while measure(font, cur) > width and len(_starts(cur)) > 2:   # unbreakable (CJK) run
@@ -458,6 +570,9 @@ def wrap(font, s, width, max_lines=None, whole_words=False):
     while lines and not lines[-1]:
         lines.pop()
     if max_lines and len(lines) > max_lines:
+        if mine:
+            fit_note("cut", s, font, width, None)
+            FIT["notes"][-1]["lines"] = (max_lines, len(lines))
         lines = lines[:max_lines]
         lines[-1] = _fit(font, lines[-1], width, "…").rstrip() + "…"
     return lines
@@ -618,9 +733,22 @@ def rich_text(surf, fonts, font, s, pos, color=None, anchor="topleft", maxw=None
     prose and hints always match. Supports topleft/midleft anchors; maxw
     shortens the text (never a glyph) with "…"."""
     s = audit(s)
+    mine = bool(rommlib.FIT_CHECK["on"] and s and rommlib.AUDIT in s)
+    if mine:
+        s = s.replace(rommlib.AUDIT, "")
     color = theme.TEXT if color is None else color
     if maxw and rich_width(fonts, font, s) > maxw:
+        if mine or FIT["mine"]:
+            fit_note("cut", s, font, maxw, rich_width(fonts, font, s))
         s = rich_lines(fonts, font, s, maxw, 1)[0]
+    was, FIT["mine"] = FIT["mine"], FIT["mine"] or mine
+    try:
+        return _rich_text(surf, fonts, font, s, pos, color, anchor)
+    finally:
+        FIT["mine"] = was
+
+
+def _rich_text(surf, fonts, font, s, pos, color, anchor):
     parts = GLYPH_RE.split(s)            # text, token, text, token, ...
     lh = font.get_height() / theme.K
     x, y = pos
@@ -990,7 +1118,13 @@ def marquee(surf, font, s, pos, color=None, maxw=None, focused=True, anchor="top
     rich = bool(FONTS.get("f") and "{" in s and GLYPH_RE.search(s))
     w = rich_width(FONTS["f"], font, s) if rich else measure(font, s) if maxw else 0
     if not focused or not maxw or w <= maxw:
-        return text(surf, font, s, pos, color, anchor, maxw=maxw)
+        if not rommlib.FIT_CHECK["on"]:
+            return text(surf, font, s, pos, color, anchor, maxw=maxw)
+        FIT["slides"] = bool(maxw and w > maxw)          # (the fit check: cut now, slides when focused)
+        try:
+            return text(surf, font, s, pos, color, anchor, maxw=maxw)
+        finally:
+            FIT["slides"] = False
     bg = theme.PANEL_HI if bg is None else bg
     lh = font.get_height() / theme.K
     top = pos[1] - lh / 2 if anchor == "midleft" else pos[1]

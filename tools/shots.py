@@ -1352,7 +1352,10 @@ def step(app_):
                 bad_tokens.add((name, tok))
         if name != "toast":
             app.toasts = []                        # messages from earlier steps would cover the screen
+        rb.draw.fit_frame()
         app.draw()
+        if FIT:
+            fit_scene(st, name)
         d = os.path.join(args.out, st)
         os.makedirs(d, exist_ok=True)
         pygame.image.save(app.canvas, os.path.join(d, name + ".png"))
@@ -1405,6 +1408,23 @@ def same_on_gpu():
         return None
     gpu_state["differs"] = drawn
     return "the GPU canvas differs by up to %d in %s" % (worst, off.getbbox())
+
+
+FIT = rommlib.FIT_CHECK["on"]          # ROMM_BROWSER_FIT=1: what didn't fit, per scene, in fit.txt / fit.json
+fit_found = []
+
+
+def fit_scene(st, name):
+    """The fit check's findings in the frame just drawn (rbui/draw.py: fit_note, fit_overlaps)."""
+    seen = set()
+    for n in rb.draw.FIT["notes"]:
+        k = (n["kind"], n["text"], n["where"])
+        if k not in seen:
+            seen.add(k)
+            fit_found.append(dict(n, style=st, scene=name, rect=None))
+    for s_, other, where, (w, h) in rb.draw.fit_overlaps():
+        fit_found.append({"kind": "overlap", "text": s_, "other": other, "where": where[0], "via": where[1],
+                          "need": round(min(w, h), 1), "room": None, "size": None, "style": st, "scene": name})
 
 
 GPU_OFF = 6                 # a blended pixel may be this far off (each side rounds in its own way)
@@ -1467,6 +1487,22 @@ if rommlib.language() == "xx":       # the audit language: what reached the scre
     with open(os.path.join(args.out, "unmarked-values.txt"), "w", encoding="utf-8") as f:
         f.write("".join("%s\n" % s_.replace("\n", "\\n") for s_ in loose))
     print("%d values given to trv() that no N_() marks: %s" % (len(loose), os.path.join(args.out, "unmarked-values.txt")))
+if FIT:
+    with open(os.path.join(args.out, "fit.json"), "w", encoding="utf-8") as f:
+        json.dump({"lang": rommlib.language(), "scale": rb.theme.K, "found": fit_found,
+                   "sources": {k: list(v) for k, v in rommlib.FIT_SRC.items()}}, f, ensure_ascii=False, indent=0)
+    with open(os.path.join(args.out, "fit.txt"), "w", encoding="utf-8") as f:
+        for n in fit_found:
+            extra = ("  over: %r" % n["other"]) if n["kind"] == "overlap" else \
+                ("  room %s need %s" % (n["room"] if n["room"] is None else int(n["room"]),
+                                        n["need"] if n["need"] is None else int(n["need"] + 0.999)))
+            f.write("%s/%s\t%s\t%r%s\t[%s%s]\n" % (n["style"], n["scene"], n["kind"], n["text"], extra, n["where"],
+                                                    " via " + n["via"] if n.get("via") else ""))
+    kinds = {}
+    for n in fit_found:
+        kinds[n["kind"]] = kinds.get(n["kind"], 0) + 1
+    print("fit check: %s in %s" % (", ".join("%d %s" % (v, k) for k, v in sorted(kinds.items())) or "nothing",
+                                   os.path.join(args.out, "fit.txt")))
 print("%d screenshots in %s (%d scenes x %d styles)" % (sum(len(v) for v in results.values()), args.out,
                                                         len(SCENES), len(styles)))
 for f_ in failures:

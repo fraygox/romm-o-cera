@@ -42,6 +42,18 @@ README picture is a new `README_SET` entry. `--theme xbox_oled` (any `theme`
 key) draws every scene in that theme; `screenshots/themes/` comes from it,
 copied by hand.
 
+`ROMM_BROWSER_FIT=1` turns on the fit check: every scene's frame is checked for
+the app's own text (what `tr()` made, never RomM's names) cut with "…", a hint
+left off the hint bar, text past the edge of what it's drawn on, and letters
+over another text's. `OUT/fit.txt` lists them by scene (`fit.json` for tools);
+a row's line cut while the row isn't focused is listed as `slides` (it slides
+when focused). Run it per language (`-e ROMM_BROWSER_LANG=de`), with
+Batocera's CJK fonts mounted at `/usr/share/emulationstation/resources` for
+Japanese, Chinese and Korean. `tools/fit_report.py OUT.json DIR...` turns the
+runs into the list of translations too long for a place that can't grow, for
+the translators. `tests/test_fit_languages.py` runs it on the main screens in
+German, Spanish and Russian.
+
 ## The documentation site
 
 <https://fraygox.github.io/romm-o-cera/> is built from README.md and docs/ by
@@ -453,7 +465,8 @@ it in every module that holds it.
 | `tools/deploy_swap.py` | deploy.sh's on-box step (stdlib only, run as `python3 -` over ssh); `tests/test_deploy.py` runs it and deploy.sh locally |
 | `tools/mock_romm.py` | fake RomM API with a demo library, for development |
 | `tools/shoot.py` | headless screenshot driver (one scripted path) |
-| `tools/shots.py` | screenshot harness: every screen and dialog in every control style + contact sheet; `--gpu` compares the two ways of drawing |
+| `tools/shots.py` | screenshot harness: every screen and dialog in every control style + contact sheet; `--gpu` compares the two ways of drawing; `ROMM_BROWSER_FIT=1` checks that text fits |
+| `tools/fit_report.py` | the fit check's runs (one per language) as one list of translations too long for their place |
 | `tools/bench.py` | how long the frames of the main screens take on a real screen (a GPU, `--cpu`, `--no-vsync` for how fast it could go, `--profile`, `--limit` and `--rest` for the Frame rate limit and the slowdown of a still screen) |
 | `tools/dolphin-tool/` | builds and packages dolphin-tool for Batocera x86_64 and aarch64 (`make.sh`, `package.sh`) |
 | `tools/xbox360-tools/` | builds and packages extract-xiso and zarchive for Batocera x86_64 (`make.sh`, `package.sh`) |

@@ -28,7 +28,12 @@ LANGUAGE_NAMES = dict(LANGUAGES)
 AUDIT = chr(0x2063)        # the audit language "xx" starts every translated string with this (tools/i18n.py audit)
 
 _lang = {"code": "en", "catalog": None, "gen": 0}
-TRV_SEEN = set()           # in the audit language: every value trv() was given (tools/shots.py lists those no N_() marks)
+TRV_SEEN = set()
+# The fit check (ROMM_BROWSER_FIT=1, tools/shots.py): every translated string starts with AUDIT
+# too, so drawing can tell the app's own text from RomM's, and FIT_SRC maps it back to its English
+# (translation -> (msgid, context)). Off in normal use.
+FIT_CHECK = {"on": os.environ.get("ROMM_BROWSER_FIT") == "1"}
+FIT_SRC = {}           # in the audit language: every value trv() was given (tools/shots.py lists those no N_() marks)
 
 
 def locale_dir():
@@ -64,26 +69,35 @@ def language_gen():
     return _lang["gen"]
 
 
+def _fit_mark(out, msgid, context=None):
+    """The fit check's mark on a translated string (see FIT_CHECK)."""
+    FIT_SRC.setdefault(out, (msgid, context))
+    return AUDIT + out
+
+
 def tr(s):
     c = _lang["catalog"]
     if c is not None:
-        return c.gettext(s)
-    return AUDIT + s if _lang["code"] == "xx" else s
+        out = c.gettext(s)
+        return _fit_mark(out, s) if FIT_CHECK["on"] else out
+    return AUDIT + s if _lang["code"] == "xx" else _fit_mark(s, s) if FIT_CHECK["on"] else s
 
 
 def trn(one, many, n):
     c = _lang["catalog"]
     if c is not None:
-        return c.ngettext(one, many, n)
+        out = c.ngettext(one, many, n)
+        return _fit_mark(out, one) if FIT_CHECK["on"] else out
     s = one if n == 1 else many
-    return AUDIT + s if _lang["code"] == "xx" else s
+    return AUDIT + s if _lang["code"] == "xx" else _fit_mark(s, one) if FIT_CHECK["on"] else s
 
 
 def trc(context, s):
     c = _lang["catalog"]
     if c is not None:
-        return c.pgettext(context, s)
-    return AUDIT + s if _lang["code"] == "xx" else s
+        out = c.pgettext(context, s)
+        return _fit_mark(out, s, context) if FIT_CHECK["on"] else out
+    return AUDIT + s if _lang["code"] == "xx" else _fit_mark(s, s, context) if FIT_CHECK["on"] else s
 
 
 def N_(s):
