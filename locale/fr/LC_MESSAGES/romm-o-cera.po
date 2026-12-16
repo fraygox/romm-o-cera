@@ -6780,7 +6780,7 @@ msgstr "Annuler la dernière mise à jour"
 
 #: rbui/screens/settings.py
 msgid "Up to %d MB"
-msgstr "Jusqu'à %d Mo"
+msgstr "Jusqu'à %d MB"
 
 #: rbui/screens/settings.py
 msgid "Update and restart"
@@ -7117,7 +7117,7 @@ msgstr "Tous les jeux de l'appareil, les moins joués d'abord"
 #. size is everything the games here take (e.g. "12.5 GB"); need is how many GB that download needs freed
 #: rbui/screens/space.py
 msgid "Everything here adds up to only %(size)s, less than the %(need)d GB to free for that download"
-msgstr "Tous les jeux d'ici ne totalisent que %(size)s, moins que les %(need)d Go à libérer pour ce téléchargement"
+msgstr "Tous les jeux d'ici ne totalisent que %(size)s, moins que les %(need)d GB à libérer pour ce téléchargement"
 
 #: rbui/screens/space.py
 msgid "Free up space here"
@@ -7240,7 +7240,7 @@ msgstr "Les téléchargements partiels encore en file ou en pause ne sont pas li
 
 #: rbui/screens/space.py
 msgid "Pick enough to free %d GB"
-msgstr "Choisissez de quoi libérer %d Go"
+msgstr "Choisissez de quoi libérer %d GB"
 
 #: rbui/screens/space.py
 msgid "Picked %(n)s game (%(size)s) — check the list, then {X} to delete them"
@@ -8972,7 +8972,7 @@ msgstr "Copies compressées qu'Azahar ouvre directement"
 
 #: romm/config.py
 msgid "Compresses Wii U disc images (.wud) into .wux for Cemu, often much smaller. Lossless and needs no keys: checked byte for byte before the .wud is deleted. Needs wuatool (about 3 MB), downloaded by itself when needed."
-msgstr "Compresse les images disque Wii U (.wud) en .wux pour Cemu, souvent bien plus petites. Sans perte et sans clés : vérifié octet par octet avant la suppression du .wud. Nécessite wuatool (environ 3 Mo), téléchargé tout seul au besoin."
+msgstr "Compresse les images disque Wii U (.wud) en .wux pour Cemu, souvent bien plus petites. Sans perte et sans clés : vérifié octet par octet avant la suppression du .wud. Nécessite wuatool (environ 3 MB), téléchargé tout seul au besoin."
 
 #: romm/config.py
 msgid "Compresses decrypted 3DS games to Azahar's .zcci, often 40-60% smaller. Lossless, verified before the original is deleted; encrypted dumps are left alone."
@@ -9250,7 +9250,7 @@ msgstr "Adresse du serveur"
 
 #: romm/config.py
 msgid "Skips chdman's FLAC codec, which leaks memory on some builds: CD audio comes out a bit bigger, still lossless. Auto turns it on under 4 GB of RAM."
-msgstr "Évite le codec FLAC de chdman, qui a des fuites de mémoire sur certaines builds : l'audio CD est un peu plus gros, toujours sans perte. Auto l'active sous 4 Go de RAM."
+msgstr "Évite le codec FLAC de chdman, qui a des fuites de mémoire sur certaines builds : l'audio CD est un peu plus gros, toujours sans perte. Auto l'active sous 4 GB de RAM."
 
 #: romm/config.py
 msgid "Skips chdman's leaky FLAC codec for CDs"
@@ -9350,7 +9350,7 @@ msgstr "Transforme les jeux CD et DVD (PlayStation, PS2, PSP, Saturn, Dreamcast�
 
 #: romm/config.py
 msgid "Turns GameCube, Wii and Triforce images into RVZ, usually 30-60% smaller and lossless; the original is deleted once the copy is verified. Downloads dolphin-tool (about 8 MB) once."
-msgstr "Transforme les images GameCube, Wii et Triforce en RVZ, en général 30-60 % plus petites et sans perte ; l'original est supprimé une fois la copie vérifiée. Télécharge dolphin-tool (environ 8 Mo) une fois."
+msgstr "Transforme les images GameCube, Wii et Triforce en RVZ, en général 30-60 % plus petites et sans perte ; l'original est supprimé une fois la copie vérifiée. Télécharge dolphin-tool (environ 8 MB) une fois."
 
 #: romm/config.py
 msgid "Turns PS3 disc images (.iso, zipped or not) into .ps3 folders, the layout RPCS3 installs updates and DLC for. Checked before the image is deleted. Encrypted discs need Decrypt PS3 discs."
@@ -10877,7 +10877,7 @@ msgstr "{A} les télécharge à nouveau"
 
 #: romm/tools.py
 msgid "{A} downloads wuatool (once, about 2 MB)"
-msgstr "{A} télécharge wuatool (une fois, environ 2 Mo)"
+msgstr "{A} télécharge wuatool (une fois, environ 2 MB)"
 
 #: romm/unseen.py
 msgid "%(archive)s has the same name as %(game)s here: unpacked, ES would list both as one game. Same game: delete the archive. Another game: rename one of them"
