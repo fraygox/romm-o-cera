@@ -362,7 +362,7 @@ def test_counts_of_one_read_as_one(app, rb):
     from rbui.screens import space
     src = inspect.getsource(space)
     assert "Delete %d games?" not in src and '"%d games · %s free"' not in src
-    assert "plural(len(todo), \"game\")" in src
+    assert '_n("Delete %s game?", "Delete %s games?"' in src
 
 
 def test_a_queued_discs_size_counts_its_tracks(isolated, rb):
