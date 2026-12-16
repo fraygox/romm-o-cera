@@ -131,7 +131,7 @@ msgstr "打包中"
 #. a conversion you paused (Pause in Conversions)
 #: rb_chd.py
 msgid "Paused by you"
-msgstr ""
+msgstr "已由你暂停"
 
 #: rb_chd.py
 msgid "Paused while EmulationStation is busy"
@@ -223,7 +223,7 @@ msgstr "未能完整解包（%s）"
 
 #: rb_chd.py
 msgid "it isn't newer than the game's own version"
-msgstr ""
+msgstr "版本不比游戏本身的版本新"
 
 #: rb_chd.py
 msgid "it only holds the changes to an earlier version (a delta update): a full one is needed"
@@ -846,7 +846,7 @@ msgstr "config.json 有错误，因此使用默认值，也不会覆盖它（副
 #. %s: the hours set in Settings ("1 am – 7 am"); this follows "Queued …"
 #: rbui/app.py
 msgid "download hours: %s"
-msgstr ""
+msgstr "下载时段：%s"
 
 #: rbui/app.py
 msgid "paused (Activity, {X} Actions resumes)"
@@ -1128,15 +1128,15 @@ msgstr "已在本机上的游戏不包含在内。"
 
 #: rbui/modals.py
 msgid "Games here: %(here)d · found in RomM: %(found)d · with everything RomM has: %(complete)d."
-msgstr ""
+msgstr "本机游戏：%(here)d · RomM 里找到：%(found)d · 内容已齐全：%(complete)d。"
 
 #: rbui/modals.py
 msgid "Games here: %(here)d · found in RomM: %(found)d. All of them already have everything RomM has for them."
-msgstr ""
+msgstr "本机游戏：%(here)d · RomM 里找到：%(found)d。它们都已有 RomM 的全部内容。"
 
 #: rbui/modals.py
 msgid "Games here: {here:,} · found in RomM: {found:,} · already complete: {complete:,}. Only what's missing is added: info, and art where there's no file yet; art already on the box is never replaced. Saved when you leave RomM-o-Cera."
-msgstr ""
+msgstr "本机游戏：{here:,} · RomM 里找到：{found:,} · 已齐全：{complete:,}。只补充缺少的内容：信息，以及尚无文件的图片；本机已有的图片绝不会被替换。退出 RomM-o-Cera 时保存。"
 
 #: rbui/modals.py
 msgid "Keep"
@@ -1304,7 +1304,7 @@ msgstr[0] "约需 %(days)d 天（%(speed)s/s）"
 #. hours is a number with one decimal, already written with the language's decimal mark: "1.5"
 #: rbui/modals.py
 msgid "about %(hours)s hours at %(speed)s/s"
-msgstr ""
+msgstr "约 %(hours)s 小时（%(speed)s/s）"
 
 #: rbui/modals.py
 msgid "about %(minutes)d min at %(speed)s/s"
@@ -1751,7 +1751,7 @@ msgstr "正在加载你的待玩清单…"
 #. Backlogged is RomM's own name for the status: write it as RomM's web page shows it in your language
 #: rbui/screens/backlog.py
 msgid "Mark games as Backlogged in RomM and they show up here."
-msgstr ""
+msgstr "在 RomM 里把游戏标为“待办”，它们就会出现在这里。"
 
 #: rbui/screens/backlog.py
 msgid "No Batocera system"
@@ -1783,7 +1783,7 @@ msgstr "从 RomM 重新加载"
 
 #: rbui/screens/backlog.py
 msgid "Starting now: {fit:,}. Waiting for room: {wait:,}."
-msgstr ""
+msgstr "现在开始：{fit:,}。等待空间：{wait:,}。"
 
 #: rbui/screens/backlog.py
 msgid "Still listing your backlog…"
@@ -2766,7 +2766,7 @@ msgstr "ES 看不到的游戏"
 #. "Games ES can't see" is the name of a row in this list
 #: rbui/screens/check.py
 msgid "Games ES can't see opens a screen of its own: it can't be picked"
-msgstr ""
+msgstr "“ES 看不到的游戏”会单独打开一个界面，不能勾选"
 
 #: rbui/screens/check.py
 msgid "It didn't finish"
@@ -3173,7 +3173,7 @@ msgstr "放得下"
 #. %s is the name of a row of shelves ("Genres")
 #: rbui/screens/collection.py
 msgid "See all: %s"
-msgstr ""
+msgstr "查看全部：%s"
 
 #: rbui/screens/collection.py
 msgid "Series"
@@ -3194,7 +3194,7 @@ msgstr "不再保留在本机"
 #. Backlogged is RomM's own name for the status: write it as RomM's web page shows it in your language
 #: rbui/screens/collection.py
 msgid "The games you marked as Backlogged in RomM, with what fits on this box now."
-msgstr ""
+msgstr "你在 RomM 里标为“待办”的游戏，以及本机现在放得下的部分。"
 
 #: rbui/screens/collection.py
 msgid "Themes"
@@ -3365,23 +3365,23 @@ msgstr "本机没有 %s 的游戏"
 
 #: rbui/screens/compare.py
 msgid "No game here differs from RomM."
-msgstr ""
+msgstr "本机没有与 RomM 不同的游戏。"
 
 #: rbui/screens/compare.py
 msgid "No game here is missing from RomM."
-msgstr ""
+msgstr "本机没有 RomM 里缺少的游戏。"
 
 #: rbui/screens/compare.py
 msgid "No game here is newer in RomM."
-msgstr ""
+msgstr "本机没有在 RomM 里更新的游戏。"
 
 #: rbui/screens/compare.py
 msgid "No game here matches RomM."
-msgstr ""
+msgstr "本机没有与 RomM 一致的游戏。"
 
 #: rbui/screens/compare.py
 msgid "No games here."
-msgstr ""
+msgstr "本机没有游戏。"
 
 #: rbui/screens/compare.py
 msgid "None of these games are on this box"
@@ -3512,7 +3512,7 @@ msgstr "%(size)s，可节省 %(saved)s"
 #: rbui/screens/compress.py
 msgid "%(system)s: compress the %(n)s game here?"
 msgid_plural "%(system)s: compress all %(n)s games here?"
-msgstr[0] ""
+msgstr[0] "%(system)s：压缩这里的 %(n)s 款游戏？"
 
 #: rbui/screens/compress.py
 msgid "%(tool)s isn't installed yet: Settings › %(setting)s"
@@ -3547,7 +3547,7 @@ msgstr "%s：无法转换"
 #. %s is a system's name ("PlayStation")
 #: rbui/screens/compress.py
 msgid "%s: compress every game here?"
-msgstr ""
+msgstr "%s：压缩这里的所有游戏？"
 
 #: rbui/screens/compress.py
 msgid "A converter takes these, but they can't be converted as they are, so they're left alone."
@@ -3555,7 +3555,7 @@ msgstr "转换器支持这些，但它们不能原样转换，所以不会处理
 
 #: rbui/screens/compress.py
 msgid "Add the disc's key to bios/ps3keys and it shows up in Compress."
-msgstr ""
+msgstr "把光盘的密钥添加到 bios/ps3keys，它就会出现在“压缩”里。"
 
 #: rbui/screens/compress.py
 msgid "After"
@@ -3595,7 +3595,7 @@ msgstr[0] "压缩全部 %s"
 #. %s is a system's name ("PlayStation")
 #: rbui/screens/compress.py
 msgid "Compress all: %s"
-msgstr ""
+msgstr "全部压缩：%s"
 
 #: rbui/screens/compress.py
 msgid "Compress this one"
@@ -3660,12 +3660,12 @@ msgstr "先要安装 %(tool)s：设置 › %(setting)s。然后这些会像其�
 #. %s is a tool's name
 #: rbui/screens/compress.py
 msgid "First %s is downloading…"
-msgstr ""
+msgstr "首先下载 %s…"
 
 #. %s is a tool's name
 #: rbui/screens/compress.py
 msgid "First %s is downloading… Then these compress like the others."
-msgstr ""
+msgstr "首先下载 %s…完成后这些会像其他游戏一样压缩。"
 
 #: rbui/screens/compress.py
 msgid "First turn on %s in Settings."
@@ -3769,7 +3769,7 @@ msgstr "无法转换"
 #: rbui/screens/compress.py
 msgid "made %d Xbox game bootable"
 msgid_plural "made %d Xbox games bootable"
-msgstr[0] ""
+msgstr[0] "已让 %d 款 Xbox 游戏可启动"
 
 #: rbui/screens/compress.py
 msgid "needs its tool"
@@ -4388,7 +4388,7 @@ msgstr "播放原声"
 #: rbui/screens/game.py
 msgid "Played %d time here"
 msgid_plural "Played %d times here"
-msgstr[0] ""
+msgstr[0] "在本机玩过 %d 次"
 
 #: rbui/screens/game.py
 msgid "Played here {when} · {n} play"
@@ -4491,7 +4491,7 @@ msgstr "{archive} 中的 {format}"
 #: rbui/screens/game.py
 msgid "{n} disc, {format}"
 msgid_plural "{n} discs, {format}"
-msgstr[0] ""
+msgstr[0] "{n} 张光盘，{format}"
 
 #: rbui/screens/game.py
 msgid "{size} · {unpacked} unpacked"
@@ -4895,7 +4895,7 @@ msgstr[0] "{:,} 款游戏，已在本机上的会跳过"
 #: rbui/screens/games.py
 msgid "{:,} not on this box"
 msgid_plural "{:,} not on this box"
-msgstr[0] ""
+msgstr[0] "本机没有 {:,} 款"
 
 #: rbui/screens/games.py
 msgid "{:,} total"
@@ -4904,7 +4904,7 @@ msgstr "共 {:,} 款"
 #: rbui/screens/games.py
 msgid "{:,}+ not on this box"
 msgid_plural "{:,}+ not on this box"
-msgstr[0] ""
+msgstr[0] "本机没有 {:,}+ 款"
 
 #: rbui/screens/games.py
 msgid "{L} symbols · {R} or {START} searches"
@@ -5205,7 +5205,7 @@ msgstr "光盘游戏下载后会在后台压缩，进度显示在这里。"
 #: rbui/screens/installed.py
 msgctxt "when it ended"
 msgid "Finished"
-msgstr ""
+msgstr "已完成"
 
 #: rbui/screens/installed.py
 msgid "Frees %s, after you confirm"
@@ -5346,7 +5346,7 @@ msgstr[0] "%d 张原声"
 
 #: rbui/screens/jukebox.py
 msgid "A few tracks from this mix"
-msgstr ""
+msgstr "这个歌单里的几首曲目"
 
 #: rbui/screens/jukebox.py
 msgid "Browse by: %s"
@@ -5356,7 +5356,7 @@ msgstr "浏览方式：%s"
 #: rbui/screens/jukebox.py
 msgctxt "jukebox field"
 msgid "By"
-msgstr ""
+msgstr "作者"
 
 #: rbui/screens/jukebox.py
 msgid "Can't be played here"
@@ -5402,7 +5402,7 @@ msgstr "可按游戏名、作曲家查找原声，也可按标题、艺人或专
 #: rbui/screens/jukebox.py
 msgctxt "jukebox field"
 msgid "From"
-msgstr ""
+msgstr "出自"
 
 #: rbui/screens/jukebox.py
 msgid "Game genres"
@@ -5602,7 +5602,7 @@ msgstr "从头开始"
 
 #: rbui/screens/jukebox.py
 msgid "from track %(n)d: %(track)s"
-msgstr ""
+msgstr "从第 %(n)d 首起：%(track)s"
 
 #: rbui/screens/jukebox.py rbui/screens/music.py
 msgid "someone"
@@ -6001,7 +6001,7 @@ msgstr "关闭"
 #. the A button's hint on a music source: turns it on or off
 #: rbui/screens/music.py
 msgid "Turn on/off"
-msgstr ""
+msgstr "开/关"
 
 #: rbui/screens/music.py
 msgid "Up to date"
@@ -6073,7 +6073,7 @@ msgstr "10 秒"
 #. Profile and Client API Tokens are RomM's own names: write them as RomM's web page shows them in your language
 #: rbui/screens/settings.py
 msgid "A RomM client API token with read access: in RomM, Profile, Client API Tokens."
-msgstr ""
+msgstr "具有读取权限的 RomM 客户端 API 令牌：在 RomM 的“简介”→“客户端 API 令牌”里。"
 
 #: rbui/screens/settings.py
 msgid "Add what RomM has to games already here"
@@ -6491,7 +6491,7 @@ msgstr "无需输入就能登录：本机显示一个配对码，你用手机扫
 #. Profile, Client API Tokens and Pair device are RomM's own names: write them as RomM's web page shows them in your language
 #: rbui/screens/settings.py
 msgid "Sign in without typing the token: in RomM open Profile, Client API Tokens, press Pair device, and type the 8-character code here within a minute. Give each box its own token."
-msgstr ""
+msgstr "无需输入令牌就能登录：在 RomM 里打开“简介”→“客户端 API 令牌”，点“配对设备”，一分钟内在这里输入 8 位配对码。每台机器请使用各自的令牌。"
 
 #: rbui/screens/settings.py
 msgid "Small"
@@ -6757,7 +6757,7 @@ msgstr[0] "已选 %(n)s 个：释放 %(size)s"
 #: rbui/screens/space.py
 msgid "%s empty leftover"
 msgid_plural "%s empty leftovers"
-msgstr[0] ""
+msgstr[0] "%s 个空的残留文件"
 
 #: rbui/screens/space.py
 msgid "%s kept: they changed since the list was made"
@@ -6896,7 +6896,7 @@ msgstr "本机的每款游戏，最少玩的排前面"
 #. size is everything the games here take (e.g. "12.5 GB"); need is how many GB that download needs freed
 #: rbui/screens/space.py
 msgid "Everything here adds up to only %(size)s, less than the %(need)d GB to free for that download"
-msgstr ""
+msgstr "这里所有游戏加起来只有 %(size)s，不到该下载需要腾出的 %(need)d GB"
 
 #: rbui/screens/space.py
 msgid "Free up space here"
@@ -7104,12 +7104,12 @@ msgstr "背景色调"
 #. L in the colour editor: lower the value by a bigger step
 #: rbui/screens/themes.py
 msgid "Bigger step down"
-msgstr ""
+msgstr "大步减小"
 
 #. R in the colour editor: raise the value by a bigger step
 #: rbui/screens/themes.py
 msgid "Bigger step up"
-msgstr ""
+msgstr "大步增大"
 
 #: rbui/screens/themes.py
 msgid "Custom's Mode can be OLED: {A} opens it"
@@ -7568,7 +7568,7 @@ msgstr "修改地址"
 #. Profile and Client API Tokens are RomM's own names: write them as RomM's web page shows them in your language
 #: rbui/screens/welcome.py
 msgid "For a RomM that can't pair: Profile › Client API Tokens, create a token"
-msgstr ""
+msgstr "如果你的 RomM 无法配对：简介 › 客户端 API 令牌，创建一个令牌"
 
 #: rbui/screens/welcome.py
 msgid "Four steps and your library's here."
@@ -7577,12 +7577,12 @@ msgstr "四步，你的游戏库就到了。"
 #. Profile, Client API Tokens and Pair device are RomM's own names: write them as RomM's web page shows them in your language
 #: rbui/screens/welcome.py
 msgid "In RomM: Profile › Client API Tokens › Pair device. It's good for a minute."
-msgstr ""
+msgstr "在 RomM 里：简介 › 客户端 API 令牌 › 配对设备。一分钟内有效。"
 
 #. Profile and Client API Tokens are RomM's own names: write them as RomM's web page shows them in your language
 #: rbui/screens/welcome.py
 msgid "In RomM: Profile › Client API Tokens, then create a token."
-msgstr ""
+msgstr "在 RomM 里：简介 › 客户端 API 令牌，然后创建一个令牌。"
 
 #: rbui/screens/welcome.py
 msgid "It couldn't be checked. For a self-signed or home-lab certificate, turn verification off or add your CA bundle under Advanced."
@@ -7635,7 +7635,7 @@ msgstr "请先把你的 CA 证书包路径写进 config.json 的 verify_tls"
 #. Profile, Client API Tokens and Pair device are RomM's own names: write them as RomM's web page shows them in your language
 #: rbui/screens/welcome.py
 msgid "RomM turned the saved token away. Pair again: Profile › Client API Tokens › Pair device."
-msgstr ""
+msgstr "RomM 拒绝了保存的令牌。请重新配对：简介 › 客户端 API 令牌 › 配对设备。"
 
 #: rbui/screens/welcome.py
 msgid "Settings has all of this later, too."
@@ -8076,7 +8076,7 @@ msgstr "16 位主机的灰色，配美版手柄的薰衣草紫和紫色"
 
 #: rbui/theme.py
 msgid "The classic low-contrast palette, dark"
-msgstr ""
+msgstr "经典的低对比度配色，深色"
 
 #: rbui/theme.py
 msgid "The launch colour of the little cube, a touch lighter"
@@ -8170,7 +8170,7 @@ msgstr "重试下载"
 #. folder is a system's folder ("psx"); format the file format it's converted to after the download ("CHD")
 #: rbui/widgets/hero.py
 msgid "Saved to roms/%(folder)s as %(format)s."
-msgstr ""
+msgstr "已保存到 roms/%(folder)s，格式为 %(format)s。"
 
 #: rbui/widgets/hero.py
 msgid "Starts it in EmulationStation."
@@ -8607,12 +8607,12 @@ msgstr "文件夹"
 #. an hour of the day, where download hours start or end ("1 am – 7 am"). Also given: %(h24)d, the same hour from 0 to 23: a language that writes 24-hour time translates this as "%(h24)d:00" (or "%(h24)d h").
 #: romm/config.py
 msgid "%(h12)d am"
-msgstr ""
+msgstr "%(h24)d:00"
 
 #. the same as "%(h12)d am", after noon. Also given: %(h24)d, 13 to 23
 #: romm/config.py
 msgid "%(h12)d pm"
-msgstr ""
+msgstr "%(h24)d:00"
 
 #. a range of hours: "1 am – 7 am"
 #: romm/config.py
@@ -8630,11 +8630,11 @@ msgstr "PlayStation、Xbox 或任天堂手柄会显示为它专门设计的主�
 #. Profile and Client API Tokens are RomM's own names: write them as RomM's web page shows them in your language
 #: romm/config.py
 msgid "A RomM client API token with read access: in RomM, Profile, Client API Tokens. {A} edits it."
-msgstr ""
+msgstr "具有读取权限的 RomM 客户端 API 令牌：在 RomM 的“简介”→“客户端 API 令牌”里。按 {A} 编辑。"
 
 #: romm/config.py
 msgid "A game sent from RomM starts in seconds"
-msgstr ""
+msgstr "从 RomM 发送的游戏几秒内就会开始"
 
 #: romm/config.py
 msgid "A popup in EmulationStation when background downloads finish."
@@ -8932,7 +8932,7 @@ msgstr "低内存模式"
 #. Profile and Client API Tokens are RomM's own names: write them as RomM's web page shows them in your language
 #: romm/config.py
 msgid "Made in RomM: Profile, Client API Tokens"
-msgstr ""
+msgstr "在 RomM 里创建：简介，客户端 API 令牌"
 
 #: romm/config.py
 msgid "Make Xbox images bootable"
@@ -9496,7 +9496,7 @@ msgstr "zstd 无法压缩一帧"
 #: romm/core.py
 msgctxt "decimal mark"
 msgid "."
-msgstr ""
+msgstr "."
 
 #: romm/core.py
 msgid "Waiting for space: free %s more"
@@ -9865,7 +9865,7 @@ msgstr "%(what)s，但 %(why)s"
 #: romm/es.py
 msgid "Couldn't delete all of %(game)s: %(file)s and %(more)d more are still there"
 msgid_plural "Couldn't delete all of %(game)s: %(file)s and %(more)d more are still there"
-msgstr[0] ""
+msgstr[0] "无法删除 %(game)s 的全部内容：%(file)s 及另外 %(more)d 个仍在"
 
 #: romm/es.py
 msgid "Couldn't delete all of %(game)s: %(file)s is still there"
@@ -9874,7 +9874,7 @@ msgstr "无法删除 %(game)s 的全部内容：%(file)s 仍在"
 #: romm/es.py
 msgid "Couldn't delete all of the game: %(file)s and %(more)d more are still there"
 msgid_plural "Couldn't delete all of the game: %(file)s and %(more)d more are still there"
-msgstr[0] ""
+msgstr[0] "无法删除游戏的全部内容：%(file)s 及另外 %(more)d 个仍在"
 
 #: romm/es.py
 msgid "Couldn't delete all of the game: %s is still there"
@@ -10342,7 +10342,7 @@ msgstr "已损坏（第 %d 块与它的 SHA-1 不一致）"
 
 #: romm/stfs.py
 msgid "its volume descriptor is damaged"
-msgstr ""
+msgstr "卷描述符已损坏"
 
 #: romm/stfs.py
 msgid "lists more in its files than it holds"

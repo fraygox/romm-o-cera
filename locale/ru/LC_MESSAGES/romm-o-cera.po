@@ -137,7 +137,7 @@ msgstr "Упаковка"
 #. a conversion you paused (Pause in Conversions)
 #: rb_chd.py
 msgid "Paused by you"
-msgstr ""
+msgstr "Приостановлено вами"
 
 #: rb_chd.py
 msgid "Paused while EmulationStation is busy"
@@ -229,7 +229,7 @@ msgstr "распаковано не полностью (%s)"
 
 #: rb_chd.py
 msgid "it isn't newer than the game's own version"
-msgstr ""
+msgstr "это не новее версии самой игры"
 
 #: rb_chd.py
 msgid "it only holds the changes to an earlier version (a delta update): a full one is needed"
@@ -886,7 +886,7 @@ msgstr "В config.json ошибка, поэтому используются с�
 #. %s: the hours set in Settings ("1 am – 7 am"); this follows "Queued …"
 #: rbui/app.py
 msgid "download hours: %s"
-msgstr ""
+msgstr "часы загрузки: %s"
 
 #: rbui/app.py
 msgid "paused (Activity, {X} Actions resumes)"
@@ -1208,15 +1208,15 @@ msgstr "Игры, которые уже на приставке, не включ
 
 #: rbui/modals.py
 msgid "Games here: %(here)d · found in RomM: %(found)d · with everything RomM has: %(complete)d."
-msgstr ""
+msgstr "Игр здесь: %(here)d · найдено в RomM: %(found)d · с полным набором из RomM: %(complete)d."
 
 #: rbui/modals.py
 msgid "Games here: %(here)d · found in RomM: %(found)d. All of them already have everything RomM has for them."
-msgstr ""
+msgstr "Игр здесь: %(here)d · найдено в RomM: %(found)d. У всех уже есть всё, что есть в RomM."
 
 #: rbui/modals.py
 msgid "Games here: {here:,} · found in RomM: {found:,} · already complete: {complete:,}. Only what's missing is added: info, and art where there's no file yet; art already on the box is never replaced. Saved when you leave RomM-o-Cera."
-msgstr ""
+msgstr "Игр здесь: {here:,} · найдено в RomM: {found:,} · уже полные: {complete:,}. Добавляется только недостающее: данные и обложки там, где ещё нет файла; обложки на приставке не заменяются. Сохранится при выходе из RomM-o-Cera."
 
 #: rbui/modals.py
 msgid "Keep"
@@ -1390,7 +1390,7 @@ msgstr[2] "около %(days)d дн. при %(speed)s/s"
 #. hours is a number with one decimal, already written with the language's decimal mark: "1.5"
 #: rbui/modals.py
 msgid "about %(hours)s hours at %(speed)s/s"
-msgstr ""
+msgstr "около %(hours)s ч при %(speed)s/s"
 
 #: rbui/modals.py
 msgid "about %(minutes)d min at %(speed)s/s"
@@ -1857,7 +1857,7 @@ msgstr "Загрузка бэклога…"
 #. Backlogged is RomM's own name for the status: write it as RomM's web page shows it in your language
 #: rbui/screens/backlog.py
 msgid "Mark games as Backlogged in RomM and they show up here."
-msgstr ""
+msgstr "Отметьте игры как «Отложено» в RomM, и они появятся здесь."
 
 #: rbui/screens/backlog.py
 msgid "No Batocera system"
@@ -1889,7 +1889,7 @@ msgstr "Перезагрузить из RomM"
 
 #: rbui/screens/backlog.py
 msgid "Starting now: {fit:,}. Waiting for room: {wait:,}."
-msgstr ""
+msgstr "Сразу начнутся: {fit:,}. Ждут места: {wait:,}."
 
 #: rbui/screens/backlog.py
 msgid "Still listing your backlog…"
@@ -3000,7 +3000,7 @@ msgstr "Игры, которых не видит ES"
 #. "Games ES can't see" is the name of a row in this list
 #: rbui/screens/check.py
 msgid "Games ES can't see opens a screen of its own: it can't be picked"
-msgstr ""
+msgstr "«Игры, которых не видит ES» открываются отдельным экраном: выбрать нельзя"
 
 #: rbui/screens/check.py
 msgid "It didn't finish"
@@ -3419,7 +3419,7 @@ msgstr "Место есть"
 #. %s is the name of a row of shelves ("Genres")
 #: rbui/screens/collection.py
 msgid "See all: %s"
-msgstr ""
+msgstr "Показать все: %s"
 
 #: rbui/screens/collection.py
 msgid "Series"
@@ -3440,7 +3440,7 @@ msgstr "Больше не хранить на приставке"
 #. Backlogged is RomM's own name for the status: write it as RomM's web page shows it in your language
 #: rbui/screens/collection.py
 msgid "The games you marked as Backlogged in RomM, with what fits on this box now."
-msgstr ""
+msgstr "Игры, которые вы отметили как «Отложено» в RomM, и то, что из них помещается на приставку сейчас."
 
 #: rbui/screens/collection.py
 msgid "Themes"
@@ -3625,23 +3625,23 @@ msgstr "На приставке нет игр: %s"
 
 #: rbui/screens/compare.py
 msgid "No game here differs from RomM."
-msgstr ""
+msgstr "Нет игр, которые отличаются от RomM."
 
 #: rbui/screens/compare.py
 msgid "No game here is missing from RomM."
-msgstr ""
+msgstr "Нет игр, которых нет в RomM."
 
 #: rbui/screens/compare.py
 msgid "No game here is newer in RomM."
-msgstr ""
+msgstr "Нет игр, которые новее в RomM."
 
 #: rbui/screens/compare.py
 msgid "No game here matches RomM."
-msgstr ""
+msgstr "Нет игр, которые совпадают с RomM."
 
 #: rbui/screens/compare.py
 msgid "No games here."
-msgstr ""
+msgstr "Здесь нет игр."
 
 #: rbui/screens/compare.py
 msgid "None of these games are on this box"
@@ -3784,9 +3784,9 @@ msgstr "%(size)s, экономия %(saved)s"
 #: rbui/screens/compress.py
 msgid "%(system)s: compress the %(n)s game here?"
 msgid_plural "%(system)s: compress all %(n)s games here?"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "%(system)s: сжать %(n)s игру здесь?"
+msgstr[1] "%(system)s: сжать все %(n)s игры здесь?"
+msgstr[2] "%(system)s: сжать все %(n)s игр здесь?"
 
 #: rbui/screens/compress.py
 msgid "%(tool)s isn't installed yet: Settings › %(setting)s"
@@ -3825,7 +3825,7 @@ msgstr "%s: не сконвертировать"
 #. %s is a system's name ("PlayStation")
 #: rbui/screens/compress.py
 msgid "%s: compress every game here?"
-msgstr ""
+msgstr "%s: сжать все игры здесь?"
 
 #: rbui/screens/compress.py
 msgid "A converter takes these, but they can't be converted as they are, so they're left alone."
@@ -3833,7 +3833,7 @@ msgstr "Конвертер их принимает, но в таком виде 
 
 #: rbui/screens/compress.py
 msgid "Add the disc's key to bios/ps3keys and it shows up in Compress."
-msgstr ""
+msgstr "Добавьте ключ диска в bios/ps3keys, и она появится в «Сжатии»."
 
 #: rbui/screens/compress.py
 msgid "After"
@@ -3879,7 +3879,7 @@ msgstr[2] "Сжать все %s"
 #. %s is a system's name ("PlayStation")
 #: rbui/screens/compress.py
 msgid "Compress all: %s"
-msgstr ""
+msgstr "Сжать все: %s"
 
 #: rbui/screens/compress.py
 msgid "Compress this one"
@@ -3944,12 +3944,12 @@ msgstr "Сначала нужно установить %(tool)s: Настрой�
 #. %s is a tool's name
 #: rbui/screens/compress.py
 msgid "First %s is downloading…"
-msgstr ""
+msgstr "Сначала скачивается %s…"
 
 #. %s is a tool's name
 #: rbui/screens/compress.py
 msgid "First %s is downloading… Then these compress like the others."
-msgstr ""
+msgstr "Сначала скачивается %s… Затем они сожмутся, как остальные."
 
 #: rbui/screens/compress.py
 msgid "First turn on %s in Settings."
@@ -4057,9 +4057,9 @@ msgstr "не сконвертировать"
 #: rbui/screens/compress.py
 msgid "made %d Xbox game bootable"
 msgid_plural "made %d Xbox games bootable"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "%d игра Xbox сделана загрузочной"
+msgstr[1] "%d игры Xbox сделаны загрузочными"
+msgstr[2] "%d игр Xbox сделано загрузочными"
 
 #: rbui/screens/compress.py
 msgid "needs its tool"
@@ -4720,9 +4720,9 @@ msgstr "Включить саундтрек"
 #: rbui/screens/game.py
 msgid "Played %d time here"
 msgid_plural "Played %d times here"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Играли здесь: %d раз"
+msgstr[1] "Играли здесь: %d раза"
+msgstr[2] "Играли здесь: %d раз"
 
 #: rbui/screens/game.py
 msgid "Played here {when} · {n} play"
@@ -4831,9 +4831,9 @@ msgstr "{format} в архиве {archive}"
 #: rbui/screens/game.py
 msgid "{n} disc, {format}"
 msgid_plural "{n} discs, {format}"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "{n} диск, {format}"
+msgstr[1] "{n} диска, {format}"
+msgstr[2] "{n} дисков, {format}"
 
 #: rbui/screens/game.py
 msgid "{size} · {unpacked} unpacked"
@@ -5259,9 +5259,9 @@ msgstr[2] "{:,} игр; те, что уже на приставке, пропу�
 #: rbui/screens/games.py
 msgid "{:,} not on this box"
 msgid_plural "{:,} not on this box"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "{:,} не на приставке"
+msgstr[1] "{:,} не на приставке"
+msgstr[2] "{:,} не на приставке"
 
 #: rbui/screens/games.py
 msgid "{:,} total"
@@ -5270,9 +5270,9 @@ msgstr "Всего: {:,}"
 #: rbui/screens/games.py
 msgid "{:,}+ not on this box"
 msgid_plural "{:,}+ not on this box"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "{:,}+ не на приставке"
+msgstr[1] "{:,}+ не на приставке"
+msgstr[2] "{:,}+ не на приставке"
 
 #: rbui/screens/games.py
 msgid "{L} symbols · {R} or {START} searches"
@@ -5601,7 +5601,7 @@ msgstr "Игры с дисков сжимаются здесь в фоне по�
 #: rbui/screens/installed.py
 msgctxt "when it ended"
 msgid "Finished"
-msgstr ""
+msgstr "Завершено"
 
 #: rbui/screens/installed.py
 msgid "Frees %s, after you confirm"
@@ -5744,7 +5744,7 @@ msgstr[2] "%d саундтреков"
 
 #: rbui/screens/jukebox.py
 msgid "A few tracks from this mix"
-msgstr ""
+msgstr "Несколько треков из этого микса"
 
 #: rbui/screens/jukebox.py
 msgid "Browse by: %s"
@@ -5754,7 +5754,7 @@ msgstr "Обзор по: %s"
 #: rbui/screens/jukebox.py
 msgctxt "jukebox field"
 msgid "By"
-msgstr ""
+msgstr "Автор"
 
 #: rbui/screens/jukebox.py
 msgid "Can't be played here"
@@ -5800,7 +5800,7 @@ msgstr "Ищет саундтреки по названию игры и комп
 #: rbui/screens/jukebox.py
 msgctxt "jukebox field"
 msgid "From"
-msgstr ""
+msgstr "Из"
 
 #: rbui/screens/jukebox.py
 msgid "Game genres"
@@ -6000,7 +6000,7 @@ msgstr "с начала"
 
 #: rbui/screens/jukebox.py
 msgid "from track %(n)d: %(track)s"
-msgstr ""
+msgstr "с трека %(n)d: %(track)s"
 
 #: rbui/screens/jukebox.py rbui/screens/music.py
 msgid "someone"
@@ -6411,7 +6411,7 @@ msgstr "Выключить"
 #. the A button's hint on a music source: turns it on or off
 #: rbui/screens/music.py
 msgid "Turn on/off"
-msgstr ""
+msgstr "Вкл./выкл."
 
 #: rbui/screens/music.py
 msgid "Up to date"
@@ -6489,7 +6489,7 @@ msgstr "10 секунд"
 #. Profile and Client API Tokens are RomM's own names: write them as RomM's web page shows them in your language
 #: rbui/screens/settings.py
 msgid "A RomM client API token with read access: in RomM, Profile, Client API Tokens."
-msgstr ""
+msgstr "Клиентский API-токен RomM с доступом на чтение: в RomM — Профиль, Client API Tokens."
 
 #: rbui/screens/settings.py
 msgid "Add what RomM has to games already here"
@@ -6909,7 +6909,7 @@ msgstr "Вход без ввода: приставка показывает ко
 #. Profile, Client API Tokens and Pair device are RomM's own names: write them as RomM's web page shows them in your language
 #: rbui/screens/settings.py
 msgid "Sign in without typing the token: in RomM open Profile, Client API Tokens, press Pair device, and type the 8-character code here within a minute. Give each box its own token."
-msgstr ""
+msgstr "Вход без ввода токена: в RomM откройте Профиль, Client API Tokens, нажмите «Привязать устройство» и в течение минуты введите здесь код из 8 символов. Для каждой приставки заведите свой токен."
 
 #: rbui/screens/settings.py
 msgid "Small"
@@ -7185,9 +7185,9 @@ msgstr[2] "Выбрано: %(n)s — освободит %(size)s"
 #: rbui/screens/space.py
 msgid "%s empty leftover"
 msgid_plural "%s empty leftovers"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "%s пустой остаток"
+msgstr[1] "%s пустых остатка"
+msgstr[2] "%s пустых остатков"
 
 #: rbui/screens/space.py
 msgid "%s kept: they changed since the list was made"
@@ -7338,7 +7338,7 @@ msgstr "Все игры на приставке, сначала те, в кот�
 #. size is everything the games here take (e.g. "12.5 GB"); need is how many GB that download needs freed
 #: rbui/screens/space.py
 msgid "Everything here adds up to only %(size)s, less than the %(need)d GB to free for that download"
-msgstr ""
+msgstr "Все игры здесь занимают всего %(size)s — меньше, чем %(need)d GB, которые нужно освободить для загрузки"
 
 #: rbui/screens/space.py
 msgid "Free up space here"
@@ -7550,12 +7550,12 @@ msgstr "Оттенок фона"
 #. L in the colour editor: lower the value by a bigger step
 #: rbui/screens/themes.py
 msgid "Bigger step down"
-msgstr ""
+msgstr "Большой шаг вниз"
 
 #. R in the colour editor: raise the value by a bigger step
 #: rbui/screens/themes.py
 msgid "Bigger step up"
-msgstr ""
+msgstr "Большой шаг вверх"
 
 #: rbui/screens/themes.py
 msgid "Custom's Mode can be OLED: {A} opens it"
@@ -8042,7 +8042,7 @@ msgstr "Изменить адрес"
 #. Profile and Client API Tokens are RomM's own names: write them as RomM's web page shows them in your language
 #: rbui/screens/welcome.py
 msgid "For a RomM that can't pair: Profile › Client API Tokens, create a token"
-msgstr ""
+msgstr "Если RomM не поддерживает привязку: Профиль › Client API Tokens, создайте токен"
 
 #: rbui/screens/welcome.py
 msgid "Four steps and your library's here."
@@ -8051,12 +8051,12 @@ msgstr "Четыре шага, и ваша библиотека здесь."
 #. Profile, Client API Tokens and Pair device are RomM's own names: write them as RomM's web page shows them in your language
 #: rbui/screens/welcome.py
 msgid "In RomM: Profile › Client API Tokens › Pair device. It's good for a minute."
-msgstr ""
+msgstr "В RomM: Профиль › Client API Tokens › Привязать устройство. Код действует минуту."
 
 #. Profile and Client API Tokens are RomM's own names: write them as RomM's web page shows them in your language
 #: rbui/screens/welcome.py
 msgid "In RomM: Profile › Client API Tokens, then create a token."
-msgstr ""
+msgstr "В RomM: Профиль › Client API Tokens, затем создайте токен."
 
 #: rbui/screens/welcome.py
 msgid "It couldn't be checked. For a self-signed or home-lab certificate, turn verification off or add your CA bundle under Advanced."
@@ -8109,7 +8109,7 @@ msgstr "Сначала укажите путь к своему пакету CA �
 #. Profile, Client API Tokens and Pair device are RomM's own names: write them as RomM's web page shows them in your language
 #: rbui/screens/welcome.py
 msgid "RomM turned the saved token away. Pair again: Profile › Client API Tokens › Pair device."
-msgstr ""
+msgstr "RomM отклонил сохранённый токен. Привяжите заново: Профиль › Client API Tokens › Привязать устройство."
 
 #: rbui/screens/welcome.py
 msgid "Settings has all of this later, too."
@@ -8552,7 +8552,7 @@ msgstr "Серые тона 16-битной консоли с лавандовы
 
 #: rbui/theme.py
 msgid "The classic low-contrast palette, dark"
-msgstr ""
+msgstr "Классическая тёмная палитра без резких контрастов"
 
 #: rbui/theme.py
 msgid "The launch colour of the little cube, a touch lighter"
@@ -8656,7 +8656,7 @@ msgstr "Повторить загрузку"
 #. folder is a system's folder ("psx"); format the file format it's converted to after the download ("CHD")
 #: rbui/widgets/hero.py
 msgid "Saved to roms/%(folder)s as %(format)s."
-msgstr ""
+msgstr "Сохранено в roms/%(folder)s как %(format)s."
 
 #: rbui/widgets/hero.py
 msgid "Starts it in EmulationStation."
@@ -9099,12 +9099,12 @@ msgstr "папка"
 #. an hour of the day, where download hours start or end ("1 am – 7 am"). Also given: %(h24)d, the same hour from 0 to 23: a language that writes 24-hour time translates this as "%(h24)d:00" (or "%(h24)d h").
 #: romm/config.py
 msgid "%(h12)d am"
-msgstr ""
+msgstr "%(h24)d:00"
 
 #. the same as "%(h12)d am", after noon. Also given: %(h24)d, 13 to 23
 #: romm/config.py
 msgid "%(h12)d pm"
-msgstr ""
+msgstr "%(h24)d:00"
 
 #. a range of hours: "1 am – 7 am"
 #: romm/config.py
@@ -9122,11 +9122,11 @@ msgstr "Геймпад PlayStation, Xbox или Nintendo показывает с
 #. Profile and Client API Tokens are RomM's own names: write them as RomM's web page shows them in your language
 #: romm/config.py
 msgid "A RomM client API token with read access: in RomM, Profile, Client API Tokens. {A} edits it."
-msgstr ""
+msgstr "Клиентский API-токен RomM с доступом на чтение: в RomM — Профиль, Client API Tokens. {A} — изменить."
 
 #: romm/config.py
 msgid "A game sent from RomM starts in seconds"
-msgstr ""
+msgstr "Игра, отправленная из RomM, начинает загружаться за секунды"
 
 #: romm/config.py
 msgid "A popup in EmulationStation when background downloads finish."
@@ -9424,7 +9424,7 @@ msgstr "Режим малой памяти"
 #. Profile and Client API Tokens are RomM's own names: write them as RomM's web page shows them in your language
 #: romm/config.py
 msgid "Made in RomM: Profile, Client API Tokens"
-msgstr ""
+msgstr "Создаётся в RomM: Профиль, Client API Tokens"
 
 #: romm/config.py
 msgid "Make Xbox images bootable"
@@ -9988,7 +9988,7 @@ msgstr "zstd не смог сжать кадр"
 #: romm/core.py
 msgctxt "decimal mark"
 msgid "."
-msgstr ""
+msgstr ","
 
 #: romm/core.py
 msgid "Waiting for space: free %s more"
@@ -10357,9 +10357,9 @@ msgstr "%(what)s, но %(why)s"
 #: romm/es.py
 msgid "Couldn't delete all of %(game)s: %(file)s and %(more)d more are still there"
 msgid_plural "Couldn't delete all of %(game)s: %(file)s and %(more)d more are still there"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Не удалось удалить всё из %(game)s: остался %(file)s и ещё %(more)d"
+msgstr[1] "Не удалось удалить всё из %(game)s: остались %(file)s и ещё %(more)d"
+msgstr[2] "Не удалось удалить всё из %(game)s: остались %(file)s и ещё %(more)d"
 
 #: romm/es.py
 msgid "Couldn't delete all of %(game)s: %(file)s is still there"
@@ -10368,9 +10368,9 @@ msgstr "Не удалось удалить всё из %(game)s: остался 
 #: romm/es.py
 msgid "Couldn't delete all of the game: %(file)s and %(more)d more are still there"
 msgid_plural "Couldn't delete all of the game: %(file)s and %(more)d more are still there"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Не удалось удалить всю игру: остался %(file)s и ещё %(more)d"
+msgstr[1] "Не удалось удалить всю игру: остались %(file)s и ещё %(more)d"
+msgstr[2] "Не удалось удалить всю игру: остались %(file)s и ещё %(more)d"
 
 #: romm/es.py
 msgid "Couldn't delete all of the game: %s is still there"
@@ -10844,7 +10844,7 @@ msgstr "повреждён (блок %d не совпадает с SHA-1)"
 
 #: romm/stfs.py
 msgid "its volume descriptor is damaged"
-msgstr ""
+msgstr "повреждён дескриптор тома"
 
 #: romm/stfs.py
 msgid "lists more in its files than it holds"
