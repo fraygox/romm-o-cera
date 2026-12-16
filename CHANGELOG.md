@@ -3,6 +3,23 @@
 Every stable release. Nightly builds: the commits on main since the last one.
 Releases up to v0.8.0: [GitHub Releases](https://github.com/fraygox/romm-o-cera/releases).
 
+## v0.19.0 (2026-12-16)
+
+Send games to the box from RomM's web page, sign in by scanning a code, and sound styles
+
+### Features
+- **feat:** A game sent from RomM's web page downloads on the box. In RomM (5.4 or newer), a game's menu has Install on device: pick the box there and the game arrives as an ordinary download, and RomM is told how it ended (done, already installed, or failed with the reason). Cancelling it in RomM stops the download on the box. The box asks RomM for what was sent every 30 seconds while RomM-o-Cera is open; a game sent while it's closed waits at RomM and is picked up the next time the app opens. Nothing on your network has to reach the box. Settings › RomM server › Install from RomM's web page turns it off. See [Sending a game from RomM](https://fraygox.github.io/romm-o-cera/connecting/#sending-a-game-from-romm).
+- **feat:** Sign the box in by scanning a code. Settings › RomM server › Pair by scanning a code shows a QR code and a short code; scan it with your phone, sign in to RomM and approve the box. Nothing is typed, and RomM gives the box a token of its own. This is the sign-in that Install on device needs.
+- **feat:** Five sound styles beside the original: Arcade, Wood, Glass, Deep and Laser, in Settings › Sounds › Sound style. Each covers the clicks as you browse and the chimes of a popup, and is as loud as Classic. Classic is the sounds the app always had, unchanged, and stays the default.
+- **feat:** Settings' This app section is now four: Appearance (theme, tile size), Sounds, Performance (GPU, frame rate, frame counter, profile, cover cache) and Help (documentation, BIOS files, credits, reset). No setting was removed. The row for the clicks is now called Browsing sounds.
+
+### Good to know
+- To get Install on device on a box that's already set up, pair it again with Pair by scanning a code. A token you typed in, or one from RomM's Pair button, keeps working as before, without it.
+- First-run Welcome still pairs with the 8-character code. After it, pair once more by scanning a code in Settings to receive games from RomM.
+- RomM-o-Cera now writes to RomM for the first time, and only this: the box's own device record, and the outcome of each install sent to it. Everything else is still read-only.
+- A disc of a multi-disc game sent from RomM arrives as that one disc. Send each disc, or download the game on the box, where it comes as a set.
+- Runs on Batocera 43 and 44.
+
 ## v0.18.0 (2026-12-15)
 
 A PS4 .zar game's DLC from RomM, and RomM 5.5
