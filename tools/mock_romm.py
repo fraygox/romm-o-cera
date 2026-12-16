@@ -777,6 +777,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"mode": Handler.recs_mode})
         if path == "/mock/pair-seen":
             return self._json(Handler.pair_seen)
+        if path.startswith(("/api/auth/device/", "/api/devices/", "/mock/device/")):
+            try:
+                body = json.loads(raw or b"{}")
+            except ValueError:
+                body = None
+            return self._json(*self.device_call("POST", path, body if isinstance(body, dict) else {}))
         if path == "/api/client-tokens/exchange":
             Handler.pair_seen.append(self.headers.get("Authorization"))
             try:
@@ -792,6 +798,129 @@ class Handler(BaseHTTPRequestHandler):
                                "created_at": "2026-01-01T00:00:00Z", "user_id": 1, "device_id": None,
                                "raw_token": "rmm_" + hashlib.sha256(code.encode()).hexdigest()})
         return self._json({"detail": "Not Found"}, 404)
+
+    def do_PUT(self):
+        path = urllib.parse.urlparse(self.path).path
+        n = int(self.headers.get("Content-Length") or 0)
+        try:
+            body = json.loads(self.rfile.read(n) if n else b"{}")
+        except ValueError:
+            body = {}
+        return self._json(*self.device_call("PUT", path, body if isinstance(body, dict) else {}))
+
+    # RomM 5.4+'s devices: pairing with a code to scan (/api/auth/device), and the installs its web
+    # page sends to a device (/api/devices/{id}/installs). /mock/device/* stands in for the web
+    # page: approve | deny a pairing, install | cancel a game, state.
+    dev = {"flows": {}, "devices": {}, "installs": {}, "ended": [], "n": 0}
+
+    def device_call(self, method, path, body):
+        d, parts = Handler.dev, path.strip("/").split("/")
+        auth = (self.headers.get("Authorization") or "").partition(" ")[2]
+        now = time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime())
+
+        def bound(device_id):               # the device, for its own token alone
+            dv = d["devices"].get(device_id)
+            return dv if dv and dv["token"] == auth else None
+        if path == "/mock/device/state":
+            return ({"devices": d["devices"], "installs": d["installs"], "ended": d["ended"],
+                     "flows": [{"user_code": f["user_code"], "status": f["status"]} for f in d["flows"].values()]},)
+        if path == "/mock/device/off":             # RomM's DEVICE_INSTALL_ENABLED=false
+            d["installs_off"] = True
+            return ({},)
+        if path == "/mock/device/reset":
+            d.update(flows={}, devices={}, installs={}, ended=[], installs_off=bool(body.get("installs_off")))
+            return ({},)
+        if path == "/api/auth/device/init":
+            if not (body.get("client_device_identifier") and body.get("name") and body.get("requested_scopes")):
+                return {"detail": [{"msg": "Field required"}]}, 422
+            d["n"] += 1
+            code = hashlib.sha256(b"flow%d" % d["n"]).hexdigest()
+            user = "".join(random.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(8))
+            d["flows"][code] = dict(body, user_code=user, status="pending")
+            return {"device_code": code, "user_code": user, "verification_path": "/pair/device",
+                    "verification_path_complete": "/pair/device?user_code=" + user,
+                    "expires_in": int(body.get("_expires_in") or 600), "interval": int(body.get("_interval") or 5)}, 201
+        if path in ("/mock/device/approve", "/mock/device/deny"):
+            f = next((f for f in d["flows"].values() if f["user_code"] == body.get("user_code")
+                      or (not body.get("user_code") and f["status"] == "pending")), None)
+            if f is None:
+                return {"detail": "Unknown or expired code"}, 404
+            if path.endswith("deny"):
+                f["status"] = "denied"
+                return ({},)
+            did = next((k for k, v in d["devices"].items()
+                        if v["client_device_identifier"] == f["client_device_identifier"]), None) \
+                or "dev-%d" % (len(d["devices"]) + 1)
+            scopes = sorted(set(f["requested_scopes"]) - set(body.get("without") or []))
+            d["n"] += 1
+            d["devices"][did] = {"id": did, "name": f["name"], "client": f.get("client"), "platform": f.get("platform"),
+                                 "client_version": f.get("client_version"), "capabilities": None,
+                                 "client_device_identifier": f["client_device_identifier"],
+                                 "token": "rmm_" + hashlib.sha256(b"device%d" % d["n"]).hexdigest(), "scopes": scopes}
+            f.update(status="approved", device_id=did)
+            return ({"device_id": did, "device_name": f["name"]},)
+        if path == "/api/auth/device/token":
+            f = d["flows"].get(body.get("device_code"))
+            if f is None or f["status"] == "used":
+                return {"detail": "expired_token"}, 400
+            if f["status"] == "pending":
+                return {"detail": "authorization_pending"}, 400
+            if f["status"] == "denied":
+                return {"detail": "access_denied"}, 400
+            f["status"] = "used"
+            dv = d["devices"][f["device_id"]]
+            return ({"id": 7, "access_token": dv["token"], "device_id": dv["id"], "scopes": dv["scopes"], "expires_at": None},)
+        if path == "/mock/device/install":
+            dv = d["devices"].get(body.get("device_id")) or next(iter(d["devices"].values()), None)
+            if dv is None:
+                return {"detail": "Device not found"}, 404
+            if (dv["capabilities"] or {}).get("remote_install") is not True:
+                return {"detail": "Device %s does not accept remote installs" % dv["id"]}, 400
+            rom = next((r for r in self.roms if r["id"] == body.get("rom_id")), None)
+            if rom is None:
+                return {"detail": "Rom not found"}, 404
+            d["n"] += 1
+            rid = "req-%d" % d["n"]
+            d["installs"][rid] = {"id": rid, "user_id": 1, "device_id": dv["id"], "rom_id": body.get("as_rom_id") or rom["id"],
+                                  "file_ids": body.get("file_ids") or [rom["id"]], "status": "pending", "reason": None,
+                                  "created_at": now, "updated_at": now}
+            return d["installs"][rid], 201
+        if path == "/mock/device/cancel":
+            req = d["installs"].pop(body.get("id"), None)
+            if req is None:
+                return {"detail": "Install request not found"}, 404
+            d["ended"].append(dict(req, status="cancelled"))
+            return (d["ended"][-1],)
+        if parts[:2] == ["api", "devices"] and len(parts) >= 3:
+            if Handler.dev.get("installs_off"):
+                return {"detail": "Installing on a device is disabled on this server"}, 404
+            dv = d["devices"].get(parts[2])
+            if dv is None:
+                return {"detail": "Device with ID %s not found" % parts[2]}, 404
+            if len(parts) == 3 and method == "PUT":
+                if bound(parts[2]) is None:
+                    return {"detail": "Device with ID %s not found" % parts[2]}, 404
+                dv.update({k: v for k, v in body.items() if k in ("capabilities", "client_version", "hostname", "name")})
+                return ({k: v for k, v in dv.items() if k != "token"},)
+            if parts[3:] == ["installs", "claim"] and method == "POST":
+                if bound(parts[2]) is None:
+                    return {"detail": "Only the device itself can do this"}, 403
+                mine = [r for r in d["installs"].values() if r["device_id"] == dv["id"]]
+                for r in mine:
+                    r["status"] = "taken"
+                return (mine,)
+            if len(parts) == 5 and parts[3] == "installs" and method == "PUT":
+                if bound(parts[2]) is None:
+                    return {"detail": "Only the device itself can do this"}, 403
+                req = d["installs"].get(parts[4])
+                if req is None:
+                    return {"detail": "Install request %s not found" % parts[4]}, 404
+                if req["status"] != "taken" or body.get("status") not in ("done", "already_installed", "failed"):
+                    return {"detail": "Cannot move a %s request to %s" % (req["status"], body.get("status"))}, 409
+                del d["installs"][parts[4]]
+                d["ended"].append(dict(req, status=body["status"], reason=body.get("reason")))
+                return (d["ended"][-1],)
+        return {"detail": "Not Found"}, 404
 
     @classmethod
     def filter_values(cls):

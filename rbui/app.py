@@ -197,6 +197,10 @@ class App:
         self.fetched = False          # the platform list was asked for once (a 401 then opens Welcome)
         self.junk = None              # filename tags hidden by "Hide prototypes, demos & hacks"
         self.player_counts = None     # RomM's player count values (the Players filter), asked for on first use
+        self.remote_busy = 0.0        # when the round of remote installs on its way (claim, look up, report) began; 0: none
+        self.remote_at = 0.0          # when the next round is due (time.monotonic)
+        self.remote_told = None       # (conn_gen, on) RomM was last told about taking installs
+        self.remote_off = None        # the conn_gen RomM refused this box's claims for: no more till a reconnect
         self.recs = None              # Recommended for you: [(rom, why, seed name)], [] when RomM has none (Home asks once)
         self.conn_gen = 0             # bumped on every reconnect: per-server data from before it is dropped
         self.music_total = None       # tracks in RomM's jukebox (Home shows Music when there are any); None: not asked yet
@@ -719,6 +723,133 @@ class App:
         self.toast("Queued: %s" % what + self.hours_note(),
                    theme.AMBER if self.downloader.hold else theme.GREEN)
         self.space_check()
+
+    # ---- games sent to this box from RomM's web page (romm/remote.py)
+    def remote_changed(self):
+        """Install from RomM's web page was switched: tell RomM now."""
+        self.remote_told, self.remote_at = None, 0.0
+
+    REMOTE_STUCK = 300          # a round that never ended (its answer lost) gives way to a new one after this
+
+    def remote_tick(self, now=None):
+        """Every REMOTE_EVERY seconds while connected as a device: claim what RomM has for this
+        box, queue the new ones, tell RomM how the earlier ones ended, stop the ones cancelled
+        there. One round at a time; the network runs off the UI thread."""
+        now = time.monotonic() if now is None else now
+        cfg, gen = self.cfg, self.conn_gen
+        did, want = cfg["device_id"], bool(cfg["remote_install"])
+        if not did or self.status != "Online" or now < self.remote_at or self.remote_off == gen:
+            return
+        if self.remote_busy and now - self.remote_busy < self.REMOTE_STUCK:
+            return
+        if not want and self.remote_told == (gen, False):
+            return
+        self.remote_busy, self.remote_at = now or 1e-9, now + rommlib.REMOTE_EVERY
+        api, told = self.api, self.remote_told == (gen, want)
+
+        def end():
+            self.remote_busy = 0.0
+
+        def failed(e):
+            end()
+            if gen != self.conn_gen:
+                return
+            st = getattr(e, "status", None)
+            if st in (401, 403, 404):       # not this box's device (any more), or RomM has installs off
+                self.remote_off = gen
+                rommlib.log("remote installs: off until the next connect (%s)" % e)
+                if st == 401:               # the device was deleted in RomM, and its token with it
+                    self.toast("RomM no longer knows this box: pair it again by scanning a code", theme.AMBER)
+                elif want:
+                    self.toast("RomM can't send games to this box: pair it again by scanning a code "
+                               "(or installs are switched off in RomM)", theme.AMBER)
+            else:
+                rommlib.log("remote installs: %s" % e)
+
+        def claim():
+            if not told:
+                api.device_update(did, capabilities={"remote_install": want}, client_version=rommlib.VERSION)
+            return api.installs_claim(did) if want else None
+
+        def claimed(taken):
+            if gen != self.conn_gen:
+                return end()
+            self.remote_told = (gen, want)
+            if taken is None:
+                return end()
+            records = rommlib.remote_load()
+            new, reports, cancels, gone = rommlib.remote_plan(
+                taken, records, self.downloader.job_for, self.library.is_installed)
+            for rid, j in cancels:
+                self.downloader.cancel_job(j)
+                self.toast("Cancelled in RomM: %s" % j.label, theme.AMBER)
+            for rid in gone:
+                records.pop(rid, None)
+            if gone:
+                rommlib.remote_save(records)
+            if not new and not reports:
+                return end()
+
+            def look_up():
+                roms = {}
+                for req in new:
+                    try:
+                        roms[req["id"]] = api.rom(req["rom_id"])
+                    except rommlib.RommError as e:
+                        if "HTTP 404" in str(e):
+                            roms[req["id"]] = None             # hidden from this token, or deleted
+                        else:
+                            rommlib.log("remote installs: %s" % e)      # asked again next round
+                return roms
+            self.bg(look_up, lambda roms: looked_up(records, new, reports, roms), failed)
+
+        def looked_up(records, new, reports, roms):
+            if gen != self.conn_gen:
+                return end()
+            queued = 0
+            for req in new:
+                if req["id"] not in roms:
+                    continue
+                rom = roms[req["id"]]
+                system = self.system_for(rom) if rom else None
+                j = self.downloader.job_for(rom["id"]) if rom else None
+                here = bool(rom and system and self.library.is_installed(rom, system))
+                what = rommlib.remote_first(req, rom, system, j, here)
+                if what[0] == "report":
+                    reports.append((req["id"],) + tuple(what[1:]))
+                    continue
+                if what[0] == "queue":
+                    extras = rommlib.romm_extra_files(rom, system)
+                    both = bool({f["id"] for f in extras} & set(req.get("file_ids") or []))
+                    self.downloader.enqueue(dict(rom, _extras=True) if both else rom, system)
+                    self.toast("Sent from RomM: %s — queued" % rom_title(rom) + self.hours_note(),
+                               theme.AMBER if self.downloader.hold else theme.GREEN)
+                    queued += 1
+                records[req["id"]] = rommlib.remote_record(rom, system)
+            if queued or any(r["id"] in records for r in new):
+                rommlib.remote_save(records)
+            if queued:
+                self.space_check()
+            if not reports:
+                return end()
+
+            def report():
+                ended = []
+                for rid, status, reason in reports:
+                    try:
+                        api.install_report(did, rid, status, reason)
+                        ended.append(rid)
+                    except rommlib.RommError as e:
+                        rommlib.log("remote installs: %s" % e)          # told again next round
+                return ended
+
+            def reported(ended):
+                left = rommlib.remote_load()
+                if any(left.pop(rid, None) for rid in ended):
+                    rommlib.remote_save(left)
+                end()
+            self.bg(report, reported, failed)
+        self.bg(claim, claimed, failed)
 
     # ---- a Switch game's update and DLC (rommlib.romm_extra_files), loaded by Eden
     def eden_state(self, fresh=False):
@@ -1441,6 +1572,7 @@ class App:
             for a in actions:
                 self.dispatch(a)
             self.tick_downloads()
+            self.remote_tick()
             self.idle_check()
             self.show_waiting()
             self.player.tick()

@@ -47,6 +47,56 @@ token stops working. Give each box its own token.
 Typing the token under **Settings → API token** still works, as does
 `ROMM_TOKEN` with `deploy.sh`.
 
+## Signing in: scan a code
+
+With RomM 5.4 or newer the box can show the code instead, and nothing is typed
+on either side:
+
+1. In the app: **Settings → RomM server → Server address**, enter your RomM's
+   address.
+2. **Settings → RomM server → Pair by scanning a code**. The box shows a QR
+   code and a short code, good for ten minutes.
+3. Point your phone's camera at the QR code, sign in to RomM and approve the
+   box. (No camera: open RomM's web page, go to `/pair/device` and type the
+   short code.) RomM shows what the box asks for before you approve.
+
+The screen moves on by itself once you approve: RomM makes a token for this
+box alone, the app stores it in place of the one it had and reconnects. The
+QR code opens RomM at the address the box uses, so your phone must be able to
+reach that address.
+
+A box paired this way is one of your RomM **devices**. Deleting the device in
+RomM signs the box out; the app then says to pair again. A token typed in, or one from RomM's Pair button, is not a
+device: with one of those the box works as before, without the part below.
+
+## Sending a game from RomM
+
+A box paired by scanning a code can be sent games from RomM's web page: open
+a game there, choose **Install on device** in its menu and pick the box. The
+game is queued on the box as if you had picked it there: it follows your
+download hours, the space kept free, compression and the rest. RomM's web
+page shows the request as waiting, taken, done, already on the device, or
+failed with the reason the box gave.
+
+- The box asks RomM every 30 seconds **while RomM-o-Cera is open**. A game
+  sent while it's closed waits at RomM (two days by default) and is picked up
+  when you next open the app. A download already queued goes on in the
+  background after you leave the app, as any download does; RomM hears that it
+  finished the next time the app is open.
+- Cancelling the request in RomM stops its download on the box. Cancelling the
+  download on the box tells RomM it failed ("Cancelled on the box").
+- A Switch game's update and DLC, and a PS4 `.zar` game's DLC, come along when
+  RomM sends them with the game.
+- A disc of a multi-disc game comes as that one disc: send each disc, or
+  download the set on the box.
+- **Settings → RomM server → Install from RomM's web page** turns it off: RomM
+  then stops offering the box.
+
+This is the one thing the app writes to RomM: its own device record (the
+app's version, and whether it takes installs) and the outcome of each install
+you sent. Your library, saves and account are only ever read. It needs the
+`devices.read` and `devices.write` scopes, which the pairing asks for.
+
 ## Network and certificates
 
 - **HTTPS** (recommended): certificates are verified by default.
@@ -59,7 +109,8 @@ Typing the token under **Settings → API token** still works, as does
   exposes all of `/userdata` — including `config.json` and this app's code —
   to anyone on your LAN. That's Batocera's design, not this app's; if your LAN
   isn't trusted, set a share password / disable the share, and keep the token
-  read-only (it is, with the scopes in the [README](../README.md#1-make-a-romm-token))
+  read-only (it is, with the scopes in the [README](../README.md#1-make-a-romm-token);
+  a box paired by scanning a code can also change its own device record)
   so a leak can't change your RomM.
 - `user:password@` in the URL is refused: the token is the login.
 - Behind an auth proxy (Authelia/Authentik forward-auth…)? The RomM API paths

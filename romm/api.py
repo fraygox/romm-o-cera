@@ -80,6 +80,60 @@ class Api:
         except ValueError:
             raise _core.RommError(NOT_ROMM)
 
+    def send(self, method, path, body=None, timeout=20):
+        """A call that changes something at RomM (the app's few: its own device record, the
+        outcome of an install asked for from RomM): its JSON answer, None for an empty one. A
+        RommError carries RomM's status in .status (404: no such thing for this token; 403: this
+        token may not; 409: it's no longer in the state the call needs)."""
+        if not self.base:
+            raise _core.RommError("No RomM server set — open Settings")
+        try:
+            r = self.s.request(method, self.base + path, json=body, timeout=timeout, allow_redirects=False)
+        except requests.exceptions.SSLError as e:
+            raise _core.TlsRejected("TLS certificate rejected — set verify_tls in Settings", _core.tls_why(e)) from None
+        except requests.RequestException as e:
+            raise _core.RommError("Can't reach RomM (%s)" % e.__class__.__name__) from None
+        except Exception as e:      # (as get: its text can hold the token)
+            raise _core.RommError("Request failed (%s)" % e.__class__.__name__) from None
+        st = r.status_code
+        if st not in (200, 201, 204):
+            _net.discard(r)
+            if st == 401:                   # (a device deleted in RomM takes its token with it)
+                self.down = "Token rejected"
+            e = _core.AuthRejected("RomM rejected the token (HTTP 401)") if st == 401 else \
+                _core.RommError("RomM error HTTP %d on %s" % (st, path))
+            e.status = st
+            raise e
+        try:
+            return r.json() if r.content else None
+        except ValueError:
+            raise _core.RommError(NOT_ROMM) from None
+
+    # ---- this box as one of your RomM devices (RomM 5.4+): games sent to it from RomM's web page
+    def device_update(self, device_id, **fields):
+        """Set fields of the box's own device record (capabilities, client_version, hostname)."""
+        return self.send("PUT", "/api/devices/%s" % urllib.parse.quote(device_id, safe=""), fields)
+
+    def installs_claim(self, device_id):
+        """Take every install waiting for this box, and get all it holds taken, oldest first:
+        [{"id", "rom_id", "file_ids", "status": "taken", ...}]. Only the box's own token may."""
+        got = self.send("POST", "/api/devices/%s/installs/claim" % urllib.parse.quote(device_id, safe=""))
+        return [x for x in got if isinstance(x, dict) and isinstance(x.get("id"), str)
+                and isinstance(x.get("rom_id"), int)] if isinstance(got, list) else []
+
+    def install_report(self, device_id, request_id, status, reason=None):
+        """End an install this box took: status "done", "already_installed" or "failed" (reason:
+        why, RomM shows it). False when RomM no longer has the request (cancelled or ended)."""
+        try:
+            self.send("PUT", "/api/devices/%s/installs/%s" % (urllib.parse.quote(device_id, safe=""),
+                                                              urllib.parse.quote(request_id, safe="")),
+                      {"status": status, "reason": (reason or None) and str(reason)[:500]})
+        except _core.RommError as e:
+            if getattr(e, "status", None) in (404, 409):
+                return False
+            raise
+        return True
+
     def platforms(self):
         plats = self.get("/api/platforms")
         if not isinstance(plats, list) or not all(
@@ -819,6 +873,88 @@ def exchange_pair_code(url, code, verify_tls=True, timeout=20):
     scopes = [s for s in body.get("scopes") or [] if isinstance(s, str)]
     _core.log("paired with RomM: token %r, %d scopes" % (name[:60], len(scopes)))
     return {"token": tok, "name": name[:60], "scopes": scopes}
+
+
+# ---- pairing as a device (RomM 5.4+): the box shows a QR code, its owner approves it in RomM's
+# web page, and RomM hands the box a token of its own, bound to a device record. Only such a
+# token may take the installs sent to that device.
+DEVICE_SCOPES = ("me.read", "roms.read", "roms.user.read", "platforms.read", "assets.read", "firmware.read",
+                 "collections.read", "playlists.read", "devices.read", "devices.write")
+DEVICE_PAIR_GONE = "The code ran out or was used: start again"
+
+
+def _open_post(url, path, body, verify_tls, timeout):
+    """POST without a token (pairing: the box has none yet). The response."""
+    base = (url or "").strip().rstrip("/")
+    if not base:
+        raise _core.RommError("Set the server address first")
+    if _config.url_has_userinfo(base):
+        raise _core.RommError("Remove user:password@ from the server URL — the token is the login")
+    try:
+        r = requests.post(base + path, json=body, headers={"User-Agent": _core.UA}, timeout=timeout,
+                          verify=_config.norm_verify(verify_tls), allow_redirects=False)
+    except requests.exceptions.SSLError as e:
+        raise _core.TlsRejected("TLS certificate rejected — set verify_tls in Settings", _core.tls_why(e)) from None
+    except requests.RequestException as e:
+        raise _core.RommError("Can't reach RomM (%s)" % e.__class__.__name__) from None
+    except Exception as e:
+        raise _core.RommError("Request failed (%s)" % e.__class__.__name__) from None
+    if 300 <= r.status_code < 400 and base.lower().startswith("http://") \
+            and (r.headers.get("Location") or "").lower().startswith("https://"):
+        raise _core.RommError("This server wants https: change the server address to https://")
+    return base, r
+
+
+def device_pair_start(url, uid, name, verify_tls=True, timeout=20):
+    """Ask RomM for a pairing as a device. {"device_code" (secret: device_pair_poll's), "user_code"
+    (what its owner sees), "link" (RomM's approval page, for the QR code), "expires_in", "interval"
+    (seconds between polls)}. uid: this box's own id (the same box pairing again keeps its device)."""
+    base, r = _open_post(url, "/api/auth/device/init",
+                         {"client_device_identifier": uid, "name": name[:255] or "Batocera", "client": "romm-o-cera",
+                          "platform": "batocera", "client_version": _core.UA.rpartition("/")[2],
+                          "requested_scopes": list(DEVICE_SCOPES)}, verify_tls, timeout)
+    if r.status_code == 429:
+        raise _core.RommError("Too many tries — wait a minute, then pair again")
+    if r.status_code in (404, 405):
+        raise _core.RommError("This RomM can't pair a device with a code to scan (it needs RomM 5.4 or newer)")
+    if r.status_code not in (200, 201):
+        raise _core.RommError("RomM error HTTP %d while pairing" % r.status_code)
+    try:
+        d = r.json()
+        code, user, path = d["device_code"], d["user_code"], d["verification_path_complete"]
+        if not (isinstance(code, str) and isinstance(user, str) and isinstance(path, str) and path.startswith("/")):
+            raise ValueError
+        return {"device_code": code, "user_code": user, "link": base + path,
+                "expires_in": max(30, int(d.get("expires_in") or 600)), "interval": max(2, int(d.get("interval") or 5))}
+    except (ValueError, KeyError, TypeError):
+        raise _core.RommError(NOT_ROMM) from None
+
+
+def device_pair_poll(url, device_code, verify_tls=True, timeout=20):
+    """Has the pairing been approved? None while it waits; {"token", "device_id", "scopes"} once
+    it has (RomM gives the token once). RommError: refused in RomM, or the code ran out."""
+    _, r = _open_post(url, "/api/auth/device/token", {"device_code": device_code}, verify_tls, timeout)
+    try:
+        d = r.json()
+    except ValueError:
+        raise _core.RommError(NOT_ROMM) from None
+    if r.status_code == 400 and isinstance(d, dict):
+        why = d.get("detail")
+        if why in ("authorization_pending", "slow_down"):
+            return None
+        if why == "access_denied":
+            raise _core.RommError("The pairing was refused in RomM")
+        raise _core.RommError(DEVICE_PAIR_GONE)
+    if r.status_code == 429:
+        return None
+    if r.status_code != 200 or not isinstance(d, dict):
+        raise _core.RommError("RomM error HTTP %d while pairing" % r.status_code)
+    tok, did = d.get("access_token"), d.get("device_id")
+    if not valid_token(tok) or not isinstance(did, str) or not did:
+        raise _core.RommError("RomM's reply had no usable token")
+    scopes = [x for x in d.get("scopes") or [] if isinstance(x, str)]
+    _core.log("paired with RomM as a device: %d scopes" % len(scopes))
+    return {"token": tok, "device_id": did, "scopes": scopes}
 
 
 MUSIC_PAGE = 1000         # the most /api/music gives in one page

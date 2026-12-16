@@ -1,0 +1,362 @@
+"""Games sent to the box from RomM's web page: pairing as a device with a code to scan, claiming
+what RomM has for the box, queueing it, and telling RomM how it ended (romm/remote.py)."""
+import json
+import os
+import time
+
+import pytest
+import requests
+
+import rommlib
+
+J = rommlib.Job
+
+
+def mock(url, what, **body):
+    r = requests.post("%s/mock/device/%s" % (url, what), json=body, timeout=10)
+    return r.status_code, r.json()
+
+
+@pytest.fixture
+def romm(fast_mock_url):
+    mock(fast_mock_url, "reset")
+    return fast_mock_url
+
+
+# ---------------------------------------------------------------- the rules (pure)
+
+class FakeJob:
+    PAUSED, FAILED = J.PAUSED, J.FAILED
+
+    def __init__(self, state, message=""):
+        self.state, self.message = state, message
+        self.active = state in (J.QUEUED, J.DOWNLOADING, J.VERIFYING, J.EXTRACTING)
+
+
+def _req(rid, rom_id):
+    return {"id": rid, "rom_id": rom_id, "file_ids": [rom_id * 10], "status": "taken"}
+
+
+def test_what_becomes_of_the_installs_the_box_holds():
+    rec = lambda rom_id, at=1000: {"rom": {"id": rom_id, "name": "G%d" % rom_id}, "system": "nes", "at": at}   # noqa: E731
+    jobs = {2: FakeJob(J.DOWNLOADING), 3: FakeJob(J.PAUSED), 4: FakeJob(J.DONE), 5: FakeJob(J.FAILED, "No room"),
+            6: FakeJob(J.CANCELLED), 8: FakeJob(J.DOWNLOADING), 9: FakeJob(J.QUEUED)}
+    here = {4, 7}
+    taken = [_req("r%d" % i, i) for i in (1, 2, 3, 4, 5, 6, 7)]
+    records = {"r%d" % i: rec(i) for i in (2, 3, 4, 5, 6, 7)}
+    records["r8"], records["r9"], records["r10"] = rec(8, at=1000), rec(9, at=1000 - 30 * 3600), rec(10)
+    new, reports, cancels, gone = rommlib.remote_plan(
+        taken, records, jobs.get, lambda rom, system: rom["id"] in here, now=1100)
+    assert [r["id"] for r in new] == ["r1"]                    # never seen: looked up first
+    assert reports == [("r4", "done", None), ("r5", "failed", "No room"),      # (r2 downloading, r3 paused: they wait)
+                       ("r6", "failed", "Cancelled on the box"), ("r7", "done", None)]    # r7: its row was cleared
+    assert [(rid, j is jobs[8]) for rid, j in cancels] == [("r8", True)]       # cancelled in RomM while downloading
+    assert sorted(gone) == ["r10", "r8", "r9"]                 # r9 ran out at RomM after a day: its download goes on
+
+
+def test_an_install_seen_for_the_first_time():
+    rom, req = {"id": 1, "platform_slug": "nes"}, _req("r1", 1)
+    f = rommlib.remote_first
+    assert f(req, rom, "nes", None, False) == ("queue",)
+    assert f(req, rom, "nes", FakeJob(J.FAILED), False) == ("queue",)                 # an earlier try that failed
+    assert f(req, rom, "nes", FakeJob(J.QUEUED), False) == ("adopt",)                  # picked on the box already
+    assert f(req, rom, "nes", None, True) == ("report", "already_installed", None)
+    assert f(req, None, None, None, False)[:2] == ("report", "failed")
+    assert "no system that plays nes games" in f(req, rom, None, None, False)[2]
+    assert "missing" in f(req, dict(rom, missing_from_fs=True), "nes", None, False)[2]
+
+
+def test_the_store_survives_a_torn_or_foreign_file(isolated):
+    assert rommlib.remote_load() == {}
+    rommlib.remote_save({"r1": rommlib.remote_record({"id": 5, "name": "G", "files": [1]}, "nes", now=7)})
+    assert rommlib.remote_load() == {"r1": {"rom": dict.fromkeys(rommlib.REMOTE_KEYS, None) | {"id": 5, "name": "G"},
+                                            "system": "nes", "at": 7}}
+    for text in ("", "[]", '{"r1": 3, "r2": {"rom": {"id": "x"}, "system": "nes"}}'):
+        with open(rommlib.remote_store_path(), "w") as f:
+            f.write(text)
+        assert rommlib.remote_load() == {}
+
+
+# ---------------------------------------------------------------- pairing with a code to scan
+
+def test_pairing_as_a_device(romm):
+    flow = rommlib.device_pair_start(romm, "box-1", "Batocera")
+    assert flow["link"] == "%s/pair/device?user_code=%s" % (romm, flow["user_code"]) and flow["interval"] >= 2
+    assert rommlib.device_pair_poll(romm, flow["device_code"]) is None             # not approved yet
+    mock(romm, "approve", user_code=flow["user_code"])
+    res = rommlib.device_pair_poll(romm, flow["device_code"])
+    assert rommlib.valid_token(res["token"]) and res["device_id"] and "devices.write" in res["scopes"]
+    with pytest.raises(rommlib.RommError, match="ran out or was used"):
+        rommlib.device_pair_poll(romm, flow["device_code"])                         # RomM gives the token once
+    st = mock(romm, "state")[1]
+    dv = st["devices"][res["device_id"]]
+    assert (dv["client"], dv["platform"], dv["client_version"]) == ("romm-o-cera", "batocera", rommlib.VERSION)
+    # the same box pairing again keeps its device
+    again = rommlib.device_pair_start(romm, "box-1", "Batocera")
+    mock(romm, "approve", user_code=again["user_code"])
+    assert rommlib.device_pair_poll(romm, again["device_code"])["device_id"] == res["device_id"]
+
+
+def test_a_pairing_refused_in_romm_says_so(romm):
+    flow = rommlib.device_pair_start(romm, "box-2", "Batocera")
+    mock(romm, "deny", user_code=flow["user_code"])
+    with pytest.raises(rommlib.RommError, match="refused in RomM"):
+        rommlib.device_pair_poll(romm, flow["device_code"])
+
+
+def test_a_romm_without_device_pairing_says_what_it_needs(romm, monkeypatch):
+    with pytest.raises(rommlib.RommError, match="needs RomM 5.4 or newer"):
+        rommlib.device_pair_start(romm + "/nowhere", "box-3", "Batocera")
+    with pytest.raises(rommlib.RommError, match="Set the server address first"):
+        rommlib.device_pair_start("", "box-3", "Batocera")
+    with pytest.raises(rommlib.RommError, match="Can't reach RomM"):
+        rommlib.device_pair_start("http://127.0.0.1:9", "box-3", "Batocera", timeout=2)
+
+
+# ---------------------------------------------------------------- the app, against the mock
+
+@pytest.fixture
+def app(isolated, rb, monkeypatch, romm):
+    import pygame
+    os.makedirs(rommlib.DATA_DIR, exist_ok=True)
+    rommlib.save_config(dict(rommlib.DEFAULT_CONFIG, url=romm, token="demo"), force=True)
+    pygame.init()
+    a = rb.App(None, headless=True)
+
+    def bg(fn, done=None, err=None):              # at once, in this thread
+        try:
+            res = fn()
+        except Exception as e:
+            return err(e) if err else None
+        if done:
+            done(res)
+    monkeypatch.setattr(a, "bg", bg)
+    a.said = []
+    monkeypatch.setattr(a, "toast", lambda msg, color=None, **k: a.said.append(msg))
+    a.load_platforms()
+    assert a.status == "Online"
+    a.push(rb.Screen(a))                           # (something to go back to)
+    yield a
+    a.downloader.hold = True
+    for j in list(a.downloader.jobs):
+        a.downloader.cancel_job(j)
+
+
+def pair(app, rb, romm, **approve):
+    """Settings, Pair by scanning a code, approved in RomM. The screen."""
+    scr = rb.DevicePairScreen(app)
+    app.push(scr)
+    assert scr.flow and scr.qr and not scr.error
+    scr.next_poll = 0
+    scr.poll()
+    assert app.cfg["device_id"] == "" and scr.flow                 # still waiting
+    mock(romm, "approve", user_code=scr.flow["user_code"], **approve)
+    scr.next_poll = 0
+    scr.poll()
+    return scr
+
+
+def small_rom(app):
+    """A small game of a system the box has, not on the box."""
+    pid = next(p["id"] for p in app.platforms if p.get("_system") == "gba")
+    roms = app.api.roms(platform_ids=[pid], limit=50)["items"]
+    return min((r for r in roms if not r.get("has_multiple_files")), key=lambda r: r["fs_size_bytes"])
+
+
+def tick(app):
+    app.remote_at = 0
+    app.remote_tick()
+    assert not app.remote_busy
+
+
+def finished(app, rom_id, timeout=30):
+    end = time.time() + timeout
+    while time.time() < end:
+        j = app.downloader.job_for(rom_id)
+        if j is not None and j.state in J.FINISHED:
+            return j
+        time.sleep(0.05)
+    raise AssertionError("the download didn't end: %s" % getattr(app.downloader.job_for(rom_id), "state", None))
+
+
+def test_pairing_by_code_stores_romms_token_and_device(app, rb, romm):
+    scr = pair(app, rb, romm)
+    st = mock(romm, "state")[1]
+    (dv,) = st["devices"].values()
+    assert app.cfg["token"] == dv["token"] and app.cfg["device_id"] == dv["id"] and app.cfg["device_uid"]
+    assert app.stack[-1] is not scr and any("Paired with RomM as a device" in s for s in app.said)
+    saved = json.load(open(rommlib.CONFIG_PATH))
+    assert saved["device_id"] == dv["id"] and saved["token"] == dv["token"]
+    assert app.api.s.headers["Authorization"] == "Bearer " + dv["token"]
+    # a token typed in, or RomM's Pair button code, isn't the device's: the box stops claiming
+    rb.server.save_token(app, "rmm_" + "a" * 40, say=False)
+    assert app.cfg["device_id"] == ""
+
+
+def test_a_pairing_that_was_refused_or_ran_out_offers_a_new_code(app, rb, romm):
+    scr = rb.DevicePairScreen(app)
+    app.push(scr)
+    first = scr.flow["user_code"]
+    mock(romm, "deny", user_code=first)
+    scr.next_poll = 0
+    scr.poll()
+    assert "refused in RomM" in scr.error and scr.hints()[0] == ("A", "New code") and app.cfg["device_id"] == ""
+    scr.action("ok")
+    assert scr.flow and not scr.error and scr.flow["user_code"] != first
+    scr.ends = 0                                                   # the ten minutes passed
+    scr.next_poll = 0
+    scr.poll()
+    assert "ran out" in scr.error
+    scr.action("back")
+    assert app.stack[-1] is not scr
+
+
+def test_a_game_sent_from_romm_downloads_and_romm_hears_it_is_done(app, rb, romm):
+    pair(app, rb, romm)
+    tick(app)                                                      # says it takes installs
+    (dv,) = mock(romm, "state")[1]["devices"].values()
+    assert dv["capabilities"] == {"remote_install": True} and dv["client_version"] == rommlib.VERSION
+    rom = small_rom(app)
+    assert mock(romm, "install", rom_id=rom["id"])[0] == 201
+    tick(app)
+    assert any(s.startswith("Sent from RomM: ") for s in app.said)
+    assert list(rommlib.remote_load().values())[0]["rom"]["id"] == rom["id"]
+    assert mock(romm, "state")[1]["ended"] == []                   # still on its way: nothing told yet
+    j = finished(app, rom["id"])
+    assert j.state == J.DONE, j.message
+    tick(app)
+    (ended,) = mock(romm, "state")[1]["ended"]
+    assert (ended["rom_id"], ended["status"], ended["reason"]) == (rom["id"], "done", None)
+    assert rommlib.remote_load() == {} and mock(romm, "state")[1]["installs"] == {}
+    # sent again: it's here already
+    mock(romm, "install", rom_id=rom["id"])
+    tick(app)
+    assert [e["status"] for e in mock(romm, "state")[1]["ended"]] == ["done", "already_installed"]
+    assert rommlib.remote_load() == {}
+
+
+def test_the_box_tells_romm_after_a_restart(app, rb, romm):
+    pair(app, rb, romm)
+    tick(app)
+    rom = small_rom(app)
+    mock(romm, "install", rom_id=rom["id"])
+    tick(app)
+    assert finished(app, rom["id"]).state == J.DONE
+    app.downloader.jobs = []                                       # the app closed and opened: no row, the game is here
+    tick(app)
+    assert [e["status"] for e in mock(romm, "state")[1]["ended"]] == ["done"]
+
+
+def test_a_game_cancelled_in_romm_stops_downloading_here(app, rb, romm):
+    pair(app, rb, romm)
+    app.downloader.hold = True                                     # (so it's still waiting when it's cancelled)
+    rom = small_rom(app)
+    tick(app)
+    rid = mock(romm, "install", rom_id=rom["id"])[1]["id"]
+    tick(app)
+    j = app.downloader.job_for(rom["id"])
+    assert j.state == J.QUEUED and rid in rommlib.remote_load()
+    mock(romm, "cancel", id=rid)
+    tick(app)
+    assert j.state == J.CANCELLED and rommlib.remote_load() == {}
+    assert any(s.startswith("Cancelled in RomM: ") for s in app.said)
+    assert [e["status"] for e in mock(romm, "state")[1]["ended"]] == ["cancelled"]     # nothing more told
+
+
+def test_a_game_cancelled_on_the_box_is_told_to_romm_as_failed(app, rb, romm):
+    pair(app, rb, romm)
+    app.downloader.hold = True
+    rom = small_rom(app)
+    tick(app)
+    mock(romm, "install", rom_id=rom["id"])
+    tick(app)
+    app.downloader.cancel_job(app.downloader.job_for(rom["id"]))
+    tick(app)
+    (ended,) = mock(romm, "state")[1]["ended"]
+    assert (ended["status"], ended["reason"]) == ("failed", "Cancelled on the box") and rommlib.remote_load() == {}
+
+
+def test_a_switch_games_update_and_dlc_come_along_when_romm_sends_them(app, rb, romm, monkeypatch):
+    pair(app, rb, romm)
+    app.downloader.hold = True
+    tick(app)
+    monkeypatch.setattr(app, "system_for", lambda rom: "switch")
+    pid = next(p["id"] for p in app.api.platforms() if p["fs_slug"] == "switch")
+    rom = next(app.api.rom(r["id"]) for r in app.api.roms(platform_ids=[pid], limit=50)["items"])
+    extras = rommlib.romm_extra_files(rom, "switch")
+    game = [f["id"] for f in rom["files"] if f.get("category") in (None, "game")]
+    assert extras and game
+    rid = mock(romm, "install", rom_id=rom["id"], file_ids=game + [f["id"] for f in extras])[1]["id"]
+    tick(app)
+    assert app.downloader.job_for(rom["id"]).rom.get("_extras") is True
+    mock(romm, "cancel", id=rid)
+    tick(app)
+    mock(romm, "install", rom_id=rom["id"], file_ids=game)        # the game alone
+    tick(app)
+    assert not app.downloader.job_for(rom["id"]).rom.get("_extras")
+
+
+def test_a_game_romm_no_longer_has_is_told_as_failed(app, rb, romm):
+    pair(app, rb, romm)
+    tick(app)
+    mock(romm, "install", rom_id=small_rom(app)["id"], as_rom_id=99999999)
+    tick(app)
+    (ended,) = mock(romm, "state")[1]["ended"]
+    assert ended["status"] == "failed" and "no such game" in ended["reason"]
+    assert app.downloader.jobs == [] and rommlib.remote_load() == {}
+
+
+def test_switched_off_the_box_tells_romm_it_takes_none(app, rb, romm, monkeypatch):
+    pair(app, rb, romm)
+    tick(app)
+    app.cfg["remote_install"] = False
+    app.remote_changed()
+    calls = []
+    real = app.api.send
+    monkeypatch.setattr(app.api, "send", lambda *a, **k: (calls.append(a[:2]), real(*a, **k))[1])
+    app.remote_tick()
+    (dv,) = mock(romm, "state")[1]["devices"].values()
+    assert dv["capabilities"] == {"remote_install": False} and [m for m, _ in calls] == ["PUT"]
+    assert mock(romm, "install", rom_id=small_rom(app)["id"])[0] == 400          # RomM stops offering the box
+    tick(app)
+    tick(app)
+    assert len(calls) == 1                                         # and the box asks nothing more
+
+
+def test_a_box_that_isnt_paired_as_a_device_asks_romm_nothing(app, rb, romm, monkeypatch):
+    monkeypatch.setattr(app.api, "send", lambda *a, **k: pytest.fail("asked RomM"))
+    tick(app)
+
+
+def test_romm_refusing_the_box_stops_the_asking_until_it_reconnects(app, rb, romm):
+    pair(app, rb, romm)
+    tick(app)
+    mock(romm, "off")                                              # installs switched off in RomM
+    tick(app)
+    assert app.remote_off == app.conn_gen and sum("can't send games to this box" in s for s in app.said) == 1
+    tick(app)
+    assert sum("can't send games to this box" in s for s in app.said) == 1      # said once
+    mock(romm, "reset")
+    app.cfg["device_id"] = "dev-9"                                 # a device RomM doesn't know (deleted there)
+    app.apply_config(reconnect=True)
+    tick(app)
+    assert app.remote_off == app.conn_gen
+
+
+def test_a_device_deleted_in_romm_says_to_pair_again(app, rb, romm, monkeypatch):
+    pair(app, rb, romm)
+    tick(app)
+
+    def gone(*a, **k):
+        e = rommlib.AuthRejected("RomM rejected the token (HTTP 401)")
+        e.status = 401
+        raise e
+    monkeypatch.setattr(app.api, "send", gone)
+    tick(app)
+    tick(app)
+    assert app.remote_off == app.conn_gen and sum("no longer knows this box" in s for s in app.said) == 1
+
+
+def test_a_token_without_the_devices_scope_says_so(app, rb, romm):
+    pair(app, rb, romm, without=["devices.write"])
+    assert any("without the devices scope" in s for s in app.said)

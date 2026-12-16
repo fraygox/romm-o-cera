@@ -99,7 +99,7 @@ All the details are on the **[documentation site](https://fraygox.github.io/romm
 
 In RomM, log in as the user whose library the box should see (a Viewer-level
 user is enough). Go to **Profile → Client API tokens → Create** with these
-scopes, and copy the token (`rmm_…`). The app only ever reads from RomM.
+scopes, and copy the token (`rmm_…`). The app only ever reads your library from RomM.
 
 ```
 me.read  roms.read  platforms.read  assets.read  collections.read  firmware.read  roms.user.read

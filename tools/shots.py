@@ -960,6 +960,18 @@ def big_run():
 
 # (name, setup) — setup pushes a screen / opens a modal; returns an optional
 # "ready" predicate (default: no background work pending)
+def device_pair(error=None):
+    """Pair by scanning a code, with a code that stays the same from run to run (or why it ended)."""
+    app.push(rb.SettingsScreen(app))
+    scr = rb.DevicePairScreen(app)
+    scr.gen += 1                                   # RomM's own answer, if it comes, is dropped
+    link = "https://romm.example.com/pair/device?user_code=K7QM2XWD"
+    scr.flow = None if error else {"device_code": "x", "user_code": "K7QM2XWD", "link": link, "expires_in": 600, "interval": 5}
+    scr.qr, scr.error = None if error else rommlib.qr_matrix(link), error
+    scr.ends, scr.next_poll = time.monotonic() + 590, float("inf")
+    app.push(scr)
+
+
 SCENES = [
     ("home", lambda: None),
     ("platforms", lambda: app.push(rb.PlatformScreen(app))),
@@ -1056,6 +1068,10 @@ SCENES = [
     ("settings-pair", lambda: app.push(settings_at("pair"))),
     ("pair-code", lambda: (app.push(settings_at("pair")), app.stack[-1].pair(),
                            app.stack[-1].type_text("abcd-23"))),
+    ("settings-pairqr", lambda: app.push(settings_at("pairqr"))),
+    ("settings-remoteinstall", lambda: (app.cfg.update(device_id="dev-1"), app.push(settings_at("remoteinstall")))),
+    ("device-pair", lambda: device_pair()),
+    ("device-pair-error", lambda: device_pair("The pairing was refused in RomM")),
     ("settings-downloads", lambda: app.push(settings_at("overlap"))),
     ("settings-metadata", lambda: app.push(settings_at("esvideo"))),
     ("settings-hub-metadata", lambda: app.push(settings_at("§", 3))),

@@ -56,6 +56,16 @@ SETTINGS = (
             row="token", label="API token", sub="Made in RomM: Profile, Client API tokens",
             valid=_str_or_null,
             help="A RomM client API token with read access: in RomM, Profile, Client API tokens. {A} edits it."),
+    Setting("device_id", "",            # this box's device at RomM, once paired with a code to scan ("" = a plain token)
+            valid=_str_or_null),
+    Setting("device_uid", "",           # this box's own id for RomM, made once: pairing again keeps the same device
+            valid=_str_or_null),
+    Setting("remote_install", True,     # take the games sent to this box from RomM's web page
+            row="remoteinstall", label="Install from RomM's web page", sub="Games you send to this box from RomM",
+            kind="onoff", effects=("remote_install",),
+            help="In RomM's web page, a game's menu can send it to this box: it downloads here as if you had "
+                 "picked it, and RomM hears how it went. It needs the box paired with a code to scan (Pair by "
+                 "scanning a code), and works while RomM-o-Cera is open."),
     Setting("verify_tls", True,         # False for a self-signed cert, or a path to a CA bundle
             row="tls", label="Verify TLS certificate", sub="Off only for a self-signed cert",
             help="Checks your RomM's HTTPS certificate. Turn it off only for a self-signed certificate, or point "

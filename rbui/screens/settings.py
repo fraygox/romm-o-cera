@@ -14,6 +14,7 @@ from rbui.pads import style_from_names, STYLE_NAMES
 from rbui.screens.base import Screen
 from rbui.screens.text_input import TextInputScreen
 from rbui.screens.about import CreditsScreen, docs_qr, DocsScreen, draw_qr
+from rbui.screens.devicepair import DevicePairScreen
 from rbui.screens.whatsnew import WhatsNewScreen
 from rbui.screens.box_data import UPDATE_WAITS
 from rbui.screens.bios import BiosScreen
@@ -107,6 +108,9 @@ class SettingsScreen(Screen):
                 else None),
             row("token", masked),
             ("pair", "Pair with RomM", "Enter code", "Type the code from RomM's Pair button"),
+            ("pairqr", "Pair by scanning a code", "Paired as a device" if cfg["device_id"] else "Show code",
+             "Scan it, then approve this box in RomM"),
+            table("remoteinstall"),
             row("tls", tls_s),
             ("test", "Test connection", "", "Fetch the platform list now"),
             sec("Controller"),
@@ -266,6 +270,7 @@ class SettingsScreen(Screen):
         "update_channel": _update_channel,
         "check_updates": _check_updates,
         "switch_keys": lambda screen, app: app.sync_switch_keys(asked=True),
+        "remote_install": lambda screen, app: app.remote_changed(),
         "gpu": lambda screen, app: gpu_works(),      # on again after it failed: try it again
     }
 
@@ -326,11 +331,11 @@ class SettingsScreen(Screen):
         sec = self.current()
         return sec and sec[0]
 
-    ACTIONS = ("url", "token", "pair", "test", "profile", "cache", "update", "rollback", "bios", "credits", "docs", "whatsnew",
+    ACTIONS = ("url", "token", "pair", "pairqr", "test", "profile", "cache", "update", "rollback", "bios", "credits", "docs", "whatsnew",
                "fillinfo")
     STEPLESS = ACTIONS + ("resetcfg",)        # rows left/right don't step through
     OPENS = ("bios", "credits", "docs", "whatsnew", "fillinfo")
-    ACTIONS = OPENS + ("pair", "resetcfg", "test", "profile")     # rows that do something: no "Now:" state to show
+    ACTIONS = OPENS + ("pair", "pairqr", "resetcfg", "test", "profile")     # rows that do something: no "Now:" state to show
 
     def hints(self):
         if self.current() is None:
@@ -393,6 +398,11 @@ class SettingsScreen(Screen):
                                          help=field_help("token")))
             elif key == "pair" and a == "ok":
                 self.pair()
+            elif key == "pairqr" and a == "ok":
+                if not (cfg["url"] or "").strip():
+                    app.toast("Set the server address first, then pair", theme.AMBER)
+                else:
+                    app.push(DevicePairScreen(app))
             elif key == "tls":
                 server.step_verify(app, -1 if a == "left" else 1)
             elif key == "test" and a == "ok":
@@ -877,6 +887,9 @@ SETTING_ROW = {s.row: s for s in rommlib.SETTINGS if s.row}
 SETTING_HELP = dict({s.row: s.help for s in rommlib.SETTINGS if s.row}, **{
     "pair": "Sign in without typing the token: in RomM open Profile, Client API tokens, press Pair, and "
             "type the 8-character code here within a minute. Give each box its own token.",
+    "pairqr": "Sign in without typing anything: the box shows a code, you scan it with your phone, sign in to "
+              "RomM and approve. RomM gives this box a token of its own, and can then send games to it from its "
+              "web page. It needs RomM 5.4 or newer.",
     "test": "Asks RomM for its platform list right now and says how many it found.",
     "arcade": "Where arcade games go: fbneo is forgiving about romset versions, mame needs exact sets.",
     "resetcfg": "Puts every setting back to its default, server and token included. The old file is kept "

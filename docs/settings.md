@@ -19,6 +19,15 @@ The rows that aren't a setting do something when you press A:
   you press Pair on a client API token, instead of typing the token: see
   [Connecting](connecting.md#signing-in-pair-with-a-code). It stores the token
   in `token`.
+- **Pair by scanning a code** signs the box in without typing: it shows a QR
+  code, you approve the box in RomM on your phone, and RomM gives the box a
+  token of its own (RomM 5.4 or newer): see
+  [Connecting](connecting.md#signing-in-scan-a-code). It stores the token in
+  `token` and the box's device in `device_id`.
+- **Install from RomM's web page** takes the games you send to this box with
+  **Install on device** in RomM: see
+  [Sending a game from RomM](connecting.md#sending-a-game-from-romm). It needs
+  the box paired by scanning a code.
 - **Test connection** asks RomM for its platform list right now and says how
   many platforms it found, or why it couldn't.
 
@@ -154,6 +163,9 @@ file is saved in `/userdata/system/romm-browser/profiles/`.
 |---|---|---|
 | `url` | — | RomM base URL |
 | `token` | — | client API token |
+| `device_id` | — | written by the app: this box's device at RomM once it's paired by scanning a code; empty with a token you typed or got from RomM's Pair button |
+| `device_uid` | — | written by the app: the box's own id for RomM, so pairing again keeps the same device |
+| `remote_install` | `true` | take the games sent to this box from RomM's web page; needs the box paired by scanning a code ([Sending a game from RomM](connecting.md#sending-a-game-from-romm)) |
 | `verify_tls` | `true` | `false` or a CA-bundle path for self-signed certs ([Connecting](connecting.md)) |
 | `verify_tls_ca` | — | written by the app: the CA-bundle path `verify_tls` last held, so the Settings row can cycle back to it after On or Off |
 | `swap_ab` | `false` | `false`: south button confirms (Batocera's default) |

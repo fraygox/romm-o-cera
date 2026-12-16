@@ -44,6 +44,8 @@ def save_url(app, v, say=True):
     except rommlib.RommError as e:
         app.toast(str(e), theme.RED)
         return False
+    if url != app.cfg["url"]:
+        app.cfg["device_id"] = ""          # the device was the other server's
     app.cfg["url"] = url
     app.apply_config(reconnect=True)
     if say:
@@ -52,6 +54,8 @@ def save_url(app, v, say=True):
 
 
 def save_token(app, v, say=True):
+    if (v or "").strip() != app.cfg["token"]:
+        app.cfg["device_id"] = ""          # a token typed in isn't the paired device's
     app.cfg["token"] = (v or "").strip()
     app.apply_config(reconnect=True)
     if say:
@@ -70,7 +74,7 @@ def pair(app, code, done=None, failed=None):
         return False
 
     def paired(res):
-        app.cfg["token"] = res["token"]
+        app.cfg["token"], app.cfg["device_id"] = res["token"], ""      # (a token of RomM's Pair button: no device)
         app.apply_config(reconnect=True)
         if done:
             done(res)
@@ -82,6 +86,16 @@ def pair(app, code, done=None, failed=None):
     url, verify = app.cfg["url"], app.cfg["verify_tls"]
     app.bg(lambda: rommlib.exchange_pair_code(url, code, verify), paired, failed)
     return True
+
+
+def paired_as_device(app, res):
+    """RomM approved the box as a device (rommlib.device_pair_poll's answer): its token and device
+    are stored and the app reconnects with them."""
+    app.cfg["token"], app.cfg["device_id"] = res["token"], res["device_id"]
+    app.apply_config(reconnect=True)
+    can = "devices.write" in res["scopes"]
+    app.toast("Paired with RomM as a device — reconnecting" if can else
+              "Paired, but without the devices scope: RomM can't send games to this box", theme.GREEN if can else theme.AMBER)
 
 
 def check_server(app, url, done, failed, token=None):
