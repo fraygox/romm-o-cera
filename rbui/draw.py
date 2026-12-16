@@ -6,6 +6,7 @@ as draw.TEXT_BUDGET from other modules."""
 import os
 import re
 import threading
+import unicodedata
 from collections import OrderedDict
 
 import pygame
@@ -262,22 +263,92 @@ def _part_of(core, ok, cut):
     return False
 
 
+MAX_DRAWN = 400        # characters of one piece of text drawn at most: the rest becomes "…"
+_SPACE_LIKE = "\t\n\r\x0b\x0c\x1c\x1d\x1e\x1f" + chr(0x85)       # (NEL)
+
+
+def drawable(s):
+    """s as the fonts can draw it. Names come from RomM in any Unicode: a lone surrogate (a
+    broken escape in its JSON) becomes U+FFFD, a tab or line break a space, and other control
+    and format characters (NUL, ESC, zero-width spaces and joiners, bidi controls) go: SDL_ttf
+    refuses NUL and surrogates outright, and a piece of text made only of invisible characters
+    has no width, which it refuses too. Combining marks are joined to their letter (NFC), as
+    the fonts have most accented letters whole."""
+    if s.isprintable():
+        return s if s.isascii() or unicodedata.is_normalized("NFC", s) else unicodedata.normalize("NFC", s)
+    out = []
+    for ch in s:
+        cat = unicodedata.category(ch)
+        if cat == "Cs":
+            out.append(chr(0xFFFD))
+        elif cat in ("Cc", "Zl", "Zp"):
+            if ch in _SPACE_LIKE or cat != "Cc":
+                out.append(" ")
+        elif cat != "Cf":
+            out.append(ch)
+    return unicodedata.normalize("NFC", "".join(out))
+
+
+def _starts(s):
+    """Where each character of s starts with the combining marks after it (never between a
+    letter and its accent, or an emoji and its variation selector), and len(s)."""
+    if s.isascii():
+        return list(range(len(s) + 1))
+    out = [i for i, ch in enumerate(s) if i == 0 or not unicodedata.category(ch).startswith("M")]
+    return out + [len(s)]
+
+
+def _drop_last(s):
+    """s without its last character and that character's combining marks."""
+    cut = _starts(s)
+    return s[:cut[-2]] if len(cut) > 1 else ""
+
+
+def _fit(font, s, width, tail="", least=0):
+    """The longest start of s (cut between characters, never inside one's marks) that with
+    tail measures at most width; at least `least` characters of it. Halving, not one by one:
+    a name thousands of characters long is cut in a dozen measures."""
+    cut = _starts(s)
+    lo, hi = min(least, len(cut) - 1), len(cut) - 1
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if measure(font, s[:cut[mid]] + tail) <= width:
+            lo = mid
+        else:
+            hi = mid - 1
+    return s[:cut[lo]]
+
+
 def _runs(font, s):
     """Split s into (font, chunk) runs: each character in the first font of
-    font + FALLBACK[font] that has it."""
+    font + FALLBACK[font] that has it; a combining mark stays with its letter's
+    font when that font has it. s is made drawable() first and cut to MAX_DRAWN."""
     if rommlib.AUDIT in s:
         s = s.replace(rommlib.AUDIT, "")
+    s = drawable(s)
+    if len(s) > MAX_DRAWN:
+        s = _drop_last(s[:MAX_DRAWN + 1]) + "…"
     chain = FALLBACK.get(font)
     if not chain or s.isascii():
         return [(font, s)]
     out = []
     for ch in s:
-        f = _font_for(font, chain, ch)
+        if out and unicodedata.category(ch).startswith("M") and _has_glyph(FONT_PATH[out[-1][0]], ch):
+            f = out[-1][0]
+        else:
+            f = _font_for(font, chain, ch)
         if out and out[-1][0] is f:
             out[-1] = (f, out[-1][1] + ch)
         else:
             out.append((f, ch))
     return out
+
+
+def _render_run(f, chunk, color):
+    try:
+        return f.render(chunk, True, color)
+    except pygame.error:                    # nothing in it has width (a mark on its own): nothing to draw
+        return pygame.Surface((0, f.get_height()), pygame.SRCALPHA)
 
 
 def measure(font, s):
@@ -319,8 +390,8 @@ def render_cached(font, s, color):
 def render(font, s, color):
     runs = _runs(font, s)
     if len(runs) == 1:
-        return runs[0][0].render(runs[0][1], True, color)
-    imgs = [(f, f.render(chunk, True, color)) for f, chunk in runs]
+        return _render_run(runs[0][0], runs[0][1], color)
+    imgs = [(f, _render_run(f, chunk, color)) for f, chunk in runs]
     h = font.get_height()
     out = pygame.Surface((sum(i.get_width() for _, i in imgs), h), pygame.SRCALPHA)
     x = 0
@@ -348,10 +419,9 @@ def text(surf, font, s, pos, color=None, anchor="topleft", maxw=None):
         top = {"center": pos[1] - lh / 2, "midleft": pos[1] - lh / 2, "midright": pos[1] - lh / 2,
                "bottomleft": pos[1] - lh, "bottomright": pos[1] - lh, "midbottom": pos[1] - lh}.get(anchor, pos[1])
         return rich_text(surf, f, font, s, (x, top), color, maxw=maxw)
+    s = drawable(s)
     if maxw is not None and measure(font, s) > maxw:
-        while s and measure(font, s + "…") > maxw:
-            s = s[:-1]
-        s = s.rstrip() + "…"
+        s = _fit(font, s, maxw, "…").rstrip() + "…"
     img = render_cached(font, s, color)
     r = img.get_rect(**{anchor: (S(pos[0]), S(pos[1]))})
     surf.blit(img, r)
@@ -364,9 +434,9 @@ def wrap(font, s, width, max_lines=None, whole_words=False):
     narrow box reads better short than broken mid-word). max_lines: the last line ends in "…"."""
     s = audit(s)
     lines = []
-    for para in (s or "").replace("\r", "").split("\n"):
+    for para in (s or "").replace("\r\n", "\n").replace("\r", "\n").split("\n"):
         cur = ""
-        for w in para.split():
+        for w in drawable(para).split():
             t = (cur + " " + w).strip()
             if measure(font, t) <= width:
                 cur = t
@@ -376,14 +446,10 @@ def wrap(font, s, width, max_lines=None, whole_words=False):
             cur = w
             if whole_words:
                 if measure(font, cur) > width:
-                    while len(cur) > 1 and measure(font, cur + "…") > width:
-                        cur = cur[:-1]
-                    cur = cur.rstrip() + "…"
+                    cur = _fit(font, cur, width, "…", 1).rstrip() + "…"
                 continue
-            while measure(font, cur) > width and len(cur) > 1:   # unbreakable (CJK) run
-                k = len(cur)
-                while k > 1 and measure(font, cur[:k]) > width:
-                    k -= 1
+            while measure(font, cur) > width and len(_starts(cur)) > 2:   # unbreakable (CJK) run
+                k = len(_fit(font, cur, width, "", 1))
                 lines.append(cur[:k])
                 cur = cur[k:]
         lines.append(cur)
@@ -393,10 +459,7 @@ def wrap(font, s, width, max_lines=None, whole_words=False):
         lines.pop()
     if max_lines and len(lines) > max_lines:
         lines = lines[:max_lines]
-        last = lines[-1]
-        while last and measure(font, last + "…") > width:
-            last = last[:-1]
-        lines[-1] = last.rstrip() + "…"
+        lines[-1] = _fit(font, lines[-1], width, "…").rstrip() + "…"
     return lines
 
 
@@ -544,7 +607,7 @@ def rich_lines(fonts, font, s, width, max_lines=0):
     if max_lines and len(out) > max_lines:
         out = out[:max_lines]
         while out[-1] and rich_width(fonts, font, out[-1] + "…") > width:
-            out[-1] = out[-1][:-1]
+            out[-1] = _drop_last(out[-1])
         out[-1] = out[-1].rstrip() + "…"
     return out
 

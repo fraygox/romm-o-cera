@@ -1,5 +1,6 @@
 """What every screen builds on: Screen, ListScreen and the letter-jump helpers."""
 import time
+import unicodedata
 
 import pygame
 from rommlib import tr as _, trn as _n, trv as _v, N_
@@ -366,9 +367,10 @@ class ListScreen(Screen):
 
 def letter_of(name):
     """Jump-bucket for a title: A–Z, '#' for digits/symbols, else the first
-    character itself (kana/kanji/hangul get their own buckets)."""
+    character itself (kana/kanji/hangul get their own buckets). Invisible characters
+    before it (a zero-width space, a byte-order mark, a stray accent) don't count."""
     for ch in (name or ""):
-        if ch.isspace() or ch in "'\"[(~.!¡¿-_*":
+        if ch.isspace() or ch in "'\"[(~.!¡¿-_*" or unicodedata.category(ch) in ("Cc", "Cf", "Mn", "Me"):
             continue
         if ch.isdigit():
             return "#"
