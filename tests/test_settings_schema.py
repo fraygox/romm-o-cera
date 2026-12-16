@@ -155,6 +155,7 @@ def _reset(rb, app, st, rec, env, state):
     app.modal, app.toasts, app.update_tag = None, [], e["update"]
     st.cache_bytes, st.prev = e["cache"], e["backup"]
     rb.apply_theme(app.cfg.get("theme"))
+    rommlib.set_language(app.cfg.get("language"))     # (the Language row was pressed in the scenario before)
     app.input.set_swap(app.cfg.get("swap_ab"))
     rec.update(bg=0, prune=[], toasts=[], sfx=[], sfx_level=[], wake=0)
     try:

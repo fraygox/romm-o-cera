@@ -67,6 +67,15 @@ def _a_box_with_chdman(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _english():
+    """The language is module state: a test that picks one (Settings, Welcome) leaves the
+    next test on the same worker reading that language."""
+    yield
+    if rommlib.language() != "en":
+        rommlib.set_language("en")
+
+
+@pytest.fixture(autouse=True)
 def _pad_state():
     """The controller style and keyboard mode are module state: a test that switches them
     (Settings, a key press) leaves the next test on the same worker drawing other glyphs."""
