@@ -8653,6 +8653,10 @@ msgid "A RomM client API token with read access: in RomM, Profile, Client API To
 msgstr "具有读取权限的 RomM 客户端 API 令牌：在 RomM 的“简介”→“客户端 API 令牌”里。按 {A} 编辑。"
 
 #: romm/config.py
+msgid "A Switch game downloaded as one of many (a list, a collection, Backlog, a kept collection) brings its newest update and its DLC, which can be bigger than the game. Off, only the games come: Get its update and DLC in a game's Actions fetches them later."
+msgstr "批量下载的 Switch 游戏（列表、合集、待玩清单、保留在本机的合集）会带上最新的更新和 DLC，它们可能比游戏本身还大。关闭后只下载游戏：之后可在游戏的操作里用“获取它的更新和 DLC”补上。"
+
+#: romm/config.py
 msgid "A game sent from RomM starts in seconds"
 msgstr "从 RomM 发送的游戏几秒内就会开始"
 
@@ -8938,6 +8942,10 @@ msgid "Leaves room for the rest of the house"
 msgstr "给家里的其他设备留出带宽"
 
 #: romm/config.py
+msgid "Lists, collections and Backlog bring them too"
+msgstr "列表、合集和待玩清单也一并下载"
+
+#: romm/config.py
 msgid "Logo, title screen, 3D box, fan art…"
 msgstr "标志、标题画面、3D 盒装、同人图…"
 
@@ -9149,6 +9157,10 @@ msgstr "解包你自己游戏和自制软件的 PS4 安装包（.pkg），连同
 #: romm/config.py
 msgid "Update channel"
 msgstr "更新通道"
+
+#: romm/config.py
+msgid "Updates and DLC with many games"
+msgstr "批量下载时带上更新和 DLC"
 
 #: romm/config.py
 msgid "Updates still checks when you ask"

@@ -176,6 +176,69 @@
    "toasts": [],
    "wake": 0
   },
+  "bare/defaults/bulkextras/left": {
+   "bg": 0,
+   "cfg": {
+    "bulk_extras": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/bulkextras/ok": {
+   "bg": 0,
+   "cfg": {
+    "bulk_extras": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/bulkextras/right": {
+   "bg": 0,
+   "cfg": {
+    "bulk_extras": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
   "bare/defaults/cache/left": {
    "bg": 0,
    "cfg": {},
@@ -3821,6 +3884,54 @@
    "toasts": [],
    "wake": 0
   },
+  "full/changed/bulkextras/left": {
+   "bg": 0,
+   "cfg": {
+    "bulk_extras": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/bulkextras/ok": {
+   "bg": 0,
+   "cfg": {
+    "bulk_extras": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/bulkextras/right": {
+   "bg": 0,
+   "cfg": {
+    "bulk_extras": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/changed/cache/left": {
    "bg": 0,
    "cfg": {},
@@ -6813,6 +6924,54 @@
    "pushed": [],
    "reconnect": false,
    "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/bulkextras/left": {
+   "bg": 0,
+   "cfg": {
+    "bulk_extras": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/bulkextras/ok": {
+   "bg": 0,
+   "cfg": {
+    "bulk_extras": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/bulkextras/right": {
+   "bg": 0,
+   "cfg": {
+    "bulk_extras": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
    "toasts": [],
@@ -9841,6 +10000,51 @@
    "toasts": [],
    "wake": 0
   },
+  "full/odd/bulkextras/left": {
+   "bg": 0,
+   "cfg": {
+    "bulk_extras": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/bulkextras/ok": {
+   "bg": 0,
+   "cfg": {
+    "bulk_extras": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/bulkextras/right": {
+   "bg": 0,
+   "cfg": {
+    "bulk_extras": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/odd/cache/left": {
    "bg": 0,
    "cfg": {},
@@ -12694,6 +12898,54 @@
    "pushed": [],
    "reconnect": false,
    "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/bulkextras/left": {
+   "bg": 0,
+   "cfg": {
+    "bulk_extras": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/bulkextras/ok": {
+   "bg": 0,
+   "cfg": {
+    "bulk_extras": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/bulkextras/right": {
+   "bg": 0,
+   "cfg": {
+    "bulk_extras": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
    "toasts": [],
@@ -15732,6 +15984,54 @@
    "toasts": [],
    "wake": 0
   },
+  "tools/defaults/bulkextras/left": {
+   "bg": 0,
+   "cfg": {
+    "bulk_extras": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/bulkextras/ok": {
+   "bg": 0,
+   "cfg": {
+    "bulk_extras": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/bulkextras/right": {
+   "bg": 0,
+   "cfg": {
+    "bulk_extras": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "tools/defaults/cache/left": {
    "bg": 0,
    "cfg": {},
@@ -18659,6 +18959,7 @@
   "arcade": "Where arcade games go: fbneo is forgiving about romset versions, mame needs exact sets.",
   "bgdl": "When you leave RomM-o-Cera, the queue keeps going in the background, also while you play.",
   "bios": "What each system needs, what's missing, and what your RomM can supply.",
+  "bulkextras": "A Switch game downloaded as one of many (a list, a collection, Backlog, a kept collection) brings its newest update and its DLC, which can be bigger than the game. Off, only the games come: Get its update and DLC in a game's Actions fetches them later.",
   "cache": "Deletes every cached cover; they download again as you browse.",
   "cachelimit": "How much space game covers may take. The least recently seen go first.",
   "channel": "Stable gets tested releases. Nightly also gets builds of the newest changes: fixes sooner, less tested.",
@@ -18759,6 +19060,24 @@
    [
     "A",
     "Open"
+   ],
+   [
+    "L R",
+    "Section"
+   ],
+   [
+    "B",
+    "Back"
+   ]
+  ],
+  "bulkextras": [
+   [
+    "A",
+    "Change"
+   ],
+   [
+    "LEFT RIGHT",
+    "Choose"
    ],
    [
     "L R",
@@ -19913,6 +20232,12 @@
     "Your own prod.keys and title.keys, for Eden"
    ],
    [
+    "bulkextras",
+    "Updates and DLC with many games",
+    "On",
+    "Lists, collections and Backlog bring them too"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -20345,6 +20670,12 @@
     "Switch keys from your RomM",
     "On",
     "Your own prod.keys and title.keys, for Eden"
+   ],
+   [
+    "bulkextras",
+    "Updates and DLC with many games",
+    "On",
+    "Lists, collections and Backlog bring them too"
    ],
    [
     "§",
@@ -20781,6 +21112,12 @@
     "Your own prod.keys and title.keys, for Eden"
    ],
    [
+    "bulkextras",
+    "Updates and DLC with many games",
+    "On",
+    "Lists, collections and Backlog bring them too"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -21215,6 +21552,12 @@
     "Your own prod.keys and title.keys, for Eden"
    ],
    [
+    "bulkextras",
+    "Updates and DLC with many games",
+    "On",
+    "Lists, collections and Backlog bring them too"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -21641,6 +21984,12 @@
     "Switch keys from your RomM",
     "On",
     "Your own prod.keys and title.keys, for Eden"
+   ],
+   [
+    "bulkextras",
+    "Updates and DLC with many games",
+    "On",
+    "Lists, collections and Backlog bring them too"
    ],
    [
     "§",
@@ -22071,6 +22420,12 @@
     "Your own prod.keys and title.keys, for Eden"
    ],
    [
+    "bulkextras",
+    "Updates and DLC with many games",
+    "On",
+    "Lists, collections and Backlog bring them too"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -22499,6 +22854,12 @@
     "Your own prod.keys and title.keys, for Eden"
    ],
    [
+    "bulkextras",
+    "Updates and DLC with many games",
+    "On",
+    "Lists, collections and Backlog bring them too"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -22925,6 +23286,12 @@
     "Switch keys from your RomM",
     "On",
     "Your own prod.keys and title.keys, for Eden"
+   ],
+   [
+    "bulkextras",
+    "Updates and DLC with many games",
+    "On",
+    "Lists, collections and Backlog bring them too"
    ],
    [
     "§",

@@ -8653,6 +8653,10 @@ msgid "A RomM client API token with read access: in RomM, Profile, Client API To
 msgstr "읽기 권한이 있는 RomM 클라이언트 API 토큰: RomM의 프로필, Client API Tokens. {A}로 편집합니다."
 
 #: romm/config.py
+msgid "A Switch game downloaded as one of many (a list, a collection, Backlog, a kept collection) brings its newest update and its DLC, which can be bigger than the game. Off, only the games come: Get its update and DLC in a game's Actions fetches them later."
+msgstr "여러 게임과 함께 받는 Switch 게임(목록, 컬렉션, 나중에 플레이, 이 기기에 유지한 컬렉션)은 최신 업데이트와 DLC도 함께 받습니다. 게임보다 클 수 있습니다. 끄면 게임만 받으며, 나중에 게임의 작업에서 업데이트와 DLC 받기로 받을 수 있습니다."
+
+#: romm/config.py
 msgid "A game sent from RomM starts in seconds"
 msgstr "RomM에서 보낸 게임이 몇 초 안에 시작됩니다"
 
@@ -8938,6 +8942,10 @@ msgid "Leaves room for the rest of the house"
 msgstr "집 안의 다른 사용을 위해 여유를 남깁니다"
 
 #: romm/config.py
+msgid "Lists, collections and Backlog bring them too"
+msgstr "목록, 컬렉션, 나중에 플레이에서도 함께 받기"
+
+#: romm/config.py
 msgid "Logo, title screen, 3D box, fan art…"
 msgstr "로고, 타이틀 화면, 3D 박스, 팬 아트…"
 
@@ -9149,6 +9157,10 @@ msgstr "본인 게임과 홈브루의 PS4 패키지(.pkg)를 업데이트와 DLC
 #: romm/config.py
 msgid "Update channel"
 msgstr "업데이트 채널"
+
+#: romm/config.py
+msgid "Updates and DLC with many games"
+msgstr "여러 게임을 받을 때 업데이트와 DLC"
 
 #: romm/config.py
 msgid "Updates still checks when you ask"

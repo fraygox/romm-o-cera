@@ -164,6 +164,13 @@ SETTINGS = (
             help=_i18n.N_("Copies prod.keys and title.keys from your RomM's Switch firmware to Eden. They must be your own, "
                           "from a console you own: none come with the app. Key files you put there yourself are never "
                           "replaced.")),
+    Setting("bulk_extras", True,        # a Switch game downloaded as one of many brings its update and DLC too
+            row="bulkextras", label=_i18n.N_("Updates and DLC with many games"),
+            sub=_i18n.N_("Lists, collections and Backlog bring them too"),
+            kind="onoff",
+            help=_i18n.N_("A Switch game downloaded as one of many (a list, a collection, Backlog, a kept collection) "
+                          "brings its newest update and its DLC, which can be bigger than the game. Off, only the games "
+                          "come: Get its update and DLC in a game's Actions fetches them later.")),
     Setting("zar", False,               # Xbox 360 images -> .zar for xenia-canary (downloads two small tools)
             row="zar", label=_i18n.N_("Xbox 360 to .zar"),
             help=_i18n.N_("Turns Xbox 360 images into .zar for xenia-canary, often 40-60% smaller. It keeps the game's "

@@ -8897,6 +8897,10 @@ msgid "A RomM client API token with read access: in RomM, Profile, Client API To
 msgstr ""
 
 #: romm/config.py
+msgid "A Switch game downloaded as one of many (a list, a collection, Backlog, a kept collection) brings its newest update and its DLC, which can be bigger than the game. Off, only the games come: Get its update and DLC in a game's Actions fetches them later."
+msgstr ""
+
+#: romm/config.py
 msgid "A game sent from RomM starts in seconds"
 msgstr ""
 
@@ -9182,6 +9186,10 @@ msgid "Leaves room for the rest of the house"
 msgstr ""
 
 #: romm/config.py
+msgid "Lists, collections and Backlog bring them too"
+msgstr ""
+
+#: romm/config.py
 msgid "Logo, title screen, 3D box, fan art…"
 msgstr ""
 
@@ -9392,6 +9400,10 @@ msgstr ""
 
 #: romm/config.py
 msgid "Update channel"
+msgstr ""
+
+#: romm/config.py
+msgid "Updates and DLC with many games"
 msgstr ""
 
 #: romm/config.py

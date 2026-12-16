@@ -9145,6 +9145,10 @@ msgid "A RomM client API token with read access: in RomM, Profile, Client API To
 msgstr "Клиентский API-токен RomM с доступом на чтение: в RomM — Профиль, Client API Tokens. {A} — изменить."
 
 #: romm/config.py
+msgid "A Switch game downloaded as one of many (a list, a collection, Backlog, a kept collection) brings its newest update and its DLC, which can be bigger than the game. Off, only the games come: Get its update and DLC in a game's Actions fetches them later."
+msgstr "Игра для Switch, загружаемая вместе с другими (список, коллекция, Бэклог, хранимая коллекция), получает последнее обновление и DLC; они могут быть больше самой игры. Выключено: загружаются только игры. Пункт «Получить обновление и DLC» в Действиях игры загрузит их позже."
+
+#: romm/config.py
 msgid "A game sent from RomM starts in seconds"
 msgstr "Игра, отправленная из RomM, начинает загружаться за секунды"
 
@@ -9430,6 +9434,10 @@ msgid "Leaves room for the rest of the house"
 msgstr "Оставляет скорость остальным в доме"
 
 #: romm/config.py
+msgid "Lists, collections and Backlog bring them too"
+msgstr "Списки, коллекции и Бэклог тоже их загружают"
+
+#: romm/config.py
 msgid "Logo, title screen, 3D box, fan art…"
 msgstr "Логотип, титульный экран, 3D-коробка, фан-арт…"
 
@@ -9641,6 +9649,10 @@ msgstr "Распаковывает пакеты PS4 (.pkg) ваших собст
 #: romm/config.py
 msgid "Update channel"
 msgstr "Канал обновлений"
+
+#: romm/config.py
+msgid "Updates and DLC with many games"
+msgstr "Обновления и DLC при загрузке многих игр"
 
 #: romm/config.py
 msgid "Updates still checks when you ask"

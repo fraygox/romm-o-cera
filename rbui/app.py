@@ -1384,9 +1384,11 @@ class App:
             groups = [(None, [it]) for it in chosen]
         active = {j.rom["id"]: j for j in list(dl.jobs) if j.active}
         entries, unrecorded, sets, whole_sets = [], None, 0, []
+        extras = self.cfg["bulk_extras"]         # its update and DLC come with a game that has them
         for group, members in groups:
             if not group:
-                entries += [(r, sy, None) for r, sy in members if not rommlib.gone(r)]
+                entries += [(dict(r, _extras=True) if extras and sy in rommlib.EXTRAS_SYSTEMS else r, sy, None)
+                            for r, sy in members if not rommlib.gone(r)]
                 continue
             sets += 1
             got, bad = App.set_entries(lib, dl, group, members, active)

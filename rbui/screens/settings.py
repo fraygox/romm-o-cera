@@ -156,6 +156,7 @@ class SettingsScreen(Screen):
             table("notifyapp"),
             ("arcade", N_("Arcade games go to"), "roms/" + arcade, _("fbneo (forgiving) or mame (exact sets)")),
             table("switchkeys"),
+            table("bulkextras"),
             sec(N_("Metadata")),
             table("esimage"),
             table("esvideo"),

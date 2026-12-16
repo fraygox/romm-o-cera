@@ -14,6 +14,7 @@ class _App:
     """What expand_sets / queue_bulk need of the app."""
     platform_by_id = {6: {"fs_slug": "ps1"}}
     api = None
+    cfg = dict(rommlib.DEFAULT_CONFIG)
 
     def __init__(self, rb, here=(), jobs=()):
         self.make_group = lambda rom, discs: rb.App.make_group(self, rom, discs)
@@ -118,3 +119,20 @@ def test_a_list_of_any_size_can_be_downloaded(isolated, rb, monkeypatch):
     scr.server_total = 25000
     [entry] = [e for e in scr.list_actions() if e[0] == "Download every game in this list"]
     assert entry[2] is not None and "25,000 games" in entry[1]
+
+
+def test_many_games_at_once_bring_a_switch_games_update_and_dlc(rb):
+    """A list, a collection, Backlog, a kept collection (all queue_bulk): a Switch or PS4 game is
+    asked for with its update and DLC, as "Download with its update and DLC" asks for one; another
+    system's game is as it was. Off in Settings, only the games."""
+    games = [({"id": 1, "platform_id": 9, "fs_name_no_ext": "Lorem Kart"}, "switch"),
+             ({"id": 2, "platform_id": 6, "fs_name_no_ext": "Sit Amet Racing (USA)"}, "psx"),
+             ({"id": 3, "platform_id": 8, "fs_name_no_ext": "Ipsum Runner"}, "ps4")]
+    app = _App(rb)
+    rb.App.queue_bulk(app, games)
+    assert [(r["id"], r.get("_extras")) for r, _, _ in app.queued] == [(1, True), (2, None), (3, True)]
+    assert "_extras" not in games[0][0]                     # the listing's own record is left as it is
+    app = _App(rb)
+    app.cfg = dict(app.cfg, bulk_extras=False)
+    rb.App.queue_bulk(app, games)
+    assert [r.get("_extras") for r, _, _ in app.queued] == [None, None, None]

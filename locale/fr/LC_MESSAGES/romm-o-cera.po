@@ -8899,6 +8899,10 @@ msgid "A RomM client API token with read access: in RomM, Profile, Client API To
 msgstr "Un jeton d'API client RomM avec accès en lecture : dans RomM, Profil, Client API Tokens. {A} le modifie."
 
 #: romm/config.py
+msgid "A Switch game downloaded as one of many (a list, a collection, Backlog, a kept collection) brings its newest update and its DLC, which can be bigger than the game. Off, only the games come: Get its update and DLC in a game's Actions fetches them later."
+msgstr "Un jeu Switch téléchargé parmi d'autres (une liste, une collection, Backlog, une collection gardée) apporte sa dernière mise à jour et ses DLC, parfois plus gros que le jeu. Désactivé, seuls les jeux arrivent : Récupérer sa mise à jour et ses DLC, dans les Actions d'un jeu, les récupère plus tard."
+
+#: romm/config.py
 msgid "A game sent from RomM starts in seconds"
 msgstr "Un jeu envoyé depuis RomM démarre en quelques secondes"
 
@@ -9184,6 +9188,10 @@ msgid "Leaves room for the rest of the house"
 msgstr "Laisse de la place au reste de la maison"
 
 #: romm/config.py
+msgid "Lists, collections and Backlog bring them too"
+msgstr "Listes, collections et Backlog les apportent aussi"
+
+#: romm/config.py
 msgid "Logo, title screen, 3D box, fan art…"
 msgstr "Logo, écran-titre, boîte 3D, fan art…"
 
@@ -9395,6 +9403,10 @@ msgstr "Décompresse les packages PS4 (.pkg) de vos propres jeux et homebrews, a
 #: romm/config.py
 msgid "Update channel"
 msgstr "Canal de mise à jour"
+
+#: romm/config.py
+msgid "Updates and DLC with many games"
+msgstr "Mises à jour et DLC avec plusieurs jeux"
 
 #: romm/config.py
 msgid "Updates still checks when you ask"
