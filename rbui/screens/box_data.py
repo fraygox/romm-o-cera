@@ -5,7 +5,7 @@ import time
 
 import pygame
 import rommlib
-from rommlib import human_size
+from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import theme
 from rbui.draw import hatch, measure, meter, rrect, text
 from rbui.widgets.hero import day
@@ -27,8 +27,8 @@ def installed_games(lib):
             it = sets.get(g["id"])
             if it is None:
                 it = sets[g["id"]] = {"id": int(rid), "group": g, "paths": [],
-                                      "name": "%s (%d discs)" % (g.get("title") or g["base"],
-                                                                 len(g.get("rom_ids") or [])),
+                                      "name": _n("%s (%d disc)", "%s (%d discs)", len(g.get("rom_ids") or []))
+                                      % (g.get("title") or g["base"], len(g.get("rom_ids") or [])),
                                       "system": rec.get("system"), "when": rec.get("when", "")}
                 out.append(it)
             it["paths"] += [p for p in paths if p not in it["paths"]]
@@ -146,9 +146,11 @@ _ROOM = re.compile(r"needs ~([^,]+), ([^,]+) free, keeping ([^)]+) free")
 def room_note(r):
     """A conversion waiting for space, in a sentence: what it needs, from the worker's note."""
     m = _ROOM.search(r.get("message") or "")
-    need = ("It needs about %s beside the original until the copy checks out (%s free, keeping %s free). "
-            % m.groups()) if m else "The copy sits beside the original until it checks out. "
-    return "Waiting for space. " + need + "It starts by itself as soon as there's room."
+    if m:
+        return _("Waiting for space. It needs about %s beside the original until the copy checks out (%s free, "
+                 "keeping %s free). It starts by itself as soon as there's room.") % m.groups()
+    return _("Waiting for space. The copy sits beside the original until it checks out. It starts by itself as "
+             "soon as there's room.")
 
 
 def conversion_left(r):
@@ -167,22 +169,22 @@ def time_left(secs, about=True):
     about, where the line already says it's a guess and the word coming and going would move it)."""
     secs = max(0, int(round(secs)))
     if secs < 60:
-        return "%d s" % max(1, secs)
+        return _("%d s") % max(1, secs)
     mins = max(1, round(secs / 60))
-    said = "%d min" % mins if mins < 60 else "%d h %d min" % divmod(mins, 60)
-    return "about " + said if about else said
+    said = _("%d min") % mins if mins < 60 else _("%d h %d min") % divmod(mins, 60)
+    return _("about %s") % said if about else said
 
 
 def conversion_status(r):
     """'Converting 42% · about 2 min left' for the running row."""
     cu = r.get("cur") or {}
     pct = cu.get("pct")
-    st = cu.get("step") or "Starting"
+    st = cu.get("step") or _("Starting")
     if pct:
         st += " %d%%" % pct
         left = conversion_left(r)
         if left is not None:
-            st += " · %s left" % time_left(left)         # counted as the time on Activity's card is
+            st += " · " + _("%s left") % time_left(left)         # counted as the time on Activity's card is
     return st, (pct or 0) / 100.0
 
 
@@ -191,7 +193,7 @@ def space_parts(rows, total, free):
     space is Batocera itself, saves and BIOS."""
     parts = [(key, col, lab, sum(r[key] for r in rows or [])) for key, col, lab in theme.SPACE_PARTS]
     rest = max(0, total - free - sum(p[3] for p in parts))
-    return parts + [("system", theme.SYSTEM_COL, "Batocera and saves", rest)]
+    return parts + [("system", theme.SYSTEM_COL, N_("Batocera and saves"), rest)]    # (labels: _v() where drawn)
 
 
 def space_bar(surf, fonts, rect, parts, total, free, keep, cols=2, legend=True):
@@ -206,8 +208,8 @@ def space_bar(surf, fonts, rect, parts, total, free, keep, cols=2, legend=True):
     if not legend:
         return y + h
     usable = max(0, free - keep)
-    items = [(lab, n, col) for key, col, lab, n in parts if n] + \
-        [("Free for downloads", usable, None), ("Kept free", min(keep, total), "hatch")]
+    items = [(_v(lab), n, col) for key, col, lab, n in parts if n] + \
+        [(_("Free for downloads"), usable, None), (_("Kept free"), min(keep, total), "hatch")]
     if cols > 1 and any(measure(fonts.small, lab) + measure(fonts.small, human_size(n)) + 64 > w // cols
                         for lab, n, col in items):
         cols = 1                                  # labels that don't fit beside each other go under each other
@@ -277,14 +279,16 @@ def ps4_row(app, pids, games):
 def ps4_pill(st):
     if st["state"] == "none":
         if st["offer"]:
-            return "In your RomM", theme.ACCENT_HI, "System modules: %s" % st["offer"][0]["file_name"]
-        return "None here, not in RomM", theme.AMBER, "System modules, which some games need"
-    n = plural(st["count"], "system module")
+            return _("In your RomM"), theme.ACCENT_HI, _("System modules: %s") % st["offer"][0]["file_name"]
+        return _("None here, not in RomM"), theme.AMBER, _("System modules, which some games need")
+    n = "{:,}".format(st["count"])
     if st["state"] == "yours":
-        return "Here", theme.GREEN, "%s, put there another way" % n
+        return _("Here"), theme.GREEN, _n("%s system module, put there another way",
+                                          "%s system modules, put there another way", st["count"]) % n
+    frm = _n("%s system module from %s", "%s system modules from %s", st["count"]) % (n, st["zip"])
     if st["state"] == "other":
-        return "RomM has another", theme.ACCENT_HI, "%s from %s" % (n, st["zip"])
-    return "Installed", theme.GREEN, "%s from %s" % (n, st["zip"])
+        return _("RomM has another"), theme.ACCENT_HI, frm
+    return _("Installed"), theme.GREEN, frm
 
 
 def bios_pill(it):
@@ -293,19 +297,31 @@ def bios_pill(it):
         return ps4_pill(it["ps4"])
     nmiss, noff = len(it["missing"]), len(it["offers"])
     if not nmiss:
-        sub = "%d file%s" % (len(it["required"]), "" if len(it["required"]) == 1 else "s")
+        sub = _n("%d file", "%d files", len(it["required"])) % len(it["required"])
         if it["fetched"]:
             f, rec = sorted(it["fetched"].items(), key=lambda kv: kv[1].get("when", ""))[-1]
-            sub += " · %d fetched by RomM-o-Cera, last %s" % (len(it["fetched"]), day(rec.get("when", "")))
-        return "Complete", theme.GREEN, sub
+            sub += " · " + _n("%d fetched by RomM-o-Cera, last %s", "%d fetched by RomM-o-Cera, last %s",
+                              len(it["fetched"])) % (len(it["fetched"]), day(rec.get("when", "")))
+        return _("Complete"), theme.GREEN, sub
     if noff:
-        return ("RomM has %d of %d missing" % (noff, nmiss), theme.ACCENT_HI,
-                ", ".join(os.path.basename(m["file"]) for m, _ in it["offers"][:4]))
-    return ("%d missing, not in RomM" % nmiss, theme.AMBER,
+        return (_n("RomM has %d of %d missing", "RomM has %d of %d missing", nmiss) % (noff, nmiss), theme.ACCENT_HI,
+                ", ".join(os.path.basename(m["file"]) for m, _o in it["offers"][:4]))
+    return (_n("%d missing, not in RomM", "%d missing, not in RomM", nmiss) % nmiss, theme.AMBER,
             ", ".join(os.path.basename(m["file"]) for m in it["missing"][:4]))
 
 
+def games_count(n):
+    """'1 game', '2,259 games'."""
+    return _n("%s game", "%s games", n) % "{:,}".format(n)
+
+
+def files_count(n):
+    """'1 file', '12 files'."""
+    return _n("%s file", "%s files", n) % "{:,}".format(n)
+
+
 def plural(n, word, many=None):
+    """English only: "1 game", "2,259 games". Text on screen counts with trn() instead."""
     return "{:,} %s".format(n) % (word if n == 1 else (many or word + "s"))
 
 
@@ -316,8 +332,7 @@ def work_begin(app, verb, total, what="game"):
     at a time: the top bar and Activity show one)."""
     w = getattr(app, "work", None)
     if w:
-        said = work_label(w)
-        app.toast("Still %s: wait for it to finish" % (said[:1].lower() + said[1:]), theme.AMBER)
+        app.toast(work_text(w, "busy"), theme.AMBER)
         return False
     app.work = {"verb": verb, "n": 0, "total": total, "what": what}
     return True
@@ -336,9 +351,7 @@ def work_step(app, n):
 
 def work_note(w):
     """What closing the app does to a batch, said before it closes (#13)."""
-    label = work_label(w)
-    return "Still %s: it stops after the %s it's on, and the rest stay as they are." % (
-        label[:1].lower() + label[1:], w["what"])
+    return work_text(w, "note")
 
 
 def work_end(app):
@@ -348,12 +361,61 @@ def work_end(app):
 
 def work_label(w):
     """'Deleting 12 of 40 games'."""
-    n, total = w["n"], w["total"]
-    return "{} {:,} of {:,} {}".format(w["verb"], n, total, w["what"] if total == 1 else w["what"] + "s")
+    return work_text(w, "label")
+
+
+def work_text(w, say):
+    """A batch's line, each a whole sentence: "label" ('Deleting 12 of 40 games'), "busy" (another
+    can't start), "note" (what closing the app does), "card" (Activity's word on where it shows).
+    w["verb"] and w["what"] are keys ("Deleting", "game"), never shown as they are."""
+    n, total, verb, what = w["n"], w["total"], w["verb"], w["what"]
+    a, b = "{:,}".format(n), "{:,}".format(total)
+    if (verb, what) == ("Deleting", "game"):
+        if say == "card":
+            return _("Deleting games shows in the card above. Downloads show here.")
+        if say == "busy":
+            return _n("Still deleting %s of %s game: wait for it to finish",
+                      "Still deleting %s of %s games: wait for it to finish", total) % (a, b)
+        if say == "note":
+            return _n("Still deleting %s of %s game: it stops after the game it's on, and the rest stay as they are.",
+                      "Still deleting %s of %s games: it stops after the game it's on, and the rest stay as they are.",
+                      total) % (a, b)
+        return _n("Deleting %s of %s game", "Deleting %s of %s games", total) % (a, b)
+    if (verb, what) == ("Deleting", "file"):
+        if say == "card":
+            return _("Deleting files shows in the card above. Downloads show here.")
+        if say == "busy":
+            return _n("Still deleting %s of %s file: wait for it to finish",
+                      "Still deleting %s of %s files: wait for it to finish", total) % (a, b)
+        if say == "note":
+            return _n("Still deleting %s of %s file: it stops after the file it's on, and the rest stay as they are.",
+                      "Still deleting %s of %s files: it stops after the file it's on, and the rest stay as they are.",
+                      total) % (a, b)
+        return _n("Deleting %s of %s file", "Deleting %s of %s files", total) % (a, b)
+    if (verb, what) == ("Unpacking", "file"):
+        if say == "card":
+            return _("Unpacking files shows in the card above. Downloads show here.")
+        if say == "busy":
+            return _n("Still unpacking %s of %s file: wait for it to finish",
+                      "Still unpacking %s of %s files: wait for it to finish", total) % (a, b)
+        if say == "note":
+            return _n("Still unpacking %s of %s file: it stops after the file it's on, and the rest stay as they are.",
+                      "Still unpacking %s of %s files: it stops after the file it's on, and the rest stay as they "
+                      "are.", total) % (a, b)
+        return _n("Unpacking %s of %s file", "Unpacking %s of %s files", total) % (a, b)
+    # a batch no sentence above is made for (English only)
+    label = "{} {:,} of {:,} {}".format(verb, n, total, what if total == 1 else what + "s")
+    low = label[:1].lower() + label[1:]
+    return {"card": "%s %ss shows in the card above. Downloads show here." % (verb, what),
+            "busy": "Still %s: wait for it to finish" % low,
+            "note": "Still %s: it stops after the %s it's on, and the rest stay as they are." % (low, what)
+            }.get(say, label)
 
 
 # a finished conversion's state, as every screen says it
-RESULT_LABELS = {"ok": "Done", "failed": "Failed", "skipped": "Skipped", "waiting": "Waiting", "stopped": "Stopped"}
+# (marked only: _v() where they're drawn)
+RESULT_LABELS = {"ok": N_("Done"), "failed": N_("Failed"), "skipped": N_("Skipped"), "waiting": N_("Waiting"),
+                 "stopped": N_("Stopped")}
 
 
 def reason(msg):
@@ -377,7 +439,7 @@ def result_line(r, mode):
     (never the worker's own log line)."""
     if r.get("kind") == "ok":
         sizes = r.get("sizes")
-        return ("to %s" % mode if mode else "Compressed") + (
-            " · %s, now %s" % (human_size(sizes[0]), human_size(sizes[1])) if sizes else "") + (
+        return (_("to %s") % mode if mode else _("Compressed")) + (
+            " · " + _("%s, now %s") % (human_size(sizes[0]), human_size(sizes[1])) if sizes else "") + (
             " · " + r["note"] if r.get("note") else "")          # a PS4 game's update and DLC
     return short_reason(r.get("message") or "")

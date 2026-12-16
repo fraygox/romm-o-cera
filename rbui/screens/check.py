@@ -7,19 +7,19 @@ import rommlib
 from rbui import pads, theme
 from rbui.theme import W
 from rbui.draw import circle, measure, state_stripe, text
-from rommlib import human_size
+from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
 from rbui.widgets.layout import Panel, ROWS_TOP, bubble_at, hint_actions, list_head, list_row, need_width, split
 from rbui.screens.base import ListScreen, Screen
-from rbui.screens.box_data import plural
+from rbui.screens.box_data import files_count
 from rbui.screens.unseen import UnseenScreen
 from rbui.modals import Confirm
 from rbui.widgets.hero import day
 
 
-WHY_UNVERIFIED = {rommlib.UNVERIFIED_ROMM: "RomM didn't send its record",
-                  rommlib.UNVERIFIED_ZIP: "a zip the box can't unpack",
-                  rommlib.UNVERIFIED_SLOW: "chdman verify didn't finish (see the log)",
-                  rommlib.UNVERIFIED_ERROR: "the check itself went wrong (in the log)"}
+WHY_UNVERIFIED = {rommlib.UNVERIFIED_ROMM: N_("RomM didn't send its record"),           # (_v() where shown)
+                  rommlib.UNVERIFIED_ZIP: N_("a zip the box can't unpack"),
+                  rommlib.UNVERIFIED_SLOW: N_("chdman verify didn't finish (see the log)"),
+                  rommlib.UNVERIFIED_ERROR: N_("the check itself went wrong (in the log)")}
 
 
 def check_counts(findings):
@@ -44,15 +44,24 @@ def unverified_line(st):
     tools = st.get("unverified_tools") or ["chdman"]        # a check saved by v0.9.0: CHDs only
     by = st.get("unverified_by") or {}
     missing = [t for t in tools if t not in WHY_UNVERIFIED]
-    bits = (["missing %s" % ", ".join(missing)] if missing else []) + \
-        [("%s for %d" % (WHY_UNVERIFIED[t], by[t]) if by.get(t) and len(tools) > 1 else WHY_UNVERIFIED[t])
-         for t in tools if t in WHY_UNVERIFIED]
-    return "%s not verified (%s)" % (plural(n, "game"), "; ".join(bits))
+    bits = ([_("missing %s") % ", ".join(missing)] if missing else []) + \
+        [(_n("%s for %d", "%s for %d", by[t]) % (_v(WHY_UNVERIFIED[t]), by[t]) if by.get(t) and len(tools) > 1
+          else _v(WHY_UNVERIFIED[t])) for t in tools if t in WHY_UNVERIFIED]
+    return _n("%s game not verified (%s)", "%s games not verified (%s)", n) % ("{:,}".format(n), "; ".join(bits))
 
 
 def unmatched_line(st):
     n = st.get("unmatched")
-    return "%s not in RomM under the same file name" % plural(n, "game") if n else ""
+    return _n("%s game not in RomM under the same file name", "%s games not in RomM under the same file name",
+              n) % "{:,}".format(n) if n else ""
+
+
+def and_more_files(names):
+    """The first 8 names, then how many more ("a.cue, a.bin and 3 more")."""
+    shown = ", ".join(names[:8])
+    if len(names) > 8:
+        return _n("%s and %d more", "%s and %d more", len(names) - 8) % (shown, len(names) - 8)
+    return shown
 
 
 def _count(v):
@@ -75,16 +84,23 @@ def check_result(st, findings, deep):
     """What a finished check found, as one line and its colour, for the toast."""
     st = st or {}
     if st.get("no_games_folder"):
-        return "The games folder %s wasn't found: nothing was checked" % rommlib.ROMS_ROOT, theme.AMBER
+        return _("The games folder %s wasn't found: nothing was checked") % rommlib.ROMS_ROOT, theme.AMBER
     if not st.get("checked"):
-        return "No games found to check", theme.AMBER
-    head = "Checked %s: " % plural(st["checked"], "game")
+        return _("No games found to check"), theme.AMBER
+    head = _n("Checked %s game: %s", "Checked %s games: %s", st["checked"])
+    n = "{:,}".format(st["checked"])
     if findings:
-        return head + plural(games_in(findings), "game needs", "games need") + " a look", theme.AMBER
+        return head % (n, needs_a_look(games_in(findings))), theme.AMBER
     k = not_fully_checked(st)
     if k:
-        return head + "nothing wrong found · %d not fully checked" % k, theme.GREEN
-    return head + ("every game looks right" if deep else "nothing wrong found"), theme.GREEN
+        return head % (n, _n("nothing wrong found · %d not fully checked", "nothing wrong found · %d not fully checked",
+                             k) % k), theme.GREEN
+    return head % (n, _("every game looks right") if deep else _("nothing wrong found")), theme.GREEN
+
+
+def needs_a_look(n):
+    """'3 games need a look'."""
+    return _n("%s game needs a look", "%s games need a look", n) % "{:,}".format(n)
 
 
 class QueuedAgain:
@@ -111,13 +127,13 @@ class QueuedAgain:
 
     def tag(self, path):
         """The row's tag while it counts: "downloaded" once done, else "queued"."""
-        return "downloaded" if self.done(path) else "queued"
+        return _("downloaded") if self.done(path) else _("queued")
 
     def failed(self, path):
         """Why the download queued for this finding failed (its job's message), else None."""
         j = self.jobs.get(path)
         if j is not None and getattr(j, "state", None) == rommlib.Job.FAILED:
-            return getattr(j, "message", "") or "It didn't finish"
+            return getattr(j, "message", "") or _("It didn't finish")
         return None
 
     def forget_finished(self):
@@ -133,9 +149,9 @@ class AuditScreen(ListScreen):
     again. Red: damaged or incomplete. Amber: not RomM's copy (another dump,
     a trimmed image…), which may well play. Picked findings (amber ones
     too) download again together from the X Actions menu."""
-    LOAD_ERROR_HEAD = "The check didn't finish"
+    LOAD_ERROR_HEAD = N_("The check didn't finish")
     ROWS, ROW_H = 8, 62
-    PICKS, PICK_WHAT, JUMP = True, "findings", "System"
+    PICKS, PICK_WHAT, JUMP = True, "findings", N_("System")
     running = None        # the last check's "finished" event: one check runs at a time, even after B
 
     def __init__(self, app, deep=False, systems=None):
@@ -169,8 +185,8 @@ class AuditScreen(ListScreen):
             f, self.stats = res
             self.findings = self.order(f)
             if self.cancel.is_set():
-                app.toast("Check stopped; the last result is kept" if os.path.exists(rommlib.audit_path())
-                          else "Check stopped; nothing was saved")
+                app.toast(_("Check stopped; the last result is kept") if os.path.exists(rommlib.audit_path())
+                          else _("Check stopped; nothing was saved"))
                 return
             # some systems, or no games folder (a drive not mounted?): keep the last; no games at all clears it
             if systems is None and by_sys and not (self.stats or {}).get("no_games_folder"):
@@ -195,14 +211,14 @@ class AuditScreen(ListScreen):
         return sorted(findings, key=lambda x: (rank.get(x["severity"], 2), x["system"], x["path"]))
 
     def crumbs(self):
-        return self.trail("Full check" if self.deep else "Quick check")
+        return self.trail(_("Full check") if self.deep else _("Quick check"))
 
     def hints(self):
         if self.findings is None:
-            return [("B", "Stop")]
-        h = [("A", "Download again"), ("X", pads.ACTIONS)] if self.findings else []
+            return [("B", _("Stop"))]
+        h = [("A", _("Download again")), ("X", _v(pads.ACTIONS))] if self.findings else []
         if self.redownloadable():
-            h.append(("Y", "Download all damaged again"))
+            h.append(("Y", _("Download all damaged again")))
         return self.list_hints(*h)
 
     def ours(self, f):
@@ -224,23 +240,28 @@ class AuditScreen(ListScreen):
         return bool(f.get("rom")) and f["path"] not in self.queued
 
     def unpickable_why(self, f):
-        return "Already queued" if f["path"] in self.queued else \
-            "Not in RomM under this name — can't download it again" if not f.get("rom") else "Can't download it again"
+        return _("Already queued") if f["path"] in self.queued else \
+            _("Not in RomM under this name — can't download it again") if not f.get("rom") else \
+            _("Can't download it again")
 
     def list_actions(self):
         n = len({f["rom"]["id"] for f in self.redownloadable()})
-        return [("Download all damaged again", "%s; amber ones are left alone" % plural(n, "game"),
+        return [(_("Download all damaged again"), _n("%s game; amber ones are left alone",
+                                                     "%s games; amber ones are left alone", n) % "{:,}".format(n),
                  self.redownload_all)] if n else []
 
     def pick_entries(self, picked):
         todo = [f for f in picked if self.pickable(f)]
         dmg = sum(1 for f in todo if f["severity"] == "damaged")
-        sub = ", ".join(x for x in ("%d damaged" % dmg if dmg else "",
-                                    "%d differ from RomM" % (len(todo) - dmg) if len(todo) > dmg else "") if x)
-        return [("Download {:,} again".format(len(todo)), sub, (lambda: self.redownload_many(
-            todo, "Download %s again?" % plural(len({f["rom"]["id"] for f in todo}), "picked game"),
-            "RomM's copies replace the ones on the box (saves are kept), the ones that only differ "
-            "from RomM too." + self.by_name_note(todo) + self.theirs_note(todo))) if todo else None)]
+        dif = len(todo) - dmg
+        sub = ", ".join(x for x in (_n("%d damaged", "%d damaged", dmg) % dmg if dmg else "",
+                                    _n("%d differ from RomM", "%d differ from RomM", dif) % dif if dif else "") if x)
+        k = len({f["rom"]["id"] for f in todo})
+        return [(_n("Download %s again", "Download %s again", len(todo)) % "{:,}".format(len(todo)), sub,
+                 (lambda: self.redownload_many(
+                     todo, _n("Download %s picked game again?", "Download %s picked games again?", k) % "{:,}".format(k),
+                     _("RomM's copies replace the ones on the box (saves are kept), the ones that only differ "
+                       "from RomM too.") + self.by_name_note(todo) + self.theirs_note(todo))) if todo else None)]
 
     @staticmethod
     def by_name_note(todo):
@@ -249,8 +270,9 @@ class AuditScreen(ListScreen):
         named = sorted({f["rom"].get("fs_name") or f["rom"].get("name") or "" for f in todo if f.get("via") == "name"})
         if not named:
             return ""
-        return " %s matched by title only, so RomM's copy is another release: %s." % (
-            plural(len(named), "game is", "games are"), ", ".join(named))
+        return " " + _n("%s game is matched by title only, so RomM's copy is another release: %s.",
+                        "%s games are matched by title only, so RomM's copy is another release: %s.", len(named)) % (
+            "{:,}".format(len(named)), ", ".join(named))
 
     def inside_folder(self, f):
         """The finding is a file inside a game's folder (a track, a disc of a set)."""
@@ -273,8 +295,7 @@ class AuditScreen(ListScreen):
     def replaced_text(self, f):
         sysdir = os.path.join(rommlib.ROMS_ROOT, f["system"])
         rel = [os.path.relpath(p, sysdir) for p in self.replaced(f)]
-        shown = ", ".join(rel[:8])
-        return shown + (" and %d more" % (len(rel) - 8) if len(rel) > 8 else "")
+        return and_more_files(rel)
 
     def theirs_note(self, todo):
         """The confirm's word on games the app didn't download: the files RomM's copies replace."""
@@ -283,9 +304,11 @@ class AuditScreen(ListScreen):
             return ""
         files = [os.path.relpath(p, os.path.join(rommlib.ROMS_ROOT, f["system"]))
                  for f in theirs for p in self.replaced(f)]
-        shown = ", ".join(files[:8]) + (" and %d more" % (len(files) - 8) if len(files) > 8 else "")
-        return " Not as RomM-o-Cera downloaded them (%s: put here another way, or changed since), so these files are replaced: %s. Notes, saves and other " \
-               "files beside them stay." % (plural(len(theirs), "game"), shown)
+        return " " + _n("Not as RomM-o-Cera downloaded them (%s game: put here another way, or changed since), so "
+                        "these files are replaced: %s. Notes, saves and other files beside them stay.",
+                        "Not as RomM-o-Cera downloaded them (%s games: put here another way, or changed since), so "
+                        "these files are replaced: %s. Notes, saves and other files beside them stay.", len(theirs)) % (
+            "{:,}".format(len(theirs)), and_more_files(files))
 
     def redownload(self, f, pins=None):
         app = self.app
@@ -301,7 +324,7 @@ class AuditScreen(ListScreen):
         if self.findings is None:
             if a in ("back", "quit"):
                 self.cancel.set()
-                app.toast("Stopping the check…")
+                app.toast(_("Stopping the check…"))
                 super().action("back")
             return
         n = len(self.findings)
@@ -319,35 +342,37 @@ class AuditScreen(ListScreen):
     def open_finding(self, f):
         app = self.app
         if not f.get("rom"):
-            app.toast("Not in RomM under this name — can't download it again", theme.AMBER)
+            app.toast(_("Not in RomM under this name — can't download it again"), theme.AMBER)
         elif f["path"] in self.queued:
-            app.toast("Already queued")
+            app.toast(_("Already queued"))
         else:
             name = f["rom"].get("name") or os.path.basename(f["path"])
             if self.inside_folder(f):
-                how = "RomM's copy of the game is downloaded into its folder again (saves are kept)."
+                how = _("RomM's copy of the game is downloaded into its folder again (saves are kept).")
             elif self.renamed(f):
-                how = "RomM's copy (%s) is downloaded; then saves move to its name and the broken file is " \
-                      "deleted." % (f["rom"].get("fs_name") or name)
+                how = _("RomM's copy (%s) is downloaded; then saves move to its name and the broken file is "
+                        "deleted.") % (f["rom"].get("fs_name") or name)
             else:
-                how = "RomM's copy replaces the one on the box (saves are kept)."
+                how = _("RomM's copy replaces the one on the box (saves are kept).")
             if f.get("via") == "name":
-                how += " RomM has it only under another name, matched by title: it's another release."
+                how += " " + _("RomM has it only under another name, matched by title: it's another release.")
             if not self.ours(f):
-                how += " It isn't as RomM-o-Cera downloaded it (put here another way, or changed since), so these files are replaced: %s." % self.replaced_text(f)
+                how += " " + _("It isn't as RomM-o-Cera downloaded it (put here another way, or changed since), so "
+                               "these files are replaced: %s.") % self.replaced_text(f)
             if f.get("io_error"):
-                how = "The box couldn't read this file: check the drive or card first. " + how
+                how = _("The box couldn't read this file: check the drive or card first.") + " " + how
             pins = rommlib.pin_files(self.replaced(f) or [f["path"]])     # what the confirm names, now
-            app.modal = Confirm(app, "Download %s again?" % name, "%s. %s" % (f["problem"].split(" · ")[0], how),
-                                "Download again",
-                                lambda: (self.redownload(f, pins), app.toast("Queued: %s" % name, theme.GREEN)))
+            app.modal = Confirm(app, _("Download %s again?") % name, "%s. %s" % (f["problem"].split(" · ")[0], how),
+                                _("Download again"),
+                                lambda: (self.redownload(f, pins), app.toast(_("Queued: %s") % name, theme.GREEN)))
 
     def redownload_all(self):
         todo = self.redownloadable()
         n = len({f["rom"]["id"] for f in todo})
-        self.redownload_many(todo, "Download %s again?" % plural(n, "damaged game"),
-                             "RomM's copies replace the damaged ones. Games that only differ from RomM "
-                             "(amber) are left alone." + self.by_name_note(todo) + self.theirs_note(todo))
+        self.redownload_many(todo, _n("Download %s damaged game again?", "Download %s damaged games again?", n)
+                             % "{:,}".format(n),
+                             _("RomM's copies replace the damaged ones. Games that only differ from RomM "
+                               "(amber) are left alone.") + self.by_name_note(todo) + self.theirs_note(todo))
 
     def redownload_many(self, todo, title, body):
         """Each game once (two findings can be one game), after a confirm."""
@@ -363,17 +388,18 @@ class AuditScreen(ListScreen):
                 self.redownload(f, pins[rid])
             self.picks.clear()
             self.picking = False
-            app.toast("Queued %s" % plural(len(uniq), "game"), theme.GREEN)
-        app.modal = Confirm(app, title, body, "Download {:,}".format(len(uniq)), go)
+            app.toast(_n("Queued %s game", "Queued %s games", len(uniq)) % "{:,}".format(len(uniq)), theme.GREEN)
+        app.modal = Confirm(app, title, body, _("Download %s") % "{:,}".format(len(uniq)), go)
 
     def draw(self, c):
         if self.findings is None:
             secs = int(time.time() - self.t0)
-            text(c, self.f.h2, "Checking games…", (W // 2, 280), theme.TEXT, "center")
-            text(c, self.f.body, self.where or "Asking RomM what it has…", (W // 2, 326), theme.DIM, "center",
+            text(c, self.f.h2, _("Checking games…"), (W // 2, 280), theme.TEXT, "center")
+            text(c, self.f.body, self.where or _("Asking RomM what it has…"), (W // 2, 326), theme.DIM, "center",
                  maxw=W - 160)
-            text(c, self.f.small, "%d:%02d elapsed%s" % (secs // 60, secs % 60,
-                 " · full check: checksums every file" if self.deep else ""), (W // 2, 362), theme.FAINT, "center")
+            elapsed = _("%d:%02d elapsed") % (secs // 60, secs % 60)
+            text(c, self.f.small, elapsed + (" · " + _("full check: checksums every file") if self.deep else ""),
+                 (W // 2, 362), theme.FAINT, "center")
             return
         if self.draw_load_error(c):
             return
@@ -383,23 +409,23 @@ class AuditScreen(ListScreen):
             return
         dmg = sum(1 for f in self.findings if f["severity"] == "damaged")
         dif = len(self.findings) - dmg
-        head = "%d checked, %d matched to RomM. " % (st.get("checked", 0), st.get("matched", 0))
+        head = _("%d checked, %d matched to RomM.") % (st.get("checked", 0), st.get("matched", 0)) + " "
         if st.get("unverified"):
             head += unverified_line(st) + ". "
         if not self.findings:
-            text(c, self.f.h3, head + ("Everything looks right." if self.deep and not not_fully_checked(st)
-                                       else "Nothing wrong found."), (56, 86), theme.GREEN)
+            text(c, self.f.h3, head + (_("Everything looks right.") if self.deep and not not_fully_checked(st)
+                                       else _("Nothing wrong found.")), (56, 86), theme.GREEN)
             if st.get("unmatched"):
-                text(c, self.f.body, "%s: only their tracks and disc images were looked at." % unmatched_line(st),
+                text(c, self.f.body, _("%s: only their tracks and disc images were looked at.") % unmatched_line(st),
                      (56, 124), theme.DIM)
             return
         text(c, self.f.h3, head, (56, 86), theme.TEXT)
         x = 56 + int(measure(self.f.h3, head)) + 6
         if dmg:
-            r = text(c, self.f.h3, "%d damaged" % dmg, (x, 86), theme.RED)
+            r = text(c, self.f.h3, _n("%d damaged", "%d damaged", dmg) % dmg, (x, 86), theme.RED)
             x = r.right + 16
         if dif:
-            text(c, self.f.h3, "%d differ from RomM" % dif, (x, 86), theme.AMBER)
+            text(c, self.f.h3, _n("%d differ from RomM", "%d differ from RomM", dif) % dif, (x, 86), theme.AMBER)
         self.draw_rows(c, 124, self.ROWS)
 
     def draw_rows(self, c, y, rows):
@@ -408,7 +434,9 @@ class AuditScreen(ListScreen):
             col = theme.RED if f["severity"] == "damaged" else theme.AMBER
             queued = f["path"] in self.queued
             list_row(c, self.f, r, on, os.path.relpath(f["path"], os.path.join(rommlib.ROMS_ROOT, f["system"])),
-                     f["problem"], sub_color=col, slot="check", tag=(self.queued.tag(f["path"]) if isinstance(self.queued, QueuedAgain) else "queued") if queued else f["system"],
+                     f["problem"], sub_color=col, slot="check",
+                     tag=(self.queued.tag(f["path"]) if isinstance(self.queued, QueuedAgain) else _("queued")) if queued
+                     else f["system"],
                      tag_color=theme.GREEN if queued else theme.DIM,
                      mark=lambda ctr, f=f, col=col: self.draw_pick(c, f, ctr) or circle(c, col, ctr, 5) or True)
 
@@ -417,14 +445,15 @@ DOOR = {"door": "unseen"}            # the row under the findings: Games ES can'
 CHECK = {"door": "check"}            # never checked: the first row starts one
 NOTES = {"door": "notes"}            # what the last check couldn't verify or match, under DOOR
 
-KIND = {"damaged": ("Damaged", "RED"), "differs": ("Differs from RomM", "AMBER")}
-WHY = {"damaged": "It's broken or cut short, so it may not start or may stop partway. Downloading it again "
-                  "replaces it; saves and states follow.",
-       "differs": "It isn't RomM's copy: another dump or a trimmed image. It may well play. Downloading it "
-                  "again replaces it with RomM's; saves and states follow."}
-WHY_IO = ("The box got an error reading this file. The drive or card may be failing, loose or unplugged, "
-          "so it isn't in Download all damaged again. Check the drive first; downloading this one again "
-          "writes a fresh copy.")
+# (marked only: _v() where they're shown)
+KIND = {"damaged": (N_("Damaged"), "RED"), "differs": (N_("Differs from RomM"), "AMBER")}
+WHY = {"damaged": N_("It's broken or cut short, so it may not start or may stop partway. Downloading it again "
+                     "replaces it; saves and states follow."),
+       "differs": N_("It isn't RomM's copy: another dump or a trimmed image. It may well play. Downloading it "
+                     "again replaces it with RomM's; saves and states follow.")}
+WHY_IO = N_("The box got an error reading this file. The drive or card may be failing, loose or unplugged, "
+            "so it isn't in Download all damaged again. Check the drive first; downloading this one again "
+            "writes a fresh copy.")
 
 
 def when(t):
@@ -482,7 +511,7 @@ class CheckScreen(AuditScreen):
         return items[min(self.sel, len(items) - 1)]
 
     def crumbs(self):
-        return self.trail("Check games")
+        return self.trail(_("Check games"))
 
     def pickable(self, f):
         return f not in (DOOR, CHECK, NOTES) and AuditScreen.pickable(self, f)
@@ -491,42 +520,42 @@ class CheckScreen(AuditScreen):
         return f.get("path") or ("door", f["door"])      # the door rows have no file
 
     def jump_label(self, f):
-        return "ES" if f is DOOR else "Check" if f in (CHECK, NOTES) else self.app.system_name(f["system"])
+        return "ES" if f is DOOR else _c("noun", "Check") if f in (CHECK, NOTES) else self.app.system_name(f["system"])
 
     def unpickable_why(self, f):
-        return "Games ES can't see opens on its own" if f is DOOR else \
-            "Nothing to download here" if f is NOTES else AuditScreen.unpickable_why(self, f)
+        return _("Games ES can't see opens on its own") if f is DOOR else \
+            _("Nothing to download here") if f is NOTES else AuditScreen.unpickable_why(self, f)
 
     def hints(self):
         it = self.current()
         if it is DOOR:
-            first = [("A", "Open")]
+            first = [("A", _c("verb", "Open"))]
         elif it is CHECK:
-            first = [("A", "Quick check")]
+            first = [("A", _("Quick check"))]
         elif it is NOTES:
             first = []
         elif not it.get("rom") or it["path"] in self.queued:
             first = []
         else:
-            first = [("A", "Download again")]
-        y = [] if it is CHECK else [("Y", "Quick check")]
-        return self.list_hints(*(first + [("X", pads.ACTIONS)] + y))
+            first = [("A", _("Download again"))]
+        y = [] if it is CHECK else [("Y", _("Quick check"))]
+        return self.list_hints(*(first + [("X", _v(pads.ACTIONS))] + y))
 
     def list_actions(self):
-        out = [("Quick check", "Missing tracks, damaged zips, cut-short discs, sizes against RomM",
+        out = [(_("Quick check"), _("Missing tracks, damaged zips, cut-short discs, sizes against RomM"),
                 lambda: self.start(False)),
-               ("Full check", "Also checksums every file and verifies CHDs: hours for a big library",
+               (_("Full check"), _("Also checksums every file and verifies CHDs: hours for a big library"),
                 lambda: self.start(True))]
         return out + AuditScreen.list_actions(self)
 
     def start(self, deep):
         app = self.app
         if AuditScreen.running is not None and not AuditScreen.running.is_set():
-            app.toast("The last check is still stopping; try again in a moment", theme.AMBER)
+            app.toast(_("The last check is still stopping; try again in a moment"), theme.AMBER)
             return
         if not app.platforms:                      # offline: a check would find nothing and say all is well
             app.load_platforms()
-            app.toast(app.error or "Still loading platforms…", theme.AMBER)
+            app.toast(app.error or _("Still loading platforms…"), theme.AMBER)
             return
         app.push(AuditScreen(app, deep=deep))
 
@@ -554,27 +583,29 @@ class CheckScreen(AuditScreen):
         items = self.listed()
         a = self.last
         st = self.stats
-        rows = ([] if a else [("Check now", "A quick check takes a few minutes", "")]) + \
+        rows = ([] if a else [(_("Check now"), _("A quick check takes a few minutes"), "")]) + \
             [(self.name(f), f["problem"].split(" · ")[0], self.app.system_name(f["system"]))
              for f in self.findings] + \
-            [("Games ES can't see", "Archives a system doesn't take, games in the wrong folder", "")] + \
-            ([("Not fully checked", " · ".join(self.notes()), "")] if self.notes() else [])
+            [(_("Games ES can't see"), _("Archives a system doesn't take, games in the wrong folder"), "")] + \
+            ([(_("Not fully checked"), " · ".join(self.notes()), "")] if self.notes() else [])
         lst, pan = split(need_width(self.f, rows, mark=self.showing_picks()))
         self.BUBBLE_AT = bubble_at(lst)
         if not a:
-            list_head(c, self.f, lst, "Not checked yet")
+            list_head(c, self.f, lst, _("Not checked yet"))
         else:
-            note = "%s, %s · %s checked" % ("Full check" if a.get("deep") else "Quick check", when(a.get("time")),
-                                            "{:,}".format(st.get("checked", 0)))
+            k = st.get("checked", 0)
+            note = (_n("Full check, %s · %s checked", "Full check, %s · %s checked", k) if a.get("deep") else
+                    _n("Quick check, %s · %s checked", "Quick check, %s · %s checked", k)) % (
+                when(a.get("time")), "{:,}".format(k))
             kept = self.carried()
             if kept:
-                note += " · %d from the full check of %s" % (len(kept), when(max(f["full_time"] for f in kept)))
+                note += " · " + _n("%d from the full check of %s", "%d from the full check of %s", len(kept)) % (
+                    len(kept), when(max(f["full_time"] for f in kept)))
             if self.findings:
-                list_head(c, self.f, lst, "%s a look" % plural(games_in(self.findings), "game needs", "games need"),
-                          note)
+                list_head(c, self.f, lst, needs_a_look(games_in(self.findings)), note)
             else:       # a quick check can't vouch for checksums, nor any check for games it couldn't compare
-                list_head(c, self.f, lst, "Every game here looks right" if a.get("deep") and not not_fully_checked(st)
-                          else "Nothing wrong found", note, color=theme.GREEN)
+                list_head(c, self.f, lst, _("Every game here looks right") if a.get("deep") and not not_fully_checked(st)
+                          else _("Nothing wrong found"), note, color=theme.GREEN)
         for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width):
             f = items[i]
             if f is CHECK:
@@ -585,10 +616,10 @@ class CheckScreen(AuditScreen):
                 continue
             if f is DOOR:
                 n = self.unseen
-                st_, col = ("%s" % plural(n, "file"), theme.AMBER) if n else (("None", theme.GREEN) if n == 0
-                                                                              else ("", None))
+                st_, col = (files_count(n), theme.AMBER) if n else ((_("None"), theme.GREEN) if n == 0
+                                                                    else ("", None))
                 if self.unseen_err is not None:
-                    st_, col = "Couldn't look", theme.AMBER
+                    st_, col = _("Couldn't look"), theme.AMBER
                 list_row(c, self.f, r, on, rows[i][0], rows[i][1], st_, col, slot="check-door", chevron=True,
                          box=theme.BG2)
                 continue
@@ -596,7 +627,8 @@ class CheckScreen(AuditScreen):
             queued = f["path"] in self.queued
             failed = not queued and isinstance(self.queued, QueuedAgain) and self.queued.failed(f["path"])
             list_row(c, self.f, r, on, rows[i][0], rows[i][1], sub_color=col, slot="check",
-                     tag=(self.queued.tag(f["path"]) if isinstance(self.queued, QueuedAgain) else "queued") if queued else "failed" if failed else rows[i][2],
+                     tag=(self.queued.tag(f["path"]) if isinstance(self.queued, QueuedAgain) else _("queued")) if queued
+                     else _("failed") if failed else rows[i][2],
                      tag_color=theme.GREEN if queued else theme.RED if failed else theme.DIM,
                      mark=(lambda ctr, f=f: self.draw_pick(c, f, ctr)) if self.showing_picks() else None)
             state_stripe(c, r, col)                  # red or amber, as Activity marks its rows
@@ -608,44 +640,45 @@ class CheckScreen(AuditScreen):
         if it is DOOR:
             n = self.unseen
             if self.unseen_err is not None:
-                p.title("Games ES can't see", "Couldn't look through the games folder", theme.AMBER)
+                p.title(_("Games ES can't see"), _("Couldn't look through the games folder"), theme.AMBER)
             else:
-                p.title("Games ES can't see", "Looking…" if n is None else plural(n, "file") if n else
-                        "ES sees every game file here", theme.AMBER if n else theme.GREEN if n == 0 else None)
-            p.prose("Archives in a system that doesn't take them, and games in another system's folder. "
-                    "Unpack them, move them where they belong, or delete them.", lines=4)
+                p.title(_("Games ES can't see"), _("Looking…") if n is None else files_count(n) if n else
+                        _("ES sees every game file here"), theme.AMBER if n else theme.GREEN if n == 0 else None)
+            p.prose(_("Archives in a system that doesn't take them, and games in another system's folder. "
+                      "Unpack them, move them where they belong, or delete them."), lines=4)
             return
         if it is CHECK:
-            p.title("Check games", "Not checked yet")
-            p.prose("Quick check looks for missing tracks, damaged zips and cut-short discs, and compares "
-                    "sizes with RomM: a few minutes. Full check (in Actions) also checksums every file: hours "
-                    "for a big library.", lines=5)
-            p.prose("What it finds stays here until the next check. Damaged games can be downloaded again; "
-                    "saves follow.", lines=3)
+            p.title(_("Check games"), _("Not checked yet"))
+            p.prose(_("Quick check looks for missing tracks, damaged zips and cut-short discs, and compares "
+                      "sizes with RomM: a few minutes. Full check (in Actions) also checksums every file: hours "
+                      "for a big library."), lines=5)
+            p.prose(_("What it finds stays here until the next check. Damaged games can be downloaded again; "
+                      "saves follow."), lines=3)
             return
         if it is NOTES:
             st = self.stats or {}
-            p.title("Not fully checked", " · ".join(self.notes()))
+            p.title(_("Not fully checked"), " · ".join(self.notes()))
             if st.get("unverified"):
-                p.prose("%s. A missing tool can be installed. Games that couldn't be verified are "
-                        "tried again on the next check; some (a zip this box can't unpack) never can be." % unverified_line(st), label="Not verified", lines=4)
+                p.prose(_("%s. A missing tool can be installed. Games that couldn't be verified are "
+                          "tried again on the next check; some (a zip this box can't unpack) never can be.")
+                        % unverified_line(st), label=_("Not verified"), lines=4)
             if st.get("unmatched"):
-                p.prose("%s: only their tracks and disc images were looked at, not their sizes or checksums "
-                        "against RomM." % unmatched_line(st), label="Not in RomM", lines=4)
+                p.prose(_("%s: only their tracks and disc images were looked at, not their sizes or checksums "
+                          "against RomM.") % unmatched_line(st), label=_("Not in RomM"), lines=4)
                 names = [n for n in st.get("unmatched_names") or [] if isinstance(n, str)]
                 if names:              # which they are (an older version's check didn't keep their names)
                     more = _count(st.get("unmatched")) - len(names)
-                    p.prose(" · ".join(names) + (" · and %d more" % more if more > 0 else ""),
-                            label="Which games")
+                    p.prose(" · ".join(names) + (" · " + _n("and %d more", "and %d more", more) % more
+                                                 if more > 0 else ""), label=_("Which games"))
             return
         if it is None or not self.findings:
             return
         kind, col = self.kind(it)
         failed = self.queued.failed(it["path"]) if isinstance(self.queued, QueuedAgain) else None
         done = isinstance(self.queued, QueuedAgain) and self.queued.done(it["path"])
-        p.title(self.name(it), "Downloaded again: Quick check to see it" if done else
-                "Queued to download again" if it["path"] in self.queued else
-                "Download failed" if failed else kind,
+        p.title(self.name(it), _("Downloaded again: Quick check to see it") if done else
+                _("Queued to download again") if it["path"] in self.queued else
+                _("Download failed") if failed else kind,
                 theme.GREEN if it["path"] in self.queued else theme.RED if failed else getattr(theme, col))
         try:
             here = human_size(os.path.getsize(it["path"]))
@@ -653,24 +686,26 @@ class CheckScreen(AuditScreen):
             here = ""
         last = self.last or {}
         # (the day alone: the fact has one line, and the list's header gives the time)
-        found = ("Full check, %s" % day(it["full_time"])) if it.get("full_time") else \
-            "%s, %s" % ("Full check" if last.get("deep") else "Quick check", day(last.get("time")))
-        p.facts([("System", self.app.system_name(it["system"])), ("On this box", here), ("Found by", found)],
+        found = (_("Full check, %s") % day(it["full_time"])) if it.get("full_time") else \
+            (_("Full check, %s") if last.get("deep") else _("Quick check, %s")) % day(last.get("time"))
+        p.facts([(_("System"), self.app.system_name(it["system"])), (_("On this box"), here), (_("Found by"), found)],
                 lines=2)
-        p.facts([("File", "roms/%s/%s" % (it["system"], os.path.relpath(
+        p.facts([(_("File"), "roms/%s/%s" % (it["system"], os.path.relpath(
             it["path"], os.path.join(rommlib.ROMS_ROOT, it["system"]))))], cols=1, lines=2)
-        p.prose(it["problem"].replace(" · ", ". ") + ".", label="What's wrong", lines=3)
+        p.prose(it["problem"].replace(" · ", ". ") + ".", label=_("What's wrong"), lines=3)
         if failed:
-            p.prose(failed.rstrip(".") + ".", label="Downloading it again failed", lines=3)
-        p.prose(WHY_IO if it.get("io_error") else
-                "RomM has no game under this file name, so it can't be downloaded again from here."
-                if not it.get("rom") else WHY.get(it["severity"], "") + ("" if self.ours(it) else
-                " It isn't as RomM-o-Cera downloaded it (put here another way, or changed since): downloading it again replaces its files (listed in the "
-                "confirm); notes, saves and other files beside it stay."), lines=5)
+            p.prose(failed.rstrip(".") + ".", label=_("Downloading it again failed"), lines=3)
+        p.prose(_v(WHY_IO) if it.get("io_error") else
+                _("RomM has no game under this file name, so it can't be downloaded again from here.")
+                if not it.get("rom") else _v(WHY.get(it["severity"], "")) + ("" if self.ours(it) else
+                " " + _("It isn't as RomM-o-Cera downloaded it (put here another way, or changed since): downloading it "
+                        "again replaces its files (listed in the confirm); notes, saves and other files beside it "
+                        "stay.")), lines=5)
 
     @staticmethod
     def kind(f):
         """(what the finding is, theme colour name)."""
         if f.get("io_error"):
-            return "Can't be read", "RED"
-        return KIND.get(f["severity"], ("Needs a look", "AMBER"))
+            return _("Can't be read"), "RED"
+        k = KIND.get(f["severity"])
+        return (_v(k[0]), k[1]) if k else (_("Needs a look"), "AMBER")

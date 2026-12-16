@@ -4,7 +4,7 @@ import time
 
 import pygame
 import rommlib
-from rommlib import human_size
+from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
 from rbui import theme
 from rbui.draw import (card, circle, focus_box, hline, meter, progress_bar, rich_text, rrect, scroll_text,
                        state_stripe, text)
@@ -13,7 +13,7 @@ from rbui.widgets.layout import list_row
 from rbui.widgets.chips import status_chip, tag
 from rbui.screens.base import Screen
 from rbui.screens.box_data import (RESULT_LABELS, bios_pill, bios_rows, conversion_rows, conversion_status,
-                                   disk_space, installed_games, pending_roms, plural, space_bar, space_parts,
+                                   disk_space, games_count, installed_games, pending_roms, space_bar, space_parts,
                                    storage_by_system)
 from rbui.screens.compress import compress_by_system, compress_scan, CompressScreen
 from rbui.screens.installed import ConversionsScreen, InstalledScreen
@@ -29,9 +29,9 @@ class OnThisBoxScreen(Screen):
     checks, conversions, game info. Each line under a section is its live
     state, coloured only when something wants attention; the panel on the
     right previews the selected section, A opens it."""
-    ITEMS = [("games", "Games from RomM"), ("space", "Space"), ("compress", "Compress games already here"),
-             ("bios", "BIOS files"), ("check", "Check games"), ("conv", "Conversions"),
-             ("info", "Fill in game info")]
+    ITEMS = [("games", N_("Games from RomM")), ("space", N_("Space")), ("compress", N_("Compress games already here")),
+             ("bios", N_("BIOS files")), ("check", N_("Check games")), ("conv", N_("Conversions")),
+             ("info", N_("Fill in game info"))]                     # (_v() where drawn)
     TILE_H, STEP = 70, 80
 
     def __init__(self, app):
@@ -56,10 +56,10 @@ class OnThisBoxScreen(Screen):
         self.convs, self.conv_at = conversion_rows(), time.time()
 
     def crumbs(self):
-        return ["On this box"]
+        return [_("On this box")]
 
     def hints(self):
-        return [("A", "Open"), ("B", "Back")]
+        return [("A", _c("verb", "Open")), ("B", _("Back"))]
 
     def action(self, a):
         app = self.app
@@ -91,110 +91,117 @@ class OnThisBoxScreen(Screen):
         app = self.app
         if key == "games":
             if self.games is None:
-                return "Measuring…", None
+                return _("Measuring…"), None
             if not self.games:
-                return "None yet", None
-            return "%s in all" % human_size(sum(g["size"] for g in self.games)), None
+                return _("None yet"), None
+            return _("%s in all") % human_size(sum(g["size"] for g in self.games)), None
         if key == "space":
             total, free, keep = disk_space(app.cfg)
             if not total:
-                return "Can't read the drive", theme.AMBER
+                return _("Can't read the drive"), theme.AMBER
             if free < keep:
-                return "%s free: under the %s kept free" % (human_size(free), human_size(keep)), theme.AMBER
-            return "%s for downloads, %s kept free" % (human_size(free - keep), human_size(keep)), None
+                return _("%s free: under the %s kept free") % (human_size(free), human_size(keep)), theme.AMBER
+            return _("%s for downloads, %s kept free") % (human_size(free - keep), human_size(keep)), None
         if key == "bios":
             if self.bios is None:
-                return "Checking…", None
+                return _("Checking…"), None
             here = [r for r in self.bios if r.get("here")]
             if not here:
-                return "No BIOS needed", None
+                return _("No BIOS needed"), None
             offer = [r for r in here if r["offers"]]
             gone = [r for r in here if r["missing"] and not r["offers"]]
             if offer:
                 if len(offer) == 1:
                     n = len(offer[0]["offers"])
-                    return "%s is missing %s RomM has" % (offer[0]["name"], plural(n, "file")), theme.ACCENT_HI
-                return "{:,} systems are missing files RomM has".format(len(offer)), theme.ACCENT_HI
+                    return _n("%s is missing %s file RomM has", "%s is missing %s files RomM has", n) % (
+                        offer[0]["name"], "{:,}".format(n)), theme.ACCENT_HI
+                return _n("%s system is missing files RomM has", "%s systems are missing files RomM has",
+                          len(offer)) % "{:,}".format(len(offer)), theme.ACCENT_HI
             if gone:
-                return "%s missing files, not in RomM" % plural(len(gone), "system"), theme.AMBER
-            return "All %s complete" % plural(len(here), "system"), None
+                return _n("%s system missing files, not in RomM", "%s systems missing files, not in RomM",
+                          len(gone)) % "{:,}".format(len(gone)), theme.AMBER
+            return _n("All %s system complete", "All %s systems complete", len(here)) % "{:,}".format(len(here)), None
         if key == "check":
             a = self.audit
             if not a:
-                return "Not checked yet", None
+                return _("Not checked yet"), None
             when = day(a.get("time"))
             dmg, unread, dif = check_counts(a["findings"])
             if not a["findings"]:       # a quick check can't vouch for checksums: it says only what it saw
                 k = not_fully_checked(a.get("stats"))
                 if not a.get("deep"):
-                    return "Nothing wrong found on %s (quick check)" % when, None
-                return ("Nothing wrong found on {} · {:,} not fully checked".format(when, k) if k else
-                        "All good on %s" % when), None
-            bits = (["{:,} damaged".format(dmg)] if dmg else []) + (["{:,} can't be read".format(unread)] if unread else []) + \
-                (["{:,} differ from RomM".format(dif)] if dif else [])
+                    return _("Nothing wrong found on %s (quick check)") % when, None
+                return (_n("Nothing wrong found on %s · %s not fully checked",
+                           "Nothing wrong found on %s · %s not fully checked", k) % (when, "{:,}".format(k)) if k else
+                        _("All good on %s") % when), None
+            bits = ([_n("%s damaged", "%s damaged", dmg) % "{:,}".format(dmg)] if dmg else []) + \
+                ([_n("%s can't be read", "%s can't be read", unread) % "{:,}".format(unread)] if unread else []) + \
+                ([_n("%s differ from RomM", "%s differ from RomM", dif) % "{:,}".format(dif)] if dif else [])
             return ", ".join(bits), theme.RED if dmg or unread else theme.AMBER
         if key == "compress":
             if self.compress is None:
-                return "Looking…", None
+                return _("Looking…"), None
             ok = [c for c in self.compress if c["enabled"]]
             if not ok:
-                return "Nothing left to compress", None
-            return "%s could be smaller" % human_size(sum(c["size"] for c in ok)), None
+                return _("Nothing left to compress"), None
+            return _("%s could be smaller") % human_size(sum(c["size"] for c in ok)), None
         if key == "conv":
             run = next((r for r in self.convs if r["kind"] == "running"), None)
             nq = sum(1 for r in self.convs if r["kind"] == "queued")
             if run:
-                return "Converting" + (", {:,} waiting".format(nq) if nq else ""), theme.BLUE
+                return (_n("Converting, %s waiting", "Converting, %s waiting", nq) % "{:,}".format(nq) if nq else
+                        _("Converting")), theme.BLUE
             if nq:
-                return "{:,} waiting for a quiet moment".format(nq), None
+                return _n("%s waiting for a quiet moment", "%s waiting for a quiet moment", nq) % "{:,}".format(nq), None
             failed = [r for r in self.convs if r["kind"] == "failed"]
             if failed:
-                return "%s failed: retry from here" % plural(len(failed), "conversion"), theme.RED
-            return "Nothing waiting", None
-        return "Art, videos, descriptions from RomM", None
+                return _n("%s conversion failed: retry from here", "%s conversions failed: retry from here",
+                          len(failed)) % "{:,}".format(len(failed)), theme.RED
+            return _("Nothing waiting"), None
+        return _("Art, videos, descriptions from RomM"), None
 
     # -- the short value at the right of each row: (text, colour when it needs you, or None)
     def glance(self, key):
         if key == "games":
-            return ("" if self.games is None else plural(len(self.games), "game")), None
+            return ("" if self.games is None else games_count(len(self.games))), None
         if key == "space":
             total, free, keep = disk_space(self.app.cfg)
-            return (human_size(free) + " free" if total else ""), (theme.AMBER if total and free < keep else None)
+            return (_("%s free") % human_size(free) if total else ""), (theme.AMBER if total and free < keep else None)
         if key == "compress":
             ok = [c for c in (self.compress or []) if c["enabled"]]
-            return (plural(len(ok), "game") if ok else ""), None
+            return (games_count(len(ok)) if ok else ""), None
         if key == "bios":
             offer = sum(len(r["offers"]) for r in (self.bios or []) if r.get("here"))
-            return ("Fetch {:,}".format(offer), theme.ACCENT_HI) if offer else ("", None)
+            return (_("Fetch %s") % "{:,}".format(offer), theme.ACCENT_HI) if offer else ("", None)
         if key == "check":
             dmg, unread, dif = check_counts((self.audit or {}).get("findings", []))
             if dmg:
-                return "{:,} damaged".format(dmg), theme.RED
+                return _n("%s damaged", "%s damaged", dmg) % "{:,}".format(dmg), theme.RED
             if unread:
-                return "{:,} can't be read".format(unread), theme.RED
+                return _n("%s can't be read", "%s can't be read", unread) % "{:,}".format(unread), theme.RED
             if dif:
-                return "{:,} differ".format(dif), theme.AMBER
+                return _n("%s differ", "%s differ", dif) % "{:,}".format(dif), theme.AMBER
             return "", None
         if key == "conv":
             run = next((r for r in self.convs if r["kind"] == "running"), None)
             if run:
                 return "%d%%" % (conversion_status(run)[1] * 100), theme.BLUE
             failed = sum(1 for r in self.convs if r["kind"] == "failed")
-            return ("{:,} failed".format(failed), theme.RED) if failed else ("", None)
+            return (_n("%s failed", "%s failed", failed) % "{:,}".format(failed), theme.RED) if failed else ("", None)
         return "", None
 
     def summary(self):
         """The card's headline: what needs you, else what's running, else all's well."""
-        need = [(k, self.glance(k)) for k, _ in self.ITEMS]
-        dmg = next((g for k, g in need if k == "check" and g[1] == theme.RED), None)
-        if dmg:
-            n = int(dmg[0].split()[0])
-            return "%s you" % plural(n, "game needs", "games need"), theme.RED
+        need = [(k, self.glance(k)) for k, _lab in self.ITEMS]
+        if any(k == "check" and g[1] == theme.RED for k, g in need):
+            dmg, unread, dif = check_counts((self.audit or {}).get("findings", []))
+            n = dmg or unread                   # (what the check row's red value counts)
+            return _n("%s game needs you", "%s games need you", n) % "{:,}".format(n), theme.RED
         if any(g[1] in (theme.AMBER, theme.ACCENT_HI) or (g[1] == theme.RED) for k, g in need):
-            return "A few things to look at", theme.AMBER
+            return _("A few things to look at"), theme.AMBER
         if any(r["kind"] == "running" for r in self.convs):
-            return "Compressing in the background", theme.TEXT
-        return "Everything here looks fine", theme.TEXT
+            return _("Compressing in the background"), theme.TEXT
+        return _("Everything here looks fine"), theme.TEXT
 
     HEAD = pygame.Rect(32, 80, W - 64, 76)
     LIST = pygame.Rect(32, 168, 584, 0)
@@ -208,14 +215,15 @@ class OnThisBoxScreen(Screen):
         line, col = self.summary()
         total, free, keep = disk_space(self.app.cfg)
         run = sum(1 for r in self.convs if r["kind"] == "running")
-        meta = ("%s free of %s" % (human_size(free), human_size(total)) if total else "") + \
-            (" · {:,} converting".format(run) if run else "")
+        meta = (_("%s free of %s") % (human_size(free), human_size(total)) if total else "") + \
+            (" · " + _n("%s converting", "%s converting", run) % "{:,}".format(run) if run else "")
         mr = text(c, self.f.small, meta, (hr.right - 20, hr.top + 20), theme.DIM, "topright", maxw=hr.width // 2)
         text(c, self.f.h2, line, (hr.left + 20, hr.top + 12), col, maxw=mr.left - 40 - hr.left)
         if total and self.storage is not None:
             space_bar(c, self.f, (hr.left + 20, hr.bottom - 22, hr.width - 40, 8),
                       space_parts(self.storage, total, free), total, free, keep, legend=False)
         for i, (key, label) in enumerate(self.ITEMS):
+            label = _v(label)
             r = pygame.Rect(self.LIST.left, self.LIST.top + i * self.ROW_H, self.LIST.width, self.ROW_H - 6)
             self.app.hit(r, lambda i=i: self.tap_now(i))
             on = i == self.sel
@@ -252,12 +260,12 @@ class OnThisBoxScreen(Screen):
 
     def panel_games(self, c, p):
         x = p.left + 28
-        self.head(c, p, "Games from RomM", "biggest first")
+        self.head(c, p, _("Games from RomM"), _("biggest first"))
         if self.games is None:
-            return self.waiting(c, p, "Measuring…")
+            return self.waiting(c, p, _("Measuring…"))
         if not self.games:
-            self.prose(c, p, "Nothing downloaded with RomM-o-Cera yet. Games copied over "
-                                        "another way are in Space, under Free up space.", p.top + 72)
+            self.prose(c, p, _("Nothing downloaded with RomM-o-Cera yet. Games copied over "
+                               "another way are in Space, under Free up space."), p.top + 72)
             return
         yy = p.top + 72
         for g in self.games[:7]:
@@ -267,47 +275,49 @@ class OnThisBoxScreen(Screen):
             text(c, self.f.small, human_size(g["size"]), (p.right - 28, yy + 3), theme.DIM, "topright")
             yy += 44
         if len(self.games) > 7:
-            text(c, self.f.small, "and {:,} more".format((len(self.games) - 7)), (x, yy), theme.FAINT)
-        self.foot(c, p, "Delete any of them; saves and states are kept.")
+            text(c, self.f.small, and_more(len(self.games) - 7), (x, yy), theme.FAINT)
+        self.foot(c, p, _("Delete any of them; saves and states are kept."))
 
     def panel_space(self, c, p):
         x, w = p.left + 28, p.width - 56
         total, free, keep = disk_space(self.app.cfg)
         if not total:
-            return self.head(c, p, "Space", "can't read the drive")
-        text(c, self.f.h1, human_size(free) + " free", (x, p.top + 20), theme.AMBER if free < keep else theme.TEXT)
-        text(c, self.f.small, "of " + human_size(total), (p.right - 28, p.top + 36), theme.FAINT, "topright")
+            return self.head(c, p, _("Space"), _("can't read the drive"))
+        text(c, self.f.h1, _("%s free") % human_size(free), (x, p.top + 20), theme.AMBER if free < keep else theme.TEXT)
+        text(c, self.f.small, _("of %s") % human_size(total), (p.right - 28, p.top + 36), theme.FAINT, "topright")
         if self.storage is None:
-            return self.waiting(c, p, "Measuring every system…")
+            return self.waiting(c, p, _("Measuring every system…"))
         yy = space_bar(c, self.f, (x, p.top + 82, w, 26), space_parts(self.storage, total, free),
                        total, free, keep) + 16
         if self.storage:
-            text(c, self.f.h3, "Biggest systems", (x, yy), theme.TEXT)
+            text(c, self.f.h3, _("Biggest systems"), (x, yy), theme.TEXT)
             yy += 34
             big = self.storage[0]["total"] or 1
             for r in self.storage[:3]:
                 if yy + 30 > p.bottom - (84 if self.leftovers is not None else 20):   # stops above the foot's rule
                     break
                 text(c, self.f.body, self.app.system_name(r["system"]), (x, yy), theme.DIM, maxw=170)
-                meter(c, (x + 180, yy + 8, w - 290, 8), [(r[k] / big, col) for k, col, _ in theme.SPACE_PARTS],
+                meter(c, (x + 180, yy + 8, w - 290, 8), [(r[k] / big, col) for k, col, _lab in theme.SPACE_PARTS],
                       track=theme.PANEL, least=4)
                 text(c, self.f.small, human_size(r["total"]), (p.right - 28, yy + 1), theme.DIM, "topright")
                 yy += 30
         if self.leftovers:
             n = sum(i["size"] for i in self.leftovers)
-            self.foot(c, p, "%s of leftovers to clean up" % human_size(n) if n else
-                      "%s to clean up" % plural(len(self.leftovers), "empty leftover"), theme.AMBER)
+            k = len(self.leftovers)
+            self.foot(c, p, _("%s of leftovers to clean up") % human_size(n) if n else
+                      _n("%s empty leftover to clean up", "%s empty leftovers to clean up", k) % "{:,}".format(k),
+                      theme.AMBER)
         elif self.leftovers is not None:
-            self.foot(c, p, "No leftovers to clean up.")
+            self.foot(c, p, _("No leftovers to clean up."))
 
     def panel_bios(self, c, p):
         x = p.left + 28
-        self.head(c, p, "BIOS files", "systems with games here" if self.app.platforms else "RomM offline")
+        self.head(c, p, _("BIOS files"), _("systems with games here") if self.app.platforms else _("RomM offline"))
         if self.bios is None:
-            return self.waiting(c, p, "Checking BIOS files…")
+            return self.waiting(c, p, _("Checking BIOS files…"))
         here = [r for r in self.bios if r.get("here")]
         if not here:
-            return self.waiting(c, p, "None of the systems with games on this box needs BIOS files.")
+            return self.waiting(c, p, _("None of the systems with games on this box needs BIOS files."))
         yy = p.top + 70
         for it in here[:6]:
             pill, col, sub = bios_pill(it)
@@ -316,23 +326,24 @@ class OnThisBoxScreen(Screen):
             text(c, self.f.small, sub, (x, yy + 26), theme.FAINT, maxw=pr.left - 34 - x)
             yy += 64
         others = len(self.bios) - len(here)
-        more = (["%s more" % plural(len(here) - 6, "system")] if len(here) > 6 else []) + \
-            (["{:,} without games here".format(others)] if others else [])
+        k = len(here) - 6
+        more = ([_n("%s system more", "%s systems more", k) % "{:,}".format(k)] if k > 0 else []) + \
+            ([_n("%s without games here", "%s without games here", others) % "{:,}".format(others)] if others else [])
         if more:
-            text(c, self.f.small, "Also: " + ", ".join(more), (x, yy), theme.FAINT)
+            text(c, self.f.small, _("Also: %s") % ", ".join(more), (x, yy), theme.FAINT)
         if any(r["offers"] for r in here):
-            self.foot(c, p, "Files RomM has: get one, or all at once.")
+            self.foot(c, p, _("Files RomM has: get one, or all at once."))
         else:
-            self.foot(c, p, "Files go to /userdata/bios")
+            self.foot(c, p, _("Files go to %s") % "/userdata/bios")
 
     def panel_check(self, c, p):
         x, a = p.left + 28, self.audit
         if not a:
-            self.head(c, p, "Check games", "not checked yet")
+            self.head(c, p, _("Check games"), _("not checked yet"))
             yy = p.top + 72
         else:
             when = day(a.get("time"), clock=True)
-            self.head(c, p, "Check games", "%s, %s" % ("full check" if a.get("deep") else "quick check", when))
+            self.head(c, p, _("Check games"), (_("full check, %s") if a.get("deep") else _("quick check, %s")) % when)
             yy = p.top + 66
             for f in a["findings"][:3]:
                 col = theme.RED if f["severity"] == "damaged" else theme.AMBER
@@ -346,37 +357,37 @@ class OnThisBoxScreen(Screen):
                 yy += 82
             st = a.get("stats") or {}
             more = len(a["findings"]) - 3
-            line = ("and {:,} more. ".format(more) if more > 0 else "") + \
-                "%d checked, %d matched to RomM." % (st.get("checked", 0), st.get("matched", 0))
+            line = (and_more(more) + ". " if more > 0 else "") + \
+                _("%d checked, %d matched to RomM.") % (st.get("checked", 0), st.get("matched", 0))
             text(c, self.f.body, line, (x, yy + 4), theme.GREEN if not a["findings"] else theme.DIM)
             yy += 40
         if not a:
-            self.prose(c, p, "A quick check looks for missing tracks, damaged zips and cut-short discs, and "
-                             "compares sizes with RomM. It takes a few minutes.", yy)
-        self.foot(c, p, "Damaged games can be downloaded again; saves follow.")
+            self.prose(c, p, _("A quick check looks for missing tracks, damaged zips and cut-short discs, and "
+                               "compares sizes with RomM. It takes a few minutes."), yy)
+        self.foot(c, p, _("Damaged games can be downloaded again; saves follow."))
 
     def panel_compress(self, c, p):
         x = p.left + 28
-        self.head(c, p, "Compress", "not compressed yet, by system")
+        self.head(c, p, _("Compress"), _("not compressed yet, by system"))
         if self.compress is None:
-            return self.waiting(c, p, "Looking through every system…")
+            return self.waiting(c, p, _("Looking through every system…"))
         rows = compress_by_system(self.compress)
         if not rows:
-            self.prose(c, p, "Every disc game here that a converter supports is "
-                                        "compressed already (or queued).", p.top + 72)
+            self.prose(c, p, _("Every disc game here that a converter supports is "
+                               "compressed already (or queued)."), p.top + 72)
             return
         yy = p.top + 70
         for r in rows[:7]:
             col = theme.DIM if r["enabled"] else theme.FAINT
             text(c, self.f.row, self.app.system_name(r["system"]), (x, yy), col, maxw=170)
-            text(c, self.f.small, "%s, %s" % (plural(r["n"], "game"), human_size(r["size"])), (x + 180, yy + 3),
-                 theme.FAINT, maxw=220)
-            text(c, self.f.small, ("to " + r["label"]) if r["enabled"] else "needs a setting",
+            text(c, self.f.small, _n("%s game, %s", "%s games, %s", r["n"]) % ("{:,}".format(r["n"]), human_size(r["size"])),
+                 (x + 180, yy + 3), theme.FAINT, maxw=220)
+            text(c, self.f.small, _("to %s") % r["label"] if r["enabled"] else _("needs a setting"),
                  (p.right - 28, yy + 3), theme.ACCENT_HI if r["enabled"] else theme.FAINT, "topright")
             yy += 40
         if len(rows) > 7:
-            text(c, self.f.small, "and %s more" % plural(len(rows) - 7, "system"), (x, yy), theme.FAINT)
-        self.foot(c, p, "One game, or a whole system (that can take hours).")
+            text(c, self.f.small, more_systems(len(rows) - 7), (x, yy), theme.FAINT)
+        self.foot(c, p, _("One game, or a whole system (that can take hours)."))
 
     def panel_conv(self, c, p):
         x = p.left + 28
@@ -385,13 +396,13 @@ class OnThisBoxScreen(Screen):
         done = [r for r in self.convs if r["kind"] not in ("running", "queued")]
         mode = lambda r: ConversionsScreen.MODES.get((r.get("task") or {}).get("mode") or r.get("mode"), "")  # noqa: E731
         if not self.convs:
-            self.head(c, p, "Conversions", "nothing to convert")
-            self.prose(c, p, "Disc games are compressed in the background after they "
-                                        "download, while nothing is playing.", p.top + 72)
+            self.head(c, p, _("Conversions"), _("nothing to convert"))
+            self.prose(c, p, _("Disc games are compressed in the background after they "
+                               "download, while nothing is playing."), p.top + 72)
             return
         yy = p.top + 66
         if run:
-            self.head(c, p, "Conversions", "runs while nothing is playing")
+            self.head(c, p, _("Conversions"), _("runs while nothing is playing"))
             r = pygame.Rect(x, yy, p.width - 56, 92)
             rrect(c, theme.BG2, r, 12)
             st, frac = conversion_status(run)
@@ -400,8 +411,8 @@ class OnThisBoxScreen(Screen):
             progress_bar(c, (r.left + 20, r.bottom - 22, r.width - 40, 8), frac, theme.BLUE)
             yy = r.bottom + 26
         else:
-            self.head(c, p, "Conversions", "runs while nothing is playing")
-        for title, rows in (("Waiting", queued[:3]), ("Recent", done[:3])):
+            self.head(c, p, _("Conversions"), _("runs while nothing is playing"))
+        for title, rows in ((_("Waiting"), queued[:3]), (_("Recent"), done[:3])):
             if not rows:
                 continue
             text(c, self.f.h3, title, (x, yy), theme.TEXT)
@@ -409,31 +420,42 @@ class OnThisBoxScreen(Screen):
             for r in rows:
                 text(c, self.f.body, r["title"], (x, yy), theme.DIM, maxw=p.width - 300)
                 if r["kind"] == "queued" and r.get("tool"):
-                    s, col = "Waiting for %s" % r["tool"], theme.AMBER
+                    s, col = _("Waiting for %s") % r["tool"], theme.AMBER
                 elif r["kind"] == "queued":
                     s, col = "%s · %s" % (mode(r), human_size(r["size"])), theme.FAINT
                 else:
-                    s = RESULT_LABELS.get(r["kind"], r["kind"] or "")
+                    s = _v(RESULT_LABELS.get(r["kind"], r["kind"] or ""))
                     col = {"ok": theme.GREEN, "failed": theme.RED}.get(r["kind"], theme.AMBER)
                 text(c, self.f.small, s, (p.right - 28, yy + 2), col, "topright", maxw=220)
                 yy += 32
             yy += 18
-        self.foot(c, p, "Activity shows them too, beside the downloads.")
+        self.foot(c, p, _("Activity shows them too, beside the downloads."))
 
     def panel_info(self, c, p):
         x = p.left + 28
-        self.head(c, p, "Fill in game info", "systems RomM can fill in")
+        self.head(c, p, _("Fill in game info"), _("systems RomM can fill in"))
         yy = p.top + 70
         counts = self.counts or {}
         romm = {pl["_system"] for pl in self.app.platforms}
         systems = sorted(((k, v) for k, v in counts.items() if not romm or k in romm), key=lambda kv: -kv[1])
         for sysn, n in systems[:6]:
             text(c, self.f.row, sysn, (x, yy), theme.DIM)
-            text(c, self.f.small, plural(n, "game"), (p.right - 28, yy + 3), theme.DIM, "topright")
+            text(c, self.f.small, games_count(n), (p.right - 28, yy + 3), theme.DIM, "topright")
             yy += 38
         if len(systems) > 6:
-            text(c, self.f.small, "and %s more" % plural(len(systems) - 6, "system"), (x, yy), theme.FAINT)
+            text(c, self.f.small, more_systems(len(systems) - 6), (x, yy), theme.FAINT)
             yy += 26
-        self.prose(c, p, "Descriptions, screenshots, box art, logos, videos and manuals from RomM, matched by "
-                   "file name. Only what's empty is filled: your own scrapes and edits are never replaced.", yy + 18)
-        self.foot(c, p, "To do one system: its game list, then {X}")
+        self.prose(c, p, _("Descriptions, screenshots, box art, logos, videos and manuals from RomM, matched by "
+                           "file name. Only what's empty is filled: your own scrapes and edits are never replaced."),
+                   yy + 18)
+        self.foot(c, p, _("To do one system: its game list, then {X}"))
+
+
+def and_more(n):
+    """'and 12 more'."""
+    return _n("and %s more", "and %s more", n) % "{:,}".format(n)
+
+
+def more_systems(n):
+    """'and 3 systems more'."""
+    return _n("and %s system more", "and %s systems more", n) % "{:,}".format(n)

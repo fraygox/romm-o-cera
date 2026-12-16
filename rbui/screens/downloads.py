@@ -4,12 +4,12 @@ import time
 
 import pygame
 import rommlib
-from rommlib import human_size
+from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import pads, theme
 from rbui.draw import card, circle, installed_mark, marquee, measure, progress_bar, state_stripe, text
 from rbui.screens.base import ListScreen
-from rbui.screens.box_data import (RESULT_LABELS, conversion_left, conversion_rows, conversion_status, plural,
-                                   work_label,
+from rbui.screens.box_data import (RESULT_LABELS, conversion_left, conversion_rows, conversion_status,
+                                   work_label, work_text,
                                    result_line, time_left)
 from rbui.screens.compress import CompressScreen
 from rbui.screens.installed import ConversionsScreen
@@ -26,7 +26,8 @@ RATE_WINDOW = 60.0          # seconds: once it has RATE_MIN of them, the bytes t
 LABEL_HOLD = 2.0            # seconds a new headline must last before it replaces the one shown
 RATE_MIN = 3.0              # set the pace (many small files: the time between them counts too)
 RESULT_COLOURS = {"ok": "GREEN", "failed": "RED", "stopped": "AMBER", "skipped": "AMBER", "waiting": "AMBER"}
-PAUSED_WHY = {"hold": "paused by you", "game": "paused while you play", "es": "paused while ES is busy"}
+PAUSED_WHY = {"hold": N_("paused by you"), "game": N_("paused while you play"),      # (_v() where drawn)
+              "es": N_("paused while ES is busy")}
 
 
 def sentence(msg):
@@ -105,7 +106,7 @@ class DownloadsScreen(ListScreen):
             self.focus = "panel"
 
     def crumbs(self):
-        return ["Activity"]
+        return [_("Activity")]
 
     def nav_key(self):
         return self.focus, id(getattr(self, "sel_job", None))
@@ -150,7 +151,7 @@ class DownloadsScreen(ListScreen):
             return ""
         if hasattr(app, "run_n"):                # this run's own (tick_downloads), not an earlier run's rows
             done = app.run_n
-        out = "{:,} of {:,} done".format(done, done + n)
+        out = _n("%s of %s done", "%s of %s done", done + n) % ("{:,}".format(done), "{:,}".format(done + n))
         if len(left) > 1:
             out += " · " + ", ".join("{:,} {}".format(k, app.system_name(sy))
                                      for sy, k in sorted(left.items(), key=lambda x: -x[1]))
@@ -165,7 +166,7 @@ class DownloadsScreen(ListScreen):
 
     def queue_room(self, top):
         """How many queued conversions the panel lists under its top card (the rest: "+N more")."""
-        _, pan = split(None, ACT_BODY)
+        _r, pan = split(None, ACT_BODY)
         room = pan.height - 2 * Panel.PAD - 40 - (58 + 12) - ((114 if top == "running" else 58) + 8 if top else 0)
         n = len(self.queued())
         fit = max(0, room // 66)
@@ -189,10 +190,10 @@ class DownloadsScreen(ListScreen):
         if self.held:
             rommlib.hold_conversions(False)
             app.spawn_helper("rb_chd.py")             # flock'd: no-op while one runs
-            app.toast("Compressing resumed", theme.GREEN)
+            app.toast(_("Compressing resumed"), theme.GREEN)
         else:
             rommlib.hold_conversions(True)
-            app.toast("Compressing paused — it carries on where it stopped", theme.AMBER)
+            app.toast(_("Compressing paused — it carries on where it stopped"), theme.AMBER)
         self.refresh()
 
     def ask_stop(self, r):
@@ -200,22 +201,22 @@ class DownloadsScreen(ListScreen):
 
         def stop():
             rommlib.stop_conversion(r["name"])
-            app.toast("Stopping %s — the original stays as it is" % self.conv_title(r))
+            app.toast(_("Stopping %s — the original stays as it is") % self.conv_title(r))
             self.refresh()
-        app.modal = Confirm(app, "Stop compressing?", "%s: what's compressed so far is dropped; the original stays "
-                            "as it is. Conversions can queue it again." % self.conv_title(r), "Stop", stop,
-                            danger=True)
+        app.modal = Confirm(app, _("Stop compressing?"), _("%s: what's compressed so far is dropped; the original "
+                                                           "stays as it is. Conversions can queue it again.")
+                            % self.conv_title(r), _("Stop"), stop, danger=True)
 
     def queue_first(self, r):
         if not rommlib.queue_task_first(r["name"]):
-            self.app.toast("It's converting now, or done already", theme.AMBER)
+            self.app.toast(_("It's converting now, or done already"), theme.AMBER)
         self.refresh()
 
     def take_out(self, r):
         if rommlib.drop_queue_task(r["name"]):
-            self.app.toast("Taken out of the queue — the original stays as it is")
+            self.app.toast(_("Taken out of the queue — the original stays as it is"))
         else:
-            self.app.toast("It's converting now, or done already", theme.AMBER)
+            self.app.toast(_("It's converting now, or done already"), theme.AMBER)
         self.refresh()
 
     def compress(self):
@@ -260,20 +261,20 @@ class DownloadsScreen(ListScreen):
         d = self.app.downloader
         if self.focus == "panel":
             k = self.panel_item()["kind"]
-            h = {"running": [("A", "Resume" if self.held else "Pause"), ("X", "Stop this one")],
-                 "held": [("A", "Resume")],
-                 "queued": [("A", "Convert next"), ("X", "Take out")]}.get(k, [("A", "Compress games")])
+            h = {"running": [("A", _("Resume") if self.held else _("Pause")), ("X", _("Stop this one"))],
+                 "held": [("A", _("Resume"))],
+                 "queued": [("A", _("Convert next")), ("X", _("Take out"))]}.get(k, [("A", _("Compress games"))])
             if k != "more":
-                h.append(("Y", "Compress games"))
+                h.append(("Y", _("Compress games")))
             if d.jobs:                                 # (what view() lists: every job)
-                h.append(("LEFT RIGHT", "Downloads"))
-            return h + [("L2 R2", "Conversions"), ("B", "Back")]
-        h = [("A", "Manage"), ("X", pads.ACTIONS)] if d.jobs else []
+                h.append(("LEFT RIGHT", _("Downloads")))
+            return h + [("L2 R2", _("Conversions")), ("B", _("Back"))]
+        h = [("A", _("Manage")), ("X", _v(pads.ACTIONS))] if d.jobs else []
         P = rommlib.Job.PAUSED
         if any(not (j.active or j.state == P) for j in d.jobs):
-            h.append(("Y", "Clear finished"))
-        h += [] if self.picking else [("LEFT RIGHT", "Compressing")]
-        return self.list_hints(*h + [("L2 R2", "Conversions")])
+            h.append(("Y", _("Clear finished")))
+        h += [] if self.picking else [("LEFT RIGHT", _("Compressing"))]
+        return self.list_hints(*h + [("L2 R2", _("Conversions"))])
 
     def pick_key(self, j):
         return (j.rom.get("id"), j.system)
@@ -283,42 +284,66 @@ class DownloadsScreen(ListScreen):
         e = []
         if d.pending_count():
             if d.hold:
-                e.append(("Resume all", "", lambda: (d.release_all(), app.toast("Downloads resumed", theme.GREEN))))
+                e.append((_("Resume all"), "", lambda: (d.release_all(), app.toast(_("Downloads resumed"), theme.GREEN))))
             else:
-                e.append(("Pause all", "The partial files are kept", lambda: (
-                    d.hold_all(), app.toast("Downloads paused — partial files are kept", theme.AMBER))))
+                e.append((_("Pause all"), _("The partial files are kept"), lambda: (
+                    d.hold_all(), app.toast(_("Downloads paused — partial files are kept"), theme.AMBER))))
         J = rommlib.Job
         failed = [j for j in list(d.jobs) if j.state == J.FAILED]
         if failed:
-            e.append(("Retry the %s that failed" % ("{:,}".format(len(failed)) if len(failed) > 1 else "one"),
-                      "A file that stopped partway picks up where it was",
-                      self.each(d.resume_job, failed, "Queued %s again")))
+            e.append((_n("Retry the %s that failed", "Retry the %s that failed", len(failed)) % "{:,}".format(len(failed))
+                      if len(failed) > 1 else _("Retry the one that failed"),
+                      _("A file that stopped partway picks up where it was"),
+                      self.each(d.resume_job, failed, self.said_queued_again)))
         systems = sorted({j.system for j in list(d.jobs) if j.state == J.DONE and not j.restored})
         if systems:
             names = [app.system_name(sy) for sy in systems]
-            e.append(("Check the games on %s" % (names[0] if len(names) == 1 else "these {:,} platforms".format(len(names))),
-                      "Every file there read against RomM's checksums again" +
-                      (": " + ", ".join(names) if len(names) > 1 else ""),
+            e.append((_("Check the games on %s") % names[0] if len(names) == 1 else
+                      _n("Check the games on these %s platform", "Check the games on these %s platforms", len(names))
+                      % "{:,}".format(len(names)),
+                      _("Every file there read against RomM's checksums again: %s") % ", ".join(names)
+                      if len(names) > 1 else _("Every file there read against RomM's checksums again"),
                       lambda: app.push(AuditScreen(app, deep=True, systems=systems))))
         if any(not (j.active or j.state == J.PAUSED) for j in d.jobs):
-            e.append(("Clear finished", "Done, failed and cancelled ones leave the list", self.clear_finished))
+            e.append((_("Clear finished"), _("Done, failed and cancelled ones leave the list"), self.clear_finished))
         return e
 
 
     def clear_finished(self):
         n = self.app.downloader.clear_finished()
         if n:
-            self.app.toast("Cleared {:,} finished".format(n))
+            self.app.toast(_n("Cleared %s finished", "Cleared %s finished", n) % "{:,}".format(n))
+
+    # what each() says, by how many: whole sentences, each counted
+    @staticmethod
+    def said_queued_again(n):
+        return _n("Queued %s download again", "Queued %s downloads again", n) % "{:,}".format(n)
+
+    @staticmethod
+    def said_cancelled(n):
+        return _n("Cancelled %s download", "Cancelled %s downloads", n) % "{:,}".format(n)
+
+    @staticmethod
+    def said_paused(n):
+        return _n("Paused %s download", "Paused %s downloads", n) % "{:,}".format(n)
+
+    @staticmethod
+    def said_resumed(n):
+        return _n("Resumed %s download", "Resumed %s downloads", n) % "{:,}".format(n)
+
+    @staticmethod
+    def said_removed(n):
+        return _n("Removed %s download from the list", "Removed %s downloads from the list", n) % "{:,}".format(n)
 
     def each(self, fn, todo, msg):
-        """An action on several downloads: fn for each, picking ends, a toast says how many (msg)."""
+        """An action on several downloads: fn for each, picking ends, a toast says how many (msg(n))."""
         def run():
             with self.app.downloader.one_save():     # one save for all of them, not one each
                 for j in todo:
                     fn(j)
             self.picks.clear()
             self.picking = False
-            self.app.toast(msg % plural(len(todo), "download"))
+            self.app.toast(msg(len(todo)))
         return run
 
     def pick_entries(self, jobs):
@@ -332,23 +357,25 @@ class DownloadsScreen(ListScreen):
 
         each = self.each
         stop = live + paused
-        cancel = each(d.cancel_job, stop, "Cancelled %s")
+        cancel = each(d.cancel_job, stop, self.said_cancelled)
         e = []
         if live:
-            e.append(("Pause {:,}".format(len(live)), "Keeps their partial files", each(d.pause_job, live, "Paused %s")))
+            e.append((_("Pause %s") % "{:,}".format(len(live)), _("Keeps their partial files"),
+                      each(d.pause_job, live, self.said_paused)))
         if paused:
-            e.append(("Resume {:,}".format(len(paused)), "", each(d.resume_job, paused, "Resumed %s")))
+            e.append((_("Resume %s") % "{:,}".format(len(paused)), "", each(d.resume_job, paused, self.said_resumed)))
         if stop:
-            e.append(("Cancel {:,}".format(len(stop)), "Their partial files are deleted", lambda: setattr(app, "modal", Confirm(
-                app, "Cancel %s?" % plural(len(stop), "download"),
-                "Their partial files are deleted; finished downloads in the pick stay as they are.",
-                "Cancel {:,}".format(len(stop)), cancel, danger=True))))
+            e.append((_("Cancel %s") % "{:,}".format(len(stop)), _("Their partial files are deleted"),
+                      lambda: setattr(app, "modal", Confirm(
+                          app, _n("Cancel %s download?", "Cancel %s downloads?", len(stop)) % "{:,}".format(len(stop)),
+                          _("Their partial files are deleted; finished downloads in the pick stay as they are."),
+                          _("Cancel %s") % "{:,}".format(len(stop)), cancel, danger=True))))
         if again:
-            e.append(("Retry {:,}".format(len(again)), "Failed and cancelled ones download again",
-                      each(d.resume_job, again, "Queued %s again")))
+            e.append((_("Retry %s") % "{:,}".format(len(again)), _("Failed and cancelled ones download again"),
+                      each(d.resume_job, again, self.said_queued_again)))
         if over:
-            e.append(("Remove {:,} from the list".format(len(over)), "Finished games stay on the box",
-                      each(d.remove, over, "Removed %s from the list")))
+            e.append((_n("Remove %s from the list", "Remove %s from the list", len(over)) % "{:,}".format(len(over)),
+                      _("Finished games stay on the box"), each(d.remove, over, self.said_removed)))
         return e
 
     def follow(self, jobs):
@@ -401,39 +428,42 @@ class DownloadsScreen(ListScreen):
         e = []
         if j in queued and len(queued) > 1:
             i = queued.index(j)
-            e += [("Move to top", "Downloads next", (lambda: d.move(j, "top")) if i else None),
-                  ("Move up", "", (lambda: d.move(j, "up")) if i else None),
-                  ("Move down", "", (lambda: d.move(j, "down")) if i < len(queued) - 1 else None),
+            e += [(_("Move to top"), _("Downloads next"), (lambda: d.move(j, "top")) if i else None),
+                  (_("Move up"), "", (lambda: d.move(j, "up")) if i else None),
+                  (_("Move down"), "", (lambda: d.move(j, "down")) if i < len(queued) - 1 else None),
                   None]
         if j.state in (J.QUEUED, J.PAUSED) and not j.force and (d.hold or not rommlib.in_download_hours(app.cfg)):
-            e.append(("Download now", "Start this one anyway (download hours / Pause all)", lambda: d.force_job(j)))
+            e.append((_("Download now"), _("Start this one anyway (download hours / Pause all)"), lambda: d.force_job(j)))
         if j.active:
-            e.append(("Pause", "Keeps the partial file; resume any time", lambda: d.pause_job(j)))
-            e.append(("Cancel download", "", lambda: self.confirm_cancel(j)))
+            e.append((_("Pause"), _("Keeps the partial file; resume any time"), lambda: d.pause_job(j)))
+            e.append((_("Cancel download"), "", lambda: self.confirm_cancel(j)))
         elif j.state == J.PAUSED:
-            e.append(("Resume", "", lambda: d.resume_job(j)))
-            e.append(("Cancel download", "Deletes the part downloaded so far", lambda: self.confirm_cancel(j)))
+            e.append((_("Resume"), "", lambda: d.resume_job(j)))
+            e.append((_("Cancel download"), _("Deletes the part downloaded so far"), lambda: self.confirm_cancel(j)))
         elif j.state in (J.FAILED, J.CANCELLED):
-            e.append(("Retry" if j.state == J.FAILED else "Download again", j.message, lambda: d.resume_job(j)))
-            e.append(("Remove from the list", "", lambda: d.remove(j)))
+            e.append((_("Retry") if j.state == J.FAILED else _("Download again"), j.message, lambda: d.resume_job(j)))
+            e.append((_("Remove from the list"), "", lambda: d.remove(j)))
         else:                                      # done
             title = (j.group.get("title") or j.label) if j.group else j.label
             e.append(app.play_entry(j.rom, j.system, title))
-            e.append(("Remove from the list", "The game stays on the box", lambda: d.remove(j)))
+            e.append((_("Remove from the list"), _("The game stays on the box"), lambda: d.remove(j)))
         app.modal = ActionMenu(app, j.label, e)
 
     def confirm_cancel(self, j):
         """Cancelling deletes the partial file, paused or not: ask first, and say how much goes."""
         app, d = self.app, self.app.downloader
         got = max(d.part_bytes(j), j.done_bytes)
-        if got:
-            body = "%s: the %s downloaded so far%s is deleted." % (
-                j.label, human_size(got), " (of %s)" % human_size(j.total_bytes) if j.total_bytes else "")
-            if j.state == rommlib.Job.PAUSED:
-                body += " Back keeps it, to resume later."
+        if got and j.total_bytes:
+            body = _("%s: the %s downloaded so far (of %s) is deleted.") % (j.label, human_size(got),
+                                                                            human_size(j.total_bytes))
+        elif got:
+            body = _("%s: the %s downloaded so far is deleted.") % (j.label, human_size(got))
         else:
-            body = "%s: nothing is downloaded yet." % j.label
-        app.modal = Confirm(app, "Cancel download?", body, "Cancel download", lambda: d.cancel_job(j), danger=True)
+            body = _("%s: nothing is downloaded yet.") % j.label
+        if got and j.state == rommlib.Job.PAUSED:
+            body += " " + _("Back keeps it, to resume later.")
+        app.modal = Confirm(app, _("Cancel download?"), body, _("Cancel download"), lambda: d.cancel_job(j),
+                            danger=True)
 
     # -- what a download row says
 
@@ -457,42 +487,44 @@ class DownloadsScreen(ListScreen):
             frac = (j.done_bytes / j.total_bytes) if j.total_bytes else 0
             gone = getattr(j, "stalled", lambda: 0)()
             if gone:                              # the old speed and time left would be a guess
-                return "Stalled: nothing from RomM for {:,} s".format(int(gone)), theme.AMBER
+                return _("Stalled: nothing from RomM for %s s") % "{:,}".format(int(gone)), theme.AMBER
             if not j.speed:
                 return "%d%%" % (frac * 100), theme.BLUE
             st = "%s/s" % human_size(j.speed)
             if j.total_bytes:
-                st += " · %s left" % time_left(max(0, j.total_bytes - j.done_bytes) / j.speed)
-            return st + (" (slowed)" if d.speed_limit() else ""), theme.BLUE
+                st += " · " + _("%s left") % time_left(max(0, j.total_bytes - j.done_bytes) / j.speed)
+            return (_("%s (slowed)") % st if d.speed_limit() else st), theme.BLUE
         if j.state == J.VERIFYING:
-            return "Checking the file…", theme.BLUE
+            return _("Checking the file…"), theme.BLUE
         if j.state == J.EXTRACTING:
-            return ("Waiting to unpack" if j.message.startswith("Waiting") else "Unpacking"), theme.AMBER
+            return (_("Waiting to unpack") if j.message.startswith("Waiting") else _("Unpacking")), theme.AMBER
         if j.state == J.QUEUED:
             if d.hold:
-                return "On hold", theme.AMBER
+                return _("On hold"), theme.AMBER
             if not j.force and not rommlib.in_download_hours(self.app.cfg):
-                return "Waits for download hours", theme.AMBER
+                return _("Waits for download hours"), theme.AMBER
             if j.short_space:
-                return "Waiting for %s of space" % human_size(j.short_space), theme.AMBER
+                return _("Waiting for %s of space") % human_size(j.short_space), theme.AMBER
             wait = j.retry_at - time.time()
             if wait > 0 and j.attempts:                  # a real retry, not just "later"
-                return "Retry %d of %d in %d s" % (j.attempts, len(rommlib.RETRY_DELAYS), wait + 1), theme.AMBER
-            return "Queued", theme.DIM
+                return _("Retry %d of %d in %d s") % (j.attempts, len(rommlib.RETRY_DELAYS), wait + 1), theme.AMBER
+            return _("Queued"), theme.DIM
         if j.state == J.DONE:
             if not self.still_here(j):
-                return "Deleted", theme.FAINT        # (#13: "Deleted since" read as cut short)
+                return _("Deleted"), theme.FAINT        # (#13: "Deleted since" read as cut short)
             if self.not_unpacked(j):                     # a PS4 package: nothing starts it as it is
-                return "Not playable", theme.AMBER
+                return _("Not playable"), theme.AMBER
             if ", but " in (j.message or ""):            # in and playable; a step after it didn't go through
-                return "Ready to play", theme.AMBER
+                return _("Ready to play"), theme.AMBER
             if self.chd_state(j) in ("queued", "compressing") and rommlib.needed_to_play(getattr(j, "chd_mode", None)):
-                return "Getting it ready", theme.AMBER   # it can't start until it's set up (a package disc)
-            return "Ready to play", theme.GREEN
+                return _("Getting it ready"), theme.AMBER   # it can't start until it's set up (a package disc)
+            return _("Ready to play"), theme.GREEN
         if j.state == J.FAILED:
-            return "Failed", theme.RED
+            return _("Failed"), theme.RED
         if j.state == J.PAUSED:
-            return "Paused", theme.AMBER
+            return _("Paused"), theme.AMBER
+        if j.state == J.CANCELLED:
+            return _("Cancelled"), theme.FAINT
         return j.state.capitalize(), theme.FAINT
 
     def detail(self, j):
@@ -500,11 +532,11 @@ class DownloadsScreen(ListScreen):
         happened to it; a failure's reason in red."""
         J = rommlib.Job
         if j.state == J.FAILED:
-            return sentence(j.message or "Failed"), theme.RED
+            return sentence(j.message or _("Failed")), theme.RED
         parts = ["roms/" + j.system]
         if j.group:
-            parts.append("%s, %d discs" % (j.group.get("title") or j.group.get("base"),
-                                           len(j.group.get("rom_ids") or [])))
+            discs = len(j.group.get("rom_ids") or [])
+            parts.append(_n("%s, %d disc", "%s, %d discs", discs) % (j.group.get("title") or j.group.get("base"), discs))
         if j.state == J.QUEUED and not j.force and not rommlib.in_download_hours(self.app.cfg) \
                 and not self.app.downloader.hold:
             parts.append(rommlib.hours_label(self.app.cfg["download_hours"]))
@@ -517,7 +549,7 @@ class DownloadsScreen(ListScreen):
             return sentence(j.message.split(", but ", 1)[1]), theme.AMBER     # e.g. installed.json can't be updated now
         if j.state == J.DONE:
             if j.verified:
-                parts.append("checksum OK")
+                parts.append(_("checksum OK"))
             st = self.chd_state(j)
             words = rommlib.convert_words(getattr(j, "chd_mode", None))
             word = {"queued": words[0], "compressing": words[1], "done": words[2]}.get(st)
@@ -621,30 +653,30 @@ class DownloadsScreen(ListScreen):
         if d.hold and d.pending_count():
             if getattr(d, "hold_why", ""):
                 return d.hold_why, theme.RED
-            return "Downloads are paused: {X} Actions resumes them", theme.AMBER
+            return _("Downloads are paused: {X} Actions resumes them"), theme.AMBER
         if not o["live"] and not o["convs"]:
             failed = sum(1 for j in d.jobs if j.state == J.FAILED)
             if failed:
-                return "%s failed" % plural(failed, "download"), theme.RED
-            return ("All done" if d.jobs else "Nothing running"), theme.DIM
+                return _n("%s download failed", "%s downloads failed", failed) % "{:,}".format(failed), theme.RED
+            return (_("All done") if d.jobs else _("Nothing running")), theme.DIM
         if not o["live"] and self.held:
-            return "Compressing is paused", theme.AMBER
+            return _("Compressing is paused"), theme.AMBER
         if o["live"]:
             states = {j.state for j in d.jobs}
             if J.DOWNLOADING in states:
-                return "Downloading", theme.TEXT
+                return _("Downloading"), theme.TEXT
             if J.EXTRACTING in states:
-                return "Unpacking", theme.TEXT
+                return _("Unpacking"), theme.TEXT
             if J.VERIFYING in states:
-                return "Checking downloads", theme.TEXT
+                return _("Checking downloads"), theme.TEXT
             if any(getattr(j, "short_space", 0) for j in d.jobs if j.state == J.QUEUED):
-                return "Downloads wait for space", theme.AMBER
-            return "Waiting to download", theme.DIM
+                return _("Downloads wait for space"), theme.AMBER
+            return _("Waiting to download"), theme.DIM
         if o["running"]:
-            return "Compressing", theme.TEXT
+            return _("Compressing"), theme.TEXT
         if o["conv_space"]:
-            return "Compressing waits for space", theme.AMBER
-        return "Waiting to compress", theme.DIM
+            return _("Compressing waits for space"), theme.AMBER
+        return _("Waiting to compress"), theme.DIM
 
     def steady(self, said, now):
         """The headline to draw: what's shown stays while it keeps being said, and gives way to the
@@ -697,7 +729,7 @@ class DownloadsScreen(ListScreen):
             self.time_est = None
         if not secs:                                 # None: can't be told; 0: a step after it runs
             return None
-        return "Done in %s" % time_left(secs, about=False)
+        return _("Done in %s") % time_left(secs, about=False)
 
     def steady_time(self, said, now):
         """The time to draw: a moment without one (a file being checked) keeps the last for
@@ -721,15 +753,17 @@ class DownloadsScreen(ListScreen):
         queued = self.app.downloader.active_count()          # as the header counts them
         P = rommlib.Job.PAUSED
         paused = sum(1 for j in jobs if j.state == P)
-        parts = (["{:,} in the queue".format(queued)] if queued else []) + (["{:,} paused".format(paused)] if paused else []) + \
-            (["{:,} compressing".format(o["convs"])] if o["convs"] and o.get("running", True) else
-             ["{:,} to compress".format(o["convs"])] if o["convs"] else [])       # none running: they only wait
+        nc = o["convs"]
+        parts = ([_n("%s in the queue", "%s in the queue", queued) % "{:,}".format(queued)] if queued else []) + \
+            ([_n("%s paused", "%s paused", paused) % "{:,}".format(paused)] if paused else []) + \
+            ([_n("%s compressing", "%s compressing", nc) % "{:,}".format(nc)] if nc and o.get("running", True) else
+             [_n("%s to compress", "%s to compress", nc) % "{:,}".format(nc)] if nc else [])   # none running: they only wait
         n = self.pick_count()
         if n:
-            parts.append("{:,} picked".format(n))
+            parts.append(_n("%s picked", "%s picked", n) % "{:,}".format(n))
         run = getattr(self, "_run", "")
         if run:                                    # a big run: how far along, and what's left by platform
-            parts = [run] + [p for p in parts if not p.endswith("in the queue")]
+            parts = [run] + (parts[1:] if queued else parts)       # (it says the queue's count itself)
         right = rr.right - 20
         when = self.steady_time(self.time_line(o, now), now)
         if when:
@@ -778,19 +812,19 @@ class DownloadsScreen(ListScreen):
         # whole queue's shortfall, said as the queue's
         Q = rommlib.Job.QUEUED
         waits = max((j.short_space for j in jobs if j.state == Q and j.short_space), default=0)
-        note, ncol = ("waiting for %s of space" % human_size(waits), theme.AMBER) if waits else \
-            ("%s free" % human_size(fc["free"]), theme.FAINT) if fc["fits"] else \
-            ("the queue needs %s more space" % human_size(fc["short"]), theme.AMBER)
+        note, ncol = (_("waiting for %s of space") % human_size(waits), theme.AMBER) if waits else \
+            (_("%s free") % human_size(fc["free"]), theme.FAINT) if fc["fits"] else \
+            (_("the queue needs %s more space") % human_size(fc["short"]), theme.AMBER)
         on_list = self.focus == "list"
-        list_head(c, f, lst, "Downloads", note, ncol, color=theme.TEXT if on_list else theme.DIM)
+        list_head(c, f, lst, _("Downloads"), note, ncol, color=theme.TEXT if on_list else theme.DIM)
         y0 = lst.top + 44
         if not jobs:
             w = getattr(self.app, "work", None)     # (read once: the batch's thread ends it any time)
             if w:                                   # a batch has no rows here: the card follows it (#13)
-                head = "Nothing downloading"
-                body = "%s %ss shows in the card above. Downloads show here." % (w["verb"], w["what"])
+                head = _("Nothing downloading")
+                body = work_text(w, "card")
             else:
-                head, body = "No downloads yet", "Pick a game and press {A} to download it here."
+                head, body = _("No downloads yet"), _("Pick a game and press {A} to download it here.")
             text(c, f.h3, head, (lst.centerx, y0 + 120), theme.DIM, "center")
             text(c, f.body, body, (lst.centerx, y0 + 160), theme.FAINT, "center", maxw=lst.width - 40)
             return
@@ -819,13 +853,13 @@ class DownloadsScreen(ListScreen):
         self.psel = max(0, min(self.psel, len(items) - 1))
         p = Panel(c, f, pan, app=app, key=self.psel, slot="act-panel")
         last = len(items) - 1
-        p.card("Compress games…", "Pick games already here to make smaller", on=on_panel and self.psel == last,
+        p.card(_("Compress games…"), _("Pick games already here to make smaller"), on=on_panel and self.psel == last,
                bottom=True, chevron=True, tap=lambda: self.tap_panel(last))
         run = self.running()
         cu = (run or {}).get("cur") or {}
         why = "hold" if self.held else cu.get("paused") or ""
-        note = PAUSED_WHY.get(why) or ("pauses while you play" if run or self.queued() else "")
-        p.head("Compressing", note, theme.AMBER if why else theme.FAINT, color=theme.TEXT if on_panel else theme.DIM)
+        note = _v(PAUSED_WHY.get(why)) or (_("pauses while you play") if run or self.queued() else "")
+        p.head(_("Compressing"), note, theme.AMBER if why else theme.FAINT, color=theme.TEXT if on_panel else theme.DIM)
         for i, it in enumerate(items[:-1]):
             on = on_panel and i == self.psel
             tap = lambda i=i: self.tap_panel(i)
@@ -833,31 +867,34 @@ class DownloadsScreen(ListScreen):
             if k == "running":
                 st, frac = conversion_status(it)
                 if why:
-                    st = "Paused at %d%%" % (frac * 100)
-                _, room = p.card(self.conv_title(it), "to %s · %s" % (self.mode(it), st), on=on, h=62, more=52,
+                    st = _("Paused at %d%%") % (frac * 100)
+                _r, room = p.card(self.conv_title(it), _("to %s · %s") % (self.mode(it), st), on=on, h=62, more=52,
                                  tap=tap, sub_color=theme.AMBER if why else theme.ACCENT_HI)
                 progress_bar(c, (room.left, room.top - 2, room.width, 6), frac, theme.AMBER if why else theme.ACCENT)
                 x = room.left
-                for tok, lab, fn in (("A", "Resume" if self.held else "Pause", self.toggle_hold),
-                                     ("X", "Stop", lambda it=it: self.ask_stop(it))):
+                for tok, lab, fn in (("A", _("Resume") if self.held else _("Pause"), self.toggle_hold),
+                                     ("X", _("Stop"), lambda it=it: self.ask_stop(it))):
                     cr = button_chip(c, f, (x, room.top + 10), tok, lab, hot=on)
                     app.hit(cr, fn)
                     x = cr.right + 8
             elif k == "held":
-                p.card("Compressing is paused", "%s waiting · {A} resumes" % plural(len(self.queued()), "game"),
+                nq = len(self.queued())
+                p.card(_("Compressing is paused"), _n("%s game waiting · {A} resumes", "%s games waiting · {A} resumes",
+                                                      nq) % "{:,}".format(nq),
                        on=on, tap=tap, sub_color=theme.AMBER)
             else:
-                wait = "waits for %s" % it["tool"] if it.get("tool") else \
-                    "waits for space" if it.get("wait") == "space" else "waits its turn"
-                p.card(self.conv_title(it), "to %s · %s · %s" % (self.mode(it), human_size(it["size"]), wait),
+                wait = _("waits for %s") % it["tool"] if it.get("tool") else \
+                    _("waits for space") if it.get("wait") == "space" else _("waits its turn")
+                p.card(self.conv_title(it), _("to %s · %s · %s") % (self.mode(it), human_size(it["size"]), wait),
                        on=on, tap=tap)
         more = len(self.queued()) - sum(1 for it in items if it["kind"] == "queued")
         if more > 0:
-            p.label("+{:,} more waiting · {{L2 R2}} Conversions".format(more))
+            p.label(_n("+%s more waiting · {L2 R2} Conversions", "+%s more waiting · {L2 R2} Conversions", more)
+                    % "{:,}".format(more))
         if len(items) == 1:
             p.space(4)
-            p.prose("Nothing compressing. Disc games are compressed here after they download, while nothing "
-                    "is playing.", color=theme.FAINT, lines=3)
+            p.prose(_("Nothing compressing. Disc games are compressed here after they download, while nothing "
+                      "is playing."), color=theme.FAINT, lines=3)
         self.draw_lately(c, p)
 
     def draw_lately(self, c, p):
@@ -865,11 +902,11 @@ class DownloadsScreen(ListScreen):
         if not done or p.room() < 24 + 48:
             return
         p.space(4)
-        p.label("Lately")
+        p.label(_("Lately"))
         for r in done:
             if p.room() < 48:
                 break
-            word, col = RESULT_LABELS[r["kind"]], getattr(theme, RESULT_COLOURS[r["kind"]])
+            word, col = _v(RESULT_LABELS[r["kind"]]), getattr(theme, RESULT_COLOURS[r["kind"]])
             sub = result_line(r, self.mode(r))
             box = pygame.Rect(p.x - 12, p.y, p.w + 24, 46)
             list_row(c, self.f, box, False, self.conv_title(r), sub, word, col, mark_w=40,
