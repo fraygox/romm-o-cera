@@ -65,20 +65,24 @@ Every string a person reads goes through `romm/i18n.py`. English is the text
 in the code.
 
 ```python
-from rommlib import tr as _, trn as _n, trc as _c, N_      # rbui/; romm/ modules use _i18n.tr(…)
+from rommlib import tr as _, trn as _n, trc as _c, trv as _v, N_      # rbui/; romm/ modules use _i18n.tr(…)
 
 _("Queued")                                        # a string
 _("Queued %s") % name                              # a value: the whole sentence, formatted after
 _n("{:,} game", "{:,} games", n).format(n)         # a count: both forms, never "s" if n != 1
 _c("verb", "Open")                                 # a short word with two meanings: say which
 N_("Server address")                               # made at import (a table, a default): only marks it
+_v(setting.label)                                  # ...and this translates it where it's shown
 ```
 
 - Translate whole sentences. Don't build one from pieces (`_("Queued") + " "
   + name`): word order differs between languages.
 - Text made when a module is imported (a table of settings, a class
-  attribute) is marked with `N_()` and passed through `_()` where it's
-  shown, because the language is only known later.
+  attribute) is marked with `N_()` and passed through `_v()` where it's
+  shown, because the language is only known later. `_()` takes only literal
+  text (`tools/i18n.py` reads it from the code); `_v()` takes a value.
+- Code never decides anything by comparing translated text. Keep the English
+  (or better, a key) for the logic and translate at the moment of drawing.
 - Log lines (`rommlib.log`), `config.json` and anything a program reads stay
   English.
 - The download and conversion workers (`rb_dl.py`, `rb_finalize.py`,

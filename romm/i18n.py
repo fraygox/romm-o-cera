@@ -9,7 +9,7 @@ missing or lacks a string, the English shows. Mark every string a person reads:
     trn("{:,} game", "{:,} games", n).format(n)          one that counts: both forms, never  "s" if n != 1
     trc("verb", "Open")                                  a short word that means two things: say which
     N_("Server address")                                 text made at import (a table, a default): only marks it;
-                                                         tr() it where it's shown
+    trv(setting.label)                                   ...and trv() translates it where it's shown
 
 Logs (core.log) and config.json's keys and values stay English. load_config() sets the language
 from config.json's "language", so every process (the app, the download and conversion workers)
@@ -86,3 +86,9 @@ def trc(context, s):
 
 def N_(s):
     return s
+
+
+def trv(s):
+    """tr() of text that isn't a literal here: something marked with N_() where it was made (a
+    setting's label, a table's entry). tools/i18n.py reads tr()'s literals and skips this."""
+    return tr(s) if s else s
