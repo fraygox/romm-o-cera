@@ -1418,7 +1418,7 @@ README_SET = {"home": "home", "platforms": "platforms", "game-list": "game-list"
               "game-night": "game-night", "home-recommended": "recommended",
               "music-shelves-genres": "music", "music-play-tracks": "music-playing",
               "platforms-picking": "platforms-picking", "bulk-platforms": "bulk-download",
-              "bulk-whole-too-big": "bulk-no-room"}
+              "bulk-whole-too-big": "bulk-no-room", "device-pair": "pair", "settings-soundstyle": "sounds"}
 if args.readme:
     import shutil
     dst = os.path.join(APP, "screenshots")

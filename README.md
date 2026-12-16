@@ -32,6 +32,7 @@ and is tested against **RomM 5.5** (5.3 and 5.4 work too). Draws natively at any
 | ![Space: the whole drive, then each system](screenshots/storage.png) | ![Free up space](screenshots/free-up.png) |
 | ![Compress games already on the box, one system at a time](screenshots/compress.png) | ![Credits and licenses](screenshots/credits.png) |
 | ![Music: your RomM soundtracks on shelves you can regroup](screenshots/music.png) | ![A soundtrack playing in the app](screenshots/music-playing.png) |
+| ![Signing in: scan a code, approve the box in RomM](screenshots/pair.png) | ![Sounds: a style for the clicks and chimes](screenshots/sounds.png) |
 
 <sub>Screenshots come from `tools/mock_romm.py`: freely distributed homebrew /
 open-source games plus invented "lorem ipsum" titles, with generated covers.</sub>
@@ -50,6 +51,10 @@ open-source games plus invented "lorem ipsum" titles, with generated covers.</su
   folder, unpacked, checked against RomM's checksums, with its cover,
   description and manual in EmulationStation. **Play now** starts it as soon
   as it's ready. Multi-disc games become one playlist entry.
+- **Send a game from RomM's web page.** Sign the box in by scanning a code,
+  and it shows up under **Install on device** in RomM (5.4 or newer): pick a
+  game there and it downloads on the box, while the app is open.
+  → [Connecting to RomM](docs/connecting.md#sending-a-game-from-romm)
 - **Queue as much as you like.** Whole lists and collections at once, picked
   several at a time in any list. Downloads resume, keep going after you exit
   and while you play, wait for space instead of filling the drive (counting
