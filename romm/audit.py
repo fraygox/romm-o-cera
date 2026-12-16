@@ -13,7 +13,8 @@ import zipfile
 import zlib
 
 from . import (core as _core, discs as _discs, es as _es, api as _api, convert as _convert, library as _library,
-               downloader as _downloader, leftovers as _leftovers, switch as _switch)
+               downloader as _downloader, leftovers as _leftovers, switch as _switch,
+               i18n as _i18n)
 
 
 # images commonly kept trimmed (their padding cut off), which play as they are
@@ -61,9 +62,10 @@ def disc_layout(detail, system, cfg, accepts=None):
     kinds = []
     if count(".cue"):
         tracks = count(".bin")
-        kinds.append("CUE/BIN" + (", %d tracks" % tracks if tracks > count(".cue") else ""))
+        kinds.append(_i18n.trn("CUE/BIN, %d track", "CUE/BIN, %d tracks", tracks) % tracks if tracks > count(".cue") else "CUE/BIN")
     if count(".gdi"):
-        kinds.append("GDI, %d tracks" % (len(exts) - count(".gdi")) if len(exts) > count(".gdi") + 1 else "GDI")
+        n = len(exts) - count(".gdi")
+        kinds.append(_i18n.trn("GDI, %d track", "GDI, %d tracks", n) % n if len(exts) > count(".gdi") + 1 else "GDI")
     for e in (".iso", ".chd", ".rvz", ".wbfs", ".gcz", ".ciso", ".cso", ".pbp", ".ccd", ".cdi", ".3ds", ".cci",
               ".cxi", ".cia", ".wud", ".wux"):
         if count(e):
@@ -185,10 +187,10 @@ def chd_header_problem(path):
             end = os.fstat(f.fileno()).st_size
             h = f.read(_leftovers.CHD_V5_HEADER)
             if len(h) < 16 or h[:8] != _leftovers.CHD_MAGIC:
-                return "Not a CHD: the file has no CHD header (won't load)"
+                return _i18n.tr("Not a CHD: the file has no CHD header (won't load)")
             hlen, version = int.from_bytes(h[8:12], "big"), int.from_bytes(h[12:16], "big")
             if CHD_HEADER_LENGTHS.get(version) != hlen or end < hlen:
-                return "Damaged CHD: its header is not one chdman writes (won't load)"
+                return _i18n.tr("Damaged CHD: its header is not one chdman writes (won't load)")
             if version != 5 or _leftovers.chd_layout(path) is not None:
                 return None
             compressed = any(h[16:20])
@@ -203,7 +205,7 @@ def chd_header_problem(path):
                 short = mapoff + 4 * -(-logical // hunk) > end
     except OSError:
         return None                           # the check's own reads say why
-    return "Damaged CHD: cut short (its index lies past the end of the file)" if short else None
+    return _i18n.tr("Damaged CHD: cut short (its index lies past the end of the file)") if short else None
 
 
 def _chd_frames(path, chdman):
@@ -553,7 +555,7 @@ def _converted_into(missing, wanted, outs):
 
 def _why_unreadable(e):
     if e.errno in IO_ERRNOS or not e.strerror:
-        return "I/O error"
+        return _i18n.tr("I/O error")
     return e.strerror[:1].lower() + e.strerror[1:]
 
 
@@ -608,15 +610,15 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                 want = os.fstat(fd)
             except (FileNotFoundError, NotADirectoryError) as e:
                 if mine:
-                    raise CheckAborted("The folder %s was moved or deleted during the check" % shown(p)) from None
-                raise CheckAborted("The drive with the games stopped answering (%s: %s)"
+                    raise CheckAborted(_i18n.tr("The folder %s was moved or deleted during the check") % shown(p)) from None
+                raise CheckAborted(_i18n.tr("The drive with the games stopped answering (%s: %s)")
                                    % (shown(p), _why_unreadable(e))) from None
             except OSError as e:
-                raise CheckAborted("The drive with the games stopped answering (%s: %s)"
+                raise CheckAborted(_i18n.tr("The drive with the games stopped answering (%s: %s)")
                                    % (shown(p), _why_unreadable(e))) from None
             if (got.st_dev, got.st_ino) != (want.st_dev, want.st_ino):
-                raise CheckAborted("The folder %s changed during the check" % shown(p) if mine else
-                                   "The drive with the games changed during the check (%s)" % shown(p))
+                raise CheckAborted(_i18n.tr("The folder %s changed during the check") % shown(p) if mine else
+                                   _i18n.tr("The drive with the games changed during the check (%s)") % shown(p))
 
     def add(system, path, problem, rom=None, severity="damaged", deep_only=False, io_error=False):
         f = {"system": system, "path": path, "problem": problem, "severity": severity,
@@ -640,7 +642,7 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
         elif ok is None:
             unverified("chdman")
         elif not ok:
-            add(system, path, "CHD failed chdman verify", rom, deep_only=True)
+            add(system, path, _i18n.tr("CHD failed chdman verify"), rom, deep_only=True)
 
     def check_output(system, out, files, rom):
         """A file converted inside a game's folder: chdman verify (full check)
@@ -671,8 +673,9 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                                     hashes.get(f["path"]))
             if rom:
                 f["rom"], f["via"] = dict(_slim(rom), fs_name_no_ext=rom.get("fs_name_no_ext")), how
-                f["problem"] += " · RomM has it as %s%s" % (rom.get("fs_name") or rom.get("name"),
-                                                           " (same RetroAchievements hash)" if how == "ra" else "")
+                # (" · " stays outside the translated part: the screens show what's before it alone)
+                f["problem"] += " · " + (_i18n.tr("RomM has it as %s (same RetroAchievements hash)") if how == "ra" else
+                                         _i18n.tr("RomM has it as %s")) % (rom.get("fs_name") or rom.get("name"))
 
     def members_of(files):
         return {m["name"].lower(): m for f in files for m in (f.get("archive_members") or []) if m.get("name")}
@@ -687,36 +690,36 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                     try:
                         _zip_reads(z, cancel)
                     except zipfile.BadZipFile:
-                        add(system, path, "Damaged zip (a file inside fails its CRC)", rom, deep_only=True)
+                        add(system, path, _i18n.tr("Damaged zip (a file inside fails its CRC)"), rom, deep_only=True)
                         return
                     except (zlib.error, EOFError):
-                        add(system, path, "Damaged zip (a file inside can't be unpacked)", rom, deep_only=True)
+                        add(system, path, _i18n.tr("Damaged zip (a file inside can't be unpacked)"), rom, deep_only=True)
                         return
                     except _ZipUnsupported:
                         unverified(UNVERIFIED_ZIP)         # its list of contents is still compared below
         except zipfile.BadZipFile:
-            add(system, path, "Damaged zip (can't be opened)", rom)
+            add(system, path, _i18n.tr("Damaged zip (can't be opened)"), rom)
             return
         except OSError as e:
             # EINVAL: a seek before the start (a central directory pointing outside the file):
             # the zip itself. Anything else (I/O, a share timing out…) is the drive's, not the zip's
             if e.errno != errno.EINVAL:
                 raise                                   # the caller says it can't be read
-            add(system, path, "Damaged zip (can't be opened)", rom)
+            add(system, path, _i18n.tr("Damaged zip (can't be opened)"), rom)
             return
         want = members_of(files)
         if not want:                                # RomM didn't record the contents
             if files and files[0].get("file_size_bytes") and \
                     os.path.getsize(path) != files[0]["file_size_bytes"]:
-                add(system, path, "Differs from RomM's copy (size)", rom, "differs")
+                add(system, path, _i18n.tr("Differs from RomM's copy (size)"), rom, "differs")
             return
         find = _member_finder(local, [m["name"] for m in want.values()])
         for m in want.values():
             i = find(m["name"])
             if i is None:
-                add(system, path, "Missing inside the zip: %s" % m["name"], rom)
+                add(system, path, _i18n.tr("Missing inside the zip: %s") % m["name"], rom)
             elif m.get("crc_hash") and ("%08x" % i.CRC) != m["crc_hash"].lower().zfill(8):
-                add(system, path, "Different ROM than RomM's copy (%s)" % m["name"], rom, "differs")
+                add(system, path, _i18n.tr("Different ROM than RomM's copy (%s)") % m["name"], rom, "differs")
 
     def member_rec(m):
         return {"file_size_bytes": m.get("size"), "sha1_hash": m.get("sha1_hash"),
@@ -750,7 +753,7 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                 if _missing(ref):
                     guard()
                     no_track.add(os.path.normpath(ref))
-                    add(system, sheet, "Missing track file: %s" % os.path.basename(ref),
+                    add(system, sheet, _i18n.tr("Missing track file: %s") % os.path.basename(ref),
                         find(os.path.splitext(n)[0], low))
         # 1b) disc images cut short (an interrupted copy): the game can't
         # load what's past the end. Converted CHDs are compared with RomM's
@@ -768,15 +771,15 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                 exact = _chd_vs_romm(api, img, irom, chdman, detail_of)
                 if exact is not None:
                     if exact:
-                        add(system, img, "Incomplete disc image: %d%% missing (%s of %s sectors in RomM's "
-                            "copy)" % _pct(exact), irom)
+                        add(system, img, _i18n.tr("Incomplete disc image: %d%% missing (%s of %s sectors in RomM's "
+                                                  "copy)") % _pct(exact), irom)
                     continue
             cut = _discs.disc_incomplete(img, chdman)
             if cut and cut[2]:
-                add(system, img, "Incomplete disc image: %d%% missing (%s of %s sectors)" % _pct(cut), irom)
+                add(system, img, _i18n.tr("Incomplete disc image: %d%% missing (%s of %s sectors)") % _pct(cut), irom)
             elif cut:
-                add(system, img, "May be cut short: a file on the disc reaches past its end (%s of %s "
-                    "sectors; some discs list dummy files)" % ("{:,}".format(cut[0]), "{:,}".format(cut[1])),
+                add(system, img, _i18n.tr("May be cut short: a file on the disc reaches past its end (%s of %s "
+                                          "sectors; some discs list dummy files)") % ("{:,}".format(cut[0]), "{:,}".format(cut[1])),
                     irom, "differs")
         # 2) against RomM's record of the game
         cur["path"] = path
@@ -786,7 +789,7 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                 _convert.z3ds_info(path)
             except _convert.Z3dsError as e:          # whether RomM lists it or not: it won't run
                 if "encrypted" in str(e):
-                    add(system, path, "Encrypted dump: Azahar can't run it (needs a decrypted copy)",
+                    add(system, path, _i18n.tr("Encrypted dump: Azahar can't run it (needs a decrypted copy)"),
                         rom, "differs")
             except OSError:
                 pass
@@ -873,7 +876,7 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
             cur["path"] = fp
             if fp in covered:
                 if not covered[fp] and os.path.normpath(fp) not in no_track:   # a sheet's track: said above
-                    add(system, fp, "Missing file: %s" % os.path.basename(fp), rom)
+                    add(system, fp, _i18n.tr("Missing file: %s") % os.path.basename(fp), rom)
                 continue
             if fp in bad_chds or _discs.xbox_cut(system, fp, f):
                 continue          # cut to its game partition here: RomM's size and hashes are the full disc's
@@ -892,8 +895,8 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                 except (_switch.SwitchError, OSError):
                     solid = False                  # damaged: said below, by size or checksum
                 if solid:
-                    add(system, fp, "Solid %s: Eden can't start it (Compress games already here "
-                        "rewrites it)" % os.path.splitext(fp)[1].lower(), rom, "differs")
+                    add(system, fp, _i18n.tr("Solid %s: Eden can't start it (Compress games already here "
+                                             "rewrites it)") % os.path.splitext(fp)[1].lower(), rom, "differs")
             if need and size != need:
                 small = size < need
                 # a smaller .iso, or DS/3DS cart image, is usually a trimmed one (its
@@ -903,16 +906,17 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                 header = abs(need - size) in HEADER_SIZES and \
                     not fp.lower().endswith(TRACK_EXTS + tuple(_core.DISC_EXTS) + (".xiso",))
                 if header:
-                    add(system, fp, "%s than RomM's copy by %d bytes (%s)" % (
-                        "Smaller" if small else "Bigger", abs(need - size),
-                        "a copy without its header" if small else "a copy with a header added"), rom, "differs")
+                    add(system, fp, (_i18n.tr("Smaller than RomM's copy by %d bytes (a copy without its header)") if small else
+                                     _i18n.tr("Bigger than RomM's copy by %d bytes (a copy with a header added)"))
+                        % abs(need - size), rom, "differs")
                     continue
-                add(system, fp, "%s than RomM's copy: %s vs %s%s" % (
-                    "Smaller" if small else "Bigger", _core.human_size(size), _core.human_size(need),
-                    " (trimmed or incomplete)" if trimmed else " (incomplete)" if small else ""),
+                add(system, fp, (_i18n.tr("Smaller than RomM's copy: %s vs %s (trimmed or incomplete)") if trimmed else
+                                 _i18n.tr("Smaller than RomM's copy: %s vs %s (incomplete)") if small else
+                                 _i18n.tr("Bigger than RomM's copy: %s vs %s"))
+                    % (_core.human_size(size), _core.human_size(need)),
                     rom, "differs" if (trimmed or not small) else "damaged")
             elif deep and _hash_ok(fp, f, cancel)[0] is False:
-                add(system, fp, "Checksum doesn't match RomM", rom, deep_only=True)
+                add(system, fp, _i18n.tr("Checksum doesn't match RomM"), rom, deep_only=True)
 
     inner = _inner_here(platforms_by_system)
     try:
@@ -921,7 +925,7 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
         stats["no_games_folder"] = True                    # nothing to check, and the screen says why
         return findings, stats
     except OSError as e:
-        raise CheckAborted("Can't read the folder roms (%s)" % _why_unreadable(e)) from None
+        raise CheckAborted(_i18n.tr("Can't read the folder roms (%s)") % _why_unreadable(e)) from None
     try:
         for system in sorted(platforms_by_system):
             sysdir = os.path.join(_core.ROMS_ROOT, system)
@@ -935,16 +939,16 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                 continue
             except OSError as e:        # a folder the box can't read: its games can't be vouched for
                 _core.log("audit %s: %r" % (sysdir, e))
-                raise CheckAborted("Can't read the folder %s (%s)" % (shown(sysdir), _why_unreadable(e))) from None
+                raise CheckAborted(_i18n.tr("Can't read the folder %s (%s)") % (shown(sysdir), _why_unreadable(e))) from None
             if not names:               # Batocera makes every system's folder: don't list RomM's games for none
                 continue
             try:
                 sys_fd = os.open(sysdir, _DIR_FLAGS)       # held while its games are checked
             except OSError as e:
                 still_there(_core.ROMS_ROOT, root_fd)      # the drive gone?
-                raise CheckAborted(("The folder %s was moved or deleted during the check" % shown(sysdir))
+                raise CheckAborted((_i18n.tr("The folder %s was moved or deleted during the check") % shown(sysdir))
                                    if isinstance(e, (FileNotFoundError, NotADirectoryError)) else
-                                   "The drive with the games stopped answering (%s: %s)"
+                                   _i18n.tr("The drive with the games stopped answering (%s: %s)")
                                    % (shown(sysdir), _why_unreadable(e))) from None
             try:
                 index = {}
@@ -1010,7 +1014,7 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                             raise
                         except (zlib.error, EOFError, zipfile.BadZipFile) as e:
                             _core.log("audit %s: %r" % (cur["path"], e))
-                            add(system, cur["path"], "Can't be read: the data in it is damaged", rom, deep_only=deep)
+                            add(system, cur["path"], _i18n.tr("Can't be read: the data in it is damaged"), rom, deep_only=deep)
                         except _ZipUnsupported as e:                         # a zip Python can't unpack
                             _core.log("audit %s: %r" % (cur["path"], e))
                             unverified(UNVERIFIED_ZIP)
@@ -1018,7 +1022,7 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                             _core.log("audit %s: %r" % (cur["path"], e))
                             guard()                                          # the drive itself, or this file?
                             if e.errno != errno.ENOENT:                      # gone since the listing: nothing to check
-                                add(system, cur["path"], "Can't be read (%s)" % _why_unreadable(e), rom,
+                                add(system, cur["path"], _i18n.tr("Can't be read (%s)") % _why_unreadable(e), rom,
                                     deep_only=deep, io_error=True)
                         except Exception as e:           # the check went wrong, not the game: neither damage nor a pass
                             _core.log("audit %s: internal error %r\n%s" % (cur["path"], e, traceback.format_exc()))
@@ -1078,6 +1082,7 @@ def save_audit(findings, stats, deep):
 
 AUDIT_FORMAT = 2          # in audit-last.json: 2 marks each full-check-only finding "deep" itself
 # what only a full check finds, by its text: a full check saved before AUDIT_FORMAT 2 flagged none of them
+# (then in English: these stay English, never translated)
 DEEP_PROBLEMS = ("CHD failed chdman verify", "Checksum doesn't match RomM", "Damaged zip (a file inside",
                  "Can't be read: the data in it is damaged", "Compressed file damaged: ",
                  "Compressed file damaged (dolphin-tool", "Compressed file damaged (wuatool",

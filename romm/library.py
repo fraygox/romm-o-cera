@@ -14,7 +14,8 @@ import unicodedata
 import urllib.parse
 import xml.etree.ElementTree as ET
 
-from . import core as _core, config as _config, discs as _discs, es as _es, convert as _convert, extras as _extras, pkg as _pkg
+from . import (core as _core, config as _config, discs as _discs, es as _es, convert as _convert, extras as _extras, pkg as _pkg,
+               i18n as _i18n)
 
 
 # Filename tags that mark something other than a finished release. Matched as
@@ -487,8 +488,9 @@ class NotDownloadedHere(_core.RommError):
     replaced or overwritten by it (it may be another game, a hack, the owner's own copy)."""
 
 
-NOT_OURS = "wasn't downloaded by RomM-o-Cera, or was changed since, so it doesn't delete it: delete it from " \
-    "EmulationStation or a file manager if you're sure"
+# the game's name, then why it's left as it is (raised as trv(NOT_OURS) % name)
+NOT_OURS = _i18n.N_("%s wasn't downloaded by RomM-o-Cera, or was changed since, so it doesn't delete it: delete it "
+                    "from EmulationStation or a file manager if you're sure")
 
 
 class GameBusy(_core.RommError):
@@ -991,13 +993,13 @@ class Library:
             return _from_backup() or {}, "missing"
         except OSError as e:
             _core.log("installed.json couldn't be opened (%r); not writing over it" % e)
-            raise LibraryUnreadable("installed.json can't be read right now, so nothing was "
-                                    "recorded; try again")
+            raise LibraryUnreadable(_i18n.tr("installed.json can't be read right now, so nothing was "
+                                             "recorded; try again"))
         except ValueError:
             recs, safe = _recover()
             if not safe:
-                raise LibraryUnreadable("installed.json is damaged and couldn't be copied aside, "
-                                        "so nothing was recorded")
+                raise LibraryUnreadable(_i18n.tr("installed.json is damaged and couldn't be copied aside, "
+                                                 "so nothing was recorded"))
             return recs, "recovered"
 
     def update(self, fn):
@@ -1428,8 +1430,8 @@ class Library:
     def _refuse_busy(self, paths):
         why = conversion_of(paths)
         if why:
-            raise GameBusy(why[0] + (": delete it once that's done" if why[1]
-                                     else ": take it out of Conversions to delete it now"))
+            raise GameBusy((_i18n.tr("%s: delete it once that's done") if why[1]
+                            else _i18n.tr("%s: take it out of Conversions to delete it now")) % why[0])
 
     def uninstall_group(self, group, system):
         """Delete every disc of a set (and its .m3u). Nothing is deleted while one
@@ -1501,7 +1503,7 @@ class Library:
                       and os.path.lexists(q) and _core._inside(q, sysdir)]
         if not paths:
             if self.paths_for(rom, system):
-                raise NotDownloadedHere("%s %s" % (rom.get("name") or rom.get("fs_name"), NOT_OURS))
+                raise NotDownloadedHere(_i18n.trv(NOT_OURS) % (rom.get("name") or rom.get("fs_name")))
             return [], 0
         self._refuse_busy(paths)
         owned = self.owned(near=paths)           # (all that bears on these paths: the same, inside, holding)
@@ -1512,7 +1514,7 @@ class Library:
                     and not any(o.startswith(os.path.normpath(p) + os.sep) for o in owned)]
             paths = [p for p in paths if p not in keep]
             if not paths:
-                raise NotDownloadedHere("%s %s" % (rom.get("name") or rom.get("fs_name"), NOT_OURS))
+                raise NotDownloadedHere(_i18n.trv(NOT_OURS) % (rom.get("name") or rom.get("fs_name")))
         gone, failed, freed = [], [], 0
         # a folder that's another game's too (two unpacked into one): only this game's own files go from it
         mine, shared = owned_files(rec) or set(), []
@@ -1529,7 +1531,7 @@ class Library:
                     paths.append(f)
         paths = [p for p in paths if p not in shared]
         if not paths:                            # (all in it is the other game's, or nothing says it's this one's)
-            raise NotDownloadedHere("%s %s" % (rom.get("name") or rom.get("fs_name"), NOT_OURS))
+            raise NotDownloadedHere(_i18n.trv(NOT_OURS) % (rom.get("name") or rom.get("fs_name")))
         for p in paths:
             size = _core.path_size(p)
             try:
@@ -1600,9 +1602,13 @@ def _unrecorded(name, paths, freed, failed, err):
     """The LibraryUnreadable a delete raises when its files went (some or all) but
     installed.json couldn't be updated: it says what was deleted."""
     _core.log("UNINSTALL %s: %s deleted, installed.json not updated: %s" % (name, paths, err))
-    what = _incomplete_msg(name, failed) if failed else "Deleted %s — %s freed" % (
-        name or "the game", _core.human_size(freed))
-    e = LibraryUnreadable("%s, but installed.json can't be updated now" % what)
+    if failed:
+        what = _incomplete_msg(name, failed)
+    elif name:
+        what = _i18n.tr("Deleted %s — %s freed") % (name, _core.human_size(freed))
+    else:
+        what = _i18n.tr("Deleted the game — %s freed") % _core.human_size(freed)
+    e = LibraryUnreadable(_i18n.tr("%s, but installed.json can't be updated now") % what)
     e.paths, e.freed, e.failed = list(paths), freed, list(failed)
     return e
 
@@ -2008,7 +2014,7 @@ def other_versions(rom):
 
 def version_kind(rom):
     """"Rom hack" or "Translation" for one RomM files as such (inner_versions), else ""."""
-    return {"hack": "Rom hack", "translation": "Translation"}.get(rom.get("_kind"), "")
+    return {"hack": _i18n.tr("Rom hack"), "translation": _i18n.tr("Translation")}.get(rom.get("_kind"), "")
 
 
 def _regions_of(stem):
@@ -2033,8 +2039,8 @@ def _version_name(r, rom, family):
         other = mine and mine != _version_tags(rom.get("fs_name_no_ext"))[0]
         return "%s, %s" % (_regions_of(stem), label) if other else label
     if any(_version_tags(o.get("fs_name_no_ext"))[0] != mine for o in family if _plain(o.get("name")) == title):
-        return _regions_of(stem) or "Original"
-    return "Original"
+        return _regions_of(stem) or _i18n.tr("Original")
+    return _i18n.tr("Original")
 
 
 def _one_per_set(roms):
@@ -2135,10 +2141,10 @@ def play_target(library, rom, system, es=None):
     replaced. es: {system: extensions} (load_es_systems() when None)."""
     paths = [os.path.normpath(p) for p in library.paths_for(rom, system)]
     if not paths:
-        return None, "It isn't on this box"
+        return None, _i18n.tr("It isn't on this box")
     busy = conversion_of(paths)
     if busy:
-        return None, busy[0] + ": it plays once that's done"
+        return None, _i18n.tr("%s: it plays once that's done") % busy[0]
     es = es if es is not None else _es.load_es_systems()
     exts = es.get(system)
     accepts = (lambda p: exts is None or os.path.splitext(p)[1].lower() in exts)
@@ -2149,7 +2155,7 @@ def play_target(library, rom, system, es=None):
     if group and (exts is None or ".m3u" in exts):
         for rid in group.get("rom_ids") or []:
             if not library.paths_for({"id": rid, "fs_name": None, "fs_name_no_ext": None}, system):
-                return None, "Its other discs aren't on the box yet"
+                return None, _i18n.tr("Its other discs aren't on the box yet")
     for p in paths:                      # "Game.ps3", never "Dr. Mario (USA)" (". Mario (USA)" isn't one)
         ext = os.path.splitext(p)[1].lower()
         if os.path.isdir(p) and ext and (ext in exts if exts is not None else ext in FOLDER_GAME_EXTS):
@@ -2158,7 +2164,7 @@ def play_target(library, rom, system, es=None):
     if prim:
         return prim, None
     why = _convert.not_unpacked(system, paths, _config.load_config())
-    return None, why[:1].upper() + why[1:] if why else "EmulationStation can't start these files"
+    return None, why[:1].upper() + why[1:] if why else _i18n.tr("EmulationStation can't start these files")
 
 
 RESOURCES = "/assets/romm/resources/"

@@ -4,6 +4,7 @@ import functools
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -11,6 +12,8 @@ import threading
 import time
 
 import rommlib
+
+from . import i18n as _i18n
 
 
 DATA_DIR = os.environ.get("ROMM_BROWSER_DATA", "/userdata/system/romm-browser")
@@ -464,7 +467,21 @@ def write_png(data, dest):
 # ----------------------------------------------------------------- API
 
 class RommError(Exception):
-    pass
+    """An error with a message for the person (in the language set when it was made). Logic
+    reads its attributes, never its text: status, the HTTP status RomM answered with (None when
+    it didn't answer with one); unreachable, True when RomM couldn't be reached at all."""
+    status = None
+    unreachable = False
+
+
+def http_status(e):
+    """The HTTP status a RommError carries; for one made without it (by an older caller), the
+    "HTTP nnn" its English text names. None when it names none."""
+    st = getattr(e, "status", None)
+    if st is None:
+        m = re.search(r"\bHTTP (\d{3})\b", str(e))
+        st = int(m.group(1)) if m else None
+    return st
 
 
 class AuthRejected(RommError):
@@ -521,7 +538,7 @@ def free_bytes(path=None, default=0):
 class NoSpace(Exception):
     """A download doesn't fit (with the keep-free reserve): it waits, it doesn't fail."""
     def __init__(self, short):
-        super().__init__("Waiting for space: free %s more" % human_size(short))
+        super().__init__(_i18n.tr("Waiting for space: free %s more") % human_size(short))
         self.short = short
 
 

@@ -3,10 +3,13 @@ progress, screenshots. Plain functions over RomM's records (no requests)."""
 import calendar
 import re
 
+from . import i18n as _i18n
+
 
 # RomM 5.4's own status words (RomUserStatus) and its web UI's names for them
-STATUS_LABELS = {"incomplete": "Incomplete", "finished": "Finished", "completed_100": "Completed 100%",
-                 "retired": "Retired", "never_playing": "Never Playing"}
+STATUS_LABELS = {"incomplete": _i18n.N_("Incomplete"), "finished": _i18n.N_("Finished"),
+                 "completed_100": _i18n.N_("Completed 100%"), "retired": _i18n.N_("Retired"),
+                 "never_playing": _i18n.N_("Never Playing")}
 
 # your lists: name -> (RomM's statuses filter values, any of them; order_by; order_dir)
 USER_LISTS = {
@@ -51,7 +54,7 @@ def user_status(rom):
         v = ru.get(k)
         return v if type(v) is int else 0
     status = ru.get("status") if ru.get("status") in STATUS_LABELS else None
-    return {"status": status, "label": STATUS_LABELS.get(status, ""),
+    return {"status": status, "label": _i18n.trv(STATUS_LABELS.get(status, "")),
             "now_playing": ru.get("now_playing") is True, "backlogged": ru.get("backlogged") is True,
             "hidden": ru.get("hidden") is True, "rating": num("rating"), "difficulty": num("difficulty"),
             "completion": num("completion"), "last_played": utc_seconds(ru.get("last_played")),

@@ -5,7 +5,7 @@ import subprocess
 import zipfile
 
 from . import (core as _core, config as _config, discs as _discs, es as _es, ps3 as _ps3, pkg as _pkg, convert as _convert,
-               leftovers as _leftovers, downloader as _downloader, library as _library)
+               leftovers as _leftovers, downloader as _downloader, library as _library, i18n as _i18n)
 
 
 # ------------------------------------------------- games ES can't see
@@ -50,23 +50,25 @@ def _unseen_why(kind, system, ext, to, path=None):
         try:
             need = _ps3.ps3_check(path)
         except _ps3.Ps3Error as e:
-            return "PS3 disc in a zip: %s" % e
+            return _i18n.tr("PS3 disc in a zip: %s") % e
         except (OSError, zipfile.BadZipFile):
-            return "PS3 disc in a zip that can't be read"
-        return "PS3 disc in a zip: Unpack makes it a game folder%s" % (
-            "" if need["plain"] else " (its disc key is here)")
+            return _i18n.tr("PS3 disc in a zip that can't be read")
+        return _i18n.tr("PS3 disc in a zip: Unpack makes it a game folder") if need["plain"] else \
+            _i18n.tr("PS3 disc in a zip: Unpack makes it a game folder (its disc key is here)")
     if system in _pkg.PKG_SYSTEMS and ext == ".pkg" and path:
-        return "PS4 package: %s" % (_convert.not_unpacked(system, [path], _config.load_config())
-                                    or "it isn't unpacked yet")
+        return _i18n.tr("PS4 package: %s") % (_convert.not_unpacked(system, [path], _config.load_config())
+                                              or _i18n.tr("it isn't unpacked yet"))
     if kind == "archive":
-        return "%s doesn't list %s — ES can't see it" % (_es.system_name(system), ext)
+        return _i18n.tr("%s doesn't list %s — ES can't see it") % (_es.system_name(system), ext)
     if kind == "wrong":
         names = "/".join([_es.system_name(s) for s in to[:3]] + (["…"] if len(to) > 3 else []))
-        what = "image" if ext in _core.DISC_EXTS else "game"
-        return "%s %s %s in %s/" % ("an" if names[:1] in "AEIOU" else "a", names, what, system)
+        an = names[:1] in "AEIOU"
+        if ext in _core.DISC_EXTS:
+            return (_i18n.tr("an %s image in %s/") if an else _i18n.tr("a %s image in %s/")) % (names, system)
+        return (_i18n.tr("an %s game in %s/") if an else _i18n.tr("a %s game in %s/")) % (names, system)
     if to:                               # "unknown" but other systems list it: too generic to pick one
-        return "%s doesn't list %s — ES can't list it here" % (_es.system_name(system), ext)
-    return "ES can't list this file: no system takes %s" % ext
+        return _i18n.tr("%s doesn't list %s — ES can't list it here") % (_es.system_name(system), ext)
+    return _i18n.tr("ES can't list this file: no system takes %s") % ext
 
 
 def find_unseen(es, cancel=None):
@@ -153,7 +155,7 @@ def find_unseen(es, cancel=None):
                 twin = next((q for q in sorted(listed) if kind == "archive"
                              and os.path.splitext(q)[0].lower() == os.path.splitext(low)[0]), None)
                 if twin:
-                    why = "same name as %s here" % twin
+                    why = _i18n.tr("same name as %s here") % twin
                 out.append({"system": system, "path": p, "kind": kind, "ext": ext,
                             "to": to if kind == "wrong" else [], "size": size, "why": why, "twin": twin})
     return out
@@ -195,10 +197,10 @@ def unpack_unseen(dl, finding):
     path, system = finding["path"], finding["system"]
     sysdir = os.path.join(_core.ROMS_ROOT, system)
     if not os.path.isfile(path) or not _core._inside(path, sysdir):
-        raise _core.RommError("%s isn't there any more" % os.path.basename(path))
+        raise _core.RommError(_i18n.tr("%s isn't there any more") % os.path.basename(path))
     ext = os.path.splitext(path)[1].lower()
     if ext not in _core.ARCHIVE_EXTS or system in _core.ZIP_NATIVE or dl._accepts(system, ext):
-        raise _core.RommError("ES lists %s files in %s/: nothing to unpack" % (ext, system))
+        raise _core.RommError(_i18n.tr("ES lists %s files in %s/: nothing to unpack") % (ext, system))
     # the same game already here in a form ES lists (Game.chd beside Game.zip): unpacking it
     # would list the game twice
     stem = os.path.splitext(os.path.basename(path))[0].lower()
@@ -209,8 +211,8 @@ def unpack_unseen(dl, finding):
     except OSError:
         twin = []
     if twin:
-        raise _core.RommError("%s has the same name as %s here: unpacked, ES would list both as one "
-                              "game. Same game: delete the archive. Another game: rename one of them"
+        raise _core.RommError(_i18n.tr("%s has the same name as %s here: unpacked, ES would list both as one "
+                                       "game. Same game: delete the archive. Another game: rename one of them")
                               % (os.path.basename(path), twin[0]))
     # not a RomM game: id None matches no install record, so "already on the
     # box under that name" refuses to unpack over any game that's there
@@ -234,15 +236,15 @@ def unpack_unseen(dl, finding):
     except OSError:
         free = None
     if free is not None and need and free - need < keep:
-        raise _core.RommError("%s unpacks to %s, and only %s is free (Keep free on disk is %s): free some space "
-                              "first" % (os.path.basename(path), _core.human_size(need), _core.human_size(free),
+        raise _core.RommError(_i18n.tr("%s unpacks to %s, and only %s is free (Keep free on disk is %s): free some space "
+                                       "first") % (os.path.basename(path), _core.human_size(need), _core.human_size(free),
                                          _core.human_size(keep)))
     out = dl._postprocess_file(j, path)
     if ps3 and j.chd_task:
         _core.log("UNSEEN queued %s for a PS3 game folder (%s)" % (path, j.chd_task))
         return out, j.chd_task                      # the worker reads the zip in place
     if os.path.exists(path):
-        raise _core.RommError("%s wasn't unpacked" % os.path.basename(path))
+        raise _core.RommError(_i18n.tr("%s wasn't unpacked") % os.path.basename(path))
     _core.append_gamelist({"system": system, "rename": {path: out[0]}})     # ES lists it after a reload
     if _recorded(dl.library, [path]):
         try:
@@ -277,20 +279,20 @@ def move_unseen(finding, dest, library=None, es=None):
     src, system = os.path.normpath(finding["path"]), finding["system"]
     sysdir, dsys = os.path.join(_core.ROMS_ROOT, system), os.path.join(_core.ROMS_ROOT, dest)
     if dest == system or os.sep in dest or dest in ("", ".", "..") or (es is not None and dest not in es):
-        raise _core.RommError("Can't move to %s" % dest)
+        raise _core.RommError(_i18n.tr("Can't move to %s") % dest)
     if not os.path.isfile(src) or not _core._inside(src, sysdir):
-        raise _core.RommError("%s isn't there any more" % os.path.basename(src))
+        raise _core.RommError(_i18n.tr("%s isn't there any more") % os.path.basename(src))
     if os.path.islink(dsys) or (os.path.exists(dsys) and not os.path.isdir(dsys)):
-        raise _core.RommError("roms/%s isn't a plain folder; not moving into it" % dest)
+        raise _core.RommError(_i18n.tr("roms/%s isn't a plain folder; not moving into it") % dest)
     files = [src] + [p for p in _es.game_files(src) if p != src]
     moves = []
     for p in files:
         if not os.path.isfile(p) or os.path.islink(p):
-            raise _core.RommError("%s isn't a plain file; not moving it" % os.path.basename(p))
+            raise _core.RommError(_i18n.tr("%s isn't a plain file; not moving it") % os.path.basename(p))
         moves.append((p, os.path.join(dsys, os.path.relpath(p, sysdir))))
     for _, d in moves:
         if os.path.lexists(d):
-            raise _core.RommError("%s is already in %s/; not moving over it" % (os.path.basename(d), dest))
+            raise _core.RommError(_i18n.tr("%s is already in %s/; not moving over it") % (os.path.basename(d), dest))
     done = []
     try:
         for s, d in moves:
@@ -304,8 +306,8 @@ def move_unseen(finding, dest, library=None, es=None):
             except OSError:
                 pass
         if isinstance(e, FileExistsError):
-            raise _core.RommError("Something is already in %s/ under that name; not moving over it" % dest) from None
-        raise _core.RommError("Couldn't move %s (%s)" % (os.path.basename(src), e.strerror or e)) from None
+            raise _core.RommError(_i18n.tr("Something is already in %s/ under that name; not moving over it") % dest) from None
+        raise _core.RommError(_i18n.tr("Couldn't move %s (%s)") % (os.path.basename(src), e.strerror or e)) from None
     for d in sorted({os.path.dirname(s) for s, _ in moves}, key=len, reverse=True):
         while _core._inside(d, sysdir) and os.path.isdir(d) and not os.listdir(d):
             os.rmdir(d)
@@ -346,7 +348,7 @@ def delete_unseen(finding, library=None):
     src, system = os.path.normpath(finding["path"]), finding["system"]
     sysdir = os.path.join(_core.ROMS_ROOT, system)
     if os.path.islink(src) or not os.path.isfile(src) or not _core._inside(src, sysdir):
-        raise _core.RommError("%s isn't there any more" % os.path.basename(src))
+        raise _core.RommError(_i18n.tr("%s isn't there any more") % os.path.basename(src))
     paths = [p for p in [src] + [q for q in _es.game_files(src) if q != src]
              if os.path.isfile(p) and not os.path.islink(p) and _core._inside(p, sysdir)]
     freed = 0
@@ -357,7 +359,7 @@ def delete_unseen(finding, library=None):
         except FileNotFoundError:
             continue
         except OSError as e:
-            raise _core.RommError("Couldn't delete %s (%s)" % (os.path.basename(p), e.strerror or e)) from None
+            raise _core.RommError(_i18n.tr("Couldn't delete %s (%s)") % (os.path.basename(p), e.strerror or e)) from None
         freed += size
     for d in sorted({os.path.dirname(p) for p in paths}, key=len, reverse=True):
         while _core._inside(d, sysdir) and os.path.isdir(d) and not os.listdir(d):

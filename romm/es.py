@@ -5,7 +5,7 @@ import re
 import urllib.parse
 import xml.etree.ElementTree as ET
 
-from . import core as _core, discs as _discs, pkg as _pkg
+from . import core as _core, discs as _discs, pkg as _pkg, i18n as _i18n
 
 
 ES_API = os.environ.get("ROMM_BROWSER_ES", "http://127.0.0.1:1234")     # Batocera ES's HTTP API
@@ -23,8 +23,8 @@ class EsError(_core.RommError):
 
     def __init__(self, path, status=None, reason=""):
         self.path, self.status, self.reason = path, status, reason
-        super().__init__("EmulationStation didn't answer (%s)" % reason if status is None or reason
-                         else "EmulationStation answered HTTP %d to %s" % (status, path.split("?")[0]))
+        super().__init__(_i18n.tr("EmulationStation didn't answer (%s)") % reason if status is None or reason
+                         else _i18n.tr("EmulationStation answered HTTP %d to %s") % (status, path.split("?")[0]))
 
 
 class EsReply:
@@ -189,7 +189,7 @@ def es_game_list(systems=None):
     except _core.RommError:
         raise
     except Exception as e:
-        raise _core.RommError("EmulationStation didn't answer (%s)" % e.__class__.__name__)
+        raise _core.RommError(_i18n.tr("EmulationStation didn't answer (%s)") % e.__class__.__name__)
 
 
 def _num(v):
@@ -309,8 +309,16 @@ class DeleteIncomplete(_core.RommError):
 
 def _not_all_deleted(name, failed):
     first = os.path.basename(failed[0][0])
-    more = " and %d more" % (len(failed) - 1) if len(failed) > 1 else ""
-    return "Couldn't delete all of %s: %s%s is still there" % (name or "the game", first, more)
+    n = len(failed) - 1
+    if name and n:
+        return _i18n.trn("Couldn't delete all of %s: %s and %d more is still there",
+                         "Couldn't delete all of %s: %s and %d more is still there", n) % (name, first, n)
+    if name:
+        return _i18n.tr("Couldn't delete all of %s: %s is still there") % (name, first)
+    if n:
+        return _i18n.trn("Couldn't delete all of the game: %s and %d more is still there",
+                         "Couldn't delete all of the game: %s and %d more is still there", n) % (first, n)
+    return _i18n.tr("Couldn't delete all of the game: %s is still there") % first
 
 
 def _went_anyway(e, name, gone, freed, failed, why):
@@ -318,9 +326,9 @@ def _went_anyway(e, name, gone, freed, failed, why):
     couldn't be recorded: it says what was deleted, with paths, freed and failed set
     to that. A RommError (LibraryUnreadable) keeps its class; anything else (an
     OSError: the disk is full) becomes a DeleteIncomplete, shown as it is."""
-    what = _not_all_deleted(name, failed) if failed else "Deleted %s — %s freed" % (
+    what = _not_all_deleted(name, failed) if failed else _i18n.tr("Deleted %s — %s freed") % (
         name, _core.human_size(freed))
-    msg = "%s, but %s" % (what, why)
+    msg = _i18n.tr("%s, but %s") % (what, why)
     if not isinstance(e, _core.RommError):
         return DeleteIncomplete(msg, list(gone), freed, list(failed))
     e.args = (msg,)
@@ -430,13 +438,13 @@ def delete_game(system, path, library=None, pins=None, extras=False):
             library.update(drop)
         except (_core.RommError, OSError) as e:      # LibraryUnreadable, a full disk: say what went, as uninstall does
             _core.log("DELETE %s: installed.json not updated: %r" % (system, e))
-            raise _went_anyway(e, name, gone, freed, failed, "installed.json can't be updated now") from None
+            raise _went_anyway(e, name, gone, freed, failed, _i18n.tr("installed.json can't be updated now")) from None
         finally:
             library.rescan(system)
         if extras and not failed:
             freed += sum(library.remove_extras({"id": rid}) for rid in dropped)
     if queue_err is not None:
-        raise _went_anyway(queue_err, name, gone, freed, failed, "the game list can't be updated now") from None
+        raise _went_anyway(queue_err, name, gone, freed, failed, _i18n.tr("the game list can't be updated now")) from None
     if failed and not gone:
         raise failed[0][1]                    # nothing went: why the first one didn't
     if failed:

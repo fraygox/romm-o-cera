@@ -12,7 +12,7 @@ import threading
 import time
 import uuid
 
-from . import core as _core
+from . import core as _core, i18n as _i18n
 
 REMOTE_EVERY = 30             # seconds between claims (RomM shows a device as online for 90 s after one)
 # A request RomM no longer lists: cancelled there when it's younger than this, else run out (RomM
@@ -80,9 +80,9 @@ def remote_plan(taken, records, job_for, installed, now=None):
         if installed(rec["rom"], rec["system"]):
             reports.append((rid, "done", None))
         elif j is not None and j.state == j.FAILED:
-            reports.append((rid, "failed", j.message or "The download failed"))
+            reports.append((rid, "failed", j.message or _i18n.tr("The download failed")))
         else:
-            reports.append((rid, "failed", "Cancelled on the box"))
+            reports.append((rid, "failed", _i18n.tr("Cancelled on the box")))
     for rid, rec in records.items():
         if rid in held:
             continue
@@ -99,13 +99,15 @@ def remote_first(req, rom, system, job, here):
     download if it has one; here: it's on the box). ("report", status, reason), ("adopt",) for one
     already downloading, or ("queue",)."""
     if rom is None:
-        return "report", "failed", "RomM has no such game for this box's token"
+        return "report", "failed", _i18n.tr("RomM has no such game for this box's token")
     if not system:
-        return "report", "failed", "This box has no system that plays %s games" % (rom.get("platform_slug") or "these")
+        if rom.get("platform_slug"):
+            return "report", "failed", _i18n.tr("This box has no system that plays %s games") % rom["platform_slug"]
+        return "report", "failed", _i18n.tr("This box has no system that plays these games")
     if job is not None and (job.active or job.state == job.PAUSED):
         return ("adopt",)
     if here:
         return "report", "already_installed", None
     if rom.get("missing_from_fs") is True:
-        return "report", "failed", "RomM has no file for it any more (missing from its library)"
+        return "report", "failed", _i18n.tr("RomM has no file for it any more (missing from its library)")
     return ("queue",)

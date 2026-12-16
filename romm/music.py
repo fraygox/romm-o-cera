@@ -14,7 +14,7 @@ import time
 from dataclasses import dataclass
 from typing import Callable
 
-from . import core as _core, config as _config, api as _api
+from . import core as _core, config as _config, api as _api, i18n as _i18n
 
 MUSIC_FOLDER = "romm-o-cera"                               # inside ES's music folder: ES plays its subfolders too
 MUSIC_PLAYABLE = (".mp3", ".ogg", ".flac", ".wav", ".opus")   # what Batocera's ES plays (41+ for .opus)
@@ -558,7 +558,7 @@ def _sync_music(api, sel, library, on, cap, keep_free, progress, cancel):
             path = os.path.join(folder, name)
         try:
             if os.path.lexists(path):
-                raise _core.RommError("a file of that name is already there")
+                raise _core.RommError(_i18n.tr("a file of that name is already there"))
             size = api.download_music(t, path + ".part", MUSIC_FILE_MAX)     # ES takes no ".part" for a song
             placed[str(fid)] = {"file": name, "bytes": size, "seconds": secs if isinstance(secs, (int, float)) else 0,
                                 "title": t.get("title") or "", "album": t.get("album") or t.get("game_name") or "",
@@ -568,7 +568,7 @@ def _sync_music(api, sel, library, on, cap, keep_free, progress, cancel):
         except (_core.RommError, OSError) as e:
             placed.pop(str(fid), None)
             res["failed"] += 1
-            res["error"] = str(e) if isinstance(e, _core.RommError) else "Couldn't write to the music folder (%s)" % (e.strerror or e)
+            res["error"] = str(e) if isinstance(e, _core.RommError) else _i18n.tr("Couldn't write to the music folder (%s)") % (e.strerror or e)
             fails += 1
             _core.log("music: %s not fetched (%s)" % (name, res["error"]))
             if fails >= MUSIC_FAILS or isinstance(e, (_core.AuthRejected, OSError)):
@@ -655,7 +655,7 @@ def fetch_music(api, t, keep=()):
     the covers', so the space kept free for downloads isn't asked about; a drive that's
     all but full is. RommError when the track can't be had."""
     if not isinstance(t.get("rom_file_id"), int):
-        raise _core.RommError("That isn't a track of RomM's jukebox")
+        raise _core.RommError(_i18n.tr("That isn't a track of RomM's jukebox"))
     path = music_local(t, api.base)
     if path:
         if os.path.dirname(os.path.dirname(path)) == music_cache_dir():
@@ -673,12 +673,12 @@ def fetch_music(api, t, keep=()):
         if _core.free_bytes(d) - guess < MUSIC_CACHE_ROOM:
             prune_music_cache(0, keep)                      # room for this one before giving up
             if _core.free_bytes(d) - guess < MUSIC_CACHE_ROOM:
-                raise _core.RommError("No room on the drive to fetch that track")
+                raise _core.RommError(_i18n.tr("No room on the drive to fetch that track"))
         part = "%s.%d.part" % (path, threading.get_ident())
         api.download_music(t, part, MUSIC_FILE_MAX)
         os.replace(part, path)
     except OSError as e:
-        raise _core.RommError("Couldn't keep that track on the drive (%s)" % (e.strerror or e)) from None
+        raise _core.RommError(_i18n.tr("Couldn't keep that track on the drive (%s)") % (e.strerror or e)) from None
     prune_music_cache(MUSIC_CACHE_MAX, tuple(keep) + (path,))
     return path
 
@@ -787,7 +787,7 @@ def music_groups(albums, by):
     groups = {}
     for a in albums:
         if by == "system":
-            keys = [a.get("platform") or "Other"]
+            keys = [a.get("platform") or _i18n.tr("Other")]
         elif by == "genre":
             keys = a.get("genres") or []
         elif by == "composer":

@@ -11,9 +11,13 @@ from concurrent.futures import Future
 
 import requests
 
-from . import (core as _core, config as _config, covers as _covers, library as _library, net as _net, mine as _mine)
+from . import (core as _core, config as _config, covers as _covers, library as _library, net as _net, mine as _mine,
+               i18n as _i18n)
 
-NOT_ROMM = "Not a RomM API response — check the URL (auth proxy in front?)"
+NOT_ROMM = _i18n.N_("Not a RomM API response — check the URL (auth proxy in front?)")    # raised as trv(NOT_ROMM)
+# what Api.down says (English: shown through trv())
+OFFLINE = _i18n.N_("Offline")
+TOKEN_REJECTED = _i18n.N_("Token rejected")
 
 
 def _moved_to(base, r):
@@ -28,10 +32,26 @@ def _moved_to(base, r):
         + (":%d" % now.port if now.port else "")
 
 
+def _unreachable(e):
+    """The RommError for a request that never got to RomM (e: requests' exception)."""
+    err = _core.RommError(_i18n.tr("Can't reach RomM (%s)") % e.__class__.__name__)
+    err.unreachable = True
+    return err
+
+
+def _http_error(msg, status, cls=_core.RommError):
+    """A RommError for RomM's answer with this HTTP status (msg: the sentence, already
+    translated); logic reads .status, never the text."""
+    err = cls(msg)
+    err.status = status
+    return err
+
+
 class Api:
     def __init__(self, url, token, verify_tls=True):
         self.base = (url or "").strip().rstrip("/")
-        self.down = None        # how its last answer went wrong ("Offline", "Token rejected"), None after a good one
+        # how its last answer went wrong (OFFLINE, TOKEN_REJECTED: English, shown through trv()), None after a good one
+        self.down = None
         # covers, parallel lookups and downloads share the session: keep enough
         # connections open that none is thrown away and set up again (requests
         # keeps 10), and back off together when RomM is busy (see net.py)
@@ -48,37 +68,37 @@ class Api:
         """scope: the token scope this path needs beyond the ones every token of the app
         has; a 403 then says the token isn't allowed it (ScopeMissing), not that it's bad."""
         if not self.base:
-            raise _core.RommError("No RomM server set — open Settings")
+            raise _core.RommError(_i18n.tr("No RomM server set — open Settings"))
         if _config.url_has_userinfo(self.base):
-            raise _core.RommError("Remove user:password@ from the server URL — the token is the login")
+            raise _core.RommError(_i18n.tr("Remove user:password@ from the server URL — the token is the login"))
         try:
             r = self.s.get(self.base + path, params=params, timeout=timeout)
         except requests.exceptions.SSLError as e:
-            raise _core.TlsRejected("TLS certificate rejected — set verify_tls in Settings", _core.tls_why(e)) from None
+            raise _core.TlsRejected(_i18n.tr("TLS certificate rejected — set verify_tls in Settings"), _core.tls_why(e)) from None
         except requests.RequestException as e:
-            self.down = "Offline"
-            raise _core.RommError("Can't reach RomM (%s)" % e.__class__.__name__) from None
+            self.down = OFFLINE
+            raise _unreachable(e) from None
         except Exception as e:      # e.g. ValueError from a bad header: its text can hold the token
             ca = self.s.verify
             if isinstance(e, OSError) and isinstance(ca, str) and not os.path.exists(ca):
-                raise _core.RommError("The CA bundle isn't there: %s" % ca) from None
-            raise _core.RommError("Request failed (%s)" % e.__class__.__name__) from None
+                raise _core.RommError(_i18n.tr("The CA bundle isn't there: %s") % ca) from None
+            raise _core.RommError(_i18n.tr("Request failed (%s)") % e.__class__.__name__) from None
         if r.status_code == 403 and scope:
-            raise ScopeMissing("This token can't read %s (it needs %s): pair again, or make a token that may"
-                               % (SCOPE_WHAT.get(scope, scope), scope))
+            raise ScopeMissing(_i18n.tr("This token can't read %s (it needs %s): pair again, or make a token that may")
+                               % (_i18n.trv(SCOPE_WHAT.get(scope, scope)), scope))
         if r.status_code in (401, 403):
             moved = _moved_to(self.base, r)
             if moved:               # requests drops the token when a redirect changes the host or port
-                raise _core.RommError("RomM has moved to %s: use that as the server address" % moved)
-            self.down = "Token rejected"
-            raise _core.AuthRejected("RomM rejected the token (HTTP %d)" % r.status_code)
+                raise _core.RommError(_i18n.tr("RomM has moved to %s: use that as the server address") % moved)
+            self.down = TOKEN_REJECTED
+            raise _http_error(_i18n.tr("RomM rejected the token (HTTP %d)") % r.status_code, r.status_code, _core.AuthRejected)
         if r.status_code != 200:
-            raise _core.RommError("RomM error HTTP %d on %s" % (r.status_code, path))
+            raise _http_error(_i18n.tr("RomM error HTTP %d on %s") % (r.status_code, path), r.status_code)
         self.down = None
         try:
             return r.json()
         except ValueError:
-            raise _core.RommError(NOT_ROMM)
+            raise _core.RommError(_i18n.trv(NOT_ROMM))
 
     def send(self, method, path, body=None, timeout=20):
         """A call that changes something at RomM (the app's few: its own device record, the
@@ -86,28 +106,28 @@ class Api:
         RommError carries RomM's status in .status (404: no such thing for this token; 403: this
         token may not; 409: it's no longer in the state the call needs)."""
         if not self.base:
-            raise _core.RommError("No RomM server set — open Settings")
+            raise _core.RommError(_i18n.tr("No RomM server set — open Settings"))
         try:
             r = self.s.request(method, self.base + path, json=body, timeout=timeout, allow_redirects=False)
         except requests.exceptions.SSLError as e:
-            raise _core.TlsRejected("TLS certificate rejected — set verify_tls in Settings", _core.tls_why(e)) from None
+            raise _core.TlsRejected(_i18n.tr("TLS certificate rejected — set verify_tls in Settings"), _core.tls_why(e)) from None
         except requests.RequestException as e:
-            raise _core.RommError("Can't reach RomM (%s)" % e.__class__.__name__) from None
+            raise _unreachable(e) from None
         except Exception as e:      # (as get: its text can hold the token)
-            raise _core.RommError("Request failed (%s)" % e.__class__.__name__) from None
+            raise _core.RommError(_i18n.tr("Request failed (%s)") % e.__class__.__name__) from None
         st = r.status_code
         if st not in (200, 201, 204):
             _net.discard(r)
             if st == 401:                   # (a device deleted in RomM takes its token with it)
-                self.down = "Token rejected"
-            e = _core.AuthRejected("RomM rejected the token (HTTP 401)") if st == 401 else \
-                _core.RommError("RomM error HTTP %d on %s" % (st, path))
+                self.down = TOKEN_REJECTED
+            e = _core.AuthRejected(_i18n.tr("RomM rejected the token (HTTP %d)") % st) if st == 401 else \
+                _core.RommError(_i18n.tr("RomM error HTTP %d on %s") % (st, path))
             e.status = st
             raise e
         try:
             return r.json() if r.content else None
         except ValueError:
-            raise _core.RommError(NOT_ROMM) from None
+            raise _core.RommError(_i18n.trv(NOT_ROMM)) from None
 
     # ---- this box as one of your RomM devices (RomM 5.4+): games sent to it from RomM's web page
     def device_update(self, device_id, **fields):
@@ -139,7 +159,7 @@ class Api:
         if not isinstance(plats, list) or not all(
                 isinstance(p, dict) and p.get("id") is not None and isinstance(p.get("fs_slug"), str)
                 and isinstance(p.get("display_name") or p.get("name"), str) for p in plats):
-            raise _core.RommError(NOT_ROMM)      # some other server's JSON at this address
+            raise _core.RommError(_i18n.trv(NOT_ROMM))      # some other server's JSON at this address
         return plats
 
     def server_version(self):
@@ -215,7 +235,7 @@ class Api:
         try:
             me = self.get("/api/users/me")
         except _core.RommError as e:
-            if "HTTP 404" not in str(e):
+            if _core.http_status(e) != 404:
                 raise
             me = None
         me = me if isinstance(me, dict) else {}
@@ -230,7 +250,7 @@ class Api:
         try:
             got = self.get("/api/roms/filters")
         except _core.RommError as e:
-            if "HTTP 404" not in str(e) and "HTTP 422" not in str(e):   # 422: an older RomM read it as a rom id
+            if _core.http_status(e) not in (404, 422):   # 422: an older RomM read it as a rom id
                 raise
             got = self.get("/api/roms", {"limit": 1, "with_filter_values": "true",
                                          "with_char_index": "false", "with_rom_id_index": "false"})
@@ -269,7 +289,7 @@ class Api:
                         return r, None
                 return None, "skipped"
             except _core.RommError as e:
-                if "HTTP 404" not in str(e) and "HTTP 422" not in str(e):   # 422: read as a rom id
+                if _core.http_status(e) not in (404, 422):   # 422: read as a rom id
                     raise
         total = page(0, 1).get("total") or 0
         if not total:
@@ -291,7 +311,7 @@ class Api:
         try:
             r = self.get("/api/roms/by-hash", params)
         except _core.RommError as e:
-            if "HTTP 404" in str(e) or "HTTP 422" in str(e):
+            if _core.http_status(e) in (404, 422):
                 return None
             raise
         if isinstance(r, list):
@@ -306,7 +326,7 @@ class Api:
         for r in _library.inner_versions(self.rom(self.game_of(rom_id))):
             if any(f["id"] == -rom_id for f in r["files"]):
                 return r
-        raise _core.RommError("RomM has no such version of the game any more")
+        raise _core.RommError(_i18n.tr("RomM has no such version of the game any more"))
 
     def game_of(self, rom_id):
         """RomM's own id for a game: a version kept in a game's folder (below 0) is that game's."""
@@ -324,11 +344,11 @@ class Api:
             r = self.s.get("%s/api/firmware/%d/content/%s" % (self.base, fw_id, urllib.parse.quote(name)),
                            timeout=60, stream=True)
         except Exception as e:
-            raise _core.RommError("%s download failed (%s)" % (what, e.__class__.__name__)) from None
+            raise _core.RommError(_i18n.tr("%s download failed (%s)") % (what, e.__class__.__name__)) from None
         try:
             if r.status_code != 200:
                 _net.discard(r)
-                raise _core.RommError("%s download failed: HTTP %d" % (what, r.status_code))
+                raise _http_error(_i18n.tr("%s download failed: HTTP %d") % (what, r.status_code), r.status_code)
             n = 0
             with open(part, "wb") as f:
                 for chunk in r.iter_content(1 << 20):
@@ -347,7 +367,7 @@ class Api:
                 pass
             if isinstance(e, _core.RommError):
                 raise
-            raise _core.RommError("%s download failed (%s)" % (what, e.__class__.__name__)) from None
+            raise _core.RommError(_i18n.tr("%s download failed (%s)") % (what, e.__class__.__name__)) from None
         finally:
             r.close()
 
@@ -430,7 +450,7 @@ class Api:
         try:
             got = self.get("/api/recommendations", {"limit": limit})
         except _core.RommError as e:
-            if "HTTP 404" in str(e):
+            if _core.http_status(e) == 404:
                 return None
             raise
         return [x for x in got if isinstance(x, dict) and isinstance(x.get("rom"), dict)
@@ -496,7 +516,7 @@ class Api:
                             scope=MUSIC_LISTS_SCOPE if what.startswith(("favorites", "playlists")) else None)
             got = page.get("items") if isinstance(page, dict) else None
             if not isinstance(got, list):
-                raise _core.RommError(NOT_ROMM)
+                raise _core.RommError(_i18n.trv(NOT_ROMM))
             out += [x for x in got if isinstance(x, dict)]
             off += len(got)
             total = page.get("total")
@@ -511,7 +531,7 @@ class Api:
                         scope=MUSIC_LISTS_SCOPE if what.startswith(("favorites", "playlists")) else None)
         got = page.get("items") if isinstance(page, dict) else None
         if not isinstance(got, list):
-            raise _core.RommError(NOT_ROMM)
+            raise _core.RommError(_i18n.trv(NOT_ROMM))
         total = page.get("total")
         return [x for x in got if isinstance(x, dict)], total if isinstance(total, int) else len(got)
 
@@ -530,21 +550,21 @@ class Api:
         RommError, with `part` removed, when it can't be fetched or passes cap."""
         path = track.get("stream_url")
         if not isinstance(path, str) or not path.startswith("/") or path.startswith("//"):
-            raise _core.RommError("That track has no address on this RomM")     # only server paths: the session carries the token
+            raise _core.RommError(_i18n.tr("That track has no address on this RomM"))     # only server paths: the session carries the token
         try:
             r = self.s.get(self.base + path, timeout=60, stream=True)
         except Exception as e:
-            raise _core.RommError("Track download failed (%s)" % e.__class__.__name__) from None
+            raise _core.RommError(_i18n.tr("Track download failed (%s)") % e.__class__.__name__) from None
         try:
             if r.status_code != 200:
                 _net.discard(r)
-                raise _core.RommError("Track download failed: HTTP %d" % r.status_code)
+                raise _http_error(_i18n.tr("Track download failed: HTTP %d") % r.status_code, r.status_code)
             n = 0
             with open(part, "wb") as f:
                 for chunk in r.iter_content(1 << 20):
                     n += len(chunk)
                     if n > cap:
-                        raise _core.RommError("That track is larger than any soundtrack file")
+                        raise _core.RommError(_i18n.tr("That track is larger than any soundtrack file"))
                     f.write(chunk)
                 f.flush()
                 os.fsync(f.fileno())
@@ -556,7 +576,7 @@ class Api:
                 pass
             if isinstance(e, _core.RommError):
                 raise
-            raise _core.RommError("Track download failed (%s)" % e.__class__.__name__) from None
+            raise _core.RommError(_i18n.tr("Track download failed (%s)") % e.__class__.__name__) from None
         finally:
             r.close()
 
@@ -631,7 +651,7 @@ def party_values(counts, n):
 
 # ----------------------------------------------------- recommendations
 
-REASON_WORDS = {"igdb": "Similar on IGDB", "top_rated": "Highly rated"}    # facets without a value of their own
+REASON_WORDS = {"igdb": _i18n.N_("Similar on IGDB"), "top_rated": _i18n.N_("Highly rated")}    # facets without a value of their own
 
 
 def gone(rom):
@@ -646,7 +666,7 @@ def recommendation_why(item):
     out = []
     seed = item.get("seed_rom_name")
     if isinstance(seed, str) and seed.strip():
-        out.append("Because you played %s" % seed.strip())
+        out.append(_i18n.tr("Because you played %s") % seed.strip())
     for r in item.get("reasons") or []:
         if not isinstance(r, dict):
             continue
@@ -654,7 +674,7 @@ def recommendation_why(item):
         if facet == "decade" and value:
             value += "s"                                   # RomM gives the decade's first year
         elif facet in REASON_WORDS:
-            value = REASON_WORDS[facet]
+            value = _i18n.trv(REASON_WORDS[facet])
         if value and value not in out:
             out.append(value)
     return " · ".join(out[:4])
@@ -794,7 +814,7 @@ class Prefetch:
 
 
 PAIR_CODE_LEN = 8
-PAIR_BAD_CODE = "That code isn't valid or has expired — make a new one in RomM"
+PAIR_BAD_CODE = _i18n.N_("That code isn't valid or has expired — make a new one in RomM")
 
 
 def romm_label(version):
@@ -805,7 +825,7 @@ def romm_label(version):
 
 def online_label(version):
     """The connection with RomM's version: "Online · RomM 5.4.0" (just "Online" without one)."""
-    return "Online · " + romm_label(version) if version else "Online"
+    return _i18n.tr("Online · %s") % romm_label(version) if version else _i18n.tr("Online")
 
 
 def normalize_pair_code(code):
@@ -813,11 +833,11 @@ def normalize_pair_code(code):
     raise RommError with what's wrong. RomM's codes use A-Z and 2-9."""
     c = re.sub(r"[\s\-_.]", "", code or "").upper()
     if not c:
-        raise _core.RommError("Type the pairing code from RomM")
+        raise _core.RommError(_i18n.tr("Type the pairing code from RomM"))
     if not re.fullmatch(r"[A-Z0-9]+", c):
-        raise _core.RommError("A pairing code is only letters and digits")
+        raise _core.RommError(_i18n.tr("A pairing code is only letters and digits"))
     if len(c) != PAIR_CODE_LEN:
-        raise _core.RommError("A pairing code has %d characters (that was %d)" % (PAIR_CODE_LEN, len(c)))
+        raise _core.RommError(_i18n.tr("A pairing code has %d characters (that was %d)") % (PAIR_CODE_LEN, len(c)))
     return c
 
 
@@ -834,41 +854,41 @@ def exchange_pair_code(url, code, verify_tls=True, timeout=20):
     are RommError with a message for the user; the token never appears in one."""
     base = (url or "").strip().rstrip("/")
     if not base:
-        raise _core.RommError("Set the server address first")
+        raise _core.RommError(_i18n.tr("Set the server address first"))
     if _config.url_has_userinfo(base):
-        raise _core.RommError("Remove user:password@ from the server URL — the token is the login")
+        raise _core.RommError(_i18n.tr("Remove user:password@ from the server URL — the token is the login"))
     c = normalize_pair_code(code)
     try:
         r = requests.post(base + "/api/client-tokens/exchange", json={"code": c},
                           headers={"User-Agent": _core.UA}, timeout=timeout,
                           verify=_config.norm_verify(verify_tls), allow_redirects=False)
     except requests.exceptions.SSLError as e:
-        raise _core.TlsRejected("TLS certificate rejected — set verify_tls in Settings", _core.tls_why(e)) from None
+        raise _core.TlsRejected(_i18n.tr("TLS certificate rejected — set verify_tls in Settings"), _core.tls_why(e)) from None
     except requests.RequestException as e:
-        raise _core.RommError("Can't reach RomM (%s)" % e.__class__.__name__) from None
+        raise _unreachable(e) from None
     except Exception as e:
-        raise _core.RommError("Request failed (%s)" % e.__class__.__name__) from None
+        raise _core.RommError(_i18n.tr("Request failed (%s)") % e.__class__.__name__) from None
     st = r.status_code
     if st in (400, 404, 410, 422):
-        raise _core.RommError(PAIR_BAD_CODE)
+        raise _core.RommError(_i18n.trv(PAIR_BAD_CODE))
     if st == 429:
-        raise _core.RommError("Too many tries — wait a minute, then make a new code in RomM")
+        raise _core.RommError(_i18n.tr("Too many tries — wait a minute, then make a new code in RomM"))
     if st == 403:
-        raise _core.RommError("RomM refused: the token's owner is disabled (HTTP 403)")
+        raise _http_error(_i18n.tr("RomM refused: the token's owner is disabled (HTTP 403)"), st)
     if 300 <= st < 400 and base.lower().startswith("http://") \
             and (r.headers.get("Location") or "").lower().startswith("https://"):
-        raise _core.RommError("This server wants https: change the server address to https://")
+        raise _core.RommError(_i18n.tr("This server wants https: change the server address to https://"))
     if st == 405 or 300 <= st < 400:
-        raise _core.RommError(NOT_ROMM)
+        raise _core.RommError(_i18n.trv(NOT_ROMM))
     if st != 200:
-        raise _core.RommError("RomM error HTTP %d while pairing" % st)
+        raise _http_error(_i18n.tr("RomM error HTTP %d while pairing") % st, st)
     try:
         body = r.json()
     except ValueError:
-        raise _core.RommError(NOT_ROMM) from None
+        raise _core.RommError(_i18n.trv(NOT_ROMM)) from None
     tok = body.get("raw_token") if isinstance(body, dict) else None
     if not valid_token(tok):
-        raise _core.RommError("RomM's reply had no usable token (is this RomM 5 or newer?)")
+        raise _core.RommError(_i18n.tr("RomM's reply had no usable token (is this RomM 5 or newer?)"))
     name = body.get("name") if isinstance(body.get("name"), str) else ""
     scopes = [s for s in body.get("scopes") or [] if isinstance(s, str)]
     _core.log("paired with RomM: token %r, %d scopes" % (name[:60], len(scopes)))
@@ -880,28 +900,28 @@ def exchange_pair_code(url, code, verify_tls=True, timeout=20):
 # token may take the installs sent to that device.
 DEVICE_SCOPES = ("me.read", "roms.read", "roms.user.read", "platforms.read", "assets.read", "firmware.read",
                  "collections.read", "playlists.read", "devices.read", "devices.write")
-DEVICE_PAIR_GONE = "The code ran out or was used: start again"
+DEVICE_PAIR_GONE = _i18n.N_("The code ran out or was used: start again")
 
 
 def _open_post(url, path, body, verify_tls, timeout):
     """POST without a token (pairing: the box has none yet). The response."""
     base = (url or "").strip().rstrip("/")
     if not base:
-        raise _core.RommError("Set the server address first")
+        raise _core.RommError(_i18n.tr("Set the server address first"))
     if _config.url_has_userinfo(base):
-        raise _core.RommError("Remove user:password@ from the server URL — the token is the login")
+        raise _core.RommError(_i18n.tr("Remove user:password@ from the server URL — the token is the login"))
     try:
         r = requests.post(base + path, json=body, headers={"User-Agent": _core.UA}, timeout=timeout,
                           verify=_config.norm_verify(verify_tls), allow_redirects=False)
     except requests.exceptions.SSLError as e:
-        raise _core.TlsRejected("TLS certificate rejected — set verify_tls in Settings", _core.tls_why(e)) from None
+        raise _core.TlsRejected(_i18n.tr("TLS certificate rejected — set verify_tls in Settings"), _core.tls_why(e)) from None
     except requests.RequestException as e:
-        raise _core.RommError("Can't reach RomM (%s)" % e.__class__.__name__) from None
+        raise _unreachable(e) from None
     except Exception as e:
-        raise _core.RommError("Request failed (%s)" % e.__class__.__name__) from None
+        raise _core.RommError(_i18n.tr("Request failed (%s)") % e.__class__.__name__) from None
     if 300 <= r.status_code < 400 and base.lower().startswith("http://") \
             and (r.headers.get("Location") or "").lower().startswith("https://"):
-        raise _core.RommError("This server wants https: change the server address to https://")
+        raise _core.RommError(_i18n.tr("This server wants https: change the server address to https://"))
     return base, r
 
 
@@ -914,11 +934,11 @@ def device_pair_start(url, uid, name, verify_tls=True, timeout=20):
                           "platform": "batocera", "client_version": _core.UA.rpartition("/")[2],
                           "requested_scopes": list(DEVICE_SCOPES)}, verify_tls, timeout)
     if r.status_code == 429:
-        raise _core.RommError("Too many tries — wait a minute, then pair again")
+        raise _core.RommError(_i18n.tr("Too many tries — wait a minute, then pair again"))
     if r.status_code in (404, 405):
-        raise _core.RommError("This RomM can't pair a device with a code to scan (it needs RomM 5.4 or newer)")
+        raise _core.RommError(_i18n.tr("This RomM can't pair a device with a code to scan (it needs RomM 5.4 or newer)"))
     if r.status_code not in (200, 201):
-        raise _core.RommError("RomM error HTTP %d while pairing" % r.status_code)
+        raise _http_error(_i18n.tr("RomM error HTTP %d while pairing") % r.status_code, r.status_code)
     try:
         d = r.json()
         code, user, path = d["device_code"], d["user_code"], d["verification_path_complete"]
@@ -927,7 +947,7 @@ def device_pair_start(url, uid, name, verify_tls=True, timeout=20):
         return {"device_code": code, "user_code": user, "link": base + path,
                 "expires_in": max(30, int(d.get("expires_in") or 600)), "interval": max(2, int(d.get("interval") or 5))}
     except (ValueError, KeyError, TypeError):
-        raise _core.RommError(NOT_ROMM) from None
+        raise _core.RommError(_i18n.trv(NOT_ROMM)) from None
 
 
 def device_pair_poll(url, device_code, verify_tls=True, timeout=20):
@@ -937,21 +957,21 @@ def device_pair_poll(url, device_code, verify_tls=True, timeout=20):
     try:
         d = r.json()
     except ValueError:
-        raise _core.RommError(NOT_ROMM) from None
+        raise _core.RommError(_i18n.trv(NOT_ROMM)) from None
     if r.status_code == 400 and isinstance(d, dict):
         why = d.get("detail")
         if why in ("authorization_pending", "slow_down"):
             return None
         if why == "access_denied":
-            raise _core.RommError("The pairing was refused in RomM")
-        raise _core.RommError(DEVICE_PAIR_GONE)
+            raise _core.RommError(_i18n.tr("The pairing was refused in RomM"))
+        raise _core.RommError(_i18n.trv(DEVICE_PAIR_GONE))
     if r.status_code == 429:
         return None
     if r.status_code != 200 or not isinstance(d, dict):
-        raise _core.RommError("RomM error HTTP %d while pairing" % r.status_code)
+        raise _http_error(_i18n.tr("RomM error HTTP %d while pairing") % r.status_code, r.status_code)
     tok, did = d.get("access_token"), d.get("device_id")
     if not valid_token(tok) or not isinstance(did, str) or not did:
-        raise _core.RommError("RomM's reply had no usable token")
+        raise _core.RommError(_i18n.tr("RomM's reply had no usable token"))
     scopes = [x for x in d.get("scopes") or [] if isinstance(x, str)]
     _core.log("paired with RomM as a device: %d scopes" % len(scopes))
     return {"token": tok, "device_id": did, "scopes": scopes}
@@ -959,7 +979,7 @@ def device_pair_poll(url, device_code, verify_tls=True, timeout=20):
 
 MUSIC_PAGE = 1000         # the most /api/music gives in one page
 MUSIC_LISTS_SCOPE = "playlists.read"      # favourites and playlists need it; tracks and facets only roms.read
-SCOPE_WHAT = {"playlists.read": "your favourites and playlists"}
+SCOPE_WHAT = {"playlists.read": _i18n.N_("your favourites and playlists")}
 
 
 class ScopeMissing(_core.RommError):
@@ -980,7 +1000,7 @@ def _read_capped(r, cap):
         for chunk in r.iter_content(1 << 16):
             n += len(chunk)
             if n > cap:
-                raise _core.RommError("Response larger than %s; refused." % _core.human_size(cap))
+                raise _core.RommError(_i18n.tr("Response larger than %s; refused.") % _core.human_size(cap))
             out.append(chunk)
     finally:
         r.close()

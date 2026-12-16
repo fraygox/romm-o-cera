@@ -8,14 +8,16 @@ import zipfile
 import zlib
 
 from . import (core as _core, config as _config, es as _es, convert as _convert, library as _library,
-               downloader as _downloader, unseen as _unseen, api as _api, audit as _audit, switch as _switch)
+               downloader as _downloader, unseen as _unseen, api as _api, audit as _audit, switch as _switch,
+               i18n as _i18n)
 
 
 # ------------------------------------------------------------ Compare with RomM
 
 MATCHES, COMPRESSED, NEWER, DIFFERS, NOT_IN_ROMM = "matches", "compressed", "newer", "differs", "not_in_romm"
-COMPARE_LABELS = {MATCHES: "Matches RomM", COMPRESSED: "Matches RomM (compressed)",
-                  NEWER: "Newer in RomM", DIFFERS: "Differs from RomM's", NOT_IN_ROMM: "Not in RomM"}
+COMPARE_LABELS = {MATCHES: _i18n.N_("Matches RomM"), COMPRESSED: _i18n.N_("Matches RomM (compressed)"),
+                  NEWER: _i18n.N_("Newer in RomM"), DIFFERS: _i18n.N_("Differs from RomM's"),
+                  NOT_IN_ROMM: _i18n.N_("Not in RomM")}       # shown through trv()
 _RANK = {MATCHES: 0, COMPRESSED: 1, DIFFERS: 2, NEWER: 3}        # a set of discs shows its worst
 # folders named like a file ("Game.ps3"): the only folder "extensions" that aren't part of the name
 _FOLDER_EXTS = {".ps3", ".ps4", ".ps4game", ".xbox360", ".wiiu", ".pc", ".psvita", ".daphne", ".scummvm", ".squashfs"}
@@ -435,7 +437,7 @@ def compare_games(roms, records, local, system, scope="platform", cancel=None):
                 # never the set's playlist: it names (and deleting it takes) every disc
                 x["paths"] = [p for p in held[i] if p not in others and _lower_ext(p) != ".m3u"]
         worst = max(parts, key=lambda x: _RANK[x["status"]], default=None)      # first of the worst
-        items.append({"status": it["status"], "label": COMPARE_LABELS[it["status"]], "name": g["name"],
+        items.append({"status": it["status"], "label": _i18n.trv(COMPARE_LABELS[it["status"]]), "name": g["name"],
                       "path": g["path"], "paths": g["paths"], "size": g["size"], "renamed": bool(it.get("renamed")),
                       "rom": worst["rom"] if worst else None, "rom_ids": [x["rom"]["id"] for x in parts],
                       "parts": parts})

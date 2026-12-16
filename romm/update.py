@@ -11,7 +11,7 @@ import zipfile
 import requests
 
 import rommlib
-from . import core as _core, config as _config, es as _es, net as _net
+from . import core as _core, config as _config, es as _es, net as _net, i18n as _i18n
 
 
 UPDATE_REPO = os.environ.get("ROMM_BROWSER_UPDATE_REPO", "fraygox/romm-o-cera")
@@ -114,7 +114,7 @@ def newer_release(cfg, force=False, strict=False):
             pass
     latest = cache.get("latest") or ""
     if strict and not asked:
-        raise UpdateError("Couldn't ask GitHub for the latest version — check the network and try again")
+        raise UpdateError(_i18n.tr("Couldn't ask GitHub for the latest version — check the network and try again"))
     return latest if version_key(latest) > version_key(rommlib.VERSION_LABEL) else None
 
 
@@ -141,10 +141,10 @@ def _gh_get(url, **kw):
     try:
         r = _net.plain_get(url, headers=headers, **kw)
     except requests.RequestException as e:
-        raise UpdateError("Can't reach GitHub (%s)" % e.__class__.__name__) from None
+        raise UpdateError(_i18n.tr("Can't reach GitHub (%s)") % e.__class__.__name__) from None
     if r.status_code != 200:
         _net.discard(r)
-        raise UpdateError("GitHub answered HTTP %d" % r.status_code)
+        raise UpdateError(_i18n.tr("GitHub answered HTTP %d") % r.status_code)
     return r
 
 
@@ -161,15 +161,15 @@ def release_info(tag=None):
     except ValueError:
         data = None
     if not isinstance(data, dict):          # a captive portal's page, say
-        raise UpdateError("GitHub's answer wasn't readable — check the network and try again")
+        raise UpdateError(_i18n.tr("GitHub's answer wasn't readable — check the network and try again"))
     assets = {a.get("name"): a.get("browser_download_url") for a in data.get("assets") or []}
     if not assets.get("romm-o-cera.zip") or not assets.get("SHA256SUMS"):
-        raise UpdateError("Release %s has no romm-o-cera.zip / SHA256SUMS" % data.get("tag_name"))
+        raise UpdateError(_i18n.tr("Release %s has no romm-o-cera.zip / SHA256SUMS") % data.get("tag_name"))
     info = {"tag": data.get("tag_name") or "", "zip": assets["romm-o-cera.zip"], "sums": assets["SHA256SUMS"]}
     if info["tag"] == NIGHTLY_TAG:
         m = _NIGHTLY.search(data.get("name") or "")
         if not m:
-            raise UpdateError("The nightly build has no version in its title")
+            raise UpdateError(_i18n.tr("The nightly build has no version in its title"))
         info["label"] = m.group(1)
     return info
 
@@ -201,21 +201,21 @@ def stage_release(info, staging=None):
         if len(parts) == 2 and parts[1].lstrip("*") == "romm-o-cera.zip":
             want = parts[0].lower()
     if not want:
-        raise UpdateError("SHA256SUMS doesn't list romm-o-cera.zip")
+        raise UpdateError(_i18n.tr("SHA256SUMS doesn't list romm-o-cera.zip"))
     r = _gh_get(info["zip"], stream=True)
     buf = io.BytesIO()
     try:
         for chunk in r.iter_content(1 << 16):
             buf.write(chunk)
             if buf.tell() > MAX_RELEASE_BYTES:
-                raise UpdateError("Release zip is unexpectedly large")
+                raise UpdateError(_i18n.tr("Release zip is unexpectedly large"))
     except requests.RequestException as e:
-        raise UpdateError("The download from GitHub broke off (%s)" % e.__class__.__name__) from None
+        raise UpdateError(_i18n.tr("The download from GitHub broke off (%s)") % e.__class__.__name__) from None
     finally:
         r.close()
     data = buf.getvalue()
     if hashlib.sha256(data).hexdigest() != want:
-        raise UpdateError("Checksum mismatch — download corrupted, nothing changed")
+        raise UpdateError(_i18n.tr("Checksum mismatch — download corrupted, nothing changed"))
     shutil.rmtree(staging, ignore_errors=True)
     os.makedirs(staging)
     try:
@@ -223,7 +223,7 @@ def stage_release(info, staging=None):
             for n in z.namelist():
                 parts = n.replace("\\", "/").split("/")
                 if n.startswith("/") or ".." in parts or parts[0] != "rommbrowser":
-                    raise UpdateError("Unexpected path in release: %s" % n)
+                    raise UpdateError(_i18n.tr("Unexpected path in release: %s") % n)
             z.extractall(staging)
         app = os.path.join(staging, "rommbrowser")
         need = ["rommbrowser.pygame", "rommlib.py", "romm/__init__.py", "romm/core.py"]
@@ -235,7 +235,7 @@ def stage_release(info, staging=None):
             pass
         for path in need:
             if not os.path.isfile(os.path.join(app, path)):
-                raise UpdateError("Release is missing %s" % path)
+                raise UpdateError(_i18n.tr("Release is missing %s") % path)
         for root, _dirs, files in os.walk(app):         # romm/ and rbui/ too: the engine and the UI live there
             for fn in files:
                 if fn.endswith((".py", ".pygame")):
@@ -245,19 +245,19 @@ def stage_release(info, staging=None):
         if info.get("label"):
             got = _version_in(app, label=True)
             if got != info["label"]:
-                raise UpdateError("The nightly build changed while it downloaded (%s, not %s); try again"
+                raise UpdateError(_i18n.tr("The nightly build changed while it downloaded (%s, not %s); try again")
                                   % (got, info["label"]))
             return app
         ver = _version_in(app)
         if not ver or _vtuple(ver) != _vtuple(info["tag"]):
-            raise UpdateError("Release %s contains version %s" % (info["tag"], ver))
+            raise UpdateError(_i18n.tr("Release %s contains version %s") % (info["tag"], ver))
         return app
     except UpdateError:
         shutil.rmtree(staging, ignore_errors=True)
         raise
     except (zipfile.BadZipFile, SyntaxError, OSError, UnicodeDecodeError) as e:
         shutil.rmtree(staging, ignore_errors=True)
-        raise UpdateError("Release failed checks (%s)" % e.__class__.__name__) from None
+        raise UpdateError(_i18n.tr("Release failed checks (%s)") % e.__class__.__name__) from None
 
 
 def _move(src, dst):
@@ -517,7 +517,7 @@ def rollback(app_dir=rommlib.APP_DIR, backup=None):
     """Swap app and backup (so a rollback can itself be undone)."""
     backup = backup or APP_BACKUP
     if not os.path.isdir(backup):
-        raise UpdateError("No previous version to go back to")
+        raise UpdateError(_i18n.tr("No previous version to go back to"))
     try:
         _exchange(app_dir, backup)              # one atomic step: never a moment without an app
     except (OSError, AttributeError):
@@ -528,7 +528,7 @@ def rollback(app_dir=rommlib.APP_DIR, backup=None):
             _move(backup, app_dir)
         except Exception:
             _move(tmp, app_dir)                  # put the current version back
-            raise UpdateError("Couldn't swap versions; nothing changed")
+            raise UpdateError(_i18n.tr("Couldn't swap versions; nothing changed"))
         _move(tmp, backup)
     _core.log("ROLLBACK now %s (backup %s)" % (_version_in(app_dir, True), _version_in(backup, True)))
     return _version_in(app_dir, True)
@@ -628,15 +628,18 @@ def release_note_lines(body):
     return out
 
 
+_NIGHTLY_BUILD = re.compile(r"^n(\d{4})(\d{2})(\d{2})\.\d{4}\.(\w+)$")      # a nightly's build: n<date>.<time>.<commit>
+
+
 def version_parts(label):
     """("0.10.0", what kind of build) for a version label: "" for a release, "nightly of 13 Oct,
     95f4f7a" for a nightly ("0.10.0+n20261013.2109.95f4f7a"), "build 5433a7c" for any other."""
     base, _, build = str(label or "").partition("+")
-    m = re.match(r"^n(\d{4})(\d{2})(\d{2})\.\d{4}\.(\w+)$", build)
+    m = _NIGHTLY_BUILD.match(build)
     if m:
         day = time.strptime("%s%s%s" % m.groups()[:3], "%Y%m%d")
-        return base, "nightly of %d %s, %s" % (day.tm_mday, time.strftime("%b", day), m.group(4))
-    return base, ("build " + build) if build else ""
+        return base, _i18n.tr("nightly of %d %s, %s") % (day.tm_mday, time.strftime("%b", day), m.group(4))
+    return base, _i18n.tr("build %s") % build if build else ""
 
 
 def version_date(label=None):
@@ -647,13 +650,15 @@ def version_date(label=None):
     m = re.match(r"^n(\d{8})\.\d{4}\.\w+$", build)
     if m:
         try:
-            return "Built", time.strptime(m.group(1), "%Y%m%d")
+            return _i18n.tr("Built"), time.strptime(m.group(1), "%Y%m%d")
         except ValueError:
             pass
-    return "Released", time.strptime(rommlib.RELEASE_DATE, "%Y-%m-%d")
+    return _i18n.tr("Released"), time.strptime(rommlib.RELEASE_DATE, "%Y-%m-%d")
 
 
 def short_version(label):
     """A version label short enough for a line: "v0.10.0", "v0.10.0 nightly", "v0.10.0 build"."""
-    base, build = version_parts(label)
-    return "v" + base + ((" " + build.split(" ")[0]) if build else "")
+    base, _, build = str(label or "").partition("+")
+    if not build:
+        return "v" + base
+    return (_i18n.tr("v%s nightly") if _NIGHTLY_BUILD.match(build) else _i18n.tr("v%s build")) % base

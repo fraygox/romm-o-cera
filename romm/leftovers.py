@@ -10,7 +10,7 @@ import time
 import zipfile
 
 from . import (core as _core, discs as _discs, es as _es, ps3 as _ps3, wiiu as _wiiu, convert as _convert,
-               library as _library, extras as _extras, switch as _switch, pkg as _pkg)
+               library as _library, extras as _extras, switch as _switch, pkg as _pkg, i18n as _i18n)
 
 
 # ---------------------------------------------------------- leftovers
@@ -651,7 +651,7 @@ def _copy_unreferenced(cands, refs):
 
 def find_leftovers(pending_roms=(), chd_busy=None):
     """Files and folders interrupted downloads/conversions left behind, and
-    copies of games already here converted: [{"path", "kind", "size"}, plus
+    copies of games already here converted: [{"path", "kind" (English: an id the UI shows through trv()), "size"}, plus
     "note" naming the converted game for a copy]. Never a partial download
     that's still queued or paused (it resumes from it), never a CHD being
     written, never a file a queued conversion will use, never a copy whose
@@ -717,11 +717,11 @@ def find_leftovers(pending_roms=(), chd_busy=None):
             for dn in dns:
                 p = os.path.join(dp, dn)
                 if dn.startswith(UNPACK_STAGE) and not os.path.islink(p) and stage_stale(p):
-                    out.append({"path": p, "kind": "Unfinished unpack", "size": _core.path_size(p)})
+                    out.append({"path": p, "kind": _i18n.N_("Unfinished unpack"), "size": _core.path_size(p)})
                     continue
                 if dn.lower().endswith(tuple(e + ".part" for e in FOLDER_OUTPUTS)) and not busy \
                         and not os.path.islink(p) and not kept(p):
-                    out.append({"path": p, "kind": "Unfinished conversion", "size": _core.path_size(p)})
+                    out.append({"path": p, "kind": _i18n.N_("Unfinished conversion"), "size": _core.path_size(p)})
             here = {n.lower(): n for n in fns + dns}
             for fn in fns:
                 p = os.path.join(dp, fn)
@@ -745,33 +745,33 @@ def find_leftovers(pending_roms=(), chd_busy=None):
                     copy = None                          # not proven whole and the same game: keep this
                 if copy:
                     try:
-                        cands[os.path.normpath(p).lower()] = {"path": p, "kind": "Copy of a converted game",
+                        cands[os.path.normpath(p).lower()] = {"path": p, "kind": _i18n.N_("Copy of a converted game"),
                                                               "size": os.path.getsize(p),
-                                                              "note": "Already here as %s" % copy,
+                                                              "note": _i18n.tr("Already here as %s") % copy,
                                                               "converted": os.path.join(dp, copy)}
                     except OSError:
                         pass
                     continue
                 if low.endswith((".chd.part", ".tmp.chd")):          # the conversion worker's own names
-                    kind = "Unfinished CHD"
+                    kind = _i18n.N_("Unfinished CHD")
                     if busy:
                         continue
                 elif low.endswith(CONVERT_PARTS) or (fn.startswith(_switch.REWRITE_TEMP) and low.endswith(".part")):
-                    kind = "Unfinished conversion"
+                    kind = _i18n.N_("Unfinished conversion")
                     if busy:
                         continue
                 elif low.endswith(".part"):
                     if os.path.normpath(p[:-len(".part")]) not in mine and not path_overlaps(p, mine):
                         continue                         # not one of the app's downloads: someone else's
-                    kind = "Partial download"
+                    kind = _i18n.N_("Partial download")
                 elif low.endswith(".tmp") and fn.startswith("."):
-                    kind = "Temporary file"
+                    kind = _i18n.N_("Temporary file")
                 elif fn.startswith("._") and fn[2:].lower() not in here and _library.apple_double(p) \
                         and not (dp != sysdir and system in _library.FOLDER_GAME_SYSTEMS) \
                         and not empty_folder(dp):
                     # a Mac's "._" file whose own file is gone (#13); never inside a folder game, and not
                     # twice: a folder holding only such files is offered whole, as an empty folder
-                    kind = "Leftover Mac file"
+                    kind = _i18n.N_("Leftover Mac file")
                 else:
                     continue
                 if kept(p):
@@ -786,14 +786,14 @@ def find_leftovers(pending_roms=(), chd_busy=None):
                     pass
             if empty_folder(dp):
                 junk = os_junk_only(dp)
-                out.append({"path": dp, "kind": "Empty folder", "size": sum(junk.values())})
+                out.append({"path": dp, "kind": _i18n.N_("Empty folder"), "size": sum(junk.values())})
         if copies:
             out += _copy_unreferenced(cands, refs).values()
     tmp = _core.tmp_dir()
     if os.path.isdir(tmp) and not busy:
         for n in sorted(os.listdir(tmp)):
             p = os.path.join(tmp, n)
-            out.append({"path": p, "kind": "RomM-o-Cera scratch", "size": _core.path_size(p)})
+            out.append({"path": p, "kind": _i18n.N_("RomM-o-Cera scratch"), "size": _core.path_size(p)})
     moved = {it["path"] for it in out if it.get("marker")}       # not listed twice (an empty one)
     return [it for it in out if it.get("marker") or it["path"] not in moved]
 
@@ -814,7 +814,7 @@ def _unfinished_move(marker, sysdir, system, pending, recorded):
     if lands == os.path.normpath(sysdir) or not _core._inside(lands, sysdir) or path_overlaps(lands, recorded):
         return None
     size = _core.path_size(lands) if os.path.lexists(lands) else 0
-    return {"path": lands, "kind": "Unfinished unpack", "size": size, "marker": marker}
+    return {"path": lands, "kind": _i18n.N_("Unfinished unpack"), "size": size, "marker": marker}
 
 
 class Freed(int):

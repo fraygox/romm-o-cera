@@ -19,7 +19,7 @@ import requests
 
 from . import (core as _core, config as _config, net as _net, discs as _discs, es as _es, ps3 as _ps3, convert as _convert,
                library as _library, leftovers as _leftovers, extras as _extras, switch as _switch, pkg as _pkg,
-               tools as _tools)
+               tools as _tools, i18n as _i18n)
 
 
 # Systems whose downloads are usually archives of disc images: extracting
@@ -222,7 +222,7 @@ def _ranged_get(api, path, size):
             r = api.s.get(api.base + path, headers={"Range": "bytes=%d-%d" % (start, end)},
                           stream=True, timeout=(10, 30))
         except requests.RequestException as e:      # an OSError: zipfile would call it "not a zip"
-            raise NetError("Archive listing interrupted (%s)." % e.__class__.__name__) from None
+            raise NetError(_i18n.tr("Archive listing interrupted (%s).") % e.__class__.__name__) from None
         try:
             want = "bytes %d-%d/%d" % (start, end, size)
             if r.status_code != 206 or (r.headers.get("Content-Range") or "").strip() != want:
@@ -235,7 +235,7 @@ def _ranged_get(api, path, size):
                     if n < 0:
                         raise Unlistable("more than the range asked for")
             except requests.RequestException as e:
-                raise NetError("Archive listing interrupted (%s)." % e.__class__.__name__) from None
+                raise NetError(_i18n.tr("Archive listing interrupted (%s).") % e.__class__.__name__) from None
             if n:
                 raise Unlistable("short range")
             return b"".join(data)
@@ -386,7 +386,7 @@ class Job:
     # what the saved queue keeps of a job: setting one of these marks it changed (saved_ver), so a
     # save makes its entry again; one changed in place says so with touch()
     SAVED = frozenset(("rom", "system", "group", "user_paused", "replace", "replace_pins", "made", "checked",
-                       "state", "message", "verified", "chd_task", "chd_mode"))
+                       "state", "message", "warn", "verified", "chd_task", "chd_mode"))
     saved_ver = 0
 
     def __setattr__(self, k, v):
@@ -409,6 +409,14 @@ class Job:
         self.speed = 0.0
         self.last_data = 0.0          # when the transfer last got anything (stalled: none for STALLED_AFTER s)
         self.message = ""
+        # for logic, never the (translated) message: a finished job's warning (what its message says
+        # after ", but "), why a finished one can't start (it says "Downloaded, not playable"), the
+        # reason a queued one is tried again (its message, before "Retrying in"), and the HTTP status
+        # of the error that failed it
+        self.warn = ""
+        self.not_playable = None
+        self.retry_why = ""
+        self.status = None
         self.chd_queued = False
         self.chd_task = None
         self.verified = None          # True once every file matched RomM's checksum
@@ -437,7 +445,7 @@ class Job:
         disc of a game the same)."""
         d = _library.disc_info(self.rom.get("fs_name_no_ext") or "") if self.group else None
         if d and not _library.disc_info(self.name):
-            return "%s (Disc %d)" % (self.name, d[1])
+            return _i18n.tr("%s (Disc %d)") % (self.name, d[1])
         return self.name
 
     @property
@@ -453,6 +461,7 @@ class Job:
 
     def requeue(self):
         self.state, self.message, self.pause, self.resume = Job.QUEUED, "", False, False
+        self.warn, self.not_playable, self.retry_why, self.status = "", None, "", None
         self.restored = False         # this session's now: its outcome is announced
         self._announced = False       # a retry's outcome is announced afresh (Done starts rb_chd)
         self.short_space = 0
@@ -492,7 +501,7 @@ def _kill_group(p):
 
 RETRY_DELAYS = (15, 60, 180)        # seconds before attempts 2, 3, 4
 STALLED_AFTER = 10                  # seconds with nothing arriving before a transfer is called stalled
-AUTH_HOLD = "RomM rejected the token: pair again in Settings, then resume"
+AUTH_HOLD = _i18n.N_("RomM rejected the token: pair again in Settings, then resume")     # hold_why: trv(AUTH_HOLD)
 SPACE_RECHECK = 30                  # seconds between free-space checks for a waiting download
 WORKER_POLL = 1.0                   # seconds a download/unpack worker sleeps before re-checking its queue
 
@@ -523,7 +532,7 @@ CONTENT_HASHED = (".zip", ".7z", ".tar", ".gz", ".tgz", ".bz2", ".xz")
 
 # A sign-in or proxy page (Authentik, Cloudflare, a reverse proxy's error page)
 # answering instead of RomM: never written into a game file, never resumed onto.
-WEB_PAGE = "RomM answered with a web page (a login or proxy page?)."
+WEB_PAGE = _i18n.N_("RomM answered with a web page (a login or proxy page?).")    # raised as trv(WEB_PAGE)
 WEB_PAGE_HEADS = (b"<!doctype html", b"<html")
 WEB_PAGE_SNIFF = 64                 # bytes looked at before the first write
 
@@ -552,7 +561,7 @@ def archive_member_outside(name):
 
 
 def outside_message(name):
-    return "The archive has a file outside its folder (%s); left as it is" % archive_member_path(name)
+    return _i18n.tr("The archive has a file outside its folder (%s); left as it is") % archive_member_path(name)
 
 
 def _member_key(n):
@@ -950,7 +959,7 @@ class Downloader:
         with self.cv:
             job.user_paused = True
             if job.state == Job.QUEUED:
-                job.state, job.message = Job.PAUSED, "Paused"
+                job.state, job.message = Job.PAUSED, _i18n.tr("Paused")
             elif job.active:
                 job.pause, job.resume = True, False
                 job.cancel.set()
@@ -1032,7 +1041,7 @@ class Downloader:
         drop = False
         with self.cv:
             if job.state in (Job.QUEUED, Job.PAUSED):
-                job.state, job.message = Job.CANCELLED, "Cancelled"
+                job.state, job.message = Job.CANCELLED, _i18n.tr("Cancelled")
                 drop = True
             elif job.active:
                 job.pause = job.resume = False
@@ -1114,6 +1123,8 @@ class Downloader:
             e = {"rom": {key: j.rom.get(key) for key in self.HISTORY_KEYS if j.rom.get(key) is not None},
                  "system": j.system, "group": j.group, "state": j.state, "message": j.message,
                  "verified": j.verified, "chd_task": j.chd_task, "chd_mode": getattr(j, "chd_mode", None)}
+            if getattr(j, "warn", ""):
+                e["warn"] = j.warn            # what its message says after ", but " (read by Activity, not parsed)
         else:
             # the game's media for ES ride along as paths (_es_media), not RomM's whole metadata
             e = {"rom": self._saved_rom(j), "system": j.system,
@@ -1261,6 +1272,7 @@ class Downloader:
                 continue
             j = Job(rom, it["system"], it.get("group"))
             j.state, j.message, j.verified = it["state"], it.get("message") or "", it.get("verified")
+            j.warn = it.get("warn") if isinstance(it.get("warn"), str) else ""
             j.chd_task, j.chd_mode, j.restored = it.get("chd_task"), it.get("chd_mode"), True
             j.done_bytes = j.total_bytes
             old.append(j)
@@ -1292,7 +1304,7 @@ class Downloader:
                 if it.get("paused"):
                     j.user_paused = True
                     if j.state == Job.QUEUED:
-                        j.state, j.message = Job.PAUSED, "Paused"
+                        j.state, j.message = Job.PAUSED, _i18n.tr("Paused")
                 n += 1
         if self._unhold_if_empty() or n:  # (a Pause all saved with nothing left: an older version's)
             self.save_queue()            # once, whole: never a partly re-added queue on disk
@@ -1406,7 +1418,7 @@ class Downloader:
                 if not j.pause:
                     self._drop_parts(j)    # before the state flips: "Cancelled" means cleaned up
                 j.state = Job.PAUSED if j.pause else Job.CANCELLED
-                j.message = "Paused" if j.pause else "Cancelled"
+                j.message = _i18n.tr("Paused") if j.pause else _i18n.tr("Cancelled")
         elif isinstance(e, _core.NoSpace):
             if not j.short_space:
                 _core.log("SPACE %s: %s (keeping %s free)" % (j.name, e, _core.human_size(_config.keep_free_bytes(self.cfg))))
@@ -1418,9 +1430,9 @@ class Downloader:
             j.state, j.message, j.speed = Job.QUEUED, "", 0.0
             if not self.hold:
                 _core.log("AUTH %s: %s; the queue is on hold" % (j.name, e))
-            self.hold, self.hold_why = True, AUTH_HOLD
+            self.hold, self.hold_why = True, _i18n.trv(AUTH_HOLD)
         elif isinstance(e, OutsideHours):
-            j.state, j.message, j.speed = Job.QUEUED, "Waiting for download hours", 0.0
+            j.state, j.message, j.speed = Job.QUEUED, _i18n.tr("Waiting for download hours"), 0.0
             _core.log("HOURS %s: paused until %s" % (j.name, _config.hours_label(_config.config_value(self.cfg, "download_hours"))))
         elif isinstance(e, (NetError, ChecksumError)):
             j.attempts += 1
@@ -1428,17 +1440,20 @@ class Downloader:
             if j.attempts <= limit:
                 delay = RETRY_DELAYS[j.attempts - 1]
                 j.state, j.retry_at = Job.QUEUED, time.time() + delay
-                j.message = "%s Retrying in %d s." % (e, delay)
+                j.message = _i18n.tr("%s Retrying in %d s.") % (e, delay)
+                j.retry_why = str(e)
                 _core.log("RETRY %s (%d): %s" % (j.name, j.attempts, e))
             else:
                 j.state, j.message = Job.FAILED, str(e)[:160]
+                j.status = _core.http_status(e)
                 _core.log("FAIL %s: %s" % (j.name, j.message))
         else:  # keep the worker alive whatever happens
             j.state = Job.FAILED
             # our own errors are written to be shown; anything else could carry
             # request details, so only its type goes on screen / in the log
             j.message = (str(e) if isinstance(e, (_core.RommError, OSError, zipfile.BadZipFile))
-                         else "Error (%s)" % e.__class__.__name__)[:160]
+                         else _i18n.tr("Error (%s)") % e.__class__.__name__)[:160]
+            j.status = _core.http_status(e) if isinstance(e, _core.RommError) else None
             _core.log("FAIL %s: %s" % (j.name, j.message))
 
     def _settled(self, j):
@@ -1498,7 +1513,7 @@ class Downloader:
                 threading.Thread(target=self._post_run, daemon=True).start()
             while len(self._post_q) + self._post_busy >= self.POST_BACKLOG and not self._closed:
                 self.cv.wait(WORKER_POLL)              # disk is busy enough: wait before downloading more
-            j.state, j.message, j.speed = Job.EXTRACTING, "Waiting to unpack", 0.0
+            j.state, j.message, j.speed = Job.EXTRACTING, _i18n.tr("Waiting to unpack"), 0.0
             self._post_q.append((j, post))
             self.unpacking_bytes += post.get("extra", 0)
             self.cv.notify_all()
@@ -1550,23 +1565,29 @@ class Downloader:
             r = self.api.s.get(self.api.base + url_path, headers=headers,
                                stream=True, timeout=(10, 60))
         except requests.exceptions.SSLError:
-            raise _core.RommError("TLS certificate rejected") from None
+            raise _core.RommError(_i18n.tr("TLS certificate rejected")) from None
         except Exception as e:
-            raise NetError("Download interrupted (%s)." % e.__class__.__name__) from None
+            raise NetError(_i18n.tr("Download interrupted (%s).") % e.__class__.__name__) from None
         if r.status_code == 416:      # .part already complete (verified below)
             _net.discard(r)
         elif r.status_code in (429, 500, 502, 503, 504):
             _net.discard(r)
-            raise NetError("RomM busy (HTTP %d)." % r.status_code)
+            err = NetError(_i18n.tr("RomM busy (HTTP %d).") % r.status_code)
+            err.status = r.status_code
+            raise err
         elif r.status_code in (401, 403):
             _net.discard(r)                # the token, not this game: the whole queue waits (see _failed)
-            raise _core.AuthRejected("RomM rejected the token (HTTP %d)" % r.status_code)
+            err = _core.AuthRejected(_i18n.tr("RomM rejected the token (HTTP %d)") % r.status_code)
+            err.status = r.status_code
+            raise err
         elif r.status_code not in (200, 206):
             _net.discard(r)
-            raise _core.RommError("Download failed: HTTP %d" % r.status_code)
+            err = _core.RommError(_i18n.tr("Download failed: HTTP %d") % r.status_code)
+            err.status = r.status_code
+            raise err
         elif _is_web_page_type(r) and not page_ok:
             _net.discard(r)                # a sign-in or proxy page: worth trying again, never kept
-            raise NetError(WEB_PAGE)
+            raise NetError(_i18n.trv(WEB_PAGE))
         else:
             if r.status_code == 200:
                 have = 0
@@ -1578,7 +1599,7 @@ class Downloader:
                 else:
                     _net.discard(r)
                     os.remove(part)                # start over from 0 next time
-                    raise NetError("The server resumed at the wrong place; starting over.")
+                    raise NetError(_i18n.tr("The server resumed at the wrong place; starting over."))
             chunks, head = r.iter_content(1 << 18), b""
             if not have and not page_ok:
                 # the start of the file: a page without the text/html type is
@@ -1590,10 +1611,10 @@ class Downloader:
                             break
                 except Exception as e:
                     r.close()
-                    raise NetError("Download interrupted (%s)." % e.__class__.__name__) from None
+                    raise NetError(_i18n.tr("Download interrupted (%s).") % e.__class__.__name__) from None
                 if looks_like_web_page(head):
                     r.close()
-                    raise NetError(WEB_PAGE)
+                    raise NetError(_i18n.trv(WEB_PAGE))
             j.done_bytes += have
             t0, b0 = time.time(), j.done_bytes
             lim_t0, lim_b = time.time(), 0
@@ -1611,7 +1632,7 @@ class Downloader:
                             r.close()
                             f.close()
                             os.remove(part)
-                            raise _core.RommError("The server sent more than the file's size; download stopped.")
+                            raise _core.RommError(_i18n.tr("The server sent more than the file's size; download stopped."))
                         if not j.force and not _config.in_download_hours(self.cfg):
                             r.close()
                             raise OutsideHours()
@@ -1636,25 +1657,25 @@ class Downloader:
                 r.close()
                 import errno
                 if e.errno in (errno.ENOSPC, errno.EDQUOT):
-                    raise _core.RommError("The disk is full.") from None      # not worth retrying
-                raise NetError("Download interrupted (%s)." % e.__class__.__name__) from None
+                    raise _core.RommError(_i18n.tr("The disk is full.")) from None      # not worth retrying
+                raise NetError(_i18n.tr("Download interrupted (%s).") % e.__class__.__name__) from None
             except Exception as e:
                 r.close()
-                raise NetError("Download interrupted (%s)." % e.__class__.__name__) from None
+                raise NetError(_i18n.tr("Download interrupted (%s).") % e.__class__.__name__) from None
         if size_hint and os.path.getsize(part) != size_hint:
             got = os.path.getsize(part)
             if got < size_hint and r.status_code != 416:
-                raise NetError("Download stopped early (%s of %s)." % (_core.human_size(got), _core.human_size(size_hint)))
+                raise NetError(_i18n.tr("Download stopped early (%s of %s).") % (_core.human_size(got), _core.human_size(size_hint)))
             os.remove(part)      # wrong size: don't resume from it
-            raise ChecksumError("Size mismatch (%d != %d bytes)." % (got, size_hint))
+            raise ChecksumError(_i18n.tr("Size mismatch (%d != %d bytes).") % (got, size_hint))
         prev = j.state
         j.state = Job.VERIFYING
         ok, algo = file_hash_ok(part, record, name=dest)
         j.state = prev
         if ok is False:
             os.remove(part)
-            raise ChecksumError(("Zip contents don't match RomM's" if algo == "zip" else
-                                 "Checksum (%s) doesn't match RomM" % algo) + " — got a damaged copy.")
+            raise ChecksumError(_i18n.tr("Zip contents don't match RomM's — got a damaged copy.") if algo == "zip" else
+                                _i18n.tr("Checksum (%s) doesn't match RomM — got a damaged copy.") % algo)
         j.verified = (j.verified is not False) and bool(ok)
         checked = [p for p in getattr(j, "checked", None) or [] if os.path.normpath(p) != os.path.normpath(dest)]
         j.checked = checked + [dest] if ok is True else checked       # a reuse of it says "checksum OK" too
@@ -1724,7 +1745,7 @@ class Downloader:
         try:
             detail = self.api.rom(rom["id"])
         except _core.RommError as e:
-            if "Can't reach" in str(e):
+            if e.unreachable:
                 raise NetError(str(e) + ".") from None
             raise
         # (_version: worked out again from the record, which has the game's other versions; a saved queue's may not)
@@ -1734,7 +1755,7 @@ class Downloader:
         extras = _extras.romm_extra_files(detail, system) if rom.get("_extras") else []
         if rom.get("_extras") == "only":
             if not extras:
-                raise _core.RommError("RomM lists no update or DLC for it")
+                raise _core.RommError(_i18n.tr("RomM lists no update or DLC for it"))
             return self._process_extras_only(j, rom, extras)
         j.extras = extras
         # (the game's own size: it's the game file's size hint; the update and DLC join it as they start)
@@ -1772,9 +1793,9 @@ class Downloader:
         if not target:
             name = _core.safe_name(detail.get("fs_name") or "")
             if name and os.path.islink(os.path.join(sysdir, name)):
-                raise _core.RommError("%s on the box is a link the app didn't make; not writing through it. "
-                                      "Move or remove it, then try again" % name)
-            raise _core.RommError("RomM gave no usable file name for this game")
+                raise _core.RommError(_i18n.tr("%s on the box is a link the app didn't make; not writing through it. "
+                                               "Move or remove it, then try again") % name)
+            raise _core.RommError(_i18n.tr("RomM gave no usable file name for this game"))
         self._never_over_theirs(j, target)
         # A RomM rom that is a *folder* (multi-file GDI/cue+bin set, or a folder
         # holding a single file) is pulled file by file, keeping its layout; the
@@ -1870,7 +1891,7 @@ class Downloader:
             # (which would offer to download it all again)
             warn = j.after_warn
             if changed:
-                warn = warn or ("%s changed since you confirmed, so it was kept beside RomM's copy"
+                warn = warn or (_i18n.tr("%s changed since you confirmed, so it was kept beside RomM's copy")
                                 % os.path.basename(changed[0]))
             if j.replace:
                 warn = self._replace_old(j, results) or warn
@@ -1882,13 +1903,13 @@ class Downloader:
                 entry = self._queue_gamelist(rom, system, results, files=wrote)
             except OSError as e:
                 _core.log("gamelist %s: %r" % (j.name, e))
-                warn = warn or "its game info couldn't be handed to the game list"
+                warn = warn or _i18n.tr("its game info couldn't be handed to the game list")
             try:
                 self.library.mark(rom, system, results, group=j.group, meta=entry, files=wrote)
                 recorded = True
             except (_core.RommError, OSError) as e:
                 _core.log("mark %s: %s" % (j.name, e))
-                warn = warn or "installed.json can't be updated now"
+                warn = warn or _i18n.tr("installed.json can't be updated now")
         finally:
             j.moving = j.defer_chd = False
         if recorded:
@@ -1903,14 +1924,20 @@ class Downloader:
                 self._maybe_chd(j, *j.pending_chd)
             except Exception as e:
                 _core.log("convert %s: %r" % (j.name, e))
-                warn = warn or "it couldn't be queued for compression"
+                warn = warn or _i18n.tr("it couldn't be queued for compression")
         j.chd_queued = bool(j.chd_task)
         if any(getattr(j, k, None) for k in ("extras_wrote", "extras_left", "extras_failed")):
             warn = self._finish_extras(j) or warn
         # a PS4 package nothing here will unpack doesn't play: said instead of "Ready"
         left = None if j.chd_task else _convert.not_unpacked(system, results, self.cfg)
-        j.message = ("Downloaded, not playable: " + left if left else
-                     "Ready to play" + (", checksum OK" if j.verified else "")) + (", but " + warn if warn else "")
+        if left:
+            j.message = _i18n.tr("Downloaded, not playable: %s, but %s") % (left, warn) if warn else \
+                _i18n.tr("Downloaded, not playable: %s") % left
+        elif j.verified:
+            j.message = _i18n.tr("Ready to play, checksum OK, but %s") % warn if warn else _i18n.tr("Ready to play, checksum OK")
+        else:
+            j.message = _i18n.tr("Ready to play, but %s") % warn if warn else _i18n.tr("Ready to play")
+        j.warn, j.not_playable = warn or "", left or None
         j.state = Job.DONE                   # after its message: the app shows both as soon as it's done
         _core.log("OK %s -> %s%s%s" % (j.name, results, " [verified]" if j.verified else "",
                                        " WARNING: " + warn if warn else ""))
@@ -1947,7 +1974,7 @@ class Downloader:
                 if isinstance(e, _core.AuthRejected) or j.attempts < tries:
                     raise
                 _core.log("extras %s: %s: %s" % (j.name, dest, e))
-                j.extras_failed = j.extras_failed or "%s didn't download (%s)" % (os.path.basename(dest), str(e).rstrip("."))
+                j.extras_failed = j.extras_failed or _i18n.tr("%s didn't download (%s)") % (os.path.basename(dest), str(e).rstrip("."))
                 if os.path.isfile(dest + ".part"):
                     os.remove(dest + ".part")
                 continue
@@ -1979,14 +2006,14 @@ class Downloader:
         looks), then record the files. A warning, or None."""
         warn = getattr(j, "extras_failed", "") or None
         if not warn and getattr(j, "extras_left", None):
-            warn = "%s was there already and was left as it is" % os.path.basename(j.extras_left[0])
+            warn = _i18n.tr("%s was there already and was left as it is") % os.path.basename(j.extras_left[0])
         for p in j.extras_wrote:
             if j.system in _pkg.PKG_SYSTEMS:
                 if not (p.lower().endswith(".pkg") and os.path.isfile(p)):
                     continue                       # unpacked already
                 exe = _tools.orbis_path()
                 if not exe:
-                    warn = warn or "its DLC stays packed until Orbis is here (Unpack PS4 packages in Settings)"
+                    warn = warn or _i18n.tr("its DLC stays packed until Orbis is here (Unpack PS4 packages in Settings)")
                     continue
                 # room for it unpacked beside its package (deleted once it's whole), and the reserve
                 need = os.path.getsize(p) + (_config.keep_free_bytes(self.cfg) or space_margin(os.path.getsize(p)))
@@ -1994,10 +2021,10 @@ class Downloader:
                 os.makedirs(there, exist_ok=True)
                 free = self._free_bytes(there)
                 if free < need:
-                    warn = warn or "%s stays packed: %s more room is needed to unpack it" % (
+                    warn = warn or _i18n.tr("%s stays packed: %s more room is needed to unpack it") % (
                         os.path.basename(p), _core.human_size(need - free))
                     continue
-                j.message = "Unpacking its DLC for shadPS4"
+                j.message = _i18n.tr("Unpacking its DLC for shadPS4")
 
                 def stop():
                     if j.cancel.is_set():
@@ -2006,21 +2033,21 @@ class Downloader:
                     _extras.unpack_ps4_dlc(j.rom, p, exe, stop=stop, paused=lambda: bool(_es.es_running_game()))
                 except (_pkg.PkgError, OSError) as e:      # the package stays, recorded: Remove takes it
                     _core.log("extras %s: %r" % (p, e))
-                    warn = warn or "%s stays packed: %s" % (os.path.basename(p), e)
+                    warn = warn or _i18n.tr("%s stays packed: %s") % (os.path.basename(p), e)
                 continue
             try:
                 if p.lower().endswith(_switch.NSZ_EXTS) and _convert.nsz_enabled(self.cfg, j.system):   # "Switch .nsz/.xcz for Eden"
-                    j.message = "Setting up its update and DLC for Eden"
+                    j.message = _i18n.tr("Setting up its update and DLC for Eden")
                     if _extras.make_playable(p):
                         _extras.record_extras(j.rom, [p])     # one at a time: the app may close during the next
             except Exception as e:                 # SwitchError, OSError: kept as RomM has it
                 _core.log("extras %s: %r" % (p, e))
-                warn = warn or "%s couldn't be set up for Eden" % os.path.basename(p)
+                warn = warn or _i18n.tr("%s couldn't be set up for Eden") % os.path.basename(p)
         try:
             _extras.record_extras(j.rom, j.extras_wrote)
         except OSError as e:
             _core.log("extras %s: %r" % (j.name, e))
-            warn = warn or "its update and DLC couldn't be noted down"
+            warn = warn or _i18n.tr("its update and DLC couldn't be noted down")
         j.made, j.checked = [], []
         self.save_queue()
         return warn
@@ -2036,7 +2063,11 @@ class Downloader:
                 j.requeue()
                 self.cv.notify_all()
                 return
-            j.message = "%s ready" % (about or "Update and DLC") + (", but " + warn if warn else "")
+            if about:
+                j.message = _i18n.tr("%s ready, but %s") % (about, warn) if warn else _i18n.tr("%s ready") % about
+            else:
+                j.message = _i18n.tr("Update and DLC ready, but %s") % warn if warn else _i18n.tr("Update and DLC ready")
+            j.warn = warn or ""
             j.state = Job.DONE
         _core.log("OK %s extras -> %s%s" % (j.name, j.extras_wrote, " WARNING: " + warn if warn else ""))
 
@@ -2178,8 +2209,8 @@ class Downloader:
                     self._delete_own(j.system, own)
             except (_core.RommError, OSError) as e:
                 _core.log("replace %s: %s" % (old, e))
-                warn = warn or ("the old copy is still there" if os.path.lexists(old)
-                                else "installed.json can't be updated now")
+                warn = warn or (_i18n.tr("the old copy is still there") if os.path.lexists(old)
+                                else _i18n.tr("installed.json can't be updated now"))
                 continue
             _core.log("REPLACED %s -> %s" % (old, new))
         j.replace = None
@@ -2284,8 +2315,8 @@ class Downloader:
             j.state = prev
         if bad is not None:
             _core.log("VERIFY %s: %s fails its CRC" % (j.name, bad))
-            raise DamagedArchive("the download is damaged (%s)" % (
-                "%s fails its check" % bad if bad else "it isn't a zip that can be read"))
+            raise DamagedArchive(_i18n.tr("the download is damaged (%s fails its check)") % bad if bad else
+                                 _i18n.tr("the download is damaged (it isn't a zip that can be read)"))
 
     def _accepts(self, system, ext):
         """The system's emulator opens ext as it is (else a zip is unpacked)."""
@@ -2341,9 +2372,9 @@ class Downloader:
         try:
             members = self._list_archive(path)
         except (zipfile.BadZipFile, zlib.error, EOFError) as e:
-            raise DamagedArchive("the archive is damaged: %s" % str(e).rstrip(".").lower()) from None
+            raise DamagedArchive(_i18n.tr("the archive is damaged: %s") % str(e).rstrip(".").lower()) from None
         if not members:                       # 7z lists nothing in one it can't read either
-            raise DamagedArchive("The archive is empty.")
+            raise DamagedArchive(_i18n.tr("The archive is empty."))
         has_disc = any(os.path.splitext(m)[1].lower() in _core.DISC_EXTS for m in members)
         if self._accepts(system, ext) and not has_disc:
             if ext == ".zip":
@@ -2358,7 +2389,7 @@ class Downloader:
         # one top entry unpacks straight into the system folder: never ES's own
         # files or folders, nor "." (that would make the system folder the game)
         if len(top) == 1 and next(iter(top)).lower() in _leftovers.ARCHIVE_RESERVED_TOPS:
-            raise _core.RommError("Unsafe archive layout: %s at the top" % next(iter(top)))
+            raise _core.RommError(_i18n.tr("Unsafe archive layout: %s at the top") % next(iter(top)))
         # several loose files (cue + bins) -> own folder named after the game;
         # a single file or an archive that already has one top folder -> sysdir
         sysdir = os.path.dirname(path)
@@ -2390,9 +2421,9 @@ class Downloader:
         if os.path.lexists(lands) and not resumed and not self._may_unpack_into(j, lands):
             if not os.path.isdir(lands) or os.path.islink(lands) \
                     or os.path.splitext(lands)[1].lower() in _library.FOLDER_GAME_EXTS:
-                raise _core.RommError("%s is already on the box under that name and isn't this "
-                                      "download's; not unpacking over it. Move or rename it, then "
-                                      "try again" % os.path.basename(lands))
+                raise _core.RommError(_i18n.tr("%s is already on the box under that name and isn't this "
+                                               "download's; not unpacking over it. Move or rename it, then "
+                                               "try again") % os.path.basename(lands))
             # a folder of that name the app didn't make (the owner's notes, a translation, another
             # release beside it): the game's files go in beside what's there, never over any of it;
             # only the files this download writes are its own (recorded, compressed, deleted later)
@@ -2410,12 +2441,12 @@ class Downloader:
             pass
         except OSError as e:
             _core.log("UNPACK %s: archive not removed: %r" % (j.name, e))
-            j.after_warn = j.after_warn or "its archive couldn't be deleted"
+            j.after_warn = j.after_warn or _i18n.tr("its archive couldn't be deleted")
         try:
             out = self._xbox_names(system, out)
         except OSError as e:
             _core.log("xbox %s: %r" % (j.name, e))
-            j.after_warn = j.after_warn or "it couldn't be renamed for xemu"
+            j.after_warn = j.after_warn or _i18n.tr("it couldn't be renamed for xemu")
         # only what this download wrote is compressed: a sheet of someone else's in the same
         # folder (a translation, another release) is never joined to it
         wrote = {os.path.normpath(p) for p in getattr(j, "wrote", None) or []}
@@ -2426,7 +2457,7 @@ class Downloader:
             self._convert(j, system, playable, out)
         except Exception as e:                   # not deferred (Unpack from Games ES can't see)
             _core.log("convert %s: %r" % (j.name, e))
-            j.after_warn = j.after_warn or "it couldn't be queued for compression"
+            j.after_warn = j.after_warn or _i18n.tr("it couldn't be queued for compression")
         if not getattr(j, "defer_chd", False):   # no _post to record it: the caller does
             j.moving = False
             _leftovers.drop_move_markers(j.move_markers)
@@ -2461,8 +2492,8 @@ class Downloader:
             return
         if os.path.isdir(target) and not os.path.islink(target) and not _library.holds_game(target, j.system):
             return            # empty, or only the owner's notes (kept when the game was compressed): files go beside
-        raise _core.RommError("%s is already on the box and wasn't downloaded by RomM-o-Cera; not writing over "
-                              "it. Move or rename it, then try again" % os.path.basename(os.path.normpath(target)))
+        raise _core.RommError(_i18n.tr("%s is already on the box and wasn't downloaded by RomM-o-Cera; not writing over "
+                                       "it. Move or rename it, then try again") % os.path.basename(os.path.normpath(target)))
 
     def _half_done(self, j, folder):
         """folder is a folder game this job was fetching when it stopped (a pause, a dropped
@@ -2561,7 +2592,7 @@ class Downloader:
             _core.log("UNPACK %s: left as it came: %r" % (j.name, e))
             j.made = had
             self.save_queue()
-            return "its archive couldn't be unpacked: %s" % (str(e).rstrip(".") or e.__class__.__name__)
+            return _i18n.tr("its archive couldn't be unpacked: %s") % (str(e).rstrip(".") or e.__class__.__name__)
         os.remove(path)
         j.wrote = [p for p in j.wrote if os.path.normpath(p) != os.path.normpath(path)]
         return None
@@ -2646,7 +2677,7 @@ class Downloader:
                     for info in infos:                     # check every member before writing any
                         dest = os.path.realpath(os.path.join(target, archive_member_path(info.filename)))
                         if archive_member_outside(info.filename) or not dest.startswith(real + os.sep):
-                            raise _core.RommError("Unsafe path in archive: %s" % info.filename)
+                            raise _core.RommError(_i18n.tr("Unsafe path in archive: %s") % info.filename)
                     # unpack into a private folder beside the target and move into place only
                     # once all of it is out: a cancel or a full disk halfway leaves no
                     # half-extracted game, and a copy it replaces (repair) stays whole
@@ -2659,8 +2690,8 @@ class Downloader:
                         for p in got:                     # check every destination before replacing any
                             dest = os.path.join(target, os.path.relpath(p, stage))
                             if os.path.isdir(dest) != os.path.isdir(p) and os.path.lexists(dest):
-                                raise _core.RommError("%s is in the way of the archive's %s"
-                                                      % (os.path.relpath(dest, target), "folder" if os.path.isdir(p) else "file"))
+                                raise _core.RommError((_i18n.tr("%s is in the way of the archive's folder") if os.path.isdir(p) else
+                                                       _i18n.tr("%s is in the way of the archive's file")) % os.path.relpath(dest, target))
                             if not os.path.isdir(p) and os.path.lexists(dest) and (
                                     keep_existing or not (resumed or self._ours(j, dest))):
                                 raise _core.RommError(self._not_over(dest, target))   # never over the owner's
@@ -2669,11 +2700,11 @@ class Downloader:
                     finally:
                         shutil.rmtree(stage, ignore_errors=True)
             except (zipfile.BadZipFile, zlib.error, EOFError) as e:     # a bad CRC, a cut-off stream
-                raise DamagedArchive("the archive is damaged: %s" % str(e).rstrip(".").lower()) from None
+                raise DamagedArchive(_i18n.tr("the archive is damaged: %s") % str(e).rstrip(".").lower()) from None
         else:
             for m in self._list_archive(path):        # same zip-slip rule for 7z/rar
                 if archive_member_outside(m):     # _postprocess_file names it first (outside_message)
-                    raise _core.RommError("Unsafe path in archive: %s" % m)
+                    raise _core.RommError(_i18n.tr("Unsafe path in archive: %s") % m)
             # 7z restores symlink entries, and would also write a member through a
             # link already on disk. So: unpack into a private folder beside the
             # target, refuse anything that isn't a plain file or folder, and move
@@ -2690,8 +2721,8 @@ class Downloader:
                         p = os.path.join(dp, n)
                         st = os.lstat(p)
                         if not (stat.S_ISREG(st.st_mode) or stat.S_ISDIR(st.st_mode)):
-                            raise _core.RommError("Unsafe entry in archive (link or special file): %s"
-                                            % os.path.relpath(p, stage))
+                            raise _core.RommError(_i18n.tr("Unsafe entry in archive (link or special file): %s")
+                                                  % os.path.relpath(p, stage))
                         if stat.S_ISREG(st.st_mode):
                             files.append(os.path.relpath(p, stage))
                 real = os.path.realpath(target)
@@ -2703,7 +2734,7 @@ class Downloader:
                     rel = os.path.relpath(src, stage)
                     parent = os.path.realpath(os.path.dirname(dest))    # resolves links that exist
                     if (parent != real and not parent.startswith(real + os.sep)) or os.path.islink(dest):
-                        raise _core.RommError("Unsafe path in archive (through a link): %s" % rel)
+                        raise _core.RommError(_i18n.tr("Unsafe path in archive (through a link): %s") % rel)
                     # never over a file this job (or this game's own download) didn't write: one put
                     # there by hand, a hack under the game's name. A resumed unpack's own half-moved
                     # files are its own (its marker)
@@ -2715,7 +2746,7 @@ class Downloader:
 
     @staticmethod
     def _not_over(dest, target):
-        return "%s is already in %s and isn't this game's; not unpacking over it" % (
+        return _i18n.tr("%s is already in %s and isn't this game's; not unpacking over it") % (
             os.path.relpath(dest, target), os.path.basename(os.path.normpath(target)))
 
     @staticmethod
@@ -2772,7 +2803,7 @@ class Downloader:
         if j.cancel.is_set():
             raise Cancelled()              # killed by _stop_unpacks: a pause, not a failed unpack
         if rc != 0:
-            raise DamagedArchive("7z extract failed (rc %d)" % rc)
+            raise DamagedArchive(_i18n.tr("7z extract failed (rc %d)") % rc)
 
     def _move_into_place(self, j, moves, archive, lands, keep=False):
         """Move the staged files (src, dest) into place. The last point a pause or
