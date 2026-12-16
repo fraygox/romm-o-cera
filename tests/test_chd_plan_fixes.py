@@ -1254,3 +1254,16 @@ def test_a_download_s_entry_naming_a_kept_folder_follows_its_chd(isolated, monke
     out = rb_finalize.route_renames([entry, ren])
     assert out[0]["paths"] == [os.path.join(sysdir, "Orin (USA).chd")]
     assert os.path.isfile(os.path.join(d, "notes.txt"))
+
+
+def test_a_folder_games_discs_named_one_by_one_are_one_playlist():
+    """"Game (Disc 1) (Spring).cue" and "(Disc 2) (Summer)" in one folder are one game's discs (the
+    playlist takes the game's name); a revised copy of a disc beside them is no part of it."""
+    import rb_chd_plan
+    root = "/roms/psx/Ipsum Almanac (Japan)"
+    files = [root + "/Ipsum Almanac (Japan) (Disc 1) (Spring).cue", root + "/Ipsum Almanac (Japan) (Disc 2) (Summer).cue"]
+    assert rb_chd_plan._flat(root, files, False) == [(root, files, None)]
+    assert rb_chd_plan._flat(root, files, True) == [(root, files, "Ipsum Almanac (Japan)")]
+    rev = root + "/Ipsum Almanac (Japan) (Disc 1) (Rev 1).cue"
+    assert sorted(rb_chd_plan._flat(root, files + [rev], False), key=lambda x: x[0]) == [
+        (root, files, "Ipsum Almanac (Japan)"), (rev, [rev], None)]

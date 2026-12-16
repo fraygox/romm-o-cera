@@ -1700,15 +1700,62 @@ def rom_is_folder(detail, files=None):
     return bool(files) and bool(gp) and any((f.get("full_path") or "").rstrip("/") != gp for f in files)
 
 
-def disc_info(name):
-    """("Base Name (USA)", n) for "Base Name (USA) (Disc 2)"; None when not a disc."""
+# After the disc tag, a tag in brackets either tells one release of the game from another, as it does
+# anywhere in a name ("(Rev 1)", "(v1.1)", "(2M)", "(Unl)", "(Demo)", "(En,Fr)"), or it names the disc
+# ("(Disc 2) (Summer)", "(Disc 1) (Game Disc)", "(Disc 2) (Bonus Disc) (Limited Edition)"). The first
+# kind is a short known list; anything else there is the disc's own name and no part of the set's.
+_REV_TAG = r"Rev\s*\w+|v\d[\w.]*|\d{1,2}[A-Z](?:\s*,\s*\d{1,2}[A-Z])*|Alt(?:\s*\d+)?"
+_LANG = (r"(?:En|Ja|Fr|De|Es|It|Nl|Pt|Sv|No|Da|Fi|Zh|Ko|Pl|Ru|El|Cs|Hu|Tr|Ar|He|Ca)(?:-[A-Za-z]+)?")
+_REV_TAG_RE = re.compile(r"\((?:%s)\)$" % _REV_TAG, re.I)
+_RELEASE_TAG_RE = re.compile(
+    r"\((?:(?i:%s|Unl|Demo|Beta(?:\s*\d+)?|Proto(?:\s*\d+)?|Sample|Pirate|Aftermarket|\d{4}-\d\d-\d\d)"
+    r"|%s(?:\s*[,+]\s*%s)*)\)$" % (_REV_TAG, _LANG, _LANG))
+_PAREN_RE = re.compile(r"\s*\([^()]*\)")
+
+
+def _disc_parts(name):
+    """(what comes before the disc tag, its number, the tags after it that tell releases apart,
+    the tags after it that name the disc, what else follows), None when name is no disc's."""
     m = DISC_RE.search(name or "")
     if not m:
         return None
     v = m.group(1)
     n = int(v) if v.isdigit() else ord(v.upper()) - ord("A") + 1
-    base = (name[:m.start()] + name[m.end():]).strip()
-    return re.sub(r"\s{2,}", " ", base), n
+    release, labels = [], []
+
+    def take(t):
+        tag = t.group(0).strip()
+        if _RELEASE_TAG_RE.match(tag) or {x.strip().lower() for x in tag[1:-1].split(",")} <= _REGION_TAGS:
+            release.append(tag)
+            return t.group(0)
+        labels.append(tag)
+        return ""
+    return name[:m.start()], n, release, labels, _PAREN_RE.sub(take, name[m.end():])
+
+
+def disc_info(name):
+    """("Base Name (USA)", n) for "Base Name (USA) (Disc 2)"; None when not a disc. Two discs with
+    the same base are of one set: a tag that only names the disc ("(Disc 2) (Summer)") is no part
+    of it, one that tells releases apart ("(Disc 2) (Rev 1)") is."""
+    p = _disc_parts(name)
+    if not p:
+        return None
+    return re.sub(r"\s{2,}", " ", (p[0] + p[4]).strip()), p[1]
+
+
+def disc_labels(name):
+    """The tags that name a disc of a set, in its own name: ["(Summer)"]."""
+    p = _disc_parts(name)
+    return p[3] if p else []
+
+
+def _disc_loose(name):
+    """What two discs share when only a revision tells them apart ("(Disc 1) (Rev 1)" beside the one
+    "(Disc 2)" both revisions play with): the base without those tags."""
+    p = _disc_parts(name)
+    rest = _PAREN_RE.sub(lambda t: "" if _REV_TAG_RE.match(t.group(0).strip()) or t.group(0).strip() in p[3]
+                         else t.group(0), name[DISC_RE.search(name).end():])
+    return re.sub(r"\s{2,}", " ", (p[0] + rest).strip()).lower()
 
 
 def strip_tags(name):
@@ -1718,13 +1765,12 @@ def strip_tags(name):
 def find_disc_set(api, rom):
     """Every disc of the set `rom` belongs to, in disc order: [(n, rom)].
     Candidates come from RomM's siblings and a title search on the same
-    platform; only names that match exactly apart from the disc tag count
-    (so other regions, revisions and unrelated "siblings" are excluded).
+    platform; pick_disc_set says which of them are its set.
     Returns (discs, missing_numbers) or (None, None) if `rom` isn't a disc."""
     me = disc_info(rom.get("fs_name_no_ext") or "")
     if not me:
         return None, None
-    base = me[0].lower()
+    loose = _disc_loose(rom.get("fs_name_no_ext") or "")
     pid = rom.get("platform_id")
     cands = {rom["id"]: rom}
     title = strip_tags(me[0]) or me[0]
@@ -1736,40 +1782,71 @@ def find_disc_set(api, rom):
     try:
         for sib in (api.rom(rom["id"]).get("sibling_roms") or []):
             if sib.get("id") not in cands:
-                d = disc_info(sib.get("fs_name_no_ext") or "")
-                if d and d[0].lower() == base:
+                name = sib.get("fs_name_no_ext") or ""
+                if disc_info(name) and _disc_loose(name) == loose:
                     cands[sib["id"]] = api.rom(sib["id"])
     except _core.RommError:
         pass
-    # The same set is sometimes in RomM twice ("Disc 01" and "Disc 1"): prefer
-    # the copies tagged in the same style as the disc picked, never mix them.
+    return pick_disc_set(rom, cands.values())
+
+
+def pick_disc_set(rom, cands):
+    """The set of disc `rom` among cands (rom records of any games): ([(n, rom)] in disc order,
+    the numbers missing), (None, None) when rom is no disc.
+
+    Its discs are those of its platform with its base name (disc_info: the same title, region and
+    release, whatever each disc is itself called). Where RomM has a number twice, the copy named
+    most like the one picked wins: the same tags after the disc tag ("(Limited Edition)" discs stay
+    together), then the same way of writing the number ("Disc 01" and "Disc 1" never mix). A
+    number still missing is filled by a disc only a revision tells apart ("(Disc 1) (Rev 1)" plays
+    with the one "(Disc 2)" RomM has), never by a demo or a prototype."""
+    mine = rom.get("fs_name_no_ext") or ""
+    me = disc_info(mine)
+    if not me:
+        return None, None
+    base, loose, pid = me[0].lower(), _disc_loose(mine), rom.get("platform_id")
+
     def tag_style(name):
         m = DISC_RE.search(name)
         g = m.group(0)                     # "(Disc 01)" vs "(Disc 1)": the digit count is the style
         return (g[:m.start(1) - m.start(0)] + "#" * len(m.group(1)) + g[m.end(1) - m.start(0):]).strip().lower()
-    style = tag_style(rom.get("fs_name_no_ext") or "")
-    discs = {}
-    for r in sorted(cands.values(), key=lambda r: r["id"]):
+
+    def tags(name):
+        return {t.lower() for t in _disc_parts(name)[2] + _disc_parts(name)[3]}
+    style, my_tags = tag_style(mine), tags(mine)
+
+    def rank(r):
+        name = r.get("fs_name_no_ext") or ""
+        theirs = tags(name)
+        return (-len(theirs & my_tags), len(theirs - my_tags), tag_style(name) != style, r["id"])
+    exact, near = {}, {}
+    for r in cands:
         name = r.get("fs_name_no_ext") or ""
         d = disc_info(name)
-        if not d or d[0].lower() != base or r.get("platform_id") != pid:
+        if not d or r.get("platform_id") != pid or r["id"] == rom["id"]:
             continue
         if r.get("missing_from_fs") is True:
             continue                     # RomM has no file for that disc any more: told as one it lacks
-        same_style = tag_style(name) == style
-        if d[1] not in discs or (same_style and not discs[d[1]][1]):
-            discs[d[1]] = (r, same_style)
-    discs = {n: v[0] for n, v in discs.items()}
+        into = exact if d[0].lower() == base else near if _disc_loose(name) == loose else None
+        if into is not None and (d[1] not in into or rank(r) < rank(into[d[1]])):
+            into[d[1]] = r
+    discs = dict(near)
+    discs.update(exact)
     discs[me[1]] = rom                                # always the one actually picked
     ordered = sorted(discs.items())
-    first = 0 if 0 in discs else 1                    # some sets have a "Disc 0" (e.g. Enemy Zero)
+    first = 0 if 0 in discs else 1                    # some sets have a "Disc 0"
     missing = [n for n in range(first, max(discs) + 1) if n not in discs]
     return ordered, missing
 
 
 def disc_group(platform_slug, discs, title=None):
-    """The group record a disc set's jobs share."""
-    base = disc_info(discs[0][1].get("fs_name_no_ext") or "")[0]
+    """The group record a disc set's jobs share. Its base names the playlist: the set's own name,
+    with a tag every one of its discs carries after the disc tag ("(Limited Edition)")."""
+    names = [r.get("fs_name_no_ext") or "" for _, r in discs]
+    base = disc_info(names[0])[0]
+    every = [t for t in disc_labels(names[0]) if all(t.lower() in [x.lower() for x in disc_labels(n)] for n in names[1:])]
+    if len(names) > 1 and every:
+        base = "%s %s" % (base, " ".join(every))
     return {"id": "%s:%s" % (platform_slug, base.lower()), "base": base,
             "title": title or re.sub(r"\s*[\(\[].*$", "", base) or base,
             "rom_ids": [r["id"] for _, r in discs]}

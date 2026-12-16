@@ -348,7 +348,12 @@ read in the background; **B** stops it. **Compare again** is in the X menu.
   space left afterwards.
 - **Multi-disc games** download as a set: one entry in EmulationStation (an
   `.m3u` playlist, the single discs hidden), and discs you already have are
-  reused. "Only disc N" is there too.
+  reused. "Only disc N" is there too. Discs are one set when their names match
+  apart from the disc number and whatever each disc is itself called:
+  `(Disc 1) (Spring)` and `(Disc 2) (Summer)` are one game, the playlist named
+  for the game. A tag that tells releases apart (`(Rev 1)`, `(v1.1)`, `(Demo)`,
+  a region or languages) keeps sets separate, except that a disc RomM has in
+  one revision only is shared: `(Disc 1) (Rev 1)` plays with the one `(Disc 2)`.
 - **Switch games with an update or DLC in RomM** offer **Download with its
   update and DLC** or **Only the game** (see
   [Switch updates and DLC](#switch-updates-and-dlc)).

@@ -377,13 +377,29 @@ DISC_TAG = re.compile(r"\s*\((?!CD\s*32\)|DVD\s*[59]\))(?:Disc|Disk|CD|DVD)\s*([
 BARE_DISC = re.compile(r"^(?:Disc|Disk|CD|DVD)\s*[0-9]{1,2}$", re.I)
 
 
+# A tag after the disc tag that tells one release from another ("(Rev 1)", "(Unl)", "(En,Fr)", a
+# region); any other there is the disc's own name ("(Disc 2) (Summer)") and no part of its set's.
+# next release: rommlib.disc_info says the same (romm/library.py has the rule; a test holds the two together)
+_LANG = r"(?:En|Ja|Fr|De|Es|It|Nl|Pt|Sv|No|Da|Fi|Zh|Ko|Pl|Ru|El|Cs|Hu|Tr|Ar|He|Ca)(?:-[A-Za-z]+)?"
+_REGION = (r"(?i:usa|europe|japan|world|australia|brazil|canada|china|france|germany|spain|italy|korea|netherlands"
+           r"|sweden|uk|asia|taiwan|hong kong|russia|scandinavia|latin america|unknown|[uejwfgsik]|us|eu|jp|au|br|ca"
+           r"|ch|cn|fr|de|es|it|kr|ue|ju|jue)")
+RELEASE_TAG = re.compile(
+    r"\((?:(?i:Rev\s*\w+|v\d[\w.]*|\d{1,2}[A-Z](?:\s*,\s*\d{1,2}[A-Z])*|Alt(?:\s*\d+)?|Unl|Demo|Beta(?:\s*\d+)?"
+    r"|Proto(?:\s*\d+)?|Sample|Pirate|Aftermarket|\d{4}-\d\d-\d\d)"
+    r"|%s(?:\s*[,+]\s*%s)*|%s(?:\s*,\s*%s)*)\)$" % (_LANG, _LANG, _REGION, _REGION))
+
+
 def disc_title(name):
-    """The title of a disc-tagged name ("Game (USA)" for "Game (USA) (Disc 2)",
-    tags after the disc tag kept), None when it names no disc."""
+    """The title of a disc-tagged name ("Game (USA)" for "Game (USA) (Disc 2)" and for
+    "Game (USA) (Disc 2) (Summer)"; a tag after the disc tag that tells releases apart is kept),
+    None when it names no disc."""
     m = DISC_TAG.search(name or "")
     if not m:
         return None
-    return re.sub(r"\s{2,}", " ", (name[:m.start()] + name[m.end():]).strip())
+    rest = re.sub(r"\s*\([^()]*\)", lambda t: t.group(0) if RELEASE_TAG.match(t.group(0).strip()) else "",
+                  name[m.end():])
+    return re.sub(r"\s{2,}", " ", (name[:m.start()] + rest).strip())
 
 
 _downloaded = [None, frozenset()]                # (installed.json's stat, the paths it records)

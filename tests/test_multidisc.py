@@ -787,3 +787,73 @@ def test_the_es_popup_counts_a_big_run_with_separators():
     n.failed = ["F%d" % i for i in range(1004)]
     assert n.text() == ("RomM-o-Cera: 1,243 games ready: G0, G1, G2 +1,240 more; "
                         "1,004 failed: F0, F1, F2 +1,001 more")
+
+
+# ---- sets whose discs carry tags of their own after the disc tag
+
+def _discs(*names, pid=6):
+    return [{"id": i + 1, "platform_id": pid, "fs_name_no_ext": n} for i, n in enumerate(names)]
+
+
+def _set(roms, picked):
+    discs, missing = rommlib.pick_disc_set(roms[picked], roms)
+    return [(n, r["fs_name_no_ext"]) for n, r in discs], missing
+
+
+@pytest.mark.parametrize("name, base", [
+    ("Ipsum Almanac (Japan) (Disc 2) (Summer)", "Ipsum Almanac (Japan)"),          # the disc's own name
+    ("Ipsum Almanac (Japan) (Disc 1) (Game Disc) (Limited Edition)", "Ipsum Almanac (Japan)"),
+    ("Dolor Tactics (USA) (Disc 1) (Rev 1)", "Dolor Tactics (USA) (Rev 1)"),       # a release: kept
+    ("Dolor Tactics (USA) (Disc 1) (v1.1)", "Dolor Tactics (USA) (v1.1)"),
+    ("Dolor Tactics (Japan) (Disc 2) (2M, 3M)", "Dolor Tactics (Japan) (2M, 3M)"),
+    ("Dolor Tactics (USA) (Disc 1) (Demo)", "Dolor Tactics (USA) (Demo)"),
+    ("Dolor Tactics (Disc 1) (USA)", "Dolor Tactics (USA)"),                       # a region after it
+    ("Dolor Tactics (Disc 2) (En,Fr,De)", "Dolor Tactics (En,Fr,De)"),
+    ("Dolor Tactics (USA) (Disc 1) (Unl)", "Dolor Tactics (USA) (Unl)"),
+    ("Dolor Tactics (USA) (Disc 1) [SLUS-00000]", "Dolor Tactics (USA) [SLUS-00000]"),
+    ("Dolor Tactics (Japan) (Disc 1) (Ni)", "Dolor Tactics (Japan)"),              # no language code
+])
+def test_a_discs_own_name_is_no_part_of_its_sets(name, base):
+    import rb_chd
+    assert rommlib.disc_info(name)[0] == base
+    assert rb_chd.disc_title(name) == base          # the converter's own copy of the rule
+
+
+def test_discs_named_one_by_one_are_one_set():
+    roms = _discs("Ipsum Almanac (Japan) (Disc 1) (Spring)", "Ipsum Almanac (Japan) (Disc 2) (Summer)",
+                  "Ipsum Almanac (Japan) (Disc 3) (Autumn)", "Ipsum Almanac (Japan) (Disc 4) (Winter)",
+                  "Ipsum Almanac (Europe) (Disc 1) (Spring)", "Ipsum Almanac 2 (Japan) (Disc 1)")
+    discs, missing = _set(roms, 1)
+    assert [n for n, _ in discs] == [1, 2, 3, 4] and missing == []
+    assert all("(Japan)" in name and "Almanac 2" not in name for _, name in discs)
+    group = rommlib.disc_group("psx", rommlib.pick_disc_set(roms[1], roms)[0])
+    assert group["base"] == "Ipsum Almanac (Japan)" and group["title"] == "Ipsum Almanac"
+
+
+def test_two_editions_of_a_set_stay_apart_and_keep_their_playlists_name():
+    roms = _discs("Dolor Tactics (USA) (Disc 1)", "Dolor Tactics (USA) (Disc 2)",
+                  "Dolor Tactics (USA) (Disc 1) (Limited Edition)",
+                  "Dolor Tactics (USA) (Disc 2) (Bonus Disc) (Limited Edition)")
+    assert _set(roms, 0)[0] == [(1, "Dolor Tactics (USA) (Disc 1)"), (2, "Dolor Tactics (USA) (Disc 2)")]
+    assert _set(roms, 3)[0] == [(1, "Dolor Tactics (USA) (Disc 1) (Limited Edition)"),
+                                (2, "Dolor Tactics (USA) (Disc 2) (Bonus Disc) (Limited Edition)")]
+    limited = rommlib.pick_disc_set(roms[2], roms)[0]
+    assert rommlib.disc_group("psx", limited)["base"] == "Dolor Tactics (USA) (Limited Edition)"
+    assert rommlib.disc_group("psx", rommlib.pick_disc_set(roms[0], roms)[0])["base"] == "Dolor Tactics (USA)"
+
+
+def test_a_revised_disc_plays_with_the_one_other_disc_romm_has():
+    roms = _discs("Dolor Tactics (USA) (Disc 1)", "Dolor Tactics (USA) (Disc 1) (Rev 1)",
+                  "Dolor Tactics (USA) (Disc 2)", "Dolor Tactics (USA) (Disc 2) (Demo)",
+                  "Dolor Tactics (USA) (Disc 3) (Proto)")
+    assert _set(roms, 1) == ([(1, "Dolor Tactics (USA) (Disc 1) (Rev 1)"), (2, "Dolor Tactics (USA) (Disc 2)")], [])
+    assert _set(roms, 0) == ([(1, "Dolor Tactics (USA) (Disc 1)"), (2, "Dolor Tactics (USA) (Disc 2)")], [])
+    assert _set(roms, 2)[0][0] == (1, "Dolor Tactics (USA) (Disc 1)")           # its own release first
+    assert _set(roms, 3) == ([(2, "Dolor Tactics (USA) (Disc 2) (Demo)")], [1])   # a demo: never mixed in
+
+
+def test_a_whole_revised_set_never_borrows_a_disc():
+    roms = _discs("Dolor Tactics (USA) (Disc 1)", "Dolor Tactics (USA) (Disc 2)",
+                  "Dolor Tactics (USA) (Disc 1) (Rev 1)", "Dolor Tactics (USA) (Disc 2) (Rev 1)")
+    assert [n for _, n in _set(roms, 2)[0]] == [roms[2]["fs_name_no_ext"], roms[3]["fs_name_no_ext"]]
+    assert [n for _, n in _set(roms, 1)[0]] == [roms[0]["fs_name_no_ext"], roms[1]["fs_name_no_ext"]]

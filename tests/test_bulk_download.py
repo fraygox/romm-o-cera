@@ -81,15 +81,30 @@ def test_picked_discs_still_find_their_set_in_romm(rb, monkeypatch):
     assert asked == [2] and (n, sets) == (3, 1)
 
 
-def test_two_copies_of_a_disc_ask_romm_which_set(rb, monkeypatch):
-    """"Disc 01" and "Disc 1" of the same game in one listing: RomM's own pick (find_disc_set) decides."""
+def test_two_copies_of_a_disc_in_a_listing_never_mix(rb, monkeypatch):
+    """"Disc 01" and "Disc 1" of the same game in one listing: the set is the copies written the same
+    way (pick_disc_set, as find_disc_set picks), from the listing, with nothing asked of RomM."""
     a, b, c = _disc(1, 1), _disc(2, 2), dict(_disc(3, 1), fs_name_no_ext="Lorem Saga (USA) (Disc 01)")
     asked = []
-    monkeypatch.setattr(rommlib, "find_disc_set", lambda api, r: (asked.append(r["id"]) or ([(1, a), (2, b)], [])))
+    monkeypatch.setattr(rommlib, "find_disc_set", lambda api, r: asked.append(r["id"]))
     app = _App(rb)
     pool = [(x, "psx") for x in (a, b, c)]
     rb.App.queue_bulk(app, [(a, "psx"), (b, "psx"), (c, "psx")], pool)
-    assert asked == [1]
+    assert asked == []
+    assert [(r["id"], g and g["rom_ids"]) for r, _, g in app.queued] == [(1, [1, 2]), (2, [1, 2]), (3, None)]
+
+
+def test_a_bulk_download_puts_named_discs_in_one_set(rb):
+    """Discs with names of their own after the disc tag are one set; a revised disc 1 shares the one
+    disc 2, and the copy of disc 1 left over comes by itself."""
+    names = ["Ipsum Almanac (Japan) (Disc 1) (Spring)", "Ipsum Almanac (Japan) (Disc 2) (Summer)",
+             "Dolor Tactics (USA) (Disc 1)", "Dolor Tactics (USA) (Disc 1) (Rev 1)", "Dolor Tactics (USA) (Disc 2)",
+             "Sit Amet Racing (USA)"]
+    pool = [({"id": i + 1, "platform_id": 6, "fs_name_no_ext": n, "name": n.split(" (")[0]}, "psx")
+            for i, n in enumerate(names)]
+    groups = rb.App.expand_sets(_App(rb), pool, pool)
+    assert [(g and g["base"], [r["id"] for r, _ in members]) for g, members in groups] == [
+        ("Ipsum Almanac (Japan)", [1, 2]), ("Dolor Tactics (USA)", [3, 5]), (None, [4]), (None, [6])]
 
 
 def test_a_list_of_any_size_can_be_downloaded(isolated, rb, monkeypatch):

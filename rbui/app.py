@@ -1331,11 +1331,13 @@ class App:
         def key_of(r):
             d = rommlib.disc_info(r.get("fs_name_no_ext") or "")
             return (d, (r.get("platform_id"), d[0].lower())) if d else (None, None)
-        known = {}
+
+        def title_of(r):
+            return (r.get("platform_id"), rommlib.strip_tags(r.get("fs_name_no_ext") or ""))
+        known = {}                               # the pool's discs by title: what a set is picked from
         for r, sy in pool or []:
-            d, key = key_of(r)
-            if d:
-                known.setdefault(key, []).append((d[1], r))
+            if key_of(r)[0]:
+                known.setdefault(title_of(r), []).append(r)
         out, asked = [], {}
         for r, sy in items:
             d, key = key_of(r)
@@ -1346,23 +1348,29 @@ class App:
                 asked[key] = []
                 out.append(("set", key))
             asked[key].append((r, sy))
-        groups = []
+        groups, grouped = [], set()
         for it in out:
             if it[0] != "set":
                 groups.append(it)
                 continue
-            mine = asked[it[1]]
-            discs = known.get(it[1])
-            nums = [n for n, _ in discs or []]
-            if discs and len(set(nums)) == len(nums):
-                found = sorted(discs, key=lambda x: x[0])
+            mine = [m for m in asked[it[1]] if m[0]["id"] not in grouped]    # (in a set made already: two
+            if not mine:                                                     # revisions sharing a disc)
+                continue
+            first = mine[0][0]
+            if pool:
+                found = rommlib.pick_disc_set(first, known.get(title_of(first)) or [])[0]
             else:
-                found = rommlib.find_disc_set(self.api, mine[0][0])[0]
+                found = rommlib.find_disc_set(self.api, first)[0]
             sy = mine[0][1]
-            if not found or len(found) < 2:
+            # a disc is in one set only: one a set made already holds isn't lent to a second
+            found = [x for x in found or [] if x[1]["id"] not in grouped]
+            if len(found) < 2:
                 groups += [(None, [m]) for m in mine]
                 continue
-            groups.append((self.make_group(found[0][1], found), [(x, sy) for _, x in found]))
+            grouped |= {x["id"] for _, x in found}
+            groups.append((self.make_group(first, found), [(x, sy) for _, x in found]))
+            # a second copy of a disc that was asked for too (another revision of it): by itself
+            groups += [(None, [m]) for m in mine if m[0]["id"] not in grouped]
         return groups
 
     def queue_bulk(self, chosen, pool=None):
