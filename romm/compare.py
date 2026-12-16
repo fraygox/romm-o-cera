@@ -307,7 +307,7 @@ def compare_games(roms, records, local, system, scope="platform", cancel=None):
         by_id[str(r["id"])] = r
         for n in (r.get("fs_name"), r.get("fs_name_no_ext")):
             if n:
-                cands = by_name.setdefault(n.lower(), [])
+                cands = by_name.setdefault(_core.name_key(n), [])
                 if r not in cands:
                     cands.append(r)
     outs = compressed_exts(system)
@@ -337,14 +337,14 @@ def compare_games(roms, records, local, system, scope="platform", cancel=None):
         system can both have the name: the one whose size agrees wins."""
         cands = []
         for p in g["paths"]:
-            b = os.path.basename(p).lower()
-            for n in (b, _core.stem_of(b)):
+            b = os.path.basename(p)
+            for n in (_core.name_key(b), _core.name_key(_core.stem_of(b))):
                 for r in by_name.get(n, ()):
                     if r not in cands:
                         cands.append(r)
         if len(cands) > 1:
             def fit(r):
-                same = os.path.basename(g["path"]).lower() == (r.get("fs_name") or "").lower()
+                same = _core.name_key(os.path.basename(g["path"])) == _core.name_key(r.get("fs_name"))
                 return (bool(g["size"] and r.get("fs_size_bytes") == g["size"]), same)
             return max(cands, key=fit)           # max keeps the first of equals
         return cands[0] if cands else None
@@ -399,7 +399,7 @@ def compare_games(roms, records, local, system, scope="platform", cancel=None):
         elif _bad_conversion(rom, g["paths"], outs):
             status = DIFFERS            # a damaged CHD (or random bytes) under RomM's game's name
         elif len(g["paths"]) == 1 and g["size"] and rom.get("fs_size_bytes") and \
-                os.path.basename(g["path"]).lower() == (rom.get("fs_name") or "").lower() and \
+                _core.name_key(os.path.basename(g["path"])) == _core.name_key(rom.get("fs_name")) and \
                 g["size"] != rom["fs_size_bytes"] and not _rewritten(g):
             status = DIFFERS            # which one is newer can't be told: RomM's date changes on any edit, ours is the copy's
         else:

@@ -348,7 +348,7 @@ class Api:
                 return _i18n.trv(known[http]) % arg
             return (_i18n.tr("%s download failed: HTTP %d") if http else _i18n.tr("%s download failed (%s)")) % (what, arg)
         try:
-            r = self.s.get("%s/api/firmware/%d/content/%s" % (self.base, fw_id, urllib.parse.quote(name)),
+            r = self.s.get("%s/api/firmware/%d/content/%s" % (self.base, fw_id, _core.url_part(name)),
                            timeout=60, stream=True)
         except Exception as e:
             raise _core.RommError(failed(e.__class__.__name__)) from None

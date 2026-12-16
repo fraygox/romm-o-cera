@@ -966,7 +966,7 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                     """RomM's game under the first of keys it lists; of one name on two
                     platforms of this system, the one with this file's size."""
                     for k in keys:
-                        cands = index.get(k.lower())
+                        cands = index.get(_core.name_key(k))
                         if not cands:
                             continue
                         if len(cands) > 1 and path and os.path.isfile(path):
@@ -1169,20 +1169,20 @@ def _names_here(sysdir, names):
     name and its stem, and the disc images inside a folder, lower case."""
     out = set()
     for n in names:
-        out.add(n.lower())
+        out.add(_core.name_key(n))
         path = os.path.join(sysdir, n)
         if not os.path.isdir(path):
-            out.add(_core.stem_of(n).lower())
-            out.add(os.path.splitext(n)[0].lower())
+            out.add(_core.name_key(_core.stem_of(n)))
+            out.add(_core.name_key(os.path.splitext(n)[0]))
         else:                               # discs kept in a game's folder are looked up by their own names
-            out.update(os.path.splitext(os.path.basename(i))[0].lower() for i in _images_in(path))
+            out.update(_core.name_key(os.path.splitext(os.path.basename(i))[0]) for i in _images_in(path))
             if _convert.output_converter(n):            # a game folder made here ("X.ps3"): RomM's X.zip
-                out.add(_core.stem_of(n).lower())
+                out.add(_core.name_key(_core.stem_of(n)))
     return out
 
 
 def _listed_as(r):
-    return {(r.get("fs_name_no_ext") or "").lower(), (r.get("fs_name") or "").lower()}
+    return {_core.name_key(r.get("fs_name_no_ext")), _core.name_key(r.get("fs_name"))}
 
 
 def _gamelist_info(sysdir):
@@ -1265,7 +1265,7 @@ def plan_info(api, system, platform_ids, es, cfg=None, cancel=None):
         if _listed_as(r) & here:
             return True
         d = _library.disc_info(r.get("fs_name_no_ext") or "")
-        return bool(d) and d[0].lower() in here
+        return bool(d) and _core.name_key(d[0]) in here
     for pid in platform_ids:
         if cancel is not None and cancel.is_set():
             return [], stats
@@ -1273,11 +1273,11 @@ def plan_info(api, system, platform_ids, es, cfg=None, cancel=None):
         if listed is None:
             return [], stats
         for r in listed:
-            index.setdefault((r.get("fs_name_no_ext") or "").lower(), r)
-            index.setdefault((r.get("fs_name") or "").lower(), r)
+            index.setdefault(_core.name_key(r.get("fs_name_no_ext")), r)
+            index.setdefault(_core.name_key(r.get("fs_name")), r)
             d = _library.disc_info(r.get("fs_name_no_ext") or "")
-            if d and (d[0].lower() not in sets or d[1] < sets[d[0].lower()][0]):
-                sets[d[0].lower()] = (d[1], r)          # a set's .m3u gets disc 1's info
+            if d and (_core.name_key(d[0]) not in sets or d[1] < sets[_core.name_key(d[0])][0]):
+                sets[_core.name_key(d[0])] = (d[1], r)          # a set's .m3u gets disc 1's info
     have = _gamelist_info(sysdir)
     es_have, es_ids = _es_info(system, sysdir)
     for p, tags in es_have.items():
@@ -1312,10 +1312,10 @@ def plan_info(api, system, platform_ids, es, cfg=None, cancel=None):
             continue                       # no game file in it (notes, a manual), or another game: not this one
         stats["on_box"] += 1
         stem = n if isdir else os.path.splitext(n)[0]
-        rom = index.get(low) or index.get(stem.lower())
+        rom = index.get(_core.name_key(n)) or index.get(_core.name_key(stem))
         title = None
         if rom is None and low.endswith(".m3u"):
-            hit = sets.get(stem.lower())
+            hit = sets.get(_core.name_key(stem))
             if hit:
                 rom = hit[1]
                 title = _library.set_title(rom)

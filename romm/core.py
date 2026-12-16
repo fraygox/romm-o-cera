@@ -1,6 +1,7 @@
 """Paths, platform constants, errors and the small helpers every part uses."""
 import contextlib
 import functools
+import hashlib
 import io
 import json
 import os
@@ -10,6 +11,8 @@ import subprocess
 import sys
 import threading
 import time
+import unicodedata
+import urllib.parse
 
 import rommlib
 
@@ -311,7 +314,7 @@ def _atomic_write(path, write, errors="strict", mode=None, sync=True):
     tmp = "%s.tmp-%d-%d" % (path, os.getpid(), threading.get_ident())
     opener = None if mode is None else (lambda p, flags: os.open(p, flags, mode))
     try:
-        with open(tmp, "w", errors=errors, opener=opener) as f:
+        with open(tmp, "w", encoding="utf-8", errors=errors, opener=opener) as f:
             write(f)
             if sync:
                 f.flush()
@@ -442,11 +445,86 @@ def human_size(n):
     return ""
 
 
+NAME_MAX = 255           # bytes in one file name on ext4, btrfs and the other Linux filesystems
+NAME_SHORT = 200         # bytes a name too long for that is shortened to (room for ".part", ".iso.squashfs")
+
+
 def safe_name(name):
-    """Strip path separators / control chars from a server-supplied filename."""
+    """A server-supplied file name made safe to write in roms/: no path separators, NUL or
+    leading dots. A lone surrogate (a broken escape in RomM's JSON: no file name can hold
+    one) becomes U+FFFD. A name too long for the drive (NAME_MAX bytes in UTF-8, with the
+    ".part" a download adds: a hundred Chinese or Japanese characters are 300 bytes) is
+    shortened between characters, keeping its extension and a short hash of the whole name,
+    so two long names that start alike stay two files. Every name that could be written
+    before comes out as it did."""
     name = name.replace("/", "_").replace("\\", "_").replace("\0", "")
     name = name.strip().lstrip(".")
+    try:
+        size = len(name.encode("utf-8"))
+    except UnicodeEncodeError:
+        name = "".join(chr(0xFFFD) if 0xD800 <= ord(ch) <= 0xDFFF else ch for ch in name)
+        size = len(name.encode("utf-8"))
+    if size + len(".part") > NAME_MAX:
+        name = _shortened(name)
     return name or "unnamed"
+
+
+def _shortened(name):
+    """A name over NAME_MAX shortened to NAME_SHORT bytes: its start (whole characters, never
+    a letter without its accents), "~" and 8 hex of the whole name's SHA-1, its extension."""
+    stem, ext = os.path.splitext(name)
+    if len(ext.encode("utf-8")) > 16:                       # not an extension: a dot in a long title
+        stem, ext = name, ""
+    tag = "~" + hashlib.sha1(name.encode("utf-8")).hexdigest()[:8]
+    room = NAME_SHORT - len(ext.encode("utf-8")) - len(tag)
+    cut = stem.encode("utf-8")[:room].decode("utf-8", "ignore")
+    while 0 < len(cut) < len(stem) and unicodedata.category(stem[len(cut)]).startswith("M"):
+        cut = cut[:-1]                                      # (a mark after the cut takes its letter along)
+    return cut.rstrip(" .") + tag + ext
+
+
+# Characters exFAT and FAT32 refuse in a file name (Windows' list), and the control characters
+_NOT_ON_FAT = re.compile(r'[\x00-\x1f\x7f"*:<>?|\\/]')
+_FAT_TYPES = ("vfat", "msdos", "exfat")
+
+
+def name_key(name):
+    """A file name as names are compared: the same name typed on a Mac (letters and accents
+    apart, NFD) and elsewhere (NFC), in any case, is one name; so is one with a character
+    exFAT can't hold and its stand-in (portable_name)."""
+    name = name or ""
+    if not name.isascii():
+        name = unicodedata.normalize("NFC", name)
+    return _NOT_ON_FAT.sub("_", name).lower()
+
+
+def portable_name(name):
+    """name as exFAT and FAT32 can hold it: each character they refuse (: * ? " < > | and
+    control characters) as "_", and no dot or space at its end."""
+    name = _NOT_ON_FAT.sub("_", name).rstrip(" .")
+    return name or "unnamed"
+
+
+def windows_names(path):
+    """True when the drive path is on refuses the characters Windows refuses in file names
+    (an exFAT or FAT32 drive, or one mounted with windows_names). Read from the mount table."""
+    try:
+        real = os.path.realpath(path)
+        with open("/proc/self/mountinfo", encoding="utf-8", errors="surrogateescape") as f:
+            lines = f.read().splitlines()
+    except OSError:
+        return False
+    best, kind = "", False
+    for line in lines:
+        left, _, right = line.partition(" - ")
+        parts, rest = left.split(), right.split()
+        if len(parts) < 6 or len(rest) < 3:
+            continue
+        mnt = parts[4].replace("\\040", " ")
+        if (real == mnt or real.startswith(mnt.rstrip("/") + "/")) and len(mnt) >= len(best):
+            best = mnt
+            kind = rest[0] in _FAT_TYPES or "windows_names" in (parts[5] + "," + rest[2]).split(",")
+    return kind
 
 
 def write_png(data, dest):
@@ -556,8 +634,35 @@ def rom_dest(rom, system):
     if not rom.get("fs_name"):
         return None
     sysdir = os.path.join(ROMS_ROOT, system)
-    path = os.path.join(sysdir, safe_name(rom["fs_name"]))
+    path = os.path.join(sysdir, drive_name(sysdir, rom["fs_name"]))
     return path if _inside(path, sysdir) else None
+
+
+def drive_name(folder, name):
+    """safe_name(name) as it's written in folder: what's there under RomM's own name (or that
+    name not shortened, on a drive that held it) stays its name; a new one goes on an exFAT or
+    FAT32 drive as it can hold it (portable_name)."""
+    safe = safe_name(name)
+    plain = name.replace("/", "_").replace("\\", "_").replace("\0", "").strip().lstrip(".")
+    if plain != safe and plain and os.path.lexists(os.path.join(folder, plain)):
+        return plain                                    # a long name an exFAT drive held
+    if portable_name(safe) == safe or os.path.lexists(os.path.join(folder, safe)):
+        return safe
+    return portable_name(safe) if windows_names(folder if os.path.isdir(folder) else ROMS_ROOT) else safe
+
+
+def m3u_path(sysdir, base):
+    """Where a multi-disc set's playlist goes: <base>.m3u in sysdir, its name as drive_name has it."""
+    return os.path.join(sysdir, drive_name(sysdir, safe_name(base) + ".m3u"))
+
+
+def url_part(name):
+    """A file name as a URL path part: in UTF-8, and a lone surrogate (a byte that wasn't
+    UTF-8 in the server's own file name) as that byte, else as "?"."""
+    try:
+        return urllib.parse.quote(name, errors="surrogateescape")
+    except UnicodeEncodeError:
+        return urllib.parse.quote(name, errors="replace")
 
 
 def path_size(p):

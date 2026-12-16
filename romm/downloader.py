@@ -264,7 +264,7 @@ def zip_listing(api, rom, system):
             if len(files) > 1:            # one archive of a folder rom: its own file
                 if not (f and f.get("id")):
                     raise Unlistable("no file id")
-                path, size = "/api/roms/%d/files/content/%s" % (f["id"], urllib.parse.quote(name)), \
+                path, size = "/api/roms/%d/files/content/%s" % (f["id"], _core.url_part(name)), \
                     f.get("file_size_bytes") or 0
             else:                         # the whole rom is this zip
                 path = _library.content_path(dict(rom, fs_name=rom.get("fs_name") or name), files)
@@ -1664,6 +1664,11 @@ class Downloader:
                 import errno
                 if e.errno in (errno.ENOSPC, errno.EDQUOT):
                     raise _core.RommError(_i18n.tr("The disk is full.")) from None      # not worth retrying
+                if e.errno in (errno.ENAMETOOLONG, errno.EINVAL, errno.EILSEQ):
+                    # the drive won't take the name (a character exFAT refuses in a file a folder game or
+                    # archive holds): the same every time, so not tried again and again as a dropped connection
+                    _core.log("DL %s: %s: %r" % (j.name, part, e))
+                    raise _core.RommError(_i18n.tr("RomM gave no usable file name for this game")) from None
                 raise NetError(_i18n.tr("Download interrupted (%s).") % e.__class__.__name__) from None
             except Exception as e:
                 r.close()
@@ -1814,8 +1819,10 @@ class Downloader:
             for f in files:
                 rel = f.get("full_path", "")
                 rel = rel[len(prefix):] if rel.startswith(prefix) else f["file_name"]
-                parts = [_core.safe_name(p) for p in rel.split("/") if p not in ("", ".", "..")]
-                dest = os.path.join(folder, *parts)
+                dest = folder
+                for p in rel.split("/"):
+                    if p not in ("", ".", ".."):
+                        dest = os.path.join(dest, _core.drive_name(dest, p))
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
                 if os.path.exists(dest) and os.path.getsize(dest) == f.get("file_size_bytes") \
                         and file_hash_ok(dest, f)[0] is not False:
@@ -1823,7 +1830,7 @@ class Downloader:
                     j.wrote = list(getattr(j, "wrote", None) or []) + [dest]     # (in its own folder)
                     continue
                 self._fetch_new(j, "/api/roms/%d/files/content/%s" % (
-                    f["id"], urllib.parse.quote(f["file_name"])), dest, f.get("file_size_bytes"), f)
+                    f["id"], _core.url_part(f["file_name"])), dest, f.get("file_size_bytes"), f)
                 j.wrote = list(getattr(j, "wrote", None) or []) + [dest]
             self._fetch_extras(j, rom, extras)
             heavy = self._folder_archive(j, folder) is not None
@@ -1972,7 +1979,7 @@ class Downloader:
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             try:
                 self._fetch_new(j, "/api/roms/%d/files/content/%s" % (
-                    f["id"], urllib.parse.quote(f["file_name"])), dest, size, f)
+                    f["id"], _core.url_part(f["file_name"])), dest, size, f)
             except _core.RommError as e:
                 # one RomM can't give stops neither the others nor the game: a warning on the finished job.
                 # (Tried again first when that may help, as any download is; the game's file is kept)
@@ -2116,8 +2123,8 @@ class Downloader:
         prims = [_library.primary_path(system, r["paths"], self.es) for r in recs]
         if not all(prims):
             return None
-        m3u = os.path.join(sysdir, _core.safe_name(group["base"]) + ".m3u")
-        lines = [os.path.relpath(p, sysdir) for p in prims]
+        m3u = _core.m3u_path(sysdir, group["base"])
+        lines = [_es.m3u_line(os.path.relpath(p, sysdir)) for p in prims]
         if os.path.exists(m3u):
             old = _es.m3u_lines(m3u)
             # done only when the playlist is right, every disc's record holds it (Compare
@@ -2254,7 +2261,7 @@ class Downloader:
                     (rec.get("group") or {}).get("id") == group.get("id"):
                 out.update(os.path.normpath(p) for p in rec.get("paths") or [])
         if group.get("base"):
-            m3u = os.path.join(_core.ROMS_ROOT, j.system, _core.safe_name(group["base"]) + ".m3u")
+            m3u = _core.m3u_path(os.path.join(_core.ROMS_ROOT, j.system), group["base"])
             if os.path.isfile(m3u):
                 out.add(os.path.normpath(m3u))
                 mine = {os.path.normpath(p) for p in j.replace or []}

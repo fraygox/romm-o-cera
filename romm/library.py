@@ -1120,8 +1120,8 @@ class Library:
                 for e in it:
                     n = e.name
                     if is_game_name(n, system) and (not _is_dir(e) or named_game(e.path, system)):
-                        stems.add(_core.stem_of(n).lower())
-                        stems.add(n.lower())
+                        stems.add(_core.name_key(_core.stem_of(n)))
+                        stems.add(_core.name_key(n))
         except OSError:
             pass
         # changed within the last moment: another change in the same timestamp tick
@@ -1242,8 +1242,8 @@ class Library:
             if rec and any(os.path.exists(p) for p in rec.get("paths") or []):
                 return True
             stems = self._scan(system)
-        fs = (rom.get("fs_name") or "").lower()
-        return fs in stems or (rom.get("fs_name_no_ext") or "").lower() in stems
+        fs = _core.name_key(rom.get("fs_name"))       # (a copy from a Mac: its accents apart, NFD)
+        return fs in stems or _core.name_key(rom.get("fs_name_no_ext")) in stems
 
     def mark(self, rom, system, paths, group=None, meta=None, files=None):
         """files: what this download wrote (each file unpacked or fetched): only those are ever
@@ -1266,7 +1266,7 @@ class Library:
             rec["hidden_disc"] = False            # not hidden under the playlist yet (Downloader._finish_group)
         if meta:
             rec["meta"] = meta
-        m3u = os.path.join(_core.ROMS_ROOT, system, _core.safe_name(group["base"]) + ".m3u") \
+        m3u = _core.m3u_path(os.path.join(_core.ROMS_ROOT, system), group["base"]) \
             if group and group.get("base") else None
 
         def put(inst):
@@ -1407,19 +1407,20 @@ class Library:
             out = [p for p in rec.get("paths") or [] if os.path.exists(p)]
         follow = list(out)
         if not out:
-            fs = (rom.get("fs_name") or "").lower()
-            names = {fs, (rom.get("fs_name_no_ext") or "").lower()}
+            fs = _core.name_key(rom.get("fs_name"))
+            names = {fs, _core.name_key(rom.get("fs_name_no_ext"))}
             names.discard("")
             try:
                 for n in sorted(os.listdir(sysdir)):
-                    if is_game_name(n, system) and (n.lower() in names or os.path.splitext(n)[0].lower() in names) \
+                    if is_game_name(n, system) and (_core.name_key(n) in names or
+                                                    _core.name_key(os.path.splitext(n)[0]) in names) \
                             and named_game(os.path.join(sysdir, n), system):
                         out.append(os.path.join(sysdir, n))
             except OSError:
                 pass
             # a same-named playlist goes with the game, but its discs are only the
             # game's when the playlist is what RomM has
-            follow = [p for p in out if os.path.basename(p).lower() == fs]
+            follow = [p for p in out if _core.name_key(os.path.basename(p)) == fs]
         for p in follow:
             if p.lower().endswith(".m3u") and os.path.isfile(p):
                 for q in _es.m3u_paths(p):
@@ -1996,8 +1997,8 @@ def _inner_version(rom, top, cat, folder, sub, files, taken):
 def content_path(rom, files):
     """Where RomM gives out a game that is one file."""
     if rom["id"] < 0:                                   # a version inside a game's folder: its file
-        return "/api/roms/%d/files/content/%s" % (files[0]["id"], urllib.parse.quote(files[0]["file_name"]))
-    return "/api/roms/%d/content/%s" % (rom["id"], urllib.parse.quote(rom["fs_name"]))
+        return "/api/roms/%d/files/content/%s" % (files[0]["id"], _core.url_part(files[0]["file_name"]))
+    return "/api/roms/%d/content/%s" % (rom["id"], _core.url_part(rom["fs_name"]))
 
 
 def other_versions(rom):
@@ -2630,7 +2631,7 @@ def fix_m3us(sysdir, old_to_new):
                 entry = _es.m3u_entry(ln)
                 target = os.path.normpath(os.path.join(dp, entry)) if entry else ""
                 if target in old_to_new:
-                    out.append(os.path.relpath(old_to_new[target], dp))
+                    out.append(_es.m3u_line(os.path.relpath(old_to_new[target], dp)))
                     changed = True
                 else:
                     out.append(ln)

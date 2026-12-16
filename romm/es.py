@@ -66,7 +66,7 @@ class EsClient:
         import urllib.error
         import urllib.request
         if isinstance(data, str):
-            data, ctype = data.encode("utf-8"), ctype or "text/plain; charset=utf-8"
+            data, ctype = data.encode("utf-8", "replace"), ctype or "text/plain; charset=utf-8"   # (a lone surrogate: "?")
         req = urllib.request.Request((self.base or ES_API) + path, data=data, method=method,
                                      headers={"Content-Type": ctype} if ctype else {})
         try:
@@ -234,10 +234,16 @@ def m3u_entry(line):
     return "" if s.startswith("#") else s
 
 
+def m3u_line(rel):
+    """A disc's path as a playlist line: a name starting with "#" would read as a comment
+    (here and in the emulators), so it's written as "./#..."."""
+    return "./" + rel if rel.startswith("#") else rel
+
+
 def m3u_lines(path):
     """The disc paths an .m3u lists, as written (blank and # lines skipped;
     odd bytes in names survive as-is). Raises OSError."""
-    with open(path, errors="surrogateescape") as f:
+    with open(path, encoding="utf-8", errors="surrogateescape") as f:
         return [e for e in map(m3u_entry, f) if e]
 
 
@@ -598,11 +604,12 @@ def launch_when_closed(path, system=None, name=None, wait=600, python=None):
     import subprocess
     import sys
     try:
-        subprocess.Popen([python or sys.executable, "-c", _LAUNCHER, ES_API, path, system or "", name or "",
+        name = (name or "").encode("utf-8", "replace").decode("utf-8").replace("\0", "")   # a name from RomM: any text
+        subprocess.Popen([python or sys.executable, "-c", _LAUNCHER, ES_API, path, system or "", name,
                           str(wait), finalize_lock_path(), _core.GAMELIST_QUEUE], start_new_session=True,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return True
-    except OSError:
+    except (OSError, ValueError):
         return False
 
 
