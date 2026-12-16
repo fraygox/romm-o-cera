@@ -119,7 +119,7 @@ def test_a_romm_without_device_pairing_says_what_it_needs(romm, monkeypatch):
 def app(isolated, rb, monkeypatch, romm):
     import pygame
     os.makedirs(rommlib.DATA_DIR, exist_ok=True)
-    rommlib.save_config(dict(rommlib.DEFAULT_CONFIG, url=romm, token="demo"), force=True)
+    rommlib.save_config(dict(rommlib.DEFAULT_CONFIG, url=romm, token="demo", remote_push=False), force=True)
     pygame.init()
     a = rb.App(None, headless=True)
 
@@ -137,6 +137,7 @@ def app(isolated, rb, monkeypatch, romm):
     assert a.status == "Online"
     a.push(rb.Screen(a))                           # (something to go back to)
     yield a
+    a.push_sync(False)
     a.downloader.hold = True
     for j in list(a.downloader.jobs):
         a.downloader.cancel_job(j)
@@ -360,3 +361,115 @@ def test_a_device_deleted_in_romm_says_to_pair_again(app, rb, romm, monkeypatch)
 def test_a_token_without_the_devices_scope_says_so(app, rb, romm):
     pair(app, rb, romm, without=["devices.write"])
     assert any("without the devices scope" in s for s in app.said)
+
+
+# ---------------------------------------------------------------- hearing from RomM at once (romm/push.py)
+
+def test_what_a_packet_from_romm_says():
+    r = rommlib.push_read
+    assert rommlib.push_packets('2\x1e42/devices,["install:queued",{"id":"a","rom_id":3}]') == \
+        ["2", '42/devices,["install:queued",{"id":"a","rom_id":3}]']
+    assert rommlib.push_packets("") == [] and rommlib.push_packets(None) == []
+    assert r("2") == ("ping",) and r("1") == ("close",) and r("6") is None
+    assert r('40/devices,{"sid":"x"}') == ("connected",)
+    assert r('44/devices,{"message":"unauthorized"}') == ("refused", "unauthorized")
+    assert r("41/devices,") == ("close",)
+    assert r('42/devices,["install:queued",{"id":"a","rom_id":3}]') == ("event", "install:queued", {"id": "a", "rom_id": 3})
+    assert r('42/devices,["install:cancelled"]') == ("event", "install:cancelled", None)
+    assert r('42["install:updated",{}]') == ("event", "install:updated", {})      # the default namespace's
+    assert r('42/other,["install:queued",{}]') is None                          # another namespace's
+    assert r("42/devices,not json") is None and r('42/devices,{"a":1}') is None and r("") is None
+
+
+def _wait(cond, secs=10):
+    end = time.time() + secs
+    while not cond() and time.time() < end:
+        time.sleep(0.02)
+    return cond()
+
+
+def _device(romm):
+    start = rommlib.device_pair_start(romm, "uid-push", "Box")
+    mock(romm, "approve", user_code=start["user_code"])
+    got = rommlib.device_pair_poll(romm, start["device_code"])
+    api = rommlib.Api(romm, got["token"])
+    api.device_update(got["device_id"], capabilities={"remote_install": True})
+    return api, got["token"], got["device_id"]
+
+
+def test_the_box_hears_of_a_game_sent_and_of_one_cancelled(romm):
+    api, token, did = _device(romm)
+    mock(romm, "push", ping_ms=300)
+    heard = []
+    p = rommlib.Push(api, token, lambda name, data: heard.append((name, data))).start()
+    try:
+        assert _wait(lambda: heard == [("connected", None)]) and p.state == "on"
+        assert mock(romm, "push")[1]["sockets"] == [did]
+        time.sleep(1.0)                                    # several pings answered: RomM keeps it
+        _, req = mock(romm, "install", rom_id=1)
+        assert _wait(lambda: len(heard) == 2, 3)
+        assert heard[1] == ("install:queued", {"id": req["id"], "rom_id": 1})
+        mock(romm, "cancel", id=req["id"])
+        assert _wait(lambda: len(heard) == 3, 3) and heard[2][0] == "install:cancelled"
+        mock(romm, "push", drop=True)                      # RomM restarts: the box connects again by itself
+        assert _wait(lambda: heard[3:] == [("connected", None)], 12), heard
+    finally:
+        p.stop()
+    p.thread.join(5)
+    assert not p.thread.is_alive() and p.state == ""
+
+
+def test_a_token_that_is_no_device_s_is_turned_away_and_the_listener_gives_up(romm):
+    api = rommlib.Api(romm, "rmm_demo")
+    p = rommlib.Push(api, "rmm_demo", lambda *a: pytest.fail("nothing to hear")).start()
+    p.thread.join(10)
+    assert not p.thread.is_alive() and p.state == rommlib.PUSH_REFUSED
+
+
+def test_a_server_without_the_channel_is_tried_again_later_not_hammered(fast_mock_url):
+    api, waits = rommlib.Api(fast_mock_url + "/nothing-here", "rmm_demo"), []
+    p = rommlib.Push(api, "rmm_demo", lambda *a: None)
+
+    def sleep(secs):
+        waits.append(secs)
+        if len(waits) == 6:
+            p.stop()
+    p._sleep = sleep
+    p.start()
+    p.thread.join(10)
+    assert waits == [5, 15, 60, 300, 300, 300]
+
+
+def test_the_app_starts_a_round_the_moment_romm_says_a_game_was_sent(app, rb, romm):
+    mock(romm, "push", ping_ms=300)
+    pair(app, rb, romm)
+    rom = small_rom(app)
+    tick(app)                                              # (the fixture has the listening off)
+    assert app.listener is None and app.remote_at > 0
+    app.cfg["remote_push"] = True
+    app.remote_tick()
+    assert app.listener is not None and _wait(lambda: app.listener[1].state == "on")
+    assert _wait(lambda: app.remote_at == 0.0)             # connected: what was sent while away is claimed now
+    app.remote_tick()
+    assert app.remote_at > 0 and app.downloader.job_for(rom["id"]) is None
+    mock(romm, "install", rom_id=rom["id"])
+    assert _wait(lambda: app.remote_at == 0.0, 3)          # heard: no wait for the 30 seconds
+    app.remote_tick()
+    assert app.downloader.job_for(rom["id"]) is not None
+    was = app.listener[1]
+    app.cfg["remote_push"] = False                         # switched off: the listening stops
+    app.remote_tick()
+    assert app.listener is None and was.stopped
+
+
+def test_no_listening_on_a_box_that_isnt_paired_as_a_device_or_takes_no_installs(app, rb, romm):
+    app.cfg["remote_push"] = True
+    app.remote_tick()
+    assert app.listener is None                            # a plain token
+    pair(app, rb, romm)
+    app.cfg["remote_install"] = False
+    tick(app)
+    assert app.listener is None
+    app.cfg["remote_install"] = True
+    tick(app)
+    assert app.listener is not None

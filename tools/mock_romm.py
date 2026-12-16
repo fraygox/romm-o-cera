@@ -22,6 +22,7 @@ import hashlib
 import io
 import json
 import os
+import queue
 import random
 import re
 import struct
@@ -29,6 +30,7 @@ import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+PUSH_PATH = "/ws/socket.io/"
 MS_PER_YEAR = 365.25 * 24 * 3600 * 1000
 
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mock_assets")
@@ -768,6 +770,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.urlparse(self.path).path
         n = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(n) if n else b""
+        if path == PUSH_PATH:
+            return self.push_call("POST", urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query), raw)
         if path == "/mock/pair-code":
             code = "".join(random.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(8))
             Handler.pair_codes.add(code)
@@ -808,6 +812,66 @@ class Handler(BaseHTTPRequestHandler):
             body = {}
         return self._json(*self.device_call("PUT", path, body if isinstance(body, dict) else {}))
 
+    # RomM's Socket.IO for devices (/devices at /ws/socket.io), over Engine.IO 4's polling alone: a
+    # device's own token is let in and hears "install:queued" and "install:cancelled".
+    # POST /mock/device/push {"ping_ms": n, "drop": true} sets how often a waiting request is
+    # answered with a ping, and drops every connection (as a RomM restart does).
+    push = {"sids": {}, "n": 0, "ping_ms": 25000, "seen": []}
+
+    def _text(self, text, code=200):
+        data = text.encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "text/plain; charset=UTF-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def push_call(self, method, q, raw):
+        p = Handler.push
+        if q.get("EIO") != ["4"] or q.get("transport") != ["polling"]:
+            return self._json({"code": 0, "message": "Transport unknown"}, 400)
+        sid = (q.get("sid") or [None])[0]
+        if sid is None and method == "GET":
+            p["n"] += 1
+            sid = "sid-%d" % p["n"]
+            p["sids"][sid] = {"q": queue.Queue(), "device": None}
+            return self._text("0" + json.dumps({"sid": sid, "upgrades": ["websocket"], "pingInterval": p["ping_ms"],
+                                                "pingTimeout": 20000, "maxPayload": 1000000}))
+        conn = p["sids"].get(sid)
+        if conn is None:
+            return self._json({"code": 1, "message": "Session ID unknown"}, 400)
+        if method == "GET":
+            try:
+                out = [conn["q"].get(timeout=p["ping_ms"] / 1000.0)]
+            except queue.Empty:
+                out = ["2"]
+            while not conn["q"].empty():
+                out.append(conn["q"].get())
+            if "1" in out:
+                p["sids"].pop(sid, None)
+            return self._text("\x1e".join(out))
+        for packet in raw.decode().split("\x1e"):
+            if packet.startswith("40/devices,"):
+                try:
+                    token = json.loads(packet[11:]).get("token")
+                except (ValueError, AttributeError):
+                    token = None
+                p["seen"].append(token)
+                dv = next((v for v in Handler.dev["devices"].values() if v["token"] == token), None)
+                if dv is None or Handler.dev.get("installs_off"):
+                    why = "disabled" if Handler.dev.get("installs_off") else "unauthorized"
+                    conn["q"].put('44/devices,{"message":"%s"}' % why)
+                else:
+                    conn["device"] = dv["id"]
+                    conn["q"].put('40/devices,{"sid":"%s-d"}' % sid)
+        return self._text("ok")
+
+    @staticmethod
+    def push_emit(device_id, event, req):
+        for conn in list(Handler.push["sids"].values()):
+            if conn["device"] == device_id:
+                conn["q"].put("42/devices," + json.dumps([event, {"id": req["id"], "rom_id": req["rom_id"]}]))
+
     # RomM 5.4+'s devices: pairing with a code to scan (/api/auth/device), and the installs its web
     # page sends to a device (/api/devices/{id}/installs). /mock/device/* stands in for the web
     # page: approve | deny a pairing, install | cancel a game, state.
@@ -824,11 +888,22 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/mock/device/state":
             return ({"devices": d["devices"], "installs": d["installs"], "ended": d["ended"],
                      "flows": [{"user_code": f["user_code"], "status": f["status"]} for f in d["flows"].values()]},)
+        if path == "/mock/device/push":
+            p = Handler.push
+            if "ping_ms" in body:
+                p["ping_ms"] = body["ping_ms"]
+            if body.get("drop"):
+                for conn in list(p["sids"].values()):
+                    conn["q"].put("1")
+            return ({"sockets": sorted(c["device"] for c in p["sids"].values() if c["device"]), "seen": p["seen"]},)
         if path == "/mock/device/off":             # RomM's DEVICE_INSTALL_ENABLED=false
             d["installs_off"] = True
             return ({},)
         if path == "/mock/device/reset":
             d.update(flows={}, devices={}, installs={}, ended=[], installs_off=bool(body.get("installs_off")))
+            for conn in list(Handler.push["sids"].values()):
+                conn["q"].put("1")
+            Handler.push.update(sids={}, ping_ms=25000, seen=[])
             return ({},)
         if path == "/api/auth/device/init":
             if not (body.get("client_device_identifier") and body.get("name") and body.get("requested_scopes")):
@@ -884,12 +959,14 @@ class Handler(BaseHTTPRequestHandler):
             d["installs"][rid] = {"id": rid, "user_id": 1, "device_id": dv["id"], "rom_id": body.get("as_rom_id") or rom["id"],
                                   "file_ids": body.get("file_ids") or [rom["id"]], "status": "pending", "reason": None,
                                   "created_at": now, "updated_at": now}
+            self.push_emit(dv["id"], "install:queued", d["installs"][rid])
             return d["installs"][rid], 201
         if path == "/mock/device/cancel":
             req = d["installs"].pop(body.get("id"), None)
             if req is None:
                 return {"detail": "Install request not found"}, 404
             d["ended"].append(dict(req, status="cancelled"))
+            self.push_emit(req["device_id"], "install:cancelled", req)
             return (d["ended"][-1],)
         if parts[:2] == ["api", "devices"] and len(parts) >= 3:
             if Handler.dev.get("installs_off"):
@@ -963,6 +1040,8 @@ class Handler(BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path)
         q = urllib.parse.parse_qs(u.query)
         path = u.path
+        if path == PUSH_PATH:
+            return self.push_call("GET", q, b"")
         if path == "/api/heartbeat":                  # RomM's public status: its version
             return self._json({"SYSTEM": {"VERSION": "5.4.0", "SHOW_SETUP_WIZARD": False}})
         if path == "/api/platforms":

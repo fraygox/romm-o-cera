@@ -69,6 +69,12 @@ SETTINGS = (
             help="In RomM's web page, a game's menu can send it to this box: it downloads here as if you had "
                  "picked it, and RomM hears how it went. It needs the box paired with a code to scan (Pair by "
                  "scanning a code), and works while RomM-o-Cera is open."),
+    Setting("remote_push", True,        # hold a connection open to RomM, to hear of a game sent here at once
+            row="remotepush", label="Hear from RomM at once", sub="A game you send starts within a second or two",
+            kind="onoff", effects=("remote_install",),
+            help="The box keeps one connection open to RomM, and RomM says at once when a game is sent to it. "
+                 "The box does the calling: nothing connects to it. Off, or when that connection can't be kept, "
+                 "the box asks RomM every 30 seconds instead. It needs Install from RomM's web page."),
     Setting("verify_tls", True,         # False for a self-signed cert, or a path to a CA bundle
             row="tls", label="Verify TLS certificate", sub="Off only for a self-signed cert",
             help="Checks your RomM's HTTPS certificate. Turn it off only for a self-signed certificate, or point "

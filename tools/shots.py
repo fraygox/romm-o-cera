@@ -1070,6 +1070,7 @@ SCENES = [
                            app.stack[-1].type_text("abcd-23"))),
     ("settings-pairqr", lambda: app.push(settings_at("pairqr"))),
     ("settings-remoteinstall", lambda: (app.cfg.update(device_id="dev-1"), app.push(settings_at("remoteinstall")))),
+    ("settings-remotepush", lambda: (app.cfg.update(device_id="dev-1"), app.push(settings_at("remotepush")))),
     ("device-pair", lambda: device_pair()),
     ("device-pair-error", lambda: device_pair("The pairing was refused in RomM")),
     ("settings-downloads", lambda: app.push(settings_at("overlap"))),

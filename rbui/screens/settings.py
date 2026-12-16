@@ -115,6 +115,7 @@ class SettingsScreen(Screen):
             ("pairqr", "Pair by scanning a code", "Paired as a device" if cfg["device_id"] else "Show code",
              "Scan it, then approve this box in RomM"),
             table("remoteinstall"),
+            table("remotepush"),
             row("tls", tls_s),
             ("test", "Test connection", "", "Fetch the platform list now"),
             sec("Controller"),

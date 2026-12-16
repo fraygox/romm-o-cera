@@ -78,9 +78,15 @@ download hours, the space kept free, compression and the rest. RomM's web
 page shows the request as waiting, taken, done, already on the device, or
 failed with the reason the box gave.
 
-- The box asks RomM every 30 seconds **while RomM-o-Cera is open**. A game
-  sent while it's closed waits at RomM (two days by default) and is picked up
-  when you next open the app. A download already queued goes on in the
+- It starts within a second or two **while RomM-o-Cera is open**: the box
+  keeps one connection open to RomM, and RomM says at once when a game is
+  sent. The box makes that connection itself, to the same address as
+  everything else it asks RomM, so nothing has to reach the box. It also asks
+  RomM every 30 seconds, which is what's left when that connection can't be
+  kept (a proxy in front of RomM that doesn't pass `/ws/socket.io`, say) or
+  when **Settings → RomM server → Hear from RomM at once** is off.
+- A game sent while the app is closed waits at RomM (two days by default) and
+  is picked up when you next open the app. A download already queued goes on in the
   background after you leave the app, as any download does; RomM hears that it
   finished the next time the app is open.
 - Cancelling the request in RomM stops its download on the box. Cancelling the

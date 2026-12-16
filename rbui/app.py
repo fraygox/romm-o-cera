@@ -202,6 +202,7 @@ class App:
         self.remote_at = 0.0          # when the next round is due (time.monotonic)
         self.remote_told = None       # (conn_gen, on) RomM was last told about taking installs
         self.remote_off = None        # the conn_gen RomM refused this box's claims for: no more till a reconnect
+        self.listener = None          # (conn_gen, rommlib.Push): the listener for games sent from RomM, when that's on
         self.recs = None              # Recommended for you: [(rom, why, seed name)], [] when RomM has none (Home asks once)
         self.conn_gen = 0             # bumped on every reconnect: per-server data from before it is dropped
         self.music_total = None       # tracks in RomM's jukebox (Home shows Music when there are any); None: not asked yet
@@ -730,6 +731,20 @@ class App:
         """Install from RomM's web page was switched: tell RomM now."""
         self.remote_told, self.remote_at = None, 0.0
 
+    def push_sync(self, want):
+        """Listen to RomM for games sent to this box (Hear from RomM at once) while want, on the
+        connection in use: a game sent, or cancelled, then starts a round at once. The rounds
+        every REMOTE_EVERY seconds go on either way."""
+        gen, have = self.conn_gen, self.listener
+        if have is not None and (not want or have[0] != gen):
+            have[1].stop()
+            have = self.listener = None
+        if want and have is None:
+            def heard(name, data, gen=gen):
+                if gen == self.conn_gen:
+                    self.remote_at = 0.0
+            self.listener = (gen, rommlib.Push(self.api, rommlib.config_value(self.cfg, "token"), heard).start())
+
     REMOTE_STUCK = 300          # a round that never ended (its answer lost) gives way to a new one after this
 
     def remote_tick(self, now=None):
@@ -739,6 +754,7 @@ class App:
         now = time.monotonic() if now is None else now
         cfg, gen = self.cfg, self.conn_gen
         did, want = cfg["device_id"], bool(cfg["remote_install"])
+        self.push_sync(bool(did and want and cfg["remote_push"] and self.status == "Online" and self.remote_off != gen))
         if not did or self.status != "Online" or now < self.remote_at or self.remote_off == gen:
             return
         if self.remote_busy and now - self.remote_busy < self.REMOTE_STUCK:
