@@ -74,7 +74,7 @@ class InstalledScreen(ListScreen):
     def hints(self):
         if not self.items:
             return [("B", _("Back"))]
-        return self.list_hints(("A", _c("verb", "Open")), ("X", _v(pads.ACTIONS)), ("Y", _v(dict(self.SORTS)[self.sort])))
+        return self.list_hints(("A", _c("verb", "Open")), ("X", pads.ACTIONS), ("Y", _v(dict(self.SORTS)[self.sort])))
 
     def pick_key(self, it):
         return it["id"]
@@ -352,7 +352,7 @@ class ConversionsScreen(ListScreen):
             def retry():
                 rommlib.publish_queue_task(r["task"], "%d-retry.json" % int(time.time() * 1000))
                 app.spawn_helper("rb_chd.py")
-                app.toast(_("Queued again: %s") % r["title"], theme.GREEN)
+                app.toast_as("queued", _("Queued again: %s") % r["title"], theme.GREEN)
                 self.refresh()
             e.append((_("Try again"), r.get("message") or "", retry))
         else:
@@ -418,7 +418,7 @@ class ConversionsScreen(ListScreen):
                "waiting": "AMBER", "stopped": "AMBER"}
 
     def mode(self, r):
-        return self.MODES.get((r.get("task") or {}).get("mode") or r.get("mode"), "")
+        return _v(self.MODES.get((r.get("task") or {}).get("mode") or r.get("mode"), ""))     # (English: a key)
 
     @staticmethod
     def title(r):

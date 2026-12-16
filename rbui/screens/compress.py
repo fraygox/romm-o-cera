@@ -38,9 +38,14 @@ CONVERTER_NOTE = {
 
 
 def converter_note(label, shown):
-    """What the converter with this label does (shown: the label(s) for one with no note)."""
+    """What the converter with this label does (shown: the labels, English, for one with no note)."""
     note = CONVERTER_NOTE.get(label)
-    return _v(note) if note else _("Converted to %s in the background.") % shown
+    return _v(note) if note else _("Converted to %s in the background.") % labels_text(shown)
+
+
+def labels_text(labels):
+    """Converters' labels (English: they're keys) as shown: translated, "/" between them."""
+    return "/".join(_v(x) for x in labels)
 
 
 def games_size(n, size):
@@ -157,6 +162,7 @@ def needs_text(app, c, say="text"):
     installed yet: Settings › Wii U to .wux", "turn on CHD in Settings"); say "toast" for it on
     its own, "first" after "First …", "first_then" for a system's panel."""
     k = needs(app, c)
+    k = k[:-1] + (_v(k[-1]),) if k[0] != "downloading" else k      # (a Setting's name: English, as set)
     if k[0] == "downloading":
         return {"first": _("First %s is downloading….") % k[1],
                 "first_then": _("First %s is downloading…. Then these compress like the others.") % k[1]
@@ -177,7 +183,8 @@ def needs_toast(app, c):
 
 def compress_by_system(cands):
     """[{"system", "n", "size", "label", "enabled", "setting", "mode"}], biggest first
-    (setting and mode: of a candidate that needs its switch, if any)."""
+    (setting and mode: of a candidate that needs its switch, if any). label: the converters'
+    labels as shown; "labels": them in English."""
     by = {}
     for c in cands:
         r = by.setdefault(c["system"], {"system": c["system"], "n": 0, "size": 0, "labels": [],
@@ -190,7 +197,7 @@ def compress_by_system(cands):
             r["setting"], r["mode"] = c["setting"], c["mode"]
         r["enabled"] = r["enabled"] and c["enabled"]
     for r in by.values():
-        r["label"] = "/".join(r["labels"])
+        r["label"] = labels_text(r["labels"])
     return sorted(by.values(), key=lambda r: -r["size"])
 
 
@@ -218,7 +225,7 @@ def compress_queue(app, cands, done=None):
         if n > prep:
             app.spawn_helper("rb_chd.py")
             k = n - prep
-            app.toast(_n("Queued %s game: it compresses in the background (On this box, Conversions)",
+            app.toast_as("queued", _n("Queued %s game: it compresses in the background (On this box, Conversions)",
                          "Queued %s games: they compress in the background (On this box, Conversions)", k)
                       % "{:,}".format(k) + ("; " + _n("%d Xbox made bootable", "%d Xbox made bootable", prep) % prep
                                             if prep else ""), theme.GREEN)
@@ -354,7 +361,7 @@ class CompressScreen(ListScreen):
         if not row["enabled"]:
             p.prose(needs_text(self.app, row, "first_then"), lines=4)
         panel_estimate(p, games, self.ratios)
-        p.prose(converter_note(row["labels"][0], row["label"]), lines=4)
+        p.prose(converter_note(row["labels"][0], row["labels"]), lines=4)
         p.rule()
         if p.room() >= 48:
             text(c, self.f.small, _("Biggest"), (p.x, p.y), theme.FAINT)
@@ -468,7 +475,7 @@ class CompressSystemScreen(ListScreen):
             return [("B", _("Back"))]
         if not self.cands[0]["enabled"]:
             return self.list_hints()
-        return self.list_hints(("A", _("Compress this one")), ("X", _v(pads.ACTIONS)))
+        return self.list_hints(("A", _("Compress this one")), ("X", pads.ACTIONS))
 
     def list_actions(self):
         n = len(self.cands)
@@ -517,7 +524,7 @@ class CompressSystemScreen(ListScreen):
         lst, pan = split(need_width(self.f, [row(cand) for cand in self.cands[:200]], mark=self.showing_picks()))
         self.BUBBLE_AT = bubble_at(lst)
         n = len(self.cands)
-        list_head(c, self.f, lst, _n("%s game to %s", "%s games to %s", n) % ("{:,}".format(n), self.cands[0]["label"]),
+        list_head(c, self.f, lst, _n("%s game to %s", "%s games to %s", n) % ("{:,}".format(n), _v(self.cands[0]["label"])),
                   human_size(sum(x["size"] for x in self.cands)))
         for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width):
             cand = self.cands[i]
@@ -534,7 +541,7 @@ class CompressSystemScreen(ListScreen):
         if cand["cut"]:
             p.prose(_("Made bootable first: the image is cut to its game partition (%s less).")
                     % human_size(cand["cut"]), lines=3)
-        p.prose(converter_note(cand["label"], cand["label"]), lines=4)
+        p.prose(converter_note(cand["label"], [cand["label"]]), lines=4)
         p.fact(_("Where"), os.path.relpath(cand["root"], os.path.dirname(rommlib.ROMS_ROOT)))
 
     def sub(self, cand):

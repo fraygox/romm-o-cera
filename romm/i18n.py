@@ -27,6 +27,7 @@ LANGUAGE_NAMES = dict(LANGUAGES)
 AUDIT = chr(0x2063)        # the audit language "xx" starts every translated string with this (tools/i18n.py audit)
 
 _lang = {"code": "en", "catalog": None, "gen": 0}
+TRV_SEEN = set()           # in the audit language: every value trv() was given (tools/shots.py lists those no N_() marks)
 
 
 def locale_dir():
@@ -91,4 +92,6 @@ def N_(s):
 def trv(s):
     """tr() of text that isn't a literal here: something marked with N_() where it was made (a
     setting's label, a table's entry). tools/i18n.py reads tr()'s literals and skips this."""
+    if s and _lang["code"] == "xx":
+        TRV_SEEN.add(s)
     return tr(s) if s else s

@@ -63,8 +63,8 @@ def custom_of(cfg):
 def custom_summary(accent, tint, strength, mode):
     m = {"oled": "OLED", "light": _("light")}.get(mode) or _("dark")
     if not strength:
-        return _("%s accent, neutral grey; %s") % (_v(hue_name(accent)), m)
-    return _("%s accent, %s tint at %d%%; %s") % (_v(hue_name(accent)), _v(hue_name(tint)).lower(), strength, m)
+        return _("%s accent, neutral grey; %s") % (hue_name(accent), m)
+    return _("%s accent, %s tint at %d%%; %s") % (hue_name(accent), hue_name(tint).lower(), strength, m)
 
 
 def draw_meanings(c, f, x, y, w):
@@ -506,7 +506,7 @@ class CustomThemeScreen(Screen):
     def value_text(self, row):
         v = self.v[row]
         if row in ("accent", "tint"):
-            return "%s · %d°" % (_v(hue_name(v)), v)
+            return "%s · %d°" % (hue_name(v), v)
         if row == "strength":
             return _("None (grey)") if not v else "%d%%" % v
         return _v(MODE_NAMES[v])

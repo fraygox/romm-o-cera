@@ -49,7 +49,7 @@ class UnseenScreen(ListScreen):
     def hints(self):
         if not self.items:
             return [("B", _("Back"))]
-        return self.list_hints(("A", _("Fix it")), ("X", _v(pads.ACTIONS)))
+        return self.list_hints(("A", _("Fix it")), ("X", pads.ACTIONS))
 
     def jump_label(self, it):
         return it["system"]

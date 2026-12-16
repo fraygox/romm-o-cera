@@ -379,8 +379,10 @@ _SAVED_VER = itertools.count(1)
 
 
 class Job:
+    # (ids, kept English in the queue files; their words on screen: trv())
     QUEUED, DOWNLOADING, VERIFYING, EXTRACTING, DONE, FAILED, CANCELLED, PAUSED = (
-        "Queued", "Downloading", "Verifying", "Extracting", "Done", "Failed", "Cancelled", "Paused")
+        _i18n.N_("Queued"), _i18n.N_("Downloading"), _i18n.N_("Verifying"), _i18n.N_("Extracting"), _i18n.N_("Done"),
+        _i18n.N_("Failed"), _i18n.N_("Cancelled"), _i18n.N_("Paused"))
     FINISHED = (DONE, FAILED, CANCELLED)
     restored = False              # listed by an earlier session (Activity's history): never announced
     # what the saved queue keeps of a job: setting one of these marks it changed (saved_ver), so a
@@ -388,9 +390,12 @@ class Job:
     SAVED = frozenset(("rom", "system", "group", "user_paused", "replace", "replace_pins", "made", "checked",
                        "state", "message", "warn", "verified", "chd_task", "chd_mode"))
     saved_ver = 0
+    unpack_wait = False           # its message says it waits its turn to unpack (any new message: no longer)
 
     def __setattr__(self, k, v):
         object.__setattr__(self, k, v)
+        if k == "message":
+            object.__setattr__(self, "unpack_wait", False)
         if k in Job.SAVED:
             object.__setattr__(self, "saved_ver", next(_SAVED_VER))
 
@@ -1514,6 +1519,7 @@ class Downloader:
             while len(self._post_q) + self._post_busy >= self.POST_BACKLOG and not self._closed:
                 self.cv.wait(WORKER_POLL)              # disk is busy enough: wait before downloading more
             j.state, j.message, j.speed = Job.EXTRACTING, _i18n.tr("Waiting to unpack"), 0.0
+            j.unpack_wait = True
             self._post_q.append((j, post))
             self.unpacking_bytes += post.get("extra", 0)
             self.cv.notify_all()

@@ -90,12 +90,12 @@ def say(it, recorded=False):
         main = next((p for p in it.get("paths") or () if not p.lower().endswith(".m3u")), it["path"])
         if not recorded:
             return (_("A %s named like RomM's game: compressed from it, as far as names tell. Compare can't "
-                      "tell what's in it; Check games' Full check catches a damaged one.") % rommlib.path_format(main))
+                      "tell what's in it; Check games' Full check catches a damaged one.") % _v(rommlib.path_format(main)))
         if fmt == "Folder":
             return _("RomM's files, compressed here to %s to save space. The same game: nothing to do.") % \
-                rommlib.path_format(main)
+                _v(rommlib.path_format(main))
         return _("RomM's {format}, compressed here to {target} to save space. The same game: nothing to do.").format(
-            format=fmt, target=rommlib.path_format(main))
+            format=_v(fmt), target=_v(rommlib.path_format(main)))
     shared = _("Its files here are shared with another game, so there's nothing of its own to replace.")
     if st == rommlib.NEWER:
         n, r = len(targets(it)), len(replaceable(it))
@@ -125,7 +125,7 @@ def say(it, recorded=False):
         if main and rom and rommlib.path_format(main) != rommlib.rom_format(rom):
             # compressed from RomM's file, but not a whole one (compare's _bad_conversion): its size says nothing
             return (_("This %s isn't a whole one: it may have been cut short or damaged, so the game may not "
-                      "start.") % rommlib.path_format(main)) + " " + (get if replaceable(it) else shared)
+                      "start.") % _v(rommlib.path_format(main))) + " " + (get if replaceable(it) else shared)
         return (_("This copy isn't the size of RomM's file: it may have been cut short or changed since it "
                   "was downloaded.") if recorded else
                 _("RomM has a copy under the same name at another size. It may be the older one, or this "
@@ -236,7 +236,7 @@ class CompareScreen(ListScreen):
             return [("B", _("Stop"))]
         it = self.current()
         own = [("A", self.verb(it))] if it and it["status"] in ACTIONABLE and replaceable(it) else []
-        return self.list_hints(*own, ("X", _v(pads.ACTIONS)), ("Y", _("Filter")))
+        return self.list_hints(*own, ("X", pads.ACTIONS), ("Y", _("Filter")))
 
     def action(self, a):
         if a in ("back", "quit"):
@@ -394,7 +394,7 @@ class CompareScreen(ListScreen):
 
     def sub(self, it):
         size = human_size(it["size"]) if it.get("size") is not None else ""
-        return " · ".join(x for x in ("roms/" + system_of(it), rommlib.path_format(it["path"]).lower()
+        return " · ".join(x for x in ("roms/" + system_of(it), _v(rommlib.path_format(it["path"])).lower()
                                       if it.get("size") is not None else _("folder"), size) if x)
 
     def queued(self, it):
@@ -479,11 +479,11 @@ class CompareScreen(ListScreen):
         p.title(display_name(it), lines=3, small=True)
         p.status(it["label"], state_color(it["status"]))
         p.under_art()
-        here = rommlib.path_format(it["path"]) + (" · " + human_size(it["size"]) if it.get("size") is not None else "")
+        here = _v(rommlib.path_format(it["path"])) + (" · " + human_size(it["size"]) if it.get("size") is not None else "")
         added = time_ago(self.added(it)) or _("not known")
         if rom:
             pairs = [(_("Here"), here),
-                     (_("In RomM"), "%s · %s" % (rommlib.rom_format(rom), human_size(rom.get("fs_size_bytes")))),
+                     (_("In RomM"), "%s · %s" % (_v(rommlib.rom_format(rom)), human_size(rom.get("fs_size_bytes")))),
                      # a copy under another name: which file it is, beside RomM's name for it
                      (_("File") if it.get("renamed") else _("Folder"),
                       os.path.basename(it["path"]) if it.get("renamed") else "roms/" + system_of(it)),

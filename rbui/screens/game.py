@@ -55,7 +55,7 @@ def layout_facts(size, lay):
     if lay["discs"] > 1:
         fmt = _("{n} discs, {format}").format(n=lay["discs"], format=fmt)
     if fmt and lay["convert"]:
-        fmt = _("{format} (becomes {target})").format(format=fmt, target=lay["convert"])   # Rubik has no arrow glyph
+        fmt = _("{format} (becomes {target})").format(format=fmt, target=_v(lay["convert"]))   # Rubik has no arrow glyph
     return size, fmt
 
 
@@ -243,7 +243,7 @@ class GameScreen(Screen):
             romm_fmt = lay["label"] if lay else ext
             if lay and ext in ("ZIP", "7Z", "RAR"):
                 romm_fmt = _("{format} in a {archive}").format(format=romm_fmt, archive=ext.lower())
-            out = [(_("On this box"), " · ".join(b for b in (copy["format"], human_size(copy["size"]),
+            out = [(_("On this box"), " · ".join(b for b in (_v(copy["format"]), human_size(copy["size"]),
                                                           "roms/%s" % app.system_for(self.rom)) if b)),
                    (_("In RomM"), " · ".join(b for b in (romm_fmt, size) if b))]
         else:
@@ -276,7 +276,7 @@ class GameScreen(Screen):
     def hints(self):
         v = self.verb()
         out = [] if v["kind"] in ("busy", "off") else [("A", v["label"])]
-        out.append(("X", _v(pads.ACTIONS)))
+        out.append(("X", pads.ACTIONS))
         if also(self.app, self.rom)[1]:
             out.append(("Y", _("Versions")))
         if self.source is not None:

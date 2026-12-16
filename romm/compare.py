@@ -41,7 +41,7 @@ def _lower_ext(name):
 def format_label(ext):
     """A format as people say it: ".chd" -> "CHD"; no (or no short) extension -> "Folder"."""
     e = (ext or "").lstrip(".")
-    return e.upper() if e and len(e) <= 5 else "Folder"
+    return e.upper() if e and len(e) <= 5 else _i18n.N_("Folder")      # (English: a key; trv() where shown)
 
 
 def path_format(path):
@@ -146,7 +146,7 @@ def box_copy(library, rom, system):
     if os.path.isdir(main) and ext not in _library.FOLDER_GAME_EXTS:
         ext = ""                                 # "Lorem 1.1 (USA)/": a folder, not a ".1 (usa)" file
     return {"paths": paths, "size": sum(_core.path_size(p) for p in paths),
-            "format": ext[1:].upper() if ext else "folder"}
+            "format": ext[1:].upper() if ext else _i18n.N_("folder")}     # (trv() where shown)
 
 
 def _top(path, sysdir):

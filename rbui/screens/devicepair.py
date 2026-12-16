@@ -4,7 +4,7 @@ import time
 
 import pygame
 import rommlib
-from rommlib import tr as _, trn as _n
+from rommlib import tr as _, trn as _n, trv as _v
 from rbui import server, theme
 from rbui.theme import W
 from rbui.draw import rrect, scroll_text, text, wrap
@@ -76,7 +76,7 @@ class DevicePairScreen(Screen):
         if not self.flow or self.asking or now < self.next_poll:
             return
         if now > self.ends:
-            self.failed(self.gen, rommlib.RommError(rommlib.DEVICE_PAIR_GONE))
+            self.failed(self.gen, rommlib.RommError(_v(rommlib.DEVICE_PAIR_GONE)))
             return
         app, gen, flow = self.app, self.gen, self.flow
         url, verify = app.cfg["url"], app.cfg["verify_tls"]
@@ -95,7 +95,7 @@ class DevicePairScreen(Screen):
         def err(e):
             if gen != self.gen:
                 return
-            if "Can't reach RomM" in str(e):          # a blip: the code is still good, ask again (romm/api.py's text)
+            if getattr(e, "unreachable", False):     # a blip: the code is still good, ask again
                 self.asking, self.next_poll = False, time.monotonic() + flow["interval"]
             else:
                 self.failed(gen, e)

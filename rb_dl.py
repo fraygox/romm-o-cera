@@ -70,9 +70,22 @@ ALERTS = {
 NEEDED = getattr(rommlib, "needed_to_play", lambda mode: False)
 
 
-def _rejected(message):
-    m = message or ""
+def _rejected(j):
+    """j failed because RomM turned the token down: its HTTP status. (A Job of an older rommlib has
+    none: its message, which was English then, tells.)"""
+    st = getattr(j, "status", None)
+    if st is not None:
+        return st in (401, 403)
+    m = j.message or ""
     return m.startswith(("RomM rejected the token", "RomM refused:")) or m in ("Download failed: HTTP 401", "Download failed: HTTP 403")
+
+
+def _not_playable(j):
+    """A finished j that nothing here starts as it is (a PS4 package that isn't unpacked). (An older
+    rommlib's Job doesn't say: its English message does.)"""
+    if getattr(j, "not_playable", None):
+        return True
+    return (j.message or "").startswith("Downloaded")
 
 
 class Notes:
@@ -98,7 +111,7 @@ class Notes:
             if id(j) in self.seen or getattr(j, "restored", False):    # restored: an earlier run's
                 continue
             if j.state == rommlib.Job.DONE:
-                if (j.message or "").startswith("Downloaded"):      # a PS4 package that isn't unpacked
+                if _not_playable(j):                                # a PS4 package that isn't unpacked
                     self.packed.append(j.name)
                 elif getattr(j, "chd_task", None) and NEEDED(getattr(j, "chd_mode", None)):
                     self.setup.append(j.name)                       # plays once its conversion is done, if that works
@@ -106,7 +119,7 @@ class Notes:
                     self.ready.append(j.name)
             elif j.state == rommlib.Job.FAILED:
                 self.failed.append(j.name)
-                if _rejected(j.message) and "token" not in self.alerted:
+                if _rejected(j) and "token" not in self.alerted:
                     self.alerts["token"] = trv(ALERTS["token"])
             else:
                 continue

@@ -631,6 +631,14 @@ def release_note_lines(body):
 _NIGHTLY_BUILD = re.compile(r"^n(\d{4})(\d{2})(\d{2})\.\d{4}\.(\w+)$")      # a nightly's build: n<date>.<time>.<commit>
 
 
+def short_months():
+    """The months' short names, January first, in the player's language (as rbui's dates say them)."""
+    return (_i18n.trc("short month", "Jan"), _i18n.trc("short month", "Feb"), _i18n.trc("short month", "Mar"),
+            _i18n.trc("short month", "Apr"), _i18n.trc("short month", "May"), _i18n.trc("short month", "Jun"),
+            _i18n.trc("short month", "Jul"), _i18n.trc("short month", "Aug"), _i18n.trc("short month", "Sep"),
+            _i18n.trc("short month", "Oct"), _i18n.trc("short month", "Nov"), _i18n.trc("short month", "Dec"))
+
+
 def version_parts(label):
     """("0.10.0", what kind of build) for a version label: "" for a release, "nightly of 13 Oct,
     95f4f7a" for a nightly ("0.10.0+n20261013.2109.95f4f7a"), "build 5433a7c" for any other."""
@@ -638,7 +646,8 @@ def version_parts(label):
     m = _NIGHTLY_BUILD.match(build)
     if m:
         day = time.strptime("%s%s%s" % m.groups()[:3], "%Y%m%d")
-        return base, _i18n.tr("nightly of %d %s, %s") % (day.tm_mday, time.strftime("%b", day), m.group(4))
+        return base, _i18n.tr("nightly of %(day)d %(month)s, %(commit)s") % {
+            "day": day.tm_mday, "month": short_months()[day.tm_mon - 1], "commit": m.group(4)}
     return base, _i18n.tr("build %s") % build if build else ""
 
 

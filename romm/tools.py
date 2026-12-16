@@ -97,26 +97,28 @@ def tool_paths(spec):
 
 
 def tool_state(spec, cfg, setting=None):
-    """{"label", "help"} for a Settings row whose switch needs the tool: spec's own
+    """{"label", "help", "state"} for a Settings row whose switch needs the tool: spec's own
     setting, or another one sharing it (setting: Wii U to .wux and Decrypt Wii U
-    discs share wuatool). On, its grey line is the Setting's own, if it has one."""
+    discs share wuatool). On, its grey line is the Setting's own, if it has one. state: "on",
+    "off", "na" (label Not available) or None (neither: the label says what's wrong)."""
     if not spec.supported():
         unfit = spec.unfit()
         return {"label": _i18n.tr("Not available") if unfit else _i18n.tr("Not on this CPU"),
-                "help": unfit or _i18n.trv(spec.help["cpu"])}
+                "help": unfit or _i18n.trv(spec.help["cpu"]), "state": "na" if unfit else None}
     key = setting or spec.setting
     on = _config.config_value(cfg, key)
     if on and spec.installed():
-        return {"label": _i18n.tr("On"), "help": _config.SETTING[key].sub or
-                _i18n.trv(spec.help["on"]).format(version=spec.pin["version"])}
+        return {"label": _i18n.tr("On"), "help": _i18n.trv(_config.SETTING[key].sub) or
+                _i18n.trv(spec.help["on"]).format(version=spec.pin["version"]), "state": "on"}
     if on and _config.SETTING[key].default is True:
         # on by default (Wii U to .wux): the app fetches the tool once there's something for it, so a
         # box without such games isn't told something is missing
-        return {"label": _i18n.tr("On"), "help": _i18n.tr("%s downloads by itself when needed") % _i18n.trv(spec.subject)}
+        return {"label": _i18n.tr("On"), "help": _i18n.tr("%s downloads by itself when needed") % _i18n.trv(spec.subject),
+                "state": "on"}
     if on:
         return {"label": _i18n.tr("Tools missing") if len(spec.exes) > 1 else _i18n.tr("Tool missing"),
-                "help": _i18n.trv(spec.help["missing"])}
-    return {"label": _i18n.tr("Off"), "help": _i18n.trv(spec.help["off"])}
+                "help": _i18n.trv(spec.help["missing"]), "state": None}
+    return {"label": _i18n.tr("Off"), "help": _i18n.trv(spec.help["off"]), "state": "off"}
 
 
 def dolphin_tool_path():

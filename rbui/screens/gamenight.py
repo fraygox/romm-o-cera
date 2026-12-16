@@ -273,7 +273,7 @@ class GameNightScreen(Screen):
 
     def hints(self):
         h = [("A", _("Open"))] if self.current() is not None else []
-        return h + [("Y", _("Roll again")), ("X", _v(pads.ACTIONS)), ("LEFT RIGHT", _("Players")), ("B", _("Back"))]
+        return h + [("Y", _("Roll again")), ("X", pads.ACTIONS), ("LEFT RIGHT", _("Players")), ("B", _("Back"))]
 
     def action(self, a):
         rom = self.current()

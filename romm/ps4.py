@@ -151,9 +151,9 @@ def install_ps4_modules(api, fw, reserve=0, progress=None):
 
 def _install_ps4(api, fw, folder, work, size, reserve, progress):
     part, stage = os.path.join(work, "modules.zip"), os.path.join(work, "unpacked")
-    api.download_firmware(fw["id"], fw["file_name"], part, PS4_ZIP_MAX, _i18n.tr("PS4 system modules"),
+    api.download_firmware(fw["id"], fw["file_name"], part, PS4_ZIP_MAX, "PS4 system modules",
                           _i18n.tr("%s is too big for PS4 system modules; not installed.") % fw["file_name"],
-                          tick=lambda n: progress("Downloading", n, size))
+                          tick=lambda n: progress(_i18n.N_("Downloading"), n, size))
     md5 = _bios.file_md5(part)
     if fw.get("md5_hash") and fw["md5_hash"].lower() != md5:
         raise _core.RommError(_i18n.tr("%s didn't arrive as RomM has it: try again") % fw["file_name"])
@@ -171,7 +171,7 @@ def _install_ps4(api, fw, folder, work, size, reserve, progress):
             _core.sync_file(p)
             files[name] = _extras._sig(p)                                # a rename keeps it
             done += info.file_size
-            progress("Unpacking", done, total)
+            progress(_i18n.N_("Unpacking"), done, total)
     os.makedirs(folder, exist_ok=True)
     old = _ps4_record(folder)
     was = {}                                                             # name: every signature the app gave it

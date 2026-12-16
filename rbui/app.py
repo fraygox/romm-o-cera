@@ -480,11 +480,11 @@ class App:
             else:
                 parts.append(_("a package (.pkg), which can't start as it is: %s") % (
                     _("turn on %s in Settings first") % _v(conv.setting_name) if conv.tool.supported() else
-                    conv.tool.unfit() or conv.tool.help["cpu"]))
+                    conv.tool.unfit() or _v(conv.tool.help["cpu"])))
         elif lay and lay["convert"] == rommlib.CONVERTER["ps3"].label:
             parts.append(_("then made into a .ps3 game folder in the background (read from the zip)"))
         elif lay and lay["convert"]:
-            parts.append(_("then compressed to %s in the background") % lay["convert"])
+            parts.append(_("then compressed to %s in the background") % _v(lay["convert"]))
         # the parts are a list (", "), then where it goes and the space left, each its own sentence
         out = ", ".join(parts)
         after, keep = self.free_after_queue(), rommlib.keep_free_bytes(self.cfg)
@@ -812,7 +812,7 @@ class App:
                     try:
                         roms[key].append(api.rom(i))
                     except rommlib.RommError as e:
-                        if "HTTP 404" not in str(e):            # (gone again already: nothing to get)
+                        if rommlib.http_status(e) != 404:       # (gone again already: nothing to get)
                             raise
             return new, gone, roms
 
@@ -949,7 +949,7 @@ class App:
                     try:
                         roms[req["id"]] = api.rom(req["rom_id"])
                     except rommlib.RommError as e:
-                        if "HTTP 404" in str(e):
+                        if rommlib.http_status(e) == 404:
                             roms[req["id"]] = None             # hidden from this token, or deleted
                         else:
                             rommlib.log("remote installs: %s" % e)      # asked again next round
@@ -1506,8 +1506,7 @@ class App:
         w["stop"] = True
         self.when_idle = fn
         self.toast(_("Stopping after the game it's on…") if w["what"] == "game" else
-                   _("Stopping after the file it's on…") if w["what"] == "file" else
-                   "Stopping after the %s it's on…" % w["what"])
+                   _("Stopping after the file it's on…"))             # (what: "game" or "file")
 
     def idle_check(self):
         """Each frame: run what waited for the batch to stop."""

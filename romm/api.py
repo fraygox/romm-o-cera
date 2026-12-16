@@ -339,16 +339,23 @@ class Api:
         whole in memory, and on disk (fsync) before it returns, so a power cut
         can't leave an empty file once the caller renames it in. Raises
         RommError ("<what> download failed …", or too_big past the cap) with
-        `part` removed. tick(bytes so far): after each piece; it may sleep."""
+        `part` removed. tick(bytes so far): after each piece; it may sleep.
+        what: a key of FIRMWARE_FAILED ("BIOS", "Key", "PS4 system modules")."""
+        known = FIRMWARE_FAILED.get(what)
+
+        def failed(arg, http=False):
+            if known:
+                return _i18n.trv(known[http]) % arg
+            return (_i18n.tr("%s download failed: HTTP %d") if http else _i18n.tr("%s download failed (%s)")) % (what, arg)
         try:
             r = self.s.get("%s/api/firmware/%d/content/%s" % (self.base, fw_id, urllib.parse.quote(name)),
                            timeout=60, stream=True)
         except Exception as e:
-            raise _core.RommError(_i18n.tr("%s download failed (%s)") % (what, e.__class__.__name__)) from None
+            raise _core.RommError(failed(e.__class__.__name__)) from None
         try:
             if r.status_code != 200:
                 _net.discard(r)
-                raise _http_error(_i18n.tr("%s download failed: HTTP %d") % (what, r.status_code), r.status_code)
+                raise _http_error(failed(r.status_code, http=True), r.status_code)
             n = 0
             with open(part, "wb") as f:
                 for chunk in r.iter_content(1 << 20):
@@ -367,7 +374,7 @@ class Api:
                 pass
             if isinstance(e, _core.RommError):
                 raise
-            raise _core.RommError(_i18n.tr("%s download failed (%s)") % (what, e.__class__.__name__)) from None
+            raise _core.RommError(failed(e.__class__.__name__)) from None
         finally:
             r.close()
 
@@ -672,7 +679,7 @@ def recommendation_why(item):
             continue
         facet, value = r.get("facet"), str(r.get("value") or "").strip()
         if facet == "decade" and value:
-            value += "s"                                   # RomM gives the decade's first year
+            value = _i18n.tr("%ss") % value                # RomM gives the decade's first year: "1990s"
         elif facet in REASON_WORDS:
             value = _i18n.trv(REASON_WORDS[facet])
         if value and value not in out:
@@ -814,6 +821,13 @@ class Prefetch:
 
 
 PAIR_CODE_LEN = 8
+# download_firmware's failures, by what's downloaded: whole sentences (trv() where raised)
+FIRMWARE_FAILED = {
+    "BIOS": (_i18n.N_("BIOS download failed (%s)"), _i18n.N_("BIOS download failed: HTTP %d")),
+    "Key": (_i18n.N_("Key download failed (%s)"), _i18n.N_("Key download failed: HTTP %d")),
+    "PS4 system modules": (_i18n.N_("PS4 system modules download failed (%s)"),
+                           _i18n.N_("PS4 system modules download failed: HTTP %d")),
+}
 PAIR_BAD_CODE = _i18n.N_("That code isn't valid or has expired — make a new one in RomM")
 
 

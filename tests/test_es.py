@@ -365,10 +365,16 @@ def test_message_box_retried_when_es_did_not_take_it(es, monkeypatch):
 
 def test_every_refusal_of_the_token_gets_the_message_box():
     import rb_dl
+    def failed(message, status=None):
+        j = _jobs(("Failed", message, 0)).jobs[-1]
+        j.status = status
+        return j
     for m in ("RomM rejected the token (HTTP 401)", "RomM refused: the token's owner is disabled (HTTP 403)",
               "Download failed: HTTP 401", "Download failed: HTTP 403"):
-        assert rb_dl._rejected(m), m
-    assert not rb_dl._rejected("Download failed: HTTP 500")
+        assert rb_dl._rejected(failed(m)), m                 # (an older rommlib's job: its English message tells)
+    assert not rb_dl._rejected(failed("Download failed: HTTP 500"))
+    assert rb_dl._rejected(failed("\u2063in another language", 401))      # its status tells, whatever the words
+    assert not rb_dl._rejected(failed("RomM rejected the token (HTTP 401)", 500))
 
 
 def test_a_renamed_games_alt_box_art_is_carried(isolated):

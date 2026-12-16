@@ -373,7 +373,7 @@ class CollectionScreen(Screen):
             return [("B", _("Back"))]
         h = [("A", _("Open"))]
         if not door(it):
-            h.append(("X", _v(pads.ACTIONS)))
+            h.append(("X", pads.ACTIONS))
         if not self.vtype and k["key"] != "browse":
             h.append(("Y", _("Shelves") if self.wall else _("All kept") if k["key"] == "kept" else
                       _v(ALL_OF[k["key"]]) if k["key"] in ALL_OF else _("All %s") % k["label"].lower()))

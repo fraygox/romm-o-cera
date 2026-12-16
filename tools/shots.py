@@ -69,6 +69,11 @@ import rommlib  # noqa: E402
 from fake_es import FakeES  # noqa: E402
 import uifacade  # noqa: E402  (tests/uifacade.py)
 
+# Text a scene makes up in the app's place (a message a worker or a check wrote, a gallery's
+# labels): through tr(), so it's in the player's language where the app has the same words, and the
+# audit language (ROMM_BROWSER_LANG=xx) lists only what the app itself draws untranslated.
+T, TN = rommlib.tr, rommlib.trn
+
 for _ in range(100):
     try:
         if requests.get(os.environ["ROMM_URL"] + "/api/platforms", timeout=1).ok:
@@ -192,12 +197,12 @@ def fake_jobs():
         job("Quill Archive Tactics (USA) (Disc 1)", "psx", J.DOWNLOADING, done_bytes=420 * MB, speed=38 * MB,
             total_bytes=700 * MB),
         job("Velvet Heron Racing (USA)", "ps2", J.EXTRACTING, message=""),
-        job("Russet Badger Party (USA)", "psx", J.EXTRACTING, message="Waiting to unpack"),
+        job("Russet Badger Party (USA)", "psx", J.EXTRACTING, message=T("Waiting to unpack"), unpack_wait=True),
         job("Juniper Glacier Chronicles (USA) (Disc 1)", "psx", J.QUEUED, short_space=3 << 30, retry_at=LATER,
-            message="Waiting for space"),
+            message=T("Waiting for space")),
         job("Pebble Otter (Europe)", "psx", J.QUEUED, retry_at=LATER),
-        job("Cobalt Comet Rally (USA)", "psx", J.DONE, verified=True, message="Ready to play, checksum OK"),
-        job("Flaky Cart (USA)", "gba", J.FAILED, message="Checksum doesn't match RomM after 2 tries"),
+        job("Cobalt Comet Rally (USA)", "psx", J.DONE, verified=True, message=T("Ready to play, checksum OK")),
+        job("Flaky Cart (USA)", "gba", J.FAILED, message=T("Checksum doesn't match RomM after 2 tries")),
     ]
 
 
@@ -222,7 +227,7 @@ def fake_conversions():
                           "message": "OK Indigo Pagoda 2 (USA).cue -> Indigo Pagoda 2 (USA).chd (0.43 GB -> 0.21 GB)",
                           "sources": ["Indigo Pagoda 2 (USA).cue"], "mode": "createcd"}) + "\n")
         f.write(_j.dumps({"time": time.time() - 300, "task": "0-b.json", "result": "failed",
-                          "message": "Misplaced.iso: not a GameCube/Wii disc image (dolphin-tool verify failed)",
+                          "message": "Misplaced.iso: " + T("not a GameCube/Wii disc image (dolphin-tool verify failed)"),
                           "sources": ["Misplaced.iso"], "mode": "rvz", "retry": {"mode": "rvz"}}) + "\n")
 
 
@@ -275,9 +280,9 @@ def fake_audit():
         {"system": "psx", "path": stem, "severity": "damaged",
          "rom": {"id": 901, "name": "Copper Lighthouse (USA) (Disc 1)", "fs_name": "Copper Lighthouse (USA) (Disc 1).zip",
                  "fs_name_no_ext": "Copper Lighthouse (USA) (Disc 1)", "platform_id": 7},
-         "problem": "Disc image cut short: boot files missing"},
+         "problem": T("Disc image cut short: boot files missing")},
         {"system": "psx", "path": os.path.join(R, "psx/Cobalt Comet Rally (USA).chd"), "severity": "differs", "rom": None,
-         "problem": "Smaller than RomM's copy (a trimmed image?)"}],
+         "problem": T("Smaller than RomM's copy (a trimmed image?)")}],
         {"checked": 412, "matched": 398, "unmatched": 14,
          "unmatched_names": ["psx/Pebble Otter (My hack).chd", "gba/Kettle Derby (Homebrew).gba",
                              "nes/Marble Teapot (Homebrew).nes"]}, False)
@@ -488,7 +493,7 @@ def party_list(players=2, menu=False):
     if menu:
         def opened():
             gl.action("x")
-            app.modal.sel = next(i for i, e in enumerate(app.modal.entries) if e and e[0] == "Players")
+            app.modal.sel = next(i for i, e in enumerate(app.modal.entries) if e and e[0] == rommlib.tr("Players"))     # (as the menu says it)
         app._after = opened
 
 
@@ -697,25 +702,26 @@ class WidgetsGallery(rb.Screen):
         self.remote = next(r for r in self.roms if app_.rom_status(r)[0] != "installed")
 
     def crumbs(self):
-        return ["Widgets"]
+        return [T("Widgets")]
 
     def draw(self, c):
         from types import SimpleNamespace
         f, a, roms = self.f, self.app, self.roms
         x0, x1 = 48, 744
-        rb.pill_row(c, f.body, ["Search", "Platforms", "Collections", "Downloads", "On this box", "Settings"],
+        rb.pill_row(c, f.body, [T(x) for x in ("Search", "Platforms", "Collections", "Downloads", "On this box", "Settings")],
                     x0, x1, 84, focus=1)
-        rb.text(c, f.h3, "Recently added", (x0, 136), rb.TEXT)
-        rb.text(c, f.small, "%d games" % len(roms), (x1, 139), rb.FAINT, "topright")
+        rb.text(c, f.h3, T("Recently added"), (x0, 136), rb.TEXT)
+        rb.text(c, f.small, TN("%s game", "%s games", len(roms)) % len(roms), (x1, 139), rb.FAINT, "topright")
         self.shelf.draw(c, a, roms, x0, x1, 166, sel=0)
         cards = [(name, roms[3 * i:3 * i + 4], n) for i, (name, n) in enumerate(self.colls)]
         self.cards.draw(c, a, cards, x0, x1, 306, sel=1, tile=lambda c_, it, r, on: rb.collection_card(
-            c_, a, it[0], it[1], r, on, "%d games" % it[2]))
-        rb.pill_row(c, f.small, ["All · 12", "Matches RomM · 8", "Newer in RomM · 2", "Not in RomM · 2"],
+            c_, a, it[0], it[1], r, on, TN("%s game", "%s games", it[2]) % it[2]))
+        rb.pill_row(c, f.small, ["%s · %d" % (T(x), n) for x, n in (("All", 12), ("Matches RomM", 8), ("Newer in RomM", 2),
+                                                                    ("Not in RomM", 2))],
                     x0, x1, 426, active=1, dots=[None, rb.GREEN, rb.BLUE, rb.FAINT], h=32)
         for k, (col, title, parts) in enumerate((
-                (rb.BLUE, "Downloading 42%, 12.0 MB/s", [(0.42, rb.BLUE)]),
-                (rb.AMBER, "Backlog: 6 fit now, 2 wait for space", [(0.6, rb.ACCENT), (0.3, rb.AMBER)]))):
+                (rb.BLUE, T("Downloading %d%%, %s/s") % (42, "12.0 MB"), [(0.42, rb.BLUE)]),
+                (rb.AMBER, T("Backlog: 6 fit now, 2 wait for space"), [(0.6, rb.ACCENT), (0.3, rb.AMBER)]))):
             r = pygame.Rect(x0, 472 + k * 64, x1 - x0, 58)
             rb.rrect(c, rb.PANEL, r, 12)
             rb.state_stripe(c, r, col)
@@ -724,8 +730,8 @@ class WidgetsGallery(rb.Screen):
             rb.text(c, f.small, title, (r.left + 62, r.top + 32), rb.FAINT, maxw=300)
             rb.meter(c, (r.right - 260, r.centery - 3, 240, 6), parts)
         y = 616
-        x = rb.status_chip(c, f.small, "Playing", (x0, y + 12), anchor="midleft").right + 10
-        x = rb.status_chip(c, f.small, "On your backlog", (x, y + 12), rb.AMBER, "midleft").right + 14
+        x = rb.status_chip(c, f.small, T("Playing"), (x0, y + 12), anchor="midleft").right + 10
+        x = rb.status_chip(c, f.small, T("On your backlog"), (x, y + 12), rb.AMBER, "midleft").right + 14
         x = rb.stars(c, 3, (x, y + 12)) + 14
         rb.tag(c, f.tiny, "roms/psx", (x, y + 12), "midleft")
         # the hero side: backdrop, cover, facts, the verbs
@@ -736,10 +742,10 @@ class WidgetsGallery(rb.Screen):
         tx, tw = 928, 1232 - 928
         rb.text(c, f.h2, rb.rom_title(rom), (tx, 84), rb.TEXT, maxw=tw)
         rb.text(c, f.small, "PlayStation · 1998 · Racing", (tx, 118), rb.DIM, maxw=tw)
-        rb.facts(c, f, [("Size", rb.human_size(rom.get("fs_size_bytes"))), ("Format", "CHD (from CUE/BIN)"),
-                        ("Region", "USA"), ("Developer", "Placeholder Soft"), ("Players", "1-2"),
-                        ("Released", "1998"), ("Genre", "Racing, Arcade"), ("Manual", "Included")],
-                 (tx, 148, tw, 112), cols=2, bg=rb.BG, slot="gallery-facts", strong=("Size",))
+        rb.facts(c, f, [(T("Size"), rb.human_size(rom.get("fs_size_bytes"))), (T("Format"), T("CHD (from CUE/BIN)")),
+                        (T("Region"), "USA"), (T("Developer"), "Placeholder Soft"), (T("Players"), "1-2"),
+                        (T("Released"), "1998"), (T("Genre"), "Racing, Arcade"), (T("Manual"), T("Included"))],
+                 (tx, 148, tw, 112), cols=2, bg=rb.BG, slot="gallery-facts", strong=(T("Size"),))
         vr = pygame.Rect(788, 290, 1232 - 788, rb.VERB_H)
         rb.verb_button(c, f, vr, **rb.game_verb(a, rom))
         rb.verb_note(c, f, vr, rb.game_note(a, rom))
@@ -749,8 +755,8 @@ class WidgetsGallery(rb.Screen):
         job = SimpleNamespace(state=J.DOWNLOADING, done_bytes=42, total_bytes=100, speed=12 << 20)
         rb.verb_button(c, f, (788, 490, vr.width, rb.VERB_H), **rb.game_verb(a, self.remote, ("active", job)))
         w1 = vr.width * 3 // 5
-        rb.verb_button(c, f, (788, 556, w1, rb.VERB_H), "Unpick", "quiet", "3 picked")
-        rb.verb_button(c, f, (788 + w1 + 12, 556, vr.width - w1 - 12, rb.VERB_H), "Not in RomM", "off")
+        rb.verb_button(c, f, (788, 556, w1, rb.VERB_H), T("Unpick"), "quiet", T("3 picked"))
+        rb.verb_button(c, f, (788 + w1 + 12, 556, vr.width - w1 - 12, rb.VERB_H), T("Not in RomM"), "off")
         rb.progress_bar(c, (788, 630, vr.width, 8), 0.7, rb.GREEN)
 
 
@@ -847,7 +853,7 @@ def music_play(tracks=None, paused=False, focus=None, back=False, mix=False, vie
         if search:
             app.push(rb.MusicSearchScreen(app, search, {"albums": juke.albums()}))
         elif wall == "all":
-            app.push(rb.AlbumWallScreen(app, "Every soundtrack", juke.albums()))
+            app.push(rb.AlbumWallScreen(app, T("Every soundtrack"), juke.albums()))
             app.stack[-1].i = 3
         elif wall:
             juke.action("y")
@@ -930,13 +936,13 @@ def bulk(kind):
             got = platform_roms(pid)
             roms += got
             labels += [names[pid]] * len(got)
-        m = rb.BulkDownload(app, "Download 5 platforms?", roms=roms, labels=labels, whole=True,
-                            what="Every game not on this box yet, one platform after another.")
+        m = rb.BulkDownload(app, TN("Download {:,} platform?", "Download {:,} platforms?", 5).format(5), roms=roms,
+                            labels=labels, whole=True, what=T("Every game not on this box yet, one platform after another."))
     else:
         pid = 1 if kind == "fits" else 6
         name = next(p.get("display_name") or p["name"] for p in app.platforms if p["id"] == pid)
-        m = rb.BulkDownload(app, "Download this whole list?", roms=platform_roms(pid), whole=kind != "list",
-                            what=name + (", every game." if kind != "list" else ", with this list's filters."))
+        m = rb.BulkDownload(app, T("Download this whole list?"), roms=platform_roms(pid), whole=kind != "list",
+                            what=(T("%s, every game.") if kind != "list" else T("%s, with this list's filters.")) % name)
     app.modal = m
 
 
@@ -1083,19 +1089,19 @@ SCENES = [
     ("settings-remoteinstall", lambda: (app.cfg.update(device_id="dev-1"), app.push(settings_at("remoteinstall")))),
     ("settings-remotepush", lambda: (app.cfg.update(device_id="dev-1"), app.push(settings_at("remotepush")))),
     ("device-pair", lambda: device_pair()),
-    ("device-pair-error", lambda: device_pair("The pairing was refused in RomM")),
+    ("device-pair-error", lambda: device_pair(T("The pairing was refused in RomM"))),
     ("settings-downloads", lambda: app.push(settings_at("overlap"))),
     ("settings-metadata", lambda: app.push(settings_at("esvideo"))),
     ("settings-hub-metadata", lambda: app.push(settings_at("§", 3))),
     ("settings-compression", lambda: app.push(settings_at("rvz"))),
     ("settings-ps4pkg", lambda: app.push(settings_at("ps4pkg"))),
     ("settings-ps4pkg-confirm", lambda: ps4_packages(confirm=True)),
-    ("downloads-ps4-off", lambda: ps4_packages("turn on Unpack PS4 packages in Settings, then use Compress games")),
+    ("downloads-ps4-off", lambda: ps4_packages(T("turn on %s in Settings, then use Compress games") % T("Unpack PS4 packages"))),
     ("downloads-ps4-noted", lambda: ps4_noted(
         "Lorem Quest [v01.12].pkg stays packed: it only holds the changes to an earlier version (a delta update): a full "
         "one is needed (and 2 more); unpacked with its update 1.09 and 2 DLC", "with its update 1.09 and 2 DLC")),
     ("downloads-ps4-locked", lambda: ps4_packages(
-        "it's a locked PlayStation Store package: only homebrew and unlocked dumps of your own games can be unpacked")),
+        T("it's a locked PlayStation Store package: only homebrew and unlocked dumps of your own games can be unpacked"))),
     ("settings-switchkeys", lambda: app.push(settings_at("switchkeys"))),
     ("settings-nszblock", lambda: app.push(settings_at("nszblock"))),
     ("settings-app", lambda: app.push(settings_at("credits"))),
@@ -1213,17 +1219,18 @@ SCENES = [
     ("switch-actions", lambda: switch_page(here=True, then=lambda: app.dispatch("x"))),
     ("switch-page-here", lambda: switch_page(here=True, extras_here=True)),
     ("switch-actions-here", lambda: switch_page(here=True, extras_here=True, then=lambda: app.dispatch("x"))),
-    ("toast", lambda: app.toast("Picked 3 games (4.2 GB) — check the list, then {X} to delete them")),
+    ("toast", lambda: app.toast(TN("Picked %s game (%s) — check the list, then {X} to delete them",
+                                     "Picked %s games (%s) — check the list, then {X} to delete them", 3) % ("3", "4.2 GB"))),
     ("confirm-long-verb", lambda: setattr(app, "modal", rb.Confirm(
-        app, "Go back to v0.9.0+n20261013.1653.af9aecd?", "Swaps the previous version back in, then restarts.",
-        "Go back and restart", lambda: None, danger=True))),
+        app, T("Go back to %s?") % "v0.9.0+n20261013.1653.af9aecd", T("Swaps the previous version back in, then restarts."),
+        T("Go back and restart"), lambda: None, danger=True))),
     ("confirm-danger", lambda: setattr(app, "modal", rb.Confirm(
-        app, "Delete 3 games?", "Frees about 4.2 GB. Saves and states are kept.",
-        "Delete 3", lambda: None, danger=True))),
+        app, TN("Delete %s game?", "Delete %s games?", 3) % "3", T("Frees about 4.2 GB. Saves and states are kept."),
+        T("Delete %s") % "3", lambda: None, danger=True))),
     ("confirm-long-title", lambda: setattr(app, "modal", rb.Confirm(
-        app, "Download Copper Lighthouse (USA) (Disc 1) again?", "Missing file: Copper Lighthouse (USA) "
-        "(Disc 1) (Track 2).bin. RomM's copy of the game is downloaded into its folder again.",
-        "Download again", lambda: None))),
+        app, T("Download %s again?") % "Copper Lighthouse (USA) (Disc 1)", T("Missing file: %s") %
+        "Copper Lighthouse (USA) (Disc 1) (Track 2).bin" + ". " + T("RomM's copy of the game is downloaded into its folder again."),
+        T("Download again"), lambda: None))),
     ("delete-confirm-media", delete_with_media),
     ("check-games-notes", lambda: (fake_audit(), fake_unseen(), app.push(rb.OnThisBoxScreen(app)),
                                    app.push(rb.CheckScreen(app)),
@@ -1311,6 +1318,7 @@ def step(app_):
             app.running = False
             return []
         st, name, setup = plan[state["i"]]
+        rb.draw.AUDIT_SCENE[0] = name
         reset()
         set_style(st)
         try:
@@ -1447,8 +1455,18 @@ if args.readme:
 if rommlib.language() == "xx":       # the audit language: what reached the screen without going through tr()
     seen = sorted(rb.draw.AUDIT_SEEN.items(), key=lambda kv: kv[0].lower())
     with open(os.path.join(args.out, "untranslated.txt"), "w", encoding="utf-8") as f:
-        f.write("".join("%5d  %s\n" % (n, s_.replace("\n", "\\n")) for s_, n in seen))
+        f.write("".join("%5d  %s    [%s]\n" % (n, s_.replace("\n", "\\n"),
+                                                " ".join(sorted(rb.draw.AUDIT_WHERE.get(s_, ()))[:3]))
+                        for s_, n in seen))
     print("%d strings drawn without tr(): %s" % (len(seen), os.path.join(args.out, "untranslated.txt")))
+    # ...and the values trv() translated that no N_() (or tr()) marks: the catalog won't have them
+    sys.path.insert(0, os.path.join(APP, "tools"))
+    import i18n as i18n_tool
+    marked = {k[1] for k in i18n_tool.extract()[0]}
+    loose = sorted((s_ for s_ in rommlib.TRV_SEEN if isinstance(s_, str) and s_ not in marked), key=str.lower)
+    with open(os.path.join(args.out, "unmarked-values.txt"), "w", encoding="utf-8") as f:
+        f.write("".join("%s\n" % s_.replace("\n", "\\n") for s_ in loose))
+    print("%d values given to trv() that no N_() marks: %s" % (len(loose), os.path.join(args.out, "unmarked-values.txt")))
 print("%d screenshots in %s (%d scenes x %d styles)" % (sum(len(v) for v in results.values()), args.out,
                                                         len(SCENES), len(styles)))
 for f_ in failures:

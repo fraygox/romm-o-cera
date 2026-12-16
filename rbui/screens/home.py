@@ -280,7 +280,7 @@ class HomeScreen(Screen):
     def hints(self):
         key, shelf, it = self.focused()
         if shelf and key != "collections":
-            return [("A", _("Open")), ("X", _v(pads.ACTIONS)), ("Y", _("Game night")), ("B", _("Exit"))]
+            return [("A", _("Open")), ("X", pads.ACTIONS), ("Y", _("Game night")), ("B", _("Exit"))]
         return [("A", _("Open")), ("Y", _("Game night")), ("B", _("Exit"))]
 
     def action(self, a):
@@ -693,7 +693,7 @@ class PlatformScreen(Screen):
             return [("A", _("Pick")), ("X", _("Download selected platforms")),
                     ("Y", _("Pick none") if self.picks and len(self.picks) == len(self.app.platforms) else _("Pick all")),
                     ("B", _("Stop picking"))]
-        return [("A", _("Open")), ("X", _v(pads.ACTIONS)), ("Y", _("Search platform")), ("L", _("Page up")),
+        return [("A", _("Open")), ("X", pads.ACTIONS), ("Y", _("Search platform")), ("L", _("Page up")),
                 ("R", _("Page down")), ("B", _("Back"))]
 
     def draw(self, c):

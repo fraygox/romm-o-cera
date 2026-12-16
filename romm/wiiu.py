@@ -261,7 +261,7 @@ def wiiu_check(src):
     except OSError as e:
         raise WiiuError(_i18n.tr("can't read it (%s)") % (e.strerror or e)) from None
     keys = wiiu_keys()
-    memo = (st.st_size, st.st_mtime_ns, _KEYS["sig"], len(keys))
+    memo = (st.st_size, st.st_mtime_ns, _KEYS["sig"], len(keys), _i18n.language_gen())     # (the reason is in words)
     hit = _CHECKED.get(src)
     if hit and hit[0] == memo:
         if hit[1]:
@@ -320,7 +320,7 @@ def fetch_wiiu_keys(api, platform_id):
         if (fw.get("file_size_bytes") or 0) > cap:
             continue                            # bigger than any key file: not worth fetching
         part = dest + ".part"
-        api.download_firmware(fw["id"], name, part, cap, _i18n.tr("Key"),
+        api.download_firmware(fw["id"], name, part, cap, "Key",
                               _i18n.tr("%s is too big for a key file; not kept.") % name)
         try:
             found = _file_keys(part, name)

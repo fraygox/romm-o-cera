@@ -619,7 +619,7 @@ class GameListScreen(ListScreen):
         app.bg(lambda: rommlib.fetch_bios(app.api, offers, system), done)
 
     def hints(self):
-        return self.list_hints(("A", _("Open")), ("X", _v(pads.ACTIONS)), ("Y", _("Search")))
+        return self.list_hints(("A", _("Open")), ("X", pads.ACTIONS), ("Y", _("Search")))
 
     def rom_status(self, rom):
         return self.app.rom_status(rom)

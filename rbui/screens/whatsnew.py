@@ -1,7 +1,7 @@
 """What's new: this version's release notes, once after an update (and from Settings, Updates)."""
 
 import rommlib
-from rommlib import tr as _, trn as _n, trv as _v, N_
+from rommlib import tr as _, trn as _n, N_
 from rbui import theme
 from rbui.draw import scroll_nudge
 from rbui.screens.about import DocsScreen
@@ -106,7 +106,7 @@ class WhatsNewScreen(Screen):
         r.title("v" + base, sub=build or None)
         word, made = rommlib.version_date()               # a nightly: the day it was built
         r.facts([(_("Channel"), _("Nightly") if nightly else _("Stable")),
-                 (_v(word), day(made))]
+                 (word, day(made))]
                 + ([(_("Updated from"), rommlib.short_version(self.prev))] if self.prev else []),
                 cols=2, lines=2 if self.prev else 1)
         r.rule()

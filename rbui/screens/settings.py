@@ -24,6 +24,28 @@ from rbui.startup import gpu_works
 from rbui.widgets.hero import day
 
 
+class SwitchValue(str):
+    """A row's value that is a switch's state: its words, translated, and which state it is ("on",
+    "off" or "na": not available). The hub counts the switches that are on by it, never by the words."""
+    state = None
+
+    @staticmethod
+    def of(text, state):
+        s = SwitchValue(text)
+        s.state = state
+        return s
+
+
+def switch_value(state):
+    """On, Off or Not available, as a row's value."""
+    return SwitchValue.of(_("On") if state == "on" else _("Off") if state == "off" else _("Not available"), state)
+
+
+def tool_value(t):
+    """A converter's switch's value, from rommlib.tool_state: a SwitchValue when it's On, Off or Not available."""
+    return SwitchValue.of(t["label"], t["state"]) if t.get("state") else t["label"]
+
+
 def tool_for(key):
     """The tool a switch (its config key) needs downloaded."""
     return next(c.tool for c in rommlib.CONVERTERS if c.setting == key)
@@ -82,10 +104,10 @@ class SettingsScreen(Screen):
         tok = cfg["token"] or ""
         masked = (tok[:4] + "…" + tok[-4:]) if len(tok) > 10 else (_("set") if tok else _("not set"))
         tls = rommlib.norm_verify(cfg["verify_tls"])
-        tls_s = _("On") if tls is True else (_("Off") if tls is False else _("CA: %s") % os.path.basename(tls))
+        tls_s = switch_value("on" if tls else "off") if isinstance(tls, bool) else _("CA: %s") % os.path.basename(tls)
         arcade = dict(cfg["platform_map"] or {}).get("arcade") or rommlib.PLATFORM_MAP["arcade"]
         def onoff(v):
-            return _("On") if v else _("Off")
+            return switch_value("on" if v else "off")
 
         def tool_row(key):
             """A switch whose converter needs a download: its state, or how far the download is."""
@@ -142,17 +164,17 @@ class SettingsScreen(Screen):
             ("fillinfo", N_("Fill in game info"), _("Open"), _("Add what RomM has to games already here")),
             sec(N_("Disc compression")),
             table("chd"),
-            row("rvz", rvz["label"], rvz["help"]),
+            row("rvz", tool_value(rvz), rvz["help"]),
             table("xboxboot"),
             table("squashfs"),
             table("z3ds"),
             table("nszblock"),
-            row("zar", zar["label"], zar["help"]),
-            row("wux", wux["label"], wux["help"]),
-            row("wua", wua["label"], wua["help"]),
+            row("zar", tool_value(zar), zar["help"]),
+            row("wux", tool_value(wux), wux["help"]),
+            row("wua", tool_value(wua), wua["help"]),
             table("ps3folders"),
-            row("ps3decrypt", onoff(cfg["ps3_decrypt"]) if rommlib.ps3_decrypt_supported() else _("Not available")),
-            row("ps4pkg", ps4["label"], ps4["help"]),
+            row("ps3decrypt", onoff(cfg["ps3_decrypt"]) if rommlib.ps3_decrypt_supported() else switch_value("na")),
+            row("ps4pkg", tool_value(ps4), ps4["help"]),
             row("chdthreads", (_("Auto (%d of %d)") % (rommlib.auto_chd_threads(), rommlib.cpu_threads()))
                 if str(cfg["chd_threads"]) == "auto" else
                 _("%d of %d") % (rommlib.chd_threads(cfg), rommlib.cpu_threads())),
@@ -226,17 +248,20 @@ class SettingsScreen(Screen):
         "speed": lambda cfg: "%g MB/s" % float(cfg["speed_while_playing"]) if cfg["speed_while_playing"] else _("No limit"),
         "language": lambda cfg: rommlib.LANGUAGE_NAMES.get(cfg["language"], "English"),     # each in its own language
         "soundstyle": lambda cfg: _v(SOUND_STYLES.get(cfg["sound_style"], SOUND_STYLES["classic"])[0]),
-        "sounds": lambda cfg: {"quiet": _("Quiet"), "off": _("Off")}.get(cfg["sounds"], _("On")),
-        "popupsounds": lambda cfg: {"quiet": _("Quiet"), "off": _("Off")}.get(cfg["popup_sounds"], _("On")),
+        "sounds": lambda cfg: {"quiet": _("Quiet"), "off": switch_value("off")}.get(cfg["sounds"],
+                                                                                   switch_value("on")),
+        "popupsounds": lambda cfg: {"quiet": _("Quiet"), "off": switch_value("off")}.get(cfg["popup_sounds"],
+                                                                                        switch_value("on")),
         "colltiles": lambda cfg: {"small": _("Small"), "large": _("Large")}.get(cfg["collection_tiles"], _("Medium")),
         "maxfps": lambda cfg: "%d fps" % cfg["max_fps"] if cfg["max_fps"] else _("No limit"),
-        "framecounter": lambda cfg: {"fps": _("Frames"), "profiler": _("Details")}.get(cfg["frame_counter"], _("Off")),
+        "framecounter": lambda cfg: {"fps": _("Frames"), "profiler": _("Details")}.get(cfg["frame_counter"],
+                                                                                    switch_value("off")),
         "channel": lambda cfg: _("Nightly") if cfg["update_channel"] == "nightly" else _("Stable"),
         "cachelimit": lambda cfg: (rommlib.human_size(rommlib.cache_limit_bytes(cfg))
                                    if rommlib.cache_limit_bytes(cfg) else _("No limit")),
         "esimage": lambda cfg: _("Box art") if cfg["es_image"] == "boxart" else _("Screenshot"),
         "esvideo": lambda cfg: (_("Up to %d MB") % (rommlib.es_video_max(cfg) >> 20)) if rommlib.es_video_max(cfg)
-        else _("Off"),
+        else switch_value("off"),
     }
 
     def _wake(self, app):
@@ -302,10 +327,10 @@ class SettingsScreen(Screen):
     def _value(self, st):
         """A generic row's value text."""
         if not self._available(st):
-            return _("Not available")
+            return switch_value("na")
         if st.kind == "choice":
             return self.SHOW[st.row](self.app.cfg)
-        return _("On") if self.app.cfg[st.key] else _("Off")
+        return switch_value("on" if self.app.cfg[st.key] else "off")
 
     STYLES = ["auto", "xbox", "playstation", "nintendo"]
     SPEEDS = rommlib.SPEEDS                   # MB/s, 0 = no limit
@@ -772,9 +797,8 @@ class SettingsScreen(Screen):
             return _("Update available")
         if row is not None:                              # "": nothing to say (Help's rows only open things)
             return next((it[2] for it in items if it[0] == row), "")
-        on, off, na = _("On"), _("Off"), _("Not available")      # the switches' values, as items() made them
-        states = [items[i][2] for i in rows if items[i][2] in (on, off, na)]
-        return _("%d of %d on") % (states.count(on), len(states))
+        states = [items[i][2].state for i in rows if getattr(items[i][2], "state", None)]   # the switches (SwitchValue)
+        return _("%d of %d on") % (states.count("on"), len(states))
 
     def draw(self, c):
         self.frame_items = self.items()

@@ -102,7 +102,7 @@ def fetch_switch_keys(api, platform_ids):
                 continue
             part = os.path.join(folder, ".romm-o-cera-%s.part" % name)
             try:
-                api.download_firmware(fw["id"], fw["file_name"], part, cap, _i18n.tr("Key"),
+                api.download_firmware(fw["id"], fw["file_name"], part, cap, "Key",
                                       _i18n.tr("%s is too big for a key file; not kept.") % name)
                 with open(part, "rb") as f:
                     good = is_switch_keys(name, f.read())

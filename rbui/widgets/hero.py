@@ -132,7 +132,7 @@ def game_note(app, rom, status=None):
         return _("Starts it in EmulationStation.")
     lay = app.layout(rom)
     if lay and lay["convert"]:
-        return _("Saved to roms/%s, then %s.") % (system, lay["convert"])
+        return _("Saved to roms/%s, then %s.") % (system, _v(lay["convert"]))
     return _("Saved to roms/%s.") % system
 
 

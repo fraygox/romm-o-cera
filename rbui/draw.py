@@ -224,6 +224,8 @@ def _font_for(font, chain, ch):
 
 AUDIT_SEEN = {}        # in the audit language ("xx", tools/i18n.py audit): text drawn that no tr() made -> times
 AUDIT_OK = set()       # ...and text that did, its mark taken off (a marquee, a wrapped line drawn from it again)
+AUDIT_SCENE = [None]   # what's on screen (tools/shots.py: the scene) -> AUDIT_WHERE[text]: where it was seen
+AUDIT_WHERE = {}
 
 
 def audit(s):
@@ -237,10 +239,27 @@ def audit(s):
         AUDIT_OK.add(" ".join(s.split()))
         return s
     if sum(ch.isalpha() for ch in s) >= 2:
+        cut = s.strip().endswith("…")
         core = " ".join(s.strip().rstrip("…").split())
-        if core not in AUDIT_OK and not any(core in ok for ok in AUDIT_OK):
+        if core not in AUDIT_OK and not any(_part_of(core, ok, cut) for ok in AUDIT_OK):
             AUDIT_SEEN[s] = AUDIT_SEEN.get(s, 0) + 1
+            if AUDIT_SCENE[0]:
+                AUDIT_WHERE.setdefault(s, set()).add(AUDIT_SCENE[0])
     return s
+
+
+def _part_of(core, ok, cut):
+    """core is a piece of the translated ok as drawing makes them: a wrapped line of it (whole
+    words), or with cut, its start cut short with "…" (which may end mid-word). Never just any
+    letters inside it ("Off" isn't part of "Offline")."""
+    at = ok.find(core)
+    while at >= 0:
+        end = at + len(core)
+        if (at == 0 or not ok[at - 1].isalnum() or not core[0].isalnum()) and \
+                (cut or end == len(ok) or not ok[end].isalnum() or not core[-1].isalnum()):
+            return True
+        at = ok.find(core, at + 1)
+    return False
 
 
 def _runs(font, s):

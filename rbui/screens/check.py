@@ -216,7 +216,7 @@ class AuditScreen(ListScreen):
     def hints(self):
         if self.findings is None:
             return [("B", _("Stop"))]
-        h = [("A", _("Download again")), ("X", _v(pads.ACTIONS))] if self.findings else []
+        h = [("A", _("Download again")), ("X", pads.ACTIONS)] if self.findings else []
         if self.redownloadable():
             h.append(("Y", _("Download all damaged again")))
         return self.list_hints(*h)
@@ -364,7 +364,7 @@ class AuditScreen(ListScreen):
             pins = rommlib.pin_files(self.replaced(f) or [f["path"]])     # what the confirm names, now
             app.modal = Confirm(app, _("Download %s again?") % name, "%s. %s" % (f["problem"].split(" · ")[0], how),
                                 _("Download again"),
-                                lambda: (self.redownload(f, pins), app.toast(_("Queued: %s") % name, theme.GREEN)))
+                                lambda: (self.redownload(f, pins), app.toast_as("queued", _("Queued: %s") % name, theme.GREEN)))
 
     def redownload_all(self):
         todo = self.redownloadable()
@@ -388,7 +388,8 @@ class AuditScreen(ListScreen):
                 self.redownload(f, pins[rid])
             self.picks.clear()
             self.picking = False
-            app.toast(_n("Queued %s game", "Queued %s games", len(uniq)) % "{:,}".format(len(uniq)), theme.GREEN)
+            app.toast_as("queued", _n("Queued %s game", "Queued %s games", len(uniq)) % "{:,}".format(len(uniq)),
+                         theme.GREEN)
         app.modal = Confirm(app, title, body, _("Download %s") % "{:,}".format(len(uniq)), go)
 
     def draw(self, c):
@@ -539,7 +540,7 @@ class CheckScreen(AuditScreen):
         else:
             first = [("A", _("Download again"))]
         y = [] if it is CHECK else [("Y", _("Quick check"))]
-        return self.list_hints(*(first + [("X", _v(pads.ACTIONS))] + y))
+        return self.list_hints(*(first + [("X", pads.ACTIONS)] + y))
 
     def list_actions(self):
         out = [(_("Quick check"), _("Missing tracks, damaged zips, cut-short discs, sizes against RomM"),

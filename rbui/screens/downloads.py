@@ -37,6 +37,12 @@ def sentence(msg):
     return msg if "." in first or "/" in first else msg[:1].upper() + msg[1:]
 
 
+def warning(j):
+    """A finished job's warning (a step after it went in didn't go through): the engine's j.warn; for
+    one from an older history file, which lacks it, what its (English) message says after ", but "."""
+    return getattr(j, "warn", "") or (j.message or "").partition(", but ")[2]
+
+
 class RateMeter:
     """How fast the queue really goes: the bytes downloads add, over the time they took,
     the last RATE_WINDOW seconds of it. Unlike the transfer speed it doesn't drop to nothing
@@ -269,7 +275,7 @@ class DownloadsScreen(ListScreen):
             if d.jobs:                                 # (what view() lists: every job)
                 h.append(("LEFT RIGHT", _("Downloads")))
             return h + [("L2 R2", _("Conversions")), ("B", _("Back"))]
-        h = [("A", _("Manage")), ("X", _v(pads.ACTIONS))] if d.jobs else []
+        h = [("A", _("Manage")), ("X", pads.ACTIONS)] if d.jobs else []
         P = rommlib.Job.PAUSED
         if any(not (j.active or j.state == P) for j in d.jobs):
             h.append(("Y", _("Clear finished")))
@@ -336,14 +342,15 @@ class DownloadsScreen(ListScreen):
         return _n("Removed %s download from the list", "Removed %s downloads from the list", n) % "{:,}".format(n)
 
     def each(self, fn, todo, msg):
-        """An action on several downloads: fn for each, picking ends, a toast says how many (msg(n))."""
+        """An action on several downloads: fn for each, picking ends, a toast says how many (msg(n);
+        said_queued_again's with the queued chime)."""
         def run():
             with self.app.downloader.one_save():     # one save for all of them, not one each
                 for j in todo:
                     fn(j)
             self.picks.clear()
             self.picking = False
-            self.app.toast(msg(len(todo)))
+            self.app.toast_as("queued" if msg == self.said_queued_again else None, msg(len(todo)))
         return run
 
     def pick_entries(self, jobs):
@@ -497,7 +504,7 @@ class DownloadsScreen(ListScreen):
         if j.state == J.VERIFYING:
             return _("Checking the file…"), theme.BLUE
         if j.state == J.EXTRACTING:
-            return (_("Waiting to unpack") if j.message.startswith("Waiting") else _("Unpacking")), theme.AMBER
+            return (_("Waiting to unpack") if getattr(j, "unpack_wait", False) else _("Unpacking")), theme.AMBER
         if j.state == J.QUEUED:
             if d.hold:
                 return _("On hold"), theme.AMBER
@@ -514,7 +521,7 @@ class DownloadsScreen(ListScreen):
                 return _("Deleted"), theme.FAINT        # (#13: "Deleted since" read as cut short)
             if self.not_unpacked(j):                     # a PS4 package: nothing starts it as it is
                 return _("Not playable"), theme.AMBER
-            if ", but " in (j.message or ""):            # in and playable; a step after it didn't go through
+            if warning(j):                               # in and playable; a step after it didn't go through
                 return _("Ready to play"), theme.AMBER
             if self.chd_state(j) in ("queued", "compressing") and rommlib.needed_to_play(getattr(j, "chd_mode", None)):
                 return _("Getting it ready"), theme.AMBER   # it can't start until it's set up (a package disc)
@@ -525,7 +532,7 @@ class DownloadsScreen(ListScreen):
             return _("Paused"), theme.AMBER
         if j.state == J.CANCELLED:
             return _("Cancelled"), theme.FAINT
-        return j.state.capitalize(), theme.FAINT
+        return _v(j.state), theme.FAINT
 
     def detail(self, j):
         """(the grey line under a row's name, its colour): where it goes, then what happens or
@@ -541,12 +548,12 @@ class DownloadsScreen(ListScreen):
                 and not self.app.downloader.hold:
             parts.append(rommlib.hours_label(self.app.cfg["download_hours"]))
         elif j.state == J.QUEUED and j.attempts and j.retry_at > time.time():
-            parts.append(j.message.split(" Retrying")[0])
+            parts.append(getattr(j, "retry_why", "") or (j.message or "").split(" Retrying")[0])
         if j.state == J.DONE and self.not_unpacked(j):
-            warn = (j.message or "").partition(", but ")[2]
+            warn = warning(j)
             return sentence(self.not_unpacked(j)) + (" · " + warn if warn else ""), theme.AMBER
-        if j.state == J.DONE and ", but " in (j.message or ""):
-            return sentence(j.message.split(", but ", 1)[1]), theme.AMBER     # e.g. installed.json can't be updated now
+        if j.state == J.DONE and warning(j):
+            return sentence(warning(j)), theme.AMBER     # e.g. installed.json can't be updated now
         if j.state == J.DONE:
             if j.verified:
                 parts.append(_("checksum OK"))
@@ -920,4 +927,4 @@ class DownloadsScreen(ListScreen):
 
     @staticmethod
     def mode(r):
-        return rommlib.CONVERT_LABELS.get((r.get("task") or {}).get("mode") or r.get("mode"), "")
+        return _v(rommlib.CONVERT_LABELS.get((r.get("task") or {}).get("mode") or r.get("mode"), ""))

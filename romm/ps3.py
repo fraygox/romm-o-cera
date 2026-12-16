@@ -821,7 +821,7 @@ def fetch_ps3_keys(api, platform_id):
         if _ps3_same_file(dest, fw) or _ps3_same_file(beside, fw):
             continue
         part = dest + ".part"
-        api.download_firmware(fw["id"], name, part, PS3_KEYZIP_MAX, _i18n.tr("Key"),
+        api.download_firmware(fw["id"], name, part, PS3_KEYZIP_MAX, "Key",
                               _i18n.tr("%s is too big for a key file; not kept.") % name)
         found = {}
         try:

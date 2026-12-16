@@ -1,7 +1,7 @@
 """Backlog: the games you marked Backlog in RomM, in RomM's order, and what Download my backlog
 would fetch: what fits in the space left now and what waits for room."""
 import rommlib
-from rommlib import human_size, tr as _, trn as _n, trv as _v
+from rommlib import human_size, tr as _, trn as _n
 from rbui import pads, theme
 from rbui.theme import H, W
 from rbui.draw import rom_title, scroll_text, text
@@ -154,7 +154,7 @@ class BacklogScreen(ListScreen):
     def hints(self):
         rom = self.current()
         h = [("A", _("Open"))] if rom is not None else []
-        h.append(("X", _v(pads.ACTIONS)))
+        h.append(("X", pads.ACTIONS))
         if self.plan and self.plan["todo"]:
             h.append(("Y", _("Download my backlog")))
         return self.list_hints(*h)
@@ -253,7 +253,7 @@ class BacklogScreen(ListScreen):
         if nw:
             note = (_("{fit:,} start now; the other {wait:,} wait for room.").format(fit=nf, wait=nw)) if nf else \
                 _("All of them wait for room.")
-            note += " " + _("{X} %s has Free up space.") % _v(pads.ACTIONS)
+            note += " " + _("{X} %s has Free up space.") % pads.ACTIONS
         else:
             note = _("Queued in your backlog's order.")
         pn.prose(note, color=theme.FAINT, lines=2, line_h=21)

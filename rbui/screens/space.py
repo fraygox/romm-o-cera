@@ -403,7 +403,7 @@ class LeftoversScreen(ListScreen):
     def hints(self):
         if not self.items:
             return [("B", _("Back"))]
-        return self.list_hints(("A", _("Delete")), ("X", _v(pads.ACTIONS)), ("Y", _("Delete all")))
+        return self.list_hints(("A", _("Delete")), ("X", pads.ACTIONS), ("Y", _("Delete all")))
 
     def jump_label(self, it):
         """Grouped by system: roms/<system>/…, then the app's own folder."""

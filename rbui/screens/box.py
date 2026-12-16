@@ -394,7 +394,7 @@ class OnThisBoxScreen(Screen):
         run = next((r for r in self.convs if r["kind"] == "running"), None)
         queued = [r for r in self.convs if r["kind"] == "queued"]
         done = [r for r in self.convs if r["kind"] not in ("running", "queued")]
-        mode = lambda r: ConversionsScreen.MODES.get((r.get("task") or {}).get("mode") or r.get("mode"), "")  # noqa: E731
+        mode = lambda r: _v(ConversionsScreen.MODES.get((r.get("task") or {}).get("mode") or r.get("mode"), ""))  # noqa: E731
         if not self.convs:
             self.head(c, p, _("Conversions"), _("nothing to convert"))
             self.prose(c, p, _("Disc games are compressed in the background after they "
