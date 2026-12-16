@@ -149,8 +149,8 @@ class BiosScreen(ListScreen):
         if gone_here:
             p.prose(", ".join(gone_here), label=_("Not in RomM either"), color=theme.AMBER, lines=3)
         if it["fetched"]:
-            p.fact(_("Fetched by RomM-o-Cera"), _("%d, last %s") % (len(it["fetched"]), day(max(
-                rec.get("when", "") for rec in it["fetched"].values()))))
+            p.fact(_("Fetched by RomM-o-Cera"), _("%(n)d, last %(date)s") % {"n": len(it["fetched"]), "date": day(max(
+                rec.get("when", "") for rec in it["fetched"].values()))})
         if not it.get("here", True):
             p.prose(_("No games for it on this box yet."), color=theme.FAINT, lines=2)
         if self.busy:

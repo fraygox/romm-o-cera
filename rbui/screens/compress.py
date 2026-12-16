@@ -50,7 +50,7 @@ def labels_text(labels):
 
 def games_size(n, size):
     """'12 games, 3.4 GB'."""
-    return _n("%s game, %s", "%s games, %s", n) % ("{:,}".format(n), human_size(size))
+    return _n("%(n)s game, %(size)s", "%(n)s games, %(size)s", n) % {"n": "{:,}".format(n), "size": human_size(size)}
 
 
 def conversion_ratios():
@@ -67,7 +67,7 @@ def panel_estimate(p, cands, ratios):
     p.space(4)
     saved = now - after
     p.pair(_("After") if measured else _("After, about"),
-           _("%s, saves %s") % (human_size(after), human_size(saved)) if saved > 0 else human_size(after),
+           _("%(size)s, saves %(saved)s") % {"size": human_size(after), "saved": human_size(saved)} if saved > 0 else human_size(after),
            theme.GREEN if saved > 0 else theme.DIM)
     p.bar(after / now if now else 0)
     p.space(6)
@@ -168,9 +168,10 @@ def needs_text(app, c, say="text"):
                 "first_then": _("First %s is downloading…. Then these compress like the others.") % k[1]
                 }.get(say) or _("%s is downloading…") % k[1]
     if k[0] == "install":
-        return {"first": _("First %s isn't installed yet: Settings › %s.") % k[1:],
-                "first_then": _("First %s isn't installed yet: Settings › %s. Then these compress like the others.")
-                % k[1:]}.get(say) or _("%s isn't installed yet: Settings › %s") % k[1:]
+        v = {"tool": k[1], "setting": k[2]}
+        return {"first": _("First %(tool)s isn't installed yet: Settings › %(setting)s.") % v,
+                "first_then": _("First %(tool)s isn't installed yet: Settings › %(setting)s. Then these compress like the others.")
+                % v}.get(say) or _("%(tool)s isn't installed yet: Settings › %(setting)s") % v
     return {"toast": _("Turn on %s in Settings first") % k[1],
             "first": _("First turn on %s in Settings.") % k[1],
             "first_then": _("First turn on %s in Settings. Then these compress like the others.") % k[1]
@@ -206,11 +207,11 @@ def compress_confirm(app, title, cands, done):
     size = sum(c["size"] for c in cands)
     n = len(cands)
     app.modal = Confirm(app, title,
-                        _n("%s game, %s to work through: this can take hours. It runs in the background, pauses "
+                        _n("%(n)s game, %(size)s to work through: this can take hours. It runs in the background, pauses "
                            "while you play, and each original goes only after its copy checks out.",
-                           "%s games, %s to work through: this can take hours. It runs in the background, pauses "
+                           "%(n)s games, %(size)s to work through: this can take hours. It runs in the background, pauses "
                            "while you play, and each original goes only after its copy checks out.", n)
-                        % ("{:,}".format(n), human_size(size)),
+                        % {"n": "{:,}".format(n), "size": human_size(size)},
                         _("Compress %s") % "{:,}".format(n), lambda: compress_queue(app, cands, done))
 
 
@@ -482,8 +483,8 @@ class CompressSystemScreen(ListScreen):
         return [(_n("Compress all %s", "Compress all %s", n) % "{:,}".format(n),
                  _("%s · asks first: it can take hours") % human_size(sum(x["size"] for x in self.cands)),
                  lambda: compress_confirm(
-                     self.app, _n("Compress all %s %s game here?", "Compress all %s %s games here?", n)
-                     % ("{:,}".format(n), self.app.system_name(self.system)), list(self.cands), self.enter))]
+                     self.app, _n("Compress all %(n)s %(system)s game here?", "Compress all %(n)s %(system)s games here?", n)
+                     % {"n": "{:,}".format(n), "system": self.app.system_name(self.system)}, list(self.cands), self.enter))]
 
     def pick_entries(self, cands):
         def done():
@@ -524,7 +525,7 @@ class CompressSystemScreen(ListScreen):
         lst, pan = split(need_width(self.f, [row(cand) for cand in self.cands[:200]], mark=self.showing_picks()))
         self.BUBBLE_AT = bubble_at(lst)
         n = len(self.cands)
-        list_head(c, self.f, lst, _n("%s game to %s", "%s games to %s", n) % ("{:,}".format(n), _v(self.cands[0]["label"])),
+        list_head(c, self.f, lst, _n("%(n)s game to %(format)s", "%(n)s games to %(format)s", n) % {"n": "{:,}".format(n), "format": _v(self.cands[0]["label"])},
                   human_size(sum(x["size"] for x in self.cands)))
         for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width):
             cand = self.cands[i]
@@ -550,7 +551,7 @@ class CompressSystemScreen(ListScreen):
         ext = os.path.splitext(cand["files"][0])[1].lower().lstrip(".")
         sub = {"cue": "CUE/BIN", "gdi": "GDI"}.get(ext, ext.upper())
         if discs > 1:
-            sub = _n("%d disc, %s", "%d discs, %s", discs) % (discs, sub)
+            sub = _n("%(n)d disc, %(format)s", "%(n)d discs, %(format)s", discs) % {"n": discs, "format": sub}
         where = os.path.relpath(cand["root"], os.path.join(rommlib.ROMS_ROOT, self.system))
         if os.path.splitext(where)[0] != self.title_of(cand):          # only when it says something new
             sub += " · " + where

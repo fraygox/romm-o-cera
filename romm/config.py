@@ -400,7 +400,7 @@ def hours_label(v):
             return _i18n.tr("noon")
         return (_i18n.tr("%d am") if x < 12 else _i18n.tr("%d pm")) % (x % 12 or 12)
     # a range of hours: "1 am – 7 am"
-    return _i18n.tr("%s – %s") % (h(hb[0]), h(hb[1]))
+    return _i18n.tr("%(start)s – %(end)s") % {"start": h(hb[0]), "end": h(hb[1])}
 
 
 def in_download_hours(cfg, now=None):

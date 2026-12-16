@@ -24,7 +24,7 @@ class EsError(_core.RommError):
     def __init__(self, path, status=None, reason=""):
         self.path, self.status, self.reason = path, status, reason
         super().__init__(_i18n.tr("EmulationStation didn't answer (%s)") % reason if status is None or reason
-                         else _i18n.tr("EmulationStation answered HTTP %d to %s") % (status, path.split("?")[0]))
+                         else _i18n.tr("EmulationStation answered HTTP %(status)d to %(path)s") % {"status": status, "path": path.split("?")[0]})
 
 
 class EsReply:
@@ -317,13 +317,13 @@ def _not_all_deleted(name, failed):
     first = os.path.basename(failed[0][0])
     n = len(failed) - 1
     if name and n:
-        return _i18n.trn("Couldn't delete all of %s: %s and %d more is still there",
-                         "Couldn't delete all of %s: %s and %d more is still there", n) % (name, first, n)
+        return _i18n.trn("Couldn't delete all of %(game)s: %(file)s and %(more)d more is still there",
+                         "Couldn't delete all of %(game)s: %(file)s and %(more)d more is still there", n) % {"game": name, "file": first, "more": n}
     if name:
-        return _i18n.tr("Couldn't delete all of %s: %s is still there") % (name, first)
+        return _i18n.tr("Couldn't delete all of %(game)s: %(file)s is still there") % {"game": name, "file": first}
     if n:
-        return _i18n.trn("Couldn't delete all of the game: %s and %d more is still there",
-                         "Couldn't delete all of the game: %s and %d more is still there", n) % (first, n)
+        return _i18n.trn("Couldn't delete all of the game: %(file)s and %(more)d more is still there",
+                         "Couldn't delete all of the game: %(file)s and %(more)d more is still there", n) % {"file": first, "more": n}
     return _i18n.tr("Couldn't delete all of the game: %s is still there") % first
 
 
@@ -332,9 +332,9 @@ def _went_anyway(e, name, gone, freed, failed, why):
     couldn't be recorded: it says what was deleted, with paths, freed and failed set
     to that. A RommError (LibraryUnreadable) keeps its class; anything else (an
     OSError: the disk is full) becomes a DeleteIncomplete, shown as it is."""
-    what = _not_all_deleted(name, failed) if failed else _i18n.tr("Deleted %s — %s freed") % (
-        name, _core.human_size(freed))
-    msg = _i18n.tr("%s, but %s") % (what, why)
+    what = _not_all_deleted(name, failed) if failed else _i18n.tr("Deleted %(game)s — %(size)s freed") % {
+        "game": name, "size": _core.human_size(freed)}
+    msg = _i18n.tr("%(what)s, but %(why)s") % {"what": what, "why": why}
     if not isinstance(e, _core.RommError):
         return DeleteIncomplete(msg, list(gone), freed, list(failed))
     e.args = (msg,)

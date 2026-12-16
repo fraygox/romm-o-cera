@@ -139,8 +139,8 @@ class InstalledScreen(ListScreen):
             if why:
                 app.toast(deleted_some(gone, len(items), freed, why), theme.AMBER)
             else:
-                app.toast(_n("Deleted %s game — %s freed. Saves are kept.", "Deleted %s games — %s freed. Saves are kept.",
-                             len(items)) % ("{:,}".format(len(items)), human_size(freed)), theme.GREEN)
+                app.toast(_n("Deleted %(n)s game — %(size)s freed. Saves are kept.", "Deleted %(n)s games — %(size)s freed. Saves are kept.",
+                             len(items)) % {"n": "{:,}".format(len(items)), "size": human_size(freed)}, theme.GREEN)
             app.space_freed()
             self.load()
         app.modal = Confirm(app, _n("Delete %s game?", "Delete %s games?", len(items)) % "{:,}".format(len(items)),
@@ -154,16 +154,16 @@ class InstalledScreen(ListScreen):
         rom = {"id": it["id"], "name": it["name"]}
         if it.get("group"):
             app.modal = Confirm(app, _("Delete %s?") % it["name"],
-                                _("Removes every disc and the playlist from roms/%s (%s). Saves and "
-                                  "states are kept.") % (it["system"], human_size(it["size"])), _("Delete"),
+                                _("Removes every disc and the playlist from roms/%(folder)s (%(size)s). Saves and "
+                                  "states are kept.") % {"folder": it["system"], "size": human_size(it["size"])}, _("Delete"),
                                 lambda: app.uninstall_group(it["group"], it["system"], it["name"], self.load),
                                 danger=True)
             return
         paths = app.library.paths_for(rom, it["system"])
         # (its art, video and manual stay, as with every delete: they're never named here)
         app.modal = Confirm(app, _("Delete %s?") % it["name"],
-                            _("Removes it from roms/%s (%s). Saves and states are kept.")
-                            % (it["system"], human_size(it["size"])) + playlists_note(it["system"], paths), _("Delete"),
+                            _("Removes it from roms/%(folder)s (%(size)s). Saves and states are kept.")
+                            % {"folder": it["system"], "size": human_size(it["size"])} + playlists_note(it["system"], paths), _("Delete"),
                             lambda: app.uninstall(rom, it["system"], self.load), danger=True)
 
     def menu(self, it):
@@ -216,8 +216,8 @@ class InstalledScreen(ListScreen):
             return
         lx, lw = self.LX, self.LW
         k = len(self.items)
-        head = _n("%s game · %s · %s free", "%s games · %s · %s free", k) % (
-            "{:,}".format(k), human_size(sum(i["size"] for i in self.items)), free)
+        head = _n("%(n)s game · %(size)s · %(free)s free", "%(n)s games · %(size)s · %(free)s free", k) % {
+            "n": "{:,}".format(k), "size": human_size(sum(i["size"] for i in self.items)), "free": free}
         n = self.pick_count()
         if n:
             head += " · " + _n("%s picked", "%s picked", n) % "{:,}".format(n)
@@ -249,8 +249,8 @@ class InstalledScreen(ListScreen):
 def deleted_some(gone, total, freed, why):
     """The toast after deleting several games when some didn't go (or went only partly):
     how many of how many, what that freed, the first reason, and how many more there are."""
-    said = _n("Deleted %s of %s game — %s freed. %s", "Deleted %s of %s games — %s freed. %s", total) % (
-        "{:,}".format(gone), "{:,}".format(total), human_size(freed), why[0])
+    said = _n("Deleted %(done)s of %(total)s game — %(size)s freed. %(why)s", "Deleted %(done)s of %(total)s games — %(size)s freed. %(why)s", total) % {
+        "done": "{:,}".format(gone), "total": "{:,}".format(total), "size": human_size(freed), "why": why[0]}
     if len(why) > 1:
         said += " " + _n("(and %s more)", "(and %s more)", len(why) - 1) % "{:,}".format(len(why) - 1)
     return said
@@ -402,8 +402,8 @@ class ConversionsScreen(ListScreen):
         elif r["kind"] == "ok":
             mode = self.mode(r) or _("a smaller file")
             if r.get("sizes"):
-                said = _("Compressed to %s (%s, now %s). The original went once the copy checked out.") % (
-                    (mode,) + tuple(human_size(n) for n in r["sizes"]))
+                said = _("Compressed to %(format)s (%(before)s, now %(after)s). The original went once the copy checked out.") % dict(
+                    zip(("format", "before", "after"), (mode,) + tuple(human_size(n) for n in r["sizes"])))
             else:
                 said = _("Compressed to %s. The original went once the copy checked out.") % mode
             p.prose(said, lines=3)
@@ -422,7 +422,7 @@ class ConversionsScreen(ListScreen):
 
     @staticmethod
     def title(r):
-        return _n("%s (%d disc)", "%s (%d discs)", r["discs"]) % (r["title"], r["discs"]) if r["discs"] > 1 else r["title"]
+        return _n("%(game)s (%(n)d disc)", "%(game)s (%(n)d discs)", r["discs"]) % {"game": r["title"], "n": r["discs"]} if r["discs"] > 1 else r["title"]
 
     def state(self, r):
         """(status, its colour, the grey line, progress 0-1) of a row."""

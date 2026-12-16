@@ -491,8 +491,8 @@ class App:
         if after is None:
             return out + ". " + _("Saved to roms/%s.") % system
         after -= lands
-        return out + ". " + (_("Saved to roms/%s; %s free afterwards.") % (system, human_size(after)) if after >= keep else
-                             _("Saved to roms/%s; it waits for space (keeping %s free).") % (system, human_size(keep)))
+        return out + ". " + (_("Saved to roms/%(folder)s; %(free)s free afterwards.") % {"folder": system, "free": human_size(after)} if after >= keep else
+                             _("Saved to roms/%(folder)s; it waits for space (keeping %(keep)s free).") % {"folder": system, "keep": human_size(keep)})
 
     def detail(self, rom):
         """RomM's full record for rom ({} if it couldn't be fetched), or None
@@ -699,7 +699,7 @@ class App:
     def uninstall(self, rom, system, then=None):
         def done(res):
             paths, freed = res
-            self.toast(_("Deleted %s — %s freed") % (rom_title(rom), human_size(freed)) + kept_note(paths),
+            self.toast(_("Deleted %(game)s — %(size)s freed") % {"game": rom_title(rom), "size": human_size(freed)} + kept_note(paths),
                        theme.GREEN)
             self.space_freed()
             if then:
@@ -710,7 +710,7 @@ class App:
         """A game put on the box another way: exactly the files its confirm listed."""
         def done(res):
             paths, freed = res
-            self.toast(_("Deleted %s — %s freed") % (rom_title(rom), human_size(freed)), theme.GREEN)
+            self.toast(_("Deleted %(game)s — %(size)s freed") % {"game": rom_title(rom), "size": human_size(freed)}, theme.GREEN)
             self.space_freed()
             if then:
                 then()
@@ -720,7 +720,7 @@ class App:
         """Every disc of a set and its playlist; like uninstall(), conversions
         waiting for room hear about the space."""
         def done(res):
-            self.toast(_("Deleted %s — %s freed") % (title, human_size(res[1])) + kept_note(res[0]), theme.GREEN)
+            self.toast(_("Deleted %(game)s — %(size)s freed") % {"game": title, "size": human_size(res[1])} + kept_note(res[0]), theme.GREEN)
             self.space_freed()
             if then:
                 then()
@@ -850,9 +850,9 @@ class App:
                 if queued and queued[0]:
                     n = queued[0]
                     games = _n("{:,} game", "{:,} games", n).format(n)
-                    self.toast_as("queued", (_("Added in RomM to %s: %s queued") % (names[0], games) if len(names) == 1 else
-                                _n("Added in RomM to {:,} kept collection: {} queued",
-                                   "Added in RomM to {:,} kept collections: {} queued", len(names)).format(len(names), games))
+                    self.toast_as("queued", (_("Added in RomM to %(collection)s: %(games)s queued") % {"collection": names[0], "games": games} if len(names) == 1 else
+                                _n("Added in RomM to {n:,} kept collection: {games} queued",
+                                   "Added in RomM to {n:,} kept collections: {games} queued", len(names)).format(n=len(names), games=games))
                                + self.hours_note(), theme.AMBER if self.downloader.hold else theme.GREEN)
                     self.space_check()
                 end()
@@ -1031,7 +1031,7 @@ class App:
 
         def done(r):
             def names(files):                  # (prod.keys, title.keys: one or both)
-                return files[0] if len(files) == 1 else _("%s and %s") % (", ".join(files[:-1]), files[-1])
+                return files[0] if len(files) == 1 else _("%(first)s and %(last)s") % {"first": ", ".join(files[:-1]), "last": files[-1]}
             if r["bad"]:
                 self.toast(_("%s in RomM's Switch firmware can't be read as Switch keys: not copied") % names(r["bad"]),
                            theme.AMBER)
@@ -1062,7 +1062,7 @@ class App:
     def ps4_progress(self):
         """"Downloading 43%" while PS4 system modules are being installed, else None."""
         j = self.ps4_job
-        return j and _("%s %d%%") % (_v(j["stage"]), 100 * j["done"] / j["total"] if j["total"] else 0)
+        return j and _("%(stage)s %(percent)d%%") % {"stage": _v(j["stage"]), "percent": 100 * j["done"] / j["total"] if j["total"] else 0}
 
     def get_ps4_modules(self, zips, then=None):
         """Ask, then install PS4 system modules from one of zips (RomM's firmware records)."""
@@ -1076,9 +1076,9 @@ class App:
             return
         z = zips[0]
         self.modal = Confirm(self, _("Install PS4 system modules?"),
-                             _("%s (%s) from your RomM, unpacked to where shadPS4 looks for them. They must be from "
+                             _("%(file)s (%(size)s) from your RomM, unpacked to where shadPS4 looks for them. They must be from "
                                "your own console: none come with the app. Keep the app open until it's done.")
-                             % (z["file_name"], human_size(z.get("file_size_bytes") or 0)),
+                             % {"file": z["file_name"], "size": human_size(z.get("file_size_bytes") or 0)},
                              _("Install"), lambda: self._install_ps4_modules(z, then))
 
     def _install_ps4_modules(self, z, then):
@@ -1150,7 +1150,7 @@ class App:
         title = rom_title(rom)
 
         def done(freed):
-            self.toast(_("Removed %s's update and DLC — %s freed") % (title, human_size(freed)), theme.GREEN)
+            self.toast(_("Removed %(game)s's update and DLC — %(size)s freed") % {"game": title, "size": human_size(freed)}, theme.GREEN)
             self.space_freed()
             if then:
                 then()
@@ -1184,9 +1184,9 @@ class App:
         if lack:
             names = ", ".join(os.path.basename(f) for f in lack[:3]) + ("…" if len(lack) > 3 else "")
             self.modal = Confirm(self, _("%s may not start") % title,
-                                 _("%s needs a BIOS file and none is on this box (%s), so the emulator will "
+                                 _("%(system)s needs a BIOS file and none is on this box (%(files)s), so the emulator will "
                                    "probably close again. On this box › BIOS files lists them and gets the "
-                                   "ones RomM has.") % (self.system_name(system), names),
+                                   "ones RomM has.") % {"system": self.system_name(system), "files": names},
                                  _("Play anyway"), lambda: self.play_now(path, system, title, bios_asked=True))
             return
         d = self.downloader
@@ -1194,7 +1194,7 @@ class App:
         work = self.work                            # (read once: the batch's thread ends it any time)
         if not n and not work:
             return self._play(path, system, title)
-        body = _("%s closes and %s starts.") % (APP_NAME, title)
+        body = _("%(app)s closes and %(game)s starts.") % {"app": APP_NAME, "game": title}
         if work:
             body += " " + work_note(work)
         if n:
@@ -1202,9 +1202,9 @@ class App:
                 body += " " + _n("{:,} download still running keeps going in the background while you play.",
                                  "{:,} downloads still running keep going in the background while you play.", n).format(n)
             else:
-                body += " " + _n("{:,} download still running is paused and resume next time you open {}.",
-                                 "{:,} downloads still running are paused and resume next time you open {}.",
-                                 n).format(n, APP_NAME)
+                body += " " + _n("{n:,} download still running is paused and resume next time you open {app}.",
+                                 "{n:,} downloads still running are paused and resume next time you open {app}.",
+                                 n).format(n=n, app=APP_NAME)
         self.modal = Confirm(self, _("Play %s now?") % title, body, _("Play now"),
                              lambda: self.after_batch(lambda: self._play(path, system, title)))
 
@@ -1223,8 +1223,8 @@ class App:
         fc = rommlib.queue_forecast(self.downloader.jobs, rommlib.free_bytes(),
                                     rommlib.keep_free_bytes(self.cfg), rommlib.chd_enabled(self.cfg), self.cfg)
         if fc["jobs"] and not fc["fits"]:
-            self.toast(_("The queue needs %s more space than this box has free (keeping %s free). "
-                         "Downloads wait until there's room.") % (human_size(fc["short"]), human_size(fc["keep"])),
+            self.toast(_("The queue needs %(need)s more space than this box has free (keeping %(keep)s free). "
+                         "Downloads wait until there's room.") % {"need": human_size(fc["short"]), "keep": human_size(fc["keep"])},
                        theme.AMBER)
 
     def hours_note(self):
@@ -1304,7 +1304,7 @@ class App:
         group = self.make_group(rom, discs)
         n = self.queue_set(group, [(r, system) for _, r in discs], system)
         if n:
-            self.toast_as("queued", _n("Queued {:,} disc: {}", "Queued {:,} discs: {}", n).format(n, group["title"]),
+            self.toast_as("queued", _n("Queued {n:,} disc: {game}", "Queued {n:,} discs: {game}", n).format(n=n, game=group["title"]),
                           theme.GREEN)
             self.space_check()
 
@@ -1522,7 +1522,7 @@ class App:
         self.update_tag = tag
         if read_marker(".update-notified") == tag:
             return
-        self.toast(_("%s %s is out. Settings shows how to update.") % (APP_NAME, tag), theme.BLUE)
+        self.toast(_("%(app)s %(version)s is out. Settings shows how to update.") % {"app": APP_NAME, "version": tag}, theme.BLUE)
         write_marker(".update-notified", tag)
 
     def on_pad_change(self):
@@ -1586,7 +1586,7 @@ class App:
         told = self.__dict__.setdefault("_tools_told", set())
         if mark not in told and read_marker(".tool-fetch-failed") != mark:    # failed before: quietly now
             told.add(mark)                                                  # and once per session
-            self.toast(_("Getting %s for %s…") % (spec.slug, _v(spec.purpose) or _("compression")))
+            self.toast(_("Getting %(tool)s for %(purpose)s…") % {"tool": spec.slug, "purpose": _v(spec.purpose) or _("compression")})
         rommlib.log("tools: fetching %s %s by itself (%s)" % (spec.slug, spec.pin["version"], why))
 
         def install():
@@ -1598,7 +1598,7 @@ class App:
                 setattr(self, busy, False)
 
         def done(paths):
-            self.toast(_("%s %s is ready") % (spec.slug, spec.pin["version"]), theme.GREEN)
+            self.toast(_("%(tool)s %(version)s is ready") % {"tool": spec.slug, "version": spec.pin["version"]}, theme.GREEN)
             if rommlib.conversions_pending():
                 self.spawn_helper("rb_chd.py")      # the conversions queued while it was coming
 
@@ -1606,8 +1606,8 @@ class App:
             rommlib.log("tools: %s %s couldn't be fetched: %r" % (spec.slug, spec.pin["version"], e))
             if read_marker(".tool-fetch-failed") != mark:     # said once; retried quietly next time
                 write_marker(".tool-fetch-failed", mark)
-                self.toast(_("Couldn't get %s (%s); Settings can try again") % (
-                    spec.slug, e if isinstance(e, rommlib.RommError) else e.__class__.__name__), theme.RED)
+                self.toast(_("Couldn't get %(tool)s (%(why)s); Settings can try again") % {
+                    "tool": spec.slug, "why": e if isinstance(e, rommlib.RommError) else e.__class__.__name__}, theme.RED)
         self.bg(install, done, failed)
 
     def sync_music(self):
@@ -1963,7 +1963,7 @@ class App:
                 self._failed_n = getattr(self, "_failed_n", 0) + 1
                 self._failed_one = self._failed_one if self._failed_n > 1 else j
             else:
-                self.toast(_("Failed: %s — %s") % (j.label, j.message), theme.RED)
+                self.toast(_("Failed: %(game)s — %(why)s") % {"game": j.label, "why": j.message}, theme.RED)
         if n and due:
             self._ready_n, self._ready_at = 0, now
             self.toast_as("done", _n("Ready: {:,} more game · {{SELECT}} Activity lists them",
@@ -1979,7 +1979,7 @@ class App:
         if nf:
             self._failed_n, self._ready_at = 0, now
             j = self._failed_one
-            self.toast(_("Failed: %s — %s") % (j.label, j.message) if nf == 1 else
+            self.toast(_("Failed: %(game)s — %(why)s") % {"game": j.label, "why": j.message} if nf == 1 else
                        _n("{:,} download failed · {{SELECT}} Activity, {{X}} Actions retries them",
                           "{:,} downloads failed · {{SELECT}} Activity, {{X}} Actions retries them", nf).format(nf),
                        theme.RED)
@@ -2008,7 +2008,7 @@ class App:
         packed = None if getattr(j, "chd_task", None) else \
             rommlib.not_unpacked(j.system, self.library.paths_for(j.rom, j.system), self.cfg)
         if packed:
-            self.toast(_("Downloaded: %s · %s") % (j.label, packed), theme.AMBER)
+            self.toast(_("Downloaded: %(game)s · %(why)s") % {"game": j.label, "why": packed}, theme.AMBER)
         elif getattr(j, "chd_task", None) and rommlib.needed_to_play(getattr(j, "chd_mode", None)):
             # a disc that can't start until it's set up: not "Ready" yet (Activity shows it getting ready)
             self.toast(_("Downloaded: %s · it plays once it's set up") % j.label, theme.AMBER)
@@ -2088,7 +2088,7 @@ class App:
         if n:
             busy = rommlib.Job.DOWNLOADING
             j = next((j for j in self.downloader.jobs if j.state == busy), None)
-            label = _("{:,} in queue, {}/s").format(n, human_size(j.speed)) if j and j.speed and not j.stalled() else \
+            label = _("{n:,} in queue, {speed}/s").format(n=n, speed=human_size(j.speed)) if j and j.speed and not j.stalled() else \
                 _("{:,} in queue").format(n)
             r = text(c, self.fonts.small, label, (rx, 33), theme.BLUE, "midright")
             rx, gap = r.left, 26

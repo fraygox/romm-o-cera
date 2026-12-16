@@ -333,8 +333,8 @@ def _cut_short(files):
             size = sum(os.path.getsize(p) for p in parts[1:] or parts)      # a sheet's tracks, or the image
         except OSError:
             continue
-        return tr("cut short: %s of %s; Check games can download it again") % (
-            rommlib.human_size(size), rommlib.human_size(size * cut[1] // cut[0]))
+        return tr("cut short: %(have)s of %(size)s; Check games can download it again") % {
+            "have": rommlib.human_size(size), "size": rommlib.human_size(size * cut[1] // cut[0])}
     return ""
 
 

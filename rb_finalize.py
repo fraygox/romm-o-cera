@@ -2138,9 +2138,9 @@ def drain(retry_deferred=True):
             outcome = json.dumps({"left": keep, "bad": bad})
             if told:
                 n = len(entries) - len(left) - len(bad)
-                rommlib.es_notify(trn("RomM-o-Cera is done updating EmulationStation: {:,} games, {:,} more next time.",
-                                      "RomM-o-Cera is done updating EmulationStation: {:,} games, {:,} more next time.",
-                                      n).format(n, len(entries) - n) if n < len(entries) else
+                rommlib.es_notify(trn("RomM-o-Cera is done updating EmulationStation: {done:,} games, {left:,} more next time.",
+                                      "RomM-o-Cera is done updating EmulationStation: {done:,} games, {left:,} more next time.",
+                                      n).format(done=n, left=len(entries) - n) if n < len(entries) else
                                   trn("RomM-o-Cera is done updating EmulationStation: {:,} games.",
                                       "RomM-o-Cera is done updating EmulationStation: {:,} games.", n).format(n))
         except Exception as e:

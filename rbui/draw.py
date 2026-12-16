@@ -563,7 +563,7 @@ def rom_title(rom):
     name = rommlib.game_title(rom)
     d = rommlib.disc_info(rom.get("fs_name_no_ext") or "")
     if d and not rommlib.disc_info(name):
-        return _("%s (Disc %d)") % (name, d[1])
+        return _("%(game)s (Disc %(disc)d)") % {"game": name, "disc": d[1]}
     return name
 
 

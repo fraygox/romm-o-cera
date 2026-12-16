@@ -169,7 +169,7 @@ def _inner_here(platforms_by_system):
 
 def _pct(cut):
     have, need = cut[0], cut[1]
-    return (round(100 * (1 - have / need)), "{:,}".format(have), "{:,}".format(need))
+    return {"percent": round(100 * (1 - have / need)), "have": "{:,}".format(have), "total": "{:,}".format(need)}
 
 
 UNMATCHED_NAMES = 500                # games not in RomM a check names (stats["unmatched_names"]), at most
@@ -611,11 +611,11 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
             except (FileNotFoundError, NotADirectoryError) as e:
                 if mine:
                     raise CheckAborted(_i18n.tr("The folder %s was moved or deleted during the check") % shown(p)) from None
-                raise CheckAborted(_i18n.tr("The drive with the games stopped answering (%s: %s)")
-                                   % (shown(p), _why_unreadable(e))) from None
+                raise CheckAborted(_i18n.tr("The drive with the games stopped answering (%(path)s: %(why)s)")
+                                   % {"path": shown(p), "why": _why_unreadable(e)}) from None
             except OSError as e:
-                raise CheckAborted(_i18n.tr("The drive with the games stopped answering (%s: %s)")
-                                   % (shown(p), _why_unreadable(e))) from None
+                raise CheckAborted(_i18n.tr("The drive with the games stopped answering (%(path)s: %(why)s)")
+                                   % {"path": shown(p), "why": _why_unreadable(e)}) from None
             if (got.st_dev, got.st_ino) != (want.st_dev, want.st_ino):
                 raise CheckAborted(_i18n.tr("The folder %s changed during the check") % shown(p) if mine else
                                    _i18n.tr("The drive with the games changed during the check (%s)") % shown(p))
@@ -771,15 +771,15 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                 exact = _chd_vs_romm(api, img, irom, chdman, detail_of)
                 if exact is not None:
                     if exact:
-                        add(system, img, _i18n.tr("Incomplete disc image: %d%% missing (%s of %s sectors in RomM's "
+                        add(system, img, _i18n.tr("Incomplete disc image: %(percent)d%% missing (%(have)s of %(total)s sectors in RomM's "
                                                   "copy)") % _pct(exact), irom)
                     continue
             cut = _discs.disc_incomplete(img, chdman)
             if cut and cut[2]:
-                add(system, img, _i18n.tr("Incomplete disc image: %d%% missing (%s of %s sectors)") % _pct(cut), irom)
+                add(system, img, _i18n.tr("Incomplete disc image: %(percent)d%% missing (%(have)s of %(total)s sectors)") % _pct(cut), irom)
             elif cut:
-                add(system, img, _i18n.tr("May be cut short: a file on the disc reaches past its end (%s of %s "
-                                          "sectors; some discs list dummy files)") % ("{:,}".format(cut[0]), "{:,}".format(cut[1])),
+                add(system, img, _i18n.tr("May be cut short: a file on the disc reaches past its end (%(end)s of %(total)s "
+                                          "sectors; some discs list dummy files)") % {"end": "{:,}".format(cut[0]), "total": "{:,}".format(cut[1])},
                     irom, "differs")
         # 2) against RomM's record of the game
         cur["path"] = path
@@ -910,10 +910,10 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                                      _i18n.tr("Bigger than RomM's copy by %d bytes (a copy with a header added)"))
                         % abs(need - size), rom, "differs")
                     continue
-                add(system, fp, (_i18n.tr("Smaller than RomM's copy: %s vs %s (trimmed or incomplete)") if trimmed else
-                                 _i18n.tr("Smaller than RomM's copy: %s vs %s (incomplete)") if small else
-                                 _i18n.tr("Bigger than RomM's copy: %s vs %s"))
-                    % (_core.human_size(size), _core.human_size(need)),
+                add(system, fp, (_i18n.tr("Smaller than RomM's copy: %(size)s vs %(romm)s (trimmed or incomplete)") if trimmed else
+                                 _i18n.tr("Smaller than RomM's copy: %(size)s vs %(romm)s (incomplete)") if small else
+                                 _i18n.tr("Bigger than RomM's copy: %(size)s vs %(romm)s"))
+                    % {"size": _core.human_size(size), "romm": _core.human_size(need)},
                     rom, "differs" if (trimmed or not small) else "damaged")
             elif deep and _hash_ok(fp, f, cancel)[0] is False:
                 add(system, fp, _i18n.tr("Checksum doesn't match RomM"), rom, deep_only=True)
@@ -939,7 +939,7 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                 continue
             except OSError as e:        # a folder the box can't read: its games can't be vouched for
                 _core.log("audit %s: %r" % (sysdir, e))
-                raise CheckAborted(_i18n.tr("Can't read the folder %s (%s)") % (shown(sysdir), _why_unreadable(e))) from None
+                raise CheckAborted(_i18n.tr("Can't read the folder %(folder)s (%(why)s)") % {"folder": shown(sysdir), "why": _why_unreadable(e)}) from None
             if not names:               # Batocera makes every system's folder: don't list RomM's games for none
                 continue
             try:
@@ -948,8 +948,8 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                 still_there(_core.ROMS_ROOT, root_fd)      # the drive gone?
                 raise CheckAborted((_i18n.tr("The folder %s was moved or deleted during the check") % shown(sysdir))
                                    if isinstance(e, (FileNotFoundError, NotADirectoryError)) else
-                                   _i18n.tr("The drive with the games stopped answering (%s: %s)")
-                                   % (shown(sysdir), _why_unreadable(e))) from None
+                                   _i18n.tr("The drive with the games stopped answering (%(path)s: %(why)s)")
+                                   % {"path": shown(sysdir), "why": _why_unreadable(e)}) from None
             try:
                 index = {}
                 here = _names_here(sysdir, names)

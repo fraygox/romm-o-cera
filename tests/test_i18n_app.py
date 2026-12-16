@@ -15,11 +15,11 @@ spec = importlib.util.spec_from_file_location("i18n_tool", os.path.join(HERE, ".
 tool = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tool)
 
-WORDS = {"On": "«Wł»", "Off": "«Wył»", "Not available": "«Niedostępne»", "%d of %d on": "«%d z %d wł»",
+WORDS = {"On": "«Wł»", "Off": "«Wył»", "Not available": "«Niedostępne»", "%(on)d of %(total)d on": "«%(on)d z %(total)d wł»",
          "Online · %s": "«Połączono · %s»", "Online": "«Połączono»", "Offline": "«Offline»",
          "Queued again: %s": "«Ponownie w kolejce: %s»", "Ready: %s": "«Gotowe: %s»",
          "Ready to play": "«Gotowe do gry»", "Ready to play, but %s": "«Gotowe do gry, ale %s»",
-         "%s Retrying in %d s.": "«%s Ponowna próba za %d s.»", "Waiting to unpack": "«Czeka na rozpakowanie»",
+         "%(error)s Retrying in %(seconds)d s.": "«%(error)s Ponowna próba za %(seconds)d s.»", "Waiting to unpack": "«Czeka na rozpakowanie»",
          "Unpacking": "«Rozpakowywanie»", "Queued": "«W kolejce»", "Downloading": "«Pobieranie»"}
 PLURALS = {("Queued %s download again", "Queued %s downloads again"): ["«%s pobranie»", "«%s pobrania»", "«%s pobrań»"],
            ("{:,} game", "{:,} games"): ["«{:,} gra»", "«{:,} gry»", "«{:,} gier»"]}
@@ -152,7 +152,7 @@ def test_activity_reads_a_jobs_warning_and_retry_from_the_engine_not_its_words(a
     old = _job(app, J.DONE, message="Ready to play, but installed.json can't be updated now")
     assert scr.detail(old) == ("installed.json can't be updated now", rb.theme.AMBER)
     retry = _job(app, J.QUEUED, attempts=1, retry_at=time.time() + 60,
-                 message=rommlib.tr("%s Retrying in %d s.") % ("«RomM zajęty»", 60), retry_why="«RomM zajęty»")
+                 message=rommlib.tr("%(error)s Retrying in %(seconds)d s.") % {"error": "«RomM zajęty»", "seconds": 60}, retry_why="«RomM zajęty»")
     assert scr.detail(retry)[0] == "roms/psx · «RomM zajęty»"
     waiting = _job(app, J.EXTRACTING)
     waiting.message, waiting.unpack_wait = rommlib.tr("Waiting to unpack"), True

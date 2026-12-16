@@ -176,7 +176,7 @@ def stfs_unpack(path, dest, progress=None, pause=None):
                 with open(to, "xb") as out:
                     while left:
                         if block == STFS_END:
-                            raise StfsError(_i18n.tr("is damaged (%s ends %d bytes early)") % (rel, left))
+                            raise StfsError(_i18n.tr("is damaged (%(file)s ends %(missing)d bytes early)") % {"file": rel, "missing": left})
                         if pause and not done & 0xFFFFFF:        # every 16 MB: it may ask ES what's running
                             pause()
                         b, block = s.checked(block)
@@ -206,7 +206,7 @@ def stfs_verify(path, pause=None):
                 left = 0 if is_dir else size
                 while left:
                     if block == STFS_END:
-                        raise StfsError(_i18n.tr("is damaged (%s ends %d bytes early)") % (rel, left))
+                        raise StfsError(_i18n.tr("is damaged (%(file)s ends %(missing)d bytes early)") % {"file": rel, "missing": left})
                     if pause and not done & 0xFFFFFF:
                         pause()
                     _, block = s.checked(block)

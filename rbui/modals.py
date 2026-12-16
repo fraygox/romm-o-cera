@@ -160,7 +160,7 @@ def files_list(files, system):
     sysdir = os.path.join(rommlib.ROMS_ROOT, system)
     names = [os.path.relpath(f, sysdir) for f in files]
     if len(names) > 8:
-        return _n("{} and {:,} more", "{} and {:,} more", len(names) - 8).format(", ".join(names[:8]), len(names) - 8)
+        return _n("{names} and {more:,} more", "{names} and {more:,} more", len(names) - 8).format(names=", ".join(names[:8]), more=len(names) - 8)
     return ", ".join(names)
 
 
@@ -175,11 +175,11 @@ def playlists_note(system, paths):
         return " " + (_("%s still points at it: it is kept, and ES lists it with nothing to start.") if listed else
                       _("%s still points at it: it is kept.")) % names[0]
     more = len(names) - 1
-    return " " + (_n("%s and %d more playlists still point at it: they are kept, and ES lists them with nothing to start.",
-                     "%s and %d more playlists still point at it: they are kept, and ES lists them with nothing to start.",
+    return " " + (_n("%(playlist)s and %(more)d more playlists still point at it: they are kept, and ES lists them with nothing to start.",
+                     "%(playlist)s and %(more)d more playlists still point at it: they are kept, and ES lists them with nothing to start.",
                      more) if listed else
-                  _n("%s and %d more playlists still point at it: they are kept.",
-                     "%s and %d more playlists still point at it: they are kept.", more)) % (names[0], more)
+                  _n("%(playlist)s and %(more)d more playlists still point at it: they are kept.",
+                     "%(playlist)s and %(more)d more playlists still point at it: they are kept.", more)) % {"playlist": names[0], "more": more}
 
 
 class ManageMenu(ActionMenu):
@@ -204,9 +204,9 @@ class ManageMenu(ActionMenu):
             title = group.get("title") or name
 
             def delete_set():
-                app.modal = Confirm(app, _n("Delete all %d discs of %s?", "Delete all %d discs of %s?", n) % (n, title),
-                                    _("Removes the discs and their playlist from roms/%s%s (%s). Saves and "
-                                      "states are kept.") % (system, media_note(gmedia), human_size(gsize))
+                app.modal = Confirm(app, _n("Delete all %(n)d discs of %(game)s?", "Delete all %(n)d discs of %(game)s?", n) % {"n": n, "game": title},
+                                    _("Removes the discs and their playlist from roms/%(folder)s%(media)s (%(size)s). Saves and "
+                                      "states are kept.") % {"folder": system, "media": media_note(gmedia), "size": human_size(gsize)}
                                     + playlists_note(system, allp), _("Delete"),
                                     lambda: app.uninstall_group(group, system, title, then), danger=True)
             super().__init__(app, title, [
@@ -226,17 +226,17 @@ class ManageMenu(ActionMenu):
             def delete_theirs():
                 pins = rommlib.pin_files(theirs)       # what the confirm names, as it opens
                 app.modal = Confirm(app, _("Delete %s?") % name,
-                                    _("Not downloaded by RomM-o-Cera, or changed since it was. These go from roms/%s (%s): "
-                                      "%s. Anything else beside or in its folder stays (notes, saves, patches, other "
-                                      "games); saves and states are kept.") % (system, human_size(tsize),
-                                                                               files_list(theirs, system))
+                                    _("Not downloaded by RomM-o-Cera, or changed since it was. These go from roms/%(folder)s (%(size)s): "
+                                      "%(files)s. Anything else beside or in its folder stays (notes, saves, patches, other "
+                                      "games); saves and states are kept.") % {"folder": system, "size": human_size(tsize),
+                                                                               "files": files_list(theirs, system)}
                                     + playlists_note(system, theirs),
                                     _("Delete"), lambda: app.delete_theirs(rom, system, theirs, then, pins),
                                     danger=True)
             super().__init__(app, name, [
                 app.play_entry(rom, system, name),
-                (_("Delete from this box"), _("Not downloaded by RomM-o-Cera, or changed since: frees %s (%s)") % (
-                    human_size(tsize), plural_files(len(theirs))), delete_theirs if theirs else None),
+                (_("Delete from this box"), _("Not downloaded by RomM-o-Cera, or changed since: frees %(size)s (%(files)s)") % {
+                    "size": human_size(tsize), "files": plural_files(len(theirs))}, delete_theirs if theirs else None),
                 (_("Download again"), _("Replaces these files with RomM's copy"), (lambda: setattr(
                     app, "modal", DownloadConfirm(app, rom, replace=list(theirs)))) if theirs else None),
             ])
@@ -247,13 +247,13 @@ class ManageMenu(ActionMenu):
         def delete():
             files = ", ".join(os.path.basename(p) for p in paths[:3]) + ("…" if len(paths) > 3 else "")
             app.modal = Confirm(app, _("Delete %s?") % name,
-                                _("Removes %s from roms/%s%s (%s). Saves and states are kept.")
-                                % (files, system, media_note(media), human_size(size)) + playlists_note(system, paths),
+                                _("Removes %(files)s from roms/%(folder)s%(media)s (%(size)s). Saves and states are kept.")
+                                % {"files": files, "folder": system, "media": media_note(media), "size": human_size(size)} + playlists_note(system, paths),
                                 _("Delete"), lambda: app.uninstall(rom, system, then), danger=True)
         nf = len(paths) + len(media)
         super().__init__(app, name, [
             app.play_entry(rom, system, name),
-            (_("Delete from this box"), _n("Frees %s (%d file)", "Frees %s (%d files)", nf) % (human_size(size), nf),
+            (_("Delete from this box"), _n("Frees %(size)s (%(n)d file)", "Frees %(size)s (%(n)d files)", nf) % {"size": human_size(size), "n": nf},
              delete if paths else None),
             # (the app's own copy: the download replaces what of it is still as it wrote it, checked
             # when it runs, never a file put in its place meanwhile)
@@ -374,25 +374,25 @@ class InfoDialog(Confirm):
         if not self.plan:
             self.title = _("Nothing to fill in")
             if st.get("waiting"):
-                self.body = (_n("%d games here, %d found in RomM: %d have everything RomM has for them, and %d "
+                self.body = (_n("%(here)d games here, %(found)d found in RomM: %(complete)d have everything RomM has for them, and %(waiting)d "
                                 "already filled in are saved when you leave RomM-o-Cera.",
-                                "%d games here, %d found in RomM: %d have everything RomM has for them, and %d "
+                                "%(here)d games here, %(found)d found in RomM: %(complete)d have everything RomM has for them, and %(waiting)d "
                                 "already filled in are saved when you leave RomM-o-Cera.", st["on_box"])
-                             % (st["on_box"], st["matched"], st["complete"], st["waiting"]))
+                             % {"here": st["on_box"], "found": st["matched"], "complete": st["complete"], "waiting": st["waiting"]})
             else:
-                self.body = (_n("%d games here, %d found in RomM, all already have everything RomM has for them.",
-                                "%d games here, %d found in RomM, all already have everything RomM has for them.",
-                                st["on_box"]) % (st["on_box"], st["matched"]))
+                self.body = (_n("%(here)d games here, %(found)d found in RomM, all already have everything RomM has for them.",
+                                "%(here)d games here, %(found)d found in RomM, all already have everything RomM has for them.",
+                                st["on_box"]) % {"here": st["on_box"], "found": st["matched"]})
             self.ok_label, self.on_ok = _("OK"), lambda: None
             return
         self.title = _n("Fill in info for {:,} game?", "Fill in info for {:,} games?", len(self.plan)).format(len(self.plan))
-        self.body = _n("{:,} games here, {:,} found in RomM, {:,} already complete. Only what's missing is added: "
+        self.body = _n("{here:,} games here, {found:,} found in RomM, {complete:,} already complete. Only what's missing is added: "
                        "info, and art where there's no file yet; art already on the box is never replaced. "
                        "Saved when you leave RomM-o-Cera.",
-                       "{:,} games here, {:,} found in RomM, {:,} already complete. Only what's missing is added: "
+                       "{here:,} games here, {found:,} found in RomM, {complete:,} already complete. Only what's missing is added: "
                        "info, and art where there's no file yet; art already on the box is never replaced. "
                        "Saved when you leave RomM-o-Cera.", st["on_box"]
-                       ).format(st["on_box"], st["matched"], st["complete"]) + self._waiting(st)
+                       ).format(here=st["on_box"], found=st["matched"], complete=st["complete"]) + self._waiting(st)
         self.ok_label = _("Fill in {:,}").format(len(self.plan))
         self.on_ok = self._queue
 
@@ -599,7 +599,7 @@ class BulkDownload:
                         theme.DIM, line_h=26, slot=("bulk-what", id(self)))
             y += 66
             tot = max(self.total, self.listed)
-            text(c, f.body, _("{:,} of {:,} listed").format(self.listed, tot) if tot else _("Asking RomM…"), (x, y),
+            text(c, f.body, _("{shown:,} of {total:,} listed").format(shown=self.listed, total=tot) if tot else _("Asking RomM…"), (x, y),
                  theme.TEXT)
             progress_bar(c, (x, y + 34, w, 10), self.listed / tot if tot else 0)
             return self._buttons(c, r, [(_("Stop"), "", None)], glyph="B", kind="quiet")
@@ -711,12 +711,12 @@ class BulkDownload:
             speed = human_size(self.speed)
             if self.hours < 1:
                 m = max(1, round(self.hours * 60))
-                t = _n("about %d min at %s/s", "about %d min at %s/s", m) % (m, speed)
+                t = _n("about %(minutes)d min at %(speed)s/s", "about %(minutes)d min at %(speed)s/s", m) % {"minutes": m, "speed": speed}
             elif self.hours < 48:
-                t = _("about %.1f hours at %s/s") % (self.hours, speed)
+                t = _("about %(hours).1f hours at %(speed)s/s") % {"hours": self.hours, "speed": speed}
             else:
                 d = round(self.hours / 24)
-                t = _n("about %d days at %s/s", "about %d days at %s/s", d) % (d, speed)
+                t = _n("about %(days)d days at %(speed)s/s", "about %(days)d days at %(speed)s/s", d) % {"days": d, "speed": speed}
             text(c, f.small, t, (x, y + 26), theme.FAINT)
             return y + 56
         return y + 30
@@ -811,8 +811,8 @@ class DownloadConfirm(Confirm):
                     self._replace, system)
         var = app.library.variants(rom, system)
         if len(var) > 1:
-            body += "  " + _n("You already have %s and %d more.", "You already have %s and %d more.",
-                              len(var) - 1) % (var[0], len(var) - 1)
+            body += "  " + _n("You already have %(game)s and %(more)d more.", "You already have %(game)s and %(more)d more.",
+                              len(var) - 1) % {"game": var[0], "more": len(var) - 1}
         elif var:
             body += "  " + _("You already have %s.") % var[0]
         return body

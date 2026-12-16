@@ -450,7 +450,7 @@ class Job:
         disc of a game the same)."""
         d = _library.disc_info(self.rom.get("fs_name_no_ext") or "") if self.group else None
         if d and not _library.disc_info(self.name):
-            return _i18n.tr("%s (Disc %d)") % (self.name, d[1])
+            return _i18n.tr("%(game)s (Disc %(disc)d)") % {"game": self.name, "disc": d[1]}
         return self.name
 
     @property
@@ -1445,7 +1445,7 @@ class Downloader:
             if j.attempts <= limit:
                 delay = RETRY_DELAYS[j.attempts - 1]
                 j.state, j.retry_at = Job.QUEUED, time.time() + delay
-                j.message = _i18n.tr("%s Retrying in %d s.") % (e, delay)
+                j.message = _i18n.tr("%(error)s Retrying in %(seconds)d s.") % {"error": e, "seconds": delay}
                 j.retry_why = str(e)
                 _core.log("RETRY %s (%d): %s" % (j.name, j.attempts, e))
             else:
@@ -1676,9 +1676,9 @@ class Downloader:
         if size_hint and os.path.getsize(part) != size_hint:
             got = os.path.getsize(part)
             if got < size_hint and r.status_code != 416:
-                raise NetError(_i18n.tr("Download stopped early (%s of %s).") % (_core.human_size(got), _core.human_size(size_hint)))
+                raise NetError(_i18n.tr("Download stopped early (%(got)s of %(size)s).") % {"got": _core.human_size(got), "size": _core.human_size(size_hint)})
             os.remove(part)      # wrong size: don't resume from it
-            raise ChecksumError(_i18n.tr("Size mismatch (%d != %d bytes).") % (got, size_hint))
+            raise ChecksumError(_i18n.tr("Size mismatch (%(got)d != %(want)d bytes).") % {"got": got, "want": size_hint})
         prev = j.state
         j.state = Job.VERIFYING
         ok, algo = file_hash_ok(part, record, name=dest)
@@ -1944,7 +1944,7 @@ class Downloader:
         # a PS4 package nothing here will unpack doesn't play: said instead of "Ready"
         left = None if j.chd_task else _convert.not_unpacked(system, results, self.cfg)
         if left:
-            j.message = _i18n.tr("Downloaded, not playable: %s, but %s") % (left, warn) if warn else \
+            j.message = _i18n.tr("Downloaded, not playable: %(what)s, but %(why)s") % {"what": left, "why": warn} if warn else \
                 _i18n.tr("Downloaded, not playable: %s") % left
         elif j.verified:
             j.message = _i18n.tr("Ready to play, checksum OK, but %s") % warn if warn else _i18n.tr("Ready to play, checksum OK")
@@ -1987,7 +1987,7 @@ class Downloader:
                 if isinstance(e, _core.AuthRejected) or j.attempts < tries:
                     raise
                 _core.log("extras %s: %s: %s" % (j.name, dest, e))
-                j.extras_failed = j.extras_failed or _i18n.tr("%s didn't download (%s)") % (os.path.basename(dest), str(e).rstrip("."))
+                j.extras_failed = j.extras_failed or _i18n.tr("%(file)s didn't download (%(why)s)") % {"file": os.path.basename(dest), "why": str(e).rstrip(".")}
                 if os.path.isfile(dest + ".part"):
                     os.remove(dest + ".part")
                 continue
@@ -2034,8 +2034,8 @@ class Downloader:
                 os.makedirs(there, exist_ok=True)
                 free = self._free_bytes(there)
                 if free < need:
-                    warn = warn or _i18n.tr("%s stays packed: %s more room is needed to unpack it") % (
-                        os.path.basename(p), _core.human_size(need - free))
+                    warn = warn or _i18n.tr("%(file)s stays packed: %(need)s more room is needed to unpack it") % {
+                        "file": os.path.basename(p), "need": _core.human_size(need - free)}
                     continue
                 j.message = _i18n.tr("Unpacking its DLC for shadPS4")
 
@@ -2046,7 +2046,7 @@ class Downloader:
                     _extras.unpack_ps4_dlc(j.rom, p, exe, stop=stop, paused=lambda: bool(_es.es_running_game()))
                 except (_pkg.PkgError, OSError) as e:      # the package stays, recorded: Remove takes it
                     _core.log("extras %s: %r" % (p, e))
-                    warn = warn or _i18n.tr("%s stays packed: %s") % (os.path.basename(p), e)
+                    warn = warn or _i18n.tr("%(file)s stays packed: %(why)s") % {"file": os.path.basename(p), "why": e}
                 continue
             try:
                 if p.lower().endswith(_switch.NSZ_EXTS) and _convert.nsz_enabled(self.cfg, j.system):   # "Switch .nsz/.xcz for Eden"
@@ -2077,7 +2077,7 @@ class Downloader:
                 self.cv.notify_all()
                 return
             if about:
-                j.message = _i18n.tr("%s ready, but %s") % (about, warn) if warn else _i18n.tr("%s ready") % about
+                j.message = _i18n.tr("%(what)s ready, but %(why)s") % {"what": about, "why": warn} if warn else _i18n.tr("%s ready") % about
             else:
                 j.message = _i18n.tr("Update and DLC ready, but %s") % warn if warn else _i18n.tr("Update and DLC ready")
             j.warn = warn or ""
@@ -2759,8 +2759,8 @@ class Downloader:
 
     @staticmethod
     def _not_over(dest, target):
-        return _i18n.tr("%s is already in %s and isn't this game's; not unpacking over it") % (
-            os.path.relpath(dest, target), os.path.basename(os.path.normpath(target)))
+        return _i18n.tr("%(file)s is already in %(folder)s and isn't this game's; not unpacking over it") % {
+            "file": os.path.relpath(dest, target), "folder": os.path.basename(os.path.normpath(target))}
 
     @staticmethod
     def _unzip_member(z, info, stage, j):

@@ -590,7 +590,7 @@ class JukeboxScreen(AlbumFocus, Screen):
         elif key == "now":
             pl = app.player
             t = pl.current()
-            p.verb(_("Open"), "go", _("Track %d of %d") % (pl.at + 1, len(pl.order)), fn=lambda: self.action("ok"))
+            p.verb(_("Open"), "go", _("Track %(n)d of %(total)d") % {"n": pl.at + 1, "total": len(pl.order)}, fn=lambda: self.action("ok"))
             h = max(120, min(224, p.room() - 150))
             album_art(c, app, t.get("rom_id"), t.get("game_cover_url") or t.get("cover_url"), (p.x, p.y, p.w, h),
                       t.get("game_name") or "")
@@ -1023,7 +1023,7 @@ class TracksScreen(ListScreen):
         p = Panel(c, self.f, pan, app=app, key=str(self.key), slot="tracks-panel")
         p.actions(hint_actions(self, ("X", "Y")))
         t = rows[min(self.sel, len(rows) - 1)]
-        p.verb(_("Play"), "go", _("from %d. %s") % (self.sel + 1, track_title(t)) if self.sel else _("from the top"),
+        p.verb(_("Play"), "go", _("from %(n)d. %(track)s") % {"n": self.sel + 1, "track": track_title(t)} if self.sel else _("from the top"),
                fn=lambda: self.action("ok"))
         if self.mine() and pl.error:
             p.status(pl.error, theme.RED)
@@ -1047,7 +1047,7 @@ class TracksScreen(ListScreen):
             if genres:
                 p.pair(_("Genre"), ", ".join(genres[:2]))
         elif years:
-            p.pair(_("Years"), _("%d to %d") % years if years[0] != years[1] else str(years[0]))
+            p.pair(_("Years"), _("%(first)d to %(last)d") % dict(zip(("first", "last"), years)) if years[0] != years[1] else str(years[0]))
 
     def panel_playing(self, c, pan, rows):
         """Something from here is playing: the track, how far in, the controls, what's next."""
@@ -1071,7 +1071,7 @@ class TracksScreen(ListScreen):
                      theme.ACCENT if pl.state == "playing" else theme.FAINT)
         # the track
         text(c, f.small, _v(STATE_WORDS[pl.state]), (p.x, p.y), theme.ACCENT_HI if pl.state == "playing" else theme.FAINT)
-        note = (_("%d of %d, shuffled") if pl.shuffle else _("%d of %d")) % (pl.at + 1, len(pl.order))
+        note = (_("%(n)d of %(total)d, shuffled") if pl.shuffle else _("%(n)d of %(total)d")) % {"n": pl.at + 1, "total": len(pl.order)}
         text(c, f.small, note, (p.x + p.w, p.y), theme.FAINT, "topright")
         p.space(30)
         ar = self.cover(c, t, (p.x, p.y, 132, 176))

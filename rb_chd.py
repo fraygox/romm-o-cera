@@ -194,7 +194,7 @@ def memory_check(pid, busy, mapped=False):
     if rss > total * MEM_SHARE_MAX:
         return MemoryGuard(tr("chdman needed %s of RAM (over half of this box's)") % rommlib.human_size(rss), False)
     if avail < total * MEM_FREE_MIN and rss > 256 << 20:
-        return MemoryGuard(tr("memory ran low (%s free, chdman %s)") % (rommlib.human_size(avail), rommlib.human_size(rss)),
+        return MemoryGuard(tr("memory ran low (%(free)s free, chdman %(used)s)") % {"free": rommlib.human_size(avail), "used": rommlib.human_size(rss)},
                            busy)
     return None
 
@@ -664,7 +664,7 @@ def convert_rvz(src, tmp):
     rc, out = dolphin_tool("verify", "-i", tmp, "-a", "crc32")
     got = _crc32(out)
     if rc != 0 or got != want:
-        return 5, tr("RVZ doesn't match the original (CRC32 %s vs %s)") % (got, want)
+        return 5, tr("RVZ doesn't match the original (CRC32 %(copy)s vs %(original)s)") % {"copy": got, "original": want}
     return 0, "CRC32 %s" % want
 
 
@@ -725,8 +725,8 @@ def convert_squashfs(src, tmp, threads):
         except OSError:
             pass
     if got != want or not ok_link:
-        return 5, (tr("squashfs doesn't match the original (CRC32 %s vs %s)") if ok_link else
-                   tr("squashfs doesn't match the original (CRC32 %s vs %s, .ROM link missing)")) % (got, want)
+        return 5, (tr("squashfs doesn't match the original (CRC32 %(copy)s vs %(original)s)") if ok_link else
+                   tr("squashfs doesn't match the original (CRC32 %(copy)s vs %(original)s, .ROM link missing)")) % {"copy": got, "original": want}
     return 0, "CRC32 %s" % want
 
 
@@ -774,7 +774,7 @@ def convert_z3ds(src, tmp, threads):
     except (rommlib.Z3dsError, OSError) as e:
         return 4, str(e)
     if got != want or size != os.path.getsize(src):
-        return 5, tr("the compressed copy doesn't match the original (CRC32 %s vs %s)") % (got, want)
+        return 5, tr("the compressed copy doesn't match the original (CRC32 %(copy)s vs %(original)s)") % {"copy": got, "original": want}
     return 0, "CRC32 %s" % want
 
 
@@ -815,7 +815,7 @@ def convert_nsz(src, tmp, threads):
     except (err, OSError) as e:
         return 4, str(e)
     if n != made["ncas"]:
-        return 5, tr("the copy holds %d checked NCAs, the original %d") % (n, made["ncas"])
+        return 5, tr("the copy holds %(copy)d checked NCAs, the original %(original)d") % {"copy": n, "original": made["ncas"]}
     return 0, "%d NCAs match their ids" % n
 
 
@@ -963,7 +963,7 @@ def _package_folder(work, files, crcs, title, tmp):
         try:
             _stfs_verify(os.path.join(tmp, title), pause=_idle)
         except _StfsError as e:
-            return 5, tr("the package %s %s") % (title, e)
+            return 5, tr("the package %(package)s %(problem)s") % {"package": title, "problem": e}
     # add-ons and the update: unpacked where they are, each block checked against the package's own SHA-1
     links = []
     for i, r in enumerate(keep):
@@ -979,7 +979,7 @@ def _package_folder(work, files, crcs, title, tmp):
         try:
             _stfs_unpack(to, to + ".unpacking", progress=progress, pause=_idle)
         except _StfsError as e:
-            return 5, tr("the package %s %s") % (r, e)
+            return 5, tr("the package %(package)s %(problem)s") % {"package": r, "problem": e}
         os.remove(to)
         os.rename(to + ".unpacking", to)
         links.append((r, place))
@@ -1021,13 +1021,13 @@ def convert_package(src, tmp):
         status(step=tr("Extracting"), pct=None)
         rc, out = run_tool([zarc, src, work], keep_stdout=True) if packed else run_tool([xiso, "-q", "-d", work, src])
         if rc != 0:
-            return 3, tr("%s failed: %s") % ("zarchive" if packed else "extract-xiso", out.strip()[-200:])
+            return 3, tr("%(tool)s failed: %(output)s") % {"tool": "zarchive" if packed else "extract-xiso", "output": out.strip()[-200:]}
         files = _tree(work)
         got = {r: os.path.getsize(p) for r, p in files.items()}
         if want is not None and got != want:
             short = sum(1 for r, n in want.items() if got.get(r) != n)
-            return 3, tr("the image is cut short or damaged (%d of %d files don't match its file list)") % (
-                short, len(want))
+            return 3, tr("the image is cut short or damaged (%(count)d of %(total)d files don't match its file list)") % {
+                "count": short, "total": len(want)}
         title = package_disc(got)
         if not title or not _title_package(files[title]):
             return 2, tr("not a disc that only starts a package")
@@ -1071,8 +1071,8 @@ def convert_zar(src, tmp):
         got = {r: os.path.getsize(p) for r, p in files.items()}
         if got != want:
             short = sum(1 for r, n in want.items() if got.get(r) != n)
-            return 3, tr("the image is cut short or damaged (%d of %d files don't match its file list)") % (
-                short, len(want))
+            return 3, tr("the image is cut short or damaged (%(count)d of %(total)d files don't match its file list)") % {
+                "count": short, "total": len(want)}
         crcs = {r: _crc32_file(p) for r, p in files.items()}
         title = package_disc(want)
         if title and _title_package(files[title]):
@@ -1080,7 +1080,7 @@ def convert_zar(src, tmp):
         status(step=tr("Packing"), pct=None)
         rc, out = run_tool([zarc, work, tmp], keep_stdout=True)     # zarchive reports errors on stdout
         if rc != 0 or not os.path.exists(tmp):
-            return 4, tr("zarchive failed (rc %d): %s") % (rc, out.strip()[-200:])
+            return 4, tr("zarchive failed (rc %(rc)d): %(output)s") % {"rc": rc, "output": out.strip()[-200:]}
         status(step=tr("Verifying"), pct=None)
         bad = rommlib.zar_check(tmp, full=True)
         if bad:
@@ -1124,14 +1124,14 @@ def convert_wua(src, tmp):
         status(step=tr("Packing"), pct=None)
         rc, out = run_tool([exe, "pack", "-k", keys, src, tmp], keep_stdout=True)
         if rc != 0 or not os.path.exists(tmp):
-            return rc or 4, trv(WUA_FAIL.get(rc)) or tr("wuatool failed (rc %d): %s") % (rc, out.strip()[-200:])
+            return rc or 4, trv(WUA_FAIL.get(rc)) or tr("wuatool failed (rc %(rc)d): %(output)s") % {"rc": rc, "output": out.strip()[-200:]}
         titles = re.search(r"(?m)^packed \d+ files, \d+ bytes, as (.+)$", out)
         if titles and "," in titles.group(1):          # the disc's own update and DLC went in beside the game
             note("chd: %s: the .wua holds %s" % (os.path.basename(src), titles.group(1)))
         status(step=tr("Verifying"), pct=None)
         rc, out = run_tool([exe, "verify", "-k", keys, src, tmp], keep_stdout=True)
         if rc != 0:
-            return 5, tr(".wua doesn't match the disc (rc %d): %s") % (rc, out.strip()[-200:])
+            return 5, tr(".wua doesn't match the disc (rc %(rc)d): %(output)s") % {"rc": rc, "output": out.strip()[-200:]}
         done = re.search(r"verified (\d+) files", out)
         return 0, "%s files, each compared with the disc" % (done.group(1) if done else "all")
     finally:
@@ -1160,12 +1160,12 @@ def convert_wux(src, tmp):
     if rc != 0 or not os.path.exists(tmp):
         return rc or 4, {2: tr("not a Wii U disc image"), 5: tr("the image changed or can't be read to the end"),
                          6: tr("the .wux couldn't be written (disk full?)")}.get(rc) or \
-            tr("wuatool failed (rc %d): %s") % (rc, out.strip()[-200:])
+            tr("wuatool failed (rc %(rc)d): %(output)s") % {"rc": rc, "output": out.strip()[-200:]}
     status(step=tr("Verifying"), pct=None)
     rc, out = run_tool([exe, "compare", src, tmp], keep_stdout=True)
     got = dict(l.split(" ", 1) for l in out.splitlines() if l.startswith(("crc32 ", "md5 ")))
     if rc != 0 or "crc32" not in got:
-        return 5, tr(".wux doesn't expand to the image (rc %d): %s") % (rc, out.strip()[-200:])
+        return 5, tr(".wux doesn't expand to the image (rc %(rc)d): %(output)s") % {"rc": rc, "output": out.strip()[-200:]}
     msg = "every byte compared with the .wud (CRC32 %s, MD5 %s)" % (got["crc32"], got.get("md5", "?"))
     note("chd: %s: %s" % (os.path.basename(src), msg))
     return 0, msg
@@ -1226,7 +1226,7 @@ def convert_cso(src, tmp, threads):
         except (OSError, subprocess.SubprocessError):
             got = None
         if got != want:
-            return 5, tr("CHD doesn't hold the decoded image (SHA-1 %s vs %s)") % (got, want)
+            return 5, tr("CHD doesn't hold the decoded image (SHA-1 %(copy)s vs %(original)s)") % {"copy": got, "original": want}
         return 0, "SHA-1 %s" % want
     finally:
         try:
@@ -1286,8 +1286,8 @@ def _orbis_left_out(rc, out):
     if rc not in (0, 3):
         return _orbis_why(rc, out)
     lost = [p for p in PKG_SKIPPED.findall(out) if p not in PKG_LICENCES]
-    return trn("%d of its files are locked (%s)", "%d of its files are locked (%s)", len(lost)) % (
-        len(lost), ", ".join(lost[:3])) if lost else ""
+    return trn("%(count)d of its files are locked (%(files)s)", "%(count)d of its files are locked (%(files)s)", len(lost)) % {
+        "count": len(lost), "files": ", ".join(lost[:3])} if lost else ""
 
 
 def _orbis_list(exe, src):
@@ -1363,7 +1363,7 @@ def _plan_parts(exe, src):
         if info["delta"]:
             why = _update_refused("cumulative or first update")
         elif have < info["size"]:
-            why = tr("it's cut short (%s of %s)") % (rommlib.human_size(have), rommlib.human_size(info["size"]))
+            why = tr("it's cut short (%(have)s of %(size)s)") % {"have": rommlib.human_size(have), "size": rommlib.human_size(info["size"])}
         elif info["data"]:
             want, why = _orbis_list(exe, p)
         else:
@@ -1429,8 +1429,8 @@ def convert_ps4pkg(src, tmp):
         return 4, why
     bad = _unpacked_bad(tmp, want)
     if bad:
-        return 5, trn("%d of its %d files didn't unpack whole (%s)", "%d of its %d files didn't unpack whole (%s)",
-                       len(bad)) % (len(bad), len(want), bad[0])
+        return 5, trn("%(count)d of its %(total)d files didn't unpack whole (%(file)s)", "%(count)d of its %(total)d files didn't unpack whole (%(file)s)",
+                       len(bad)) % {"count": len(bad), "total": len(want), "file": bad[0]}
     if upd:
         status(step=tr("Adding its update"), pct=None)
         rc, out = run_tool([exe, "install", upd["path"], "--base", tmp, "--merge", "--dry-run"], keep_stdout=True,
@@ -1445,8 +1445,8 @@ def convert_ps4pkg(src, tmp):
             want = dict(want, **upd["want"])
             bad = _unpacked_bad(tmp, want)
             if bad:
-                return 5, trn("%d files of its update didn't unpack whole (%s)", "%d files of its update didn't unpack whole (%s)",
-                               len(bad)) % (len(bad), bad[0])
+                return 5, trn("%(count)d files of its update didn't unpack whole (%(file)s)", "%(count)d files of its update didn't unpack whole (%(file)s)",
+                               len(bad)) % {"count": len(bad), "file": bad[0]}
     done = []
     for a in addons:                                # inside the game's folder until the caller lands them
         status(step=tr("Unpacking its DLC"), pct=None)
@@ -1799,7 +1799,7 @@ def convert(task):
         try:
             parts = sources_of(src)
         except OSError as e:
-            note("chd: SKIP %s" % (tr("unreadable %s (%s)") % (os.path.basename(src), e.strerror)))
+            note("chd: SKIP %s" % (tr("unreadable %(file)s (%(why)s)") % {"file": os.path.basename(src), "why": e.strerror}))
             return False
         for p in parts:
             if not os.path.realpath(p).startswith(home + os.sep):
@@ -1817,8 +1817,8 @@ def convert(task):
         if cut and cut[2]:
             # an interrupted copy: a CHD of it would be just as broken (chdman's
             # verify only proves the CHD matches its source)
-            note("chd: SKIP %s" % (tr("incomplete disc image %s (%d of %d sectors); "
-                                      "Check games can download it again") % (src, cut[0], cut[1])))
+            note("chd: SKIP %s" % (tr("incomplete disc image %(file)s (%(have)d of %(total)d sectors); "
+                                      "Check games can download it again") % {"file": src, "have": cut[0], "total": cut[1]}))
             return False
         if cut:          # only a file entry past the end (could be a dummy): convert, but say so
             note("chd: note %s may be cut short (a file reaches sector %d of %d)" % (src, cut[1], cut[0]))

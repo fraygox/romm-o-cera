@@ -45,9 +45,9 @@ def unverified_line(st):
     by = st.get("unverified_by") or {}
     missing = [t for t in tools if t not in WHY_UNVERIFIED]
     bits = ([_("missing %s") % ", ".join(missing)] if missing else []) + \
-        [(_n("%s for %d", "%s for %d", by[t]) % (_v(WHY_UNVERIFIED[t]), by[t]) if by.get(t) and len(tools) > 1
+        [(_n("%(why)s for %(n)d", "%(why)s for %(n)d", by[t]) % {"why": _v(WHY_UNVERIFIED[t]), "n": by[t]} if by.get(t) and len(tools) > 1
           else _v(WHY_UNVERIFIED[t])) for t in tools if t in WHY_UNVERIFIED]
-    return _n("%s game not verified (%s)", "%s games not verified (%s)", n) % ("{:,}".format(n), "; ".join(bits))
+    return _n("%(n)s game not verified (%(why)s)", "%(n)s games not verified (%(why)s)", n) % {"n": "{:,}".format(n), "why": "; ".join(bits)}
 
 
 def unmatched_line(st):
@@ -60,7 +60,7 @@ def and_more_files(names):
     """The first 8 names, then how many more ("a.cue, a.bin and 3 more")."""
     shown = ", ".join(names[:8])
     if len(names) > 8:
-        return _n("%s and %d more", "%s and %d more", len(names) - 8) % (shown, len(names) - 8)
+        return _n("%(names)s and %(more)d more", "%(names)s and %(more)d more", len(names) - 8) % {"names": shown, "more": len(names) - 8}
     return shown
 
 
@@ -87,15 +87,15 @@ def check_result(st, findings, deep):
         return _("The games folder %s wasn't found: nothing was checked") % rommlib.ROMS_ROOT, theme.AMBER
     if not st.get("checked"):
         return _("No games found to check"), theme.AMBER
-    head = _n("Checked %s game: %s", "Checked %s games: %s", st["checked"])
+    head = _n("Checked %(n)s game: %(result)s", "Checked %(n)s games: %(result)s", st["checked"])
     n = "{:,}".format(st["checked"])
     if findings:
-        return head % (n, needs_a_look(games_in(findings))), theme.AMBER
+        return head % {"n": n, "result": needs_a_look(games_in(findings))}, theme.AMBER
     k = not_fully_checked(st)
     if k:
-        return head % (n, _n("nothing wrong found · %d not fully checked", "nothing wrong found · %d not fully checked",
-                             k) % k), theme.GREEN
-    return head % (n, _("every game looks right") if deep else _("nothing wrong found")), theme.GREEN
+        return head % {"n": n, "result": _n("nothing wrong found · %d not fully checked",
+                                            "nothing wrong found · %d not fully checked", k) % k}, theme.GREEN
+    return head % {"n": n, "result": _("every game looks right") if deep else _("nothing wrong found")}, theme.GREEN
 
 
 def needs_a_look(n):
@@ -270,9 +270,9 @@ class AuditScreen(ListScreen):
         named = sorted({f["rom"].get("fs_name") or f["rom"].get("name") or "" for f in todo if f.get("via") == "name"})
         if not named:
             return ""
-        return " " + _n("%s game is matched by title only, so RomM's copy is another release: %s.",
-                        "%s games are matched by title only, so RomM's copy is another release: %s.", len(named)) % (
-            "{:,}".format(len(named)), ", ".join(named))
+        return " " + _n("%(n)s game is matched by title only, so RomM's copy is another release: %(games)s.",
+                        "%(n)s games are matched by title only, so RomM's copy is another release: %(games)s.", len(named)) % {
+            "n": "{:,}".format(len(named)), "games": ", ".join(named)}
 
     def inside_folder(self, f):
         """The finding is a file inside a game's folder (a track, a disc of a set)."""
@@ -304,11 +304,11 @@ class AuditScreen(ListScreen):
             return ""
         files = [os.path.relpath(p, os.path.join(rommlib.ROMS_ROOT, f["system"]))
                  for f in theirs for p in self.replaced(f)]
-        return " " + _n("Not as RomM-o-Cera downloaded them (%s game: put here another way, or changed since), so "
-                        "these files are replaced: %s. Notes, saves and other files beside them stay.",
-                        "Not as RomM-o-Cera downloaded them (%s games: put here another way, or changed since), so "
-                        "these files are replaced: %s. Notes, saves and other files beside them stay.", len(theirs)) % (
-            "{:,}".format(len(theirs)), and_more_files(files))
+        return " " + _n("Not as RomM-o-Cera downloaded them (%(n)s game: put here another way, or changed since), so "
+                        "these files are replaced: %(files)s. Notes, saves and other files beside them stay.",
+                        "Not as RomM-o-Cera downloaded them (%(n)s games: put here another way, or changed since), so "
+                        "these files are replaced: %(files)s. Notes, saves and other files beside them stay.", len(theirs)) % {
+            "n": "{:,}".format(len(theirs)), "files": and_more_files(files)}
 
     def redownload(self, f, pins=None):
         app = self.app
@@ -398,7 +398,7 @@ class AuditScreen(ListScreen):
             text(c, self.f.h2, _("Checking games…"), (W // 2, 280), theme.TEXT, "center")
             text(c, self.f.body, self.where or _("Asking RomM what it has…"), (W // 2, 326), theme.DIM, "center",
                  maxw=W - 160)
-            elapsed = _("%d:%02d elapsed") % (secs // 60, secs % 60)
+            elapsed = _("%(minutes)d:%(seconds)02d elapsed") % {"minutes": secs // 60, "seconds": secs % 60}
             text(c, self.f.small, elapsed + (" · " + _("full check: checksums every file") if self.deep else ""),
                  (W // 2, 362), theme.FAINT, "center")
             return
@@ -410,7 +410,7 @@ class AuditScreen(ListScreen):
             return
         dmg = sum(1 for f in self.findings if f["severity"] == "damaged")
         dif = len(self.findings) - dmg
-        head = _("%d checked, %d matched to RomM.") % (st.get("checked", 0), st.get("matched", 0)) + " "
+        head = _("%(checked)d checked, %(matched)d matched to RomM.") % {"checked": st.get("checked", 0), "matched": st.get("matched", 0)} + " "
         if st.get("unverified"):
             head += unverified_line(st) + ". "
         if not self.findings:
@@ -595,13 +595,13 @@ class CheckScreen(AuditScreen):
             list_head(c, self.f, lst, _("Not checked yet"))
         else:
             k = st.get("checked", 0)
-            note = (_n("Full check, %s · %s checked", "Full check, %s · %s checked", k) if a.get("deep") else
-                    _n("Quick check, %s · %s checked", "Quick check, %s · %s checked", k)) % (
-                when(a.get("time")), "{:,}".format(k))
+            note = (_n("Full check, %(date)s · %(n)s checked", "Full check, %(date)s · %(n)s checked", k) if a.get("deep") else
+                    _n("Quick check, %(date)s · %(n)s checked", "Quick check, %(date)s · %(n)s checked", k)) % {
+                "date": when(a.get("time")), "n": "{:,}".format(k)}
             kept = self.carried()
             if kept:
-                note += " · " + _n("%d from the full check of %s", "%d from the full check of %s", len(kept)) % (
-                    len(kept), when(max(f["full_time"] for f in kept)))
+                note += " · " + _n("%(n)d from the full check of %(date)s", "%(n)d from the full check of %(date)s", len(kept)) % {
+                    "n": len(kept), "date": when(max(f["full_time"] for f in kept))}
             if self.findings:
                 list_head(c, self.f, lst, needs_a_look(games_in(self.findings)), note)
             else:       # a quick check can't vouch for checksums, nor any check for games it couldn't compare

@@ -114,7 +114,7 @@ def pkg_check(path):
         raise PkgError(_i18n.tr("it's a game's add-on (DLC): the game's own package isn't with it, and it needs that"))
     have = os.path.getsize(path)
     if have < info["size"]:
-        raise PkgError(_i18n.tr("it's cut short (%s of %s): download it again, or replace RomM's copy") % (_core.human_size(have), _core.human_size(info["size"])))
+        raise PkgError(_i18n.tr("it's cut short (%(have)s of %(size)s): download it again, or replace RomM's copy") % {"have": _core.human_size(have), "size": _core.human_size(info["size"])})
     return info
 
 
@@ -316,8 +316,8 @@ def _dlc_left_out(rc, out):
         return (_i18n.tr("Orbis couldn't read it: %s") % said[-1][:200] if said else
                 _i18n.tr("Orbis couldn't read it: exit %d") % rc)
     lost = [p for p in _DLC_SKIPPED.findall(out) if p not in PKG_LICENCES]
-    return _i18n.trn("%d of its files are locked (%s)", "%d of its files are locked (%s)", len(lost)) % (
-        len(lost), ", ".join(lost[:3])) if lost else ""
+    return _i18n.trn("%(count)d of its files are locked (%(files)s)", "%(count)d of its files are locked (%(files)s)", len(lost)) % {
+        "count": len(lost), "files": ", ".join(lost[:3])} if lost else ""
 
 
 def _dlc_files(folder):
@@ -348,7 +348,7 @@ def unpack_dlc(exe, src, mine=(), before=None, stop=None, paused=None):
     to, info = dlc_target(src)
     have = os.path.getsize(src)
     if have < info["size"]:
-        raise PkgError(_i18n.tr("it's cut short (%s of %s)") % (_core.human_size(have), _core.human_size(info["size"])))
+        raise PkgError(_i18n.tr("it's cut short (%(have)s of %(size)s)") % {"have": _core.human_size(have), "size": _core.human_size(info["size"])})
     if os.path.lexists(to) and os.path.normpath(to) not in {os.path.normpath(m) for m in mine}:
         raise PkgError(_i18n.tr("shadPS4 has that add-on already (%s)") % os.path.relpath(to, _core.ROMS_ROOT))
     want = {}

@@ -23,7 +23,7 @@ def cap_label(gb):
 def minutes(secs):
     """ "68 min", "3 h 20 min"."""
     m = int(round((secs or 0) / 60))
-    return _("%d min") % m if m < 100 else _("%d h %02d min") % divmod(m, 60)
+    return _("%d min") % m if m < 100 else _("%(hours)d h %(minutes)02d min") % dict(zip(("hours", "minutes"), divmod(m, 60)))
 
 
 def jukebox_failed(scr, attr):
@@ -107,7 +107,7 @@ class MusicScreen(ListScreen):
             seen.add(p["id"])
             tracks = plural_tracks(p.get("track_count") or 0)
             out.append(("playlist:%d" % p["id"], p["name"],
-                        _("Playlist · %s · shared by %s") % (tracks, p.get("owner_username", _("someone")))
+                        _("Playlist · %(tracks)s · shared by %(owner)s") % {"tracks": tracks, "owner": p.get("owner_username", _("someone"))}
                         if p.get("is_public") else _("Playlist · %s · private") % tracks,
                         p["id"] in s["playlists"], True))
         for pid in s["playlists"]:
@@ -118,7 +118,7 @@ class MusicScreen(ListScreen):
         for rid in s["games"]:
             g = (self.games or {}).get(rid)
             out.append(("game:%d" % rid, (g.get("name") or _("A game's soundtrack")) if g else _("A game's soundtrack"),
-                        _("Soundtrack · %s · %s") % (plural_tracks(g.get("count") or 0), g.get("platform_name") or "") if g else
+                        _("Soundtrack · %(tracks)s · %(platform)s") % {"tracks": plural_tracks(g.get("count") or 0), "platform": g.get("platform_name") or ""} if g else
                         (_("Loading…") if self.games is None else _("RomM has no soundtrack for it now")), True, True))
         for m in s["mixes"]:
             out.append(("mix:" + m["name"], m["name"], _("Mix · %s") % (mix_summary(m["filters"]) or _("every track")),
@@ -212,9 +212,9 @@ class MusicScreen(ListScreen):
             return
         app.modal = Confirm(
             app, _("Turn menu music off?"),
-            _("%s (%s) the app placed in EmulationStation's music folder will be removed. Batocera's own songs "
+            _("%(tracks)s (%(size)s) the app placed in EmulationStation's music folder will be removed. Batocera's own songs "
               "play again once they're gone. Music of your own is never touched.")
-            % (plural_tracks(st["tracks"]), human_size(st["bytes"])), _("Turn off"), apply)
+            % {"tracks": plural_tracks(st["tracks"]), "size": human_size(st["bytes"])}, _("Turn off"), apply)
 
     def switch_source(self, key, on):
         s = self.sources
@@ -253,12 +253,12 @@ class MusicScreen(ListScreen):
         if not app.cfg["menu_music"] and not st["tracks"]:
             head = (_("Off. Batocera's own songs play in the menus"), theme.DIM)
         elif cap:
-            head = (_("%s in the menus · %s of %s") % (plural_tracks(st["tracks"]), human_size(st["bytes"]), cap_label(cap)),
+            head = (_("%(tracks)s in the menus · %(size)s of %(limit)s") % {"tracks": plural_tracks(st["tracks"]), "size": human_size(st["bytes"]), "limit": cap_label(cap)},
                     theme.DIM)
         else:
-            head = (_("%s in the menus · %s") % (plural_tracks(st["tracks"]), human_size(st["bytes"])), theme.DIM)
+            head = (_("%(tracks)s in the menus · %(size)s") % {"tracks": plural_tracks(st["tracks"]), "size": human_size(st["bytes"])}, theme.DIM)
         if m["busy"]:
-            note = (_("Fetching %d of %d…") % (min(m["done"] + 1, m["total"]), m["total"]) if m["total"] else
+            note = (_("Fetching %(n)d of %(total)d…") % {"n": min(m["done"] + 1, m["total"]), "total": m["total"]} if m["total"] else
                     _("Checking RomM…"), theme.ACCENT_HI)
         elif res.get("error"):
             note = (res["error"], theme.RED)
@@ -357,8 +357,8 @@ class MusicScreen(ListScreen):
                     bg=theme.PANEL, line_h=26, slot=("music-panel", key), key=key)
         hline(c, theme.LINE, (p.left + 28, p.bottom - 74), (p.right - 28, p.bottom - 74))
         st = self.stats or {}
-        foot = (_("RomM has %s, %s of music") % (plural_tracks(st.get("total_tracks") or 0),
-                                                 minutes(st.get("total_duration_seconds")))
+        foot = (_("RomM has %(tracks)s, %(time)s of music") % {"tracks": plural_tracks(st.get("total_tracks") or 0),
+                                                 "time": minutes(st.get("total_duration_seconds"))}
                 if st.get("total_tracks") else _("Loading what RomM has…") if self.stats is None else
                 _("RomM has no soundtracks yet"))
         text(c, f.body, foot, (p.left + 28, p.bottom - 38), theme.DIM, "midleft", maxw=p.width - 56)
@@ -698,8 +698,8 @@ class MixScreen(Screen):
         else:
             n, secs = self.count
             size = secs * rommlib.music_status()["rate"]
-            line = _n("{:,} track fits · {} · about {}", "{:,} tracks fit · {} · about {}", n).format(
-                n, minutes(secs), human_size(size)) if n else _("Nothing in RomM fits this yet")
+            line = _n("{n:,} track fits · {time} · about {size}", "{n:,} tracks fit · {time} · about {size}", n).format(
+                n=n, time=minutes(secs), size=human_size(size)) if n else _("Nothing in RomM fits this yet")
         text(c, f.h2, line, (hr.left + 20, hr.top + 12), theme.TEXT, maxw=hr.width - 40)
         text(c, f.small, _("A track fits when it matches one pick in every row that has any"), (hr.left + 20, hr.bottom - 28),
              theme.FAINT, maxw=hr.width - 40)

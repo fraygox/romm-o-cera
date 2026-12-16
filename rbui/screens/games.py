@@ -768,7 +768,7 @@ class GameListScreen(ListScreen):
             (_("Players"), md.get("player_count") or ""),
             (_("Size"), size),
             (_("Format"), fmt),
-            (_("Achievements"), (_("%d · %d points") % ra) if (ra := rommlib.ra_summary(rom)) and ra[0] else ""),
+            (_("Achievements"), (_("%(n)d · %(points)d points") % dict(zip(("n", "points"), ra))) if (ra := rommlib.ra_summary(rom)) and ra[0] else ""),
             (_("Manual"), _("Included") if rommlib.manual_path(rom) else ""),
         ], (tx, y, tw, max(42, bottom - y)), cols=1, key=rom["id"], slot="detail-facts").bottom
         # summary

@@ -111,7 +111,7 @@ class Perf:
         left = max(0, round(self.rec["start"] + TIMED + PROFILED - time.perf_counter())) if self.rec else None
         if self.resting or not s:
             return [_("At rest: nothing moves") if left is None else _("Recording, %d s left") % left]
-        out = ["%.0f fps" % s["fps"] if left is None else _("Recording, %d s left, %.0f fps") % (left, s["fps"])]
+        out = ["%.0f fps" % s["fps"] if left is None else _("Recording, %(seconds)d s left, %(fps).0f fps") % {"seconds": left, "fps": s["fps"]}]
         if self.mode == "profiler":
             out += ["frame %.1f ms, slowest 1%% %.1f" % (s["p50"], s["p99"]),
                     "update %.1f  draw %.1f  show %.1f ms" % (s["update"], s["draw"], s["show"])]

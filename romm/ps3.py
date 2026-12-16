@@ -565,8 +565,8 @@ class Ps3Disc:
                     other = folded.get(path.casefold())  # seen before, or only the case differs
                     if other is not None:
                         raise Ps3Error(_i18n.tr("two files named %s") % path if other == path else
-                                       _i18n.tr("two files named %s and %s (a game folder can't hold both)")
-                                       % (other, path))
+                                       _i18n.tr("two files named %(first)s and %(second)s (a game folder can't hold both)")
+                                       % {"first": other, "second": path})
                     folded[path.casefold()] = path
                 if r[25] & 2:
                     heapq.heappush(todo, (ext[0], path + "/", r))
@@ -709,7 +709,7 @@ class Ps3Disc:
                         why = self._fails(tally[part], None if self.plain else self.key) \
                             if not left_in[part] else None     # a part is judged once all of it is read
                         if why:
-                            raise Ps3Error(_i18n.tr("%s didn't come out right (%s); left as it is") % (path, why))
+                            raise Ps3Error(_i18n.tr("%(file)s didn't come out right (%(why)s); left as it is") % {"file": path, "why": why})
                     f.write(data[:n])
                     left -= n
                     cur += secs

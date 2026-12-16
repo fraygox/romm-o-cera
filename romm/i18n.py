@@ -6,6 +6,7 @@ missing or lacks a string, the English shows. Mark every string a person reads:
 
     tr("Queued")                                         a string
     tr("Queued %s") % name                               one with a value: the whole sentence, formatted after
+    tr("%(game)s on %(system)s") % {"game": g, ...}      two or more values: named, so a language can reorder them
     trn("{:,} game", "{:,} games", n).format(n)          one that counts: both forms, never  "s" if n != 1
     trc("verb", "Open")                                  a short word that means two things: say which
     N_("Server address")                                 text made at import (a table, a default): only marks it;

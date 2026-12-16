@@ -84,8 +84,8 @@ class Api:
                 raise _core.RommError(_i18n.tr("The CA bundle isn't there: %s") % ca) from None
             raise _core.RommError(_i18n.tr("Request failed (%s)") % e.__class__.__name__) from None
         if r.status_code == 403 and scope:
-            raise ScopeMissing(_i18n.tr("This token can't read %s (it needs %s): pair again, or make a token that may")
-                               % (_i18n.trv(SCOPE_WHAT.get(scope, scope)), scope))
+            raise ScopeMissing(_i18n.tr("This token can't read %(what)s (it needs %(scope)s): pair again, or make a token that may")
+                               % {"what": _i18n.trv(SCOPE_WHAT.get(scope, scope)), "scope": scope})
         if r.status_code in (401, 403):
             moved = _moved_to(self.base, r)
             if moved:               # requests drops the token when a redirect changes the host or port
@@ -93,7 +93,7 @@ class Api:
             self.down = TOKEN_REJECTED
             raise _http_error(_i18n.tr("RomM rejected the token (HTTP %d)") % r.status_code, r.status_code, _core.AuthRejected)
         if r.status_code != 200:
-            raise _http_error(_i18n.tr("RomM error HTTP %d on %s") % (r.status_code, path), r.status_code)
+            raise _http_error(_i18n.tr("RomM error HTTP %(status)d on %(path)s") % {"status": r.status_code, "path": path}, r.status_code)
         self.down = None
         try:
             return r.json()
@@ -121,7 +121,7 @@ class Api:
             if st == 401:                   # (a device deleted in RomM takes its token with it)
                 self.down = TOKEN_REJECTED
             e = _core.AuthRejected(_i18n.tr("RomM rejected the token (HTTP %d)") % st) if st == 401 else \
-                _core.RommError(_i18n.tr("RomM error HTTP %d on %s") % (st, path))
+                _core.RommError(_i18n.tr("RomM error HTTP %(status)d on %(path)s") % {"status": st, "path": path})
             e.status = st
             raise e
         try:
@@ -346,7 +346,7 @@ class Api:
         def failed(arg, http=False):
             if known:
                 return _i18n.trv(known[http]) % arg
-            return (_i18n.tr("%s download failed: HTTP %d") if http else _i18n.tr("%s download failed (%s)")) % (what, arg)
+            return (_i18n.tr("%(file)s download failed: HTTP %(error)d") if http else _i18n.tr("%(file)s download failed (%(error)s)")) % {"file": what, "error": arg}
         try:
             r = self.s.get("%s/api/firmware/%d/content/%s" % (self.base, fw_id, _core.url_part(name)),
                            timeout=60, stream=True)
@@ -851,7 +851,7 @@ def normalize_pair_code(code):
     if not re.fullmatch(r"[A-Z0-9]+", c):
         raise _core.RommError(_i18n.tr("A pairing code is only letters and digits"))
     if len(c) != PAIR_CODE_LEN:
-        raise _core.RommError(_i18n.tr("A pairing code has %d characters (that was %d)") % (PAIR_CODE_LEN, len(c)))
+        raise _core.RommError(_i18n.tr("A pairing code has %(want)d characters (that was %(got)d)") % {"want": PAIR_CODE_LEN, "got": len(c)})
     return c
 
 

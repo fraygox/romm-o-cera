@@ -10,27 +10,27 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 
 #: rb_chd.py
-msgid "%d files of its update didn't unpack whole (%s)"
-msgid_plural "%d files of its update didn't unpack whole (%s)"
-msgstr[0] "其更新有 %d 个文件未能完整解包（%s）"
+msgid "%(count)d files of its update didn't unpack whole (%(file)s)"
+msgid_plural "%(count)d files of its update didn't unpack whole (%(file)s)"
+msgstr[0] "其更新有 %(count)d 个文件未能完整解包（%(file)s）"
 
 #: rb_chd.py
-msgid "%d of its %d files didn't unpack whole (%s)"
-msgid_plural "%d of its %d files didn't unpack whole (%s)"
-msgstr[0] "其 %d 个文件中有 %d 个未能完整解包（%s）"
+msgid "%(count)d of its %(total)d files didn't unpack whole (%(file)s)"
+msgid_plural "%(count)d of its %(total)d files didn't unpack whole (%(file)s)"
+msgstr[0] "其 %(count)d 个文件中有 %(total)d 个未能完整解包（%(file)s）"
 
 #: rb_chd.py romm/pkg.py
-msgid "%d of its files are locked (%s)"
-msgid_plural "%d of its files are locked (%s)"
-msgstr[0] "其 %d 个文件被锁定（%s）"
+msgid "%(count)d of its files are locked (%(files)s)"
+msgid_plural "%(count)d of its files are locked (%(files)s)"
+msgstr[0] "其 %(count)d 个文件被锁定（%(files)s）"
+
+#: rb_chd.py
+msgid "%(tool)s failed: %(output)s"
+msgstr "%(tool)s 失败：%(output)s"
 
 #: rb_chd.py
 msgid "%s changed or was deleted while converting; keeping what's there now"
 msgstr "%s 在转换时被改动或删除，保留现有内容"
-
-#: rb_chd.py
-msgid "%s failed: %s"
-msgstr "%s 失败：%s"
 
 #: rb_chd.py
 msgid "%s; leaving it as it is"
@@ -41,12 +41,12 @@ msgid "%s; will try again later"
 msgstr "%s；稍后重试"
 
 #: rb_chd.py
-msgid ".wua doesn't match the disc (rc %d): %s"
-msgstr ".wua 与光盘不一致（rc %d）：%s"
+msgid ".wua doesn't match the disc (rc %(rc)d): %(output)s"
+msgstr ".wua 与光盘不一致（rc %(rc)d）：%(output)s"
 
 #: rb_chd.py
-msgid ".wux doesn't expand to the image (rc %d): %s"
-msgstr ".wux 无法还原为镜像（rc %d）：%s"
+msgid ".wux doesn't expand to the image (rc %(rc)d): %(output)s"
+msgstr ".wux 无法还原为镜像（rc %(rc)d）：%(output)s"
 
 #: rb_chd.py
 msgid ".zar %s"
@@ -61,8 +61,8 @@ msgid "Adding its update"
 msgstr "正在添加更新"
 
 #: rb_chd.py
-msgid "CHD doesn't hold the decoded image (SHA-1 %s vs %s)"
-msgstr "CHD 与解码后的镜像不一致（SHA-1 %s 与 %s）"
+msgid "CHD doesn't hold the decoded image (SHA-1 %(copy)s vs %(original)s)"
+msgstr "CHD 与解码后的镜像不一致（SHA-1 %(copy)s 与 %(original)s）"
 
 #: rb_chd.py
 msgid "Checking its update and DLC"
@@ -141,8 +141,8 @@ msgid "Paused while you paused it"
 msgstr "你已将其暂停"
 
 #: rb_chd.py
-msgid "RVZ doesn't match the original (CRC32 %s vs %s)"
-msgstr "RVZ 与原文件不一致（CRC32 %s 与 %s）"
+msgid "RVZ doesn't match the original (CRC32 %(copy)s vs %(original)s)"
+msgstr "RVZ 与原文件不一致（CRC32 %(copy)s 与 %(original)s）"
 
 #: rb_chd.py
 msgid "Reading the package"
@@ -213,8 +213,8 @@ msgid "extract-xiso failed: %s"
 msgstr "extract-xiso 失败：%s"
 
 #: rb_chd.py
-msgid "incomplete disc image %s (%d of %d sectors); Check games can download it again"
-msgstr "光盘镜像 %s 不完整（%d/%d 个扇区）；“检查游戏”可重新下载"
+msgid "incomplete disc image %(file)s (%(have)d of %(total)d sectors); Check games can download it again"
+msgstr "光盘镜像 %(file)s 不完整（%(have)d/%(total)d 个扇区）；“检查游戏”可重新下载"
 
 #: rb_chd.py romm/pkg.py
 msgid "it didn't unpack whole (%s)"
@@ -233,8 +233,8 @@ msgid "it's a locked PlayStation Store package: only homebrew and unlocked dumps
 msgstr "这是已锁定的 PlayStation Store 安装包：只能解包自制软件和你自己游戏的未锁定转储"
 
 #: rb_chd.py romm/pkg.py
-msgid "it's cut short (%s of %s)"
-msgstr "不完整（%s / %s）"
+msgid "it's cut short (%(have)s of %(size)s)"
+msgstr "不完整（%(have)s / %(size)s）"
 
 #: rb_chd.py
 msgid "it's damaged (its own checksums don't match): download it again, or replace RomM's copy"
@@ -253,8 +253,8 @@ msgid "its launcher couldn't be written (%s)"
 msgstr "无法写入启动文件（%s）"
 
 #: rb_chd.py
-msgid "memory ran low (%s free, chdman %s)"
-msgstr "内存不足（剩余 %s，chdman 需要 %s）"
+msgid "memory ran low (%(free)s free, chdman %(used)s)"
+msgstr "内存不足（剩余 %(free)s，chdman 需要 %(used)s）"
 
 #: rb_chd.py
 msgid "name clash (%s)"
@@ -301,12 +301,12 @@ msgid "shadPS4 has that add-on already (%s)"
 msgstr "shadPS4 已有该附加内容（%s）"
 
 #: rb_chd.py
-msgid "squashfs doesn't match the original (CRC32 %s vs %s)"
-msgstr "squashfs 与原文件不一致（CRC32 %s 与 %s）"
+msgid "squashfs doesn't match the original (CRC32 %(copy)s vs %(original)s)"
+msgstr "squashfs 与原文件不一致（CRC32 %(copy)s 与 %(original)s）"
 
 #: rb_chd.py
-msgid "squashfs doesn't match the original (CRC32 %s vs %s, .ROM link missing)"
-msgstr "squashfs 与原文件不一致（CRC32 %s 与 %s，缺少 .ROM 链接）"
+msgid "squashfs doesn't match the original (CRC32 %(copy)s vs %(original)s, .ROM link missing)"
+msgstr "squashfs 与原文件不一致（CRC32 %(copy)s 与 %(original)s，缺少 .ROM 链接）"
 
 #: rb_chd.py
 msgid "the .wua couldn't be written (disk full?)"
@@ -321,12 +321,12 @@ msgid "the .zar would be no smaller than the image (%s): the image stays as it i
 msgstr "生成的 .zar 不会比镜像更小（%s）：镜像保持原样"
 
 #: rb_chd.py
-msgid "the compressed copy doesn't match the original (CRC32 %s vs %s)"
-msgstr "压缩后的副本与原文件不一致（CRC32 %s 与 %s）"
+msgid "the compressed copy doesn't match the original (CRC32 %(copy)s vs %(original)s)"
+msgstr "压缩后的副本与原文件不一致（CRC32 %(copy)s 与 %(original)s）"
 
 #: rb_chd.py
-msgid "the copy holds %d checked NCAs, the original %d"
-msgstr "副本含 %d 个已校验的 NCA，原文件为 %d 个"
+msgid "the copy holds %(copy)d checked NCAs, the original %(original)d"
+msgstr "副本含 %(copy)d 个已校验的 NCA，原文件为 %(original)d 个"
 
 #: rb_chd.py
 msgid "the copy still holds solid NCZ"
@@ -349,8 +349,8 @@ msgid "the image changed or can't be read to the end"
 msgstr "镜像被改动，或无法读到末尾"
 
 #: rb_chd.py
-msgid "the image is cut short or damaged (%d of %d files don't match its file list)"
-msgstr "镜像不完整或已损坏（%d/%d 个文件与文件列表不符）"
+msgid "the image is cut short or damaged (%(count)d of %(total)d files don't match its file list)"
+msgstr "镜像不完整或已损坏（%(count)d/%(total)d 个文件与文件列表不符）"
 
 #: rb_chd.py
 msgid "the image is damaged or cut short (a block doesn't match its hash)"
@@ -361,8 +361,8 @@ msgid "the old folder couldn't be removed"
 msgstr "无法删除旧文件夹"
 
 #: rb_chd.py
-msgid "the package %s %s"
-msgstr "安装包 %s %s"
+msgid "the package %(package)s %(problem)s"
+msgstr "安装包 %(package)s %(problem)s"
 
 #: rb_chd.py
 msgid "there's no game in it to start (no eboot.bin)"
@@ -373,20 +373,20 @@ msgid "this version of the app can't rewrite .nsz yet"
 msgstr "此版本的应用暂时无法重写 .nsz"
 
 #: rb_chd.py
-msgid "unreadable %s (%s)"
-msgstr "无法读取 %s（%s）"
+msgid "unreadable %(file)s (%(why)s)"
+msgstr "无法读取 %(file)s（%(why)s）"
 
 #: rb_chd.py
-msgid "wuatool failed (rc %d): %s"
-msgstr "wuatool 失败（rc %d）：%s"
+msgid "wuatool failed (rc %(rc)d): %(output)s"
+msgstr "wuatool 失败（rc %(rc)d）：%(output)s"
 
 #: rb_chd.py
 msgid "you stopped it; the original stays as it is"
 msgstr "你已停止；原文件保持原样"
 
 #: rb_chd.py
-msgid "zarchive failed (rc %d): %s"
-msgstr "zarchive 失败（rc %d）：%s"
+msgid "zarchive failed (rc %(rc)d): %(output)s"
+msgstr "zarchive 失败（rc %(rc)d）：%(output)s"
 
 #: rb_chd_plan.py
 msgid "bootable .iso"
@@ -397,8 +397,8 @@ msgid "converting it failed: %s"
 msgstr "转换失败：%s"
 
 #: rb_chd_plan.py
-msgid "cut short: %s of %s; Check games can download it again"
-msgstr "不完整：%s / %s；“检查游戏”可重新下载"
+msgid "cut short: %(have)s of %(size)s; Check games can download it again"
+msgstr "不完整：%(have)s / %(size)s；“检查游戏”可重新下载"
 
 #: rb_chd_plan.py
 msgid "no reason given"
@@ -413,34 +413,29 @@ msgid "RomM-o-Cera: background downloads are waiting for disk space. Free %s on 
 msgstr "RomM-o-Cera：后台下载正在等待磁盘空间。请在游戏磁盘上释放 %s，下载会自动继续。"
 
 #: rb_dl.py
-msgid "{:,} downloaded but not playable (Activity says why): {}"
-msgid_plural "{:,} downloaded but not playable (Activity says why): {}"
-msgstr[0] "{:,} 款已下载但无法游玩（“任务”里有原因）：{}"
+msgid "{n:,} downloaded but not playable (Activity says why): {names}"
+msgid_plural "{n:,} downloaded but not playable (Activity says why): {names}"
+msgstr[0] "{n:,} 款已下载但无法游玩（“任务”里有原因）：{names}"
 
 #: rb_dl.py
-msgid "{:,} downloaded, being set up to play: {}"
-msgid_plural "{:,} downloaded, being set up to play: {}"
-msgstr[0] "{:,} 款已下载，正在设置以便游玩：{}"
+msgid "{n:,} downloaded, being set up to play: {names}"
+msgid_plural "{n:,} downloaded, being set up to play: {names}"
+msgstr[0] "{n:,} 款已下载，正在设置以便游玩：{names}"
 
 #: rb_dl.py
-msgid "{:,} failed: {}"
-msgid_plural "{:,} failed: {}"
-msgstr[0] "{:,} 款失败：{}"
+msgid "{n:,} failed: {names}"
+msgid_plural "{n:,} failed: {names}"
+msgstr[0] "{n:,} 款失败：{names}"
 
 #: rb_dl.py
-msgid "{:,} game ready: {}"
-msgid_plural "{:,} games ready: {}"
-msgstr[0] "{:,} 款游戏已就绪：{}"
+msgid "{n:,} game ready: {names}"
+msgid_plural "{n:,} games ready: {names}"
+msgstr[0] "{n:,} 款游戏已就绪：{names}"
 
 #: rb_dl.py
-msgid "{} +{:,} more"
-msgid_plural "{} +{:,} more"
-msgstr[0] "{} 及另外 {:,} 款"
-
-#: rb_finalize.py
-msgid "RomM-o-Cera is done updating EmulationStation: {:,} games, {:,} more next time."
-msgid_plural "RomM-o-Cera is done updating EmulationStation: {:,} games, {:,} more next time."
-msgstr[0] "RomM-o-Cera 已完成 EmulationStation 的更新：{:,} 款游戏，下次还有 {:,} 款。"
+msgid "{names} +{more:,} more"
+msgid_plural "{names} +{more:,} more"
+msgstr[0] "{names} 及另外 {more:,} 款"
 
 #: rb_finalize.py
 msgid "RomM-o-Cera is done updating EmulationStation: {:,} games."
@@ -448,33 +443,42 @@ msgid_plural "RomM-o-Cera is done updating EmulationStation: {:,} games."
 msgstr[0] "RomM-o-Cera 已完成 EmulationStation 的更新：{:,} 款游戏。"
 
 #: rb_finalize.py
+msgid "RomM-o-Cera is done updating EmulationStation: {done:,} games, {left:,} more next time."
+msgid_plural "RomM-o-Cera is done updating EmulationStation: {done:,} games, {left:,} more next time."
+msgstr[0] "RomM-o-Cera 已完成 EmulationStation 的更新：{done:,} 款游戏，下次还有 {left:,} 款。"
+
+#: rb_finalize.py
 msgid "RomM-o-Cera is updating {:,} games in EmulationStation. Game lists may redraw and menus may be slow until it's done."
 msgid_plural "RomM-o-Cera is updating {:,} games in EmulationStation. Game lists may redraw and menus may be slow until it's done."
 msgstr[0] "RomM-o-Cera 正在 EmulationStation 中更新 {:,} 款游戏。完成前游戏列表可能重绘，菜单可能变慢。"
 
 #: rbui/app.py
-msgid "%s %d%%"
-msgstr "%s %d%%"
+msgid "%(app)s %(version)s is out. Settings shows how to update."
+msgstr "%(app)s %(version)s 已发布。在“设置”里查看如何更新。"
 
 #: rbui/app.py
-msgid "%s %s is out. Settings shows how to update."
-msgstr "%s %s 已发布。在“设置”里查看如何更新。"
+msgid "%(app)s closes and %(game)s starts."
+msgstr "%(app)s 将关闭，%(game)s 将启动。"
 
 #: rbui/app.py
-msgid "%s %s is ready"
-msgstr "%s %s 已就绪"
+msgid "%(file)s (%(size)s) from your RomM, unpacked to where shadPS4 looks for them. They must be from your own console: none come with the app. Keep the app open until it's done."
+msgstr "来自你 RomM 的 %(file)s（%(size)s），已解包到 shadPS4 读取它们的位置。它们必须来自你自己的主机：应用不附带任何文件。完成前请保持应用打开。"
 
 #: rbui/app.py
-msgid "%s (%s) from your RomM, unpacked to where shadPS4 looks for them. They must be from your own console: none come with the app. Keep the app open until it's done."
-msgstr "来自你 RomM 的 %s（%s），已解包到 shadPS4 读取它们的位置。它们必须来自你自己的主机：应用不附带任何文件。完成前请保持应用打开。"
+msgid "%(first)s and %(last)s"
+msgstr "%(first)s 和 %(last)s"
 
 #: rbui/app.py
-msgid "%s and %s"
-msgstr "%s 和 %s"
+msgid "%(stage)s %(percent)d%%"
+msgstr "%(stage)s %(percent)d%%"
 
 #: rbui/app.py
-msgid "%s closes and %s starts."
-msgstr "%s 将关闭，%s 将启动。"
+msgid "%(system)s needs a BIOS file and none is on this box (%(files)s), so the emulator will probably close again. On this box › BIOS files lists them and gets the ones RomM has."
+msgstr "%(system)s 需要 BIOS 文件，但本机上没有（%(files)s），模拟器很可能会再次关闭。“本机 › BIOS 文件”会列出它们，并取回 RomM 里有的。"
+
+#: rbui/app.py
+msgid "%(tool)s %(version)s is ready"
+msgstr "%(tool)s %(version)s 已就绪"
 
 #: rbui/app.py
 msgid "%s closes and the game starts"
@@ -497,10 +501,6 @@ msgid "%s may not start"
 msgstr "%s 可能无法启动"
 
 #: rbui/app.py
-msgid "%s needs a BIOS file and none is on this box (%s), so the emulator will probably close again. On this box › BIOS files lists them and gets the ones RomM has."
-msgstr "%s 需要 BIOS 文件，但本机上没有（%s），模拟器很可能会再次关闭。“本机 › BIOS 文件”会列出它们，并取回 RomM 里有的。"
-
-#: rbui/app.py
 msgid "%s once unpacked"
 msgstr "解包后 %s"
 
@@ -521,13 +521,13 @@ msgid "Add the folder to Eden, then download"
 msgstr "请先在 Eden 中添加该文件夹，再下载"
 
 #: rbui/app.py
-msgid "Added in RomM to %s: %s queued"
-msgstr "已在 RomM 中添加到 %s：已排队 %s"
+msgid "Added in RomM to %(collection)s: %(games)s queued"
+msgstr "已在 RomM 中添加到 %(collection)s：已排队 %(games)s"
 
 #: rbui/app.py
-msgid "Added in RomM to {:,} kept collection: {} queued"
-msgid_plural "Added in RomM to {:,} kept collections: {} queued"
-msgstr[0] "已在 RomM 中添加到 {:,} 个保留的合集：已排队 {}"
+msgid "Added in RomM to {n:,} kept collection: {games} queued"
+msgid_plural "Added in RomM to {n:,} kept collections: {games} queued"
+msgstr[0] "已在 RomM 中添加到 {n:,} 个保留的合集：已排队 {games}"
 
 #: rbui/app.py
 msgid "All discs are already on this box"
@@ -546,8 +546,8 @@ msgid "Connecting…"
 msgstr "连接中…"
 
 #: rbui/app.py
-msgid "Couldn't get %s (%s); Settings can try again"
-msgstr "无法获取 %s（%s）；可在“设置”中重试"
+msgid "Couldn't get %(tool)s (%(why)s); Settings can try again"
+msgstr "无法获取 %(tool)s（%(why)s）；可在“设置”中重试"
 
 #: rbui/app.py
 msgid "Couldn't remove them: %s"
@@ -566,8 +566,8 @@ msgid "Download without changing Eden"
 msgstr "下载，但不更改 Eden"
 
 #: rbui/app.py
-msgid "Downloaded: %s · %s"
-msgstr "已下载：%s · %s"
+msgid "Downloaded: %(game)s · %(why)s"
+msgstr "已下载：%(game)s · %(why)s"
 
 #: rbui/app.py
 msgid "Downloaded: %s · it plays once it's set up"
@@ -602,16 +602,16 @@ msgid "Eden's settings weren't changed: %s"
 msgstr "未更改 Eden 的设置：%s"
 
 #: rbui/app.py
-msgid "Failed: %s — %s"
-msgstr "失败：%s — %s"
+msgid "Failed: %(game)s — %(why)s"
+msgstr "失败：%(game)s — %(why)s"
 
 #: rbui/app.py
 msgid "Finishing the update first: %s closes by itself in a moment"
 msgstr "请先完成更新：%s 即将自动关闭"
 
 #: rbui/app.py
-msgid "Getting %s for %s…"
-msgstr "正在获取 %s，用于 %s…"
+msgid "Getting %(tool)s for %(purpose)s…"
+msgstr "正在获取 %(tool)s，用于 %(purpose)s…"
 
 #: rbui/app.py
 msgid "Getting PS4 system modules from your RomM…"
@@ -692,14 +692,14 @@ msgid_plural "Putting {:,} games in place"
 msgstr[0] "正在放置 {:,} 款游戏"
 
 #: rbui/app.py
-msgid "Queued {:,} disc: {}"
-msgid_plural "Queued {:,} discs: {}"
-msgstr[0] "已排队 {:,} 张光盘：{}"
-
-#: rbui/app.py
 msgid "Queued {:,} download"
 msgid_plural "Queued {:,} downloads"
 msgstr[0] "已排队 {:,} 个下载"
+
+#: rbui/app.py
+msgid "Queued {n:,} disc: {game}"
+msgid_plural "Queued {n:,} discs: {game}"
+msgstr[0] "已排队 {n:,} 张光盘：{game}"
 
 #: rbui/app.py rbui/screens/check.py
 msgid "Queued: %s"
@@ -736,8 +736,8 @@ msgid_plural "Ready: {:,} more games · {{SELECT}} Activity lists them"
 msgstr[0] "另有 {:,} 款游戏已就绪 · {{SELECT}} 任务里可查看"
 
 #: rbui/app.py
-msgid "Removed %s's update and DLC — %s freed"
-msgstr "已移除 %s 的更新和 DLC — 释放了 %s"
+msgid "Removed %(game)s's update and DLC — %(size)s freed"
+msgstr "已移除 %(game)s 的更新和 DLC — 释放了 %(size)s"
 
 #: rbui/app.py rbui/screens/settings.py
 msgid "Reset settings"
@@ -765,17 +765,17 @@ msgstr "RomM 里已没有 %s 的文件（在其游戏库中缺失）"
 msgid "RomM no longer knows this box: pair it again by scanning a code"
 msgstr "RomM 已不认识本机：请重新扫码配对"
 
+#: rbui/app.py
+msgid "Saved to roms/%(folder)s; %(free)s free afterwards."
+msgstr "已保存到 roms/%(folder)s；之后还剩 %(free)s。"
+
+#: rbui/app.py
+msgid "Saved to roms/%(folder)s; it waits for space (keeping %(keep)s free)."
+msgstr "已保存到 roms/%(folder)s；等待空间（需保留 %(keep)s 可用）。"
+
 #: rbui/app.py rbui/widgets/hero.py
 msgid "Saved to roms/%s."
 msgstr "已保存到 roms/%s。"
-
-#: rbui/app.py
-msgid "Saved to roms/%s; %s free afterwards."
-msgstr "已保存到 roms/%s；之后还剩 %s。"
-
-#: rbui/app.py
-msgid "Saved to roms/%s; it waits for space (keeping %s free)."
-msgstr "已保存到 roms/%s；等待空间（需保留 %s 可用）。"
 
 #: rbui/app.py
 msgid "Sent from RomM: %s — queued"
@@ -810,8 +810,8 @@ msgid "The app closes when it's done"
 msgstr "完成后应用会关闭"
 
 #: rbui/app.py
-msgid "The queue needs %s more space than this box has free (keeping %s free). Downloads wait until there's room."
-msgstr "队列需要的空间比本机可用空间多 %s（需保留 %s 可用）。有足够空间前，下载会等待。"
+msgid "The queue needs %(need)s more space than this box has free (keeping %(keep)s free). Downloads wait until there's room."
+msgstr "队列需要的空间比本机可用空间多 %(need)s（需保留 %(keep)s 可用）。有足够空间前，下载会等待。"
 
 #: rbui/app.py
 msgid "Wait for the update to finish"
@@ -896,11 +896,6 @@ msgid_plural "{:,} downloads failed · {{SELECT}} Activity, {{X}} Actions retrie
 msgstr[0] "{:,} 个下载失败 · {{SELECT}} 任务，{{X}} 操作可重试"
 
 #: rbui/app.py
-msgid "{:,} download still running is paused and resume next time you open {}."
-msgid_plural "{:,} downloads still running are paused and resume next time you open {}."
-msgstr[0] "仍有 {:,} 个下载在运行，已暂停，下次打开 {} 时继续。"
-
-#: rbui/app.py
 msgid "{:,} download still running keeps going in the background while you play."
 msgid_plural "{:,} downloads still running keep going in the background while you play."
 msgstr[0] "仍有 {:,} 个下载在运行，你玩游戏时会在后台继续。"
@@ -925,13 +920,18 @@ msgid "{:,} in queue"
 msgstr "队列中 {:,} 个"
 
 #: rbui/app.py
-msgid "{:,} in queue, {}/s"
-msgstr "队列中 {:,} 个，{}/s"
-
-#: rbui/app.py
 msgid "{:,} multi-disc set kept together"
 msgid_plural "{:,} multi-disc sets kept together"
 msgstr[0] "已将 {:,} 套多碟游戏归在一起"
+
+#: rbui/app.py
+msgid "{n:,} download still running is paused and resume next time you open {app}."
+msgid_plural "{n:,} downloads still running are paused and resume next time you open {app}."
+msgstr[0] "仍有 {n:,} 个下载在运行，已暂停，下次打开 {app} 时继续。"
+
+#: rbui/app.py
+msgid "{n:,} in queue, {speed}/s"
+msgstr "队列中 {n:,} 个，{speed}/s"
 
 #: rbui/modals.py
 msgid " and its %d art, video and manual file"
@@ -939,24 +939,24 @@ msgid_plural " and its %d art, video and manual files"
 msgstr[0] " 及其 %d 个图片、视频和说明书文件"
 
 #: rbui/modals.py
-msgid "%d games here, %d found in RomM, all already have everything RomM has for them."
-msgid_plural "%d games here, %d found in RomM, all already have everything RomM has for them."
-msgstr[0] "本机有 %d 款游戏，其中 %d 款在 RomM 里找到，RomM 有的内容它们都已齐全。"
+msgid "%(here)d games here, %(found)d found in RomM, all already have everything RomM has for them."
+msgid_plural "%(here)d games here, %(found)d found in RomM, all already have everything RomM has for them."
+msgstr[0] "本机有 %(here)d 款游戏，其中 %(found)d 款在 RomM 里找到，RomM 有的内容它们都已齐全。"
 
 #: rbui/modals.py
-msgid "%d games here, %d found in RomM: %d have everything RomM has for them, and %d already filled in are saved when you leave RomM-o-Cera."
-msgid_plural "%d games here, %d found in RomM: %d have everything RomM has for them, and %d already filled in are saved when you leave RomM-o-Cera."
-msgstr[0] "本机有 %d 款游戏，其中 %d 款在 RomM 里找到：%d 款已有 RomM 的全部内容，另有 %d 款已补全，退出 RomM-o-Cera 时保存。"
+msgid "%(here)d games here, %(found)d found in RomM: %(complete)d have everything RomM has for them, and %(waiting)d already filled in are saved when you leave RomM-o-Cera."
+msgid_plural "%(here)d games here, %(found)d found in RomM: %(complete)d have everything RomM has for them, and %(waiting)d already filled in are saved when you leave RomM-o-Cera."
+msgstr[0] "本机有 %(here)d 款游戏，其中 %(found)d 款在 RomM 里找到：%(complete)d 款已有 RomM 的全部内容，另有 %(waiting)d 款已补全，退出 RomM-o-Cera 时保存。"
 
 #: rbui/modals.py
-msgid "%s and %d more playlists still point at it: they are kept, and ES lists them with nothing to start."
-msgid_plural "%s and %d more playlists still point at it: they are kept, and ES lists them with nothing to start."
-msgstr[0] "%s 及另外 %d 个播放列表仍指向它：它们会保留，ES 会列出它们，但无法启动。"
+msgid "%(playlist)s and %(more)d more playlists still point at it: they are kept, and ES lists them with nothing to start."
+msgid_plural "%(playlist)s and %(more)d more playlists still point at it: they are kept, and ES lists them with nothing to start."
+msgstr[0] "%(playlist)s 及另外 %(more)d 个播放列表仍指向它：它们会保留，ES 会列出它们，但无法启动。"
 
 #: rbui/modals.py
-msgid "%s and %d more playlists still point at it: they are kept."
-msgid_plural "%s and %d more playlists still point at it: they are kept."
-msgstr[0] "%s 及另外 %d 个播放列表仍指向它：它们会保留。"
+msgid "%(playlist)s and %(more)d more playlists still point at it: they are kept."
+msgid_plural "%(playlist)s and %(more)d more playlists still point at it: they are kept."
+msgstr[0] "%(playlist)s 及另外 %(more)d 个播放列表仍指向它：它们会保留。"
 
 #: rbui/modals.py rbui/screens/box.py rbui/screens/downloads.py rbui/screens/home.py rbui/screens/space.py
 msgid "%s free"
@@ -1027,9 +1027,9 @@ msgid "Delete %s?"
 msgstr "删除 %s？"
 
 #: rbui/modals.py
-msgid "Delete all %d discs of %s?"
-msgid_plural "Delete all %d discs of %s?"
-msgstr[0] "删除全部 %d 张光盘（%s）？"
+msgid "Delete all %(n)d discs of %(game)s?"
+msgid_plural "Delete all %(n)d discs of %(game)s?"
+msgstr[0] "删除全部 %(n)d 张光盘（%(game)s）？"
 
 #: rbui/modals.py
 msgid "Delete all {:,} discs"
@@ -1110,14 +1110,14 @@ msgstr "补全 {:,} 款"
 msgid "Free up space"
 msgstr "释放空间"
 
+#: rbui/modals.py
+msgid "Frees %(size)s (%(n)d file)"
+msgid_plural "Frees %(size)s (%(n)d files)"
+msgstr[0] "释放 %(size)s（%(n)d 个文件）"
+
 #: rbui/modals.py rbui/screens/installed.py
 msgid "Frees %s"
 msgstr "释放 %s"
-
-#: rbui/modals.py
-msgid "Frees %s (%d file)"
-msgid_plural "Frees %s (%d files)"
-msgstr[0] "释放 %s（%d 个文件）"
 
 #: rbui/modals.py
 msgid "Game info queued for {:,} games — saved when you leave RomM-o-Cera"
@@ -1161,12 +1161,12 @@ msgid "No other discs of it found in RomM."
 msgstr "RomM 中没有找到它的其他光盘。"
 
 #: rbui/modals.py
-msgid "Not downloaded by RomM-o-Cera, or changed since it was. These go from roms/%s (%s): %s. Anything else beside or in its folder stays (notes, saves, patches, other games); saves and states are kept."
-msgstr "并非 RomM-o-Cera 下载，或下载后被改动过。这些会从 roms/%s（%s）中删除：%s。文件夹里或旁边的其他内容（笔记、存档、补丁、其他游戏）会保留；存档和即时存档会保留。"
+msgid "Not downloaded by RomM-o-Cera, or changed since it was. These go from roms/%(folder)s (%(size)s): %(files)s. Anything else beside or in its folder stays (notes, saves, patches, other games); saves and states are kept."
+msgstr "并非 RomM-o-Cera 下载，或下载后被改动过。这些会从 roms/%(folder)s（%(size)s）中删除：%(files)s。文件夹里或旁边的其他内容（笔记、存档、补丁、其他游戏）会保留；存档和即时存档会保留。"
 
 #: rbui/modals.py
-msgid "Not downloaded by RomM-o-Cera, or changed since: frees %s (%s)"
-msgstr "并非 RomM-o-Cera 下载，或下载后被改动过：释放 %s（%s）"
+msgid "Not downloaded by RomM-o-Cera, or changed since: frees %(size)s (%(files)s)"
+msgstr "并非 RomM-o-Cera 下载，或下载后被改动过：释放 %(size)s（%(files)s）"
 
 #: rbui/modals.py
 msgid "Not downloaded by RomM-o-Cera: once RomM's copy is in, these go: %s."
@@ -1201,12 +1201,12 @@ msgid "Platform"
 msgstr "平台"
 
 #: rbui/modals.py
-msgid "Removes %s from roms/%s%s (%s). Saves and states are kept."
-msgstr "将移除 %s（roms/%s）%s（%s）。存档和即时存档会保留。"
+msgid "Removes %(files)s from roms/%(folder)s%(media)s (%(size)s). Saves and states are kept."
+msgstr "将移除 %(files)s（roms/%(folder)s）%(media)s（%(size)s）。存档和即时存档会保留。"
 
 #: rbui/modals.py
-msgid "Removes the discs and their playlist from roms/%s%s (%s). Saves and states are kept."
-msgstr "将移除这些光盘及其播放列表（roms/%s）%s（%s）。存档和即时存档会保留。"
+msgid "Removes the discs and their playlist from roms/%(folder)s%(media)s (%(size)s). Saves and states are kept."
+msgstr "将移除这些光盘及其播放列表（roms/%(folder)s）%(media)s（%(size)s）。存档和即时存档会保留。"
 
 #: rbui/modals.py
 msgid "Replaces these files with RomM's copy"
@@ -1282,27 +1282,27 @@ msgid "Whole platforms download only when every game fits: free up %s first."
 msgstr "只有全部游戏都放得下时才会下载整个平台：请先释放 %s。"
 
 #: rbui/modals.py
-msgid "You already have %s and %d more."
-msgid_plural "You already have %s and %d more."
-msgstr[0] "你已有 %s 及另外 %d 款。"
+msgid "You already have %(game)s and %(more)d more."
+msgid_plural "You already have %(game)s and %(more)d more."
+msgstr[0] "你已有 %(game)s 及另外 %(more)d 款。"
 
 #: rbui/modals.py
 msgid "You already have %s."
 msgstr "你已有 %s。"
 
 #: rbui/modals.py
-msgid "about %.1f hours at %s/s"
-msgstr "约需 %.1f 小时（%s/s）"
+msgid "about %(days)d days at %(speed)s/s"
+msgid_plural "about %(days)d days at %(speed)s/s"
+msgstr[0] "约需 %(days)d 天（%(speed)s/s）"
 
 #: rbui/modals.py
-msgid "about %d days at %s/s"
-msgid_plural "about %d days at %s/s"
-msgstr[0] "约需 %d 天（%s/s）"
+msgid "about %(hours).1f hours at %(speed)s/s"
+msgstr "约需 %(hours).1f 小时（%(speed)s/s）"
 
 #: rbui/modals.py
-msgid "about %d min at %s/s"
-msgid_plural "about %d min at %s/s"
-msgstr[0] "约需 %d 分钟（%s/s）"
+msgid "about %(minutes)d min at %(speed)s/s"
+msgid_plural "about %(minutes)d min at %(speed)s/s"
+msgstr[0] "约需 %(minutes)d 分钟（%(speed)s/s）"
 
 #: rbui/modals.py rbui/screens/bios.py rbui/screens/check.py
 msgid "and %d more"
@@ -1365,23 +1365,23 @@ msgid_plural "{:,} files"
 msgstr[0] "{:,} 个文件"
 
 #: rbui/modals.py
-msgid "{:,} games here, {:,} found in RomM, {:,} already complete. Only what's missing is added: info, and art where there's no file yet; art already on the box is never replaced. Saved when you leave RomM-o-Cera."
-msgid_plural "{:,} games here, {:,} found in RomM, {:,} already complete. Only what's missing is added: info, and art where there's no file yet; art already on the box is never replaced. Saved when you leave RomM-o-Cera."
-msgstr[0] "本机有 {:,} 款游戏，其中 {:,} 款在 RomM 里找到，{:,} 款已齐全。只补充缺少的内容：信息，以及尚无文件的图片；本机已有的图片绝不会被替换。退出 RomM-o-Cera 时保存。"
-
-#: rbui/modals.py
 msgid "{:,} more is already waiting to be saved when you leave."
 msgid_plural "{:,} more are already waiting to be saved when you leave."
 msgstr[0] "另有 {:,} 个已在等待，退出时保存。"
 
 #: rbui/modals.py
-msgid "{:,} of {:,} listed"
-msgstr "已列出 {:,} / {:,}"
+msgid "{here:,} games here, {found:,} found in RomM, {complete:,} already complete. Only what's missing is added: info, and art where there's no file yet; art already on the box is never replaced. Saved when you leave RomM-o-Cera."
+msgid_plural "{here:,} games here, {found:,} found in RomM, {complete:,} already complete. Only what's missing is added: info, and art where there's no file yet; art already on the box is never replaced. Saved when you leave RomM-o-Cera."
+msgstr[0] "本机有 {here:,} 款游戏，其中 {found:,} 款在 RomM 里找到，{complete:,} 款已齐全。只补充缺少的内容：信息，以及尚无文件的图片；本机已有的图片绝不会被替换。退出 RomM-o-Cera 时保存。"
 
 #: rbui/modals.py
-msgid "{} and {:,} more"
-msgid_plural "{} and {:,} more"
-msgstr[0] "{} 及另外 {:,} 个"
+msgid "{names} and {more:,} more"
+msgid_plural "{names} and {more:,} more"
+msgstr[0] "{names} 及另外 {more:,} 个"
+
+#: rbui/modals.py
+msgid "{shown:,} of {total:,} listed"
+msgstr "已列出 {shown:,} / {total:,}"
 
 #: rbui/pads.py
 msgid "Actions"
@@ -1484,12 +1484,12 @@ msgid "Profile saved: %s"
 msgstr "分析记录已保存：%s"
 
 #: rbui/perf.py
-msgid "Recording, %d s left"
-msgstr "录制中，还剩 %d 秒"
+msgid "Recording, %(seconds)d s left, %(fps).0f fps"
+msgstr "录制中，还剩 %(seconds)d 秒，%(fps).0f fps"
 
 #: rbui/perf.py
-msgid "Recording, %d s left, %.0f fps"
-msgstr "录制中，还剩 %d 秒，%.0f fps"
+msgid "Recording, %d s left"
+msgstr "录制中，还剩 %d 秒"
 
 #: rbui/player.py
 msgid "\"%s\" couldn't be played"
@@ -1892,6 +1892,10 @@ msgid_plural "{:,} picked"
 msgstr[0] "已选 {:,} 个"
 
 #: rbui/screens/bios.py
+msgid "%(n)d, last %(date)s"
+msgstr "%(n)d 个，最近 %(date)s"
+
+#: rbui/screens/bios.py
 msgid "%d RomM can fill"
 msgid_plural "%d RomM can fill"
 msgstr[0] "RomM 可补全 %d 个"
@@ -1905,10 +1909,6 @@ msgstr[0] "%d 个已齐全"
 msgid "%d missing everywhere"
 msgid_plural "%d missing everywhere"
 msgstr[0] "%d 个哪里都没有"
-
-#: rbui/screens/bios.py
-msgid "%d, last %s"
-msgstr "%d 个，最近 %s"
 
 #: rbui/screens/bios.py rbui/screens/compare.py rbui/screens/compress.py rbui/screens/games.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/space.py
 msgid "A–Z"
@@ -1997,8 +1997,30 @@ msgid "shadPS4 loads parts of a PS4's own firmware for some games: decrypted mod
 msgstr "shadPS4 在运行部分游戏时会加载 PS4 自带固件的一部分：来自你自己主机的已解密模块，以 zip 形式放在你 RomM 的 PS4 固件里。应用不附带。"
 
 #: rbui/screens/box.py rbui/screens/check.py
-msgid "%d checked, %d matched to RomM."
-msgstr "已检查 %d 款，%d 款与 RomM 匹配。"
+msgid "%(checked)d checked, %(matched)d matched to RomM."
+msgstr "已检查 %(checked)d 款，%(matched)d 款与 RomM 匹配。"
+
+#: rbui/screens/box.py
+msgid "%(free)s free of %(total)s"
+msgstr "可用 %(free)s，共 %(total)s"
+
+#: rbui/screens/box.py
+msgid "%(free)s free: under the %(keep)s kept free"
+msgstr "可用 %(free)s：低于需保留的 %(keep)s"
+
+#: rbui/screens/box.py rbui/screens/compress.py
+msgid "%(n)s game, %(size)s"
+msgid_plural "%(n)s games, %(size)s"
+msgstr[0] "%(n)s 款游戏，%(size)s"
+
+#: rbui/screens/box.py
+msgid "%(room)s for downloads, %(keep)s kept free"
+msgstr "下载可用 %(room)s，保留 %(keep)s"
+
+#: rbui/screens/box.py
+msgid "%(system)s is missing %(n)s file RomM has"
+msgid_plural "%(system)s is missing %(n)s files RomM has"
+msgstr[0] "%(system)s 缺少 RomM 有的 %(n)s 个文件"
 
 #: rbui/screens/box.py
 msgid "%s can't be read"
@@ -2045,35 +2067,13 @@ msgid_plural "%s failed"
 msgstr[0] "%s 款失败"
 
 #: rbui/screens/box.py
-msgid "%s for downloads, %s kept free"
-msgstr "下载可用 %s，保留 %s"
-
-#: rbui/screens/box.py
-msgid "%s free of %s"
-msgstr "可用 %s，共 %s"
-
-#: rbui/screens/box.py
-msgid "%s free: under the %s kept free"
-msgstr "可用 %s：低于需保留的 %s"
-
-#: rbui/screens/box.py
 msgid "%s game needs you"
 msgid_plural "%s games need you"
 msgstr[0] "%s 款游戏需要你处理"
 
-#: rbui/screens/box.py rbui/screens/compress.py
-msgid "%s game, %s"
-msgid_plural "%s games, %s"
-msgstr[0] "%s 款游戏，%s"
-
 #: rbui/screens/box.py rbui/screens/space.py
 msgid "%s in all"
 msgstr "共 %s"
-
-#: rbui/screens/box.py
-msgid "%s is missing %s file RomM has"
-msgid_plural "%s is missing %s files RomM has"
-msgstr[0] "%s 缺少 RomM 有的 %s 个文件"
 
 #: rbui/screens/box.py
 msgid "%s of leftovers to clean up"
@@ -2247,13 +2247,13 @@ msgid "Nothing waiting"
 msgstr "没有等待中的"
 
 #: rbui/screens/box.py
-msgid "Nothing wrong found on %s (quick check)"
-msgstr "%s 未发现问题（快速检查）"
+msgid "Nothing wrong found on %(date)s · %(n)s not fully checked"
+msgid_plural "Nothing wrong found on %(date)s · %(n)s not fully checked"
+msgstr[0] "%(date)s 未发现问题 · %(n)s 款未完整检查"
 
 #: rbui/screens/box.py
-msgid "Nothing wrong found on %s · %s not fully checked"
-msgid_plural "Nothing wrong found on %s · %s not fully checked"
-msgstr[0] "%s 未发现问题 · %s 款未完整检查"
+msgid "Nothing wrong found on %s (quick check)"
+msgstr "%s 未发现问题（快速检查）"
 
 #: rbui/screens/box.py
 msgid "One game, or a whole system (that can take hours)."
@@ -2351,18 +2351,32 @@ msgid "to %s"
 msgstr "转为 %s"
 
 #: rbui/screens/box_data.py
-msgid "%d fetched by RomM-o-Cera, last %s"
-msgid_plural "%d fetched by RomM-o-Cera, last %s"
-msgstr[0] "RomM-o-Cera 已获取 %d 个，最近 %s"
+msgid "%(before)s, now %(after)s"
+msgstr "%(before)s，现在 %(after)s"
+
+#: rbui/screens/box_data.py rbui/screens/installed.py
+msgid "%(game)s (%(n)d disc)"
+msgid_plural "%(game)s (%(n)d discs)"
+msgstr[0] "%(game)s（%(n)d 张光盘）"
+
+#: rbui/screens/box_data.py
+msgid "%(hours)d h %(minutes)d min"
+msgstr "%(hours)d 小时 %(minutes)d 分钟"
+
+#: rbui/screens/box_data.py
+msgid "%(n)d fetched by RomM-o-Cera, last %(date)s"
+msgid_plural "%(n)d fetched by RomM-o-Cera, last %(date)s"
+msgstr[0] "RomM-o-Cera 已获取 %(n)d 个，最近 %(date)s"
+
+#: rbui/screens/box_data.py
+msgid "%(n)s system module from %(zip)s"
+msgid_plural "%(n)s system modules from %(zip)s"
+msgstr[0] "%(n)s 个系统模块，来自 %(zip)s"
 
 #: rbui/screens/box_data.py
 msgid "%d file"
 msgid_plural "%d files"
 msgstr[0] "%d 个文件"
-
-#: rbui/screens/box_data.py
-msgid "%d h %d min"
-msgstr "%d 小时 %d 分钟"
 
 #: rbui/screens/box_data.py rbui/screens/music.py
 msgid "%d min"
@@ -2376,11 +2390,6 @@ msgstr[0] "缺少 %d 个，RomM 里也没有"
 #: rbui/screens/box_data.py
 msgid "%d s"
 msgstr "%d 秒"
-
-#: rbui/screens/box_data.py rbui/screens/installed.py
-msgid "%s (%d disc)"
-msgid_plural "%s (%d discs)"
-msgstr[0] "%s（%d 张光盘）"
 
 #: rbui/screens/box_data.py
 msgid "%s file"
@@ -2397,18 +2406,9 @@ msgid "%s left"
 msgstr "剩余 %s"
 
 #: rbui/screens/box_data.py
-msgid "%s system module from %s"
-msgid_plural "%s system modules from %s"
-msgstr[0] "%s 个系统模块，来自 %s"
-
-#: rbui/screens/box_data.py
 msgid "%s system module, put there another way"
 msgid_plural "%s system modules, put there another way"
 msgstr[0] "%s 个系统模块，用其他方式放入"
-
-#: rbui/screens/box_data.py
-msgid "%s, now %s"
-msgstr "%s，现在 %s"
 
 #: rbui/screens/box_data.py
 msgid "Batocera and saves"
@@ -2423,14 +2423,14 @@ msgid "Compressed"
 msgstr "已压缩"
 
 #: rbui/screens/box_data.py
-msgid "Deleting %s of %s file"
-msgid_plural "Deleting %s of %s files"
-msgstr[0] "正在删除 %s / %s 个文件"
+msgid "Deleting %(done)s of %(total)s file"
+msgid_plural "Deleting %(done)s of %(total)s files"
+msgstr[0] "正在删除 %(done)s / %(total)s 个文件"
 
 #: rbui/screens/box_data.py
-msgid "Deleting %s of %s game"
-msgid_plural "Deleting %s of %s games"
-msgstr[0] "正在删除 %s / %s 款游戏"
+msgid "Deleting %(done)s of %(total)s game"
+msgid_plural "Deleting %(done)s of %(total)s games"
+msgstr[0] "正在删除 %(done)s / %(total)s 款游戏"
 
 #: rbui/screens/box_data.py
 msgid "Deleting files shows in the card above. Downloads show here."
@@ -2465,9 +2465,9 @@ msgid "None here, not in RomM"
 msgstr "本机没有，RomM 里也没有"
 
 #: rbui/screens/box_data.py
-msgid "RomM has %d of %d missing"
-msgid_plural "RomM has %d of %d missing"
-msgstr[0] "RomM 有 %d 个（共缺少 %d 个）"
+msgid "RomM has %(have)d of %(missing)d missing"
+msgid_plural "RomM has %(have)d of %(missing)d missing"
+msgstr[0] "RomM 有 %(have)d 个（共缺少 %(missing)d 个）"
 
 #: rbui/screens/box_data.py
 msgid "RomM has another"
@@ -2478,34 +2478,34 @@ msgid "Skipped"
 msgstr "已跳过"
 
 #: rbui/screens/box_data.py
-msgid "Still deleting %s of %s file: it stops after the file it's on, and the rest stay as they are."
-msgid_plural "Still deleting %s of %s files: it stops after the file it's on, and the rest stay as they are."
-msgstr[0] "仍在删除 %s / %s 个文件：会在当前文件完成后停止，其余保持原样。"
+msgid "Still deleting %(done)s of %(total)s file: it stops after the file it's on, and the rest stay as they are."
+msgid_plural "Still deleting %(done)s of %(total)s files: it stops after the file it's on, and the rest stay as they are."
+msgstr[0] "仍在删除 %(done)s / %(total)s 个文件：会在当前文件完成后停止，其余保持原样。"
 
 #: rbui/screens/box_data.py
-msgid "Still deleting %s of %s file: wait for it to finish"
-msgid_plural "Still deleting %s of %s files: wait for it to finish"
-msgstr[0] "仍在删除 %s / %s 个文件：请等待完成"
+msgid "Still deleting %(done)s of %(total)s file: wait for it to finish"
+msgid_plural "Still deleting %(done)s of %(total)s files: wait for it to finish"
+msgstr[0] "仍在删除 %(done)s / %(total)s 个文件：请等待完成"
 
 #: rbui/screens/box_data.py
-msgid "Still deleting %s of %s game: it stops after the game it's on, and the rest stay as they are."
-msgid_plural "Still deleting %s of %s games: it stops after the game it's on, and the rest stay as they are."
-msgstr[0] "仍在删除 %s / %s 款游戏：会在当前游戏完成后停止，其余保持原样。"
+msgid "Still deleting %(done)s of %(total)s game: it stops after the game it's on, and the rest stay as they are."
+msgid_plural "Still deleting %(done)s of %(total)s games: it stops after the game it's on, and the rest stay as they are."
+msgstr[0] "仍在删除 %(done)s / %(total)s 款游戏：会在当前游戏完成后停止，其余保持原样。"
 
 #: rbui/screens/box_data.py
-msgid "Still deleting %s of %s game: wait for it to finish"
-msgid_plural "Still deleting %s of %s games: wait for it to finish"
-msgstr[0] "仍在删除 %s / %s 款游戏：请等待完成"
+msgid "Still deleting %(done)s of %(total)s game: wait for it to finish"
+msgid_plural "Still deleting %(done)s of %(total)s games: wait for it to finish"
+msgstr[0] "仍在删除 %(done)s / %(total)s 款游戏：请等待完成"
 
 #: rbui/screens/box_data.py
-msgid "Still unpacking %s of %s file: it stops after the file it's on, and the rest stay as they are."
-msgid_plural "Still unpacking %s of %s files: it stops after the file it's on, and the rest stay as they are."
-msgstr[0] "仍在解包 %s / %s 个文件：会在当前文件完成后停止，其余保持原样。"
+msgid "Still unpacking %(done)s of %(total)s file: it stops after the file it's on, and the rest stay as they are."
+msgid_plural "Still unpacking %(done)s of %(total)s files: it stops after the file it's on, and the rest stay as they are."
+msgstr[0] "仍在解包 %(done)s / %(total)s 个文件：会在当前文件完成后停止，其余保持原样。"
 
 #: rbui/screens/box_data.py
-msgid "Still unpacking %s of %s file: wait for it to finish"
-msgid_plural "Still unpacking %s of %s files: wait for it to finish"
-msgstr[0] "仍在解包 %s / %s 个文件：请等待完成"
+msgid "Still unpacking %(done)s of %(total)s file: wait for it to finish"
+msgid_plural "Still unpacking %(done)s of %(total)s files: wait for it to finish"
+msgstr[0] "仍在解包 %(done)s / %(total)s 个文件：请等待完成"
 
 #: rbui/screens/box_data.py rbui/screens/jukebox.py
 msgid "Stopped"
@@ -2520,17 +2520,17 @@ msgid "System modules: %s"
 msgstr "系统模块：%s"
 
 #: rbui/screens/box_data.py
-msgid "Unpacking %s of %s file"
-msgid_plural "Unpacking %s of %s files"
-msgstr[0] "正在解包 %s / %s 个文件"
+msgid "Unpacking %(done)s of %(total)s file"
+msgid_plural "Unpacking %(done)s of %(total)s files"
+msgstr[0] "正在解包 %(done)s / %(total)s 个文件"
 
 #: rbui/screens/box_data.py
 msgid "Unpacking files shows in the card above. Downloads show here."
 msgstr "解包文件的进度显示在上方卡片中。下载显示在这里。"
 
 #: rbui/screens/box_data.py
-msgid "Waiting for space. It needs about %s beside the original until the copy checks out (%s free, keeping %s free). It starts by itself as soon as there's room."
-msgstr "等待空间。副本核对无误前，原文件旁需要约 %s（可用 %s，需保留 %s）。有空间后会自动开始。"
+msgid "Waiting for space. It needs about %(need)s beside the original until the copy checks out (%(free)s free, keeping %(keep)s free). It starts by itself as soon as there's room."
+msgstr "等待空间。副本核对无误前，原文件旁需要约 %(need)s（可用 %(free)s，需保留 %(keep)s）。有空间后会自动开始。"
 
 #: rbui/screens/box_data.py
 msgid "Waiting for space. The copy sits beside the original until it checks out. It starts by itself as soon as there's room."
@@ -2539,6 +2539,35 @@ msgstr "等待空间。副本核对无误前会与原文件并存。有空间后
 #: rbui/screens/box_data.py
 msgid "about %s"
 msgstr "约 %s"
+
+#: rbui/screens/check.py
+msgid "%(minutes)d:%(seconds)02d elapsed"
+msgstr "已用时 %(minutes)d:%(seconds)02d"
+
+#: rbui/screens/check.py
+msgid "%(n)d from the full check of %(date)s"
+msgid_plural "%(n)d from the full check of %(date)s"
+msgstr[0] "%(n)d 款，来自对 %(date)s 的完整检查"
+
+#: rbui/screens/check.py
+msgid "%(n)s game is matched by title only, so RomM's copy is another release: %(games)s."
+msgid_plural "%(n)s games are matched by title only, so RomM's copy is another release: %(games)s."
+msgstr[0] "%(n)s 款游戏仅按标题匹配，因此 RomM 里的是另一个版本：%(games)s。"
+
+#: rbui/screens/check.py
+msgid "%(n)s game not verified (%(why)s)"
+msgid_plural "%(n)s games not verified (%(why)s)"
+msgstr[0] "%(n)s 款游戏未能校验（%(why)s）"
+
+#: rbui/screens/check.py
+msgid "%(names)s and %(more)d more"
+msgid_plural "%(names)s and %(more)d more"
+msgstr[0] "%(names)s 及另外 %(more)d 个"
+
+#: rbui/screens/check.py
+msgid "%(why)s for %(n)d"
+msgid_plural "%(why)s for %(n)d"
+msgstr[0] "%(why)s，共 %(n)d 个"
 
 #: rbui/screens/check.py
 msgid "%d damaged"
@@ -2551,30 +2580,6 @@ msgid_plural "%d differ from RomM"
 msgstr[0] "%d 款与 RomM 不同"
 
 #: rbui/screens/check.py
-msgid "%d from the full check of %s"
-msgid_plural "%d from the full check of %s"
-msgstr[0] "%d 款，来自对 %s 的完整检查"
-
-#: rbui/screens/check.py
-msgid "%d:%02d elapsed"
-msgstr "已用时 %d:%02d"
-
-#: rbui/screens/check.py
-msgid "%s and %d more"
-msgid_plural "%s and %d more"
-msgstr[0] "%s 及另外 %d 个"
-
-#: rbui/screens/check.py
-msgid "%s for %d"
-msgid_plural "%s for %d"
-msgstr[0] "%s，共 %d 个"
-
-#: rbui/screens/check.py
-msgid "%s game is matched by title only, so RomM's copy is another release: %s."
-msgid_plural "%s games are matched by title only, so RomM's copy is another release: %s."
-msgstr[0] "%s 款游戏仅按标题匹配，因此 RomM 里的是另一个版本：%s。"
-
-#: rbui/screens/check.py
 msgid "%s game needs a look"
 msgid_plural "%s games need a look"
 msgstr[0] "%s 款游戏需要看看"
@@ -2583,11 +2588,6 @@ msgstr[0] "%s 款游戏需要看看"
 msgid "%s game not in RomM under the same file name"
 msgid_plural "%s games not in RomM under the same file name"
 msgstr[0] "%s 款游戏在 RomM 里没有同名文件"
-
-#: rbui/screens/check.py
-msgid "%s game not verified (%s)"
-msgid_plural "%s games not verified (%s)"
-msgstr[0] "%s 款游戏未能校验（%s）"
 
 #: rbui/screens/check.py
 msgid "%s game; amber ones are left alone"
@@ -2656,9 +2656,9 @@ msgid "Check stopped; the last result is kept"
 msgstr "检查已停止；保留上次的结果"
 
 #: rbui/screens/check.py
-msgid "Checked %s game: %s"
-msgid_plural "Checked %s games: %s"
-msgstr[0] "已检查 %s 款游戏：%s"
+msgid "Checked %(n)s game: %(result)s"
+msgid_plural "Checked %(n)s games: %(result)s"
+msgstr[0] "已检查 %(n)s 款游戏：%(result)s"
 
 #: rbui/screens/check.py
 msgid "Checking games…"
@@ -2744,13 +2744,13 @@ msgid "Full check"
 msgstr "完整检查"
 
 #: rbui/screens/check.py
-msgid "Full check, %s"
-msgstr "完整检查，%s"
+msgid "Full check, %(date)s · %(n)s checked"
+msgid_plural "Full check, %(date)s · %(n)s checked"
+msgstr[0] "完整检查，%(date)s · 已检查 %(n)s 款"
 
 #: rbui/screens/check.py
-msgid "Full check, %s · %s checked"
-msgid_plural "Full check, %s · %s checked"
-msgstr[0] "完整检查，%s · 已检查 %s 款"
+msgid "Full check, %s"
+msgstr "完整检查，%s"
 
 #: rbui/screens/check.py rbui/screens/unseen.py
 msgid "Games ES can't see"
@@ -2797,9 +2797,9 @@ msgid "None"
 msgstr "无"
 
 #: rbui/screens/check.py
-msgid "Not as RomM-o-Cera downloaded them (%s game: put here another way, or changed since), so these files are replaced: %s. Notes, saves and other files beside them stay."
-msgid_plural "Not as RomM-o-Cera downloaded them (%s games: put here another way, or changed since), so these files are replaced: %s. Notes, saves and other files beside them stay."
-msgstr[0] "它们和 RomM-o-Cera 下载时不一样了（%s 款游戏：用其他方式放入，或之后被改动），所以这些文件会被替换：%s。旁边的笔记、存档和其他文件会保留。"
+msgid "Not as RomM-o-Cera downloaded them (%(n)s game: put here another way, or changed since), so these files are replaced: %(files)s. Notes, saves and other files beside them stay."
+msgid_plural "Not as RomM-o-Cera downloaded them (%(n)s games: put here another way, or changed since), so these files are replaced: %(files)s. Notes, saves and other files beside them stay."
+msgstr[0] "它们和 RomM-o-Cera 下载时不一样了（%(n)s 款游戏：用其他方式放入，或之后被改动），所以这些文件会被替换：%(files)s。旁边的笔记、存档和其他文件会保留。"
 
 #: rbui/screens/check.py
 msgid "Not fully checked"
@@ -2843,13 +2843,13 @@ msgid "Quick check looks for missing tracks, damaged zips and cut-short discs, a
 msgstr "快速检查会查找缺失的音轨、损坏的 zip 和不完整的光盘，并与 RomM 比对大小：需要几分钟。完整检查（在“操作”里）还会对每个文件算校验值：大型游戏库要几个小时。"
 
 #: rbui/screens/check.py
-msgid "Quick check, %s"
-msgstr "快速检查，%s"
+msgid "Quick check, %(date)s · %(n)s checked"
+msgid_plural "Quick check, %(date)s · %(n)s checked"
+msgstr[0] "快速检查，%(date)s · 已检查 %(n)s 款"
 
 #: rbui/screens/check.py
-msgid "Quick check, %s · %s checked"
-msgid_plural "Quick check, %s · %s checked"
-msgstr[0] "快速检查，%s · 已检查 %s 款"
+msgid "Quick check, %s"
+msgstr "快速检查，%s"
 
 #: rbui/screens/check.py
 msgid "RomM didn't send its record"
@@ -3481,14 +3481,32 @@ msgid_plural "{n:,} games here · compared with RomM {when}"
 msgstr[0] "本机 {n:,} 款游戏 · {when}与 RomM 比对"
 
 #: rbui/screens/compress.py
+msgid "%(n)d disc, %(format)s"
+msgid_plural "%(n)d discs, %(format)s"
+msgstr[0] "%(n)d 张光盘，%(format)s"
+
+#: rbui/screens/compress.py
+msgid "%(n)s game to %(format)s"
+msgid_plural "%(n)s games to %(format)s"
+msgstr[0] "%(n)s 款游戏转为 %(format)s"
+
+#: rbui/screens/compress.py
+msgid "%(n)s game, %(size)s to work through: this can take hours. It runs in the background, pauses while you play, and each original goes only after its copy checks out."
+msgid_plural "%(n)s games, %(size)s to work through: this can take hours. It runs in the background, pauses while you play, and each original goes only after its copy checks out."
+msgstr[0] "%(n)s 款游戏，共 %(size)s 要处理：可能需要数小时。会在后台运行，你玩游戏时暂停，原文件只在副本核对无误后才会删除。"
+
+#: rbui/screens/compress.py
+msgid "%(size)s, saves %(saved)s"
+msgstr "%(size)s，可节省 %(saved)s"
+
+#: rbui/screens/compress.py
+msgid "%(tool)s isn't installed yet: Settings › %(setting)s"
+msgstr "尚未安装 %(tool)s：设置 › %(setting)s"
+
+#: rbui/screens/compress.py
 msgid "%d Xbox made bootable"
 msgid_plural "%d Xbox made bootable"
 msgstr[0] "已让 %d 款 Xbox 游戏可启动"
-
-#: rbui/screens/compress.py
-msgid "%d disc, %s"
-msgid_plural "%d discs, %s"
-msgstr[0] "%d 张光盘，%s"
 
 #: rbui/screens/compress.py
 msgid "%s game can't be converted"
@@ -3501,22 +3519,8 @@ msgid_plural "%s games could be smaller"
 msgstr[0] "%s 款游戏可以更小"
 
 #: rbui/screens/compress.py
-msgid "%s game to %s"
-msgid_plural "%s games to %s"
-msgstr[0] "%s 款游戏转为 %s"
-
-#: rbui/screens/compress.py
-msgid "%s game, %s to work through: this can take hours. It runs in the background, pauses while you play, and each original goes only after its copy checks out."
-msgid_plural "%s games, %s to work through: this can take hours. It runs in the background, pauses while you play, and each original goes only after its copy checks out."
-msgstr[0] "%s 款游戏，共 %s 要处理：可能需要数小时。会在后台运行，你玩游戏时暂停，原文件只在副本核对无误后才会删除。"
-
-#: rbui/screens/compress.py
 msgid "%s is downloading…"
 msgstr "正在下载 %s…"
-
-#: rbui/screens/compress.py
-msgid "%s isn't installed yet: Settings › %s"
-msgstr "尚未安装 %s：设置 › %s"
 
 #: rbui/screens/compress.py
 msgid "%s to work through"
@@ -3525,10 +3529,6 @@ msgstr "待处理 %s"
 #: rbui/screens/compress.py
 msgid "%s · asks first: it can take hours"
 msgstr "%s · 会先询问：可能需要数小时"
-
-#: rbui/screens/compress.py
-msgid "%s, saves %s"
-msgstr "%s，可节省 %s"
 
 #: rbui/screens/compress.py
 msgid "%s: can't convert"
@@ -3569,6 +3569,11 @@ msgid_plural "Compress %s picked games?"
 msgstr[0] "压缩所选的 %s 款游戏？"
 
 #: rbui/screens/compress.py
+msgid "Compress all %(n)s %(system)s game here?"
+msgid_plural "Compress all %(n)s %(system)s games here?"
+msgstr[0] "压缩这里全部 %(n)s 款 %(system)s 游戏？"
+
+#: rbui/screens/compress.py
 msgid "Compress all %s"
 msgstr "压缩全部 %s"
 
@@ -3576,11 +3581,6 @@ msgstr "压缩全部 %s"
 msgid "Compress all %s"
 msgid_plural "Compress all %s"
 msgstr[0] "压缩全部 %s"
-
-#: rbui/screens/compress.py
-msgid "Compress all %s %s game here?"
-msgid_plural "Compress all %s %s games here?"
-msgstr[0] "压缩这里全部 %s 款 %s 游戏？"
 
 #: rbui/screens/compress.py
 msgid "Compress every %s game here?"
@@ -3639,20 +3639,20 @@ msgid "Everything a converter supports is compressed or queued. Formats with a S
 msgstr "转换器支持的内容都已压缩或已排队。设置里有开关的格式，开启后才会出现在这里。"
 
 #: rbui/screens/compress.py
+msgid "First %(tool)s isn't installed yet: Settings › %(setting)s."
+msgstr "先要安装 %(tool)s：设置 › %(setting)s。"
+
+#: rbui/screens/compress.py
+msgid "First %(tool)s isn't installed yet: Settings › %(setting)s. Then these compress like the others."
+msgstr "先要安装 %(tool)s：设置 › %(setting)s。然后这些会像其他的一样压缩。"
+
+#: rbui/screens/compress.py
 msgid "First %s is downloading…."
 msgstr "需要先下载 %s，正在下载…"
 
 #: rbui/screens/compress.py
 msgid "First %s is downloading…. Then these compress like the others."
 msgstr "需要先下载 %s，正在下载…完成后这些会像其他游戏一样压缩。"
-
-#: rbui/screens/compress.py
-msgid "First %s isn't installed yet: Settings › %s."
-msgstr "先要安装 %s：设置 › %s。"
-
-#: rbui/screens/compress.py
-msgid "First %s isn't installed yet: Settings › %s. Then these compress like the others."
-msgstr "先要安装 %s：设置 › %s。然后这些会像其他的一样压缩。"
 
 #: rbui/screens/compress.py
 msgid "First turn on %s in Settings."
@@ -3802,6 +3802,24 @@ msgid "RomM server"
 msgstr "RomM 服务器"
 
 #: rbui/screens/downloads.py
+msgid "%(done)s of %(total)s done"
+msgid_plural "%(done)s of %(total)s done"
+msgstr[0] "%(done)s / %(total)s 已完成"
+
+#: rbui/screens/downloads.py
+msgid "%(game)s, %(n)d disc"
+msgid_plural "%(game)s, %(n)d discs"
+msgstr[0] "%(game)s，%(n)d 张光盘"
+
+#: rbui/screens/downloads.py
+msgid "%(game)s: the %(got)s downloaded so far (of %(size)s) is deleted."
+msgstr "%(game)s：已下载的 %(got)s（共 %(size)s）会被删除。"
+
+#: rbui/screens/downloads.py
+msgid "%(game)s: the %(got)s downloaded so far is deleted."
+msgstr "%(game)s：已下载的 %(got)s 会被删除。"
+
+#: rbui/screens/downloads.py
 msgid "%s (slowed)"
 msgstr "%s（已降速）"
 
@@ -3826,11 +3844,6 @@ msgid_plural "%s in the queue"
 msgstr[0] "队列中 %s 个"
 
 #: rbui/screens/downloads.py
-msgid "%s of %s done"
-msgid_plural "%s of %s done"
-msgstr[0] "%s / %s 已完成"
-
-#: rbui/screens/downloads.py
 msgid "%s paused"
 msgid_plural "%s paused"
 msgstr[0] "%s 个已暂停"
@@ -3846,21 +3859,8 @@ msgid_plural "%s to compress"
 msgstr[0] "%s 款待压缩"
 
 #: rbui/screens/downloads.py
-msgid "%s, %d disc"
-msgid_plural "%s, %d discs"
-msgstr[0] "%s，%d 张光盘"
-
-#: rbui/screens/downloads.py
 msgid "%s: nothing is downloaded yet."
 msgstr "%s：还没有下载任何内容。"
-
-#: rbui/screens/downloads.py
-msgid "%s: the %s downloaded so far (of %s) is deleted."
-msgstr "%s：已下载的 %s（共 %s）会被删除。"
-
-#: rbui/screens/downloads.py
-msgid "%s: the %s downloaded so far is deleted."
-msgstr "%s：已下载的 %s 会被删除。"
 
 #: rbui/screens/downloads.py
 msgid "%s: what's compressed so far is dropped; the original stays as it is. Conversions can queue it again."
@@ -4149,8 +4149,8 @@ msgid "Retry"
 msgstr "重试"
 
 #: rbui/screens/downloads.py
-msgid "Retry %d of %d in %d s"
-msgstr "第 %d/%d 次重试，%d 秒后"
+msgid "Retry %(attempt)d of %(tries)d in %(seconds)d s"
+msgstr "第 %(attempt)d/%(tries)d 次重试，%(seconds)d 秒后"
 
 #: rbui/screens/downloads.py
 msgid "Retry %s"
@@ -4250,12 +4250,12 @@ msgid "the queue needs %s more space"
 msgstr "队列还需要 %s 空间"
 
 #: rbui/screens/downloads.py
-msgid "to %s · %s"
-msgstr "转为 %s · %s"
+msgid "to %(format)s · %(size)s · %(state)s"
+msgstr "转为 %(format)s · %(size)s · %(state)s"
 
 #: rbui/screens/downloads.py
-msgid "to %s · %s · %s"
-msgstr "转为 %s · %s · %s"
+msgid "to %(format)s · %(state)s"
+msgstr "转为 %(format)s · %(state)s"
 
 #: rbui/screens/downloads.py
 msgid "waiting for %s of space"
@@ -4273,14 +4273,14 @@ msgstr "等待空间"
 msgid "waits its turn"
 msgstr "排队等待"
 
+#: rbui/screens/game.py rbui/screens/games.py
+msgid "%(n)d · %(points)d points"
+msgstr "%(n)d · %(points)d 分"
+
 #: rbui/screens/game.py
 msgid "%d play here"
 msgid_plural "%d plays here"
 msgstr[0] "在本机玩过 %d 次"
-
-#: rbui/screens/game.py rbui/screens/games.py
-msgid "%d · %d points"
-msgstr "%d · %d 分"
 
 #: rbui/screens/game.py
 msgid "%s, here in the app"
@@ -5099,14 +5099,14 @@ msgid_plural "{n:,} games, {size} from RomM"
 msgstr[0] "{n:,} 款游戏，来自 RomM，{size}"
 
 #: rbui/screens/installed.py
+msgid "%(n)s game · %(size)s · %(free)s free"
+msgid_plural "%(n)s games · %(size)s · %(free)s free"
+msgstr[0] "%(n)s 款游戏 · %(size)s · 可用 %(free)s"
+
+#: rbui/screens/installed.py
 msgid "%d waiting"
 msgid_plural "%d waiting"
 msgstr[0] "%d 个等待中"
-
-#: rbui/screens/installed.py
-msgid "%s game · %s · %s free"
-msgid_plural "%s games · %s · %s free"
-msgstr[0] "%s 款游戏 · %s · 可用 %s"
 
 #: rbui/screens/installed.py
 msgid "%s: deleted, but installed.json can't be updated now"
@@ -5134,8 +5134,8 @@ msgid "Biggest first"
 msgstr "从大到小"
 
 #: rbui/screens/installed.py
-msgid "Compressed to %s (%s, now %s). The original went once the copy checked out."
-msgstr "已压缩为 %s（%s，现为 %s）。副本核对无误后，原文件已删除。"
+msgid "Compressed to %(format)s (%(before)s, now %(after)s). The original went once the copy checked out."
+msgstr "已压缩为 %(format)s（%(before)s，现为 %(after)s）。副本核对无误后，原文件已删除。"
 
 #: rbui/screens/installed.py
 msgid "Compressed to %s. The original went once the copy checked out."
@@ -5168,15 +5168,15 @@ msgid "Delete %s picked"
 msgid_plural "Delete %s picked"
 msgstr[0] "删除所选的 %s 款"
 
-#: rbui/screens/installed.py rbui/screens/space.py
-msgid "Deleted %s game — %s freed. Saves are kept."
-msgid_plural "Deleted %s games — %s freed. Saves are kept."
-msgstr[0] "已删除 %s 款游戏 — 释放了 %s。存档已保留。"
-
 #: rbui/screens/installed.py
-msgid "Deleted %s of %s game — %s freed. %s"
-msgid_plural "Deleted %s of %s games — %s freed. %s"
-msgstr[0] "已删除 %s / %s 款游戏 — 释放了 %s。%s"
+msgid "Deleted %(done)s of %(total)s game — %(size)s freed. %(why)s"
+msgid_plural "Deleted %(done)s of %(total)s games — %(size)s freed. %(why)s"
+msgstr[0] "已删除 %(done)s / %(total)s 款游戏 — 释放了 %(size)s。%(why)s"
+
+#: rbui/screens/installed.py rbui/screens/space.py
+msgid "Deleted %(n)s game — %(size)s freed. Saves are kept."
+msgid_plural "Deleted %(n)s games — %(size)s freed. Saves are kept."
+msgstr[0] "已删除 %(n)s 款游戏 — 释放了 %(size)s。存档已保留。"
 
 #: rbui/screens/installed.py
 msgid "Disc games are compressed here in the background after they download."
@@ -5243,12 +5243,12 @@ msgid "Removed from the queue — the original stays as it is"
 msgstr "已从队列中移除 — 原文件保持原样"
 
 #: rbui/screens/installed.py
-msgid "Removes every disc and the playlist from roms/%s (%s). Saves and states are kept."
-msgstr "从 roms/%s（%s）中移除每张光盘和播放列表。存档和即时存档会保留。"
+msgid "Removes every disc and the playlist from roms/%(folder)s (%(size)s). Saves and states are kept."
+msgstr "从 roms/%(folder)s（%(size)s）中移除每张光盘和播放列表。存档和即时存档会保留。"
 
 #: rbui/screens/installed.py
-msgid "Removes it from roms/%s (%s). Saves and states are kept."
-msgstr "从 roms/%s（%s）中移除它。存档和即时存档会保留。"
+msgid "Removes it from roms/%(folder)s (%(size)s). Saves and states are kept."
+msgstr "从 roms/%(folder)s（%(size)s）中移除它。存档和即时存档会保留。"
 
 #: rbui/screens/installed.py
 msgid "RomM doesn't have it, or can't be reached"
@@ -5302,22 +5302,22 @@ msgstr "%s玩过"
 msgid "\"%s\" is in a format the app can't play"
 msgstr "“%s”的格式应用无法播放"
 
+#: rbui/screens/jukebox.py
+msgid "%(first)d to %(last)d"
+msgstr "%(first)d 到 %(last)d"
+
 #: rbui/screens/jukebox.py rbui/screens/settings.py
-msgid "%d of %d"
-msgstr "%d / %d"
+msgid "%(n)d of %(total)d"
+msgstr "%(n)d / %(total)d"
 
 #: rbui/screens/jukebox.py
-msgid "%d of %d, shuffled"
-msgstr "%d / %d，随机播放"
+msgid "%(n)d of %(total)d, shuffled"
+msgstr "%(n)d / %(total)d，随机播放"
 
 #: rbui/screens/jukebox.py
 msgid "%d soundtrack"
 msgid_plural "%d soundtracks"
 msgstr[0] "%d 张原声"
-
-#: rbui/screens/jukebox.py
-msgid "%d to %d"
-msgstr "%d 到 %d"
 
 #: rbui/screens/jukebox.py
 msgid "Browse by: %s"
@@ -5536,8 +5536,8 @@ msgid "The last track of this list"
 msgstr "这个列表的最后一首"
 
 #: rbui/screens/jukebox.py
-msgid "Track %d of %d"
-msgstr "第 %d / %d 首"
+msgid "Track %(n)d of %(total)d"
+msgstr "第 %(n)d / %(total)d 首"
 
 #: rbui/screens/jukebox.py
 msgid "Type part of a game's name, a composer or a track title. Soundtracks and composers are found on the box at once; tracks are asked of RomM."
@@ -5568,8 +5568,8 @@ msgid "every track"
 msgstr "所有曲目"
 
 #: rbui/screens/jukebox.py
-msgid "from %d. %s"
-msgstr "从第 %d 首起：%s"
+msgid "from %(n)d. %(track)s"
+msgstr "从第 %(n)d 首起：%(track)s"
 
 #: rbui/screens/jukebox.py
 msgid "from the top"
@@ -5599,13 +5599,25 @@ msgid "\"%s\" goes from the Music screen. Its tracks leave the menus at the next
 msgstr "“%s”会从“音乐”界面移除。除非还有其他来源需要它们，否则它的曲目会在下次同步时从菜单中撤下。"
 
 #: rbui/screens/music.py
+msgid "%(hours)d h %(minutes)02d min"
+msgstr "%(hours)d 小时 %(minutes)02d 分钟"
+
+#: rbui/screens/music.py
+msgid "%(tracks)s (%(size)s) the app placed in EmulationStation's music folder will be removed. Batocera's own songs play again once they're gone. Music of your own is never touched."
+msgstr "应用放进 EmulationStation 音乐文件夹的 %(tracks)s（%(size)s）将被移除。移除后，Batocera 自带的歌曲会重新播放。你自己的音乐绝不会被动。"
+
+#: rbui/screens/music.py
+msgid "%(tracks)s in the menus · %(size)s"
+msgstr "菜单中 %(tracks)s · %(size)s"
+
+#: rbui/screens/music.py
+msgid "%(tracks)s in the menus · %(size)s of %(limit)s"
+msgstr "菜单中 %(tracks)s · %(size)s / %(limit)s"
+
+#: rbui/screens/music.py
 msgid "%d game in RomM has one"
 msgid_plural "%d games in RomM have one"
 msgstr[0] "RomM 里有 %d 款游戏有原声"
-
-#: rbui/screens/music.py
-msgid "%d h %02d min"
-msgstr "%d 小时 %02d 分钟"
 
 #: rbui/screens/music.py
 msgid "%d of your games here has a soundtrack"
@@ -5626,24 +5638,12 @@ msgid "%g min"
 msgstr "%g 分钟"
 
 #: rbui/screens/music.py
-msgid "%s (%s) the app placed in EmulationStation's music folder will be removed. Batocera's own songs play again once they're gone. Music of your own is never touched."
-msgstr "应用放进 EmulationStation 音乐文件夹的 %s（%s）将被移除。移除后，Batocera 自带的歌曲会重新播放。你自己的音乐绝不会被动。"
-
-#: rbui/screens/music.py
 msgid "%s (named after what you pick)"
 msgstr "%s（按你的选择命名）"
 
 #: rbui/screens/music.py
 msgid "%s in a format EmulationStation can't play"
 msgstr "%s 的格式 EmulationStation 无法播放"
-
-#: rbui/screens/music.py
-msgid "%s in the menus · %s"
-msgstr "菜单中 %s · %s"
-
-#: rbui/screens/music.py
-msgid "%s in the menus · %s of %s"
-msgstr "菜单中 %s · %s / %s"
 
 #: rbui/screens/music.py
 msgid "%s left out: over the space allowed"
@@ -5766,8 +5766,8 @@ msgid "Every track you've starred in RomM's jukebox. Star or unstar there, and t
 msgstr "你在 RomM 点唱机里加星标的每一首曲目。在那边加星标或取消，本机会在下次打开应用或你按“立即同步”时跟着变。"
 
 #: rbui/screens/music.py
-msgid "Fetching %d of %d…"
-msgstr "正在获取 %d / %d…"
+msgid "Fetching %(n)d of %(total)d…"
+msgstr "正在获取 %(n)d / %(total)d…"
 
 #: rbui/screens/music.py
 msgid "Game genre"
@@ -5858,20 +5858,20 @@ msgid "Platform %s"
 msgstr "平台 %s"
 
 #: rbui/screens/music.py
-msgid "Playlist · %s · private"
-msgstr "播放列表 · %s · 私人"
+msgid "Playlist · %(tracks)s · shared by %(owner)s"
+msgstr "播放列表 · %(tracks)s · 由 %(owner)s 分享"
 
 #: rbui/screens/music.py
-msgid "Playlist · %s · shared by %s"
-msgstr "播放列表 · %s · 由 %s 分享"
+msgid "Playlist · %s · private"
+msgstr "播放列表 · %s · 私人"
 
 #: rbui/screens/music.py
 msgid "RomM didn't answer (%s)"
 msgstr "RomM 没有应答（%s）"
 
 #: rbui/screens/music.py
-msgid "RomM has %s, %s of music"
-msgstr "RomM 里有 %s，音乐共 %s"
+msgid "RomM has %(tracks)s, %(time)s of music"
+msgstr "RomM 里有 %(tracks)s，音乐共 %(time)s"
 
 #: rbui/screens/music.py
 msgid "RomM has no soundtrack for it now"
@@ -5902,8 +5902,8 @@ msgid "Saved. Menu music is off: switch it on to hear it"
 msgstr "已保存。菜单音乐已关闭：打开后才能听到"
 
 #: rbui/screens/music.py
-msgid "Soundtrack · %s · %s"
-msgstr "原声 · %s · %s"
+msgid "Soundtrack · %(tracks)s · %(platform)s"
+msgstr "原声 · %(tracks)s · %(platform)s"
 
 #: rbui/screens/music.py
 msgid "Space for menu music"
@@ -5995,17 +5995,30 @@ msgid_plural "{:,} tracks"
 msgstr[0] "{:,} 首曲目"
 
 #: rbui/screens/music.py
-msgid "{:,} track fits · {} · about {}"
-msgid_plural "{:,} tracks fit · {} · about {}"
-msgstr[0] "{:,} 首曲目符合 · {} · 约 {}"
+msgid "{n:,} track fits · {time} · about {size}"
+msgid_plural "{n:,} tracks fit · {time} · about {size}"
+msgstr[0] "{n:,} 首曲目符合 · {time} · 约 {size}"
 
 #: rbui/screens/settings.py
-msgid "%d of %d on"
-msgstr "已开启 %d / %d"
+msgid "%(app)s is now v%(version)s. Open it again from Pygame."
+msgstr "%(app)s 已更新到 v%(version)s。请从 Pygame 重新打开。"
 
 #: rbui/screens/settings.py
-msgid "%s (now %s)"
-msgstr "%s（现为 %s）"
+msgid "%(app)s is now v%(version)s. Opening it again…"
+msgstr "%(app)s 已更新到 v%(version)s。正在重新打开…"
+
+#: rbui/screens/settings.py
+msgid "%(chosen)s (now %(now)s)"
+msgstr "%(chosen)s（现为 %(now)s）"
+
+#: rbui/screens/settings.py
+msgid "%(on)d of %(total)d on"
+msgstr "已开启 %(on)d / %(total)d"
+
+#: rbui/screens/settings.py
+msgid "%(status)s · %(n)d platform"
+msgid_plural "%(status)s · %(n)d platforms"
+msgstr[0] "%(status)s · %(n)d 个平台"
 
 #: rbui/screens/settings.py
 msgid "%s available"
@@ -6016,21 +6029,8 @@ msgid "%s is available"
 msgstr "%s 有新版本"
 
 #: rbui/screens/settings.py
-msgid "%s is now v%s. Open it again from Pygame."
-msgstr "%s 已更新到 v%s。请从 Pygame 重新打开。"
-
-#: rbui/screens/settings.py
-msgid "%s is now v%s. Opening it again…"
-msgstr "%s 已更新到 v%s。正在重新打开…"
-
-#: rbui/screens/settings.py
 msgid "%s is out: Updates installs it."
 msgstr "%s 已发布：“更新”会安装它。"
-
-#: rbui/screens/settings.py
-msgid "%s · %d platform"
-msgid_plural "%s · %d platforms"
-msgstr[0] "%s · %d 个平台"
 
 #: rbui/screens/settings.py
 msgid "%s; downloads are paused (Activity, {X} Actions resumes)"
@@ -6073,16 +6073,16 @@ msgid "Asks RomM for its platform list right now and says how many it found."
 msgstr "立即向 RomM 获取平台列表，并告诉你找到了多少个。"
 
 #: rbui/screens/settings.py
-msgid "Auto (%d of %d)"
-msgstr "自动（%d / %d）"
+msgid "Auto (%(low)s, %(ram)s RAM)"
+msgstr "自动（%(low)s，%(ram)s 内存）"
+
+#: rbui/screens/settings.py
+msgid "Auto (%(threads)d of %(total)d)"
+msgstr "自动（%(threads)d / %(total)d）"
 
 #: rbui/screens/settings.py
 msgid "Auto (%s)"
 msgstr "自动（%s）"
-
-#: rbui/screens/settings.py
-msgid "Auto (%s, %s RAM)"
-msgstr "自动（%s，%s 内存）"
 
 #: rbui/screens/settings.py
 msgid "BIOS check, documentation, credits, reset"
@@ -6149,9 +6149,9 @@ msgid "Confirm is now the south button"
 msgstr "确认键现在是南键（下）"
 
 #: rbui/screens/settings.py
-msgid "Connected to %s: %d platform on the server"
-msgid_plural "Connected to %s: %d platforms on the server"
-msgstr[0] "已连接到 %s：服务器上有 %d 个平台"
+msgid "Connected to %(server)s: %(n)d platform on the server"
+msgid_plural "Connected to %(server)s: %(n)d platforms on the server"
+msgstr[0] "已连接到 %(server)s：服务器上有 %(n)d 个平台"
 
 #: rbui/screens/settings.py
 msgid "Controller"
@@ -6238,8 +6238,8 @@ msgid "Downloading…"
 msgstr "下载中…"
 
 #: rbui/screens/settings.py
-msgid "Downloads and checks it, then restarts %s to install it. Downloads pause and carry on after; a disc being compressed starts over. v%s is kept so you can go back."
-msgstr "下载并校验，然后重启 %s 来安装。下载会暂停，之后继续；正在压缩的光盘会重新开始。v%s 会保留，方便你回退。"
+msgid "Downloads and checks it, then restarts %(app)s to install it. Downloads pause and carry on after; a disc being compressed starts over. v%(version)s is kept so you can go back."
+msgstr "下载并校验，然后重启 %(app)s 来安装。下载会暂停，之后继续；正在压缩的光盘会重新开始。v%(version)s 会保留，方便你回退。"
 
 #: rbui/screens/settings.py
 msgid "East (right)"
@@ -6486,8 +6486,8 @@ msgid "Swaps the previous version back in and restarts the app. The current one 
 msgstr "换回上一个版本并重启应用。当前版本会保留，所以这也可以撤销。"
 
 #: rbui/screens/settings.py
-msgid "Swaps v%s back in (v%s is kept so you can undo this), then restarts %s: downloads in progress pause and carry on when it's back."
-msgstr "换回 v%s（v%s 会保留，方便你撤销），然后重启 %s：进行中的下载会暂停，重启后继续。"
+msgid "Swaps v%(old)s back in (v%(version)s is kept so you can undo this), then restarts %(app)s: downloads in progress pause and carry on when it's back."
+msgstr "换回 v%(old)s（v%(version)s 会保留，方便你撤销），然后重启 %(app)s：进行中的下载会暂停，重启后继续。"
 
 #: rbui/screens/settings.py
 msgid "Test connection"
@@ -6675,8 +6675,8 @@ msgid "set"
 msgstr "已设置"
 
 #: rbui/screens/settings.py
-msgid "v%s · %s · by %s"
-msgstr "v%s · %s · 作者 %s"
+msgid "v%(version)s · %(date)s · by %(author)s"
+msgstr "v%(version)s · %(date)s · 作者 %(author)s"
 
 #: rbui/screens/settings.py
 msgid "wuatool download failed ({error})"
@@ -6713,9 +6713,14 @@ msgid_plural "{:,} disc keys ready in bios/ps3keys"
 msgstr[0] "bios/ps3keys 里有 {:,} 个光盘密钥已就绪"
 
 #: rbui/screens/space.py
-msgid "%s game · %s free"
-msgid_plural "%s games · %s free"
-msgstr[0] "%s 款游戏 · 可用 %s"
+msgid "%(n)s game · %(free)s free"
+msgid_plural "%(n)s games · %(free)s free"
+msgstr[0] "%(n)s 款游戏 · 可用 %(free)s"
+
+#: rbui/screens/space.py
+msgid "%(n)s picked: frees %(size)s"
+msgid_plural "%(n)s picked: frees %(size)s"
+msgstr[0] "已选 %(n)s 个：释放 %(size)s"
 
 #: rbui/screens/space.py
 msgid "%s kept: they changed since the list was made"
@@ -6731,11 +6736,6 @@ msgstr[0] "%s 个残留文件"
 msgid "%s leftover, nothing in them"
 msgid_plural "%s leftovers, nothing in them"
 msgstr[0] "%s 个残留文件，里面没有内容"
-
-#: rbui/screens/space.py
-msgid "%s picked: frees %s"
-msgid_plural "%s picked: frees %s"
-msgstr[0] "已选 %s 个：释放 %s"
 
 #: rbui/screens/space.py
 msgid "%s to clean up"
@@ -6774,9 +6774,9 @@ msgid "Clean up leftovers"
 msgstr "清理残留文件"
 
 #: rbui/screens/space.py
-msgid "Cleaned up %s — %s freed"
-msgid_plural "Cleaned up %s — %s freed"
-msgstr[0] "已清理 %s — 释放了 %s"
+msgid "Cleaned up %(n)s — %(size)s freed"
+msgid_plural "Cleaned up %(n)s — %(size)s freed"
+msgstr[0] "已清理 %(n)s — 释放了 %(size)s"
 
 #: rbui/screens/space.py
 msgid "Delete %s leftover?"
@@ -6854,12 +6854,12 @@ msgid "EmulationStation drops them from its lists when you leave RomM-o-Cera."
 msgstr "你退出 RomM-o-Cera 时，EmulationStation 会把它们从列表中去掉。"
 
 #: rbui/screens/space.py
-msgid "EmulationStation lists no games in roms/%s, and only games it lists can be deleted here. A folder that isn't a Batocera system, and files it doesn't show (BIOS files, a copy's leftovers), are yours to move or delete from a PC: %s."
-msgstr "EmulationStation 在 roms/%s 里没有列出任何游戏，而这里只能删除它列出的游戏。不是 Batocera 系统的文件夹，以及它不显示的文件（BIOS 文件、副本的残留文件），请你在电脑上移动或删除：%s。"
+msgid "EmulationStation lists no games in roms/%(folder)s, and only games it lists can be deleted here. A folder that isn't a Batocera system, and files it doesn't show (BIOS files, a copy's leftovers), are yours to move or delete from a PC: %(path)s."
+msgstr "EmulationStation 在 roms/%(folder)s 里没有列出任何游戏，而这里只能删除它列出的游戏。不是 Batocera 系统的文件夹，以及它不显示的文件（BIOS 文件、副本的残留文件），请你在电脑上移动或删除：%(path)s。"
 
 #: rbui/screens/space.py
-msgid "Every game here comes to %s: not the %d GB that download needs"
-msgstr "这里所有游戏合计只有 %s：不够下载所需的 %d GB"
+msgid "Every game here comes to %(size)s: not the %(need)d GB that download needs"
+msgstr "这里所有游戏合计只有 %(size)s：不够下载所需的 %(need)d GB"
 
 #: rbui/screens/space.py
 msgid "Every game on the box, least played first"
@@ -6955,13 +6955,13 @@ msgid "No partial files, empty game folders or copies of converted games. Partia
 msgstr "没有未下完的文件、空的游戏文件夹或已转换游戏的副本。仍在队列中的未下完下载会保留，以便继续。"
 
 #: rbui/screens/space.py
-msgid "Not downloaded by RomM-o-Cera (%d): %s and %s more."
-msgid_plural "Not downloaded by RomM-o-Cera (%d): %s and %s more."
-msgstr[0] "并非 RomM-o-Cera 下载（%d 个）：%s 及另外 %s 个。"
+msgid "Not downloaded by RomM-o-Cera (%(n)d): %(names)s and %(more)s more."
+msgid_plural "Not downloaded by RomM-o-Cera (%(n)d): %(names)s and %(more)s more."
+msgstr[0] "并非 RomM-o-Cera 下载（%(n)d 个）：%(names)s 及另外 %(more)s 个。"
 
 #: rbui/screens/space.py
-msgid "Not downloaded by RomM-o-Cera (%d): %s."
-msgstr "并非 RomM-o-Cera 下载（%d 个）：%s。"
+msgid "Not downloaded by RomM-o-Cera (%(n)d): %(names)s."
+msgstr "并非 RomM-o-Cera 下载（%(n)d 个）：%(names)s。"
 
 #: rbui/screens/space.py
 msgid "Nothing picked yet"
@@ -6992,9 +6992,9 @@ msgid "Pick enough to free %d GB"
 msgstr "至少选够释放 %d GB"
 
 #: rbui/screens/space.py
-msgid "Picked %s game (%s) — check the list, then {X} to delete them"
-msgid_plural "Picked %s games (%s) — check the list, then {X} to delete them"
-msgstr[0] "已选 %s 款游戏（%s）— 请核对列表，再按 {X} 删除"
+msgid "Picked %(n)s game (%(size)s) — check the list, then {X} to delete them"
+msgid_plural "Picked %(n)s games (%(size)s) — check the list, then {X} to delete them"
+msgstr[0] "已选 %(n)s 款游戏（%(size)s）— 请核对列表，再按 {X} 删除"
 
 #: rbui/screens/space.py
 msgid "Scratch space an interrupted download or unpack left behind."
@@ -7017,8 +7017,8 @@ msgid "Why it's here"
 msgstr "为何在这里"
 
 #: rbui/screens/space.py
-msgid "of %s   Keep free on disk: %s (Settings)"
-msgstr "共 %s   磁盘需保留可用：%s（设置）"
+msgid "of %(total)s   Keep free on disk: %(keep)s (Settings)"
+msgstr "共 %(total)s   磁盘需保留可用：%(keep)s（设置）"
 
 #: rbui/screens/text_input.py
 msgid "Cancel"
@@ -7037,12 +7037,12 @@ msgid "{START} saves · {B} leaves it as it was"
 msgstr "{START} 保存 · {B} 保持原样"
 
 #: rbui/screens/themes.py
-msgid "%s accent, %s tint at %d%%; %s"
-msgstr "%s 强调色，%s 色调 %d%%；%s"
+msgid "%(accent)s accent, %(tint)s tint at %(strength)d%%; %(mode)s"
+msgstr "%(accent)s 强调色，%(tint)s 色调 %(strength)d%%；%(mode)s"
 
 #: rbui/screens/themes.py
-msgid "%s accent, neutral grey; %s"
-msgstr "%s 强调色，中性灰；%s"
+msgid "%(accent)s accent, neutral grey; %(mode)s"
+msgstr "%(accent)s 强调色，中性灰；%(mode)s"
 
 #: rbui/screens/themes.py
 msgid "%s has no OLED version"
@@ -7475,8 +7475,8 @@ msgid_plural "{:,} other versions"
 msgstr[0] "{:,} 个其他版本"
 
 #: rbui/screens/welcome.py
-msgid "%s Now: %s"
-msgstr "%s 当前：%s"
+msgid "%(says)s Now: %(file)s"
+msgstr "%(says)s 当前：%(file)s"
 
 #: rbui/screens/welcome.py
 msgid "Advanced"
@@ -8121,8 +8121,8 @@ msgid "Already queued: it waits for %s of space"
 msgstr "已排队：等待 %s 空间"
 
 #: rbui/widgets/hero.py
-msgid "Downloading %d%%, %s/s"
-msgstr "下载中 %d%%，%s/s"
+msgid "Downloading %(percent)d%%, %(speed)s/s"
+msgstr "下载中 %(percent)d%%，%(speed)s/s"
 
 #: rbui/widgets/hero.py
 msgid "Not on this box"
@@ -8133,8 +8133,8 @@ msgid "Retry download"
 msgstr "重试下载"
 
 #: rbui/widgets/hero.py
-msgid "Saved to roms/%s, then %s."
-msgstr "已保存到 roms/%s，%s。"
+msgid "Saved to roms/%(folder)s, then %(format)s."
+msgstr "已保存到 roms/%(folder)s，%(format)s。"
 
 #: rbui/widgets/hero.py
 msgid "Starts it in EmulationStation."
@@ -8191,20 +8191,20 @@ msgid "Type"
 msgstr "输入"
 
 #: romm/api.py
-msgid "%s download failed (%s)"
-msgstr "%s 下载失败（%s）"
+msgid "%(file)s download failed (%(error)s)"
+msgstr "%(file)s 下载失败（%(error)s）"
 
 #: romm/api.py
-msgid "%s download failed: HTTP %d"
-msgstr "%s 下载失败：HTTP %d"
+msgid "%(file)s download failed: HTTP %(error)d"
+msgstr "%(file)s 下载失败：HTTP %(error)d"
 
 #: romm/api.py
 msgid "%ss"
 msgstr "%s 秒"
 
 #: romm/api.py
-msgid "A pairing code has %d characters (that was %d)"
-msgstr "配对码是 %d 位（你输入的是 %d 位）"
+msgid "A pairing code has %(want)d characters (that was %(got)d)"
+msgstr "配对码是 %(want)d 位（你输入的是 %(got)d 位）"
 
 #: romm/api.py
 msgid "A pairing code is only letters and digits"
@@ -8279,8 +8279,8 @@ msgid "Response larger than %s; refused."
 msgstr "响应超过 %s，已拒绝。"
 
 #: romm/api.py
-msgid "RomM error HTTP %d on %s"
-msgstr "RomM 错误 HTTP %d，位于 %s"
+msgid "RomM error HTTP %(status)d on %(path)s"
+msgstr "RomM 错误 HTTP %(status)d，位于 %(path)s"
 
 #: romm/api.py
 msgid "RomM error HTTP %d while pairing"
@@ -8355,8 +8355,8 @@ msgid "This server wants https: change the server address to https://"
 msgstr "这台服务器要求 https：请把服务器地址改为 https://"
 
 #: romm/api.py
-msgid "This token can't read %s (it needs %s): pair again, or make a token that may"
-msgstr "此令牌无法读取 %s（需要 %s）：请重新配对，或创建有该权限的令牌"
+msgid "This token can't read %(what)s (it needs %(scope)s): pair again, or make a token that may"
+msgstr "此令牌无法读取 %(what)s（需要 %(scope)s）：请重新配对，或创建有该权限的令牌"
 
 #: romm/api.py rbui/app.py
 msgid "Token rejected"
@@ -8391,8 +8391,8 @@ msgid "Bigger than RomM's copy by %d bytes (a copy with a header added)"
 msgstr "比 RomM 的副本大 %d 字节（加了文件头的副本）"
 
 #: romm/audit.py
-msgid "Bigger than RomM's copy: %s vs %s"
-msgstr "比 RomM 的副本大：%s 对 %s"
+msgid "Bigger than RomM's copy: %(size)s vs %(romm)s"
+msgstr "比 RomM 的副本大：%(size)s 对 %(romm)s"
 
 #: romm/audit.py
 msgid "CHD failed chdman verify"
@@ -8412,8 +8412,8 @@ msgid "Can't be read: the data in it is damaged"
 msgstr "无法读取：其中的数据已损坏"
 
 #: romm/audit.py
-msgid "Can't read the folder %s (%s)"
-msgstr "无法读取文件夹 %s（%s）"
+msgid "Can't read the folder %(folder)s (%(why)s)"
+msgstr "无法读取文件夹 %(folder)s（%(why)s）"
 
 #: romm/audit.py
 msgid "Can't read the folder roms (%s)"
@@ -8465,16 +8465,16 @@ msgid "I/O error"
 msgstr "I/O 错误"
 
 #: romm/audit.py
-msgid "Incomplete disc image: %d%% missing (%s of %s sectors in RomM's copy)"
-msgstr "光盘镜像不完整：缺少 %d%%（RomM 的副本中 %s / %s 个扇区）"
+msgid "Incomplete disc image: %(percent)d%% missing (%(have)s of %(total)s sectors in RomM's copy)"
+msgstr "光盘镜像不完整：缺少 %(percent)d%%（RomM 的副本中 %(have)s / %(total)s 个扇区）"
 
 #: romm/audit.py
-msgid "Incomplete disc image: %d%% missing (%s of %s sectors)"
-msgstr "光盘镜像不完整：缺少 %d%%（%s / %s 个扇区）"
+msgid "Incomplete disc image: %(percent)d%% missing (%(have)s of %(total)s sectors)"
+msgstr "光盘镜像不完整：缺少 %(percent)d%%（%(have)s / %(total)s 个扇区）"
 
 #: romm/audit.py
-msgid "May be cut short: a file on the disc reaches past its end (%s of %s sectors; some discs list dummy files)"
-msgstr "可能不完整：光盘上有文件超出了镜像末尾（%s / %s 个扇区；有些光盘会列出占位文件）"
+msgid "May be cut short: a file on the disc reaches past its end (%(end)s of %(total)s sectors; some discs list dummy files)"
+msgstr "可能不完整：光盘上有文件超出了镜像末尾（%(end)s / %(total)s 个扇区；有些光盘会列出占位文件）"
 
 #: romm/audit.py romm/pkg.py romm/ps3.py
 msgid "Missing file: %s"
@@ -8505,12 +8505,12 @@ msgid "Smaller than RomM's copy by %d bytes (a copy without its header)"
 msgstr "比 RomM 的副本小 %d 字节（去掉了文件头的副本）"
 
 #: romm/audit.py
-msgid "Smaller than RomM's copy: %s vs %s (incomplete)"
-msgstr "比 RomM 的副本小：%s 对 %s（不完整）"
+msgid "Smaller than RomM's copy: %(size)s vs %(romm)s (incomplete)"
+msgstr "比 RomM 的副本小：%(size)s 对 %(romm)s（不完整）"
 
 #: romm/audit.py
-msgid "Smaller than RomM's copy: %s vs %s (trimmed or incomplete)"
-msgstr "比 RomM 的副本小：%s 对 %s（被裁剪或不完整）"
+msgid "Smaller than RomM's copy: %(size)s vs %(romm)s (trimmed or incomplete)"
+msgstr "比 RomM 的副本小：%(size)s 对 %(romm)s（被裁剪或不完整）"
 
 #: romm/audit.py
 msgid "Solid %s: Eden can't start it (Compress games already here rewrites it)"
@@ -8521,8 +8521,8 @@ msgid "The drive with the games changed during the check (%s)"
 msgstr "检查期间，存放游戏的磁盘发生了变化（%s）"
 
 #: romm/audit.py
-msgid "The drive with the games stopped answering (%s: %s)"
-msgstr "存放游戏的磁盘不再响应（%s：%s）"
+msgid "The drive with the games stopped answering (%(path)s: %(why)s)"
+msgstr "存放游戏的磁盘不再响应（%(path)s：%(why)s）"
 
 #: romm/audit.py
 msgid "The folder %s changed during the check"
@@ -8569,16 +8569,16 @@ msgid "folder"
 msgstr "文件夹"
 
 #: romm/config.py
+msgid "%(start)s – %(end)s"
+msgstr "%(start)s – %(end)s"
+
+#: romm/config.py
 msgid "%d am"
 msgstr "上午 %d 点"
 
 #: romm/config.py
 msgid "%d pm"
 msgstr "下午 %d 点"
-
-#: romm/config.py
-msgid "%s – %s"
-msgstr "%s – %s"
 
 #: romm/config.py
 msgid "3DS to .zcci"
@@ -9197,8 +9197,8 @@ msgid "Compressed file cut short"
 msgstr "压缩文件不完整"
 
 #: romm/convert.py
-msgid "Compressed file cut short (%s of %s)"
-msgstr "压缩文件不完整（%s / %s）"
+msgid "Compressed file cut short (%(have)s of %(size)s)"
+msgstr "压缩文件不完整（%(have)s / %(size)s）"
 
 #: romm/convert.py
 msgid "Compressed file damaged (dolphin-tool couldn't read all of it)"
@@ -9217,8 +9217,8 @@ msgid "Compressed file damaged: %s"
 msgstr "压缩文件已损坏：%s"
 
 #: romm/convert.py
-msgid "Not a readable %s: %s"
-msgstr "不是可读的 %s：%s"
+msgid "Not a readable %(format)s: %(why)s"
+msgstr "不是可读的 %(format)s：%(why)s"
 
 #: romm/convert.py
 msgid "Not a readable .zcci (damaged header)"
@@ -9245,8 +9245,8 @@ msgid "PS4 folder"
 msgstr "PS4 文件夹"
 
 #: romm/convert.py
-msgid "Packed from a different file than RomM's (%s vs %s)"
-msgstr "打包自与 RomM 不同的文件（%s 对 %s）"
+msgid "Packed from a different file than RomM's (%(size)s vs %(romm)s)"
+msgstr "打包自与 RomM 不同的文件（%(size)s 对 %(romm)s）"
 
 #: romm/convert.py
 msgid "The disc image inside is missing (%s)"
@@ -9309,8 +9309,8 @@ msgid "cut short"
 msgstr "不完整"
 
 #: romm/convert.py
-msgid "cut short (%s of %s)"
-msgstr "不完整（%s / %s）"
+msgid "cut short (%(have)s of %(size)s)"
+msgstr "不完整（%(have)s / %(size)s）"
 
 #: romm/convert.py
 msgid "damaged (its SHA-256 doesn't match)"
@@ -9321,8 +9321,8 @@ msgid "damaged seek table"
 msgstr "定位表已损坏"
 
 #: romm/convert.py
-msgid "decodes to %d bytes, header says %d"
-msgstr "解码出 %d 字节，文件头写的是 %d"
+msgid "decodes to %(got)d bytes, header says %(want)d"
+msgstr "解码出 %(got)d 字节，文件头写的是 %(want)d"
 
 #: romm/convert.py
 msgid "dolphin-tool found errors in %s blocks (damaged, or a bad dump)"
@@ -9469,12 +9469,12 @@ msgid "copying %s's game partition came up short; left as it is"
 msgstr "复制 %s 的游戏分区时数据不足；保持原样"
 
 #: romm/discs.py
-msgid "cut short (%d of %d bytes)"
-msgstr "不完整（%d / %d 字节）"
+msgid "cut short (%(have)d of %(size)d bytes)"
+msgstr "不完整（%(have)d / %(size)d 字节）"
 
 #: romm/discs.py
-msgid "cut short (block %d of %d)"
-msgstr "不完整（第 %d / %d 块）"
+msgid "cut short (block %(block)d of %(total)d)"
+msgstr "不完整（第 %(block)d / %(total)d 块）"
 
 #: romm/discs.py
 msgid "cut short (the block index doesn't fit in the file)"
@@ -9497,28 +9497,28 @@ msgid "damaged CSO header (v2 header size %d)"
 msgstr "CSO 文件头已损坏（v2 文件头大小 %d）"
 
 #: romm/discs.py
-msgid "damaged block %d of %d (%d bytes, expected %d)"
-msgstr "第 %d / %d 块已损坏（%d 字节，应为 %d）"
+msgid "damaged block %(block)d of %(total)d (%(got)d bytes, expected %(want)d)"
+msgstr "第 %(block)d / %(total)d 块已损坏（%(got)d 字节，应为 %(want)d）"
 
 #: romm/discs.py
-msgid "damaged block %d of %d (%s)"
-msgstr "第 %d / %d 块已损坏（%s）"
+msgid "damaged block %(block)d of %(total)d (%(why)s)"
+msgstr "第 %(block)d / %(total)d 块已损坏（%(why)s）"
 
 #: romm/discs.py
-msgid "damaged block %d of %d (incomplete deflate data)"
-msgstr "第 %d / %d 块已损坏（deflate 数据不完整）"
+msgid "damaged block %(block)d of %(total)d (incomplete deflate data)"
+msgstr "第 %(block)d / %(total)d 块已损坏（deflate 数据不完整）"
 
 #: romm/discs.py
-msgid "damaged block %d of %d (stored, %d bytes for %d)"
-msgstr "第 %d / %d 块已损坏（存储的 %d 字节，应为 %d）"
+msgid "damaged block %(block)d of %(total)d (stored, %(got)d bytes for %(want)d)"
+msgstr "第 %(block)d / %(total)d 块已损坏（存储的 %(got)d 字节，应为 %(want)d）"
 
 #: romm/discs.py
-msgid "damaged block index (entry %d of %d)"
-msgstr "块索引已损坏（第 %d / %d 项）"
+msgid "damaged block index (entry %(entry)d of %(total)d)"
+msgstr "块索引已损坏（第 %(entry)d / %(total)d 项）"
 
 #: romm/discs.py
-msgid "decoded %d of %d bytes"
-msgstr "已解码 %d / %d 字节"
+msgid "decoded %(done)d of %(total)d bytes"
+msgstr "已解码 %(done)d / %(total)d 字节"
 
 #: romm/discs.py
 msgid "not a CSO image"
@@ -9528,13 +9528,33 @@ msgstr "不是 CSO 镜像"
 msgid "not a whole number of 2048-byte sectors (%d bytes)"
 msgstr "不是 2048 字节扇区的整数倍（%d 字节）"
 
-#: romm/downloader.py rbui/draw.py
-msgid "%s (Disc %d)"
-msgstr "%s（光盘 %d）"
+#: romm/downloader.py
+msgid "%(error)s Retrying in %(seconds)d s."
+msgstr "%(error)s %(seconds)d 秒后重试。"
 
 #: romm/downloader.py
-msgid "%s Retrying in %d s."
-msgstr "%s %d 秒后重试。"
+msgid "%(file)s didn't download (%(why)s)"
+msgstr "%(file)s 没有下载成功（%(why)s）"
+
+#: romm/downloader.py
+msgid "%(file)s is already in %(folder)s and isn't this game's; not unpacking over it"
+msgstr "%(file)s 已在 %(folder)s 里，且不是这款游戏的；不会覆盖解包"
+
+#: romm/downloader.py
+msgid "%(file)s stays packed: %(need)s more room is needed to unpack it"
+msgstr "%(file)s 保持打包状态：解包还需要 %(need)s 空间"
+
+#: romm/downloader.py
+msgid "%(file)s stays packed: %(why)s"
+msgstr "%(file)s 保持打包状态：%(why)s"
+
+#: romm/downloader.py rbui/draw.py
+msgid "%(game)s (Disc %(disc)d)"
+msgstr "%(game)s（光盘 %(disc)d）"
+
+#: romm/downloader.py
+msgid "%(what)s ready, but %(why)s"
+msgstr "%(what)s 已就绪，但 %(why)s"
 
 #: romm/downloader.py
 msgid "%s changed since you confirmed, so it was kept beside RomM's copy"
@@ -9543,14 +9563,6 @@ msgstr "%s 在你确认之后发生了变化，所以保留在 RomM 的副本旁
 #: romm/downloader.py
 msgid "%s couldn't be set up for Eden"
 msgstr "无法为 Eden 设置 %s"
-
-#: romm/downloader.py
-msgid "%s didn't download (%s)"
-msgstr "%s 没有下载成功（%s）"
-
-#: romm/downloader.py
-msgid "%s is already in %s and isn't this game's; not unpacking over it"
-msgstr "%s 已在 %s 里，且不是这款游戏的；不会覆盖解包"
 
 #: romm/downloader.py
 msgid "%s is already on the box and wasn't downloaded by RomM-o-Cera; not writing over it. Move or rename it, then try again"
@@ -9575,18 +9587,6 @@ msgstr "本机上的 %s 是应用没有创建的链接；不会通过它写入�
 #: romm/downloader.py
 msgid "%s ready"
 msgstr "%s 已就绪"
-
-#: romm/downloader.py
-msgid "%s ready, but %s"
-msgstr "%s 已就绪，但 %s"
-
-#: romm/downloader.py
-msgid "%s stays packed: %s"
-msgstr "%s 保持打包状态：%s"
-
-#: romm/downloader.py
-msgid "%s stays packed: %s more room is needed to unpack it"
-msgstr "%s 保持打包状态：解包还需要 %s 空间"
 
 #: romm/downloader.py
 msgid "%s was there already and was left as it is"
@@ -9621,16 +9621,16 @@ msgid "Download interrupted (%s)."
 msgstr "下载中断（%s）。"
 
 #: romm/downloader.py
-msgid "Download stopped early (%s of %s)."
-msgstr "下载提前停止（%s / %s）。"
+msgid "Download stopped early (%(got)s of %(size)s)."
+msgstr "下载提前停止（%(got)s / %(size)s）。"
+
+#: romm/downloader.py
+msgid "Downloaded, not playable: %(what)s, but %(why)s"
+msgstr "已下载，无法游玩：%(what)s，但 %(why)s"
 
 #: romm/downloader.py
 msgid "Downloaded, not playable: %s"
 msgstr "已下载，无法游玩：%s"
-
-#: romm/downloader.py
-msgid "Downloaded, not playable: %s, but %s"
-msgstr "已下载，无法游玩：%s，但 %s"
 
 #: romm/downloader.py romm/ps4.py rbui/screens/downloads.py
 msgid "Downloading"
@@ -9693,8 +9693,8 @@ msgid "Setting up its update and DLC for Eden"
 msgstr "正在为 Eden 设置它的更新和 DLC"
 
 #: romm/downloader.py
-msgid "Size mismatch (%d != %d bytes)."
-msgstr "大小不符（%d != %d 字节）。"
+msgid "Size mismatch (%(got)d != %(want)d bytes)."
+msgstr "大小不符（%(got)d != %(want)d 字节）。"
 
 #: romm/downloader.py
 msgid "TLS certificate rejected"
@@ -9809,34 +9809,34 @@ msgid "the old copy is still there"
 msgstr "旧副本仍在"
 
 #: romm/es.py
-msgid "%s, but %s"
-msgstr "%s，但 %s"
+msgid "%(what)s, but %(why)s"
+msgstr "%(what)s，但 %(why)s"
 
 #: romm/es.py
-msgid "Couldn't delete all of %s: %s and %d more is still there"
-msgid_plural "Couldn't delete all of %s: %s and %d more is still there"
-msgstr[0] "无法删除 %s 的全部内容：%s 及另外 %d 个仍在"
+msgid "Couldn't delete all of %(game)s: %(file)s and %(more)d more is still there"
+msgid_plural "Couldn't delete all of %(game)s: %(file)s and %(more)d more is still there"
+msgstr[0] "无法删除 %(game)s 的全部内容：%(file)s 及另外 %(more)d 个仍在"
 
 #: romm/es.py
-msgid "Couldn't delete all of %s: %s is still there"
-msgstr "无法删除 %s 的全部内容：%s 仍在"
+msgid "Couldn't delete all of %(game)s: %(file)s is still there"
+msgstr "无法删除 %(game)s 的全部内容：%(file)s 仍在"
 
 #: romm/es.py
-msgid "Couldn't delete all of the game: %s and %d more is still there"
-msgid_plural "Couldn't delete all of the game: %s and %d more is still there"
-msgstr[0] "无法删除游戏的全部内容：%s 及另外 %d 个仍在"
+msgid "Couldn't delete all of the game: %(file)s and %(more)d more is still there"
+msgid_plural "Couldn't delete all of the game: %(file)s and %(more)d more is still there"
+msgstr[0] "无法删除游戏的全部内容：%(file)s 及另外 %(more)d 个仍在"
 
 #: romm/es.py
 msgid "Couldn't delete all of the game: %s is still there"
 msgstr "无法删除游戏的全部内容：%s 仍在"
 
 #: romm/es.py romm/library.py rbui/app.py
-msgid "Deleted %s — %s freed"
-msgstr "已删除 %s — 释放了 %s"
+msgid "Deleted %(game)s — %(size)s freed"
+msgstr "已删除 %(game)s — 释放了 %(size)s"
 
 #: romm/es.py
-msgid "EmulationStation answered HTTP %d to %s"
-msgstr "EmulationStation 返回了 HTTP %d（%s）"
+msgid "EmulationStation answered HTTP %(status)d to %(path)s"
+msgstr "EmulationStation 返回了 HTTP %(status)d（%(path)s）"
 
 #: romm/es.py
 msgid "EmulationStation didn't answer (%s)"
@@ -10066,16 +10066,16 @@ msgid "it's a game's update: the game's own package isn't with it, and it needs 
 msgstr "它是游戏的更新：缺少游戏本体的安装包，而它需要那个"
 
 #: romm/pkg.py
-msgid "it's cut short (%s of %s): download it again, or replace RomM's copy"
-msgstr "它不完整（%s / %s）：请重新下载，或替换 RomM 里的副本"
+msgid "it's cut short (%(have)s of %(size)s): download it again, or replace RomM's copy"
+msgstr "它不完整（%(have)s / %(size)s）：请重新下载，或替换 RomM 里的副本"
 
 #: romm/pkg.py
 msgid "it's cut short: download it again, or replace RomM's copy"
 msgstr "它不完整：请重新下载，或替换 RomM 里的副本"
 
 #: romm/ps3.py
-msgid "%s didn't come out right (%s); left as it is"
-msgstr "%s 的结果不对（%s）；保持原样"
+msgid "%(file)s didn't come out right (%(why)s); left as it is"
+msgstr "%(file)s 的结果不对（%(why)s）；保持原样"
 
 #: romm/ps3.py
 msgid "%s didn't come out right (wrong key?)"
@@ -10174,12 +10174,12 @@ msgid "the zip is damaged (%s)"
 msgstr "zip 已损坏（%s）"
 
 #: romm/ps3.py
-msgid "two files named %s"
-msgstr "有两个文件都叫 %s"
+msgid "two files named %(first)s and %(second)s (a game folder can't hold both)"
+msgstr "有两个文件分别叫 %(first)s 和 %(second)s（同一个游戏文件夹里不能同时存在）"
 
 #: romm/ps3.py
-msgid "two files named %s and %s (a game folder can't hold both)"
-msgstr "有两个文件分别叫 %s 和 %s（同一个游戏文件夹里不能同时存在）"
+msgid "two files named %s"
+msgstr "有两个文件都叫 %s"
 
 #: romm/ps3.py
 msgid "unsafe name on the disc: %r"
@@ -10278,8 +10278,8 @@ msgid "is cut short"
 msgstr "不完整"
 
 #: romm/stfs.py
-msgid "is damaged (%s ends %d bytes early)"
-msgstr "已损坏（%s 提前 %d 字节结束）"
+msgid "is damaged (%(file)s ends %(missing)d bytes early)"
+msgstr "已损坏（%(file)s 提前 %(missing)d 字节结束）"
 
 #: romm/stfs.py
 msgid "is damaged (block %d doesn't match its SHA-1)"
@@ -10306,16 +10306,16 @@ msgid "not an Xbox 360 package"
 msgstr "不是 Xbox 360 安装包"
 
 #: romm/switch.py
-msgid "%s doesn't match its id (SHA-256 %s…)"
-msgstr "%s 与它的 ID 不一致（SHA-256 %s…）"
+msgid "%(file)s doesn't match its id (SHA-256 %(digest)s…)"
+msgstr "%(file)s 与它的 ID 不一致（SHA-256 %(digest)s…）"
+
+#: romm/switch.py
+msgid "%(file)s: %(got)d blocks, expected %(want)d"
+msgstr "%(file)s：%(got)d 个块，应为 %(want)d"
 
 #: romm/switch.py
 msgid "%s is empty"
 msgstr "%s 是空的"
-
-#: romm/switch.py
-msgid "%s: %d blocks, expected %d"
-msgstr "%s：%d 个块，应为 %d"
 
 #: romm/switch.py
 msgid "already block-compressed (Eden plays it)"
@@ -10370,8 +10370,8 @@ msgid "damaged file list (%s overlaps another file)"
 msgstr "文件列表已损坏（%s 与另一个文件重叠）"
 
 #: romm/switch.py
-msgid "decodes to %d bytes, its sections hold %d"
-msgstr "解码出 %d 字节，其分区共 %d"
+msgid "decodes to %(got)d bytes, its sections hold %(want)d"
+msgstr "解码出 %(got)d 字节，其分区共 %(want)d"
 
 #: romm/switch.py
 msgid "decodes to more than its sections hold"
@@ -10406,20 +10406,28 @@ msgid "zstd couldn't start"
 msgstr "zstd 无法启动"
 
 #: romm/tools.py
-msgid "%s aren't built for this CPU (%s)."
-msgstr "%s 不是为这个 CPU 构建的（%s）。"
+msgid "%(tool)s aren't built for this CPU (%(cpu)s)."
+msgstr "%(tool)s 不是为这个 CPU 构建的（%(cpu)s）。"
 
 #: romm/tools.py
-msgid "%s doesn't run on this box (%s)."
-msgstr "%s 在本机上无法运行（%s）。"
+msgid "%(tool)s doesn't run on this box (%(why)s)."
+msgstr "%(tool)s 在本机上无法运行（%(why)s）。"
+
+#: romm/tools.py
+msgid "%(tool)s don't run on this box (%(why)s)."
+msgstr "%(tool)s 在本机上无法运行（%(why)s）。"
+
+#: romm/tools.py
+msgid "%(tool)s isn't built for this CPU (%(cpu)s)."
+msgstr "%(tool)s 不是为这个 CPU 构建的（%(cpu)s）。"
+
+#: romm/tools.py
+msgid "%(tool)s was downloaded but couldn't be unpacked on this box (%(why)s)."
+msgstr "%(tool)s 已下载，但在本机上无法解包（%(why)s）。"
 
 #: romm/tools.py
 msgid "%s doesn't run on this box."
 msgstr "%s 在本机上无法运行。"
-
-#: romm/tools.py
-msgid "%s don't run on this box (%s)."
-msgstr "%s 在本机上无法运行（%s）。"
 
 #: romm/tools.py
 msgid "%s don't run on this box."
@@ -10430,16 +10438,8 @@ msgid "%s downloads by itself when needed"
 msgstr "需要时会自动下载 %s"
 
 #: romm/tools.py
-msgid "%s isn't built for this CPU (%s)."
-msgstr "%s 不是为这个 CPU 构建的（%s）。"
-
-#: romm/tools.py
-msgid "%s was downloaded but couldn't be unpacked on this box (%s)."
-msgstr "%s 已下载，但在本机上无法解包（%s）。"
-
-#: romm/tools.py
-msgid "Couldn't download %s (HTTP %d)."
-msgstr "无法下载 %s（HTTP %d）。"
+msgid "Couldn't download %(tool)s (HTTP %(status)d)."
+msgstr "无法下载 %(tool)s（HTTP %(status)d）。"
 
 #: romm/tools.py
 msgid "Couldn't reach GitHub to download %s. Check this box's internet connection, then try again."
@@ -10486,8 +10486,8 @@ msgid "Smaller files xenia-canary opens directly"
 msgstr "更小的文件，xenia-canary 可直接打开"
 
 #: romm/tools.py
-msgid "The %s archive has no %s in it."
-msgstr "%s 压缩包里没有 %s。"
+msgid "The %(tool)s archive has no %(file)s in it."
+msgstr "%(tool)s 压缩包里没有 %(file)s。"
 
 #: romm/tools.py
 msgid "The %s download didn't match its checksum; not installed."
@@ -10534,8 +10534,8 @@ msgid "Turning it on downloads wuatool once"
 msgstr "开启后会下载一次 wuatool"
 
 #: romm/tools.py
-msgid "Unexpected file in the %s archive: %s"
-msgstr "%s 压缩包里有意外的文件：%s"
+msgid "Unexpected file in the %(tool)s archive: %(file)s"
+msgstr "%(tool)s 压缩包里有意外的文件：%(file)s"
 
 #: romm/tools.py
 msgid "Wii U compression"
@@ -10574,20 +10574,24 @@ msgid "{A} downloads wuatool (once, about 2 MB)"
 msgstr "{A} 下载 wuatool（仅一次，约 2 MB）"
 
 #: romm/unseen.py
-msgid "%s doesn't list %s — ES can't list it here"
-msgstr "%s 没有列出 %s — ES 无法在这里列出它"
+msgid "%(archive)s has the same name as %(game)s here: unpacked, ES would list both as one game. Same game: delete the archive. Another game: rename one of them"
+msgstr "%(archive)s 与这里的 %(game)s 同名：解包后，ES 会把两者当成同一款游戏列出。是同一款游戏：删除压缩包。是另一款游戏：给其中一个改名"
 
 #: romm/unseen.py
-msgid "%s doesn't list %s — ES can't see it"
-msgstr "%s 没有列出 %s — ES 看不到它"
+msgid "%(archive)s unpacks to %(size)s, and only %(free)s is free (Keep free on disk is %(keep)s): free some space first"
+msgstr "%(archive)s 解包后为 %(size)s，而可用空间只有 %(free)s（磁盘保留可用空间为 %(keep)s）：请先释放一些空间"
 
 #: romm/unseen.py
-msgid "%s has the same name as %s here: unpacked, ES would list both as one game. Same game: delete the archive. Another game: rename one of them"
-msgstr "%s 与这里的 %s 同名：解包后，ES 会把两者当成同一款游戏列出。是同一款游戏：删除压缩包。是另一款游戏：给其中一个改名"
+msgid "%(file)s is already in %(folder)s/; not moving over it"
+msgstr "%(file)s 已在 %(folder)s/ 里；不会覆盖移动"
 
 #: romm/unseen.py
-msgid "%s is already in %s/; not moving over it"
-msgstr "%s 已在 %s/ 里；不会覆盖移动"
+msgid "%(system)s doesn't list %(ext)s — ES can't list it here"
+msgstr "%(system)s 没有列出 %(ext)s — ES 无法在这里列出它"
+
+#: romm/unseen.py
+msgid "%(system)s doesn't list %(ext)s — ES can't see it"
+msgstr "%(system)s 没有列出 %(ext)s — ES 看不到它"
 
 #: romm/unseen.py
 msgid "%s isn't a plain file; not moving it"
@@ -10598,10 +10602,6 @@ msgid "%s isn't there any more"
 msgstr "%s 已不存在"
 
 #: romm/unseen.py
-msgid "%s unpacks to %s, and only %s is free (Keep free on disk is %s): free some space first"
-msgstr "%s 解包后为 %s，而可用空间只有 %s（磁盘保留可用空间为 %s）：请先释放一些空间"
-
-#: romm/unseen.py
 msgid "%s wasn't unpacked"
 msgstr "%s 未能解包"
 
@@ -10610,20 +10610,20 @@ msgid "Can't move to %s"
 msgstr "无法移到 %s"
 
 #: romm/unseen.py
-msgid "Couldn't delete %s (%s)"
-msgstr "无法删除 %s（%s）"
+msgid "Couldn't delete %(file)s (%(why)s)"
+msgstr "无法删除 %(file)s（%(why)s）"
 
 #: romm/unseen.py
-msgid "Couldn't move %s (%s)"
-msgstr "无法移动 %s（%s）"
+msgid "Couldn't move %(file)s (%(why)s)"
+msgstr "无法移动 %(file)s（%(why)s）"
 
 #: romm/unseen.py
 msgid "ES can't list this file: no system takes %s"
 msgstr "ES 无法列出这个文件：没有系统接受 %s"
 
 #: romm/unseen.py
-msgid "ES lists %s files in %s/: nothing to unpack"
-msgstr "ES 会列出 %s 文件，位于 %s/：无需解包"
+msgid "ES lists %(ext)s files in %(folder)s/: nothing to unpack"
+msgstr "ES 会列出 %(ext)s 文件，位于 %(folder)s/：无需解包"
 
 #: romm/unseen.py
 msgid "PS3 disc in a zip that can't be read"
@@ -10650,20 +10650,20 @@ msgid "Something is already in %s/ under that name; not moving over it"
 msgstr "%s/ 里已有同名的内容；不会覆盖移动"
 
 #: romm/unseen.py
-msgid "a %s game in %s/"
-msgstr "%s 的游戏，却放在 %s/ 里"
+msgid "a %(systems)s game in %(folder)s/"
+msgstr "%(systems)s 的游戏，却放在 %(folder)s/ 里"
 
 #: romm/unseen.py
-msgid "a %s image in %s/"
-msgstr "%s 的光盘镜像，却放在 %s/ 里"
+msgid "a %(systems)s image in %(folder)s/"
+msgstr "%(systems)s 的光盘镜像，却放在 %(folder)s/ 里"
 
 #: romm/unseen.py
-msgid "an %s game in %s/"
-msgstr "%s 的游戏，却放在 %s/ 里"
+msgid "an %(systems)s game in %(folder)s/"
+msgstr "%(systems)s 的游戏，却放在 %(folder)s/ 里"
 
 #: romm/unseen.py
-msgid "an %s image in %s/"
-msgstr "%s 的光盘镜像，却放在 %s/ 里"
+msgid "an %(systems)s image in %(folder)s/"
+msgstr "%(systems)s 的光盘镜像，却放在 %(folder)s/ 里"
 
 #: romm/unseen.py
 msgid "it isn't unpacked yet"
@@ -10765,8 +10765,8 @@ msgid "Oct"
 msgstr "10月"
 
 #: romm/update.py
-msgid "Release %s contains version %s"
-msgstr "发布版 %s 包含的是版本 %s"
+msgid "Release %(tag)s contains version %(version)s"
+msgstr "发布版 %(tag)s 包含的是版本 %(version)s"
 
 #: romm/update.py
 msgid "Release %s has no romm-o-cera.zip / SHA256SUMS"
@@ -10802,8 +10802,8 @@ msgid "The download from GitHub broke off (%s)"
 msgstr "从 GitHub 的下载中断了（%s）"
 
 #: romm/update.py
-msgid "The nightly build changed while it downloaded (%s, not %s); try again"
-msgstr "每夜版在下载期间发生了变化（%s，而不是 %s）；请重试"
+msgid "The nightly build changed while it downloaded (%(got)s, not %(want)s); try again"
+msgstr "每夜版在下载期间发生了变化（%(got)s，而不是 %(want)s）；请重试"
 
 #: romm/update.py
 msgid "The nightly build has no version in its title"

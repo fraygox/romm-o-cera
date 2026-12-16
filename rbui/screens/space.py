@@ -75,7 +75,7 @@ class SpaceScreen(ListScreen):
         total, free, keep = disk_space(self.app.cfg)
         low = free < keep
         text(c, self.f.h1, _("%s free") % human_size(free), (56, 78), theme.AMBER if low else theme.TEXT)
-        text(c, self.f.small, _("of %s   Keep free on disk: %s (Settings)") % (human_size(total), human_size(keep)),
+        text(c, self.f.small, _("of %(total)s   Keep free on disk: %(keep)s (Settings)") % {"total": human_size(total), "keep": human_size(keep)},
              (W - 56, 94), theme.FAINT, "topright")
         if self.rows is None:
             text(c, self.f.h2, _("Measuring every system…"), (W // 2, H // 2), theme.DIM, "center")
@@ -182,8 +182,8 @@ class FreeUpScreen(ListScreen):
             if every >= gb << 30:
                 self.suggest(gb)
             else:                                  # never every game here for room it can't make
-                self.app.toast(_("Every game here comes to %s: not the %d GB that download needs")
-                               % (human_size(every), gb), theme.AMBER)
+                self.app.toast(_("Every game here comes to %(size)s: not the %(need)d GB that download needs")
+                               % {"size": human_size(every), "need": gb}, theme.AMBER)
 
     def leave(self):
         if self.then:
@@ -223,9 +223,9 @@ class FreeUpScreen(ListScreen):
             self.picks[g["path"]] = g
             tot += g["size"]
         n = len(self.picks)
-        self.app.toast(_n("Picked %s game (%s) — check the list, then {X} to delete them",
-                          "Picked %s games (%s) — check the list, then {X} to delete them", n)
-                       % ("{:,}".format(n), human_size(tot)))
+        self.app.toast(_n("Picked %(n)s game (%(size)s) — check the list, then {X} to delete them",
+                          "Picked %(n)s games (%(size)s) — check the list, then {X} to delete them", n)
+                       % {"n": "{:,}".format(n), "size": human_size(tot)})
 
     def delete_marked(self):
         app, todo = self.app, self.picked()
@@ -259,8 +259,8 @@ class FreeUpScreen(ListScreen):
             if why:
                 app.toast(deleted_some(gone, len(todo), freed, why), theme.AMBER)
             else:
-                app.toast(_n("Deleted %s game — %s freed. Saves are kept.", "Deleted %s games — %s freed. Saves are kept.",
-                             len(todo)) % ("{:,}".format(len(todo)), human_size(freed)), theme.GREEN)
+                app.toast(_n("Deleted %(n)s game — %(size)s freed. Saves are kept.", "Deleted %(n)s games — %(size)s freed. Saves are kept.",
+                             len(todo)) % {"n": "{:,}".format(len(todo)), "size": human_size(freed)}, theme.GREEN)
             app.space_freed()
             self.load()
 
@@ -280,11 +280,11 @@ class FreeUpScreen(ListScreen):
                 names.append(os.path.relpath(f, base))
         named = ""
         if len(names) > 8:
-            named = " " + _n("Not downloaded by RomM-o-Cera (%d): %s and %s more.",
-                             "Not downloaded by RomM-o-Cera (%d): %s and %s more.", len(names) - 8) % (
-                len(theirs), ", ".join(names[:8]), "{:,}".format(len(names) - 8))
+            named = " " + _n("Not downloaded by RomM-o-Cera (%(n)d): %(names)s and %(more)s more.",
+                             "Not downloaded by RomM-o-Cera (%(n)d): %(names)s and %(more)s more.", len(names) - 8) % {
+                "n": len(theirs), "names": ", ".join(names[:8]), "more": "{:,}".format(len(names) - 8)}
         elif names:
-            named = " " + _("Not downloaded by RomM-o-Cera (%d): %s.") % (len(theirs), ", ".join(names))
+            named = " " + _("Not downloaded by RomM-o-Cera (%(n)d): %(names)s.") % {"n": len(theirs), "names": ", ".join(names)}
         n = len(todo)
         app.modal = Confirm(app, _n("Delete %s game?", "Delete %s games?", n) % "{:,}".format(n),
                             _("Frees about %s. Games RomM-o-Cera downloaded lose the files it wrote; "
@@ -335,18 +335,18 @@ class FreeUpScreen(ListScreen):
         free = rommlib.free_bytes()
         picked = self.picked()
         n, size = len(picked), sum(g["size"] for g in picked)
-        head = _n("%s game · %s free", "%s games · %s free", len(self.items)) % ("{:,}".format(len(self.items)),
-                                                                               human_size(free))
+        head = _n("%(n)s game · %(free)s free", "%(n)s games · %(free)s free", len(self.items)) % {"n": "{:,}".format(len(self.items)),
+                                                                               "free": human_size(free)}
         if not self.items:
             text(c, self.f.h3, head, (56, 86), theme.TEXT)
             if self.systems and len(self.systems) == 1:
                 # one folder (Space › a row): what's in it isn't a game EmulationStation lists, so
                 # there's nothing to pick here, and the reason, not a dead end (#13)
                 d = self.systems[0]
-                scroll_text(c, self.f.body, _("EmulationStation lists no games in roms/%s, and only games it lists "
+                scroll_text(c, self.f.body, _("EmulationStation lists no games in roms/%(folder)s, and only games it lists "
                                               "can be deleted here. A folder that isn't a Batocera system, and files it "
                                               "doesn't show (BIOS files, a copy's leftovers), are yours to move or delete "
-                                              "from a PC: %s.") % (d, "\\\\BATOCERA\\share\\roms\\" + d),
+                                              "from a PC: %(path)s.") % {"folder": d, "path": "\\\\BATOCERA\\share\\roms\\" + d},
                             (56, 124, W - 112, 5 * 26), theme.DIM, bg=theme.BG, line_h=26, slot="freeup-none")
             else:
                 text(c, self.f.body, _("No games found."), (56, 130), theme.DIM)
@@ -361,7 +361,7 @@ class FreeUpScreen(ListScreen):
             list_row(c, self.f, r, on, *row(g), mark=lambda ctr, g=g: self.draw_pick(c, g, ctr), slot="freeup")
         g = self.items[self.sel]
         p = Panel(c, self.f, pan, app=self.app, key=self.sel, slot="freeup-panel")
-        p.foot(_n("%s picked: frees %s", "%s picked: frees %s", n) % ("{:,}".format(n), human_size(size)) if n else
+        p.foot(_n("%(n)s picked: frees %(size)s", "%(n)s picked: frees %(size)s", n) % {"n": "{:,}".format(n), "size": human_size(size)} if n else
                _("Nothing picked yet"),
                theme.TEXT if n else theme.FAINT)
         p.actions(hint_actions(self))
@@ -448,8 +448,8 @@ class LeftoversScreen(ListScreen):
             self.picking = False
             kept = getattr(freed, "kept", 0)
             gone = getattr(freed, "removed", len(items))
-            said = _n("Cleaned up %s — %s freed", "Cleaned up %s — %s freed", gone) % ("{:,}".format(gone),
-                                                                                     human_size(freed))
+            said = _n("Cleaned up %(n)s — %(size)s freed", "Cleaned up %(n)s — %(size)s freed", gone) % {"n": "{:,}".format(gone),
+                                                                                     "size": human_size(freed)}
             if kept:
                 said += "; " + _n("%s kept: they changed since the list was made",
                                   "%s kept: they changed since the list was made", kept) % "{:,}".format(kept)

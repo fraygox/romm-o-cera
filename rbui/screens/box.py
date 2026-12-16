@@ -100,8 +100,8 @@ class OnThisBoxScreen(Screen):
             if not total:
                 return _("Can't read the drive"), theme.AMBER
             if free < keep:
-                return _("%s free: under the %s kept free") % (human_size(free), human_size(keep)), theme.AMBER
-            return _("%s for downloads, %s kept free") % (human_size(free - keep), human_size(keep)), None
+                return _("%(free)s free: under the %(keep)s kept free") % {"free": human_size(free), "keep": human_size(keep)}, theme.AMBER
+            return _("%(room)s for downloads, %(keep)s kept free") % {"room": human_size(free - keep), "keep": human_size(keep)}, None
         if key == "bios":
             if self.bios is None:
                 return _("Checking…"), None
@@ -113,8 +113,8 @@ class OnThisBoxScreen(Screen):
             if offer:
                 if len(offer) == 1:
                     n = len(offer[0]["offers"])
-                    return _n("%s is missing %s file RomM has", "%s is missing %s files RomM has", n) % (
-                        offer[0]["name"], "{:,}".format(n)), theme.ACCENT_HI
+                    return _n("%(system)s is missing %(n)s file RomM has", "%(system)s is missing %(n)s files RomM has", n) % {
+                        "system": offer[0]["name"], "n": "{:,}".format(n)}, theme.ACCENT_HI
                 return _n("%s system is missing files RomM has", "%s systems are missing files RomM has",
                           len(offer)) % "{:,}".format(len(offer)), theme.ACCENT_HI
             if gone:
@@ -131,8 +131,8 @@ class OnThisBoxScreen(Screen):
                 k = not_fully_checked(a.get("stats"))
                 if not a.get("deep"):
                     return _("Nothing wrong found on %s (quick check)") % when, None
-                return (_n("Nothing wrong found on %s · %s not fully checked",
-                           "Nothing wrong found on %s · %s not fully checked", k) % (when, "{:,}".format(k)) if k else
+                return (_n("Nothing wrong found on %(date)s · %(n)s not fully checked",
+                           "Nothing wrong found on %(date)s · %(n)s not fully checked", k) % {"date": when, "n": "{:,}".format(k)} if k else
                         _("All good on %s") % when), None
             bits = ([_n("%s damaged", "%s damaged", dmg) % "{:,}".format(dmg)] if dmg else []) + \
                 ([_n("%s can't be read", "%s can't be read", unread) % "{:,}".format(unread)] if unread else []) + \
@@ -215,7 +215,7 @@ class OnThisBoxScreen(Screen):
         line, col = self.summary()
         total, free, keep = disk_space(self.app.cfg)
         run = sum(1 for r in self.convs if r["kind"] == "running")
-        meta = (_("%s free of %s") % (human_size(free), human_size(total)) if total else "") + \
+        meta = (_("%(free)s free of %(total)s") % {"free": human_size(free), "total": human_size(total)} if total else "") + \
             (" · " + _n("%s converting", "%s converting", run) % "{:,}".format(run) if run else "")
         mr = text(c, self.f.small, meta, (hr.right - 20, hr.top + 20), theme.DIM, "topright", maxw=hr.width // 2)
         text(c, self.f.h2, line, (hr.left + 20, hr.top + 12), col, maxw=mr.left - 40 - hr.left)
@@ -358,7 +358,7 @@ class OnThisBoxScreen(Screen):
             st = a.get("stats") or {}
             more = len(a["findings"]) - 3
             line = (and_more(more) + ". " if more > 0 else "") + \
-                _("%d checked, %d matched to RomM.") % (st.get("checked", 0), st.get("matched", 0))
+                _("%(checked)d checked, %(matched)d matched to RomM.") % {"checked": st.get("checked", 0), "matched": st.get("matched", 0)}
             text(c, self.f.body, line, (x, yy + 4), theme.GREEN if not a["findings"] else theme.DIM)
             yy += 40
         if not a:
@@ -380,7 +380,7 @@ class OnThisBoxScreen(Screen):
         for r in rows[:7]:
             col = theme.DIM if r["enabled"] else theme.FAINT
             text(c, self.f.row, self.app.system_name(r["system"]), (x, yy), col, maxw=170)
-            text(c, self.f.small, _n("%s game, %s", "%s games, %s", r["n"]) % ("{:,}".format(r["n"]), human_size(r["size"])),
+            text(c, self.f.small, _n("%(n)s game, %(size)s", "%(n)s games, %(size)s", r["n"]) % {"n": "{:,}".format(r["n"]), "size": human_size(r["size"])},
                  (x + 180, yy + 3), theme.FAINT, maxw=220)
             text(c, self.f.small, _("to %s") % r["label"] if r["enabled"] else _("needs a setting"),
                  (p.right - 28, yy + 3), theme.ACCENT_HI if r["enabled"] else theme.FAINT, "topright")

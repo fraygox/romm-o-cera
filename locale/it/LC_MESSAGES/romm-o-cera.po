@@ -10,30 +10,30 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: rb_chd.py
-msgid "%d files of its update didn't unpack whole (%s)"
-msgid_plural "%d files of its update didn't unpack whole (%s)"
-msgstr[0] "%d file dell'aggiornamento non si è estratto per intero (%s)"
-msgstr[1] "%d file dell'aggiornamento non si sono estratti per intero (%s)"
+msgid "%(count)d files of its update didn't unpack whole (%(file)s)"
+msgid_plural "%(count)d files of its update didn't unpack whole (%(file)s)"
+msgstr[0] "%(count)d file dell'aggiornamento non si è estratto per intero (%(file)s)"
+msgstr[1] "%(count)d file dell'aggiornamento non si sono estratti per intero (%(file)s)"
 
 #: rb_chd.py
-msgid "%d of its %d files didn't unpack whole (%s)"
-msgid_plural "%d of its %d files didn't unpack whole (%s)"
-msgstr[0] "%d dei suoi %d file non si è estratto per intero (%s)"
-msgstr[1] "%d dei suoi %d file non si sono estratti per intero (%s)"
+msgid "%(count)d of its %(total)d files didn't unpack whole (%(file)s)"
+msgid_plural "%(count)d of its %(total)d files didn't unpack whole (%(file)s)"
+msgstr[0] "%(count)d dei suoi %(total)d file non si è estratto per intero (%(file)s)"
+msgstr[1] "%(count)d dei suoi %(total)d file non si sono estratti per intero (%(file)s)"
 
 #: rb_chd.py romm/pkg.py
-msgid "%d of its files are locked (%s)"
-msgid_plural "%d of its files are locked (%s)"
-msgstr[0] "%d dei suoi file è bloccato (%s)"
-msgstr[1] "%d dei suoi file sono bloccati (%s)"
+msgid "%(count)d of its files are locked (%(files)s)"
+msgid_plural "%(count)d of its files are locked (%(files)s)"
+msgstr[0] "%(count)d dei suoi file è bloccato (%(files)s)"
+msgstr[1] "%(count)d dei suoi file sono bloccati (%(files)s)"
+
+#: rb_chd.py
+msgid "%(tool)s failed: %(output)s"
+msgstr "%(tool)s ha dato errore: %(output)s"
 
 #: rb_chd.py
 msgid "%s changed or was deleted while converting; keeping what's there now"
 msgstr "%s è cambiato o è stato eliminato durante la conversione; resta quello attuale"
-
-#: rb_chd.py
-msgid "%s failed: %s"
-msgstr "%s ha dato errore: %s"
 
 #: rb_chd.py
 msgid "%s; leaving it as it is"
@@ -44,12 +44,12 @@ msgid "%s; will try again later"
 msgstr "%s; riproverà più tardi"
 
 #: rb_chd.py
-msgid ".wua doesn't match the disc (rc %d): %s"
-msgstr ".wua non corrisponde al disco (rc %d): %s"
+msgid ".wua doesn't match the disc (rc %(rc)d): %(output)s"
+msgstr ".wua non corrisponde al disco (rc %(rc)d): %(output)s"
 
 #: rb_chd.py
-msgid ".wux doesn't expand to the image (rc %d): %s"
-msgstr ".wux non si espande nell'immagine (rc %d): %s"
+msgid ".wux doesn't expand to the image (rc %(rc)d): %(output)s"
+msgstr ".wux non si espande nell'immagine (rc %(rc)d): %(output)s"
 
 #: rb_chd.py
 msgid ".zar %s"
@@ -64,8 +64,8 @@ msgid "Adding its update"
 msgstr "Aggiunta dell'aggiornamento"
 
 #: rb_chd.py
-msgid "CHD doesn't hold the decoded image (SHA-1 %s vs %s)"
-msgstr "Il CHD non contiene l'immagine decodificata (SHA-1 %s contro %s)"
+msgid "CHD doesn't hold the decoded image (SHA-1 %(copy)s vs %(original)s)"
+msgstr "Il CHD non contiene l'immagine decodificata (SHA-1 %(copy)s contro %(original)s)"
 
 #: rb_chd.py
 msgid "Checking its update and DLC"
@@ -144,8 +144,8 @@ msgid "Paused while you paused it"
 msgstr "In pausa, come hai chiesto"
 
 #: rb_chd.py
-msgid "RVZ doesn't match the original (CRC32 %s vs %s)"
-msgstr "RVZ non corrisponde all'originale (CRC32 %s contro %s)"
+msgid "RVZ doesn't match the original (CRC32 %(copy)s vs %(original)s)"
+msgstr "RVZ non corrisponde all'originale (CRC32 %(copy)s contro %(original)s)"
 
 #: rb_chd.py
 msgid "Reading the package"
@@ -216,8 +216,8 @@ msgid "extract-xiso failed: %s"
 msgstr "extract-xiso non riuscito: %s"
 
 #: rb_chd.py
-msgid "incomplete disc image %s (%d of %d sectors); Check games can download it again"
-msgstr "immagine disco incompleta %s (%d settori su %d); Controlla giochi può scaricarla di nuovo"
+msgid "incomplete disc image %(file)s (%(have)d of %(total)d sectors); Check games can download it again"
+msgstr "immagine disco incompleta %(file)s (%(have)d settori su %(total)d); Controlla giochi può scaricarla di nuovo"
 
 #: rb_chd.py romm/pkg.py
 msgid "it didn't unpack whole (%s)"
@@ -236,8 +236,8 @@ msgid "it's a locked PlayStation Store package: only homebrew and unlocked dumps
 msgstr "è un pacchetto PlayStation Store bloccato: si possono estrarre solo homebrew e dump sbloccati dei tuoi giochi"
 
 #: rb_chd.py romm/pkg.py
-msgid "it's cut short (%s of %s)"
-msgstr "è troncato (%s su %s)"
+msgid "it's cut short (%(have)s of %(size)s)"
+msgstr "è troncato (%(have)s su %(size)s)"
 
 #: rb_chd.py
 msgid "it's damaged (its own checksums don't match): download it again, or replace RomM's copy"
@@ -256,8 +256,8 @@ msgid "its launcher couldn't be written (%s)"
 msgstr "impossibile scrivere il suo launcher (%s)"
 
 #: rb_chd.py
-msgid "memory ran low (%s free, chdman %s)"
-msgstr "memoria quasi esaurita (%s liberi, chdman %s)"
+msgid "memory ran low (%(free)s free, chdman %(used)s)"
+msgstr "memoria quasi esaurita (%(free)s liberi, chdman %(used)s)"
 
 #: rb_chd.py
 msgid "name clash (%s)"
@@ -304,12 +304,12 @@ msgid "shadPS4 has that add-on already (%s)"
 msgstr "shadPS4 ha già questo contenuto aggiuntivo (%s)"
 
 #: rb_chd.py
-msgid "squashfs doesn't match the original (CRC32 %s vs %s)"
-msgstr "squashfs non corrisponde all'originale (CRC32 %s contro %s)"
+msgid "squashfs doesn't match the original (CRC32 %(copy)s vs %(original)s)"
+msgstr "squashfs non corrisponde all'originale (CRC32 %(copy)s contro %(original)s)"
 
 #: rb_chd.py
-msgid "squashfs doesn't match the original (CRC32 %s vs %s, .ROM link missing)"
-msgstr "squashfs non corrisponde all'originale (CRC32 %s contro %s, manca il link .ROM)"
+msgid "squashfs doesn't match the original (CRC32 %(copy)s vs %(original)s, .ROM link missing)"
+msgstr "squashfs non corrisponde all'originale (CRC32 %(copy)s contro %(original)s, manca il link .ROM)"
 
 #: rb_chd.py
 msgid "the .wua couldn't be written (disk full?)"
@@ -324,12 +324,12 @@ msgid "the .zar would be no smaller than the image (%s): the image stays as it i
 msgstr "il .zar non sarebbe più piccolo dell'immagine (%s): l'immagine resta com'è"
 
 #: rb_chd.py
-msgid "the compressed copy doesn't match the original (CRC32 %s vs %s)"
-msgstr "la copia compressa non corrisponde all'originale (CRC32 %s contro %s)"
+msgid "the compressed copy doesn't match the original (CRC32 %(copy)s vs %(original)s)"
+msgstr "la copia compressa non corrisponde all'originale (CRC32 %(copy)s contro %(original)s)"
 
 #: rb_chd.py
-msgid "the copy holds %d checked NCAs, the original %d"
-msgstr "la copia contiene %d NCA verificati, l'originale %d"
+msgid "the copy holds %(copy)d checked NCAs, the original %(original)d"
+msgstr "la copia contiene %(copy)d NCA verificati, l'originale %(original)d"
 
 #: rb_chd.py
 msgid "the copy still holds solid NCZ"
@@ -352,8 +352,8 @@ msgid "the image changed or can't be read to the end"
 msgstr "l'immagine è cambiata o non si legge fino in fondo"
 
 #: rb_chd.py
-msgid "the image is cut short or damaged (%d of %d files don't match its file list)"
-msgstr "l'immagine è troncata o danneggiata (%d file su %d non corrispondono al suo elenco)"
+msgid "the image is cut short or damaged (%(count)d of %(total)d files don't match its file list)"
+msgstr "l'immagine è troncata o danneggiata (%(count)d file su %(total)d non corrispondono al suo elenco)"
 
 #: rb_chd.py
 msgid "the image is damaged or cut short (a block doesn't match its hash)"
@@ -364,8 +364,8 @@ msgid "the old folder couldn't be removed"
 msgstr "impossibile rimuovere la vecchia cartella"
 
 #: rb_chd.py
-msgid "the package %s %s"
-msgstr "il pacchetto %s %s"
+msgid "the package %(package)s %(problem)s"
+msgstr "il pacchetto %(package)s %(problem)s"
 
 #: rb_chd.py
 msgid "there's no game in it to start (no eboot.bin)"
@@ -376,20 +376,20 @@ msgid "this version of the app can't rewrite .nsz yet"
 msgstr "questa versione dell'app non sa ancora riscrivere i .nsz"
 
 #: rb_chd.py
-msgid "unreadable %s (%s)"
-msgstr "%s illeggibile (%s)"
+msgid "unreadable %(file)s (%(why)s)"
+msgstr "%(file)s illeggibile (%(why)s)"
 
 #: rb_chd.py
-msgid "wuatool failed (rc %d): %s"
-msgstr "wuatool non riuscito (rc %d): %s"
+msgid "wuatool failed (rc %(rc)d): %(output)s"
+msgstr "wuatool non riuscito (rc %(rc)d): %(output)s"
 
 #: rb_chd.py
 msgid "you stopped it; the original stays as it is"
 msgstr "l'hai interrotto; l'originale resta com'è"
 
 #: rb_chd.py
-msgid "zarchive failed (rc %d): %s"
-msgstr "zarchive non riuscito (rc %d): %s"
+msgid "zarchive failed (rc %(rc)d): %(output)s"
+msgstr "zarchive non riuscito (rc %(rc)d): %(output)s"
 
 #: rb_chd_plan.py
 msgid "bootable .iso"
@@ -400,8 +400,8 @@ msgid "converting it failed: %s"
 msgstr "conversione non riuscita: %s"
 
 #: rb_chd_plan.py
-msgid "cut short: %s of %s; Check games can download it again"
-msgstr "troncato: %s su %s; Controlla giochi può scaricarlo di nuovo"
+msgid "cut short: %(have)s of %(size)s; Check games can download it again"
+msgstr "troncato: %(have)s su %(size)s; Controlla giochi può scaricarlo di nuovo"
 
 #: rb_chd_plan.py
 msgid "no reason given"
@@ -416,40 +416,34 @@ msgid "RomM-o-Cera: background downloads are waiting for disk space. Free %s on 
 msgstr "RomM-o-Cera: i download in background aspettano spazio su disco. Libera %s sull'unità dei giochi e riprenderanno da soli."
 
 #: rb_dl.py
-msgid "{:,} downloaded but not playable (Activity says why): {}"
-msgid_plural "{:,} downloaded but not playable (Activity says why): {}"
-msgstr[0] "{:,} scaricato ma non giocabile (Attività dice perché): {}"
-msgstr[1] "{:,} scaricati ma non giocabili (Attività dice perché): {}"
+msgid "{n:,} downloaded but not playable (Activity says why): {names}"
+msgid_plural "{n:,} downloaded but not playable (Activity says why): {names}"
+msgstr[0] "{n:,} scaricato ma non giocabile (Attività dice perché): {names}"
+msgstr[1] "{n:,} scaricati ma non giocabili (Attività dice perché): {names}"
 
 #: rb_dl.py
-msgid "{:,} downloaded, being set up to play: {}"
-msgid_plural "{:,} downloaded, being set up to play: {}"
-msgstr[0] "{:,} scaricato, in preparazione per giocare: {}"
-msgstr[1] "{:,} scaricati, in preparazione per giocare: {}"
+msgid "{n:,} downloaded, being set up to play: {names}"
+msgid_plural "{n:,} downloaded, being set up to play: {names}"
+msgstr[0] "{n:,} scaricato, in preparazione per giocare: {names}"
+msgstr[1] "{n:,} scaricati, in preparazione per giocare: {names}"
 
 #: rb_dl.py
-msgid "{:,} failed: {}"
-msgid_plural "{:,} failed: {}"
-msgstr[0] "{:,} non riuscito: {}"
-msgstr[1] "{:,} non riusciti: {}"
+msgid "{n:,} failed: {names}"
+msgid_plural "{n:,} failed: {names}"
+msgstr[0] "{n:,} non riuscito: {names}"
+msgstr[1] "{n:,} non riusciti: {names}"
 
 #: rb_dl.py
-msgid "{:,} game ready: {}"
-msgid_plural "{:,} games ready: {}"
-msgstr[0] "{:,} gioco pronto: {}"
-msgstr[1] "{:,} giochi pronti: {}"
+msgid "{n:,} game ready: {names}"
+msgid_plural "{n:,} games ready: {names}"
+msgstr[0] "{n:,} gioco pronto: {names}"
+msgstr[1] "{n:,} giochi pronti: {names}"
 
 #: rb_dl.py
-msgid "{} +{:,} more"
-msgid_plural "{} +{:,} more"
-msgstr[0] "{} +{:,} altro"
-msgstr[1] "{} +{:,} altri"
-
-#: rb_finalize.py
-msgid "RomM-o-Cera is done updating EmulationStation: {:,} games, {:,} more next time."
-msgid_plural "RomM-o-Cera is done updating EmulationStation: {:,} games, {:,} more next time."
-msgstr[0] "RomM-o-Cera ha finito di aggiornare EmulationStation: {:,} gioco, altri {:,} la prossima volta."
-msgstr[1] "RomM-o-Cera ha finito di aggiornare EmulationStation: {:,} giochi, altri {:,} la prossima volta."
+msgid "{names} +{more:,} more"
+msgid_plural "{names} +{more:,} more"
+msgstr[0] "{names} +{more:,} altro"
+msgstr[1] "{names} +{more:,} altri"
 
 #: rb_finalize.py
 msgid "RomM-o-Cera is done updating EmulationStation: {:,} games."
@@ -458,34 +452,44 @@ msgstr[0] "RomM-o-Cera ha finito di aggiornare EmulationStation: {:,} gioco."
 msgstr[1] "RomM-o-Cera ha finito di aggiornare EmulationStation: {:,} giochi."
 
 #: rb_finalize.py
+msgid "RomM-o-Cera is done updating EmulationStation: {done:,} games, {left:,} more next time."
+msgid_plural "RomM-o-Cera is done updating EmulationStation: {done:,} games, {left:,} more next time."
+msgstr[0] "RomM-o-Cera ha finito di aggiornare EmulationStation: {done:,} gioco, altri {left:,} la prossima volta."
+msgstr[1] "RomM-o-Cera ha finito di aggiornare EmulationStation: {done:,} giochi, altri {left:,} la prossima volta."
+
+#: rb_finalize.py
 msgid "RomM-o-Cera is updating {:,} games in EmulationStation. Game lists may redraw and menus may be slow until it's done."
 msgid_plural "RomM-o-Cera is updating {:,} games in EmulationStation. Game lists may redraw and menus may be slow until it's done."
 msgstr[0] "RomM-o-Cera sta aggiornando {:,} gioco in EmulationStation. Le liste possono ridisegnarsi e i menu essere lenti finché non ha finito."
 msgstr[1] "RomM-o-Cera sta aggiornando {:,} giochi in EmulationStation. Le liste possono ridisegnarsi e i menu essere lenti finché non ha finito."
 
 #: rbui/app.py
-msgid "%s %d%%"
-msgstr "%s %d%%"
+msgid "%(app)s %(version)s is out. Settings shows how to update."
+msgstr "%(app)s %(version)s è disponibile. Impostazioni spiega come aggiornare."
 
 #: rbui/app.py
-msgid "%s %s is out. Settings shows how to update."
-msgstr "%s %s è disponibile. Impostazioni spiega come aggiornare."
+msgid "%(app)s closes and %(game)s starts."
+msgstr "%(app)s si chiude e %(game)s si avvia."
 
 #: rbui/app.py
-msgid "%s %s is ready"
-msgstr "%s %s è pronto"
+msgid "%(file)s (%(size)s) from your RomM, unpacked to where shadPS4 looks for them. They must be from your own console: none come with the app. Keep the app open until it's done."
+msgstr "%(file)s (%(size)s) dal tuo RomM, estratti dove li cerca shadPS4. Devono venire dalla tua console: con l'app non ne arriva nessuno. Tieni aperta l'app finché non ha finito."
 
 #: rbui/app.py
-msgid "%s (%s) from your RomM, unpacked to where shadPS4 looks for them. They must be from your own console: none come with the app. Keep the app open until it's done."
-msgstr "%s (%s) dal tuo RomM, estratti dove li cerca shadPS4. Devono venire dalla tua console: con l'app non ne arriva nessuno. Tieni aperta l'app finché non ha finito."
+msgid "%(first)s and %(last)s"
+msgstr "%(first)s e %(last)s"
 
 #: rbui/app.py
-msgid "%s and %s"
-msgstr "%s e %s"
+msgid "%(stage)s %(percent)d%%"
+msgstr "%(stage)s %(percent)d%%"
 
 #: rbui/app.py
-msgid "%s closes and %s starts."
-msgstr "%s si chiude e %s si avvia."
+msgid "%(system)s needs a BIOS file and none is on this box (%(files)s), so the emulator will probably close again. On this box › BIOS files lists them and gets the ones RomM has."
+msgstr "%(system)s richiede un file BIOS e sul dispositivo non ce n'è nessuno (%(files)s), quindi l'emulatore probabilmente si richiuderà. Sul dispositivo › File BIOS li elenca e prende quelli che ha RomM."
+
+#: rbui/app.py
+msgid "%(tool)s %(version)s is ready"
+msgstr "%(tool)s %(version)s è pronto"
 
 #: rbui/app.py
 msgid "%s closes and the game starts"
@@ -508,10 +512,6 @@ msgid "%s may not start"
 msgstr "%s potrebbe non avviarsi"
 
 #: rbui/app.py
-msgid "%s needs a BIOS file and none is on this box (%s), so the emulator will probably close again. On this box › BIOS files lists them and gets the ones RomM has."
-msgstr "%s richiede un file BIOS e sul dispositivo non ce n'è nessuno (%s), quindi l'emulatore probabilmente si richiuderà. Sul dispositivo › File BIOS li elenca e prende quelli che ha RomM."
-
-#: rbui/app.py
 msgid "%s once unpacked"
 msgstr "%s una volta estratto"
 
@@ -532,14 +532,14 @@ msgid "Add the folder to Eden, then download"
 msgstr "Aggiungi la cartella a Eden, poi scarica"
 
 #: rbui/app.py
-msgid "Added in RomM to %s: %s queued"
-msgstr "Aggiunto in RomM a %s: %s in coda"
+msgid "Added in RomM to %(collection)s: %(games)s queued"
+msgstr "Aggiunto in RomM a %(collection)s: %(games)s in coda"
 
 #: rbui/app.py
-msgid "Added in RomM to {:,} kept collection: {} queued"
-msgid_plural "Added in RomM to {:,} kept collections: {} queued"
-msgstr[0] "Aggiunto in RomM a {:,} collezione tenuta: {} in coda"
-msgstr[1] "Aggiunto in RomM a {:,} collezioni tenute: {} in coda"
+msgid "Added in RomM to {n:,} kept collection: {games} queued"
+msgid_plural "Added in RomM to {n:,} kept collections: {games} queued"
+msgstr[0] "Aggiunto in RomM a {n:,} collezione tenuta: {games} in coda"
+msgstr[1] "Aggiunto in RomM a {n:,} collezioni tenute: {games} in coda"
 
 #: rbui/app.py
 msgid "All discs are already on this box"
@@ -558,8 +558,8 @@ msgid "Connecting…"
 msgstr "Connessione…"
 
 #: rbui/app.py
-msgid "Couldn't get %s (%s); Settings can try again"
-msgstr "Impossibile ottenere %s (%s); Impostazioni può riprovare"
+msgid "Couldn't get %(tool)s (%(why)s); Settings can try again"
+msgstr "Impossibile ottenere %(tool)s (%(why)s); Impostazioni può riprovare"
 
 #: rbui/app.py
 msgid "Couldn't remove them: %s"
@@ -578,8 +578,8 @@ msgid "Download without changing Eden"
 msgstr "Scarica senza modificare Eden"
 
 #: rbui/app.py
-msgid "Downloaded: %s · %s"
-msgstr "Scaricato: %s · %s"
+msgid "Downloaded: %(game)s · %(why)s"
+msgstr "Scaricato: %(game)s · %(why)s"
 
 #: rbui/app.py
 msgid "Downloaded: %s · it plays once it's set up"
@@ -614,16 +614,16 @@ msgid "Eden's settings weren't changed: %s"
 msgstr "Le impostazioni di Eden non sono state modificate: %s"
 
 #: rbui/app.py
-msgid "Failed: %s — %s"
-msgstr "Non riuscito: %s — %s"
+msgid "Failed: %(game)s — %(why)s"
+msgstr "Non riuscito: %(game)s — %(why)s"
 
 #: rbui/app.py
 msgid "Finishing the update first: %s closes by itself in a moment"
 msgstr "Prima si completa l'aggiornamento: %s si chiude da solo a momenti"
 
 #: rbui/app.py
-msgid "Getting %s for %s…"
-msgstr "Recupero di %s per %s…"
+msgid "Getting %(tool)s for %(purpose)s…"
+msgstr "Recupero di %(tool)s per %(purpose)s…"
 
 #: rbui/app.py
 msgid "Getting PS4 system modules from your RomM…"
@@ -706,16 +706,16 @@ msgstr[0] "Sistemazione di {:,} gioco"
 msgstr[1] "Sistemazione di {:,} giochi"
 
 #: rbui/app.py
-msgid "Queued {:,} disc: {}"
-msgid_plural "Queued {:,} discs: {}"
-msgstr[0] "In coda {:,} disco: {}"
-msgstr[1] "In coda {:,} dischi: {}"
-
-#: rbui/app.py
 msgid "Queued {:,} download"
 msgid_plural "Queued {:,} downloads"
 msgstr[0] "In coda {:,} download"
 msgstr[1] "In coda {:,} download"
+
+#: rbui/app.py
+msgid "Queued {n:,} disc: {game}"
+msgid_plural "Queued {n:,} discs: {game}"
+msgstr[0] "In coda {n:,} disco: {game}"
+msgstr[1] "In coda {n:,} dischi: {game}"
 
 #: rbui/app.py rbui/screens/check.py
 msgid "Queued: %s"
@@ -754,8 +754,8 @@ msgstr[0] "Pronto: {:,} altro gioco · {{SELECT}} Attività lo elenca"
 msgstr[1] "Pronti: altri {:,} giochi · {{SELECT}} Attività li elenca"
 
 #: rbui/app.py
-msgid "Removed %s's update and DLC — %s freed"
-msgstr "Rimossi aggiornamento e DLC di %s — liberati %s"
+msgid "Removed %(game)s's update and DLC — %(size)s freed"
+msgstr "Rimossi aggiornamento e DLC di %(game)s — liberati %(size)s"
 
 #: rbui/app.py rbui/screens/settings.py
 msgid "Reset settings"
@@ -785,17 +785,17 @@ msgstr "RomM non ha più un file per %s (manca dalla sua libreria)"
 msgid "RomM no longer knows this box: pair it again by scanning a code"
 msgstr "RomM non riconosce più questo dispositivo: associalo di nuovo inquadrando un codice"
 
+#: rbui/app.py
+msgid "Saved to roms/%(folder)s; %(free)s free afterwards."
+msgstr "Salvato in roms/%(folder)s; poi restano %(free)s liberi."
+
+#: rbui/app.py
+msgid "Saved to roms/%(folder)s; it waits for space (keeping %(keep)s free)."
+msgstr "Salvato in roms/%(folder)s; aspetta spazio (si tengono %(keep)s liberi)."
+
 #: rbui/app.py rbui/widgets/hero.py
 msgid "Saved to roms/%s."
 msgstr "Salvato in roms/%s."
-
-#: rbui/app.py
-msgid "Saved to roms/%s; %s free afterwards."
-msgstr "Salvato in roms/%s; poi restano %s liberi."
-
-#: rbui/app.py
-msgid "Saved to roms/%s; it waits for space (keeping %s free)."
-msgstr "Salvato in roms/%s; aspetta spazio (si tengono %s liberi)."
 
 #: rbui/app.py
 msgid "Sent from RomM: %s — queued"
@@ -830,8 +830,8 @@ msgid "The app closes when it's done"
 msgstr "L'app si chiude a lavoro finito"
 
 #: rbui/app.py
-msgid "The queue needs %s more space than this box has free (keeping %s free). Downloads wait until there's room."
-msgstr "La coda richiede %s di spazio in più di quello libero sul dispositivo (se ne tengono %s liberi). I download aspettano finché non c'è posto."
+msgid "The queue needs %(need)s more space than this box has free (keeping %(keep)s free). Downloads wait until there's room."
+msgstr "La coda richiede %(need)s di spazio in più di quello libero sul dispositivo (se ne tengono %(keep)s liberi). I download aspettano finché non c'è posto."
 
 #: rbui/app.py
 msgid "Wait for the update to finish"
@@ -918,12 +918,6 @@ msgstr[0] "{:,} download non riuscito · {{SELECT}} Attività, {{X}} Azioni lo r
 msgstr[1] "{:,} download non riusciti · {{SELECT}} Attività, {{X}} Azioni li riprova"
 
 #: rbui/app.py
-msgid "{:,} download still running is paused and resume next time you open {}."
-msgid_plural "{:,} downloads still running are paused and resume next time you open {}."
-msgstr[0] "{:,} download ancora in corso è in pausa e riprende alla prossima apertura di {}."
-msgstr[1] "{:,} download ancora in corso sono in pausa e riprendono alla prossima apertura di {}."
-
-#: rbui/app.py
 msgid "{:,} download still running keeps going in the background while you play."
 msgid_plural "{:,} downloads still running keep going in the background while you play."
 msgstr[0] "{:,} download ancora in corso continua in background mentre giochi."
@@ -952,14 +946,20 @@ msgid "{:,} in queue"
 msgstr "{:,} in coda"
 
 #: rbui/app.py
-msgid "{:,} in queue, {}/s"
-msgstr "{:,} in coda, {}/s"
-
-#: rbui/app.py
 msgid "{:,} multi-disc set kept together"
 msgid_plural "{:,} multi-disc sets kept together"
 msgstr[0] "{:,} set multidisco tenuto insieme"
 msgstr[1] "{:,} set multidisco tenuti insieme"
+
+#: rbui/app.py
+msgid "{n:,} download still running is paused and resume next time you open {app}."
+msgid_plural "{n:,} downloads still running are paused and resume next time you open {app}."
+msgstr[0] "{n:,} download ancora in corso è in pausa e riprende alla prossima apertura di {app}."
+msgstr[1] "{n:,} download ancora in corso sono in pausa e riprendono alla prossima apertura di {app}."
+
+#: rbui/app.py
+msgid "{n:,} in queue, {speed}/s"
+msgstr "{n:,} in coda, {speed}/s"
 
 #: rbui/modals.py
 msgid " and its %d art, video and manual file"
@@ -968,28 +968,28 @@ msgstr[0] " e %d file di grafica, video e manuale"
 msgstr[1] " e %d file di grafica, video e manuale"
 
 #: rbui/modals.py
-msgid "%d games here, %d found in RomM, all already have everything RomM has for them."
-msgid_plural "%d games here, %d found in RomM, all already have everything RomM has for them."
-msgstr[0] "%d gioco qui, %d trovato in RomM, ha già tutto quello che RomM ha."
-msgstr[1] "%d giochi qui, %d trovati in RomM, hanno già tutto quello che RomM ha."
+msgid "%(here)d games here, %(found)d found in RomM, all already have everything RomM has for them."
+msgid_plural "%(here)d games here, %(found)d found in RomM, all already have everything RomM has for them."
+msgstr[0] "%(here)d gioco qui, %(found)d trovato in RomM, ha già tutto quello che RomM ha."
+msgstr[1] "%(here)d giochi qui, %(found)d trovati in RomM, hanno già tutto quello che RomM ha."
 
 #: rbui/modals.py
-msgid "%d games here, %d found in RomM: %d have everything RomM has for them, and %d already filled in are saved when you leave RomM-o-Cera."
-msgid_plural "%d games here, %d found in RomM: %d have everything RomM has for them, and %d already filled in are saved when you leave RomM-o-Cera."
-msgstr[0] "%d gioco qui, %d trovato in RomM: %d ha già tutto quello che RomM ha, e %d già completato viene salvato quando esci da RomM-o-Cera."
-msgstr[1] "%d giochi qui, %d trovati in RomM: %d hanno già tutto quello che RomM ha, e %d già completati vengono salvati quando esci da RomM-o-Cera."
+msgid "%(here)d games here, %(found)d found in RomM: %(complete)d have everything RomM has for them, and %(waiting)d already filled in are saved when you leave RomM-o-Cera."
+msgid_plural "%(here)d games here, %(found)d found in RomM: %(complete)d have everything RomM has for them, and %(waiting)d already filled in are saved when you leave RomM-o-Cera."
+msgstr[0] "%(here)d gioco qui, %(found)d trovato in RomM: %(complete)d ha già tutto quello che RomM ha, e %(waiting)d già completato viene salvato quando esci da RomM-o-Cera."
+msgstr[1] "%(here)d giochi qui, %(found)d trovati in RomM: %(complete)d hanno già tutto quello che RomM ha, e %(waiting)d già completati vengono salvati quando esci da RomM-o-Cera."
 
 #: rbui/modals.py
-msgid "%s and %d more playlists still point at it: they are kept, and ES lists them with nothing to start."
-msgid_plural "%s and %d more playlists still point at it: they are kept, and ES lists them with nothing to start."
-msgstr[0] "%s e %d altra playlist puntano ancora a questo: restano, ed ES le elenca senza niente da avviare."
-msgstr[1] "%s e altre %d playlist puntano ancora a questo: restano, ed ES le elenca senza niente da avviare."
+msgid "%(playlist)s and %(more)d more playlists still point at it: they are kept, and ES lists them with nothing to start."
+msgid_plural "%(playlist)s and %(more)d more playlists still point at it: they are kept, and ES lists them with nothing to start."
+msgstr[0] "%(playlist)s e %(more)d altra playlist puntano ancora a questo: restano, ed ES le elenca senza niente da avviare."
+msgstr[1] "%(playlist)s e altre %(more)d playlist puntano ancora a questo: restano, ed ES le elenca senza niente da avviare."
 
 #: rbui/modals.py
-msgid "%s and %d more playlists still point at it: they are kept."
-msgid_plural "%s and %d more playlists still point at it: they are kept."
-msgstr[0] "%s e %d altra playlist puntano ancora a questo: restano."
-msgstr[1] "%s e altre %d playlist puntano ancora a questo: restano."
+msgid "%(playlist)s and %(more)d more playlists still point at it: they are kept."
+msgid_plural "%(playlist)s and %(more)d more playlists still point at it: they are kept."
+msgstr[0] "%(playlist)s e %(more)d altra playlist puntano ancora a questo: restano."
+msgstr[1] "%(playlist)s e altre %(more)d playlist puntano ancora a questo: restano."
 
 #: rbui/modals.py rbui/screens/box.py rbui/screens/downloads.py rbui/screens/home.py rbui/screens/space.py
 msgid "%s free"
@@ -1060,10 +1060,10 @@ msgid "Delete %s?"
 msgstr "Eliminare %s?"
 
 #: rbui/modals.py
-msgid "Delete all %d discs of %s?"
-msgid_plural "Delete all %d discs of %s?"
-msgstr[0] "Eliminare %d disco di %s?"
-msgstr[1] "Eliminare tutti i %d dischi di %s?"
+msgid "Delete all %(n)d discs of %(game)s?"
+msgid_plural "Delete all %(n)d discs of %(game)s?"
+msgstr[0] "Eliminare %(n)d disco di %(game)s?"
+msgstr[1] "Eliminare tutti i %(n)d dischi di %(game)s?"
 
 #: rbui/modals.py
 msgid "Delete all {:,} discs"
@@ -1150,15 +1150,15 @@ msgstr "Completa {:,}"
 msgid "Free up space"
 msgstr "Libera spazio"
 
+#: rbui/modals.py
+msgid "Frees %(size)s (%(n)d file)"
+msgid_plural "Frees %(size)s (%(n)d files)"
+msgstr[0] "Libera %(size)s (%(n)d file)"
+msgstr[1] "Libera %(size)s (%(n)d file)"
+
 #: rbui/modals.py rbui/screens/installed.py
 msgid "Frees %s"
 msgstr "Libera %s"
-
-#: rbui/modals.py
-msgid "Frees %s (%d file)"
-msgid_plural "Frees %s (%d files)"
-msgstr[0] "Libera %s (%d file)"
-msgstr[1] "Libera %s (%d file)"
 
 #: rbui/modals.py
 msgid "Game info queued for {:,} games — saved when you leave RomM-o-Cera"
@@ -1203,12 +1203,12 @@ msgid "No other discs of it found in RomM."
 msgstr "Nessun altro disco trovato in RomM."
 
 #: rbui/modals.py
-msgid "Not downloaded by RomM-o-Cera, or changed since it was. These go from roms/%s (%s): %s. Anything else beside or in its folder stays (notes, saves, patches, other games); saves and states are kept."
-msgstr "Non scaricato da RomM-o-Cera, o modificato dopo. Questi vengono eliminati da roms/%s (%s): %s. Tutto il resto accanto o dentro la sua cartella resta (note, salvataggi, patch, altri giochi); salvataggi e stati restano."
+msgid "Not downloaded by RomM-o-Cera, or changed since it was. These go from roms/%(folder)s (%(size)s): %(files)s. Anything else beside or in its folder stays (notes, saves, patches, other games); saves and states are kept."
+msgstr "Non scaricato da RomM-o-Cera, o modificato dopo. Questi vengono eliminati da roms/%(folder)s (%(size)s): %(files)s. Tutto il resto accanto o dentro la sua cartella resta (note, salvataggi, patch, altri giochi); salvataggi e stati restano."
 
 #: rbui/modals.py
-msgid "Not downloaded by RomM-o-Cera, or changed since: frees %s (%s)"
-msgstr "Non scaricato da RomM-o-Cera, o modificato dopo: libera %s (%s)"
+msgid "Not downloaded by RomM-o-Cera, or changed since: frees %(size)s (%(files)s)"
+msgstr "Non scaricato da RomM-o-Cera, o modificato dopo: libera %(size)s (%(files)s)"
 
 #: rbui/modals.py
 msgid "Not downloaded by RomM-o-Cera: once RomM's copy is in, these go: %s."
@@ -1243,12 +1243,12 @@ msgid "Platform"
 msgstr "Piattaforma"
 
 #: rbui/modals.py
-msgid "Removes %s from roms/%s%s (%s). Saves and states are kept."
-msgstr "Rimuove %s da roms/%s%s (%s). Salvataggi e stati restano."
+msgid "Removes %(files)s from roms/%(folder)s%(media)s (%(size)s). Saves and states are kept."
+msgstr "Rimuove %(files)s da roms/%(folder)s%(media)s (%(size)s). Salvataggi e stati restano."
 
 #: rbui/modals.py
-msgid "Removes the discs and their playlist from roms/%s%s (%s). Saves and states are kept."
-msgstr "Rimuove i dischi e la loro playlist da roms/%s%s (%s). Salvataggi e stati restano."
+msgid "Removes the discs and their playlist from roms/%(folder)s%(media)s (%(size)s). Saves and states are kept."
+msgstr "Rimuove i dischi e la loro playlist da roms/%(folder)s%(media)s (%(size)s). Salvataggi e stati restano."
 
 #: rbui/modals.py
 msgid "Replaces these files with RomM's copy"
@@ -1325,30 +1325,30 @@ msgid "Whole platforms download only when every game fits: free up %s first."
 msgstr "Le piattaforme intere si scaricano solo se ci stanno tutti i giochi: libera prima %s."
 
 #: rbui/modals.py
-msgid "You already have %s and %d more."
-msgid_plural "You already have %s and %d more."
-msgstr[0] "Hai già %s e %d altro."
-msgstr[1] "Hai già %s e altri %d."
+msgid "You already have %(game)s and %(more)d more."
+msgid_plural "You already have %(game)s and %(more)d more."
+msgstr[0] "Hai già %(game)s e %(more)d altro."
+msgstr[1] "Hai già %(game)s e altri %(more)d."
 
 #: rbui/modals.py
 msgid "You already have %s."
 msgstr "Hai già %s."
 
 #: rbui/modals.py
-msgid "about %.1f hours at %s/s"
-msgstr "circa %.1f ore a %s/s"
+msgid "about %(days)d days at %(speed)s/s"
+msgid_plural "about %(days)d days at %(speed)s/s"
+msgstr[0] "circa %(days)d giorno a %(speed)s/s"
+msgstr[1] "circa %(days)d giorni a %(speed)s/s"
 
 #: rbui/modals.py
-msgid "about %d days at %s/s"
-msgid_plural "about %d days at %s/s"
-msgstr[0] "circa %d giorno a %s/s"
-msgstr[1] "circa %d giorni a %s/s"
+msgid "about %(hours).1f hours at %(speed)s/s"
+msgstr "circa %(hours).1f ore a %(speed)s/s"
 
 #: rbui/modals.py
-msgid "about %d min at %s/s"
-msgid_plural "about %d min at %s/s"
-msgstr[0] "circa %d min a %s/s"
-msgstr[1] "circa %d min a %s/s"
+msgid "about %(minutes)d min at %(speed)s/s"
+msgid_plural "about %(minutes)d min at %(speed)s/s"
+msgstr[0] "circa %(minutes)d min a %(speed)s/s"
+msgstr[1] "circa %(minutes)d min a %(speed)s/s"
 
 #: rbui/modals.py rbui/screens/bios.py rbui/screens/check.py
 msgid "and %d more"
@@ -1415,26 +1415,26 @@ msgstr[0] "{:,} file"
 msgstr[1] "{:,} file"
 
 #: rbui/modals.py
-msgid "{:,} games here, {:,} found in RomM, {:,} already complete. Only what's missing is added: info, and art where there's no file yet; art already on the box is never replaced. Saved when you leave RomM-o-Cera."
-msgid_plural "{:,} games here, {:,} found in RomM, {:,} already complete. Only what's missing is added: info, and art where there's no file yet; art already on the box is never replaced. Saved when you leave RomM-o-Cera."
-msgstr[0] "{:,} gioco qui, {:,} trovati in RomM, {:,} già completi. Si aggiunge solo ciò che manca: info e grafica dove non c'è ancora un file; la grafica già sul dispositivo non viene mai sostituita. Salvato quando esci da RomM-o-Cera."
-msgstr[1] "{:,} giochi qui, {:,} trovati in RomM, {:,} già completi. Si aggiunge solo ciò che manca: info e grafica dove non c'è ancora un file; la grafica già sul dispositivo non viene mai sostituita. Salvato quando esci da RomM-o-Cera."
-
-#: rbui/modals.py
 msgid "{:,} more is already waiting to be saved when you leave."
 msgid_plural "{:,} more are already waiting to be saved when you leave."
 msgstr[0] "{:,} altro è già in attesa di essere salvato quando esci."
 msgstr[1] "Altri {:,} sono già in attesa di essere salvati quando esci."
 
 #: rbui/modals.py
-msgid "{:,} of {:,} listed"
-msgstr "{:,} di {:,} in elenco"
+msgid "{here:,} games here, {found:,} found in RomM, {complete:,} already complete. Only what's missing is added: info, and art where there's no file yet; art already on the box is never replaced. Saved when you leave RomM-o-Cera."
+msgid_plural "{here:,} games here, {found:,} found in RomM, {complete:,} already complete. Only what's missing is added: info, and art where there's no file yet; art already on the box is never replaced. Saved when you leave RomM-o-Cera."
+msgstr[0] "{here:,} gioco qui, {found:,} trovati in RomM, {complete:,} già completi. Si aggiunge solo ciò che manca: info e grafica dove non c'è ancora un file; la grafica già sul dispositivo non viene mai sostituita. Salvato quando esci da RomM-o-Cera."
+msgstr[1] "{here:,} giochi qui, {found:,} trovati in RomM, {complete:,} già completi. Si aggiunge solo ciò che manca: info e grafica dove non c'è ancora un file; la grafica già sul dispositivo non viene mai sostituita. Salvato quando esci da RomM-o-Cera."
 
 #: rbui/modals.py
-msgid "{} and {:,} more"
-msgid_plural "{} and {:,} more"
-msgstr[0] "{} e {:,} altro"
-msgstr[1] "{} e altri {:,}"
+msgid "{names} and {more:,} more"
+msgid_plural "{names} and {more:,} more"
+msgstr[0] "{names} e {more:,} altro"
+msgstr[1] "{names} e altri {more:,}"
+
+#: rbui/modals.py
+msgid "{shown:,} of {total:,} listed"
+msgstr "{shown:,} di {total:,} in elenco"
 
 #: rbui/pads.py
 msgid "Actions"
@@ -1537,12 +1537,12 @@ msgid "Profile saved: %s"
 msgstr "Profilo salvato: %s"
 
 #: rbui/perf.py
-msgid "Recording, %d s left"
-msgstr "Registrazione, ancora %d s"
+msgid "Recording, %(seconds)d s left, %(fps).0f fps"
+msgstr "Registrazione, ancora %(seconds)d s, %(fps).0f fps"
 
 #: rbui/perf.py
-msgid "Recording, %d s left, %.0f fps"
-msgstr "Registrazione, ancora %d s, %.0f fps"
+msgid "Recording, %d s left"
+msgstr "Registrazione, ancora %d s"
 
 #: rbui/player.py
 msgid "\"%s\" couldn't be played"
@@ -1953,6 +1953,10 @@ msgstr[0] "{:,} selezionato"
 msgstr[1] "{:,} selezionati"
 
 #: rbui/screens/bios.py
+msgid "%(n)d, last %(date)s"
+msgstr "%(n)d, ultimo %(date)s"
+
+#: rbui/screens/bios.py
 msgid "%d RomM can fill"
 msgid_plural "%d RomM can fill"
 msgstr[0] "%d che RomM può fornire"
@@ -1969,10 +1973,6 @@ msgid "%d missing everywhere"
 msgid_plural "%d missing everywhere"
 msgstr[0] "%d mancante ovunque"
 msgstr[1] "%d mancanti ovunque"
-
-#: rbui/screens/bios.py
-msgid "%d, last %s"
-msgstr "%d, ultimo %s"
 
 #: rbui/screens/bios.py rbui/screens/compare.py rbui/screens/compress.py rbui/screens/games.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/space.py
 msgid "A–Z"
@@ -2063,8 +2063,32 @@ msgid "shadPS4 loads parts of a PS4's own firmware for some games: decrypted mod
 msgstr "shadPS4 carica parti del firmware di una PS4 per alcuni giochi: moduli decrittati dalla tua console, come zip nel firmware PS4 del tuo RomM. Con l'app non ne arriva nessuno."
 
 #: rbui/screens/box.py rbui/screens/check.py
-msgid "%d checked, %d matched to RomM."
-msgstr "%d controllati, %d abbinati a RomM."
+msgid "%(checked)d checked, %(matched)d matched to RomM."
+msgstr "%(checked)d controllati, %(matched)d abbinati a RomM."
+
+#: rbui/screens/box.py
+msgid "%(free)s free of %(total)s"
+msgstr "%(free)s liberi su %(total)s"
+
+#: rbui/screens/box.py
+msgid "%(free)s free: under the %(keep)s kept free"
+msgstr "%(free)s liberi: meno dei %(keep)s tenuti liberi"
+
+#: rbui/screens/box.py rbui/screens/compress.py
+msgid "%(n)s game, %(size)s"
+msgid_plural "%(n)s games, %(size)s"
+msgstr[0] "%(n)s gioco, %(size)s"
+msgstr[1] "%(n)s giochi, %(size)s"
+
+#: rbui/screens/box.py
+msgid "%(room)s for downloads, %(keep)s kept free"
+msgstr "%(room)s per i download, %(keep)s tenuti liberi"
+
+#: rbui/screens/box.py
+msgid "%(system)s is missing %(n)s file RomM has"
+msgid_plural "%(system)s is missing %(n)s files RomM has"
+msgstr[0] "A %(system)s manca %(n)s file che ha RomM"
+msgstr[1] "A %(system)s mancano %(n)s file che ha RomM"
 
 #: rbui/screens/box.py
 msgid "%s can't be read"
@@ -2119,38 +2143,14 @@ msgstr[0] "%s non riuscito"
 msgstr[1] "%s non riusciti"
 
 #: rbui/screens/box.py
-msgid "%s for downloads, %s kept free"
-msgstr "%s per i download, %s tenuti liberi"
-
-#: rbui/screens/box.py
-msgid "%s free of %s"
-msgstr "%s liberi su %s"
-
-#: rbui/screens/box.py
-msgid "%s free: under the %s kept free"
-msgstr "%s liberi: meno dei %s tenuti liberi"
-
-#: rbui/screens/box.py
 msgid "%s game needs you"
 msgid_plural "%s games need you"
 msgstr[0] "%s gioco ha bisogno di te"
 msgstr[1] "%s giochi hanno bisogno di te"
 
-#: rbui/screens/box.py rbui/screens/compress.py
-msgid "%s game, %s"
-msgid_plural "%s games, %s"
-msgstr[0] "%s gioco, %s"
-msgstr[1] "%s giochi, %s"
-
 #: rbui/screens/box.py rbui/screens/space.py
 msgid "%s in all"
 msgstr "%s in tutto"
-
-#: rbui/screens/box.py
-msgid "%s is missing %s file RomM has"
-msgid_plural "%s is missing %s files RomM has"
-msgstr[0] "A %s manca %s file che ha RomM"
-msgstr[1] "A %s mancano %s file che ha RomM"
 
 #: rbui/screens/box.py
 msgid "%s of leftovers to clean up"
@@ -2331,14 +2331,14 @@ msgid "Nothing waiting"
 msgstr "Niente in attesa"
 
 #: rbui/screens/box.py
-msgid "Nothing wrong found on %s (quick check)"
-msgstr "Nessun problema trovato su %s (controllo rapido)"
+msgid "Nothing wrong found on %(date)s · %(n)s not fully checked"
+msgid_plural "Nothing wrong found on %(date)s · %(n)s not fully checked"
+msgstr[0] "Nessun problema trovato su %(date)s · %(n)s non controllato del tutto"
+msgstr[1] "Nessun problema trovato su %(date)s · %(n)s non controllati del tutto"
 
 #: rbui/screens/box.py
-msgid "Nothing wrong found on %s · %s not fully checked"
-msgid_plural "Nothing wrong found on %s · %s not fully checked"
-msgstr[0] "Nessun problema trovato su %s · %s non controllato del tutto"
-msgstr[1] "Nessun problema trovato su %s · %s non controllati del tutto"
+msgid "Nothing wrong found on %s (quick check)"
+msgstr "Nessun problema trovato su %s (controllo rapido)"
 
 #: rbui/screens/box.py
 msgid "One game, or a whole system (that can take hours)."
@@ -2438,20 +2438,36 @@ msgid "to %s"
 msgstr "in %s"
 
 #: rbui/screens/box_data.py
-msgid "%d fetched by RomM-o-Cera, last %s"
-msgid_plural "%d fetched by RomM-o-Cera, last %s"
-msgstr[0] "%d recuperato da RomM-o-Cera, ultimo %s"
-msgstr[1] "%d recuperati da RomM-o-Cera, ultimo %s"
+msgid "%(before)s, now %(after)s"
+msgstr "%(before)s, ora %(after)s"
+
+#: rbui/screens/box_data.py rbui/screens/installed.py
+msgid "%(game)s (%(n)d disc)"
+msgid_plural "%(game)s (%(n)d discs)"
+msgstr[0] "%(game)s (%(n)d disco)"
+msgstr[1] "%(game)s (%(n)d dischi)"
+
+#: rbui/screens/box_data.py
+msgid "%(hours)d h %(minutes)d min"
+msgstr "%(hours)d h %(minutes)d min"
+
+#: rbui/screens/box_data.py
+msgid "%(n)d fetched by RomM-o-Cera, last %(date)s"
+msgid_plural "%(n)d fetched by RomM-o-Cera, last %(date)s"
+msgstr[0] "%(n)d recuperato da RomM-o-Cera, ultimo %(date)s"
+msgstr[1] "%(n)d recuperati da RomM-o-Cera, ultimo %(date)s"
+
+#: rbui/screens/box_data.py
+msgid "%(n)s system module from %(zip)s"
+msgid_plural "%(n)s system modules from %(zip)s"
+msgstr[0] "%(n)s modulo di sistema da %(zip)s"
+msgstr[1] "%(n)s moduli di sistema da %(zip)s"
 
 #: rbui/screens/box_data.py
 msgid "%d file"
 msgid_plural "%d files"
 msgstr[0] "%d file"
 msgstr[1] "%d file"
-
-#: rbui/screens/box_data.py
-msgid "%d h %d min"
-msgstr "%d h %d min"
 
 #: rbui/screens/box_data.py rbui/screens/music.py
 msgid "%d min"
@@ -2466,12 +2482,6 @@ msgstr[1] "%d mancanti, non in RomM"
 #: rbui/screens/box_data.py
 msgid "%d s"
 msgstr "%d s"
-
-#: rbui/screens/box_data.py rbui/screens/installed.py
-msgid "%s (%d disc)"
-msgid_plural "%s (%d discs)"
-msgstr[0] "%s (%d disco)"
-msgstr[1] "%s (%d dischi)"
 
 #: rbui/screens/box_data.py
 msgid "%s file"
@@ -2490,20 +2500,10 @@ msgid "%s left"
 msgstr "%s rimasti"
 
 #: rbui/screens/box_data.py
-msgid "%s system module from %s"
-msgid_plural "%s system modules from %s"
-msgstr[0] "%s modulo di sistema da %s"
-msgstr[1] "%s moduli di sistema da %s"
-
-#: rbui/screens/box_data.py
 msgid "%s system module, put there another way"
 msgid_plural "%s system modules, put there another way"
 msgstr[0] "%s modulo di sistema, messo lì in altro modo"
 msgstr[1] "%s moduli di sistema, messi lì in altro modo"
-
-#: rbui/screens/box_data.py
-msgid "%s, now %s"
-msgstr "%s, ora %s"
 
 #: rbui/screens/box_data.py
 msgid "Batocera and saves"
@@ -2518,16 +2518,16 @@ msgid "Compressed"
 msgstr "Compressi"
 
 #: rbui/screens/box_data.py
-msgid "Deleting %s of %s file"
-msgid_plural "Deleting %s of %s files"
-msgstr[0] "Eliminazione di %s su %s file"
-msgstr[1] "Eliminazione di %s su %s file"
+msgid "Deleting %(done)s of %(total)s file"
+msgid_plural "Deleting %(done)s of %(total)s files"
+msgstr[0] "Eliminazione di %(done)s su %(total)s file"
+msgstr[1] "Eliminazione di %(done)s su %(total)s file"
 
 #: rbui/screens/box_data.py
-msgid "Deleting %s of %s game"
-msgid_plural "Deleting %s of %s games"
-msgstr[0] "Eliminazione di %s su %s gioco"
-msgstr[1] "Eliminazione di %s su %s giochi"
+msgid "Deleting %(done)s of %(total)s game"
+msgid_plural "Deleting %(done)s of %(total)s games"
+msgstr[0] "Eliminazione di %(done)s su %(total)s gioco"
+msgstr[1] "Eliminazione di %(done)s su %(total)s giochi"
 
 #: rbui/screens/box_data.py
 msgid "Deleting files shows in the card above. Downloads show here."
@@ -2562,10 +2562,10 @@ msgid "None here, not in RomM"
 msgstr "Nessuno qui, non in RomM"
 
 #: rbui/screens/box_data.py
-msgid "RomM has %d of %d missing"
-msgid_plural "RomM has %d of %d missing"
-msgstr[0] "RomM ha %d dei %d mancanti"
-msgstr[1] "RomM ha %d dei %d mancanti"
+msgid "RomM has %(have)d of %(missing)d missing"
+msgid_plural "RomM has %(have)d of %(missing)d missing"
+msgstr[0] "RomM ha %(have)d dei %(missing)d mancanti"
+msgstr[1] "RomM ha %(have)d dei %(missing)d mancanti"
 
 #: rbui/screens/box_data.py
 msgid "RomM has another"
@@ -2576,40 +2576,40 @@ msgid "Skipped"
 msgstr "Saltati"
 
 #: rbui/screens/box_data.py
-msgid "Still deleting %s of %s file: it stops after the file it's on, and the rest stay as they are."
-msgid_plural "Still deleting %s of %s files: it stops after the file it's on, and the rest stay as they are."
-msgstr[0] "Eliminazione in corso: %s di %s file; si ferma dopo il file in corso e gli altri restano come sono."
-msgstr[1] "Eliminazione in corso: %s di %s file; si ferma dopo il file in corso e gli altri restano come sono."
+msgid "Still deleting %(done)s of %(total)s file: it stops after the file it's on, and the rest stay as they are."
+msgid_plural "Still deleting %(done)s of %(total)s files: it stops after the file it's on, and the rest stay as they are."
+msgstr[0] "Eliminazione in corso: %(done)s di %(total)s file; si ferma dopo il file in corso e gli altri restano come sono."
+msgstr[1] "Eliminazione in corso: %(done)s di %(total)s file; si ferma dopo il file in corso e gli altri restano come sono."
 
 #: rbui/screens/box_data.py
-msgid "Still deleting %s of %s file: wait for it to finish"
-msgid_plural "Still deleting %s of %s files: wait for it to finish"
-msgstr[0] "Eliminazione in corso: %s di %s file; aspetta che finisca"
-msgstr[1] "Eliminazione in corso: %s di %s file; aspetta che finisca"
+msgid "Still deleting %(done)s of %(total)s file: wait for it to finish"
+msgid_plural "Still deleting %(done)s of %(total)s files: wait for it to finish"
+msgstr[0] "Eliminazione in corso: %(done)s di %(total)s file; aspetta che finisca"
+msgstr[1] "Eliminazione in corso: %(done)s di %(total)s file; aspetta che finisca"
 
 #: rbui/screens/box_data.py
-msgid "Still deleting %s of %s game: it stops after the game it's on, and the rest stay as they are."
-msgid_plural "Still deleting %s of %s games: it stops after the game it's on, and the rest stay as they are."
-msgstr[0] "Eliminazione in corso: %s di %s gioco; si ferma dopo il gioco in corso e gli altri restano come sono."
-msgstr[1] "Eliminazione in corso: %s di %s giochi; si ferma dopo il gioco in corso e gli altri restano come sono."
+msgid "Still deleting %(done)s of %(total)s game: it stops after the game it's on, and the rest stay as they are."
+msgid_plural "Still deleting %(done)s of %(total)s games: it stops after the game it's on, and the rest stay as they are."
+msgstr[0] "Eliminazione in corso: %(done)s di %(total)s gioco; si ferma dopo il gioco in corso e gli altri restano come sono."
+msgstr[1] "Eliminazione in corso: %(done)s di %(total)s giochi; si ferma dopo il gioco in corso e gli altri restano come sono."
 
 #: rbui/screens/box_data.py
-msgid "Still deleting %s of %s game: wait for it to finish"
-msgid_plural "Still deleting %s of %s games: wait for it to finish"
-msgstr[0] "Eliminazione in corso: %s di %s gioco; aspetta che finisca"
-msgstr[1] "Eliminazione in corso: %s di %s giochi; aspetta che finisca"
+msgid "Still deleting %(done)s of %(total)s game: wait for it to finish"
+msgid_plural "Still deleting %(done)s of %(total)s games: wait for it to finish"
+msgstr[0] "Eliminazione in corso: %(done)s di %(total)s gioco; aspetta che finisca"
+msgstr[1] "Eliminazione in corso: %(done)s di %(total)s giochi; aspetta che finisca"
 
 #: rbui/screens/box_data.py
-msgid "Still unpacking %s of %s file: it stops after the file it's on, and the rest stay as they are."
-msgid_plural "Still unpacking %s of %s files: it stops after the file it's on, and the rest stay as they are."
-msgstr[0] "Estrazione in corso: %s di %s file; si ferma dopo il file in corso e gli altri restano come sono."
-msgstr[1] "Estrazione in corso: %s di %s file; si ferma dopo il file in corso e gli altri restano come sono."
+msgid "Still unpacking %(done)s of %(total)s file: it stops after the file it's on, and the rest stay as they are."
+msgid_plural "Still unpacking %(done)s of %(total)s files: it stops after the file it's on, and the rest stay as they are."
+msgstr[0] "Estrazione in corso: %(done)s di %(total)s file; si ferma dopo il file in corso e gli altri restano come sono."
+msgstr[1] "Estrazione in corso: %(done)s di %(total)s file; si ferma dopo il file in corso e gli altri restano come sono."
 
 #: rbui/screens/box_data.py
-msgid "Still unpacking %s of %s file: wait for it to finish"
-msgid_plural "Still unpacking %s of %s files: wait for it to finish"
-msgstr[0] "Estrazione in corso: %s di %s file; aspetta che finisca"
-msgstr[1] "Estrazione in corso: %s di %s file; aspetta che finisca"
+msgid "Still unpacking %(done)s of %(total)s file: wait for it to finish"
+msgid_plural "Still unpacking %(done)s of %(total)s files: wait for it to finish"
+msgstr[0] "Estrazione in corso: %(done)s di %(total)s file; aspetta che finisca"
+msgstr[1] "Estrazione in corso: %(done)s di %(total)s file; aspetta che finisca"
 
 #: rbui/screens/box_data.py rbui/screens/jukebox.py
 msgid "Stopped"
@@ -2624,18 +2624,18 @@ msgid "System modules: %s"
 msgstr "Moduli di sistema: %s"
 
 #: rbui/screens/box_data.py
-msgid "Unpacking %s of %s file"
-msgid_plural "Unpacking %s of %s files"
-msgstr[0] "Estrazione di %s su %s file"
-msgstr[1] "Estrazione di %s su %s file"
+msgid "Unpacking %(done)s of %(total)s file"
+msgid_plural "Unpacking %(done)s of %(total)s files"
+msgstr[0] "Estrazione di %(done)s su %(total)s file"
+msgstr[1] "Estrazione di %(done)s su %(total)s file"
 
 #: rbui/screens/box_data.py
 msgid "Unpacking files shows in the card above. Downloads show here."
 msgstr "L'estrazione dei file si vede nella scheda sopra. I download si vedono qui."
 
 #: rbui/screens/box_data.py
-msgid "Waiting for space. It needs about %s beside the original until the copy checks out (%s free, keeping %s free). It starts by itself as soon as there's room."
-msgstr "In attesa di spazio. Servono circa %s accanto all'originale finché la copia non è verificata (%s liberi, se ne tengono %s liberi). Parte da sola appena c'è posto."
+msgid "Waiting for space. It needs about %(need)s beside the original until the copy checks out (%(free)s free, keeping %(keep)s free). It starts by itself as soon as there's room."
+msgstr "In attesa di spazio. Servono circa %(need)s accanto all'originale finché la copia non è verificata (%(free)s liberi, se ne tengono %(keep)s liberi). Parte da sola appena c'è posto."
 
 #: rbui/screens/box_data.py
 msgid "Waiting for space. The copy sits beside the original until it checks out. It starts by itself as soon as there's room."
@@ -2644,6 +2644,40 @@ msgstr "In attesa di spazio. La copia sta accanto all'originale finché non è v
 #: rbui/screens/box_data.py
 msgid "about %s"
 msgstr "circa %s"
+
+#: rbui/screens/check.py
+msgid "%(minutes)d:%(seconds)02d elapsed"
+msgstr "%(minutes)d:%(seconds)02d trascorsi"
+
+#: rbui/screens/check.py
+msgid "%(n)d from the full check of %(date)s"
+msgid_plural "%(n)d from the full check of %(date)s"
+msgstr[0] "%(n)d dal controllo completo di %(date)s"
+msgstr[1] "%(n)d dal controllo completo di %(date)s"
+
+#: rbui/screens/check.py
+msgid "%(n)s game is matched by title only, so RomM's copy is another release: %(games)s."
+msgid_plural "%(n)s games are matched by title only, so RomM's copy is another release: %(games)s."
+msgstr[0] "%(n)s gioco è abbinato solo per titolo, quindi la copia di RomM è un'altra release: %(games)s."
+msgstr[1] "%(n)s giochi sono abbinati solo per titolo, quindi la copia di RomM è un'altra release: %(games)s."
+
+#: rbui/screens/check.py
+msgid "%(n)s game not verified (%(why)s)"
+msgid_plural "%(n)s games not verified (%(why)s)"
+msgstr[0] "%(n)s gioco non verificato (%(why)s)"
+msgstr[1] "%(n)s giochi non verificati (%(why)s)"
+
+#: rbui/screens/check.py
+msgid "%(names)s and %(more)d more"
+msgid_plural "%(names)s and %(more)d more"
+msgstr[0] "%(names)s e %(more)d altro"
+msgstr[1] "%(names)s e altri %(more)d"
+
+#: rbui/screens/check.py
+msgid "%(why)s for %(n)d"
+msgid_plural "%(why)s for %(n)d"
+msgstr[0] "%(why)s per %(n)d"
+msgstr[1] "%(why)s per %(n)d"
 
 #: rbui/screens/check.py
 msgid "%d damaged"
@@ -2658,34 +2692,6 @@ msgstr[0] "%d diverso da RomM"
 msgstr[1] "%d diversi da RomM"
 
 #: rbui/screens/check.py
-msgid "%d from the full check of %s"
-msgid_plural "%d from the full check of %s"
-msgstr[0] "%d dal controllo completo di %s"
-msgstr[1] "%d dal controllo completo di %s"
-
-#: rbui/screens/check.py
-msgid "%d:%02d elapsed"
-msgstr "%d:%02d trascorsi"
-
-#: rbui/screens/check.py
-msgid "%s and %d more"
-msgid_plural "%s and %d more"
-msgstr[0] "%s e %d altro"
-msgstr[1] "%s e altri %d"
-
-#: rbui/screens/check.py
-msgid "%s for %d"
-msgid_plural "%s for %d"
-msgstr[0] "%s per %d"
-msgstr[1] "%s per %d"
-
-#: rbui/screens/check.py
-msgid "%s game is matched by title only, so RomM's copy is another release: %s."
-msgid_plural "%s games are matched by title only, so RomM's copy is another release: %s."
-msgstr[0] "%s gioco è abbinato solo per titolo, quindi la copia di RomM è un'altra release: %s."
-msgstr[1] "%s giochi sono abbinati solo per titolo, quindi la copia di RomM è un'altra release: %s."
-
-#: rbui/screens/check.py
 msgid "%s game needs a look"
 msgid_plural "%s games need a look"
 msgstr[0] "%s gioco richiede un'occhiata"
@@ -2696,12 +2702,6 @@ msgid "%s game not in RomM under the same file name"
 msgid_plural "%s games not in RomM under the same file name"
 msgstr[0] "%s gioco non è in RomM con lo stesso nome file"
 msgstr[1] "%s giochi non sono in RomM con lo stesso nome file"
-
-#: rbui/screens/check.py
-msgid "%s game not verified (%s)"
-msgid_plural "%s games not verified (%s)"
-msgstr[0] "%s gioco non verificato (%s)"
-msgstr[1] "%s giochi non verificati (%s)"
 
 #: rbui/screens/check.py
 msgid "%s game; amber ones are left alone"
@@ -2771,10 +2771,10 @@ msgid "Check stopped; the last result is kept"
 msgstr "Controllo interrotto; l'ultimo risultato è conservato"
 
 #: rbui/screens/check.py
-msgid "Checked %s game: %s"
-msgid_plural "Checked %s games: %s"
-msgstr[0] "Controllato %s gioco: %s"
-msgstr[1] "Controllati %s giochi: %s"
+msgid "Checked %(n)s game: %(result)s"
+msgid_plural "Checked %(n)s games: %(result)s"
+msgstr[0] "Controllato %(n)s gioco: %(result)s"
+msgstr[1] "Controllati %(n)s giochi: %(result)s"
 
 #: rbui/screens/check.py
 msgid "Checking games…"
@@ -2863,14 +2863,14 @@ msgid "Full check"
 msgstr "Controllo completo"
 
 #: rbui/screens/check.py
-msgid "Full check, %s"
-msgstr "Controllo completo, %s"
+msgid "Full check, %(date)s · %(n)s checked"
+msgid_plural "Full check, %(date)s · %(n)s checked"
+msgstr[0] "Controllo completo, %(date)s · %(n)s controllato"
+msgstr[1] "Controllo completo, %(date)s · %(n)s controllati"
 
 #: rbui/screens/check.py
-msgid "Full check, %s · %s checked"
-msgid_plural "Full check, %s · %s checked"
-msgstr[0] "Controllo completo, %s · %s controllato"
-msgstr[1] "Controllo completo, %s · %s controllati"
+msgid "Full check, %s"
+msgstr "Controllo completo, %s"
 
 #: rbui/screens/check.py rbui/screens/unseen.py
 msgid "Games ES can't see"
@@ -2917,10 +2917,10 @@ msgid "None"
 msgstr "Nessuno"
 
 #: rbui/screens/check.py
-msgid "Not as RomM-o-Cera downloaded them (%s game: put here another way, or changed since), so these files are replaced: %s. Notes, saves and other files beside them stay."
-msgid_plural "Not as RomM-o-Cera downloaded them (%s games: put here another way, or changed since), so these files are replaced: %s. Notes, saves and other files beside them stay."
-msgstr[0] "Non come li ha scaricati RomM-o-Cera (%s gioco: messo qui in altro modo, o modificato dopo), quindi questi file vengono sostituiti: %s. Note, salvataggi e altri file accanto restano."
-msgstr[1] "Non come li ha scaricati RomM-o-Cera (%s giochi: messi qui in altro modo, o modificati dopo), quindi questi file vengono sostituiti: %s. Note, salvataggi e altri file accanto restano."
+msgid "Not as RomM-o-Cera downloaded them (%(n)s game: put here another way, or changed since), so these files are replaced: %(files)s. Notes, saves and other files beside them stay."
+msgid_plural "Not as RomM-o-Cera downloaded them (%(n)s games: put here another way, or changed since), so these files are replaced: %(files)s. Notes, saves and other files beside them stay."
+msgstr[0] "Non come li ha scaricati RomM-o-Cera (%(n)s gioco: messo qui in altro modo, o modificato dopo), quindi questi file vengono sostituiti: %(files)s. Note, salvataggi e altri file accanto restano."
+msgstr[1] "Non come li ha scaricati RomM-o-Cera (%(n)s giochi: messi qui in altro modo, o modificati dopo), quindi questi file vengono sostituiti: %(files)s. Note, salvataggi e altri file accanto restano."
 
 #: rbui/screens/check.py
 msgid "Not fully checked"
@@ -2965,14 +2965,14 @@ msgid "Quick check looks for missing tracks, damaged zips and cut-short discs, a
 msgstr "Il controllo rapido cerca tracce mancanti, zip danneggiati e dischi troncati, e confronta le dimensioni con RomM: qualche minuto. Il controllo completo (in Azioni) calcola anche il checksum di ogni file: ore per una libreria grande."
 
 #: rbui/screens/check.py
-msgid "Quick check, %s"
-msgstr "Controllo rapido, %s"
+msgid "Quick check, %(date)s · %(n)s checked"
+msgid_plural "Quick check, %(date)s · %(n)s checked"
+msgstr[0] "Controllo rapido, %(date)s · %(n)s controllato"
+msgstr[1] "Controllo rapido, %(date)s · %(n)s controllati"
 
 #: rbui/screens/check.py
-msgid "Quick check, %s · %s checked"
-msgid_plural "Quick check, %s · %s checked"
-msgstr[0] "Controllo rapido, %s · %s controllato"
-msgstr[1] "Controllo rapido, %s · %s controllati"
+msgid "Quick check, %s"
+msgstr "Controllo rapido, %s"
 
 #: rbui/screens/check.py
 msgid "RomM didn't send its record"
@@ -3617,16 +3617,36 @@ msgstr[0] "{n:,} gioco qui · confrontato con RomM {when}"
 msgstr[1] "{n:,} giochi qui · confrontati con RomM {when}"
 
 #: rbui/screens/compress.py
+msgid "%(n)d disc, %(format)s"
+msgid_plural "%(n)d discs, %(format)s"
+msgstr[0] "%(n)d disco, %(format)s"
+msgstr[1] "%(n)d dischi, %(format)s"
+
+#: rbui/screens/compress.py
+msgid "%(n)s game to %(format)s"
+msgid_plural "%(n)s games to %(format)s"
+msgstr[0] "%(n)s gioco in %(format)s"
+msgstr[1] "%(n)s giochi in %(format)s"
+
+#: rbui/screens/compress.py
+msgid "%(n)s game, %(size)s to work through: this can take hours. It runs in the background, pauses while you play, and each original goes only after its copy checks out."
+msgid_plural "%(n)s games, %(size)s to work through: this can take hours. It runs in the background, pauses while you play, and each original goes only after its copy checks out."
+msgstr[0] "%(n)s gioco, %(size)s da elaborare: può richiedere ore. Va in background, si ferma mentre giochi, e ogni originale se ne va solo dopo che la sua copia è verificata."
+msgstr[1] "%(n)s giochi, %(size)s da elaborare: può richiedere ore. Va in background, si ferma mentre giochi, e ogni originale se ne va solo dopo che la sua copia è verificata."
+
+#: rbui/screens/compress.py
+msgid "%(size)s, saves %(saved)s"
+msgstr "%(size)s, risparmia %(saved)s"
+
+#: rbui/screens/compress.py
+msgid "%(tool)s isn't installed yet: Settings › %(setting)s"
+msgstr "%(tool)s non è ancora installato: Impostazioni › %(setting)s"
+
+#: rbui/screens/compress.py
 msgid "%d Xbox made bootable"
 msgid_plural "%d Xbox made bootable"
 msgstr[0] "%d Xbox reso avviabile"
 msgstr[1] "%d Xbox resi avviabili"
-
-#: rbui/screens/compress.py
-msgid "%d disc, %s"
-msgid_plural "%d discs, %s"
-msgstr[0] "%d disco, %s"
-msgstr[1] "%d dischi, %s"
 
 #: rbui/screens/compress.py
 msgid "%s game can't be converted"
@@ -3641,24 +3661,8 @@ msgstr[0] "%s gioco potrebbe occupare meno"
 msgstr[1] "%s giochi potrebbero occupare meno"
 
 #: rbui/screens/compress.py
-msgid "%s game to %s"
-msgid_plural "%s games to %s"
-msgstr[0] "%s gioco in %s"
-msgstr[1] "%s giochi in %s"
-
-#: rbui/screens/compress.py
-msgid "%s game, %s to work through: this can take hours. It runs in the background, pauses while you play, and each original goes only after its copy checks out."
-msgid_plural "%s games, %s to work through: this can take hours. It runs in the background, pauses while you play, and each original goes only after its copy checks out."
-msgstr[0] "%s gioco, %s da elaborare: può richiedere ore. Va in background, si ferma mentre giochi, e ogni originale se ne va solo dopo che la sua copia è verificata."
-msgstr[1] "%s giochi, %s da elaborare: può richiedere ore. Va in background, si ferma mentre giochi, e ogni originale se ne va solo dopo che la sua copia è verificata."
-
-#: rbui/screens/compress.py
 msgid "%s is downloading…"
 msgstr "%s si sta scaricando…"
-
-#: rbui/screens/compress.py
-msgid "%s isn't installed yet: Settings › %s"
-msgstr "%s non è ancora installato: Impostazioni › %s"
 
 #: rbui/screens/compress.py
 msgid "%s to work through"
@@ -3667,10 +3671,6 @@ msgstr "%s da elaborare"
 #: rbui/screens/compress.py
 msgid "%s · asks first: it can take hours"
 msgstr "%s · chiede prima: può richiedere ore"
-
-#: rbui/screens/compress.py
-msgid "%s, saves %s"
-msgstr "%s, risparmia %s"
 
 #: rbui/screens/compress.py
 msgid "%s: can't convert"
@@ -3713,6 +3713,12 @@ msgstr[0] "Comprimere %s gioco selezionato?"
 msgstr[1] "Comprimere %s giochi selezionati?"
 
 #: rbui/screens/compress.py
+msgid "Compress all %(n)s %(system)s game here?"
+msgid_plural "Compress all %(n)s %(system)s games here?"
+msgstr[0] "Comprimere %(n)s gioco %(system)s qui?"
+msgstr[1] "Comprimere tutti i %(n)s giochi %(system)s qui?"
+
+#: rbui/screens/compress.py
 msgid "Compress all %s"
 msgstr "Comprimi tutto: %s"
 
@@ -3721,12 +3727,6 @@ msgid "Compress all %s"
 msgid_plural "Compress all %s"
 msgstr[0] "Comprimi %s"
 msgstr[1] "Comprimi tutti i %s"
-
-#: rbui/screens/compress.py
-msgid "Compress all %s %s game here?"
-msgid_plural "Compress all %s %s games here?"
-msgstr[0] "Comprimere %s gioco %s qui?"
-msgstr[1] "Comprimere tutti i %s giochi %s qui?"
 
 #: rbui/screens/compress.py
 msgid "Compress every %s game here?"
@@ -3785,20 +3785,20 @@ msgid "Everything a converter supports is compressed or queued. Formats with a S
 msgstr "Tutto ciò che un convertitore supporta è compresso o in coda. I formati con un interruttore in Impostazioni compaiono quando è attivo."
 
 #: rbui/screens/compress.py
+msgid "First %(tool)s isn't installed yet: Settings › %(setting)s."
+msgstr "Prima %(tool)s va installato: Impostazioni › %(setting)s."
+
+#: rbui/screens/compress.py
+msgid "First %(tool)s isn't installed yet: Settings › %(setting)s. Then these compress like the others."
+msgstr "Prima %(tool)s va installato: Impostazioni › %(setting)s. Poi questi si comprimono come gli altri."
+
+#: rbui/screens/compress.py
 msgid "First %s is downloading…."
 msgstr "Prima si sta scaricando %s…."
 
 #: rbui/screens/compress.py
 msgid "First %s is downloading…. Then these compress like the others."
 msgstr "Prima si sta scaricando %s…. Poi questi si comprimono come gli altri."
-
-#: rbui/screens/compress.py
-msgid "First %s isn't installed yet: Settings › %s."
-msgstr "Prima %s va installato: Impostazioni › %s."
-
-#: rbui/screens/compress.py
-msgid "First %s isn't installed yet: Settings › %s. Then these compress like the others."
-msgstr "Prima %s va installato: Impostazioni › %s. Poi questi si comprimono come gli altri."
 
 #: rbui/screens/compress.py
 msgid "First turn on %s in Settings."
@@ -3951,6 +3951,26 @@ msgid "RomM server"
 msgstr "Server RomM"
 
 #: rbui/screens/downloads.py
+msgid "%(done)s of %(total)s done"
+msgid_plural "%(done)s of %(total)s done"
+msgstr[0] "%(done)s di %(total)s completato"
+msgstr[1] "%(done)s di %(total)s completati"
+
+#: rbui/screens/downloads.py
+msgid "%(game)s, %(n)d disc"
+msgid_plural "%(game)s, %(n)d discs"
+msgstr[0] "%(game)s, %(n)d disco"
+msgstr[1] "%(game)s, %(n)d dischi"
+
+#: rbui/screens/downloads.py
+msgid "%(game)s: the %(got)s downloaded so far (of %(size)s) is deleted."
+msgstr "%(game)s: i %(got)s scaricati finora (di %(size)s) vengono eliminati."
+
+#: rbui/screens/downloads.py
+msgid "%(game)s: the %(got)s downloaded so far is deleted."
+msgstr "%(game)s: i %(got)s scaricati finora vengono eliminati."
+
+#: rbui/screens/downloads.py
 msgid "%s (slowed)"
 msgstr "%s (rallentato)"
 
@@ -3979,12 +3999,6 @@ msgstr[0] "%s in coda"
 msgstr[1] "%s in coda"
 
 #: rbui/screens/downloads.py
-msgid "%s of %s done"
-msgid_plural "%s of %s done"
-msgstr[0] "%s di %s completato"
-msgstr[1] "%s di %s completati"
-
-#: rbui/screens/downloads.py
 msgid "%s paused"
 msgid_plural "%s paused"
 msgstr[0] "%s in pausa"
@@ -4003,22 +4017,8 @@ msgstr[0] "%s da comprimere"
 msgstr[1] "%s da comprimere"
 
 #: rbui/screens/downloads.py
-msgid "%s, %d disc"
-msgid_plural "%s, %d discs"
-msgstr[0] "%s, %d disco"
-msgstr[1] "%s, %d dischi"
-
-#: rbui/screens/downloads.py
 msgid "%s: nothing is downloaded yet."
 msgstr "%s: non è ancora stato scaricato niente."
-
-#: rbui/screens/downloads.py
-msgid "%s: the %s downloaded so far (of %s) is deleted."
-msgstr "%s: i %s scaricati finora (di %s) vengono eliminati."
-
-#: rbui/screens/downloads.py
-msgid "%s: the %s downloaded so far is deleted."
-msgstr "%s: i %s scaricati finora vengono eliminati."
 
 #: rbui/screens/downloads.py
 msgid "%s: what's compressed so far is dropped; the original stays as it is. Conversions can queue it again."
@@ -4317,8 +4317,8 @@ msgid "Retry"
 msgstr "Riprova"
 
 #: rbui/screens/downloads.py
-msgid "Retry %d of %d in %d s"
-msgstr "Tentativo %d di %d tra %d s"
+msgid "Retry %(attempt)d of %(tries)d in %(seconds)d s"
+msgstr "Tentativo %(attempt)d di %(tries)d tra %(seconds)d s"
 
 #: rbui/screens/downloads.py
 msgid "Retry %s"
@@ -4419,12 +4419,12 @@ msgid "the queue needs %s more space"
 msgstr "la coda richiede %s di spazio in più"
 
 #: rbui/screens/downloads.py
-msgid "to %s · %s"
-msgstr "in %s · %s"
+msgid "to %(format)s · %(size)s · %(state)s"
+msgstr "in %(format)s · %(size)s · %(state)s"
 
 #: rbui/screens/downloads.py
-msgid "to %s · %s · %s"
-msgstr "in %s · %s · %s"
+msgid "to %(format)s · %(state)s"
+msgstr "in %(format)s · %(state)s"
 
 #: rbui/screens/downloads.py
 msgid "waiting for %s of space"
@@ -4442,15 +4442,15 @@ msgstr "aspetta spazio"
 msgid "waits its turn"
 msgstr "aspetta il suo turno"
 
+#: rbui/screens/game.py rbui/screens/games.py
+msgid "%(n)d · %(points)d points"
+msgstr "%(n)d · %(points)d punti"
+
 #: rbui/screens/game.py
 msgid "%d play here"
 msgid_plural "%d plays here"
 msgstr[0] "%d partita qui"
 msgstr[1] "%d partite qui"
-
-#: rbui/screens/game.py rbui/screens/games.py
-msgid "%d · %d points"
-msgstr "%d · %d punti"
 
 #: rbui/screens/game.py
 msgid "%s, here in the app"
@@ -5289,16 +5289,16 @@ msgstr[0] "{n:,} gioco, {size} da RomM"
 msgstr[1] "{n:,} giochi, {size} da RomM"
 
 #: rbui/screens/installed.py
+msgid "%(n)s game · %(size)s · %(free)s free"
+msgid_plural "%(n)s games · %(size)s · %(free)s free"
+msgstr[0] "%(n)s gioco · %(size)s · %(free)s liberi"
+msgstr[1] "%(n)s giochi · %(size)s · %(free)s liberi"
+
+#: rbui/screens/installed.py
 msgid "%d waiting"
 msgid_plural "%d waiting"
 msgstr[0] "%d in attesa"
 msgstr[1] "%d in attesa"
-
-#: rbui/screens/installed.py
-msgid "%s game · %s · %s free"
-msgid_plural "%s games · %s · %s free"
-msgstr[0] "%s gioco · %s · %s liberi"
-msgstr[1] "%s giochi · %s · %s liberi"
 
 #: rbui/screens/installed.py
 msgid "%s: deleted, but installed.json can't be updated now"
@@ -5327,8 +5327,8 @@ msgid "Biggest first"
 msgstr "Più grandi prima"
 
 #: rbui/screens/installed.py
-msgid "Compressed to %s (%s, now %s). The original went once the copy checked out."
-msgstr "Compresso in %s (%s, ora %s). L'originale se n'è andato dopo la verifica della copia."
+msgid "Compressed to %(format)s (%(before)s, now %(after)s). The original went once the copy checked out."
+msgstr "Compresso in %(format)s (%(before)s, ora %(after)s). L'originale se n'è andato dopo la verifica della copia."
 
 #: rbui/screens/installed.py
 msgid "Compressed to %s. The original went once the copy checked out."
@@ -5364,17 +5364,17 @@ msgid_plural "Delete %s picked"
 msgstr[0] "Elimina %s selezionato"
 msgstr[1] "Elimina %s selezionati"
 
-#: rbui/screens/installed.py rbui/screens/space.py
-msgid "Deleted %s game — %s freed. Saves are kept."
-msgid_plural "Deleted %s games — %s freed. Saves are kept."
-msgstr[0] "Eliminato %s gioco — liberati %s. I salvataggi restano."
-msgstr[1] "Eliminati %s giochi — liberati %s. I salvataggi restano."
-
 #: rbui/screens/installed.py
-msgid "Deleted %s of %s game — %s freed. %s"
-msgid_plural "Deleted %s of %s games — %s freed. %s"
-msgstr[0] "Eliminato %s di %s gioco — liberati %s. %s"
-msgstr[1] "Eliminati %s di %s giochi — liberati %s. %s"
+msgid "Deleted %(done)s of %(total)s game — %(size)s freed. %(why)s"
+msgid_plural "Deleted %(done)s of %(total)s games — %(size)s freed. %(why)s"
+msgstr[0] "Eliminato %(done)s di %(total)s gioco — liberati %(size)s. %(why)s"
+msgstr[1] "Eliminati %(done)s di %(total)s giochi — liberati %(size)s. %(why)s"
+
+#: rbui/screens/installed.py rbui/screens/space.py
+msgid "Deleted %(n)s game — %(size)s freed. Saves are kept."
+msgid_plural "Deleted %(n)s games — %(size)s freed. Saves are kept."
+msgstr[0] "Eliminato %(n)s gioco — liberati %(size)s. I salvataggi restano."
+msgstr[1] "Eliminati %(n)s giochi — liberati %(size)s. I salvataggi restano."
 
 #: rbui/screens/installed.py
 msgid "Disc games are compressed here in the background after they download."
@@ -5441,12 +5441,12 @@ msgid "Removed from the queue — the original stays as it is"
 msgstr "Tolto dalla coda — l'originale resta com'è"
 
 #: rbui/screens/installed.py
-msgid "Removes every disc and the playlist from roms/%s (%s). Saves and states are kept."
-msgstr "Rimuove ogni disco e la playlist da roms/%s (%s). Salvataggi e stati restano."
+msgid "Removes every disc and the playlist from roms/%(folder)s (%(size)s). Saves and states are kept."
+msgstr "Rimuove ogni disco e la playlist da roms/%(folder)s (%(size)s). Salvataggi e stati restano."
 
 #: rbui/screens/installed.py
-msgid "Removes it from roms/%s (%s). Saves and states are kept."
-msgstr "Lo rimuove da roms/%s (%s). Salvataggi e stati restano."
+msgid "Removes it from roms/%(folder)s (%(size)s). Saves and states are kept."
+msgstr "Lo rimuove da roms/%(folder)s (%(size)s). Salvataggi e stati restano."
 
 #: rbui/screens/installed.py
 msgid "RomM doesn't have it, or can't be reached"
@@ -5500,23 +5500,23 @@ msgstr "giocato %s"
 msgid "\"%s\" is in a format the app can't play"
 msgstr "\"%s\" è in un formato che l'app non sa riprodurre"
 
+#: rbui/screens/jukebox.py
+msgid "%(first)d to %(last)d"
+msgstr "da %(first)d a %(last)d"
+
 #: rbui/screens/jukebox.py rbui/screens/settings.py
-msgid "%d of %d"
-msgstr "%d di %d"
+msgid "%(n)d of %(total)d"
+msgstr "%(n)d di %(total)d"
 
 #: rbui/screens/jukebox.py
-msgid "%d of %d, shuffled"
-msgstr "%d di %d, in ordine casuale"
+msgid "%(n)d of %(total)d, shuffled"
+msgstr "%(n)d di %(total)d, in ordine casuale"
 
 #: rbui/screens/jukebox.py
 msgid "%d soundtrack"
 msgid_plural "%d soundtracks"
 msgstr[0] "%d colonna sonora"
 msgstr[1] "%d colonne sonore"
-
-#: rbui/screens/jukebox.py
-msgid "%d to %d"
-msgstr "da %d a %d"
 
 #: rbui/screens/jukebox.py
 msgid "Browse by: %s"
@@ -5735,8 +5735,8 @@ msgid "The last track of this list"
 msgstr "L'ultima traccia di questa lista"
 
 #: rbui/screens/jukebox.py
-msgid "Track %d of %d"
-msgstr "Traccia %d di %d"
+msgid "Track %(n)d of %(total)d"
+msgstr "Traccia %(n)d di %(total)d"
 
 #: rbui/screens/jukebox.py
 msgid "Type part of a game's name, a composer or a track title. Soundtracks and composers are found on the box at once; tracks are asked of RomM."
@@ -5767,8 +5767,8 @@ msgid "every track"
 msgstr "ogni traccia"
 
 #: rbui/screens/jukebox.py
-msgid "from %d. %s"
-msgstr "da %d. %s"
+msgid "from %(n)d. %(track)s"
+msgstr "da %(n)d. %(track)s"
 
 #: rbui/screens/jukebox.py
 msgid "from the top"
@@ -5801,14 +5801,26 @@ msgid "\"%s\" goes from the Music screen. Its tracks leave the menus at the next
 msgstr "\"%s\" si toglie dalla schermata Musica. Le sue tracce escono dai menu alla prossima sincronizzazione, a meno che un'altra fonte non le richieda ancora."
 
 #: rbui/screens/music.py
+msgid "%(hours)d h %(minutes)02d min"
+msgstr "%(hours)d h %(minutes)02d min"
+
+#: rbui/screens/music.py
+msgid "%(tracks)s (%(size)s) the app placed in EmulationStation's music folder will be removed. Batocera's own songs play again once they're gone. Music of your own is never touched."
+msgstr "%(tracks)s (%(size)s) messi dall'app nella cartella musica di EmulationStation verranno rimossi. Le canzoni di Batocera tornano a suonare quando non ci sono più. La tua musica non viene mai toccata."
+
+#: rbui/screens/music.py
+msgid "%(tracks)s in the menus · %(size)s"
+msgstr "%(tracks)s nei menu · %(size)s"
+
+#: rbui/screens/music.py
+msgid "%(tracks)s in the menus · %(size)s of %(limit)s"
+msgstr "%(tracks)s nei menu · %(size)s di %(limit)s"
+
+#: rbui/screens/music.py
 msgid "%d game in RomM has one"
 msgid_plural "%d games in RomM have one"
 msgstr[0] "%d gioco in RomM ne ha una"
 msgstr[1] "%d giochi in RomM ne hanno una"
-
-#: rbui/screens/music.py
-msgid "%d h %02d min"
-msgstr "%d h %02d min"
 
 #: rbui/screens/music.py
 msgid "%d of your games here has a soundtrack"
@@ -5831,24 +5843,12 @@ msgid "%g min"
 msgstr "%g min"
 
 #: rbui/screens/music.py
-msgid "%s (%s) the app placed in EmulationStation's music folder will be removed. Batocera's own songs play again once they're gone. Music of your own is never touched."
-msgstr "%s (%s) messi dall'app nella cartella musica di EmulationStation verranno rimossi. Le canzoni di Batocera tornano a suonare quando non ci sono più. La tua musica non viene mai toccata."
-
-#: rbui/screens/music.py
 msgid "%s (named after what you pick)"
 msgstr "%s (con il nome di ciò che scegli)"
 
 #: rbui/screens/music.py
 msgid "%s in a format EmulationStation can't play"
 msgstr "%s in un formato che EmulationStation non sa riprodurre"
-
-#: rbui/screens/music.py
-msgid "%s in the menus · %s"
-msgstr "%s nei menu · %s"
-
-#: rbui/screens/music.py
-msgid "%s in the menus · %s of %s"
-msgstr "%s nei menu · %s di %s"
 
 #: rbui/screens/music.py
 msgid "%s left out: over the space allowed"
@@ -5971,8 +5971,8 @@ msgid "Every track you've starred in RomM's jukebox. Star or unstar there, and t
 msgstr "Ogni traccia con stella nel jukebox di RomM. Aggiungi o togli la stella lì, e il dispositivo segue alla prossima apertura dell'app o quando premi Sincronizza ora."
 
 #: rbui/screens/music.py
-msgid "Fetching %d of %d…"
-msgstr "Recupero di %d su %d…"
+msgid "Fetching %(n)d of %(total)d…"
+msgstr "Recupero di %(n)d su %(total)d…"
 
 #: rbui/screens/music.py
 msgid "Game genre"
@@ -6063,20 +6063,20 @@ msgid "Platform %s"
 msgstr "Piattaforma %s"
 
 #: rbui/screens/music.py
-msgid "Playlist · %s · private"
-msgstr "Playlist · %s · privata"
+msgid "Playlist · %(tracks)s · shared by %(owner)s"
+msgstr "Playlist · %(tracks)s · condivisa da %(owner)s"
 
 #: rbui/screens/music.py
-msgid "Playlist · %s · shared by %s"
-msgstr "Playlist · %s · condivisa da %s"
+msgid "Playlist · %s · private"
+msgstr "Playlist · %s · privata"
 
 #: rbui/screens/music.py
 msgid "RomM didn't answer (%s)"
 msgstr "RomM non ha risposto (%s)"
 
 #: rbui/screens/music.py
-msgid "RomM has %s, %s of music"
-msgstr "RomM ha %s, %s di musica"
+msgid "RomM has %(tracks)s, %(time)s of music"
+msgstr "RomM ha %(tracks)s, %(time)s di musica"
 
 #: rbui/screens/music.py
 msgid "RomM has no soundtrack for it now"
@@ -6107,8 +6107,8 @@ msgid "Saved. Menu music is off: switch it on to hear it"
 msgstr "Salvato. La musica dei menu è disattivata: attivala per ascoltarla"
 
 #: rbui/screens/music.py
-msgid "Soundtrack · %s · %s"
-msgstr "Colonna sonora · %s · %s"
+msgid "Soundtrack · %(tracks)s · %(platform)s"
+msgstr "Colonna sonora · %(tracks)s · %(platform)s"
 
 #: rbui/screens/music.py
 msgid "Space for menu music"
@@ -6201,18 +6201,32 @@ msgstr[0] "{:,} traccia"
 msgstr[1] "{:,} tracce"
 
 #: rbui/screens/music.py
-msgid "{:,} track fits · {} · about {}"
-msgid_plural "{:,} tracks fit · {} · about {}"
-msgstr[0] "{:,} traccia ci sta · {} · circa {}"
-msgstr[1] "{:,} tracce ci stanno · {} · circa {}"
+msgid "{n:,} track fits · {time} · about {size}"
+msgid_plural "{n:,} tracks fit · {time} · about {size}"
+msgstr[0] "{n:,} traccia ci sta · {time} · circa {size}"
+msgstr[1] "{n:,} tracce ci stanno · {time} · circa {size}"
 
 #: rbui/screens/settings.py
-msgid "%d of %d on"
-msgstr "%d di %d attivi"
+msgid "%(app)s is now v%(version)s. Open it again from Pygame."
+msgstr "%(app)s ora è v%(version)s. Riaprilo da Pygame."
 
 #: rbui/screens/settings.py
-msgid "%s (now %s)"
-msgstr "%s (ora %s)"
+msgid "%(app)s is now v%(version)s. Opening it again…"
+msgstr "%(app)s ora è v%(version)s. Riapertura…"
+
+#: rbui/screens/settings.py
+msgid "%(chosen)s (now %(now)s)"
+msgstr "%(chosen)s (ora %(now)s)"
+
+#: rbui/screens/settings.py
+msgid "%(on)d of %(total)d on"
+msgstr "%(on)d di %(total)d attivi"
+
+#: rbui/screens/settings.py
+msgid "%(status)s · %(n)d platform"
+msgid_plural "%(status)s · %(n)d platforms"
+msgstr[0] "%(status)s · %(n)d piattaforma"
+msgstr[1] "%(status)s · %(n)d piattaforme"
 
 #: rbui/screens/settings.py
 msgid "%s available"
@@ -6223,22 +6237,8 @@ msgid "%s is available"
 msgstr "%s è disponibile"
 
 #: rbui/screens/settings.py
-msgid "%s is now v%s. Open it again from Pygame."
-msgstr "%s ora è v%s. Riaprilo da Pygame."
-
-#: rbui/screens/settings.py
-msgid "%s is now v%s. Opening it again…"
-msgstr "%s ora è v%s. Riapertura…"
-
-#: rbui/screens/settings.py
 msgid "%s is out: Updates installs it."
 msgstr "%s è uscito: Aggiornamenti lo installa."
-
-#: rbui/screens/settings.py
-msgid "%s · %d platform"
-msgid_plural "%s · %d platforms"
-msgstr[0] "%s · %d piattaforma"
-msgstr[1] "%s · %d piattaforme"
 
 #: rbui/screens/settings.py
 msgid "%s; downloads are paused (Activity, {X} Actions resumes)"
@@ -6281,16 +6281,16 @@ msgid "Asks RomM for its platform list right now and says how many it found."
 msgstr "Chiede subito a RomM la lista delle piattaforme e dice quante ne ha trovate."
 
 #: rbui/screens/settings.py
-msgid "Auto (%d of %d)"
-msgstr "Auto (%d di %d)"
+msgid "Auto (%(low)s, %(ram)s RAM)"
+msgstr "Auto (%(low)s, %(ram)s di RAM)"
+
+#: rbui/screens/settings.py
+msgid "Auto (%(threads)d of %(total)d)"
+msgstr "Auto (%(threads)d di %(total)d)"
 
 #: rbui/screens/settings.py
 msgid "Auto (%s)"
 msgstr "Auto (%s)"
-
-#: rbui/screens/settings.py
-msgid "Auto (%s, %s RAM)"
-msgstr "Auto (%s, %s di RAM)"
 
 #: rbui/screens/settings.py
 msgid "BIOS check, documentation, credits, reset"
@@ -6357,10 +6357,10 @@ msgid "Confirm is now the south button"
 msgstr "Conferma è ora il pulsante a sud"
 
 #: rbui/screens/settings.py
-msgid "Connected to %s: %d platform on the server"
-msgid_plural "Connected to %s: %d platforms on the server"
-msgstr[0] "Connesso a %s: %d piattaforma sul server"
-msgstr[1] "Connesso a %s: %d piattaforme sul server"
+msgid "Connected to %(server)s: %(n)d platform on the server"
+msgid_plural "Connected to %(server)s: %(n)d platforms on the server"
+msgstr[0] "Connesso a %(server)s: %(n)d piattaforma sul server"
+msgstr[1] "Connesso a %(server)s: %(n)d piattaforme sul server"
 
 #: rbui/screens/settings.py
 msgid "Controller"
@@ -6447,8 +6447,8 @@ msgid "Downloading…"
 msgstr "Download…"
 
 #: rbui/screens/settings.py
-msgid "Downloads and checks it, then restarts %s to install it. Downloads pause and carry on after; a disc being compressed starts over. v%s is kept so you can go back."
-msgstr "Lo scarica e verifica, poi riavvia %s per installarlo. I download si fermano e ripartono dopo; un disco in compressione ricomincia da capo. La v%s viene conservata per poter tornare indietro."
+msgid "Downloads and checks it, then restarts %(app)s to install it. Downloads pause and carry on after; a disc being compressed starts over. v%(version)s is kept so you can go back."
+msgstr "Lo scarica e verifica, poi riavvia %(app)s per installarlo. I download si fermano e ripartono dopo; un disco in compressione ricomincia da capo. La v%(version)s viene conservata per poter tornare indietro."
 
 #: rbui/screens/settings.py
 msgid "East (right)"
@@ -6695,8 +6695,8 @@ msgid "Swaps the previous version back in and restarts the app. The current one 
 msgstr "Rimette la versione precedente e riavvia l'app. Quella attuale viene conservata, quindi anche questo si può annullare."
 
 #: rbui/screens/settings.py
-msgid "Swaps v%s back in (v%s is kept so you can undo this), then restarts %s: downloads in progress pause and carry on when it's back."
-msgstr "Rimette la v%s (la v%s viene conservata per poter annullare), poi riavvia %s: i download in corso si fermano e ripartono al ritorno."
+msgid "Swaps v%(old)s back in (v%(version)s is kept so you can undo this), then restarts %(app)s: downloads in progress pause and carry on when it's back."
+msgstr "Rimette la v%(old)s (la v%(version)s viene conservata per poter annullare), poi riavvia %(app)s: i download in corso si fermano e ripartono al ritorno."
 
 #: rbui/screens/settings.py
 msgid "Test connection"
@@ -6885,8 +6885,8 @@ msgid "set"
 msgstr "impostato"
 
 #: rbui/screens/settings.py
-msgid "v%s · %s · by %s"
-msgstr "v%s · %s · di %s"
+msgid "v%(version)s · %(date)s · by %(author)s"
+msgstr "v%(version)s · %(date)s · di %(author)s"
 
 #: rbui/screens/settings.py
 msgid "wuatool download failed ({error})"
@@ -6925,10 +6925,16 @@ msgstr[0] "{:,} chiave disco pronta in bios/ps3keys"
 msgstr[1] "{:,} chiavi disco pronte in bios/ps3keys"
 
 #: rbui/screens/space.py
-msgid "%s game · %s free"
-msgid_plural "%s games · %s free"
-msgstr[0] "%s gioco · %s liberi"
-msgstr[1] "%s giochi · %s liberi"
+msgid "%(n)s game · %(free)s free"
+msgid_plural "%(n)s games · %(free)s free"
+msgstr[0] "%(n)s gioco · %(free)s liberi"
+msgstr[1] "%(n)s giochi · %(free)s liberi"
+
+#: rbui/screens/space.py
+msgid "%(n)s picked: frees %(size)s"
+msgid_plural "%(n)s picked: frees %(size)s"
+msgstr[0] "%(n)s selezionato: libera %(size)s"
+msgstr[1] "%(n)s selezionati: libera %(size)s"
 
 #: rbui/screens/space.py
 msgid "%s kept: they changed since the list was made"
@@ -6947,12 +6953,6 @@ msgid "%s leftover, nothing in them"
 msgid_plural "%s leftovers, nothing in them"
 msgstr[0] "%s residuo, senza niente dentro"
 msgstr[1] "%s residui, senza niente dentro"
-
-#: rbui/screens/space.py
-msgid "%s picked: frees %s"
-msgid_plural "%s picked: frees %s"
-msgstr[0] "%s selezionato: libera %s"
-msgstr[1] "%s selezionati: libera %s"
 
 #: rbui/screens/space.py
 msgid "%s to clean up"
@@ -6991,10 +6991,10 @@ msgid "Clean up leftovers"
 msgstr "Pulisci i residui"
 
 #: rbui/screens/space.py
-msgid "Cleaned up %s — %s freed"
-msgid_plural "Cleaned up %s — %s freed"
-msgstr[0] "Pulito %s — liberati %s"
-msgstr[1] "Puliti %s — liberati %s"
+msgid "Cleaned up %(n)s — %(size)s freed"
+msgid_plural "Cleaned up %(n)s — %(size)s freed"
+msgstr[0] "Pulito %(n)s — liberati %(size)s"
+msgstr[1] "Puliti %(n)s — liberati %(size)s"
 
 #: rbui/screens/space.py
 msgid "Delete %s leftover?"
@@ -7075,12 +7075,12 @@ msgid "EmulationStation drops them from its lists when you leave RomM-o-Cera."
 msgstr "EmulationStation li toglie dalle sue liste quando esci da RomM-o-Cera."
 
 #: rbui/screens/space.py
-msgid "EmulationStation lists no games in roms/%s, and only games it lists can be deleted here. A folder that isn't a Batocera system, and files it doesn't show (BIOS files, a copy's leftovers), are yours to move or delete from a PC: %s."
-msgstr "EmulationStation non elenca giochi in roms/%s, e qui si possono eliminare solo giochi che elenca. Una cartella che non è un sistema Batocera, e file che non mostra (file BIOS, residui di una copia), spetta a te spostarli o eliminarli da un PC: %s."
+msgid "EmulationStation lists no games in roms/%(folder)s, and only games it lists can be deleted here. A folder that isn't a Batocera system, and files it doesn't show (BIOS files, a copy's leftovers), are yours to move or delete from a PC: %(path)s."
+msgstr "EmulationStation non elenca giochi in roms/%(folder)s, e qui si possono eliminare solo giochi che elenca. Una cartella che non è un sistema Batocera, e file che non mostra (file BIOS, residui di una copia), spetta a te spostarli o eliminarli da un PC: %(path)s."
 
 #: rbui/screens/space.py
-msgid "Every game here comes to %s: not the %d GB that download needs"
-msgstr "Tutti i giochi qui fanno %s: meno dei %d GB che servono al download"
+msgid "Every game here comes to %(size)s: not the %(need)d GB that download needs"
+msgstr "Tutti i giochi qui fanno %(size)s: meno dei %(need)d GB che servono al download"
 
 #: rbui/screens/space.py
 msgid "Every game on the box, least played first"
@@ -7177,14 +7177,14 @@ msgid "No partial files, empty game folders or copies of converted games. Partia
 msgstr "Nessun file parziale, cartella di gioco vuota o copia di giochi convertiti. I download parziali ancora in coda restano per poter riprendere."
 
 #: rbui/screens/space.py
-msgid "Not downloaded by RomM-o-Cera (%d): %s and %s more."
-msgid_plural "Not downloaded by RomM-o-Cera (%d): %s and %s more."
-msgstr[0] "Non scaricati da RomM-o-Cera (%d): %s e %s altro."
-msgstr[1] "Non scaricati da RomM-o-Cera (%d): %s e altri %s."
+msgid "Not downloaded by RomM-o-Cera (%(n)d): %(names)s and %(more)s more."
+msgid_plural "Not downloaded by RomM-o-Cera (%(n)d): %(names)s and %(more)s more."
+msgstr[0] "Non scaricati da RomM-o-Cera (%(n)d): %(names)s e %(more)s altro."
+msgstr[1] "Non scaricati da RomM-o-Cera (%(n)d): %(names)s e altri %(more)s."
 
 #: rbui/screens/space.py
-msgid "Not downloaded by RomM-o-Cera (%d): %s."
-msgstr "Non scaricati da RomM-o-Cera (%d): %s."
+msgid "Not downloaded by RomM-o-Cera (%(n)d): %(names)s."
+msgstr "Non scaricati da RomM-o-Cera (%(n)d): %(names)s."
 
 #: rbui/screens/space.py
 msgid "Nothing picked yet"
@@ -7215,10 +7215,10 @@ msgid "Pick enough to free %d GB"
 msgstr "Seleziona abbastanza da liberare %d GB"
 
 #: rbui/screens/space.py
-msgid "Picked %s game (%s) — check the list, then {X} to delete them"
-msgid_plural "Picked %s games (%s) — check the list, then {X} to delete them"
-msgstr[0] "Selezionato %s gioco (%s) — controlla la lista, poi {X} per eliminarlo"
-msgstr[1] "Selezionati %s giochi (%s) — controlla la lista, poi {X} per eliminarli"
+msgid "Picked %(n)s game (%(size)s) — check the list, then {X} to delete them"
+msgid_plural "Picked %(n)s games (%(size)s) — check the list, then {X} to delete them"
+msgstr[0] "Selezionato %(n)s gioco (%(size)s) — controlla la lista, poi {X} per eliminarlo"
+msgstr[1] "Selezionati %(n)s giochi (%(size)s) — controlla la lista, poi {X} per eliminarli"
 
 #: rbui/screens/space.py
 msgid "Scratch space an interrupted download or unpack left behind."
@@ -7241,8 +7241,8 @@ msgid "Why it's here"
 msgstr "Perché è qui"
 
 #: rbui/screens/space.py
-msgid "of %s   Keep free on disk: %s (Settings)"
-msgstr "di %s   Tieni libero su disco: %s (Impostazioni)"
+msgid "of %(total)s   Keep free on disk: %(keep)s (Settings)"
+msgstr "di %(total)s   Tieni libero su disco: %(keep)s (Impostazioni)"
 
 #: rbui/screens/text_input.py
 msgid "Cancel"
@@ -7261,12 +7261,12 @@ msgid "{START} saves · {B} leaves it as it was"
 msgstr "{START} salva · {B} lascia com'era"
 
 #: rbui/screens/themes.py
-msgid "%s accent, %s tint at %d%%; %s"
-msgstr "Accento %s, tinta %s al %d%%; %s"
+msgid "%(accent)s accent, %(tint)s tint at %(strength)d%%; %(mode)s"
+msgstr "Accento %(accent)s, tinta %(tint)s al %(strength)d%%; %(mode)s"
 
 #: rbui/screens/themes.py
-msgid "%s accent, neutral grey; %s"
-msgstr "Accento %s, grigio neutro; %s"
+msgid "%(accent)s accent, neutral grey; %(mode)s"
+msgstr "Accento %(accent)s, grigio neutro; %(mode)s"
 
 #: rbui/screens/themes.py
 msgid "%s has no OLED version"
@@ -7713,8 +7713,8 @@ msgstr[0] "{:,} altra versione"
 msgstr[1] "{:,} altre versioni"
 
 #: rbui/screens/welcome.py
-msgid "%s Now: %s"
-msgstr "%s Ora: %s"
+msgid "%(says)s Now: %(file)s"
+msgstr "%(says)s Ora: %(file)s"
 
 #: rbui/screens/welcome.py
 msgid "Advanced"
@@ -8365,8 +8365,8 @@ msgid "Already queued: it waits for %s of space"
 msgstr "Già in coda: aspetta %s di spazio"
 
 #: rbui/widgets/hero.py
-msgid "Downloading %d%%, %s/s"
-msgstr "Download %d%%, %s/s"
+msgid "Downloading %(percent)d%%, %(speed)s/s"
+msgstr "Download %(percent)d%%, %(speed)s/s"
 
 #: rbui/widgets/hero.py
 msgid "Not on this box"
@@ -8377,8 +8377,8 @@ msgid "Retry download"
 msgstr "Riprova download"
 
 #: rbui/widgets/hero.py
-msgid "Saved to roms/%s, then %s."
-msgstr "Salvato in roms/%s, poi %s."
+msgid "Saved to roms/%(folder)s, then %(format)s."
+msgstr "Salvato in roms/%(folder)s, poi %(format)s."
 
 #: rbui/widgets/hero.py
 msgid "Starts it in EmulationStation."
@@ -8436,20 +8436,20 @@ msgid "Type"
 msgstr "Scrivi"
 
 #: romm/api.py
-msgid "%s download failed (%s)"
-msgstr "Download di %s non riuscito (%s)"
+msgid "%(file)s download failed (%(error)s)"
+msgstr "Download di %(file)s non riuscito (%(error)s)"
 
 #: romm/api.py
-msgid "%s download failed: HTTP %d"
-msgstr "Download di %s non riuscito: HTTP %d"
+msgid "%(file)s download failed: HTTP %(error)d"
+msgstr "Download di %(file)s non riuscito: HTTP %(error)d"
 
 #: romm/api.py
 msgid "%ss"
 msgstr "%ss"
 
 #: romm/api.py
-msgid "A pairing code has %d characters (that was %d)"
-msgstr "Un codice di associazione ha %d caratteri (questo ne aveva %d)"
+msgid "A pairing code has %(want)d characters (that was %(got)d)"
+msgstr "Un codice di associazione ha %(want)d caratteri (questo ne aveva %(got)d)"
 
 #: romm/api.py
 msgid "A pairing code is only letters and digits"
@@ -8524,8 +8524,8 @@ msgid "Response larger than %s; refused."
 msgstr "Risposta più grande di %s; rifiutata."
 
 #: romm/api.py
-msgid "RomM error HTTP %d on %s"
-msgstr "Errore RomM HTTP %d su %s"
+msgid "RomM error HTTP %(status)d on %(path)s"
+msgstr "Errore RomM HTTP %(status)d su %(path)s"
 
 #: romm/api.py
 msgid "RomM error HTTP %d while pairing"
@@ -8600,8 +8600,8 @@ msgid "This server wants https: change the server address to https://"
 msgstr "Questo server vuole https: cambia l'indirizzo del server in https://"
 
 #: romm/api.py
-msgid "This token can't read %s (it needs %s): pair again, or make a token that may"
-msgstr "Questo token non può leggere %s (serve %s): associa di nuovo, o crea un token che possa"
+msgid "This token can't read %(what)s (it needs %(scope)s): pair again, or make a token that may"
+msgstr "Questo token non può leggere %(what)s (serve %(scope)s): associa di nuovo, o crea un token che possa"
 
 #: romm/api.py rbui/app.py
 msgid "Token rejected"
@@ -8636,8 +8636,8 @@ msgid "Bigger than RomM's copy by %d bytes (a copy with a header added)"
 msgstr "Più grande della copia di RomM di %d byte (una copia con un header aggiunto)"
 
 #: romm/audit.py
-msgid "Bigger than RomM's copy: %s vs %s"
-msgstr "Più grande della copia di RomM: %s contro %s"
+msgid "Bigger than RomM's copy: %(size)s vs %(romm)s"
+msgstr "Più grande della copia di RomM: %(size)s contro %(romm)s"
 
 #: romm/audit.py
 msgid "CHD failed chdman verify"
@@ -8658,8 +8658,8 @@ msgid "Can't be read: the data in it is damaged"
 msgstr "Impossibile leggerlo: i dati sono danneggiati"
 
 #: romm/audit.py
-msgid "Can't read the folder %s (%s)"
-msgstr "Impossibile leggere la cartella %s (%s)"
+msgid "Can't read the folder %(folder)s (%(why)s)"
+msgstr "Impossibile leggere la cartella %(folder)s (%(why)s)"
 
 #: romm/audit.py
 msgid "Can't read the folder roms (%s)"
@@ -8712,16 +8712,16 @@ msgid "I/O error"
 msgstr "Errore di I/O"
 
 #: romm/audit.py
-msgid "Incomplete disc image: %d%% missing (%s of %s sectors in RomM's copy)"
-msgstr "Immagine disco incompleta: manca il %d%% (%s di %s settori nella copia di RomM)"
+msgid "Incomplete disc image: %(percent)d%% missing (%(have)s of %(total)s sectors in RomM's copy)"
+msgstr "Immagine disco incompleta: manca il %(percent)d%% (%(have)s di %(total)s settori nella copia di RomM)"
 
 #: romm/audit.py
-msgid "Incomplete disc image: %d%% missing (%s of %s sectors)"
-msgstr "Immagine disco incompleta: manca il %d%% (%s di %s settori)"
+msgid "Incomplete disc image: %(percent)d%% missing (%(have)s of %(total)s sectors)"
+msgstr "Immagine disco incompleta: manca il %(percent)d%% (%(have)s di %(total)s settori)"
 
 #: romm/audit.py
-msgid "May be cut short: a file on the disc reaches past its end (%s of %s sectors; some discs list dummy files)"
-msgstr "Potrebbe essere troncato: un file sul disco arriva oltre la sua fine (%s di %s settori; alcuni dischi elencano file fittizi)"
+msgid "May be cut short: a file on the disc reaches past its end (%(end)s of %(total)s sectors; some discs list dummy files)"
+msgstr "Potrebbe essere troncato: un file sul disco arriva oltre la sua fine (%(end)s di %(total)s settori; alcuni dischi elencano file fittizi)"
 
 #: romm/audit.py romm/pkg.py romm/ps3.py
 msgid "Missing file: %s"
@@ -8752,12 +8752,12 @@ msgid "Smaller than RomM's copy by %d bytes (a copy without its header)"
 msgstr "Più piccolo della copia di RomM di %d byte (una copia senza il suo header)"
 
 #: romm/audit.py
-msgid "Smaller than RomM's copy: %s vs %s (incomplete)"
-msgstr "Più piccolo della copia di RomM: %s contro %s (incompleto)"
+msgid "Smaller than RomM's copy: %(size)s vs %(romm)s (incomplete)"
+msgstr "Più piccolo della copia di RomM: %(size)s contro %(romm)s (incompleto)"
 
 #: romm/audit.py
-msgid "Smaller than RomM's copy: %s vs %s (trimmed or incomplete)"
-msgstr "Più piccolo della copia di RomM: %s contro %s (ridotto o incompleto)"
+msgid "Smaller than RomM's copy: %(size)s vs %(romm)s (trimmed or incomplete)"
+msgstr "Più piccolo della copia di RomM: %(size)s contro %(romm)s (ridotto o incompleto)"
 
 #: romm/audit.py
 msgid "Solid %s: Eden can't start it (Compress games already here rewrites it)"
@@ -8768,8 +8768,8 @@ msgid "The drive with the games changed during the check (%s)"
 msgstr "L'unità con i giochi è cambiata durante il controllo (%s)"
 
 #: romm/audit.py
-msgid "The drive with the games stopped answering (%s: %s)"
-msgstr "L'unità con i giochi ha smesso di rispondere (%s: %s)"
+msgid "The drive with the games stopped answering (%(path)s: %(why)s)"
+msgstr "L'unità con i giochi ha smesso di rispondere (%(path)s: %(why)s)"
 
 #: romm/audit.py
 msgid "The folder %s changed during the check"
@@ -8816,16 +8816,16 @@ msgid "folder"
 msgstr "cartella"
 
 #: romm/config.py
+msgid "%(start)s – %(end)s"
+msgstr "%(start)s – %(end)s"
+
+#: romm/config.py
 msgid "%d am"
 msgstr "%d am"
 
 #: romm/config.py
 msgid "%d pm"
 msgstr "%d pm"
-
-#: romm/config.py
-msgid "%s – %s"
-msgstr "%s – %s"
 
 #: romm/config.py
 msgid "3DS to .zcci"
@@ -9444,8 +9444,8 @@ msgid "Compressed file cut short"
 msgstr "File compresso troncato"
 
 #: romm/convert.py
-msgid "Compressed file cut short (%s of %s)"
-msgstr "File compresso troncato (%s di %s)"
+msgid "Compressed file cut short (%(have)s of %(size)s)"
+msgstr "File compresso troncato (%(have)s di %(size)s)"
 
 #: romm/convert.py
 msgid "Compressed file damaged (dolphin-tool couldn't read all of it)"
@@ -9464,8 +9464,8 @@ msgid "Compressed file damaged: %s"
 msgstr "File compresso danneggiato: %s"
 
 #: romm/convert.py
-msgid "Not a readable %s: %s"
-msgstr "Non è un %s leggibile: %s"
+msgid "Not a readable %(format)s: %(why)s"
+msgstr "Non è un %(format)s leggibile: %(why)s"
 
 #: romm/convert.py
 msgid "Not a readable .zcci (damaged header)"
@@ -9492,8 +9492,8 @@ msgid "PS4 folder"
 msgstr "Cartella PS4"
 
 #: romm/convert.py
-msgid "Packed from a different file than RomM's (%s vs %s)"
-msgstr "Compresso da un file diverso da quello di RomM (%s contro %s)"
+msgid "Packed from a different file than RomM's (%(size)s vs %(romm)s)"
+msgstr "Compresso da un file diverso da quello di RomM (%(size)s contro %(romm)s)"
 
 #: romm/convert.py
 msgid "The disc image inside is missing (%s)"
@@ -9556,8 +9556,8 @@ msgid "cut short"
 msgstr "troncato"
 
 #: romm/convert.py
-msgid "cut short (%s of %s)"
-msgstr "troncato (%s di %s)"
+msgid "cut short (%(have)s of %(size)s)"
+msgstr "troncato (%(have)s di %(size)s)"
 
 #: romm/convert.py
 msgid "damaged (its SHA-256 doesn't match)"
@@ -9568,8 +9568,8 @@ msgid "damaged seek table"
 msgstr "tabella seek danneggiata"
 
 #: romm/convert.py
-msgid "decodes to %d bytes, header says %d"
-msgstr "si decodifica in %d byte, l'header dice %d"
+msgid "decodes to %(got)d bytes, header says %(want)d"
+msgstr "si decodifica in %(got)d byte, l'header dice %(want)d"
 
 #: romm/convert.py
 msgid "dolphin-tool found errors in %s blocks (damaged, or a bad dump)"
@@ -9716,12 +9716,12 @@ msgid "copying %s's game partition came up short; left as it is"
 msgstr "la copia della partizione di gioco di %s è risultata incompleta; resta com'è"
 
 #: romm/discs.py
-msgid "cut short (%d of %d bytes)"
-msgstr "troncato (%d di %d byte)"
+msgid "cut short (%(have)d of %(size)d bytes)"
+msgstr "troncato (%(have)d di %(size)d byte)"
 
 #: romm/discs.py
-msgid "cut short (block %d of %d)"
-msgstr "troncato (blocco %d di %d)"
+msgid "cut short (block %(block)d of %(total)d)"
+msgstr "troncato (blocco %(block)d di %(total)d)"
 
 #: romm/discs.py
 msgid "cut short (the block index doesn't fit in the file)"
@@ -9744,28 +9744,28 @@ msgid "damaged CSO header (v2 header size %d)"
 msgstr "header CSO danneggiato (dimensione header v2 %d)"
 
 #: romm/discs.py
-msgid "damaged block %d of %d (%d bytes, expected %d)"
-msgstr "blocco %d di %d danneggiato (%d byte, previsti %d)"
+msgid "damaged block %(block)d of %(total)d (%(got)d bytes, expected %(want)d)"
+msgstr "blocco %(block)d di %(total)d danneggiato (%(got)d byte, previsti %(want)d)"
 
 #: romm/discs.py
-msgid "damaged block %d of %d (%s)"
-msgstr "blocco %d di %d danneggiato (%s)"
+msgid "damaged block %(block)d of %(total)d (%(why)s)"
+msgstr "blocco %(block)d di %(total)d danneggiato (%(why)s)"
 
 #: romm/discs.py
-msgid "damaged block %d of %d (incomplete deflate data)"
-msgstr "blocco %d di %d danneggiato (dati deflate incompleti)"
+msgid "damaged block %(block)d of %(total)d (incomplete deflate data)"
+msgstr "blocco %(block)d di %(total)d danneggiato (dati deflate incompleti)"
 
 #: romm/discs.py
-msgid "damaged block %d of %d (stored, %d bytes for %d)"
-msgstr "blocco %d di %d danneggiato (non compresso, %d byte per %d)"
+msgid "damaged block %(block)d of %(total)d (stored, %(got)d bytes for %(want)d)"
+msgstr "blocco %(block)d di %(total)d danneggiato (non compresso, %(got)d byte per %(want)d)"
 
 #: romm/discs.py
-msgid "damaged block index (entry %d of %d)"
-msgstr "indice dei blocchi danneggiato (voce %d di %d)"
+msgid "damaged block index (entry %(entry)d of %(total)d)"
+msgstr "indice dei blocchi danneggiato (voce %(entry)d di %(total)d)"
 
 #: romm/discs.py
-msgid "decoded %d of %d bytes"
-msgstr "decodificati %d di %d byte"
+msgid "decoded %(done)d of %(total)d bytes"
+msgstr "decodificati %(done)d di %(total)d byte"
 
 #: romm/discs.py
 msgid "not a CSO image"
@@ -9775,13 +9775,33 @@ msgstr "non è un'immagine CSO"
 msgid "not a whole number of 2048-byte sectors (%d bytes)"
 msgstr "non è un numero intero di settori da 2048 byte (%d byte)"
 
-#: romm/downloader.py rbui/draw.py
-msgid "%s (Disc %d)"
-msgstr "%s (Disco %d)"
+#: romm/downloader.py
+msgid "%(error)s Retrying in %(seconds)d s."
+msgstr "%(error)s Nuovo tentativo tra %(seconds)d s."
 
 #: romm/downloader.py
-msgid "%s Retrying in %d s."
-msgstr "%s Nuovo tentativo tra %d s."
+msgid "%(file)s didn't download (%(why)s)"
+msgstr "%(file)s non è stato scaricato (%(why)s)"
+
+#: romm/downloader.py
+msgid "%(file)s is already in %(folder)s and isn't this game's; not unpacking over it"
+msgstr "%(file)s è già in %(folder)s e non è di questo gioco; l'estrazione non lo sovrascrive"
+
+#: romm/downloader.py
+msgid "%(file)s stays packed: %(need)s more room is needed to unpack it"
+msgstr "%(file)s resta compresso: servono altri %(need)s di spazio per estrarlo"
+
+#: romm/downloader.py
+msgid "%(file)s stays packed: %(why)s"
+msgstr "%(file)s resta compresso: %(why)s"
+
+#: romm/downloader.py rbui/draw.py
+msgid "%(game)s (Disc %(disc)d)"
+msgstr "%(game)s (Disco %(disc)d)"
+
+#: romm/downloader.py
+msgid "%(what)s ready, but %(why)s"
+msgstr "%(what)s pronto, ma %(why)s"
 
 #: romm/downloader.py
 msgid "%s changed since you confirmed, so it was kept beside RomM's copy"
@@ -9790,14 +9810,6 @@ msgstr "%s è cambiato dopo la tua conferma, quindi è stato conservato accanto 
 #: romm/downloader.py
 msgid "%s couldn't be set up for Eden"
 msgstr "%s non si è potuto preparare per Eden"
-
-#: romm/downloader.py
-msgid "%s didn't download (%s)"
-msgstr "%s non è stato scaricato (%s)"
-
-#: romm/downloader.py
-msgid "%s is already in %s and isn't this game's; not unpacking over it"
-msgstr "%s è già in %s e non è di questo gioco; l'estrazione non lo sovrascrive"
 
 #: romm/downloader.py
 msgid "%s is already on the box and wasn't downloaded by RomM-o-Cera; not writing over it. Move or rename it, then try again"
@@ -9822,18 +9834,6 @@ msgstr "%s sul dispositivo è un link non creato dall'app; non si scrive attrave
 #: romm/downloader.py
 msgid "%s ready"
 msgstr "%s pronto"
-
-#: romm/downloader.py
-msgid "%s ready, but %s"
-msgstr "%s pronto, ma %s"
-
-#: romm/downloader.py
-msgid "%s stays packed: %s"
-msgstr "%s resta compresso: %s"
-
-#: romm/downloader.py
-msgid "%s stays packed: %s more room is needed to unpack it"
-msgstr "%s resta compresso: servono altri %s di spazio per estrarlo"
 
 #: romm/downloader.py
 msgid "%s was there already and was left as it is"
@@ -9868,16 +9868,16 @@ msgid "Download interrupted (%s)."
 msgstr "Download interrotto (%s)."
 
 #: romm/downloader.py
-msgid "Download stopped early (%s of %s)."
-msgstr "Download fermato in anticipo (%s di %s)."
+msgid "Download stopped early (%(got)s of %(size)s)."
+msgstr "Download fermato in anticipo (%(got)s di %(size)s)."
+
+#: romm/downloader.py
+msgid "Downloaded, not playable: %(what)s, but %(why)s"
+msgstr "Scaricato, non giocabile: %(what)s, ma %(why)s"
 
 #: romm/downloader.py
 msgid "Downloaded, not playable: %s"
 msgstr "Scaricato, non giocabile: %s"
-
-#: romm/downloader.py
-msgid "Downloaded, not playable: %s, but %s"
-msgstr "Scaricato, non giocabile: %s, ma %s"
 
 #: romm/downloader.py romm/ps4.py rbui/screens/downloads.py
 msgid "Downloading"
@@ -9940,8 +9940,8 @@ msgid "Setting up its update and DLC for Eden"
 msgstr "Preparazione di aggiornamento e DLC per Eden"
 
 #: romm/downloader.py
-msgid "Size mismatch (%d != %d bytes)."
-msgstr "Dimensione diversa (%d != %d byte)."
+msgid "Size mismatch (%(got)d != %(want)d bytes)."
+msgstr "Dimensione diversa (%(got)d != %(want)d byte)."
 
 #: romm/downloader.py
 msgid "TLS certificate rejected"
@@ -10056,36 +10056,36 @@ msgid "the old copy is still there"
 msgstr "la vecchia copia c'è ancora"
 
 #: romm/es.py
-msgid "%s, but %s"
-msgstr "%s, ma %s"
+msgid "%(what)s, but %(why)s"
+msgstr "%(what)s, ma %(why)s"
 
 #: romm/es.py
-msgid "Couldn't delete all of %s: %s and %d more is still there"
-msgid_plural "Couldn't delete all of %s: %s and %d more is still there"
-msgstr[0] "Impossibile eliminare tutto di %s: %s e %d altro è ancora lì"
-msgstr[1] "Impossibile eliminare tutto di %s: %s e altri %d sono ancora lì"
+msgid "Couldn't delete all of %(game)s: %(file)s and %(more)d more is still there"
+msgid_plural "Couldn't delete all of %(game)s: %(file)s and %(more)d more is still there"
+msgstr[0] "Impossibile eliminare tutto di %(game)s: %(file)s e %(more)d altro è ancora lì"
+msgstr[1] "Impossibile eliminare tutto di %(game)s: %(file)s e altri %(more)d sono ancora lì"
 
 #: romm/es.py
-msgid "Couldn't delete all of %s: %s is still there"
-msgstr "Impossibile eliminare tutto di %s: %s è ancora lì"
+msgid "Couldn't delete all of %(game)s: %(file)s is still there"
+msgstr "Impossibile eliminare tutto di %(game)s: %(file)s è ancora lì"
 
 #: romm/es.py
-msgid "Couldn't delete all of the game: %s and %d more is still there"
-msgid_plural "Couldn't delete all of the game: %s and %d more is still there"
-msgstr[0] "Impossibile eliminare tutto il gioco: %s e %d altro è ancora lì"
-msgstr[1] "Impossibile eliminare tutto il gioco: %s e altri %d sono ancora lì"
+msgid "Couldn't delete all of the game: %(file)s and %(more)d more is still there"
+msgid_plural "Couldn't delete all of the game: %(file)s and %(more)d more is still there"
+msgstr[0] "Impossibile eliminare tutto il gioco: %(file)s e %(more)d altro è ancora lì"
+msgstr[1] "Impossibile eliminare tutto il gioco: %(file)s e altri %(more)d sono ancora lì"
 
 #: romm/es.py
 msgid "Couldn't delete all of the game: %s is still there"
 msgstr "Impossibile eliminare tutto il gioco: %s è ancora lì"
 
 #: romm/es.py romm/library.py rbui/app.py
-msgid "Deleted %s — %s freed"
-msgstr "Eliminato %s — liberati %s"
+msgid "Deleted %(game)s — %(size)s freed"
+msgstr "Eliminato %(game)s — liberati %(size)s"
 
 #: romm/es.py
-msgid "EmulationStation answered HTTP %d to %s"
-msgstr "EmulationStation ha risposto HTTP %d a %s"
+msgid "EmulationStation answered HTTP %(status)d to %(path)s"
+msgstr "EmulationStation ha risposto HTTP %(status)d a %(path)s"
 
 #: romm/es.py
 msgid "EmulationStation didn't answer (%s)"
@@ -10318,16 +10318,16 @@ msgid "it's a game's update: the game's own package isn't with it, and it needs 
 msgstr "è un aggiornamento di un gioco: il pacchetto del gioco non c'è e serve"
 
 #: romm/pkg.py
-msgid "it's cut short (%s of %s): download it again, or replace RomM's copy"
-msgstr "è troncato (%s di %s): scaricalo di nuovo o sostituisci la copia su RomM"
+msgid "it's cut short (%(have)s of %(size)s): download it again, or replace RomM's copy"
+msgstr "è troncato (%(have)s di %(size)s): scaricalo di nuovo o sostituisci la copia su RomM"
 
 #: romm/pkg.py
 msgid "it's cut short: download it again, or replace RomM's copy"
 msgstr "è troncato: scaricalo di nuovo o sostituisci la copia su RomM"
 
 #: romm/ps3.py
-msgid "%s didn't come out right (%s); left as it is"
-msgstr "%s non è venuto bene (%s); resta com'è"
+msgid "%(file)s didn't come out right (%(why)s); left as it is"
+msgstr "%(file)s non è venuto bene (%(why)s); resta com'è"
 
 #: romm/ps3.py
 msgid "%s didn't come out right (wrong key?)"
@@ -10426,12 +10426,12 @@ msgid "the zip is damaged (%s)"
 msgstr "lo zip è danneggiato (%s)"
 
 #: romm/ps3.py
-msgid "two files named %s"
-msgstr "due file chiamati %s"
+msgid "two files named %(first)s and %(second)s (a game folder can't hold both)"
+msgstr "due file chiamati %(first)s e %(second)s (una cartella di gioco non può contenerli entrambi)"
 
 #: romm/ps3.py
-msgid "two files named %s and %s (a game folder can't hold both)"
-msgstr "due file chiamati %s e %s (una cartella di gioco non può contenerli entrambi)"
+msgid "two files named %s"
+msgstr "due file chiamati %s"
 
 #: romm/ps3.py
 msgid "unsafe name on the disc: %r"
@@ -10530,8 +10530,8 @@ msgid "is cut short"
 msgstr "è troncato"
 
 #: romm/stfs.py
-msgid "is damaged (%s ends %d bytes early)"
-msgstr "è danneggiato (%s finisce %d byte prima)"
+msgid "is damaged (%(file)s ends %(missing)d bytes early)"
+msgstr "è danneggiato (%(file)s finisce %(missing)d byte prima)"
 
 #: romm/stfs.py
 msgid "is damaged (block %d doesn't match its SHA-1)"
@@ -10558,16 +10558,16 @@ msgid "not an Xbox 360 package"
 msgstr "non è un pacchetto Xbox 360"
 
 #: romm/switch.py
-msgid "%s doesn't match its id (SHA-256 %s…)"
-msgstr "%s non corrisponde al suo id (SHA-256 %s…)"
+msgid "%(file)s doesn't match its id (SHA-256 %(digest)s…)"
+msgstr "%(file)s non corrisponde al suo id (SHA-256 %(digest)s…)"
+
+#: romm/switch.py
+msgid "%(file)s: %(got)d blocks, expected %(want)d"
+msgstr "%(file)s: %(got)d blocchi, previsti %(want)d"
 
 #: romm/switch.py
 msgid "%s is empty"
 msgstr "%s è vuoto"
-
-#: romm/switch.py
-msgid "%s: %d blocks, expected %d"
-msgstr "%s: %d blocchi, previsti %d"
 
 #: romm/switch.py
 msgid "already block-compressed (Eden plays it)"
@@ -10622,8 +10622,8 @@ msgid "damaged file list (%s overlaps another file)"
 msgstr "elenco file danneggiato (%s si sovrappone a un altro file)"
 
 #: romm/switch.py
-msgid "decodes to %d bytes, its sections hold %d"
-msgstr "si decodifica in %d byte, le sue sezioni ne contengono %d"
+msgid "decodes to %(got)d bytes, its sections hold %(want)d"
+msgstr "si decodifica in %(got)d byte, le sue sezioni ne contengono %(want)d"
 
 #: romm/switch.py
 msgid "decodes to more than its sections hold"
@@ -10658,20 +10658,28 @@ msgid "zstd couldn't start"
 msgstr "zstd non è riuscito ad avviarsi"
 
 #: romm/tools.py
-msgid "%s aren't built for this CPU (%s)."
-msgstr "%s non sono fatti per questa CPU (%s)."
+msgid "%(tool)s aren't built for this CPU (%(cpu)s)."
+msgstr "%(tool)s non sono fatti per questa CPU (%(cpu)s)."
 
 #: romm/tools.py
-msgid "%s doesn't run on this box (%s)."
-msgstr "%s non funziona su questo dispositivo (%s)."
+msgid "%(tool)s doesn't run on this box (%(why)s)."
+msgstr "%(tool)s non funziona su questo dispositivo (%(why)s)."
+
+#: romm/tools.py
+msgid "%(tool)s don't run on this box (%(why)s)."
+msgstr "%(tool)s non funzionano su questo dispositivo (%(why)s)."
+
+#: romm/tools.py
+msgid "%(tool)s isn't built for this CPU (%(cpu)s)."
+msgstr "%(tool)s non è fatto per questa CPU (%(cpu)s)."
+
+#: romm/tools.py
+msgid "%(tool)s was downloaded but couldn't be unpacked on this box (%(why)s)."
+msgstr "%(tool)s è stato scaricato ma non si è potuto estrarre su questo dispositivo (%(why)s)."
 
 #: romm/tools.py
 msgid "%s doesn't run on this box."
 msgstr "%s non funziona su questo dispositivo."
-
-#: romm/tools.py
-msgid "%s don't run on this box (%s)."
-msgstr "%s non funzionano su questo dispositivo (%s)."
 
 #: romm/tools.py
 msgid "%s don't run on this box."
@@ -10682,16 +10690,8 @@ msgid "%s downloads by itself when needed"
 msgstr "%s si scarica da solo quando serve"
 
 #: romm/tools.py
-msgid "%s isn't built for this CPU (%s)."
-msgstr "%s non è fatto per questa CPU (%s)."
-
-#: romm/tools.py
-msgid "%s was downloaded but couldn't be unpacked on this box (%s)."
-msgstr "%s è stato scaricato ma non si è potuto estrarre su questo dispositivo (%s)."
-
-#: romm/tools.py
-msgid "Couldn't download %s (HTTP %d)."
-msgstr "Impossibile scaricare %s (HTTP %d)."
+msgid "Couldn't download %(tool)s (HTTP %(status)d)."
+msgstr "Impossibile scaricare %(tool)s (HTTP %(status)d)."
 
 #: romm/tools.py
 msgid "Couldn't reach GitHub to download %s. Check this box's internet connection, then try again."
@@ -10738,8 +10738,8 @@ msgid "Smaller files xenia-canary opens directly"
 msgstr "File più piccoli che xenia-canary apre direttamente"
 
 #: romm/tools.py
-msgid "The %s archive has no %s in it."
-msgstr "L'archivio %s non contiene %s."
+msgid "The %(tool)s archive has no %(file)s in it."
+msgstr "L'archivio %(tool)s non contiene %(file)s."
 
 #: romm/tools.py
 msgid "The %s download didn't match its checksum; not installed."
@@ -10786,8 +10786,8 @@ msgid "Turning it on downloads wuatool once"
 msgstr "Attivarlo scarica wuatool una volta"
 
 #: romm/tools.py
-msgid "Unexpected file in the %s archive: %s"
-msgstr "File inatteso nell'archivio %s: %s"
+msgid "Unexpected file in the %(tool)s archive: %(file)s"
+msgstr "File inatteso nell'archivio %(tool)s: %(file)s"
 
 #: romm/tools.py
 msgid "Wii U compression"
@@ -10826,20 +10826,24 @@ msgid "{A} downloads wuatool (once, about 2 MB)"
 msgstr "{A} scarica wuatool (una volta, circa 2 MB)"
 
 #: romm/unseen.py
-msgid "%s doesn't list %s — ES can't list it here"
-msgstr "%s non elenca %s — ES non può elencarlo qui"
+msgid "%(archive)s has the same name as %(game)s here: unpacked, ES would list both as one game. Same game: delete the archive. Another game: rename one of them"
+msgstr "%(archive)s ha lo stesso nome di %(game)s qui: estratto, ES elencherebbe entrambi come un solo gioco. Stesso gioco: elimina l'archivio. Altro gioco: rinomina uno dei due"
 
 #: romm/unseen.py
-msgid "%s doesn't list %s — ES can't see it"
-msgstr "%s non elenca %s — ES non lo vede"
+msgid "%(archive)s unpacks to %(size)s, and only %(free)s is free (Keep free on disk is %(keep)s): free some space first"
+msgstr "%(archive)s si estrae in %(size)s, e ci sono liberi solo %(free)s (Tieni libero su disco è %(keep)s): libera prima un po' di spazio"
 
 #: romm/unseen.py
-msgid "%s has the same name as %s here: unpacked, ES would list both as one game. Same game: delete the archive. Another game: rename one of them"
-msgstr "%s ha lo stesso nome di %s qui: estratto, ES elencherebbe entrambi come un solo gioco. Stesso gioco: elimina l'archivio. Altro gioco: rinomina uno dei due"
+msgid "%(file)s is already in %(folder)s/; not moving over it"
+msgstr "%(file)s è già in %(folder)s/; non viene sovrascritto"
 
 #: romm/unseen.py
-msgid "%s is already in %s/; not moving over it"
-msgstr "%s è già in %s/; non viene sovrascritto"
+msgid "%(system)s doesn't list %(ext)s — ES can't list it here"
+msgstr "%(system)s non elenca %(ext)s — ES non può elencarlo qui"
+
+#: romm/unseen.py
+msgid "%(system)s doesn't list %(ext)s — ES can't see it"
+msgstr "%(system)s non elenca %(ext)s — ES non lo vede"
 
 #: romm/unseen.py
 msgid "%s isn't a plain file; not moving it"
@@ -10850,10 +10854,6 @@ msgid "%s isn't there any more"
 msgstr "%s non c'è più"
 
 #: romm/unseen.py
-msgid "%s unpacks to %s, and only %s is free (Keep free on disk is %s): free some space first"
-msgstr "%s si estrae in %s, e ci sono liberi solo %s (Tieni libero su disco è %s): libera prima un po' di spazio"
-
-#: romm/unseen.py
 msgid "%s wasn't unpacked"
 msgstr "%s non è stato estratto"
 
@@ -10862,20 +10862,20 @@ msgid "Can't move to %s"
 msgstr "Impossibile spostare in %s"
 
 #: romm/unseen.py
-msgid "Couldn't delete %s (%s)"
-msgstr "Impossibile eliminare %s (%s)"
+msgid "Couldn't delete %(file)s (%(why)s)"
+msgstr "Impossibile eliminare %(file)s (%(why)s)"
 
 #: romm/unseen.py
-msgid "Couldn't move %s (%s)"
-msgstr "Impossibile spostare %s (%s)"
+msgid "Couldn't move %(file)s (%(why)s)"
+msgstr "Impossibile spostare %(file)s (%(why)s)"
 
 #: romm/unseen.py
 msgid "ES can't list this file: no system takes %s"
 msgstr "ES non può elencare questo file: nessun sistema accetta %s"
 
 #: romm/unseen.py
-msgid "ES lists %s files in %s/: nothing to unpack"
-msgstr "ES elenca file %s in %s/: niente da estrarre"
+msgid "ES lists %(ext)s files in %(folder)s/: nothing to unpack"
+msgstr "ES elenca file %(ext)s in %(folder)s/: niente da estrarre"
 
 #: romm/unseen.py
 msgid "PS3 disc in a zip that can't be read"
@@ -10902,20 +10902,20 @@ msgid "Something is already in %s/ under that name; not moving over it"
 msgstr "C'è già qualcosa in %s/ con quel nome; non viene sovrascritto"
 
 #: romm/unseen.py
-msgid "a %s game in %s/"
-msgstr "un gioco %s in %s/"
+msgid "a %(systems)s game in %(folder)s/"
+msgstr "un gioco %(systems)s in %(folder)s/"
 
 #: romm/unseen.py
-msgid "a %s image in %s/"
-msgstr "un'immagine %s in %s/"
+msgid "a %(systems)s image in %(folder)s/"
+msgstr "un'immagine %(systems)s in %(folder)s/"
 
 #: romm/unseen.py
-msgid "an %s game in %s/"
-msgstr "un gioco %s in %s/"
+msgid "an %(systems)s game in %(folder)s/"
+msgstr "un gioco %(systems)s in %(folder)s/"
 
 #: romm/unseen.py
-msgid "an %s image in %s/"
-msgstr "un'immagine %s in %s/"
+msgid "an %(systems)s image in %(folder)s/"
+msgstr "un'immagine %(systems)s in %(folder)s/"
 
 #: romm/unseen.py
 msgid "it isn't unpacked yet"
@@ -11017,8 +11017,8 @@ msgid "Oct"
 msgstr "Ott"
 
 #: romm/update.py
-msgid "Release %s contains version %s"
-msgstr "La release %s contiene la versione %s"
+msgid "Release %(tag)s contains version %(version)s"
+msgstr "La release %(tag)s contiene la versione %(version)s"
 
 #: romm/update.py
 msgid "Release %s has no romm-o-cera.zip / SHA256SUMS"
@@ -11054,8 +11054,8 @@ msgid "The download from GitHub broke off (%s)"
 msgstr "Il download da GitHub si è interrotto (%s)"
 
 #: romm/update.py
-msgid "The nightly build changed while it downloaded (%s, not %s); try again"
-msgstr "La build nightly è cambiata durante il download (%s, non %s); riprova"
+msgid "The nightly build changed while it downloaded (%(got)s, not %(want)s); try again"
+msgstr "La build nightly è cambiata durante il download (%(got)s, non %(want)s); riprova"
 
 #: romm/update.py
 msgid "The nightly build has no version in its title"

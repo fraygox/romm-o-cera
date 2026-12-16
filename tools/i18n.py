@@ -15,14 +15,19 @@
                                         and say what's wrong
 
 Marked strings are calls with a literal: _("…") / tr("…"), _n("one", "many", n) / trn(…),
-_c("context", "…") / trc(…), N_("…"). No gettext tools are needed: this reads the code with
+_c("context", "…") / trc(…), N_("…"). A comment "# i18n: …" on the lines right above a marked call,
+or at the end of one of its lines, goes to the translators (a "#." line in the .po, "note" in an
+export). A string with two or more values must name them (%(game)s, {count:,}): a translation may
+need them in another order, and unnamed ones can't move. No gettext tools are needed: this reads the code with
 Python's ast and reads and writes .po and .mo itself (stdlib only, so it runs on the host)."""
 import ast
+import io
 import json
 import os
 import re
 import struct
 import sys
+import tokenize
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOMAIN = "romm-o-cera"
@@ -51,14 +56,45 @@ def _str(node):
     return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else None
 
 
-def extract():
-    """{(context or None, msgid, plural or None): [files]} and the calls that can't be read
-    ([(file, line, why)]): a marked call whose text isn't a literal."""
+def _notes_by_line(src):
+    """{line: text} of the "# i18n: …" comments: a trailing one on its own line, and a block of
+    comment lines above code on the line the code starts (continuation lines joined)."""
+    trailing, own = {}, {}
+    for tok in tokenize.generate_tokens(io.StringIO(src).readline):
+        if tok.type == tokenize.COMMENT:
+            (own if not tok.line[:tok.start[1]].strip() else trailing)[tok.start[0]] = tok.string.lstrip("#").strip()
+    above = {}
+    lines = src.split("\n")
+    for ln in sorted(own):
+        if not own[ln].startswith("i18n:"):
+            continue
+        text, nxt = [own[ln][5:].strip()], ln + 1
+        while nxt in own and not own[nxt].startswith("i18n:"):
+            text.append(own[nxt])
+            nxt += 1
+        while nxt <= len(lines) and (nxt in own or not lines[nxt - 1].strip()):
+            nxt += 1
+        above[nxt] = (above[nxt] + " " if nxt in above else "") + " ".join(text)
+    return {ln: t[5:].strip() for ln, t in trailing.items() if t.startswith("i18n:")}, above
+
+
+def unnamed(s):
+    """The values of a string that can't move in a translation: its %s/%d without a name, and its
+    {} / {:,} fields."""
+    return placeholders(s)[0] + [b for b in placeholders(s)[2] if _field(b) == ""]
+
+
+def extract(notes=None):
+    """{(context or None, msgid, plural or None): [files]} and what's wrong with a marked call
+    ([(file, line, why)]): text that isn't a literal, or two or more values without names. The
+    "# i18n:" comments go into notes ({key: [text]}) when it's given."""
     found, bad = {}, []
     for path in sources():
         rel = os.path.relpath(path, ROOT)
         with open(path, encoding="utf-8") as f:
-            tree = ast.parse(f.read(), rel)
+            src = f.read()
+        tree = ast.parse(src, rel)
+        trailing, above = _notes_by_line(src) if notes is not None else ({}, {})
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
                 continue
@@ -80,9 +116,16 @@ def extract():
             elif not key[1]:
                 bad.append((rel, node.lineno, "%s() of an empty string" % name))
             else:
+                if any(len(unnamed(s)) > 1 for s in key[1:] if s):
+                    bad.append((rel, node.lineno, "%s() has two or more values without names: name them "
+                                "(%%(game)s, {count:,}) so a translation can put them in its own order" % name))
                 refs = found.setdefault(key, [])
                 if rel not in refs:
                     refs.append(rel)
+                if notes is not None:
+                    for t in [above.get(node.lineno)] + [trailing.get(ln) for ln in range(node.lineno, node.end_lineno + 1)]:
+                        if t and t not in notes.setdefault(key, []):
+                            notes[key].append(t)
     return found, bad
 
 
@@ -149,14 +192,16 @@ def nplurals(lang):
     return int(re.search(r"nplurals=(\d)", PLURALS[lang]).group(1))
 
 
-def write_po(path, lang, found, old=None, old_comments=None):
-    """A .pot (lang None) or a .po with what `old` had of the strings in found, in a fixed order."""
-    old, old_comments = old or {}, old_comments or {}
+def write_po(path, lang, found, old=None, old_comments=None, notes=None):
+    """A .pot (lang None) or a .po with what `old` had of the strings in found, in a fixed order;
+    notes ({key: [text]}) are the code's notes to translators."""
+    old, old_comments, notes = old or {}, old_comments or {}, notes or {}
     out = ["# RomM-o-Cera's text%s. Made by tools/i18n.py: see docs/translating.md." % (" in " + lang if lang else ""),
            'msgid ""', "msgstr " + _q(po_header(lang)), ""]
     for key in sorted(found, key=lambda k: (found[k][0], k[1], k[0] or "", k[2] or "")):
         ctx, msgid, plural = key
         out += old_comments.get(key, [])
+        out += ["#. " + t for t in notes.get(key, [])]
         out.append("#: " + " ".join(found[key]))
         if ctx:
             out.append("msgctxt " + _q(ctx))
@@ -234,14 +279,35 @@ def compile_all(write=True):
 
 PERCENT = re.compile(r"%(?:\([A-Za-z_]\w*\))?[-+#0]*\d*(?:\.\d+)?[sdfgixXr%]")     # (no space flag: "100% done")
 BRACE = re.compile(r"\{[^{}]*\}")
+BUTTON = re.compile(r"\{[A-Z][A-Z0-9]*(?: [A-Z][A-Z0-9]*)*\}")          # {A}, {START}, {L2 R2}: a button's picture
+
+
+def _field(b):
+    """The name of a {…} field ("" for {} and {:,})."""
+    return re.split(r"[:!]", b[1:-1], maxsplit=1)[0]
 
 
 def placeholders(s):
-    """What a string's formatting takes: its %-specs in order (named ones sorted: they can move)
-    and its {…} fields (format fields and {A}-style button glyphs alike), sorted."""
+    """What a string's formatting takes: its unnamed %-specs in order, its named %-specs sorted
+    (they can move), and its {…} fields (format fields and {A}-style button glyphs alike), sorted."""
     pct = [p for p in PERCENT.findall(s) if p != "%%"]
     named = sorted(p for p in pct if "(" in p)
     return [p for p in pct if "(" not in p], named, sorted(BRACE.findall(s))
+
+
+def _fits(t, want):
+    """Does a translation's placeholders (from placeholders()) do for the msgid's? Unnamed ones the
+    same, in the same order; buttons the same; named ones (%(x)s, {x}) any of the msgid's, at least
+    one when it has any (a language may leave one out: "%(h12)d am" can be "%(h24)d:00")."""
+    tp, tn, tb = t
+    wp, wn, wb = want
+    if tp != wp or [b for b in tb if BUTTON.fullmatch(b)] != [b for b in wb if BUTTON.fullmatch(b)]:
+        return False
+    if [b for b in tb if _field(b) == ""] != [b for b in wb if _field(b) == ""]:
+        return False
+    tnamed = set(tn) | {b for b in tb if _field(b) and not BUTTON.fullmatch(b)}
+    wnamed = set(wn) | {b for b in wb if _field(b) and not BUTTON.fullmatch(b)}
+    return tnamed <= wnamed and (bool(tnamed) or not wnamed)
 
 
 def problems(lang, found, entries):
@@ -256,7 +322,7 @@ def problems(lang, found, entries):
         if len(strs) != (nplurals(lang) if key[2] else 1):
             out.append((key[1], "needs %d plural forms, has %d" % (nplurals(lang) if key[2] else 1, len(strs))))
         for i, s in enumerate(strs):
-            if placeholders(s) not in want:
+            if not any(_fits(placeholders(s), w) for w in want):
                 out.append((key[1], "placeholders differ: %r" % s))
             for edge in ("\n",):
                 if key[1].endswith(edge) != s.endswith(edge) or key[1].startswith(edge) != s.startswith(edge):
@@ -268,19 +334,20 @@ def problems(lang, found, entries):
 
 def main(argv):
     cmd = argv[1] if len(argv) > 1 else "check"
-    found, bad = extract()
+    notes = {}
+    found, bad = extract(notes)
     for rel, line, why in bad:
         print("%s:%d: %s" % (rel, line, why))
     if cmd == "extract":
-        print("%d strings%s" % (len(found), ", .pot written" if write_po(POT, None, found) else ""))
+        print("%d strings%s" % (len(found), ", .pot written" if write_po(POT, None, found, notes=notes) else ""))
         return 1 if bad else 0
     if cmd == "update":
-        write_po(POT, None, found)
+        write_po(POT, None, found, notes=notes)
         for lang in argv[2:] or languages() or sorted(PLURALS):
-            old, notes = {}, {}
+            old, comments = {}, {}
             if os.path.exists(po_path(lang)):
-                _, old, notes = read_po(po_path(lang))
-            write_po(po_path(lang), lang, found, old, notes)
+                _, old, comments = read_po(po_path(lang))
+            write_po(po_path(lang), lang, found, old, comments, notes)
         print("%d strings; compiled: %s" % (len(found), ", ".join(compile_all()) or "nothing new"))
         return 1 if bad else 0
     if cmd == "compile":
@@ -294,7 +361,7 @@ def main(argv):
         return 0
     if cmd in ("export", "import"):                  # a language's strings as JSON, for translating in parts
         lang, path = argv[2], argv[3]
-        _, entries, notes = read_po(po_path(lang))
+        _, entries, comments = read_po(po_path(lang))
         if cmd == "export":                          # FILE is a folder: keys.json and part-NN.json of `size` strings
             size = int(argv[4]) if len(argv) > 4 else 250
             order = sorted(found, key=lambda k: (found[k][0], k[1], k[0] or "", k[2] or ""))
@@ -302,7 +369,8 @@ def main(argv):
             with open(os.path.join(path, "keys.json"), "w", encoding="utf-8") as f:
                 json.dump([list(k) for k in order], f, ensure_ascii=False)
             rows = [dict([("n", i), ("where", found[k][0])] + ([("context", k[0])] if k[0] else [])
-                         + [("en", k[1])] + ([("en_plural", k[2])] if k[2] else []))
+                         + [("en", k[1])] + ([("en_plural", k[2])] if k[2] else [])
+                         + ([("note", " ".join(notes[k]))] if notes.get(k) else []))
                     for i, k in enumerate(order)]
             for part in range(0, len(rows), size):
                 with open(os.path.join(path, "part-%02d.json" % (part // size + 1)), "w", encoding="utf-8") as f:
@@ -321,7 +389,7 @@ def main(argv):
             if k in found and strs and all(isinstance(x, str) and x for x in strs):
                 entries[k] = strs
                 done += 1
-        write_po(po_path(lang), lang, found, entries, notes)
+        write_po(po_path(lang), lang, found, entries, comments, notes)
         with open(po_path(lang)[:-3] + ".mo", "wb") as f:
             f.write(mo_bytes(lang, read_po(po_path(lang))[1]))
         bad_rows = problems(lang, found, read_po(po_path(lang))[1])

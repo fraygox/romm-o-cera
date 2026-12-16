@@ -1606,7 +1606,7 @@ def _unrecorded(name, paths, freed, failed, err):
     if failed:
         what = _incomplete_msg(name, failed)
     elif name:
-        what = _i18n.tr("Deleted %s — %s freed") % (name, _core.human_size(freed))
+        what = _i18n.tr("Deleted %(game)s — %(size)s freed") % {"game": name, "size": _core.human_size(freed)}
     else:
         what = _i18n.tr("Deleted the game — %s freed") % _core.human_size(freed)
     e = LibraryUnreadable(_i18n.tr("%s, but installed.json can't be updated now") % what)

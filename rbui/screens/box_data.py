@@ -27,8 +27,8 @@ def installed_games(lib):
             it = sets.get(g["id"])
             if it is None:
                 it = sets[g["id"]] = {"id": int(rid), "group": g, "paths": [],
-                                      "name": _n("%s (%d disc)", "%s (%d discs)", len(g.get("rom_ids") or []))
-                                      % (g.get("title") or g["base"], len(g.get("rom_ids") or [])),
+                                      "name": _n("%(game)s (%(n)d disc)", "%(game)s (%(n)d discs)", len(g.get("rom_ids") or []))
+                                      % {"game": g.get("title") or g["base"], "n": len(g.get("rom_ids") or [])},
                                       "system": rec.get("system"), "when": rec.get("when", "")}
                 out.append(it)
             it["paths"] += [p for p in paths if p not in it["paths"]]
@@ -147,8 +147,9 @@ def room_note(r):
     """A conversion waiting for space, in a sentence: what it needs, from the worker's note."""
     m = _ROOM.search(r.get("message") or "")
     if m:
-        return _("Waiting for space. It needs about %s beside the original until the copy checks out (%s free, "
-                 "keeping %s free). It starts by itself as soon as there's room.") % m.groups()
+        return _("Waiting for space. It needs about %(need)s beside the original until the copy checks out (%(free)s free, "
+                 "keeping %(keep)s free). It starts by itself as soon as there's room.") % dict(zip(("need", "free", "keep"),
+                                                                                         m.groups()))
     return _("Waiting for space. The copy sits beside the original until it checks out. It starts by itself as "
              "soon as there's room.")
 
@@ -171,7 +172,7 @@ def time_left(secs, about=True):
     if secs < 60:
         return _("%d s") % max(1, secs)
     mins = max(1, round(secs / 60))
-    said = _("%d min") % mins if mins < 60 else _("%d h %d min") % divmod(mins, 60)
+    said = _("%d min") % mins if mins < 60 else _("%(hours)d h %(minutes)d min") % dict(zip(("hours", "minutes"), divmod(mins, 60)))
     return _("about %s") % said if about else said
 
 
@@ -285,7 +286,7 @@ def ps4_pill(st):
     if st["state"] == "yours":
         return _("Here"), theme.GREEN, _n("%s system module, put there another way",
                                           "%s system modules, put there another way", st["count"]) % n
-    frm = _n("%s system module from %s", "%s system modules from %s", st["count"]) % (n, st["zip"])
+    frm = _n("%(n)s system module from %(zip)s", "%(n)s system modules from %(zip)s", st["count"]) % {"n": n, "zip": st["zip"]}
     if st["state"] == "other":
         return _("RomM has another"), theme.ACCENT_HI, frm
     return _("Installed"), theme.GREEN, frm
@@ -300,11 +301,11 @@ def bios_pill(it):
         sub = _n("%d file", "%d files", len(it["required"])) % len(it["required"])
         if it["fetched"]:
             f, rec = sorted(it["fetched"].items(), key=lambda kv: kv[1].get("when", ""))[-1]
-            sub += " · " + _n("%d fetched by RomM-o-Cera, last %s", "%d fetched by RomM-o-Cera, last %s",
-                              len(it["fetched"])) % (len(it["fetched"]), day(rec.get("when", "")))
+            sub += " · " + _n("%(n)d fetched by RomM-o-Cera, last %(date)s", "%(n)d fetched by RomM-o-Cera, last %(date)s",
+                              len(it["fetched"])) % {"n": len(it["fetched"]), "date": day(rec.get("when", ""))}
         return _("Complete"), theme.GREEN, sub
     if noff:
-        return (_n("RomM has %d of %d missing", "RomM has %d of %d missing", nmiss) % (noff, nmiss), theme.ACCENT_HI,
+        return (_n("RomM has %(have)d of %(missing)d missing", "RomM has %(have)d of %(missing)d missing", nmiss) % {"have": noff, "missing": nmiss}, theme.ACCENT_HI,
                 ", ".join(os.path.basename(m["file"]) for m, _o in it["offers"][:4]))
     return (_n("%d missing, not in RomM", "%d missing, not in RomM", nmiss) % nmiss, theme.AMBER,
             ", ".join(os.path.basename(m["file"]) for m in it["missing"][:4]))
@@ -374,35 +375,35 @@ def work_text(w, say):
         if say == "card":
             return _("Deleting games shows in the card above. Downloads show here.")
         if say == "busy":
-            return _n("Still deleting %s of %s game: wait for it to finish",
-                      "Still deleting %s of %s games: wait for it to finish", total) % (a, b)
+            return _n("Still deleting %(done)s of %(total)s game: wait for it to finish",
+                      "Still deleting %(done)s of %(total)s games: wait for it to finish", total) % {"done": a, "total": b}
         if say == "note":
-            return _n("Still deleting %s of %s game: it stops after the game it's on, and the rest stay as they are.",
-                      "Still deleting %s of %s games: it stops after the game it's on, and the rest stay as they are.",
-                      total) % (a, b)
-        return _n("Deleting %s of %s game", "Deleting %s of %s games", total) % (a, b)
+            return _n("Still deleting %(done)s of %(total)s game: it stops after the game it's on, and the rest stay as they are.",
+                      "Still deleting %(done)s of %(total)s games: it stops after the game it's on, and the rest stay as they are.",
+                      total) % {"done": a, "total": b}
+        return _n("Deleting %(done)s of %(total)s game", "Deleting %(done)s of %(total)s games", total) % {"done": a, "total": b}
     if (verb, what) == ("Deleting", "file"):
         if say == "card":
             return _("Deleting files shows in the card above. Downloads show here.")
         if say == "busy":
-            return _n("Still deleting %s of %s file: wait for it to finish",
-                      "Still deleting %s of %s files: wait for it to finish", total) % (a, b)
+            return _n("Still deleting %(done)s of %(total)s file: wait for it to finish",
+                      "Still deleting %(done)s of %(total)s files: wait for it to finish", total) % {"done": a, "total": b}
         if say == "note":
-            return _n("Still deleting %s of %s file: it stops after the file it's on, and the rest stay as they are.",
-                      "Still deleting %s of %s files: it stops after the file it's on, and the rest stay as they are.",
-                      total) % (a, b)
-        return _n("Deleting %s of %s file", "Deleting %s of %s files", total) % (a, b)
+            return _n("Still deleting %(done)s of %(total)s file: it stops after the file it's on, and the rest stay as they are.",
+                      "Still deleting %(done)s of %(total)s files: it stops after the file it's on, and the rest stay as they are.",
+                      total) % {"done": a, "total": b}
+        return _n("Deleting %(done)s of %(total)s file", "Deleting %(done)s of %(total)s files", total) % {"done": a, "total": b}
     if (verb, what) == ("Unpacking", "file"):
         if say == "card":
             return _("Unpacking files shows in the card above. Downloads show here.")
         if say == "busy":
-            return _n("Still unpacking %s of %s file: wait for it to finish",
-                      "Still unpacking %s of %s files: wait for it to finish", total) % (a, b)
+            return _n("Still unpacking %(done)s of %(total)s file: wait for it to finish",
+                      "Still unpacking %(done)s of %(total)s files: wait for it to finish", total) % {"done": a, "total": b}
         if say == "note":
-            return _n("Still unpacking %s of %s file: it stops after the file it's on, and the rest stay as they are.",
-                      "Still unpacking %s of %s files: it stops after the file it's on, and the rest stay as they "
-                      "are.", total) % (a, b)
-        return _n("Unpacking %s of %s file", "Unpacking %s of %s files", total) % (a, b)
+            return _n("Still unpacking %(done)s of %(total)s file: it stops after the file it's on, and the rest stay as they are.",
+                      "Still unpacking %(done)s of %(total)s files: it stops after the file it's on, and the rest stay as they "
+                      "are.", total) % {"done": a, "total": b}
+        return _n("Unpacking %(done)s of %(total)s file", "Unpacking %(done)s of %(total)s files", total) % {"done": a, "total": b}
     # a batch no sentence above is made for (English only)
     label = "{} {:,} of {:,} {}".format(verb, n, total, what if total == 1 else what + "s")
     low = label[:1].lower() + label[1:]
@@ -440,6 +441,6 @@ def result_line(r, mode):
     if r.get("kind") == "ok":
         sizes = r.get("sizes")
         return (_("to %s") % mode if mode else _("Compressed")) + (
-            " · " + _("%s, now %s") % (human_size(sizes[0]), human_size(sizes[1])) if sizes else "") + (
+            " · " + _("%(before)s, now %(after)s") % {"before": human_size(sizes[0]), "after": human_size(sizes[1])} if sizes else "") + (
             " · " + r["note"] if r.get("note") else "")          # a PS4 game's update and DLC
     return short_reason(r.get("message") or "")

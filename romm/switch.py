@@ -324,7 +324,7 @@ def nca_id(name):
 def _nca_check_id(name, digest):
     want = nca_id(name)
     if want and digest[:32] != want:
-        raise SwitchError(_i18n.tr("%s doesn't match its id (SHA-256 %s…)") % (name, digest[:16]))
+        raise SwitchError(_i18n.tr("%(file)s doesn't match its id (SHA-256 %(digest)s…)") % {"file": name, "digest": digest[:16]})
 
 
 # ---------------------------------------------------------- decoding
@@ -375,7 +375,7 @@ def _ncz_solid_body(f, z, end, pause=None):
             got += ob.pos
             yield out.raw[:ob.pos]
         if got != z["body"]:
-            raise SwitchError(_i18n.tr("decodes to %d bytes, its sections hold %d") % (got, z["body"]))
+            raise SwitchError(_i18n.tr("decodes to %(got)d bytes, its sections hold %(want)d") % {"got": got, "want": z["body"]})
     finally:
         lib.ZSTD_freeDStream(ds)
 
@@ -571,7 +571,7 @@ def nsz_reblock(src, dst, threads=2, pause=None, progress=None, level=NSZ_BLOCK_
             drain(0)
             moved(off + size - last[0])
             if len(csizes) != n:
-                raise SwitchError(_i18n.tr("%s: %d blocks, expected %d") % (name, len(csizes), n))
+                raise SwitchError(_i18n.tr("%(file)s: %(got)d blocks, expected %(want)d") % {"file": name, "got": len(csizes), "want": n})
             _nca_check_id(name, nh.digest())
             end = o.tell()
             o.seek(table_at)

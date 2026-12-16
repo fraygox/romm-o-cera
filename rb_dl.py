@@ -129,21 +129,21 @@ class Notes:
         def names(xs):
             if len(xs) <= 3:
                 return ", ".join(xs)
-            return trn("{} +{:,} more", "{} +{:,} more", len(xs) - 3).format(", ".join(xs[:3]), len(xs) - 3)
+            return trn("{names} +{more:,} more", "{names} +{more:,} more", len(xs) - 3).format(names=", ".join(xs[:3]), more=len(xs) - 3)
         parts = []
         if self.ready:
-            parts.append(trn("{:,} game ready: {}", "{:,} games ready: {}", len(self.ready)).format(
-                len(self.ready), names(self.ready)))
+            parts.append(trn("{n:,} game ready: {names}", "{n:,} games ready: {names}", len(self.ready)).format(
+                n=len(self.ready), names=names(self.ready)))
         if self.setup:
-            parts.append(trn("{:,} downloaded, being set up to play: {}", "{:,} downloaded, being set up to play: {}",
-                             len(self.setup)).format(len(self.setup), names(self.setup)))
+            parts.append(trn("{n:,} downloaded, being set up to play: {names}", "{n:,} downloaded, being set up to play: {names}",
+                             len(self.setup)).format(n=len(self.setup), names=names(self.setup)))
         if self.packed:
-            parts.append(trn("{:,} downloaded but not playable (Activity says why): {}",
-                             "{:,} downloaded but not playable (Activity says why): {}",
-                             len(self.packed)).format(len(self.packed), names(self.packed)))
+            parts.append(trn("{n:,} downloaded but not playable (Activity says why): {names}",
+                             "{n:,} downloaded but not playable (Activity says why): {names}",
+                             len(self.packed)).format(n=len(self.packed), names=names(self.packed)))
         if self.failed:
-            parts.append(trn("{:,} failed: {}", "{:,} failed: {}", len(self.failed)).format(
-                len(self.failed), names(self.failed)))
+            parts.append(trn("{n:,} failed: {names}", "{n:,} failed: {names}", len(self.failed)).format(
+                n=len(self.failed), names=names(self.failed)))
         return "RomM-o-Cera: " + "; ".join(parts)
 
     def flush(self, force=False):

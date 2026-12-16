@@ -256,7 +256,7 @@ class GameScreen(Screen):
             (_("Region"), "/".join(rec.get("regions") or [])),
             (_("Developer"), ", ".join((md.get("developers") or [])[:2])),
             (_("Update & DLC"), self.extras_fact(rec)),
-            (_("Achievements"), (_("%d · %d points") % ra) if ra and ra[0] else ""),
+            (_("Achievements"), (_("%(n)d · %(points)d points") % dict(zip(("n", "points"), ra))) if ra and ra[0] else ""),
             (_("Manual"), _("Included") if rommlib.manual_path(rec) else ""),
             (_("Soundtrack"), self.soundtrack_fact(rec)),
         ]

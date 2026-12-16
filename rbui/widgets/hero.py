@@ -116,7 +116,7 @@ def game_verb(app, rom, status=None, play=None, play_detail=None, go_detail=None
     if case == "active":
         label = _v(j.state)
         if j.state == rommlib.Job.DOWNLOADING:
-            label = _("Downloading %d%%, %s/s") % (frac * 100, human_size(j.speed))
+            label = _("Downloading %(percent)d%%, %(speed)s/s") % {"percent": frac * 100, "speed": human_size(j.speed)}
         return dict(label=label, kind="busy", frac=frac)
     return dict(label=_("Retry download") if case == "failed" else _("Download"), kind="go",
                 detail=go_detail if go_detail is not None else human_size(app.rom_bytes(rom)))
@@ -132,7 +132,7 @@ def game_note(app, rom, status=None):
         return _("Starts it in EmulationStation.")
     lay = app.layout(rom)
     if lay and lay["convert"]:
-        return _("Saved to roms/%s, then %s.") % (system, _v(lay["convert"]))
+        return _("Saved to roms/%(folder)s, then %(format)s.") % {"folder": system, "format": _v(lay["convert"])}
     return _("Saved to roms/%s.") % system
 
 

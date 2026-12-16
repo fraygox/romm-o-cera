@@ -245,12 +245,12 @@ def stage_release(info, staging=None):
         if info.get("label"):
             got = _version_in(app, label=True)
             if got != info["label"]:
-                raise UpdateError(_i18n.tr("The nightly build changed while it downloaded (%s, not %s); try again")
-                                  % (got, info["label"]))
+                raise UpdateError(_i18n.tr("The nightly build changed while it downloaded (%(got)s, not %(want)s); try again")
+                                  % {"got": got, "want": info["label"]})
             return app
         ver = _version_in(app)
         if not ver or _vtuple(ver) != _vtuple(info["tag"]):
-            raise UpdateError(_i18n.tr("Release %s contains version %s") % (info["tag"], ver))
+            raise UpdateError(_i18n.tr("Release %(tag)s contains version %(version)s") % {"tag": info["tag"], "version": ver})
         return app
     except UpdateError:
         shutil.rmtree(staging, ignore_errors=True)

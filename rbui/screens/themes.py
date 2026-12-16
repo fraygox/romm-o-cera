@@ -63,8 +63,8 @@ def custom_of(cfg):
 def custom_summary(accent, tint, strength, mode):
     m = {"oled": "OLED", "light": _("light")}.get(mode) or _("dark")
     if not strength:
-        return _("%s accent, neutral grey; %s") % (hue_name(accent), m)
-    return _("%s accent, %s tint at %d%%; %s") % (hue_name(accent), hue_name(tint).lower(), strength, m)
+        return _("%(accent)s accent, neutral grey; %(mode)s") % {"accent": hue_name(accent), "mode": m}
+    return _("%(accent)s accent, %(tint)s tint at %(strength)d%%; %(mode)s") % {"accent": hue_name(accent), "tint": hue_name(tint).lower(), "strength": strength, "mode": m}
 
 
 def draw_meanings(c, f, x, y, w):

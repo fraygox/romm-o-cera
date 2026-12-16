@@ -175,12 +175,12 @@ class SettingsScreen(Screen):
             table("ps3folders"),
             row("ps3decrypt", onoff(cfg["ps3_decrypt"]) if rommlib.ps3_decrypt_supported() else switch_value("na")),
             row("ps4pkg", tool_value(ps4), ps4["help"]),
-            row("chdthreads", (_("Auto (%d of %d)") % (rommlib.auto_chd_threads(), rommlib.cpu_threads()))
+            row("chdthreads", (_("Auto (%(threads)d of %(total)d)") % {"threads": rommlib.auto_chd_threads(), "total": rommlib.cpu_threads()})
                 if str(cfg["chd_threads"]) == "auto" else
-                _("%d of %d") % (rommlib.chd_threads(cfg), rommlib.cpu_threads())),
+                _("%(n)d of %(total)d") % {"n": rommlib.chd_threads(cfg), "total": rommlib.cpu_threads()}),
             row("chdlowmem", onoff(cfg["chd_low_memory"]) if isinstance(cfg["chd_low_memory"], bool) else
                 # Auto (On, 8 GB RAM): what Auto chose, and the RAM it went by
-                _("Auto (%s, %s RAM)") % (onoff(rommlib.chd_low_memory(cfg)), human_size(rommlib.total_ram()))
+                _("Auto (%(low)s, %(ram)s RAM)") % {"low": onoff(rommlib.chd_low_memory(cfg)), "ram": human_size(rommlib.total_ram())}
                 if rommlib.total_ram() else _("Auto (%s)") % onoff(rommlib.chd_low_memory(cfg))),
             sec(N_("Appearance")),
             table("language"),
@@ -342,7 +342,7 @@ class SettingsScreen(Screen):
         chosen = _v(THEMES.get(cfg["theme"], THEMES["default"])[0])
         now = self.app.theme_key()
         if now != cfg["theme"] and now in THEMES:              # matched to the controller
-            return _("%s (now %s)") % (chosen, _v(THEMES[now][0]))
+            return _("%(chosen)s (now %(now)s)") % {"chosen": chosen, "now": _v(THEMES[now][0])}
         return chosen
 
     def _style_value(self):
@@ -454,9 +454,9 @@ class SettingsScreen(Screen):
             elif key == "test" and a == "ok":
                 app.toast(_("Testing…"))
                 server.check_server(app, cfg["url"],
-                                    lambda p, v: (app.toast(_n("Connected to %s: %d platform on the server",
-                                                               "Connected to %s: %d platforms on the server", len(p))
-                                                            % (rommlib.romm_label(v), len(p)), theme.GREEN),
+                                    lambda p, v: (app.toast(_n("Connected to %(server)s: %(n)d platform on the server",
+                                                               "Connected to %(server)s: %(n)d platforms on the server", len(p))
+                                                            % {"server": rommlib.romm_label(v), "n": len(p)}, theme.GREEN),
                                                   # RomM is back: the header and Home stop saying Offline
                                                   app.status != "Online" and app.load_platforms()),
                                     lambda e: app.toast(str(e), theme.RED))
@@ -534,10 +534,10 @@ class SettingsScreen(Screen):
                 if app.update_tag:
                     tag = app.update_tag
                     app.modal = Confirm(app, _("Update to %s?") % tag,
-                                        _("Downloads and checks it, then restarts %s to install it. Downloads pause "
-                                          "and carry on after; a disc being compressed starts over. v%s is kept so "
+                                        _("Downloads and checks it, then restarts %(app)s to install it. Downloads pause "
+                                          "and carry on after; a disc being compressed starts over. v%(version)s is kept so "
                                           "you can go back.")
-                                        % (APP_NAME, rommlib.VERSION_LABEL),
+                                        % {"app": APP_NAME, "version": rommlib.VERSION_LABEL},
                                         _("Update and restart"), lambda: self._do_update())
                 else:
                     app.toast(_("Checking GitHub…"))
@@ -551,9 +551,9 @@ class SettingsScreen(Screen):
                            checked, lambda e: app.toast(str(e), theme.RED))
             elif key == "rollback" and a == "ok":
                 app.modal = Confirm(app, _("Go back to v%s?") % self.prev,
-                                    _("Swaps v%s back in (v%s is kept so you can undo this), then restarts %s: "
+                                    _("Swaps v%(old)s back in (v%(version)s is kept so you can undo this), then restarts %(app)s: "
                                       "downloads in progress pause and carry on when it's back.")
-                                    % (self.prev, rommlib.VERSION_LABEL, APP_NAME),
+                                    % {"old": self.prev, "version": rommlib.VERSION_LABEL, "app": APP_NAME},
                                     _("Go back and restart"), lambda: self._swap(None, rommlib.rollback), danger=True)
             elif key == "bios" and a == "ok":
                 app.push(BiosScreen(app))
@@ -770,8 +770,8 @@ class SettingsScreen(Screen):
         def done(ver):
             app.updated = ver
             back = rommlib.relaunch_when_closed(python="/usr/bin/python3" if os.path.exists("/usr/bin/python3") else None)
-            rommlib.es_notify((_("%s is now v%s. Opening it again…") if back else
-                               _("%s is now v%s. Open it again from Pygame.")) % (APP_NAME, ver))
+            rommlib.es_notify((_("%(app)s is now v%(version)s. Opening it again…") if back else
+                               _("%(app)s is now v%(version)s. Open it again from Pygame.")) % {"app": APP_NAME, "version": ver})
             app._quit()                             # on_exit starts no helpers: all of it resumes when it's back
 
         def err(e):
@@ -798,7 +798,7 @@ class SettingsScreen(Screen):
         if row is not None:                              # "": nothing to say (Help's rows only open things)
             return next((it[2] for it in items if it[0] == row), "")
         states = [items[i][2].state for i in rows if getattr(items[i][2], "state", None)]   # the switches (SwitchValue)
-        return _("%d of %d on") % (states.count("on"), len(states))
+        return _("%(on)d of %(total)d on") % {"on": states.count("on"), "total": len(states)}
 
     def draw(self, c):
         self.frame_items = self.items()
@@ -875,7 +875,7 @@ class SettingsScreen(Screen):
         hline(c, theme.LINE, (p.left + 28, a), (p.right - 28, a))
         text(c, self.f.h3, APP_NAME, (p.left + 28, a + 14), theme.TEXT)
         made = day(rommlib.version_date()[1])   # a nightly's: the day it was built
-        ver = _("v%s · %s · by %s") % (rommlib.VERSION_LABEL, made, rommlib.AUTHOR)
+        ver = _("v%(version)s · %(date)s · by %(author)s") % {"version": rommlib.VERSION_LABEL, "date": made, "author": rommlib.AUTHOR}
         if measure(self.f.small, ver) > p.width - 56:          # a nightly's long label: the author gives way
             ver = "v%s · %s" % (rommlib.VERSION_LABEL, made)
         text(c, self.f.small, ver, (p.left + 28, a + 44), theme.ACCENT_HI, maxw=p.width - 56)
@@ -884,7 +884,7 @@ class SettingsScreen(Screen):
         text(c, self.f.small, upd, (p.left + 28, a + 68), theme.BLUE if self.app.update_tag else theme.FAINT,
              maxw=p.width - 56)
         n = len(self.app.platforms)
-        text(c, self.f.small, _n("%s · %d platform", "%s · %d platforms", n) % (self.app.error or self.app.status_label(), n),
+        text(c, self.f.small, _n("%(status)s · %(n)d platform", "%(status)s · %(n)d platforms", n) % {"status": self.app.error or self.app.status_label(), "n": n},
              (p.left + 28, a + 92), theme.FAINT, maxw=p.width - 56)
         rich_text(c, self.f, self.f.small, _("Alt+F4 exits") if pads.INPUT_MODE["kb"] else _("Hotkey + {START} exits"),
                   (p.left + 28, a + 116), theme.FAINT)

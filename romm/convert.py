@@ -302,7 +302,7 @@ def z3ds_verify(path, pause=None, progress=None):
             if progress and total:
                 progress(done / total)
     if done != total:
-        raise Z3dsError(_i18n.tr("decodes to %d bytes, header says %d") % (done, total))
+        raise Z3dsError(_i18n.tr("decodes to %(got)d bytes, header says %(want)d") % {"got": done, "want": total})
     return "%08x" % (crc & 0xffffffff), done
 
 
@@ -326,7 +326,7 @@ def zar_check(path, full=False, cancel=None):
             if int.from_bytes(foot[-4:], "big") != _tools.ZAR_MAGIC or int.from_bytes(foot[-8:-4], "big") != _tools.ZAR_VERSION:
                 return _i18n.tr("not a .zar (no ZArchive footer)")
             if int.from_bytes(foot[-16:-8], "big") != size:
-                return _i18n.tr("cut short (%s of %s)") % (_core.human_size(size), _core.human_size(int.from_bytes(foot[-16:-8], "big")))
+                return _i18n.tr("cut short (%(have)s of %(size)s)") % {"have": _core.human_size(size), "size": _core.human_size(int.from_bytes(foot[-16:-8], "big"))}
             if not full:
                 return None
             h = hashlib.sha256()
@@ -595,7 +595,7 @@ atexit.register(stop_running_checks)
 
 
 def _differs(size, want):
-    return _i18n.tr("Packed from a different file than RomM's (%s vs %s)") % (_core.human_size(size), _core.human_size(want))
+    return _i18n.tr("Packed from a different file than RomM's (%(size)s vs %(romm)s)") % {"size": _core.human_size(size), "romm": _core.human_size(want)}
 
 
 def z3ds_audit(path, orig, deep, cancel=None):
@@ -840,8 +840,8 @@ def squashfs_audit(path, orig, deep, cancel=None):
     if hdr is None:
         return _i18n.tr("Not a readable squashfs (damaged header)"), "damaged"
     if not hdr["complete"]:
-        return _i18n.tr("Compressed file cut short (%s of %s)") % (_core.human_size(os.path.getsize(path)),
-                                                         _core.human_size(hdr["used"])), "damaged"
+        return _i18n.tr("Compressed file cut short (%(have)s of %(size)s)") % {"have": _core.human_size(os.path.getsize(path)),
+                                                         "size": _core.human_size(hdr["used"])}, "damaged"
     inner = os.path.basename(path)[:-len(".squashfs")]
     if os.path.splitext(inner)[1].lower() not in _core.DISC_EXTS:
         return None                 # not a disc image packed here ("X.iso.squashfs"): nothing to compare
@@ -873,7 +873,7 @@ def nsz_audit(path, orig, deep, cancel=None):
     copy: a solid one rewritten here differs from it by design."""
     bad = _switch.nsz_quick(path)
     if bad:
-        return _i18n.tr("Not a readable %s: %s") % (_ext(path), bad), "damaged"
+        return _i18n.tr("Not a readable %(format)s: %(why)s") % {"format": _ext(path), "why": bad}, "damaged"
     if deep:
         try:
             _switch.nsz_verify(path, pause=lambda: check_stop_point(cancel))

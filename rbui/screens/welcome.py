@@ -417,7 +417,7 @@ class WelcomeScreen(Screen):
                  active=mode, app=app, on_tap=self.tls_choice)
         says = _v(server.TLS_SAYS[TLS_MODES[mode]])
         if mode == 2:                       # what it says, then the bundle in use
-            says = _("%s Now: %s") % (says, os.path.basename(rommlib.norm_verify(app.cfg["verify_tls"])))
+            says = _("%(says)s Now: %(file)s") % {"says": says, "file": os.path.basename(rommlib.norm_verify(app.cfg["verify_tls"]))}
         scroll_text(c, f.small, says, (x, y + 86, w, 44), theme.DIM, line_h=21, bg=theme.BG2, slot="welcome-tls")
         hline(c, theme.LINE, (x, y + 140), (x + w, y + 140))
         r = pygame.Rect(area.left + 12, y + 152, area.width - 24, 64)

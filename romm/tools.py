@@ -159,7 +159,7 @@ def _fetch_tool_archive(label, url, want, dest, progress=None, appimage=None):
                 if appimage and r.status_code in (404, 410):       # another project's release: it can go
                     raise _core.RommError(_i18n.tr("This version of %s isn't on its GitHub page any more. A newer "
                                                    "RomM-o-Cera may use another one.") % _i18n.trv(label))
-                raise _core.RommError(_i18n.tr("Couldn't download %s (HTTP %d).") % (_i18n.trv(label), r.status_code))
+                raise _core.RommError(_i18n.tr("Couldn't download %(tool)s (HTTP %(status)d).") % {"tool": _i18n.trv(label), "status": r.status_code})
             total = int(r.headers.get("Content-Length") or 0)
             got = 0
             with open(tgz, "wb") as f:
@@ -198,7 +198,7 @@ def _fetch_tool_archive(label, url, want, dest, progress=None, appimage=None):
     with tarfile.open(tgz) as t:
         for m in t.getmembers():
             if not (m.isfile() or m.isdir()) or m.name.startswith(("/", "..")) or "/../" in m.name:
-                raise _core.RommError(_i18n.tr("Unexpected file in the %s archive: %s") % (_i18n.trv(label), m.name))
+                raise _core.RommError(_i18n.tr("Unexpected file in the %(tool)s archive: %(file)s") % {"tool": _i18n.trv(label), "file": m.name})
         try:
             t.extractall(staging, filter="data")       # Python 3.12+: tarfile's own safety net too
         except TypeError:
@@ -218,8 +218,8 @@ def _open_appimage(label, path, staging, files):
             subprocess.run([path, "--appimage-extract", inner], cwd=work, capture_output=True, timeout=120)
             os.replace(os.path.join(work, "squashfs-root", *inner.split("/")), os.path.join(staging, name))
         except (OSError, subprocess.SubprocessError) as e:
-            raise _core.RommError(_i18n.tr("%s was downloaded but couldn't be unpacked on this box (%s).") % (
-                _i18n.trv(label), getattr(e, "strerror", None) or e.__class__.__name__)) from None
+            raise _core.RommError(_i18n.tr("%(tool)s was downloaded but couldn't be unpacked on this box (%(why)s).") % {
+                "tool": _i18n.trv(label), "why": getattr(e, "strerror", None) or e.__class__.__name__}) from None
     shutil.rmtree(work, ignore_errors=True)
 
 
@@ -231,8 +231,8 @@ def install_tool(spec, progress=None, url=None, sha256=None):
     if not spec.supported():
         if spec.unfit():
             raise _core.RommError(spec.unfit() + ".")
-        raise _core.RommError((_i18n.tr("%s aren't built for this CPU (%s).") if are else
-                               _i18n.tr("%s isn't built for this CPU (%s).")) % (_i18n.trv(spec.subject), _machine()))
+        raise _core.RommError((_i18n.tr("%(tool)s aren't built for this CPU (%(cpu)s).") if are else
+                               _i18n.tr("%(tool)s isn't built for this CPU (%(cpu)s).")) % {"tool": _i18n.trv(spec.subject), "cpu": _machine()})
     url = url or os.environ.get("ROMM_BROWSER_%s_URL" % spec.env) or spec.pin["url"]
     want = (sha256 or os.environ.get("ROMM_BROWSER_%s_SHA256" % spec.env) or spec.pin["sha256"]).lower()
     dest = tool_dir(spec)
@@ -243,7 +243,7 @@ def install_tool(spec, progress=None, url=None, sha256=None):
     missing = [n for n, p in zip(spec.exes, exe) if not os.path.isfile(p)]
     if missing:
         shutil.rmtree(staging, ignore_errors=True)
-        raise _core.RommError(_i18n.tr("The %s archive has no %s in it.") % (_i18n.trv(spec.label), missing[0]))
+        raise _core.RommError(_i18n.tr("The %(tool)s archive has no %(file)s in it.") % {"tool": _i18n.trv(spec.label), "file": missing[0]})
     for p in exe:
         os.chmod(p, 0o755)
     try:
@@ -251,8 +251,8 @@ def install_tool(spec, progress=None, url=None, sha256=None):
                 for p, (args, _) in zip(exe, spec.probes)]
     except OSError as e:
         shutil.rmtree(staging, ignore_errors=True)
-        raise _core.RommError((_i18n.tr("%s don't run on this box (%s).") if are else
-                               _i18n.tr("%s doesn't run on this box (%s).")) % (_i18n.trv(spec.subject), e.strerror)) from None
+        raise _core.RommError((_i18n.tr("%(tool)s don't run on this box (%(why)s).") if are else
+                               _i18n.tr("%(tool)s doesn't run on this box (%(why)s).")) % {"tool": _i18n.trv(spec.subject), "why": e.strerror}) from None
     if not all(word in (o.stdout + o.stderr).lower() for o, (_, word) in zip(outs, spec.probes)):
         shutil.rmtree(staging, ignore_errors=True)
         raise _core.RommError((_i18n.tr("%s don't run on this box.") if are else

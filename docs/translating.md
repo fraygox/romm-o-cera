@@ -30,9 +30,18 @@ python3 tools/i18n.py stats      # how much of each language is done
 
 ## Rules for a translation
 
-- Keep every placeholder exactly as it is: `%s`, `%d`, `{:,}`, `{0}`,
-  `{name}`. `%s` and `%d` must stay in the same order; the ones in braces can
-  move.
+- Keep every placeholder exactly as it is: `%s`, `%d`, `%(game)s`,
+  `{:,}`, `{count:,}`. A string has at most one without a name (`%s`, `{}`),
+  so it can go wherever your sentence needs it. Named ones (`%(game)s`,
+  `{count:,}`) can move freely; the name says what the value is. Never rename
+  one or change its type (`%(count)d` stays `%(count)d`).
+- When a string has several named values, a translation may leave some out,
+  but must use at least one, and only names the English has. That is how one
+  string serves both clocks: `%(h12)d am` gets `h12` (1 to 12) and `h24`
+  (0 to 23), so a language that writes 24-hour time translates it as
+  `%(h24)d:00` (or `%(h24)d h`).
+- A note from the code (`#.` in the `.po`, `note` in an export) says what a
+  value is or where a fragment goes.
 - `{A}`, `{B}`, `{X}`, `{Y}`, `{L}`, `{R}`, `{START}`… are the controller's
   buttons, drawn as pictures. Keep them as they are.
 - Leave **RomM**, **RomM-o-Cera**, **Batocera**, **EmulationStation**,
@@ -69,12 +78,20 @@ from rommlib import tr as _, trn as _n, trc as _c, trv as _v, N_      # rbui/; r
 
 _("Queued")                                        # a string
 _("Queued %s") % name                              # a value: the whole sentence, formatted after
+_("%(game)s on %(system)s") % {"game": g, "system": s}   # two or more values: each named
+_("{done:,} of {total:,}").format(done=d, total=t)   # (the same with braces)
 _n("{:,} game", "{:,} games", n).format(n)         # a count: both forms, never "s" if n != 1
 _c("verb", "Open")                                 # a short word with two meanings: say which
 N_("Server address")                               # made at import (a table, a default): only marks it
 _v(setting.label)                                  # ...and this translates it where it's shown
 ```
 
+- Two or more values in one string must be named (`%(game)s`, `{count:,}`):
+  a language that needs them in another order can only move named ones.
+  `tools/i18n.py` refuses a string with two or more unnamed ones.
+- A string a translator can't understand alone (a fragment, a value that
+  could be a size or a count, a name RomM shows) gets a note: a comment
+  `# i18n: …` on the lines right above the call, or at the end of its line.
 - Translate whole sentences. Don't build one from pieces (`_("Queued") + " "
   + name`): word order differs between languages.
 - Text made when a module is imported (a table of settings, a class

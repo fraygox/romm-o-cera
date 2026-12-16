@@ -400,10 +400,10 @@ def cso_info(path):
     prev = end_index
     for i, (off, _) in enumerate(offsets):
         if off < prev or (i and off == prev):        # every block holds at least one byte
-            raise CsoError(_i18n.tr("damaged block index (entry %d of %d)") % (i, n + 1))
+            raise CsoError(_i18n.tr("damaged block index (entry %(entry)d of %(total)d)") % {"entry": i, "total": n + 1})
         prev = off
     if offsets[-1][0] > size:
-        raise CsoError(_i18n.tr("cut short (%d of %d bytes)") % (size, offsets[-1][0]))
+        raise CsoError(_i18n.tr("cut short (%(have)d of %(size)d bytes)") % {"have": size, "size": offsets[-1][0]})
     return {"total": total, "block": block, "align": align, "version": version, "offsets": offsets}
 
 
@@ -435,28 +435,28 @@ def cso_decode(src, dst, pause=None, progress=None):
             f.seek(start)
             data = f.read(span)
             if len(data) != span:
-                raise CsoError(_i18n.tr("cut short (block %d of %d)") % (i, n))
+                raise CsoError(_i18n.tr("cut short (block %(block)d of %(total)d)") % {"block": i, "total": n})
             if (top if version < 2 else span >= block):          # stored as it is
                 if not want <= span < want + slack:
-                    raise CsoError(_i18n.tr("damaged block %d of %d (stored, %d bytes for %d)") % (i, n, span, want))
+                    raise CsoError(_i18n.tr("damaged block %(block)d of %(total)d (stored, %(got)d bytes for %(want)d)") % {"block": i, "total": n, "got": span, "want": want})
                 plain = data[:want]
             else:
                 d = zlib.decompressobj(-15)
                 try:
                     plain = d.decompress(data, block + 1)
                 except zlib.error as e:
-                    raise CsoError(_i18n.tr("damaged block %d of %d (%s)") % (i, n, e)) from None
+                    raise CsoError(_i18n.tr("damaged block %(block)d of %(total)d (%(why)s)") % {"block": i, "total": n, "why": e}) from None
                 if not d.eof or len(d.unused_data) >= slack:
-                    raise CsoError(_i18n.tr("damaged block %d of %d (incomplete deflate data)") % (i, n))
+                    raise CsoError(_i18n.tr("damaged block %(block)d of %(total)d (incomplete deflate data)") % {"block": i, "total": n})
                 if len(plain) == block and want < block:
                     plain = plain[:want]                # a last block padded to the full size
                 if len(plain) != want:
-                    raise CsoError(_i18n.tr("damaged block %d of %d (%d bytes, expected %d)") % (i, n, len(plain), want))
+                    raise CsoError(_i18n.tr("damaged block %(block)d of %(total)d (%(got)d bytes, expected %(want)d)") % {"block": i, "total": n, "got": len(plain), "want": want})
             out.write(plain)
             sha.update(plain)
             written += want
     if written != total:
-        raise CsoError(_i18n.tr("decoded %d of %d bytes") % (written, total))
+        raise CsoError(_i18n.tr("decoded %(done)d of %(total)d bytes") % {"done": written, "total": total})
     if progress:
         progress(1.0)
     return sha.hexdigest()

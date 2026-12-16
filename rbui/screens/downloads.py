@@ -157,7 +157,7 @@ class DownloadsScreen(ListScreen):
             return ""
         if hasattr(app, "run_n"):                # this run's own (tick_downloads), not an earlier run's rows
             done = app.run_n
-        out = _n("%s of %s done", "%s of %s done", done + n) % ("{:,}".format(done), "{:,}".format(done + n))
+        out = _n("%(done)s of %(total)s done", "%(done)s of %(total)s done", done + n) % {"done": "{:,}".format(done), "total": "{:,}".format(done + n)}
         if len(left) > 1:
             out += " · " + ", ".join("{:,} {}".format(k, app.system_name(sy))
                                      for sy, k in sorted(left.items(), key=lambda x: -x[1]))
@@ -461,10 +461,10 @@ class DownloadsScreen(ListScreen):
         app, d = self.app, self.app.downloader
         got = max(d.part_bytes(j), j.done_bytes)
         if got and j.total_bytes:
-            body = _("%s: the %s downloaded so far (of %s) is deleted.") % (j.label, human_size(got),
-                                                                            human_size(j.total_bytes))
+            body = _("%(game)s: the %(got)s downloaded so far (of %(size)s) is deleted.") % {"game": j.label, "got": human_size(got),
+                                                                            "size": human_size(j.total_bytes)}
         elif got:
-            body = _("%s: the %s downloaded so far is deleted.") % (j.label, human_size(got))
+            body = _("%(game)s: the %(got)s downloaded so far is deleted.") % {"game": j.label, "got": human_size(got)}
         else:
             body = _("%s: nothing is downloaded yet.") % j.label
         if got and j.state == rommlib.Job.PAUSED:
@@ -514,7 +514,7 @@ class DownloadsScreen(ListScreen):
                 return _("Waiting for %s of space") % human_size(j.short_space), theme.AMBER
             wait = j.retry_at - time.time()
             if wait > 0 and j.attempts:                  # a real retry, not just "later"
-                return _("Retry %d of %d in %d s") % (j.attempts, len(rommlib.RETRY_DELAYS), wait + 1), theme.AMBER
+                return _("Retry %(attempt)d of %(tries)d in %(seconds)d s") % {"attempt": j.attempts, "tries": len(rommlib.RETRY_DELAYS), "seconds": wait + 1}, theme.AMBER
             return _("Queued"), theme.DIM
         if j.state == J.DONE:
             if not self.still_here(j):
@@ -543,7 +543,7 @@ class DownloadsScreen(ListScreen):
         parts = ["roms/" + j.system]
         if j.group:
             discs = len(j.group.get("rom_ids") or [])
-            parts.append(_n("%s, %d disc", "%s, %d discs", discs) % (j.group.get("title") or j.group.get("base"), discs))
+            parts.append(_n("%(game)s, %(n)d disc", "%(game)s, %(n)d discs", discs) % {"game": j.group.get("title") or j.group.get("base"), "n": discs})
         if j.state == J.QUEUED and not j.force and not rommlib.in_download_hours(self.app.cfg) \
                 and not self.app.downloader.hold:
             parts.append(rommlib.hours_label(self.app.cfg["download_hours"]))
@@ -875,7 +875,7 @@ class DownloadsScreen(ListScreen):
                 st, frac = conversion_status(it)
                 if why:
                     st = _("Paused at %d%%") % (frac * 100)
-                _r, room = p.card(self.conv_title(it), _("to %s · %s") % (self.mode(it), st), on=on, h=62, more=52,
+                _r, room = p.card(self.conv_title(it), _("to %(format)s · %(state)s") % {"format": self.mode(it), "state": st}, on=on, h=62, more=52,
                                  tap=tap, sub_color=theme.AMBER if why else theme.ACCENT_HI)
                 progress_bar(c, (room.left, room.top - 2, room.width, 6), frac, theme.AMBER if why else theme.ACCENT)
                 x = room.left
@@ -892,7 +892,7 @@ class DownloadsScreen(ListScreen):
             else:
                 wait = _("waits for %s") % it["tool"] if it.get("tool") else \
                     _("waits for space") if it.get("wait") == "space" else _("waits its turn")
-                p.card(self.conv_title(it), _("to %s · %s · %s") % (self.mode(it), human_size(it["size"]), wait),
+                p.card(self.conv_title(it), _("to %(format)s · %(size)s · %(state)s") % {"format": self.mode(it), "size": human_size(it["size"]), "state": wait},
                        on=on, tap=tap)
         more = len(self.queued()) - sum(1 for it in items if it["kind"] == "queued")
         if more > 0:
