@@ -21,38 +21,33 @@ def box_name():
     return "Batocera" if not host or host.lower() == "batocera" else "Batocera (%s)" % host[:60]
 
 
-class DevicePairScreen(Screen):
-    """Settings, Pair by scanning a code: RomM's approval page as a QR code and the short code
-    beside it. The box asks RomM every few seconds whether it was approved; once it is, RomM's
-    token for this box is stored and the app reconnects with it."""
+class DevicePairFlow:
+    """One pairing as a device, for the screen showing it: asks RomM for a code (start), then asks
+    every few seconds whether its owner approved it (poll, called as the screen draws). flow: RomM's
+    answer (the short code, the link) and qr its link as a QR code, once there; error: why it
+    stopped; unsupported: this RomM can't pair this way. on_paired(res) once approved."""
 
-    def __init__(self, app):
-        super().__init__(app)
+    def __init__(self, app, on_paired):
+        self.app, self.on_paired = app, on_paired
         self.flow = self.qr = self.error = None
-        self.gen = 0                  # bumped on every start and on leaving: answers of an older one are dropped
+        self.unsupported = False
+        self.gen = 0                  # bumped on every start and stop: answers of an older one are dropped
         self.asking = False
         self.next_poll = self.ends = 0.0
-        self.start()
 
-    def crumbs(self):
-        return [_("Settings"), _("RomM server"), _("Pair by scanning a code")]
-
-    def hints(self):
-        return ([("A", _("New code"))] if self.error else []) + [("B", _("Back"))]
-
-    def leave(self):
+    def stop(self):
         self.gen += 1
+        self.flow = self.qr = None
+        self.asking = False
 
-    def action(self, a):
-        if a == "ok" and self.error:
-            self.start()
-        elif a == "back":
-            self.app.pop()
+    def minutes_left(self):
+        return (max(0, int(self.ends - time.monotonic())) + 59) // 60
 
     def start(self):
         app, cfg = self.app, self.app.cfg
         self.gen += 1
         gen, self.flow, self.qr, self.error, self.asking = self.gen, None, None, None, False
+        self.unsupported = False
         url, verify, uid = cfg["url"], cfg["verify_tls"], cfg["device_uid"] or rommlib.new_device_uid()
 
         def got(flow):
@@ -69,6 +64,7 @@ class DevicePairScreen(Screen):
     def failed(self, gen, e):
         if gen == self.gen:
             self.flow, self.qr, self.error, self.asking = None, None, str(e) or e.__class__.__name__, False
+            self.unsupported = isinstance(e, rommlib.DevicePairUnsupported)
 
     def poll(self):
         """Ask RomM whether the pairing was approved (called as the screen draws)."""
@@ -87,10 +83,8 @@ class DevicePairScreen(Screen):
                 return
             self.asking, self.next_poll = False, time.monotonic() + flow["interval"]
             if res:
-                self.gen += 1
-                server.paired_as_device(app, res)
-                if app.stack and app.stack[-1] is self:
-                    app.pop()
+                self.stop()
+                self.on_paired(res)
 
         def err(e):
             if gen != self.gen:
@@ -100,6 +94,48 @@ class DevicePairScreen(Screen):
             else:
                 self.failed(gen, e)
         app.bg(lambda: rommlib.device_pair_poll(url, flow["device_code"], verify), got, err)
+
+
+class DevicePairScreen(Screen):
+    """Settings, Pair by scanning a code: RomM's approval page as a QR code and the short code
+    beside it. The box asks RomM every few seconds whether it was approved; once it is, RomM's
+    token for this box is stored and the app reconnects with it."""
+
+    def __init__(self, app):
+        super().__init__(app)
+        self.pairing = DevicePairFlow(app, self.paired)
+        self.pairing.start()
+
+    flow = property(lambda self: self.pairing.flow)
+    qr = property(lambda self: self.pairing.qr)
+    error = property(lambda self: self.pairing.error)
+
+    def crumbs(self):
+        return [_("Settings"), _("RomM server"), _("Pair by scanning a code")]
+
+    def hints(self):
+        return ([("A", _("New code"))] if self.error else []) + [("B", _("Back"))]
+
+    def leave(self):
+        self.pairing.stop()
+
+    def action(self, a):
+        if a == "ok" and self.error:
+            self.pairing.start()
+        elif a == "back":
+            self.app.pop()
+
+    def start(self):
+        self.pairing.start()
+
+    def poll(self):
+        self.pairing.poll()
+
+    def paired(self, res):
+        app = self.app
+        server.paired_as_device(app, res)
+        if app.stack and app.stack[-1] is self:
+            app.pop()
 
     def draw(self, c):
         self.poll()
@@ -115,7 +151,6 @@ class DevicePairScreen(Screen):
             lines = [(_("Asking RomM for a code…"), theme.DIM)]
         else:
             draw_qr(c, self.qr, box)
-            left = max(0, int(self.ends - time.monotonic()))
             lines = [(_("Point your phone's camera at the code, sign in to RomM and approve this box."), theme.DIM),
                      (_("Or open RomM, go to /pair/device and type this code:"), theme.DIM)]
         for para, col in lines:
@@ -126,7 +161,7 @@ class DevicePairScreen(Screen):
         if self.flow and not self.error:
             text(c, self.f.h1, self.flow["user_code"], (x, yy), theme.ACCENT_HI, maxw=w)
             yy += 64
-            mins = (left + 59) // 60
+            mins = self.pairing.minutes_left()
             for para in (_n("Good for %d more minute. This screen moves on by itself once you approve.",
                             "Good for %d more minutes. This screen moves on by itself once you approve.", mins) % mins,
                          _("RomM gives this box a token of its own, which replaces the one it has. With it, games "

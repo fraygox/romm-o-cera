@@ -939,6 +939,10 @@ def _open_post(url, path, body, verify_tls, timeout):
     return base, r
 
 
+class DevicePairUnsupported(_core.RommError):
+    """This RomM has no pairing as a device (older than 5.4): the 8-character code or a token it is."""
+
+
 def device_pair_start(url, uid, name, verify_tls=True, timeout=20):
     """Ask RomM for a pairing as a device. {"device_code" (secret: device_pair_poll's), "user_code"
     (what its owner sees), "link" (RomM's approval page, for the QR code), "expires_in", "interval"
@@ -950,7 +954,7 @@ def device_pair_start(url, uid, name, verify_tls=True, timeout=20):
     if r.status_code == 429:
         raise _core.RommError(_i18n.tr("Too many tries — wait a minute, then pair again"))
     if r.status_code in (404, 405):
-        raise _core.RommError(_i18n.tr("This RomM can't pair a device with a code to scan (it needs RomM 5.4 or newer)"))
+        raise DevicePairUnsupported(_i18n.tr("This RomM can't pair a device with a code to scan (it needs RomM 5.4 or newer)"))
     if r.status_code not in (200, 201):
         raise _http_error(_i18n.tr("RomM error HTTP %d while pairing") % r.status_code, r.status_code)
     try:

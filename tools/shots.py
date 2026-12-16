@@ -668,8 +668,12 @@ def picker_at(key, oled=False):
     p.preview()
 
 
-def welcome_at(step=0, url="https://romm.", view="keys", code="", cert=None, field="url"):
+def welcome_at(step=0, url="https://romm.", view="keys", code="", cert=None, field="url", pair="type"):
     w = rb.WelcomeScreen(app, step=step)
+    w.pair_view = pair
+    if pair == "scan":
+        w.pairing_for = app.cfg["url"]
+        fixed_pairing(w.pairing)
     w.url_kb.clear()
     w.url_kb.insert(url)
     w.code_kb.insert(code, notify=False)
@@ -974,15 +978,21 @@ def big_run():
 
 # (name, setup) — setup pushes a screen / opens a modal; returns an optional
 # "ready" predicate (default: no background work pending)
+def fixed_pairing(pairing, error=None):
+    """A pairing as a device with a code that stays the same from run to run (or why it ended)."""
+    pairing.gen += 1                               # RomM's own answer, if it comes, is dropped
+    link = "https://romm.example.com/pair/device?user_code=K7QM2XWD"
+    pairing.flow = None if error else {"device_code": "x", "user_code": "K7QM2XWD", "link": link, "expires_in": 600,
+                                       "interval": 5}
+    pairing.qr, pairing.error = None if error else rommlib.qr_matrix(link), error
+    pairing.ends, pairing.next_poll = time.monotonic() + 590, float("inf")
+
+
 def device_pair(error=None):
-    """Pair by scanning a code, with a code that stays the same from run to run (or why it ended)."""
+    """Pair by scanning a code."""
     app.push(rb.SettingsScreen(app))
     scr = rb.DevicePairScreen(app)
-    scr.gen += 1                                   # RomM's own answer, if it comes, is dropped
-    link = "https://romm.example.com/pair/device?user_code=K7QM2XWD"
-    scr.flow = None if error else {"device_code": "x", "user_code": "K7QM2XWD", "link": link, "expires_in": 600, "interval": 5}
-    scr.qr, scr.error = None if error else rommlib.qr_matrix(link), error
-    scr.ends, scr.next_poll = time.monotonic() + 590, float("inf")
+    fixed_pairing(scr.pairing, error)
     app.push(scr)
 
 
@@ -1131,6 +1141,7 @@ SCENES = [
     ("welcome-advanced", lambda: welcome_at(url="https://romm.example.com", view="advanced")),
     ("welcome-tls-error", lambda: welcome_at(url="https://romm.example.com", view="cert", cert="unknown")),
     ("welcome-token", lambda: welcome_at(url="https://romm.example.com", field="token")),
+    ("welcome-scan", lambda: welcome_at(step=1, url="https://romm.example.com", pair="scan")),
     ("welcome-pair", lambda: welcome_at(step=1, url="https://romm.example.com", code="ABCD2")),
     ("url-edit", lambda: app.push(rb.TextInputScreen(app, "Server address", "https://romm.example.com",
                                                      lambda v: None, context="url", help=rb.field_help("url")))),

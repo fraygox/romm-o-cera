@@ -798,6 +798,10 @@ msgid "Saves to roms/%s."
 msgstr ""
 
 #: rbui/app.py
+msgid "Sent from RomM: %(game)s — all %(n)d discs queued"
+msgstr ""
+
+#: rbui/app.py
 msgid "Sent from RomM: %s — queued"
 msgstr ""
 
@@ -3922,21 +3926,21 @@ msgstr ""
 msgid "turn on %s in Settings"
 msgstr ""
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Asking RomM for a code…"
 msgstr ""
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Good for %d more minute. This screen moves on by itself once you approve."
 msgid_plural "Good for %d more minutes. This screen moves on by itself once you approve."
 msgstr[0] ""
 msgstr[1] ""
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "New code"
 msgstr ""
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Or open RomM, go to /pair/device and type this code:"
 msgstr ""
 
@@ -3944,11 +3948,11 @@ msgstr ""
 msgid "Pair by scanning a code"
 msgstr ""
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Point your phone's camera at the code, sign in to RomM and approve this box."
 msgstr ""
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Press {A} for a new code."
 msgstr ""
 
@@ -7867,17 +7871,25 @@ msgstr ""
 msgid "Put your CA bundle's path in config.json as verify_tls first"
 msgstr ""
 
+#: rbui/screens/welcome.py
+msgid "RomM turned the saved token away. Pair again:"
+msgstr ""
+
 #. Profile, Client API Tokens and Pair device are RomM's own names: write them as RomM's web page shows them in your language
 #: rbui/screens/welcome.py
 msgid "RomM turned the saved token away. Pair again: Profile › Client API Tokens › Pair device."
 msgstr ""
 
 #: rbui/screens/welcome.py
-msgid "Settings has all of this later, too."
+msgid "Scan a code, or type RomM's"
 msgstr ""
 
 #: rbui/screens/welcome.py
-msgid "The 8-character code RomM shows"
+msgid "Scan to pair with RomM"
+msgstr ""
+
+#: rbui/screens/welcome.py
+msgid "Settings has all of this later, too."
 msgstr ""
 
 #: rbui/screens/welcome.py
@@ -7894,6 +7906,10 @@ msgstr ""
 
 #: rbui/screens/welcome.py
 msgid "Turn verification off, or add a CA bundle"
+msgstr ""
+
+#: rbui/screens/welcome.py
+msgid "Type a code instead"
 msgstr ""
 
 #: rbui/screens/welcome.py
@@ -7954,6 +7970,10 @@ msgstr ""
 
 #: rbui/screens/welcome.py
 msgid "{START} connects when the token is complete."
+msgstr ""
+
+#: rbui/screens/welcome.py
+msgid "{Y} types RomM's 8-character code instead."
 msgstr ""
 
 #: rbui/screens/whatsnew.py

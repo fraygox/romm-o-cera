@@ -17,8 +17,13 @@ current one on the right.
    instead* for a RomM that can't pair. If the certificate doesn't verify,
    Welcome says which host, why, and offers Advanced, Try again or Edit the
    address.
-3. **Pair with RomM**: type the 8-character code from RomM's **Pair device** button.
-   It checks itself as soon as the eighth character is in.
+3. **Pair with RomM**: the box shows a QR code and a short code. Point your
+   phone's camera at it, sign in to RomM and approve the box; Welcome moves on
+   by itself. The box is then one of your RomM devices, so games you send to
+   it from RomM's web page download here. **Y, Type a code instead** takes the
+   8-character code from RomM's **Pair device** button (it checks itself as
+   soon as the eighth character is in), and a RomM older than 5.4 asks for
+   that code straight away.
 4. **Pick a platform**: the platform list opens once your library has loaded.
 
 **B, Later** goes to Home and Welcome doesn't open by itself again
@@ -54,7 +59,8 @@ Typing the token under **Settings → API token** still works, as does
 ## Signing in: scan a code
 
 With RomM 5.4 or newer the box can show the code instead, and nothing is typed
-on either side:
+on either side. The first-run Welcome does this at its pairing step; for a box
+that's already set up:
 
 1. In the app: **Settings → RomM server → Server address**, enter your RomM's
    address.
@@ -97,8 +103,10 @@ failed with the reason the box gave.
   download on the box tells RomM it failed ("Cancelled on the box").
 - A Switch game's update and DLC, and a PS4 `.zar` game's DLC, come along when
   RomM sends them with the game.
-- A disc of a multi-disc game comes as that one disc: send each disc, or
-  download the set on the box.
+- A disc of a multi-disc game brings the whole game: the box downloads every
+  disc of that set and makes their playlist, as it does when you download the
+  game on the box. RomM hears about the disc it sent; cancelling that request
+  in RomM stops that disc only.
 - **Settings → RomM server → Install from RomM's web page** turns it off: RomM
   then stops offering the box.
 

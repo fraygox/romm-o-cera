@@ -800,6 +800,10 @@ msgid "Saves to roms/%s."
 msgstr "Se guarda en roms/%s."
 
 #: rbui/app.py
+msgid "Sent from RomM: %(game)s — all %(n)d discs queued"
+msgstr "Enviado desde RomM: %(game)s — los %(n)d discos en cola"
+
+#: rbui/app.py
 msgid "Sent from RomM: %s — queued"
 msgstr "Enviado desde RomM: %s — en cola"
 
@@ -3924,21 +3928,21 @@ msgstr "necesita su herramienta"
 msgid "turn on %s in Settings"
 msgstr "activa %s en Configuración"
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Asking RomM for a code…"
 msgstr "Pidiendo un código a RomM…"
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Good for %d more minute. This screen moves on by itself once you approve."
 msgid_plural "Good for %d more minutes. This screen moves on by itself once you approve."
 msgstr[0] "Válido %d minuto más. Esta pantalla avanza sola cuando lo apruebes."
 msgstr[1] "Válido %d minutos más. Esta pantalla avanza sola cuando lo apruebes."
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "New code"
 msgstr "Código nuevo"
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Or open RomM, go to /pair/device and type this code:"
 msgstr "O abre RomM, ve a /pair/device y escribe este código:"
 
@@ -3946,11 +3950,11 @@ msgstr "O abre RomM, ve a /pair/device y escribe este código:"
 msgid "Pair by scanning a code"
 msgstr "Vincular escaneando un código"
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Point your phone's camera at the code, sign in to RomM and approve this box."
 msgstr "Apunta la cámara del teléfono al código, inicia sesión en RomM y aprueba este dispositivo."
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Press {A} for a new code."
 msgstr "Pulsa {A} para un código nuevo."
 
@@ -7869,18 +7873,26 @@ msgstr "Elige una plataforma"
 msgid "Put your CA bundle's path in config.json as verify_tls first"
 msgstr "Primero pon la ruta de tu paquete de CA en config.json como verify_tls"
 
+#: rbui/screens/welcome.py
+msgid "RomM turned the saved token away. Pair again:"
+msgstr "RomM rechazó el token guardado. Vincula de nuevo:"
+
 #. Profile, Client API Tokens and Pair device are RomM's own names: write them as RomM's web page shows them in your language
 #: rbui/screens/welcome.py
 msgid "RomM turned the saved token away. Pair again: Profile › Client API Tokens › Pair device."
 msgstr "RomM rechazó el token guardado. Vincula de nuevo: Perfil › Client API Tokens › Emparejar dispositivo."
 
 #: rbui/screens/welcome.py
-msgid "Settings has all of this later, too."
-msgstr "Todo esto también estará después en Configuración."
+msgid "Scan a code, or type RomM's"
+msgstr "Escanea un código o escribe el de RomM"
 
 #: rbui/screens/welcome.py
-msgid "The 8-character code RomM shows"
-msgstr "El código de 8 caracteres que muestra RomM"
+msgid "Scan to pair with RomM"
+msgstr "Escanea para vincular con RomM"
+
+#: rbui/screens/welcome.py
+msgid "Settings has all of this later, too."
+msgstr "Todo esto también estará después en Configuración."
 
 #: rbui/screens/welcome.py
 msgid "The address you open in a browser."
@@ -7897,6 +7909,10 @@ msgstr "Esta dirección no responde a https en absoluto: parece http normal. Vue
 #: rbui/screens/welcome.py
 msgid "Turn verification off, or add a CA bundle"
 msgstr "Desactiva la verificación o añade un paquete de CA"
+
+#: rbui/screens/welcome.py
+msgid "Type a code instead"
+msgstr "Escribir un código"
 
 #: rbui/screens/welcome.py
 msgid "Type an API token"
@@ -7957,6 +7973,10 @@ msgstr "{START} conecta cuando la dirección está completa."
 #: rbui/screens/welcome.py
 msgid "{START} connects when the token is complete."
 msgstr "{START} conecta cuando el token está completo."
+
+#: rbui/screens/welcome.py
+msgid "{Y} types RomM's 8-character code instead."
+msgstr "{Y} para escribir el código de 8 caracteres de RomM."
 
 #: rbui/screens/whatsnew.py
 msgid "%d minute's read"

@@ -10,9 +10,11 @@ import urllib.parse
 import pygame
 import rommlib
 from rbui import server, theme
-from rommlib import tr as _, trv as _v, N_
-from rbui.draw import button_glyph, card, hline, installed_mark, measure, scroll_text, text
+from rommlib import tr as _, trn as _n, trv as _v, N_
+from rbui.draw import button_glyph, card, hline, installed_mark, measure, scroll_text, text, wrap
+from rbui.screens.about import draw_qr
 from rbui.screens.base import Screen
+from rbui.screens.devicepair import DevicePairFlow
 from rbui.screens.home import PlatformScreen
 from rbui.screens.settings import SettingsScreen
 from rbui.widgets.chips import button_chip, button_chip_width, PILL_GAP, PILL_PAD, pill_row, step_dot
@@ -23,7 +25,7 @@ LANGUAGE_STEP = -1          # the step before the address: the language (only wh
 # the steps on the left, LANGUAGE_STEP's first (marked here, translated where they're drawn)
 STEPS = ((N_("Language"), ""),
          (N_("Server address"), N_("Where your RomM lives")),
-         (N_("Pair with RomM"), N_("The 8-character code RomM shows")),
+         (N_("Pair with RomM"), N_("Scan a code, or type RomM's")),
          (N_("Pick a platform"), N_("Your library loads; browse or search")))
 STEP_H, STEP_GAP = 84, 8
 LANG_ROWS = 6              # the languages in two columns, this many down the first
@@ -64,7 +66,8 @@ def welcome_on_rejected(app):
 
 class WelcomeScreen(Screen):
     """step LANGUAGE_STEP (-1) the language, 0 the address (view "keys", "advanced" or "cert"), 1 the
-    pairing code, 2 the library loading, then Platforms. A first run starts at the language; one
+    pairing (pair_view "scan": a code to scan with a phone, the box becoming one of RomM's devices;
+    "type": RomM's 8-character code, the only way before RomM 5.4), 2 the library loading, then Platforms. A first run starts at the language; one
     opened for a turned-away token starts at the address or the code."""
     own_start = True
 
@@ -83,6 +86,9 @@ class WelcomeScreen(Screen):
         self.token_kb = Keyboard("", self.connect, "", context="token", y_key=None)
         self.code_kb = Keyboard("", self.check_code, "", mode="code", maxlen=rommlib.PAIR_CODE_LEN,
                                 on_change=self.code_changed)
+        self.pair_view = "scan"
+        self.pairing = DevicePairFlow(app, self.paired_as_device)
+        self.pairing_for = None     # the address the code on screen was asked of
         self.label_keys()
         self.adv_sel = self.err_sel = 0
         self.cert = None            # TlsRejected.why while the certificate error shows
@@ -96,7 +102,7 @@ class WelcomeScreen(Screen):
 
     def nav_key(self):
         keys = self.kb.nav_key() if self.text_entry else None
-        return (self.step, self.view, self.field, self.adv_sel, self.err_sel, self.lang_sel, keys)
+        return (self.step, self.view, self.pair_view, self.field, self.adv_sel, self.err_sel, self.lang_sel, keys)
 
     # ---- state
     @property
@@ -107,7 +113,7 @@ class WelcomeScreen(Screen):
 
     @property
     def text_entry(self):
-        return self.step in (0, 1) and self.view == "keys"
+        return self.view == "keys" and (self.step == 0 or (self.step == 1 and self.pair_view == "type"))
 
     def url(self):
         try:
@@ -125,6 +131,9 @@ class WelcomeScreen(Screen):
     def mark_seen(self):
         self.app.cfg["welcome_seen"] = True
         self.app.apply_config()
+
+    def leave(self):
+        self.pairing.stop()
 
     def later(self):
         self.mark_seen()
@@ -222,7 +231,29 @@ class WelcomeScreen(Screen):
             return
         server.set_verify(self.app, choices[i])
 
-    # ---- step 2: the code
+    # ---- step 2: pairing, by a code to scan
+    def scan_tick(self):
+        """Keep the code to scan going while it shows: ask for one on arriving (and again for another
+        address), then ask RomM whether it was approved. A RomM that can't pair this way goes to its
+        8-character code."""
+        pr = self.pairing
+        if self.pairing_for != self.app.cfg["url"]:
+            self.pairing_for = self.app.cfg["url"]
+            pr.start()
+        if pr.unsupported:
+            self.pair_view = "type"
+            return
+        pr.poll()
+
+    def paired_as_device(self, res):
+        server.paired_as_device(self.app, res)
+        self.step = 2
+
+    def leave_pairing(self):
+        self.pairing.stop()
+        self.pairing_for = None
+
+    # ---- step 2: or the code RomM shows
     def code_changed(self):
         if len(self.code_kb.value) == rommlib.PAIR_CODE_LEN:
             self.check_code()
@@ -237,6 +268,7 @@ class WelcomeScreen(Screen):
             self.busy = None
             app.toast(_("Paired with RomM (%s)") % res["name"] if res.get("name") else _("Paired with RomM"),
                       theme.GREEN)
+            self.leave_pairing()
             self.step = 2
 
         def failed(e):
@@ -256,6 +288,9 @@ class WelcomeScreen(Screen):
             return [("A", _("Choose")), ("LEFT RIGHT", _("On / Off / CA")), ("B", _("Close"))]
         if self.view == "cert":
             return [("A", _("Select")), ("Y", _("Advanced")), ("X", _("Edit the address")), ("B", _("Later"))]
+        if self.step == 1 and self.pair_view == "scan":
+            return (([("A", _("New code"))] if self.pairing.error else []) + [("Y", _("Type a code instead")),
+                                                                              ("B", _("Back"))])
         hs = self.kb.hints()
         if self.step == 0:
             hs = hs[:-1] + [("Y", _("Advanced"))] + hs[-1:]
@@ -285,8 +320,20 @@ class WelcomeScreen(Screen):
             elif a == "back":
                 self.later()
             return
+        if self.step == 1 and self.pair_view == "scan":
+            if a == "ok" and self.pairing.error:
+                self.pairing.start()
+            elif a == "y":
+                self.leave_pairing()
+                self.pair_view = "type"
+            elif a == "back":
+                self.leave_pairing()
+                self.step = 0
+            return
         if a == "back":
-            if self.step == 1:
+            if self.step == 1 and not self.pairing.unsupported:
+                self.pair_view = "scan"              # back to the code to scan
+            elif self.step == 1:
                 self.step = 0
             elif self.field == "token":
                 self.field = "url"
@@ -445,7 +492,39 @@ class WelcomeScreen(Screen):
                      mark=lambda ctr, t=tok: button_glyph(c, f, t, ctr[0] - 11, ctr[1] - 11) and True)
             y += 74
 
+    def draw_scan(self, c, p):
+        """The code to scan: RomM's approval page as a QR code, the short code beside it."""
+        f, pr = self.f, self.pairing
+        p.foot(_("{Y} types RomM's 8-character code instead."))
+        rejected = _("RomM turned the saved token away. Pair again:")
+        p.title(_("Scan to pair with RomM"), rejected if self.rejected else None, lines=1)
+        box = pygame.Rect(p.x, p.y, 340, min(340, p.room()))
+        x, w, y = box.right + 28, p.x + p.w - (box.right + 28), p.y
+
+        def para(s, col=theme.DIM, lines=4):
+            nonlocal y
+            scroll_text(c, f.body, s, (x, y, w, lines * 26), col, line_h=26, slot="welcome-scan-%d" % y)
+            y += min(lines, len(wrap(f.body, s, w))) * 26 + 12
+        if pr.error:
+            para(pr.error, theme.RED)
+            para(_("Press {A} for a new code."))
+        elif not pr.flow:
+            para(_("Asking RomM for a code…"))
+        else:
+            draw_qr(c, pr.qr, box)
+            para(_("Point your phone's camera at the code, sign in to RomM and approve this box."))
+            para(_("Or open RomM, go to /pair/device and type this code:"), lines=2)
+            text(c, f.h1, pr.flow["user_code"], (x, y), theme.ACCENT_HI, maxw=w)
+            y += 60
+            mins = pr.minutes_left()
+            para(_n("Good for %d more minute. This screen moves on by itself once you approve.",
+                    "Good for %d more minutes. This screen moves on by itself once you approve.", mins) % mins)
+
     def draw_pair(self, c, p):
+        if self.pair_view == "scan":
+            self.scan_tick()
+        if self.pair_view == "scan":
+            return self.draw_scan(c, p)
         f = self.f
         p.foot(self.busy or _("{START} checks the code; eight characters check by themselves."))
         # i18n: Profile, Client API Tokens and Pair device are RomM's own names: write them as RomM's web page shows them in your language

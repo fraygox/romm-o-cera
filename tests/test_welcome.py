@@ -283,7 +283,7 @@ def test_token_instead(isolated, rb, monkeypatch):
 
 def test_pair_checks_itself_at_eight_characters(isolated, rb, monkeypatch, mock_url):
     app, w = _welcome(rb, monkeypatch, {"url": mock_url}, url=mock_url)
-    w.step = 1
+    w.step, w.pair_view = 1, "type"
     code = requests.post(mock_url + "/mock/pair-code", timeout=5).json()["code"]
     w.type_text(code[:4].lower())
     app.draw()
@@ -300,8 +300,89 @@ def test_pair_checks_itself_at_eight_characters(isolated, rb, monkeypatch, mock_
 
 def test_a_refused_code_clears_for_the_next(isolated, rb, monkeypatch, mock_url):
     app, w = _welcome(rb, monkeypatch, {"url": mock_url}, url=mock_url)
-    w.step = 1
+    w.step, w.pair_view = 1, "type"
     w.type_text("ZZZZ9999")
     _pump(app, lambda: w.busy is None)
     assert w.step == 1 and w.code_kb.value == ""
     assert app.toasts[-1][1] == rb.RED
+
+
+# ------------------------------------------------------------------ pairing by a code to scan
+
+def _device_mock(url, what, **body):
+    return requests.post("%s/mock/device/%s" % (url, what), json=body, timeout=10).json()
+
+
+def _scan(app, w):
+    """Draw the pairing step until RomM's code to scan is on screen."""
+    def shown():
+        app.draw()
+        return w.pairing.flow or w.pairing.error
+    _pump(app, shown)
+
+
+def test_welcome_pairs_by_a_code_to_scan(isolated, rb, monkeypatch, mock_url):
+    """The pairing step shows a code to scan first; approved in RomM, the box is one of its devices
+    (so games sent from RomM's page arrive) and Welcome moves on by itself."""
+    _device_mock(mock_url, "reset")
+    app, w = _welcome(rb, monkeypatch, {"url": mock_url}, url=mock_url)
+    w.step = 1
+    assert w.pair_view == "scan" and not w.text_entry
+    _scan(app, w)
+    assert w.pairing.flow and w.pairing.qr and not w.pairing.error
+    assert ("Y", "Type a code instead") in w.hints()
+    w.pairing.next_poll = 0
+    app.draw()
+    _pump(app, lambda: not w.pairing.asking)
+    assert w.step == 1 and app.cfg["device_id"] == ""              # not approved yet
+    _device_mock(mock_url, "approve", user_code=w.pairing.flow["user_code"])
+    w.pairing.next_poll = 0
+
+    def moved_on():
+        if w.step == 1:
+            app.draw()
+        return w.step == 2
+    _pump(app, moved_on)
+    assert app.cfg["device_id"] and rommlib.valid_token(app.cfg["token"])
+    assert not w.pairing.flow
+    _pump(app, lambda: app.loaded)
+    app.draw()
+    _pump(app, lambda: isinstance(app.stack[-1], rb.PlatformScreen))
+
+
+def test_the_typed_code_is_one_press_away_and_back(isolated, rb, monkeypatch, mock_url):
+    _device_mock(mock_url, "reset")
+    app, w = _welcome(rb, monkeypatch, {"url": mock_url}, url=mock_url)
+    w.step = 1
+    _scan(app, w)
+    first = w.pairing.flow["user_code"]
+    app.dispatch("y")
+    assert w.pair_view == "type" and w.text_entry and w.kb is w.code_kb and not w.pairing.flow
+    app.dispatch("back")                                           # B: the code to scan again, a new one
+    assert w.step == 1 and w.pair_view == "scan"
+    _scan(app, w)
+    assert w.pairing.flow["user_code"] != first
+    app.dispatch("back")
+    assert w.step == 0 and not w.pairing.flow
+    app.dispatch("back")
+    app.dispatch("back")
+    assert not any(isinstance(s, rb.WelcomeScreen) for s in app.stack) or w.step == rb.LANGUAGE_STEP
+
+
+def test_a_romm_that_cant_pair_by_scanning_asks_for_its_code(isolated, rb, monkeypatch):
+    """RomM before 5.4: the pairing step is the 8-character code, as it always was, and B goes
+    back to the address."""
+    def cant(*a, **k):
+        raise rommlib.DevicePairUnsupported("needs RomM 5.4 or newer")
+    monkeypatch.setattr(rommlib, "device_pair_start", cant)
+    app, w = _welcome(rb, monkeypatch, {"url": "https://romm.example.com"})
+    w.step = 1
+
+    def typed():
+        app.draw()
+        return w.pair_view == "type"
+    _pump(app, typed)
+    assert w.text_entry and w.kb is w.code_kb
+    app.draw()
+    app.dispatch("back")
+    assert w.step == 0

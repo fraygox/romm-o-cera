@@ -142,8 +142,9 @@ On the box:
    under **Pygame**.
 2. Open **Pygame → RomM-o-Cera**. A new box opens on **Welcome**: pick your
    language, type your RomM's address and press Start.
-3. In RomM press **Pair device** on the token, and type the code it shows (or, under
-   **Advanced**, type the token itself). All of it is in **Settings** too:
+3. Scan the code it shows with your phone and approve the box in RomM (or
+   press Y and type the code from RomM's **Pair device** button; or, under
+   **Advanced**, type a token). All of it is in **Settings** too:
    see [Connecting to RomM](docs/connecting.md).
 
 Back on the home screen, your platforms load. **Hotkey + Start** exits.

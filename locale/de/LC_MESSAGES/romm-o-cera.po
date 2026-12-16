@@ -800,6 +800,10 @@ msgid "Saves to roms/%s."
 msgstr "Wird in roms/%s gespeichert."
 
 #: rbui/app.py
+msgid "Sent from RomM: %(game)s — all %(n)d discs queued"
+msgstr "Von RomM gesendet: %(game)s — alle %(n)d Discs in der Warteschlange"
+
+#: rbui/app.py
 msgid "Sent from RomM: %s — queued"
 msgstr "Von RomM gesendet: %s — in der Warteschlange"
 
@@ -3924,21 +3928,21 @@ msgstr "braucht sein Tool"
 msgid "turn on %s in Settings"
 msgstr "%s in den Einstellungen einschalten"
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Asking RomM for a code…"
 msgstr "Code wird bei RomM angefordert…"
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Good for %d more minute. This screen moves on by itself once you approve."
 msgid_plural "Good for %d more minutes. This screen moves on by itself once you approve."
 msgstr[0] "Noch %d Minute gültig. Dieser Bildschirm wechselt automatisch, sobald du bestätigst."
 msgstr[1] "Noch %d Minuten gültig. Dieser Bildschirm wechselt automatisch, sobald du bestätigst."
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "New code"
 msgstr "Neuer Code"
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Or open RomM, go to /pair/device and type this code:"
 msgstr "Oder öffne RomM, geh zu /pair/device und gib diesen Code ein:"
 
@@ -3946,11 +3950,11 @@ msgstr "Oder öffne RomM, geh zu /pair/device und gib diesen Code ein:"
 msgid "Pair by scanning a code"
 msgstr "Per Code-Scan koppeln"
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Point your phone's camera at the code, sign in to RomM and approve this box."
 msgstr "Richte die Kamera deines Handys auf den Code, melde dich bei RomM an und bestätige dieses Gerät."
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Press {A} for a new code."
 msgstr "Drücke {A} für einen neuen Code."
 
@@ -7869,18 +7873,26 @@ msgstr "Wähle eine Plattform"
 msgid "Put your CA bundle's path in config.json as verify_tls first"
 msgstr "Trage zuerst den Pfad deines CA-Bundles in config.json als verify_tls ein"
 
+#: rbui/screens/welcome.py
+msgid "RomM turned the saved token away. Pair again:"
+msgstr "RomM hat das gespeicherte Token abgewiesen. Kopple erneut:"
+
 #. Profile, Client API Tokens and Pair device are RomM's own names: write them as RomM's web page shows them in your language
 #: rbui/screens/welcome.py
 msgid "RomM turned the saved token away. Pair again: Profile › Client API Tokens › Pair device."
 msgstr "RomM hat das gespeicherte Token abgewiesen. Kopple erneut: Profil › Client API Tokens › Gerät koppeln."
 
 #: rbui/screens/welcome.py
-msgid "Settings has all of this later, too."
-msgstr "Das alles findest du später auch in den Einstellungen."
+msgid "Scan a code, or type RomM's"
+msgstr "Code scannen oder RomMs Code eingeben"
 
 #: rbui/screens/welcome.py
-msgid "The 8-character code RomM shows"
-msgstr "Der 8-stellige Code, den RomM zeigt"
+msgid "Scan to pair with RomM"
+msgstr "Scannen, um mit RomM zu koppeln"
+
+#: rbui/screens/welcome.py
+msgid "Settings has all of this later, too."
+msgstr "Das alles findest du später auch in den Einstellungen."
 
 #: rbui/screens/welcome.py
 msgid "The address you open in a browser."
@@ -7897,6 +7909,10 @@ msgstr "Diese Adresse antwortet gar nicht über https: Es sieht nach reinem http
 #: rbui/screens/welcome.py
 msgid "Turn verification off, or add a CA bundle"
 msgstr "Prüfung ausschalten oder ein CA-Bundle hinzufügen"
+
+#: rbui/screens/welcome.py
+msgid "Type a code instead"
+msgstr "Code eingeben"
 
 #: rbui/screens/welcome.py
 msgid "Type an API token"
@@ -7957,6 +7973,10 @@ msgstr "{START} verbindet, wenn die Adresse vollständig ist."
 #: rbui/screens/welcome.py
 msgid "{START} connects when the token is complete."
 msgstr "{START} verbindet, wenn das Token vollständig ist."
+
+#: rbui/screens/welcome.py
+msgid "{Y} types RomM's 8-character code instead."
+msgstr "{Y} gibt stattdessen RomMs 8-stelligen Code ein."
 
 #: rbui/screens/whatsnew.py
 msgid "%d minute's read"

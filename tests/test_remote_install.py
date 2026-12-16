@@ -148,11 +148,11 @@ def pair(app, rb, romm, **approve):
     scr = rb.DevicePairScreen(app)
     app.push(scr)
     assert scr.flow and scr.qr and not scr.error
-    scr.next_poll = 0
+    scr.pairing.next_poll = 0
     scr.poll()
     assert app.cfg["device_id"] == "" and scr.flow                 # still waiting
     mock(romm, "approve", user_code=scr.flow["user_code"], **approve)
-    scr.next_poll = 0
+    scr.pairing.next_poll = 0
     scr.poll()
     return scr
 
@@ -199,13 +199,13 @@ def test_a_pairing_that_was_refused_or_ran_out_offers_a_new_code(app, rb, romm):
     app.push(scr)
     first = scr.flow["user_code"]
     mock(romm, "deny", user_code=first)
-    scr.next_poll = 0
+    scr.pairing.next_poll = 0
     scr.poll()
     assert "refused in RomM" in scr.error and scr.hints()[0] == ("A", "New code") and app.cfg["device_id"] == ""
     scr.action("ok")
     assert scr.flow and not scr.error and scr.flow["user_code"] != first
-    scr.ends = 0                                                   # the ten minutes passed
-    scr.next_poll = 0
+    scr.pairing.ends = 0                                                   # the ten minutes passed
+    scr.pairing.next_poll = 0
     scr.poll()
     assert "ran out" in scr.error
     scr.action("back")

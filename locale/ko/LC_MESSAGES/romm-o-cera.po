@@ -780,6 +780,10 @@ msgid "Saves to roms/%s."
 msgstr "roms/%s에 저장됩니다."
 
 #: rbui/app.py
+msgid "Sent from RomM: %(game)s — all %(n)d discs queued"
+msgstr "RomM에서 보냄: %(game)s - 디스크 %(n)d장 모두 대기열에 추가됨"
+
+#: rbui/app.py
 msgid "Sent from RomM: %s — queued"
 msgstr "RomM에서 보냄: %s - 대기열에 추가됨"
 
@@ -3779,20 +3783,20 @@ msgstr "도구 필요"
 msgid "turn on %s in Settings"
 msgstr "설정에서 %s 켜기"
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Asking RomM for a code…"
 msgstr "RomM에 코드 요청 중…"
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Good for %d more minute. This screen moves on by itself once you approve."
 msgid_plural "Good for %d more minutes. This screen moves on by itself once you approve."
 msgstr[0] "%d분 더 유효합니다. 승인하면 이 화면이 자동으로 넘어갑니다."
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "New code"
 msgstr "새 코드"
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Or open RomM, go to /pair/device and type this code:"
 msgstr "또는 RomM에서 /pair/device를 열어 다음 코드를 입력하세요:"
 
@@ -3800,11 +3804,11 @@ msgstr "또는 RomM에서 /pair/device를 열어 다음 코드를 입력하세�
 msgid "Pair by scanning a code"
 msgstr "코드 스캔으로 페어링"
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Point your phone's camera at the code, sign in to RomM and approve this box."
 msgstr "휴대폰 카메라로 코드를 비추고 RomM에 로그인한 뒤 이 기기를 승인하세요."
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Press {A} for a new code."
 msgstr "{A}로 새 코드 받기."
 
@@ -7632,18 +7636,26 @@ msgstr "플랫폼 선택"
 msgid "Put your CA bundle's path in config.json as verify_tls first"
 msgstr "먼저 CA 번들 경로를 config.json의 verify_tls에 넣으세요"
 
+#: rbui/screens/welcome.py
+msgid "RomM turned the saved token away. Pair again:"
+msgstr "RomM이 저장된 토큰을 거부했습니다. 다시 페어링하세요:"
+
 #. Profile, Client API Tokens and Pair device are RomM's own names: write them as RomM's web page shows them in your language
 #: rbui/screens/welcome.py
 msgid "RomM turned the saved token away. Pair again: Profile › Client API Tokens › Pair device."
 msgstr "RomM이 저장된 토큰을 거부했습니다. 다시 페어링하세요: 프로필 › Client API Tokens › 장치 페어링."
 
 #: rbui/screens/welcome.py
-msgid "Settings has all of this later, too."
-msgstr "이 모든 것은 나중에 설정에서도 바꿀 수 있습니다."
+msgid "Scan a code, or type RomM's"
+msgstr "코드를 스캔하거나 RomM의 코드를 입력"
 
 #: rbui/screens/welcome.py
-msgid "The 8-character code RomM shows"
-msgstr "RomM에 표시된 8자리 코드"
+msgid "Scan to pair with RomM"
+msgstr "스캔하여 RomM과 페어링"
+
+#: rbui/screens/welcome.py
+msgid "Settings has all of this later, too."
+msgstr "이 모든 것은 나중에 설정에서도 바꿀 수 있습니다."
 
 #: rbui/screens/welcome.py
 msgid "The address you open in a browser."
@@ -7660,6 +7672,10 @@ msgstr "이 주소는 https에 전혀 응답하지 않으며 일반 http로 보�
 #: rbui/screens/welcome.py
 msgid "Turn verification off, or add a CA bundle"
 msgstr "확인을 끄거나 CA 번들 추가"
+
+#: rbui/screens/welcome.py
+msgid "Type a code instead"
+msgstr "코드 입력"
 
 #: rbui/screens/welcome.py
 msgid "Type an API token"
@@ -7720,6 +7736,10 @@ msgstr "주소를 다 입력하면 {START}로 연결합니다."
 #: rbui/screens/welcome.py
 msgid "{START} connects when the token is complete."
 msgstr "토큰을 다 입력하면 {START}로 연결합니다."
+
+#: rbui/screens/welcome.py
+msgid "{Y} types RomM's 8-character code instead."
+msgstr "{Y}: 대신 RomM의 8자리 코드를 입력합니다."
 
 #: rbui/screens/whatsnew.py
 msgid "%d minute's read"

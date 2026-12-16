@@ -780,6 +780,10 @@ msgid "Saves to roms/%s."
 msgstr "将保存到 roms/%s。"
 
 #: rbui/app.py
+msgid "Sent from RomM: %(game)s — all %(n)d discs queued"
+msgstr "来自 RomM：%(game)s — 全部 %(n)d 张光盘已排队"
+
+#: rbui/app.py
 msgid "Sent from RomM: %s — queued"
 msgstr "来自 RomM：%s — 已排队"
 
@@ -3779,20 +3783,20 @@ msgstr "需要对应工具"
 msgid "turn on %s in Settings"
 msgstr "请在设置里开启 %s"
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Asking RomM for a code…"
 msgstr "正在向 RomM 申请配对码…"
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Good for %d more minute. This screen moves on by itself once you approve."
 msgid_plural "Good for %d more minutes. This screen moves on by itself once you approve."
 msgstr[0] "还有 %d 分钟有效。你批准后，此界面会自动跳转。"
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "New code"
 msgstr "新的配对码"
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Or open RomM, go to /pair/device and type this code:"
 msgstr "或者打开 RomM，进入 /pair/device 并输入这个配对码："
 
@@ -3800,11 +3804,11 @@ msgstr "或者打开 RomM，进入 /pair/device 并输入这个配对码："
 msgid "Pair by scanning a code"
 msgstr "扫码配对"
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Point your phone's camera at the code, sign in to RomM and approve this box."
 msgstr "用手机摄像头对准二维码，登录 RomM 并批准这台机器。"
 
-#: rbui/screens/devicepair.py
+#: rbui/screens/devicepair.py rbui/screens/welcome.py
 msgid "Press {A} for a new code."
 msgstr "按 {A} 获取新的配对码。"
 
@@ -7632,18 +7636,26 @@ msgstr "选择一个平台"
 msgid "Put your CA bundle's path in config.json as verify_tls first"
 msgstr "请先把你的 CA 证书包路径写进 config.json 的 verify_tls"
 
+#: rbui/screens/welcome.py
+msgid "RomM turned the saved token away. Pair again:"
+msgstr "RomM 拒绝了保存的令牌。请重新配对："
+
 #. Profile, Client API Tokens and Pair device are RomM's own names: write them as RomM's web page shows them in your language
 #: rbui/screens/welcome.py
 msgid "RomM turned the saved token away. Pair again: Profile › Client API Tokens › Pair device."
 msgstr "RomM 拒绝了保存的令牌。请重新配对：简介 › 客户端 API 令牌 › 配对设备。"
 
 #: rbui/screens/welcome.py
-msgid "Settings has all of this later, too."
-msgstr "这些以后也可以在“设置”里改。"
+msgid "Scan a code, or type RomM's"
+msgstr "扫码，或输入 RomM 的配对码"
 
 #: rbui/screens/welcome.py
-msgid "The 8-character code RomM shows"
-msgstr "RomM 显示的 8 位配对码"
+msgid "Scan to pair with RomM"
+msgstr "扫码与 RomM 配对"
+
+#: rbui/screens/welcome.py
+msgid "Settings has all of this later, too."
+msgstr "这些以后也可以在“设置”里改。"
 
 #: rbui/screens/welcome.py
 msgid "The address you open in a browser."
@@ -7660,6 +7672,10 @@ msgstr "这个地址完全不响应 https：它看起来是普通 http。请返�
 #: rbui/screens/welcome.py
 msgid "Turn verification off, or add a CA bundle"
 msgstr "关闭验证，或添加 CA 证书包"
+
+#: rbui/screens/welcome.py
+msgid "Type a code instead"
+msgstr "输入配对码"
 
 #: rbui/screens/welcome.py
 msgid "Type an API token"
@@ -7720,6 +7736,10 @@ msgstr "地址填完后按 {START} 连接。"
 #: rbui/screens/welcome.py
 msgid "{START} connects when the token is complete."
 msgstr "令牌填完后按 {START} 连接。"
+
+#: rbui/screens/welcome.py
+msgid "{Y} types RomM's 8-character code instead."
+msgstr "按 {Y} 改为输入 RomM 的 8 位配对码。"
 
 #: rbui/screens/whatsnew.py
 msgid "%d minute's read"
