@@ -1,14 +1,15 @@
 """Connecting to RomM, shared by Settings and the first-run Welcome: the server address, the
 token, Verify TLS certificate, pairing with RomM's code and the connection check."""
 import rommlib
+from rommlib import tr as _, trv as _v, N_
 from rbui import theme
 
-TLS_OFF_WARNING = "Certificates aren't checked now — only for a self-signed RomM"
+TLS_OFF_WARNING = N_("Certificates aren't checked now — only for a self-signed RomM")
 
 # one plain consequence per Verify TLS certificate choice (Welcome, Advanced)
-TLS_SAYS = {"on": "Only certificates a public authority signed, as a browser checks. The usual choice.",
-            "off": "Any certificate, even a self-signed one. Someone on your network could read your token.",
-            "ca": "Checks stay on, against your own authority's certificate (verify_tls in config.json)."}
+TLS_SAYS = {"on": N_("Only certificates a public authority signed, as a browser checks. The usual choice."),
+            "off": N_("Any certificate, even a self-signed one. Someone on your network could read your token."),
+            "ca": N_("Checks stay on, against your own authority's certificate (verify_tls in config.json).")}
 
 
 def tls_mode(value):
@@ -33,7 +34,7 @@ def step_verify(app, step):
 def applied(app):
     app.apply_config(reconnect=True)
     if app.cfg["verify_tls"] is False:
-        app.toast(TLS_OFF_WARNING, theme.AMBER)
+        app.toast(_v(TLS_OFF_WARNING), theme.AMBER)
 
 
 def save_url(app, v, say=True):
@@ -49,7 +50,7 @@ def save_url(app, v, say=True):
     app.cfg["url"] = url
     app.apply_config(reconnect=True)
     if say:
-        app.toast("Server saved — reconnecting", theme.GREEN)
+        app.toast(_("Server saved — reconnecting"), theme.GREEN)
     return True
 
 
@@ -59,7 +60,7 @@ def save_token(app, v, say=True):
     app.cfg["token"] = (v or "").strip()
     app.apply_config(reconnect=True)
     if say:
-        app.toast("Token saved — reconnecting", theme.GREEN)
+        app.toast(_("Token saved — reconnecting"), theme.GREEN)
 
 
 def pair(app, code, done=None, failed=None):
@@ -79,10 +80,10 @@ def pair(app, code, done=None, failed=None):
         if done:
             done(res)
         else:
-            app.toast("Paired with RomM" + (" (%s)" % res["name"] if res.get("name") else "")
-                      + " — reconnecting", theme.GREEN)
+            app.toast(_("Paired with RomM (%s) — reconnecting") % res["name"] if res.get("name") else
+                      _("Paired with RomM — reconnecting"), theme.GREEN)
     if not done:
-        app.toast("Pairing…")
+        app.toast(_("Pairing…"))
     url, verify = app.cfg["url"], app.cfg["verify_tls"]
     app.bg(lambda: rommlib.exchange_pair_code(url, code, verify), paired, failed)
     return True
@@ -94,8 +95,9 @@ def paired_as_device(app, res):
     app.cfg["token"], app.cfg["device_id"] = res["token"], res["device_id"]
     app.apply_config(reconnect=True)
     can = "devices.write" in res["scopes"]
-    app.toast("Paired with RomM as a device — reconnecting" if can else
-              "Paired, but without the devices scope: RomM can't send games to this box", theme.GREEN if can else theme.AMBER)
+    app.toast(_("Paired with RomM as a device — reconnecting") if can else
+              _("Paired, but without the devices scope: RomM can't send games to this box"),
+              theme.GREEN if can else theme.AMBER)
 
 
 def check_server(app, url, done, failed, token=None):

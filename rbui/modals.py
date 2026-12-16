@@ -4,7 +4,7 @@ import threading
 
 import pygame
 import rommlib
-from rommlib import human_size
+from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
 from rbui import theme
 from rbui.theme import H, W
 from rbui.draw import (chevron, focus_box, glyph_width, hline, marquee, measure, meter, progress_bar, rom_title, rrect,
@@ -36,7 +36,7 @@ class ActionMenu:
         n = len(self.entries)
         e = self.entries[self.sel] if n else None
         if a in ("up", "down") and n:
-            for _ in range(n):
+            for _step in range(n):
                 self.sel = (self.sel + (1 if a == "down" else -1)) % n
                 if self.entries[self.sel] and self.entries[self.sel][2]:
                     break
@@ -148,18 +148,20 @@ def media_note(media):
     """For a delete's confirm: the art, video and manual of the game that go with it."""
     if not media:
         return ""
-    return " and its %d art, video and manual file%s" % (len(media), "" if len(media) == 1 else "s")
+    return _n(" and its %d art, video and manual file", " and its %d art, video and manual files", len(media)) % len(media)
 
 
 def plural_files(n):
-    return "{:,} file%s".format(n) % ("" if n == 1 else "s")
+    return _n("{:,} file", "{:,} files", n).format(n)
 
 
 def files_list(files, system):
     """The files a confirm names, relative to roms/<system>: all of them, up to 8, then how many more."""
     sysdir = os.path.join(rommlib.ROMS_ROOT, system)
     names = [os.path.relpath(f, sysdir) for f in files]
-    return ", ".join(names[:8]) + (" and {:,} more".format(len(names) - 8) if len(names) > 8 else "")
+    if len(names) > 8:
+        return _n("{} and {:,} more", "{} and {:,} more", len(names) - 8).format(", ".join(names[:8]), len(names) - 8)
+    return ", ".join(names)
 
 
 def playlists_note(system, paths):
@@ -170,10 +172,14 @@ def playlists_note(system, paths):
         return ""
     listed = rommlib.lists_playlists(system)             # (a system ES lists no playlists for: it doesn't)
     if len(names) == 1:
-        return " %s still points at it: it is kept%s." % (
-            names[0], ", and ES lists it with nothing to start" if listed else "")
-    return " %s and %d more playlists still point at it: they are kept%s." % (
-        names[0], len(names) - 1, ", and ES lists them with nothing to start" if listed else "")
+        return " " + (_("%s still points at it: it is kept, and ES lists it with nothing to start.") if listed else
+                      _("%s still points at it: it is kept.")) % names[0]
+    more = len(names) - 1
+    return " " + (_n("%s and %d more playlists still point at it: they are kept, and ES lists them with nothing to start.",
+                     "%s and %d more playlists still point at it: they are kept, and ES lists them with nothing to start.",
+                     more) if listed else
+                  _n("%s and %d more playlists still point at it: they are kept.",
+                     "%s and %d more playlists still point at it: they are kept.", more)) % (names[0], more)
 
 
 class ManageMenu(ActionMenu):
@@ -198,15 +204,16 @@ class ManageMenu(ActionMenu):
             title = group.get("title") or name
 
             def delete_set():
-                app.modal = Confirm(app, "Delete all %d discs of %s?" % (n, title),
-                                    "Removes the discs and their playlist from roms/%s%s (%s). Saves and "
-                                    "states are kept.%s" % (system, media_note(gmedia), human_size(gsize),
-                                                            playlists_note(system, allp)), "Delete",
+                app.modal = Confirm(app, _n("Delete all %d discs of %s?", "Delete all %d discs of %s?", n) % (n, title),
+                                    _("Removes the discs and their playlist from roms/%s%s (%s). Saves and "
+                                      "states are kept.") % (system, media_note(gmedia), human_size(gsize))
+                                    + playlists_note(system, allp), _("Delete"),
                                     lambda: app.uninstall_group(group, system, title, then), danger=True)
             super().__init__(app, title, [
                 app.play_entry(rom, system, title),
-                ("Delete all {:,} discs".format(n), "Frees %s" % human_size(gsize), delete_set if allp else None),
-                ("Download this disc again", "Replaces this disc only", lambda: app.start_download(rom, group=group)),
+                (_n("Delete all {:,} discs", "Delete all {:,} discs", n).format(n), _("Frees %s") % human_size(gsize),
+                 delete_set if allp else None),
+                (_("Download this disc again"), _("Replaces this disc only"), lambda: app.start_download(rom, group=group)),
             ])
             return
 
@@ -218,17 +225,19 @@ class ManageMenu(ActionMenu):
 
             def delete_theirs():
                 pins = rommlib.pin_files(theirs)       # what the confirm names, as it opens
-                app.modal = Confirm(app, "Delete %s?" % name,
-                                    "Not downloaded by RomM-o-Cera, or changed since it was. These go from roms/%s (%s): %s. Anything else "
-                                    "beside or in its folder stays (notes, saves, patches, other games); saves "
-                                    "and states are kept.%s" % (system, human_size(tsize), files_list(theirs, system),
-                                                                playlists_note(system, theirs)),
-                                    "Delete", lambda: app.delete_theirs(rom, system, theirs, then, pins), danger=True)
+                app.modal = Confirm(app, _("Delete %s?") % name,
+                                    _("Not downloaded by RomM-o-Cera, or changed since it was. These go from roms/%s (%s): "
+                                      "%s. Anything else beside or in its folder stays (notes, saves, patches, other "
+                                      "games); saves and states are kept.") % (system, human_size(tsize),
+                                                                               files_list(theirs, system))
+                                    + playlists_note(system, theirs),
+                                    _("Delete"), lambda: app.delete_theirs(rom, system, theirs, then, pins),
+                                    danger=True)
             super().__init__(app, name, [
                 app.play_entry(rom, system, name),
-                ("Delete from this box", "Not downloaded by RomM-o-Cera, or changed since: frees %s (%s)" % (
+                (_("Delete from this box"), _("Not downloaded by RomM-o-Cera, or changed since: frees %s (%s)") % (
                     human_size(tsize), plural_files(len(theirs))), delete_theirs if theirs else None),
-                ("Download again", "Replaces these files with RomM's copy", (lambda: setattr(
+                (_("Download again"), _("Replaces these files with RomM's copy"), (lambda: setattr(
                     app, "modal", DownloadConfirm(app, rom, replace=list(theirs)))) if theirs else None),
             ])
             return
@@ -237,18 +246,18 @@ class ManageMenu(ActionMenu):
 
         def delete():
             files = ", ".join(os.path.basename(p) for p in paths[:3]) + ("…" if len(paths) > 3 else "")
-            app.modal = Confirm(app, "Delete %s?" % name,
-                                "Removes %s from roms/%s%s (%s). Saves and states are kept.%s"
-                                % (files, system, media_note(media), human_size(size), playlists_note(system, paths)),
-                                "Delete", lambda: app.uninstall(rom, system, then), danger=True)
+            app.modal = Confirm(app, _("Delete %s?") % name,
+                                _("Removes %s from roms/%s%s (%s). Saves and states are kept.")
+                                % (files, system, media_note(media), human_size(size)) + playlists_note(system, paths),
+                                _("Delete"), lambda: app.uninstall(rom, system, then), danger=True)
         nf = len(paths) + len(media)
         super().__init__(app, name, [
             app.play_entry(rom, system, name),
-            ("Delete from this box", "Frees %s (%d file%s)" % (human_size(size), nf, "" if nf == 1 else "s"),
+            (_("Delete from this box"), _n("Frees %s (%d file)", "Frees %s (%d files)", nf) % (human_size(size), nf),
              delete if paths else None),
             # (the app's own copy: the download replaces what of it is still as it wrote it, checked
             # when it runs, never a file put in its place meanwhile)
-            ("Download again", "Replaces what's on the box", lambda: setattr(
+            (_("Download again"), _("Replaces what's on the box"), lambda: setattr(
                 app, "modal", DownloadConfirm(app, rom))),
         ])
 
@@ -265,10 +274,12 @@ def dialog_frame(app, c, size):
     return r
 
 
-def dialog_buttons(app, c, r, label, on_ok, kind="go", back="Back", on_back=None, glyph="A"):
+def dialog_buttons(app, c, r, label, on_ok, kind="go", back="", on_back=None, glyph="A"):
     """A dialog's buttons along its bottom: the action (as wide as its glyph and label need, a
-    keyboard's Enter being wider than a pad's A) and, unless back is None, the way out (B)."""
+    keyboard's Enter being wider than a pad's A) and, unless back is None, the way out (B; ""
+    says Back)."""
     f = app.fonts
+    back = _("Back") if back == "" else back
     bx, by = r.left + 32, r.bottom - 58
     need = 18 + glyph_width(f, glyph) + 12 + int(measure(f.h3, label)) + 22
     okr = verb_button(c, f, (bx, by, max(260, min(need, r.width - 64 - 16 - 180)), 40), label, kind, glyph=glyph)
@@ -302,7 +313,7 @@ class Confirm:
         scroll_text(c, f.body, self.body, (r.left + 32, r.top + 74, r.width - 64, 4 * 26 + 2), theme.DIM,
                     key=self.title, line_h=26, slot=("confirm", id(self)))
         dialog_buttons(self.app, c, r, self.ok_label, lambda: self.action("ok"), "danger" if self.danger else "go",
-                       "Keep" if self.danger else "Back", lambda: self.action("back"))     # deleting: B keeps it
+                       _("Keep") if self.danger else _("Back"), lambda: self.action("back"))     # deleting: B keeps it
 
 
 class InfoDialog(Confirm):
@@ -326,13 +337,13 @@ class InfoDialog(Confirm):
         """Every system, once the platform list is here (asked for otherwise)."""
         if not app.platforms:
             app.load_platforms()
-            app.toast(app.error or "Still loading platforms…", theme.AMBER)
+            app.toast(app.error or _("Still loading platforms…"), theme.AMBER)
         else:
             cls.start(app, cls.all_systems(app))
 
     def __init__(self, app, systems):
-        super().__init__(app, "Fill in game info", "Matching the games on this box with RomM…",
-                         "Fill in", lambda: None)
+        super().__init__(app, _("Fill in game info"), _("Matching the games on this box with RomM…"),
+                         _("Fill in"), lambda: None)
         self.pending, self.plan = True, []
         self.cancel = threading.Event()
         es = app.downloader.es
@@ -344,7 +355,7 @@ class InfoDialog(Confirm):
             for system, pids in systems:
                 if self.cancel.is_set():
                     break
-                self.body = "Matching roms/%s with RomM…" % system
+                self.body = _("Matching roms/%s with RomM…") % system
                 ents, st = rommlib.plan_info(app.api, system, pids, es, cfg, self.cancel)
                 out += ents
                 for k in tot:
@@ -354,40 +365,48 @@ class InfoDialog(Confirm):
 
     def _failed(self, e):
         self.pending = False
-        self.body = "Couldn't ask RomM: %s" % e
-        self.ok_label, self.on_ok = "OK", lambda: None
+        self.body = _("Couldn't ask RomM: %s") % e
+        self.ok_label, self.on_ok = _("OK"), lambda: None
 
     def _planned(self, res):
         self.plan, st = res
         self.pending = False
         if not self.plan:
-            self.title = "Nothing to fill in"
+            self.title = _("Nothing to fill in")
             if st.get("waiting"):
-                self.body = ("%d games here, %d found in RomM: %d have everything RomM has for them, and %d "
-                             "already filled in are saved when you leave RomM-o-Cera."
+                self.body = (_n("%d games here, %d found in RomM: %d have everything RomM has for them, and %d "
+                                "already filled in are saved when you leave RomM-o-Cera.",
+                                "%d games here, %d found in RomM: %d have everything RomM has for them, and %d "
+                                "already filled in are saved when you leave RomM-o-Cera.", st["on_box"])
                              % (st["on_box"], st["matched"], st["complete"], st["waiting"]))
             else:
-                self.body = ("%d games here, %d found in RomM, all already have everything RomM has for them."
-                             % (st["on_box"], st["matched"]))
-            self.ok_label, self.on_ok = "OK", lambda: None
+                self.body = (_n("%d games here, %d found in RomM, all already have everything RomM has for them.",
+                                "%d games here, %d found in RomM, all already have everything RomM has for them.",
+                                st["on_box"]) % (st["on_box"], st["matched"]))
+            self.ok_label, self.on_ok = _("OK"), lambda: None
             return
-        self.title = "Fill in info for {:,} game{}?".format(len(self.plan), "" if len(self.plan) == 1 else "s")
-        self.body = ("{:,} games here, {:,} found in RomM, {:,} already complete. Only what's missing is added: "
-                     "info, and art where there's no file yet; art already on the box is never replaced. "
-                     "Saved when you leave RomM-o-Cera."
-                     .format(st["on_box"], st["matched"], st["complete"])) + self._waiting(st)
-        self.ok_label = "Fill in {:,}".format(len(self.plan))
+        self.title = _n("Fill in info for {:,} game?", "Fill in info for {:,} games?", len(self.plan)).format(len(self.plan))
+        self.body = _n("{:,} games here, {:,} found in RomM, {:,} already complete. Only what's missing is added: "
+                       "info, and art where there's no file yet; art already on the box is never replaced. "
+                       "Saved when you leave RomM-o-Cera.",
+                       "{:,} games here, {:,} found in RomM, {:,} already complete. Only what's missing is added: "
+                       "info, and art where there's no file yet; art already on the box is never replaced. "
+                       "Saved when you leave RomM-o-Cera.", st["on_box"]
+                       ).format(st["on_box"], st["matched"], st["complete"]) + self._waiting(st)
+        self.ok_label = _("Fill in {:,}").format(len(self.plan))
         self.on_ok = self._queue
 
     @staticmethod
     def _waiting(st):
         n = st.get("waiting", 0)
-        return (" {:,} more {} already waiting to be saved when you leave.".format(n, "is" if n == 1 else "are")) if n else ""
+        return (" " + _n("{:,} more is already waiting to be saved when you leave.",
+                         "{:,} more are already waiting to be saved when you leave.", n).format(n)) if n else ""
 
     def _queue(self):
         rommlib.queue_info(self.plan)
-        self.app.toast("Game info queued for {:,} games — saved when you leave RomM-o-Cera".format(len(self.plan)),
-                       theme.GREEN)
+        self.app.toast(_n("Game info queued for {:,} games — saved when you leave RomM-o-Cera",
+                          "Game info queued for {:,} games — saved when you leave RomM-o-Cera",
+                          len(self.plan)).format(len(self.plan)), theme.GREEN)
 
     def action(self, a):
         if self.pending:
@@ -479,7 +498,7 @@ class BulkDownload:
         self.pool = [(r, app.system_for(r)) for r in self.roms if app.system_for(r)
                      and rommlib.disc_info(r.get("fs_name_no_ext") or "")] if self.whole else None
         rows = {}
-        for (r, _), label in zip(pick, labels):
+        for (r, _sy), label in zip(pick, labels):
             n, b = rows.get(label, (0, 0))
             rows[label] = (n + 1, b + (r.get("fs_size_bytes") or 0))
         self.rows = [(k, n, b) for k, (n, b) in rows.items()] if len(rows) > 1 else []
@@ -513,20 +532,21 @@ class BulkDownload:
         """The choices under the bar: (label, sub, fn)."""
         n = len(self.items)
         if self.state == "empty" or self.state == "failed":
-            return [("OK", "", lambda: None)]
+            return [(_("OK"), "", lambda: None)]
         if self.space["fits"]:
-            return [("Download {:,}".format(n), "", lambda: self.go(self.items))]
+            return [(_("Download {:,}").format(n), "", lambda: self.go(self.items))]
         if self.whole:
             return [] if self.never else \
-                [("Free up space", "Pick games on this box to delete; back here after", self.free_up)]
+                [(_("Free up space"), _("Pick games on this box to delete; back here after"), self.free_up)]
         out = []
         if self.fit:
-            out.append(("Download the {:,} that fit".format(len(self.fit)),
-                        "The other {:,} aren't queued".format(n - len(self.fit)), lambda: self.go(self.fit)))
-        out.append(("Download all {:,} anyway".format(n),
-                    "The rest wait in the queue until there's room", lambda: self.go(self.items)))
+            out.append((_n("Download the {:,} that fit", "Download the {:,} that fit", len(self.fit)).format(len(self.fit)),
+                        _n("The other {:,} aren't queued", "The other {:,} aren't queued",
+                           n - len(self.fit)).format(n - len(self.fit)), lambda: self.go(self.fit)))
+        out.append((_n("Download all {:,} anyway", "Download all {:,} anyway", n).format(n),
+                    _("The rest wait in the queue until there's room"), lambda: self.go(self.items)))
         if not self.never:
-            out.append(("Free up space", "Pick games on this box to delete; back here after", self.free_up))
+            out.append((_("Free up space"), _("Pick games on this box to delete; back here after"), self.free_up))
         return out
 
     def go(self, chosen):
@@ -548,7 +568,7 @@ class BulkDownload:
             if a in ("back", "quit"):
                 self.cancel.set()
                 app.modal = None
-                app.toast("Stopped listing; nothing was queued")
+                app.toast(_("Stopped listing; nothing was queued"))
             return
         opts = self.options()
         if self.state == "confirm" and not self.space["fits"] and not self.whole and a in ("up", "down"):
@@ -567,26 +587,26 @@ class BulkDownload:
         list_opts = self.state == "confirm" and not self.space["fits"] and not self.whole
         r = dialog_frame(app, c, (self.WIDTH, min(self.height(list_opts), H - 120)))
         x, y, w = r.left + 32, r.top + 26, r.width - 64
-        title = "Listing every game" if listing else ("Nothing to download" if self.state == "empty" else self.title)
+        title = _("Listing every game") if listing else (_("Nothing to download") if self.state == "empty" else self.title)
         marquee(c, f.h2, title, (x, y), theme.TEXT, maxw=w, bg=theme.PANEL, slot=("bulk-title", id(self)))
         y += 42
         if self.state == "failed":
-            scroll_text(c, f.body, "RomM couldn't list them: %s" % self.error, (x, y, w, 3 * 26), theme.RED,
+            scroll_text(c, f.body, _("RomM couldn't list them: %s") % self.error, (x, y, w, 3 * 26), theme.RED,
                         line_h=26, slot=("bulk-err", id(self)))
-            return self._buttons(c, r, [("OK", "", None)])
+            return self._buttons(c, r, [(_("OK"), "", None)], back=False)
         if self.state == "listing":
-            scroll_text(c, f.body, self.what + " Games already on this box are left out.", (x, y, w, 2 * 26),
+            scroll_text(c, f.body, self.what + " " + _("Games already on this box are left out."), (x, y, w, 2 * 26),
                         theme.DIM, line_h=26, slot=("bulk-what", id(self)))
             y += 66
             tot = max(self.total, self.listed)
-            text(c, f.body, "{:,} of {:,} listed".format(self.listed, tot) if tot else "Asking RomM…", (x, y),
+            text(c, f.body, _("{:,} of {:,} listed").format(self.listed, tot) if tot else _("Asking RomM…"), (x, y),
                  theme.TEXT)
             progress_bar(c, (x, y + 34, w, 10), self.listed / tot if tot else 0)
-            return self._buttons(c, r, [("Stop", "", None)], glyph="B", kind="quiet")
+            return self._buttons(c, r, [(_("Stop"), "", None)], glyph="B", kind="quiet")
         if self.state == "empty":
-            scroll_text(c, f.body, "Every game here is on this box or already queued.", (x, y, w, 2 * 26),
+            scroll_text(c, f.body, _("Every game here is on this box or already queued."), (x, y, w, 2 * 26),
                         theme.DIM, line_h=26, slot=("bulk-empty", id(self)))
-            return self._buttons(c, r, [("OK", "", None)])
+            return self._buttons(c, r, [(_("OK"), "", None)], back=False)
         sp, n = self.space, len(self.items)
         scroll_text(c, f.body, self.what, (x, y, w, 26), theme.DIM, line_h=26, slot=("bulk-what", id(self)))
         y += 40
@@ -598,27 +618,30 @@ class BulkDownload:
         if list_opts:
             return self._list_opts(c, f, r, y + 10)
         if not sp["fits"]:
-            why = ("This drive holds %s in all: %s can't come to this box whole%s."
-                   % (human_size(self.drive), "these platforms" if self.rows else "this platform",
-                      " (pick fewer)" if self.rows else "")) if self.never else \
-                ("Whole platforms download only when every game fits: free up %s first%s."
-                 % (human_size(sp["short"]), ", or pick fewer" if self.rows else ""))
+            if self.never:
+                why = (_("This drive holds %s in all: these platforms can't come to this box whole (pick fewer).")
+                       if self.rows else _("This drive holds %s in all: this platform can't come to this box whole.")
+                       ) % human_size(self.drive)
+            else:
+                why = (_("Whole platforms download only when every game fits: free up %s first, or pick fewer.")
+                       if self.rows else _("Whole platforms download only when every game fits: free up %s first.")
+                       ) % human_size(sp["short"])
             scroll_text(c, f.small, why, (x, y + 4, w, 44), theme.AMBER, line_h=22, slot=("bulk-short", id(self)))
         opts = self.options()
-        self._buttons(c, r, [(o[0], o[1], o[2]) for o in opts] or [("Back", "", None)],
+        self._buttons(c, r, [(o[0], o[1], o[2]) for o in opts] or [(_("Back"), "", None)],
                       glyph="B" if not opts else "A", kind="quiet" if not opts else "go")
 
     def facts(self):
         """The dialog's numbers: (big, small, colour) each."""
         sp, n = self.space, len(self.items)
-        out = [("{:,}".format(n), "games" if n != 1 else "game", theme.TEXT),
-               (human_size(self.size), "to download", theme.TEXT)]
+        out = [("{:,}".format(n), _n("game", "games", n), theme.TEXT),
+               (human_size(self.size), _("to download"), theme.TEXT)]
         if sp["need"] > self.size * 1.02:                 # disc games: more while they unpack
-            out.append((human_size(sp["need"]), "room, estimated" if sp["estimated"] else "room needed", theme.TEXT))
+            out.append((human_size(sp["need"]), _("room, estimated") if sp["estimated"] else _("room needed"), theme.TEXT))
         left = sp["free"] - sp["queue"] - sp["need"]
         if not self.unknown:
-            out.append((human_size(left), "free afterwards", theme.TEXT) if sp["fits"] else
-                       (human_size(sp["short"]), "short of room", theme.AMBER))
+            out.append((human_size(left), _("free afterwards"), theme.TEXT) if sp["fits"] else
+                       (human_size(sp["short"]), _("short of room"), theme.AMBER))
         return out
 
     def _facts(self, c, f, x, y, w):
@@ -645,11 +668,11 @@ class BulkDownload:
 
     def _table(self, c, f, x, y, w):
         nw, sw = 120, 130
-        text(c, f.small, "Platform", (x, y), theme.FAINT)
-        text(c, f.small, "Games", (x + w - sw - 16, y), theme.FAINT, "topright")
-        text(c, f.small, "Download", (x + w, y), theme.FAINT, "topright")
+        text(c, f.small, _("Platform"), (x, y), theme.FAINT)
+        text(c, f.small, _("Games"), (x + w - sw - 16, y), theme.FAINT, "topright")
+        text(c, f.small, _c("table heading: the size to download", "Download"), (x + w, y), theme.FAINT, "topright")
         y += 28
-        total = ("All {:,}".format(len(self.rows)), len(self.items), self.size)
+        total = (_("All {:,}").format(len(self.rows)), len(self.items), self.size)
         for k, (label, n, b) in enumerate(self.rows + [total]):
             col = theme.TEXT if k == len(self.rows) else theme.DIM
             text(c, f.body, label, (x, y), theme.TEXT, maxw=w - nw - sw - 32)
@@ -661,12 +684,12 @@ class BulkDownload:
     def _bar(self, c, f, x, y, w):
         sp = self.space
         if self.unknown:
-            text(c, f.small, "The free space on this box can't be read right now", (x, y), theme.AMBER)
+            text(c, f.small, _("The free space on this box can't be read right now"), (x, y), theme.AMBER)
             return y + 30
         free, queue, need, keep = sp["free"], sp["queue"], sp["need"], sp["keep"]
         whole = max(free, queue + need + keep, 1)
-        text(c, f.small, "Space on this box", (x, y), theme.DIM)
-        text(c, f.small, "%s free" % human_size(free), (x + w, y), theme.FAINT, "topright")
+        text(c, f.small, _("Space on this box"), (x, y), theme.DIM)
+        text(c, f.small, _("%s free") % human_size(free), (x + w, y), theme.FAINT, "topright")
         y += 28
         over = max(0, queue + need + keep - free)
         parts = [(queue / whole, theme.FAINT), (min(need, max(0, free - queue - keep)) / whole, theme.ACCENT)]
@@ -674,10 +697,10 @@ class BulkDownload:
             parts.append((over / whole, theme.AMBER))
         meter(c, (x, y, w, 16), parts, reserve=keep / whole if not over else 0)
         y += 26
-        key = ([("waiting in the queue", theme.FAINT)] if queue else []) + [("these games", theme.ACCENT),
-                                                                           ("kept free: %s" % human_size(keep), theme.LINE)]
+        key = ([(_("waiting in the queue"), theme.FAINT)] if queue else []) + [
+            (_("these games"), theme.ACCENT), (_("kept free: %s") % human_size(keep), theme.LINE)]
         if over:
-            key.append(("%s more than the box has" % human_size(over), theme.AMBER))
+            key.append((_("%s more than the box has") % human_size(over), theme.AMBER))
         kx = x
         for label, col in key:
             rrect(c, col, (kx, y + 4, 12, 12), 3)
@@ -685,14 +708,21 @@ class BulkDownload:
             if kx > x + w:
                 break
         if self.hours is not None:            # at the speed of the download under way
-            t = ("about %d min" % max(1, round(self.hours * 60))) if self.hours < 1 else \
-                ("about %.1f hours" % self.hours if self.hours < 48 else "about %d days" % round(self.hours / 24))
-            text(c, f.small, "%s at %s/s" % (t, human_size(self.speed)), (x, y + 26), theme.FAINT)
+            speed = human_size(self.speed)
+            if self.hours < 1:
+                m = max(1, round(self.hours * 60))
+                t = _n("about %d min at %s/s", "about %d min at %s/s", m) % (m, speed)
+            elif self.hours < 48:
+                t = _("about %.1f hours at %s/s") % (self.hours, speed)
+            else:
+                d = round(self.hours / 24)
+                t = _n("about %d days at %s/s", "about %d days at %s/s", d) % (d, speed)
+            text(c, f.small, t, (x, y + 26), theme.FAINT)
             return y + 56
         return y + 30
 
     def _list_opts(self, c, f, r, y):
-        for i, (label, sub, _) in enumerate(self.options()):
+        for i, (label, sub, _fn) in enumerate(self.options()):
             row = pygame.Rect(r.left + 20, y, r.width - 40, 60)
             if i == self.sel:
                 focus_box(c, row, 12)
@@ -703,15 +733,16 @@ class BulkDownload:
             self.app.hit(row, lambda i=i: (setattr(self, "sel", i), self.action("ok")))
             y += 66
 
-    def _buttons(self, c, r, opts, glyph="A", kind="go"):
+    def _buttons(self, c, r, opts, glyph="A", kind="go", back=True):
+        """back: a Back button beside the first option (OK alone says it all)."""
         label = opts[0][0]
         stop = glyph == "B"                          # listing: B is the one button
         dialog_buttons(self.app, c, r, label, lambda: self.action("back" if stop else "ok"), kind,
-                       None if stop or label == "OK" else "Back", lambda: self.action("back"), glyph=glyph)
+                       None if stop or not back else _("Back"), lambda: self.action("back"), glyph=glyph)
 
 
-GONE_SAYS = ("RomM has no file for this game any more: it's marked missing from RomM's library. "
-             "Once the file is back there and RomM has scanned again, it downloads as usual.")
+GONE_SAYS = N_("RomM has no file for this game any more: it's marked missing from RomM's library. "
+               "Once the file is back there and RomM has scanned again, it downloads as usual.")
 
 
 class DownloadConfirm(Confirm):
@@ -726,20 +757,20 @@ class DownloadConfirm(Confirm):
         name = rom_title(rom)
         self.pending = False
         if not system:
-            super().__init__(app, name, "This platform has no Batocera system to put it in.",
-                             "OK", lambda: None)
+            super().__init__(app, name, _("This platform has no Batocera system to put it in."),
+                             _("OK"), lambda: None)
             return
         if st[0] == "active":
-            super().__init__(app, name, already_queued(st[1]) + ".", "OK", lambda: None)
+            super().__init__(app, name, already_queued(st[1]) + ".", _("OK"), lambda: None)
             return
         if rommlib.gone(rom):
-            super().__init__(app, name, GONE_SAYS, "OK", lambda: None)
+            super().__init__(app, name, _v(GONE_SAYS), _("OK"), lambda: None)
             return
         self.app = app
         self._rom, self._replace, self._group = rom, replace, group
         self._pins = rommlib.pin_files(replace) if replace else None      # the files it names, now
         body = self._body(rom, system, st)
-        super().__init__(app, name, body, "Download", self._start)
+        super().__init__(app, name, body, _("Download"), self._start)
         if rommlib.needs_listing(rom, system):       # an estimate until RomM tells what the zip holds
             def listed(_):
                 j = app.downloader.job_for(rom["id"])
@@ -752,14 +783,14 @@ class DownloadConfirm(Confirm):
         if system in rommlib.EXTRAS_SYSTEMS and st[0] != "installed" and replace is None:
             # a Switch game's update and DLC (a PS4 .zar game's DLC) in RomM: offered beside the game, as a disc set's discs are
             self.pending = True
-            self.body = "Looking for its update and DLC in RomM…"
+            self.body = _("Looking for its update and DLC in RomM…")
             app.bg(lambda: app.details.get(rom["id"]) or app.api.rom(rom["id"]),
                    lambda d: self._extras_found(rom, system, body, d),
-                   lambda e: self._lookup_failed(body, e, "its update and DLC"))
+                   lambda e: self._lookup_failed(body, e, extras=True))
         elif rommlib.disc_info(rom.get("fs_name_no_ext") or "") and st[0] != "installed" and replace is None:
             # (a replacement is this one disc on purpose: no set menu, which would drop replace)
             self.pending = True
-            self.body = "Looking for the other discs in RomM…"
+            self.body = _("Looking for the other discs in RomM…")
             app.bg(lambda: rommlib.find_disc_set(app.api, rom),
                    lambda res: self._found(rom, system, body, *res),
                    lambda e: self._lookup_failed(body, e))
@@ -774,18 +805,22 @@ class DownloadConfirm(Confirm):
         app = self.app
         body = app.plan_text(rom, system)
         if st[0] == "installed":
-            body = "Already on this box. Download again anyway?  " + body
+            body = _("Already on this box. Download again anyway?") + "  " + body
             if self._replace and not app.library.downloaded(rom):
-                body += "  Not downloaded by RomM-o-Cera: once RomM's copy is in, these go: %s." % files_list(
+                body += "  " + _("Not downloaded by RomM-o-Cera: once RomM's copy is in, these go: %s.") % files_list(
                     self._replace, system)
         var = app.library.variants(rom, system)
-        if var:
-            body += "  You already have %s%s." % (var[0], " and %d more" % (len(var) - 1) if len(var) > 1 else "")
+        if len(var) > 1:
+            body += "  " + _n("You already have %s and %d more.", "You already have %s and %d more.",
+                              len(var) - 1) % (var[0], len(var) - 1)
+        elif var:
+            body += "  " + _("You already have %s.") % var[0]
         return body
 
-    def _lookup_failed(self, body, e, what="the other discs"):
+    def _lookup_failed(self, body, e, extras=False):
         self.pending = False
-        self.body = body + "  (Couldn't look up %s: %s)" % (what, e)
+        self.body = body + "  " + (_("(Couldn't look up its update and DLC: %s)") if extras else
+                                   _("(Couldn't look up the other discs: %s)")) % e
 
     def _extras_found(self, rom, system, body, detail):
         app = self.app
@@ -800,11 +835,11 @@ class DownloadConfirm(Confirm):
             rom.get("fs_size_bytes") or 0
         about = rommlib.extras_about(extras)
         size = game + rommlib.extras_bytes(extras)
-        entries = [("Download with its %s" % about.replace("Update", "update"),
+        entries = [(_("Download with its %s") % about.replace("Update", "update"),
                     "%s · %s" % (human_size(size), app.extras_note(system)),
                     lambda: app.eden_first(lambda: app.start_download(rom, extras=True), system)),
-                   ("Only the game", "%s · %s in RomM" % (human_size(game), "the DLC stays" if system in rommlib.PKG_SYSTEMS
-                                                          else "the update and DLC stay"),
+                   (_("Only the game"), (_("%s · the DLC stays in RomM") if system in rommlib.PKG_SYSTEMS
+                                         else _("%s · the update and DLC stay in RomM")) % human_size(game),
                     lambda: app.start_download(rom))]
         app.modal = ActionMenu(app, self.title, entries)
 
@@ -814,27 +849,29 @@ class DownloadConfirm(Confirm):
         if app.modal is not self:
             return                            # closed meanwhile
         if not discs or len(discs) < 2:
-            self.body = body + "  No other discs of it found in RomM."
+            self.body = body + "  " + _("No other discs of it found in RomM.")
             return
         me = rommlib.disc_info(rom.get("fs_name_no_ext") or "")[1]
         here = [r for _, r in discs if r["id"] != rom["id"] and app.library.is_installed(r, system)]
         size = sum(r.get("fs_size_bytes") or 0 for _, r in discs
                    if r["id"] == rom["id"] or not app.library.is_installed(r, system))
         m3u = app.downloader._accepts(system, ".m3u")
-        sub = "%s · %s" % (human_size(size), "one entry in EmulationStation" if m3u
-                           else "each disc listed separately")
+        sub = "%s · %s" % (human_size(size), _("one entry in EmulationStation") if m3u
+                           else _("each disc listed separately"))
         if here:
-            sub += " · {:,} already here".format(len(here))
-        entries = [("Download all {:,} discs".format(len(discs)), sub, lambda: app.download_set(rom, discs))]
+            sub += " · " + _n("{:,} already here", "{:,} already here", len(here)).format(len(here))
+        entries = [(_n("Download all {:,} discs", "Download all {:,} discs", len(discs)).format(len(discs)), sub,
+                    lambda: app.download_set(rom, discs))]
         if missing:
-            entries.append(("Disc %s not in RomM" % ", ".join(map(str, missing)),
-                            "The set looks incomplete", None))
-        entries.append(("Only disc %d" % me, human_size(rom.get("fs_size_bytes")),
+            entries.append((_n("Disc %s not in RomM", "Disc %s not in RomM", len(missing)) % ", ".join(map(str, missing)),
+                            _("The set looks incomplete"), None))
+        entries.append((_("Only disc %d") % me, human_size(rom.get("fs_size_bytes")),
                         lambda: app.start_download(rom)))
         var = app.library.variants(rom, system)
         if var:
-            entries += [None, ("Already here: %s" % var[0],
-                               ("and %d more" % (len(var) - 1)) if len(var) > 1 else "Another version", None)]
+            entries += [None, (_("Already here: %s") % var[0],
+                               (_n("and %d more", "and %d more", len(var) - 1) % (len(var) - 1)) if len(var) > 1
+                               else _("Another version"), None)]
         app.modal = ActionMenu(app, app.set_title(rom), entries)
 
     def action(self, a):

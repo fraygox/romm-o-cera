@@ -1,6 +1,7 @@
 """Controller styles: which glyph and label each hint token shows for the pad in hand
 (or the keyboard). PAD_STYLE and INPUT_MODE change at run time: read them through this
 module (pads.INPUT_MODE)."""
+from rommlib import tr as _, trc as _c
 from rbui import theme
 from rbui.theme import BTN_COL, light_theme, mix
 
@@ -34,13 +35,29 @@ TOKEN_ACTION = {"A": "ok", "B": "back", "X": "x", "Y": "y", "L": "l1", "R": "r1"
                 "START": "start", "SELECT": "select", "LEFT RIGHT": "right", "BKSP": "x"}
 TOKEN_BACK = {"LEFT RIGHT": "left", "L R": "l1", "L2 R2": "l2"}      # a tap on the left half of these glyphs
 # What X is called wherever it opens a list or game menu (Xbox's Menu and PlayStation's
-# Options are Start's names, so X never reuses them).
-ACTIONS = "Actions"
+# Options are Start's names, so X never reuses them): pads.ACTIONS, translated as it's read
+# (__getattr__ below).
 # Every control shown on screen is one of these tokens, drawn by button_glyph():
 # in hints as (token, label), in prose as "{token}" through rich_text/rich_lines.
 TOKENS = ("A", "B", "X", "Y", "L", "R", "L R", "L2 R2", "START", "SELECT", "LEFT RIGHT", "TYPE", "BKSP")
 # keyboard-only: typing letters and Backspace in text fields
 KEY_ONLY = {"TYPE": "a–z", "BKSP": "Bksp"}
+
+
+def __getattr__(name):
+    if name == "ACTIONS":
+        return _("Actions")
+    raise AttributeError("module %r has no attribute %r" % (__name__, name))
+
+
+def _named(label):
+    """A button's or key's label as the player's language calls it (letters and symbols as they are)."""
+    return {"Menu": _c("controller button", "Menu"), "View": _c("controller button", "View"),
+            "Options": _c("controller button", "Options"), "Create": _c("controller button", "Create"),
+            "Enter": _c("keyboard key", "Enter"), "Esc": _c("keyboard key", "Esc"),
+            "PgUp": _c("keyboard key", "PgUp"), "PgDn": _c("keyboard key", "PgDn"),
+            "PgUp PgDn": _c("keyboard keys", "PgUp PgDn"), "Home": _c("keyboard key", "Home"),
+            "Tab": _c("keyboard key", "Tab"), "Bksp": _c("keyboard key", "Bksp")}.get(label, label)
 
 
 def style_from_names(names):
@@ -89,23 +106,23 @@ def _pad_face(token):
     if token == "LEFT RIGHT":                 # D-pad left/right (arrow keys on a keyboard)
         return ("arrows" if INPUT_MODE["kb"] else "dpad"), "", theme.DIM
     if token in KEY_ONLY:
-        return "pill", KEY_ONLY[token], theme.DIM
+        return "pill", _named(KEY_ONLY[token]), theme.DIM
     if INPUT_MODE["kb"]:
         col = {"A": FACE["xbox"]["south"][1], "B": FACE["xbox"]["east"][1], "X": FACE["xbox"]["west"][1],
                "Y": FACE["xbox"]["north"][1]}.get(token, BTN_COL.get(token, theme.DIM))
         if token == "Y" and INPUT_MODE.get("text"):
             return "pill", "F2", col
-        return "pill", KEY_LABELS.get(token, token), col
+        return "pill", _named(KEY_LABELS.get(token, token)), col
     pos = {"A": PAD_STYLE["ok"], "B": PAD_STYLE["back"], "X": "west", "Y": "north"}.get(token)
     if pos:
         lab, col = FACE[st][pos]
         return ("shape" if st == "playstation" else "letter"), lab, col
-    return "pill", OTHER[st].get(token, token), BTN_COL.get(token, theme.DIM)
+    return "pill", _named(OTHER[st].get(token, token)), BTN_COL.get(token, theme.DIM)
 
 
 def pad_text(token):
     """Plain-text name of a button for prose ("Press Options to …")."""
-    kind, lab, _ = pad_face(token)
+    kind, lab, _col = pad_face(token)
     if kind in ("dpad", "arrows"):
-        return "Left/Right"
-    return {"cross": "Cross", "circle": "Circle", "square": "Square", "triangle": "Triangle"}.get(lab, lab)
+        return _("Left/Right")
+    return {"cross": _("Cross"), "circle": _("Circle"), "square": _("Square"), "triangle": _("Triangle")}.get(lab, lab)

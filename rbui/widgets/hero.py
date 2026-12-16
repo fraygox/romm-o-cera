@@ -6,7 +6,7 @@ import time
 
 import pygame
 import rommlib
-from rommlib import human_size
+from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v
 from rbui import draw, theme
 from rbui.theme import mix, SR
 from rbui.draw import _fade, button_glyph, circle, marquee, measure, progress_bar, rrect, smooth_scale, text
@@ -66,15 +66,15 @@ def game_state(app, rom, status=None):
     page and its button is there: (label, colour, detail, progress or None)."""
     case, system, j, frac = _game_case(app, rom, status)
     if case == "nosystem":
-        return "No Batocera system for this platform", theme.FAINT, "", None
+        return _("No Batocera system for this platform"), theme.FAINT, "", None
     if case == "installed":
-        return "On this box", theme.GREEN, "roms/%s" % system, None
+        return _("On this box"), theme.GREEN, "roms/%s" % system, None
     if case == "active":
-        return ("Downloading %d%%" % (frac * 100) if j.state == rommlib.Job.DOWNLOADING else j.state), \
+        return (_("Downloading %d%%") % (frac * 100) if j.state == rommlib.Job.DOWNLOADING else _v(j.state)), \
             theme.BLUE, "", frac
     if case == "failed":
-        return "Download failed", theme.RED, "", None
-    return "Not on this box", theme.FAINT, human_size(app.rom_bytes(rom)), None
+        return _("Download failed"), theme.RED, "", None
+    return _("Not on this box"), theme.FAINT, human_size(app.rom_bytes(rom)), None
 
 
 def state_line(c, f, rect, label, color, detail="", frac=None):
@@ -102,21 +102,23 @@ def verb_note(c, f, rect, note, color=None, bg=None):
                 maxw=rect[2], bg=theme.BG if bg is None else bg, slot=("verb-note",) + tuple(rect))
 
 
-def game_verb(app, rom, status=None, play="Play now", play_detail="on this box", go_detail=None):
+def game_verb(app, rom, status=None, play=None, play_detail=None, go_detail=None):
     """verb_button's arguments for a game: Play now when it's on the box, Download (and its size,
     or go_detail) when not, its progress while it downloads, nothing to do without a system.
-    status: (state, job) when the screen knows better than app.rom_status (a disc set)."""
-    case, _, j, frac = _game_case(app, rom, status)
+    status: (state, job) when the screen knows better than app.rom_status (a disc set). play and
+    play_detail: None says "Play now" and "on this box"."""
+    case, _system, j, frac = _game_case(app, rom, status)
     if case == "nosystem":
-        return dict(label="No Batocera system for this platform", kind="off")
+        return dict(label=_("No Batocera system for this platform"), kind="off")
     if case == "installed":
-        return dict(label=play, kind="play", detail=play_detail)
+        return dict(label=_("Play now") if play is None else play, kind="play",
+                    detail=_("on this box") if play_detail is None else play_detail)
     if case == "active":
-        label = j.state
+        label = _v(j.state)
         if j.state == rommlib.Job.DOWNLOADING:
-            label = "Downloading %d%%, %s/s" % (frac * 100, human_size(j.speed))
+            label = _("Downloading %d%%, %s/s") % (frac * 100, human_size(j.speed))
         return dict(label=label, kind="busy", frac=frac)
-    return dict(label="Retry download" if case == "failed" else "Download", kind="go",
+    return dict(label=_("Retry download") if case == "failed" else _("Download"), kind="go",
                 detail=go_detail if go_detail is not None else human_size(app.rom_bytes(rom)))
 
 
@@ -127,14 +129,18 @@ def game_note(app, rom, status=None):
     if not system:
         return ""
     if st == "installed":
-        return "Starts it in EmulationStation."
+        return _("Starts it in EmulationStation.")
     lay = app.layout(rom)
     if lay and lay["convert"]:
-        return "Saved to roms/%s, then %s." % (system, lay["convert"])
-    return "Saved to roms/%s." % system
+        return _("Saved to roms/%s, then %s.") % (system, lay["convert"])
+    return _("Saved to roms/%s.") % system
 
 
-MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+def months():
+    """The months' short names, January first, in the player's language."""
+    return (_c("short month", "Jan"), _c("short month", "Feb"), _c("short month", "Mar"), _c("short month", "Apr"),
+            _c("short month", "May"), _c("short month", "Jun"), _c("short month", "Jul"), _c("short month", "Aug"),
+            _c("short month", "Sep"), _c("short month", "Oct"), _c("short month", "Nov"), _c("short month", "Dec"))
 
 
 def day(when, clock=False):
@@ -152,7 +158,9 @@ def day(when, clock=False):
         y, mo, d, hm = t.tm_year, t.tm_mon, t.tm_mday, ("%02d" % t.tm_hour, "%02d" % t.tm_min)
     else:
         return ""
-    return "%d %s %d" % (d, MONTHS[mo - 1], y) + (" %s:%s" % hm if clock and hm else "")
+    # a date, "3 Oct 2026": a language puts its day, month and year in its own order
+    date = _("{day} {month} {year}").format(day=d, month=months()[mo - 1], year=y)
+    return date + (" %s:%s" % hm if clock and hm else "")
 
 
 def time_ago(ts, now=None, minutes=False):
@@ -164,16 +172,19 @@ def time_ago(ts, now=None, minutes=False):
     now = time.time() if now is None else now
     if minutes and now - ts < 3600:
         m = int(max(0, now - ts) // 60)
-        return "just now" if m < 1 else "%d min ago" % m
+        return _("just now") if m < 1 else _n("%d min ago", "%d min ago", m) % m
     days = (datetime.date.fromtimestamp(now) - datetime.date.fromtimestamp(ts)).days
     if days <= 0:
-        return "today"
+        return _("today")
     if days == 1:
-        return "yesterday"
-    for limit, unit, size in ((14, "day", 1), (60, "week", 7), (730, "month", 30), (None, "year", 365)):
-        if limit is None or days < limit:
-            n = days // size
-            return "%d %s%s ago" % (n, unit, "" if n == 1 else "s")
+        return _("yesterday")
+    if days < 14:
+        return _n("%d day ago", "%d days ago", days) % days
+    if days < 60:
+        return _n("%d week ago", "%d weeks ago", days // 7) % (days // 7)
+    if days < 730:
+        return _n("%d month ago", "%d months ago", days // 30) % (days // 30)
+    return _n("%d year ago", "%d years ago", days // 365) % (days // 365)
 
 
 def already_queued(j):
@@ -181,12 +192,12 @@ def already_queued(j):
     J = rommlib.Job
     state = getattr(j, "state", None)
     if state == J.QUEUED and j.short_space:
-        return "Already queued: it waits for %s of space" % human_size(j.short_space)
+        return _("Already queued: it waits for %s of space") % human_size(j.short_space)
     if state == J.QUEUED:
-        return "Already in the download queue"
+        return _("Already in the download queue")
     if state in (J.VERIFYING, J.EXTRACTING):
-        return "Already downloaded: it's being unpacked"
-    return "Already downloading"
+        return _("Already downloaded: it's being unpacked")
+    return _("Already downloading")
 
 
 def press_verb(app, rom, status=None):
@@ -194,7 +205,7 @@ def press_verb(app, rom, status=None):
     start), the download prompt when it isn't, a word while it downloads."""
     st, j = (status or app.rom_status(rom))[:2]
     if not app.system_for(rom):
-        app.toast("No Batocera system for this platform", theme.AMBER)
+        app.toast(_("No Batocera system for this platform"), theme.AMBER)
     elif st == "installed":
         label, why, fn = app.play_entry(rom)
         if fn:
@@ -229,7 +240,7 @@ def meta_line(app, rom, platform=True, players=True):
     bits.append(", ".join((md.get("genres") or rom.get("genres") or [])[:2]))
     n = rommlib.max_players(md.get("player_count"))
     if players and n > 1:
-        bits.append("up to %d players" % n)
+        bits.append(_n("up to %d player", "up to %d players", n) % n)
     return " · ".join(b for b in bits if b)
 
 

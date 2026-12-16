@@ -8,6 +8,7 @@ import time
 from collections import deque
 
 import rommlib
+from rommlib import tr as _
 from rbui import theme
 from rbui.draw import measure, rrect, text
 from rbui.theme import H, S, W
@@ -107,12 +108,10 @@ class Perf:
 
     def _lines(self):
         s = self.stats(self.recent())
-        left = ""
-        if self.rec:
-            left = "Recording, %d s left" % max(0, round(self.rec["start"] + TIMED + PROFILED - time.perf_counter()))
+        left = max(0, round(self.rec["start"] + TIMED + PROFILED - time.perf_counter())) if self.rec else None
         if self.resting or not s:
-            return [left or "At rest: nothing moves"]
-        out = ["%s%.0f fps" % (left + ", " if left else "", s["fps"])]
+            return [_("At rest: nothing moves") if left is None else _("Recording, %d s left") % left]
+        out = ["%.0f fps" % s["fps"] if left is None else _("Recording, %d s left, %.0f fps") % (left, s["fps"])]
         if self.mode == "profiler":
             out += ["frame %.1f ms, slowest 1%% %.1f" % (s["p50"], s["p99"]),
                     "update %.1f  draw %.1f  show %.1f ms" % (s["update"], s["draw"], s["show"])]
@@ -120,7 +119,7 @@ class Perf:
             if hasattr(scr, "textures"):
                 t = scr.textures
                 out.append("%d shapes, %d textures, %d MB" % (s["ops"], len(t.kept), t.bytes >> 20))
-            who, _, size = self.screen_line().rpartition(", ")
+            who, _sep, size = self.screen_line().rpartition(", ")
             out += [size, who]
         return out
 
@@ -153,7 +152,7 @@ class Perf:
                 r["prof"].enable()
             except ValueError:                  # another profiler runs already
                 self.rec = None
-                self.app.toast("Another profiler is running", theme.AMBER)
+                self.app.toast(_("Another profiler is running"), theme.AMBER)
         elif t >= TIMED + PROFILED:
             self._stop()
 
@@ -164,10 +163,10 @@ class Perf:
             path = self._write(r)
         except OSError as e:
             rommlib.log("profile: %s" % e)
-            self.app.toast("Couldn't write the profile", theme.RED)
+            self.app.toast(_("Couldn't write the profile"), theme.RED)
             return
         rommlib.log("profile: %s" % path)
-        self.app.toast("Profile saved: %s" % path, theme.GREEN)
+        self.app.toast(_("Profile saved: %s") % path, theme.GREEN)
 
     def report(self, r):
         s = self.stats([f for f in r["frames"] if f])

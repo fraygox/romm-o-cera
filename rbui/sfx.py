@@ -7,6 +7,7 @@ import wave
 
 import pygame
 import rommlib
+from rommlib import N_
 
 
 # A sound: (notes in Hz, ms per note, peak amplitude, wave[, decay]). decay is how fast a note
@@ -26,8 +27,8 @@ CLASSIC = {
 # A sound a style leaves out is Classic's. Classic is what the app always sounded like, and
 # never changes: a box that doesn't pick a style hears no difference.
 STYLES = {
-    "classic": ("Classic", CLASSIC),
-    "arcade": ("Arcade", {                        # square and pulse waves: an 8-bit cabinet
+    "classic": (N_("Classic"), CLASSIC),
+    "arcade": (N_("Arcade"), {                        # square and pulse waves: an 8-bit cabinet
         "move": ((1319,), 18, 0.113, "pulse"),
         "page": ((988, 1319), 16, 0.116, "pulse"),
         "ok": ((988, 1480), 34, 0.086, "square"),
@@ -38,7 +39,7 @@ STYLES = {
         "done": ((523, 659, 784, 1046, 1319), 48, 0.071, "square"),
         "reveal": ((659, 784, 988, 1319, 1568), 28, 0.114, "pulse"),
     }),
-    "wood": ("Wood", {                            # a knock with a falling pitch: wooden blocks
+    "wood": (N_("Wood"), {                            # a knock with a falling pitch: wooden blocks
         "move": ((620,), 30, 0.111, "tock", 7),
         "page": ((520, 700), 26, 0.11, "tock", 7),
         "ok": ((520, 780), 40, 0.177, "tock", 6),
@@ -49,7 +50,7 @@ STYLES = {
         "done": ((523, 659, 784, 1046), 75, 0.106, "tock", 5),
         "reveal": ((659, 784, 988, 1319), 40, 0.112, "tock", 6),
     }),
-    "glass": ("Glass", {                          # bell tones that ring on: a music box
+    "glass": (N_("Glass"), {                          # bell tones that ring on: a music box
         "move": ((2093,), 70, 0.073, "bell", 6),
         "page": ((1568, 2093), 50, 0.074, "bell", 5),
         "ok": ((1568, 2349), 90, 0.105, "bell", 4),
@@ -60,7 +61,7 @@ STYLES = {
         "done": ((1046, 1319, 1568, 2093), 130, 0.078, "bell", 3),
         "reveal": ((1319, 1568, 1976, 2637), 70, 0.075, "bell", 3),
     }),
-    "deep": ("Deep", {                            # low, round tones: a living-room console's menu
+    "deep": (N_("Deep"), {                            # low, round tones: a living-room console's menu
         "move": ((330,), 38, 0.182, "warm"),
         "page": ((262, 330), 30, 0.221, "warm"),
         "ok": ((330, 494), 60, 0.208, "warm", 4),
@@ -71,7 +72,7 @@ STYLES = {
         "done": ((262, 330, 392, 523), 100, 0.162, "warm", 3.5),
         "reveal": ((330, 392, 494, 659), 50, 0.155, "warm", 4),
     }),
-    "laser": ("Laser", {                          # each note slides to the next: science-fiction chirps
+    "laser": (N_("Laser"), {                          # each note slides to the next: science-fiction chirps
         "move": ((1500, 2000), 24, 0.077, "chirp"),
         "page": ((1000, 1800), 34, 0.085, "chirp"),
         "ok": ((700, 1900), 60, 0.132, "chirp", 4),

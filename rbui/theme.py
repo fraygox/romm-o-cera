@@ -6,6 +6,7 @@ import colorsys
 import math
 
 import pygame
+from rommlib import trv as _v, N_
 
 
 W, H = 1280, 720      # logical layout units; drawn natively at W*K x H*K
@@ -55,8 +56,8 @@ BTN_COL = {"A": (52, 211, 153), "B": (248, 113, 113), "X": (96, 165, 250), "Y": 
 # Contrast floors (test_themes), Default's own levels: TEXT 12:1, DIM 6.5:1, FAINT 4.5:1 on BG/BG2/PANEL.
 _OLED = dict(BG=(0, 0, 0))
 THEMES = {
-    "default": ("Default", {}),
-    "default_oled": ("Default OLED", dict(_OLED, BG2=(12, 10, 24), PANEL=(20, 17, 40), PANEL_HI=(42, 35, 88),
+    "default": (N_("Default"), {}),
+    "default_oled": (N_("Default OLED"), dict(_OLED, BG2=(12, 10, 24), PANEL=(20, 17, 40), PANEL_HI=(42, 35, 88),
                                           LINE=(48, 42, 88))),
     "playstation": ("PlayStation", dict(
         BG=(8, 18, 40), BG2=(12, 26, 56), PANEL=(17, 35, 74), PANEL_HI=(24, 62, 128), LINE=(40, 70, 126),
@@ -84,34 +85,34 @@ THEMES = {
         ACCENT_HI=(255, 128, 134), RED=(255, 150, 84))),
     # High contrast: pure black and white, a yellow focus; amber turns orange so it
     # never reads as the focus
-    "high_contrast": ("High contrast", dict(
+    "high_contrast": (N_("High contrast"), dict(
         BG=(0, 0, 0), BG2=(0, 0, 0), PANEL=(16, 16, 16), PANEL_HI=(70, 58, 0), LINE=(170, 170, 170),
         TEXT=(255, 255, 255), DIM=(235, 235, 235), FAINT=(205, 205, 205), ACCENT=(255, 214, 0),
         ACCENT_HI=(255, 236, 120), GREEN=(90, 255, 150), AMBER=(255, 120, 0), RED=(255, 96, 96),
         BLUE=(110, 205, 255))),
-    "high_contrast_light": ("High contrast light", dict(
+    "high_contrast_light": (N_("High contrast light"), dict(
         BG=(255, 255, 255), BG2=(238, 238, 238), PANEL=(246, 246, 246), PANEL_HI=(210, 224, 255),
         LINE=(80, 80, 80), TEXT=(0, 0, 0), DIM=(34, 34, 34), FAINT=(70, 70, 70), ACCENT=(0, 56, 200),
         ACCENT_HI=(0, 44, 150), GREEN=(0, 112, 44), AMBER=(140, 78, 0), RED=(184, 0, 28),
         BLUE=(0, 112, 128))),
     # consoles, screens and moods, classic palettes (2026-10-12): each nudged to the same floors
-    "dmg": ("Brick", dict(BG=(8, 29, 9), BG2=(11, 36, 11), PANEL=(16, 44, 16), PANEL_HI=(42, 84, 41),
+    "dmg": (N_("Brick"), dict(BG=(8, 29, 9), BG2=(11, 36, 11), PANEL=(16, 44, 16), PANEL_HI=(42, 84, 41),
         LINE=(48, 98, 48), TEXT=(224, 240, 184), DIM=(180, 210, 122), FAINT=(139, 172, 15),
         ACCENT=(139, 172, 15), ACCENT_HI=(200, 224, 112), GREEN=(111, 224, 208), AMBER=(240, 192, 64),
         RED=(255, 140, 120), BLUE=(140, 200, 255))),
-    "virtualboy": ("Red Visor", dict(BG=(18, 4, 5), BG2=(26, 7, 8), PANEL=(36, 10, 11), PANEL_HI=(96, 14, 16),
+    "virtualboy": (N_("Red Visor"), dict(BG=(18, 4, 5), BG2=(26, 7, 8), PANEL=(36, 10, 11), PANEL_HI=(96, 14, 16),
         LINE=(86, 24, 24), TEXT=(255, 216, 216), DIM=(255, 154, 154), FAINT=(230, 112, 112),
         ACCENT=(232, 16, 28), ACCENT_HI=(255, 112, 112), GREEN=(112, 224, 160), AMBER=(255, 192, 64),
         RED=(255, 154, 64), BLUE=(128, 192, 255))),
-    "virtualboy_oled": ("Red Visor OLED", dict(_OLED, BG2=(12, 0, 0), PANEL=(24, 3, 3), PANEL_HI=(90, 10, 10),
+    "virtualboy_oled": (N_("Red Visor OLED"), dict(_OLED, BG2=(12, 0, 0), PANEL=(24, 3, 3), PANEL_HI=(90, 10, 10),
         LINE=(74, 16, 16), TEXT=(255, 216, 216), DIM=(255, 154, 154), FAINT=(224, 106, 106),
         ACCENT=(232, 16, 28), ACCENT_HI=(255, 112, 112), GREEN=(112, 224, 160), AMBER=(255, 192, 64),
         RED=(255, 154, 64), BLUE=(128, 192, 255))),
-    "famicom": ("Red & White", dict(BG=(42, 20, 22), BG2=(52, 26, 28), PANEL=(66, 34, 36),
+    "famicom": (N_("Red & White"), dict(BG=(42, 20, 22), BG2=(52, 26, 28), PANEL=(66, 34, 36),
         PANEL_HI=(122, 42, 46), LINE=(92, 52, 54), TEXT=(251, 241, 223), DIM=(230, 207, 176),
         FAINT=(201, 171, 136), ACCENT=(192, 40, 58), ACCENT_HI=(255, 154, 162), GREEN=(126, 224, 160),
         AMBER=(242, 193, 78), RED=(255, 160, 96), BLUE=(140, 196, 255))),
-    "snes": ("Lavender", dict(BG=(26, 26, 33), BG2=(32, 32, 40), PANEL=(39, 39, 48), PANEL_HI=(74, 60, 122),
+    "snes": (N_("Lavender"), dict(BG=(26, 26, 33), BG2=(32, 32, 40), PANEL=(39, 39, 48), PANEL_HI=(74, 60, 122),
         LINE=(71, 71, 87), TEXT=(242, 242, 248), DIM=(198, 198, 212), FAINT=(162, 162, 182),
         ACCENT=(110, 84, 200), ACCENT_HI=(184, 168, 255))),
     "megadrive": ("Mega Drive", dict(BG=(12, 12, 14), BG2=(20, 20, 23), PANEL=(28, 28, 33),
@@ -122,10 +123,10 @@ THEMES = {
         PANEL_HI=(255, 226, 204), LINE=(212, 210, 204), TEXT=(17, 17, 20), DIM=(58, 58, 64), FAINT=(92, 92, 100),
         ACCENT=(232, 87, 30), ACCENT_HI=(176, 58, 12), GREEN=(10, 122, 60), AMBER=(138, 90, 0), RED=(180, 0, 30),
         BLUE=(0, 88, 180))),
-    "gamecube": ("Indigo Cube", dict(BG=(27, 26, 64), BG2=(34, 32, 76), PANEL=(42, 40, 88),
+    "gamecube": (N_("Indigo Cube"), dict(BG=(27, 26, 64), BG2=(34, 32, 76), PANEL=(42, 40, 88),
         PANEL_HI=(75, 68, 166), LINE=(64, 60, 124), TEXT=(242, 241, 255), DIM=(202, 198, 244),
         FAINT=(169, 163, 224), ACCENT=(132, 120, 255), ACCENT_HI=(196, 188, 255), BLUE=(90, 200, 255))),
-    "n64": ("Sixty-Four", dict(BG=(23, 24, 26), BG2=(30, 31, 34), PANEL=(38, 40, 43), PANEL_HI=(31, 90, 44),
+    "n64": (N_("Sixty-Four"), dict(BG=(23, 24, 26), BG2=(30, 31, 34), PANEL=(38, 40, 43), PANEL_HI=(31, 90, 44),
         LINE=(58, 60, 64), TEXT=(242, 243, 244), DIM=(196, 199, 204), FAINT=(158, 162, 168),
         ACCENT=(16, 154, 60), ACCENT_HI=(124, 228, 154), GREEN=(96, 216, 232), AMBER=(255, 200, 40),
         RED=(255, 106, 90), BLUE=(90, 160, 255))),
@@ -143,11 +144,11 @@ THEMES = {
         LINE=(70, 64, 164), TEXT=(238, 236, 255), DIM=(184, 178, 255), FAINT=(154, 148, 240),
         ACCENT=(122, 116, 255), ACCENT_HI=(200, 196, 255), GREEN=(126, 240, 160), AMBER=(255, 208, 96),
         RED=(255, 144, 144), BLUE=(112, 216, 255))),
-    "phosphor": ("Green phosphor", dict(BG=(4, 10, 5), BG2=(7, 17, 10), PANEL=(11, 26, 15),
+    "phosphor": (N_("Green phosphor"), dict(BG=(4, 10, 5), BG2=(7, 17, 10), PANEL=(11, 26, 15),
         PANEL_HI=(20, 80, 42), LINE=(26, 58, 34), TEXT=(184, 255, 204), DIM=(110, 232, 148),
         FAINT=(76, 194, 114), ACCENT=(51, 255, 102), ACCENT_HI=(160, 255, 184), GREEN=(92, 232, 224),
         AMBER=(255, 208, 64), RED=(255, 138, 112), BLUE=(138, 180, 255))),
-    "amber": ("Amber monitor", dict(BG=(12, 7, 0), BG2=(20, 12, 2), PANEL=(28, 18, 4), PANEL_HI=(90, 54, 0),
+    "amber": (N_("Amber monitor"), dict(BG=(12, 7, 0), BG2=(20, 12, 2), PANEL=(28, 18, 4), PANEL_HI=(90, 54, 0),
         LINE=(58, 40, 8), TEXT=(255, 224, 168), DIM=(255, 192, 96), FAINT=(224, 154, 48), ACCENT=(255, 176, 0),
         ACCENT_HI=(255, 216, 144), GREEN=(128, 224, 112), AMBER=(255, 106, 60), RED=(255, 106, 168),
         BLUE=(112, 192, 255))),
@@ -170,7 +171,7 @@ THEMES = {
         LINE=(68, 71, 90), TEXT=(248, 248, 242), DIM=(214, 214, 230), FAINT=(176, 178, 200),
         ACCENT=(189, 147, 249), ACCENT_HI=(224, 204, 255), GREEN=(80, 250, 123), AMBER=(241, 250, 140),
         RED=(255, 110, 110), BLUE=(139, 233, 253))),
-    "paper": ("Paper", dict(BG=(244, 239, 230), BG2=(235, 229, 217), PANEL=(251, 248, 242),
+    "paper": (N_("Paper"), dict(BG=(244, 239, 230), BG2=(235, 229, 217), PANEL=(251, 248, 242),
         PANEL_HI=(228, 220, 246), LINE=(207, 198, 182), TEXT=(23, 19, 14), DIM=(60, 53, 44), FAINT=(94, 85, 71),
         ACCENT=(91, 63, 196), ACCENT_HI=(60, 38, 144), GREEN=(10, 110, 54), AMBER=(124, 82, 0),
         RED=(174, 26, 26), BLUE=(10, 90, 168))),
@@ -183,41 +184,41 @@ _DEFAULT_PALETTE = {k: globals()[k] for k in PALETTE}
 # Settings → Theme's picker: the cards, in groups. A theme's "_oled" twin is its card's OLED switch,
 # not a card of its own.
 THEME_GROUPS = (
-    ("Built in", ("default", "playstation", "xbox", "nintendo", "high_contrast", "high_contrast_light")),
-    ("Consoles", ("dmg", "virtualboy", "famicom", "snes", "megadrive", "dreamcast", "gamecube", "n64",
+    (N_("Built in"), ("default", "playstation", "xbox", "nintendo", "high_contrast", "high_contrast_light")),
+    (N_("Consoles"), ("dmg", "virtualboy", "famicom", "snes", "megadrive", "dreamcast", "gamecube", "n64",
                   "turbografx", "neogeo", "atari", "c64")),
-    ("Screens and moods", ("phosphor", "amber", "synthwave", "sakura")),
-    ("Classic palettes", ("nord", "solarized", "dracula", "paper")),
-    ("Yours", ("custom",)),
+    (N_("Screens and moods"), ("phosphor", "amber", "synthwave", "sakura")),
+    (N_("Classic palettes"), ("nord", "solarized", "dracula", "paper")),
+    (N_("Yours"), ("custom",)),
 )
 THEME_DESC = {
-    "default": "RomM's violet on a deep indigo ink",
-    "playstation": "Deep blue, with cyan for work in progress",
-    "xbox": "Green on graphite, with mint for what's done",
-    "nintendo": "Bold red on warm charcoal; warnings in coral, never the red of the focus",
-    "high_contrast": "Pure black and white with a yellow focus",
-    "high_contrast_light": "Black on white with a blue focus, for bright rooms",
-    "dmg": "The original handheld's pea-green screen: four greens, darkest as the ground",
-    "virtualboy": "Red on a red-black ground, like the 3D visor",
-    "famicom": "The red-and-white machine: maroon and cream with the gold of the cartridge labels",
-    "snes": "The 16-bit console's greys with the US pad's lavender and purple",
-    "megadrive": "Black plastic, chrome text and the 16-BIT red",
-    "dreamcast": "A light theme: console white with the orange swirl",
-    "gamecube": "The launch colour of the little cube, a touch lighter",
-    "n64": "Charcoal with the 64-bit logo's green",
-    "turbografx": "Black with the PC Engine's orange",
-    "neogeo": "Arcade black and gold, the 100-mega-shock look",
-    "atari": "Woodgrain brown and the rainbow-stripe orange",
-    "c64": "READY. Light blue on the boot screen's blue",
-    "phosphor": "A monochrome terminal, glowing green",
-    "amber": "The warm amber CRT",
-    "synthwave": "Night drive: magenta and cyan on deep purple",
-    "sakura": "Soft blossom pink on a warm dusk",
-    "nord": "Arctic blue-greys, calm and low-glare",
-    "solarized": "The classic low-contrast-noise palette, dark",
-    "dracula": "Purple-grey night with pink and green",
-    "paper": "A warm light theme for bright rooms",
-    "custom": "Your own: an accent colour, a background tint, and dark, OLED or light",
+    "default": N_("RomM's violet on a deep indigo ink"),
+    "playstation": N_("Deep blue, with cyan for work in progress"),
+    "xbox": N_("Green on graphite, with mint for what's done"),
+    "nintendo": N_("Bold red on warm charcoal; warnings in coral, never the red of the focus"),
+    "high_contrast": N_("Pure black and white with a yellow focus"),
+    "high_contrast_light": N_("Black on white with a blue focus, for bright rooms"),
+    "dmg": N_("The original handheld's pea-green screen: four greens, darkest as the ground"),
+    "virtualboy": N_("Red on a red-black ground, like the 3D visor"),
+    "famicom": N_("The red-and-white machine: maroon and cream with the gold of the cartridge labels"),
+    "snes": N_("The 16-bit console's greys with the US pad's lavender and purple"),
+    "megadrive": N_("Black plastic, chrome text and the 16-BIT red"),
+    "dreamcast": N_("A light theme: console white with the orange swirl"),
+    "gamecube": N_("The launch colour of the little cube, a touch lighter"),
+    "n64": N_("Charcoal with the 64-bit logo's green"),
+    "turbografx": N_("Black with the PC Engine's orange"),
+    "neogeo": N_("Arcade black and gold, the 100-mega-shock look"),
+    "atari": N_("Woodgrain brown and the rainbow-stripe orange"),
+    "c64": N_("READY. Light blue on the boot screen's blue"),
+    "phosphor": N_("A monochrome terminal, glowing green"),
+    "amber": N_("The warm amber CRT"),
+    "synthwave": N_("Night drive: magenta and cyan on deep purple"),
+    "sakura": N_("Soft blossom pink on a warm dusk"),
+    "nord": N_("Arctic blue-greys, calm and low-glare"),
+    "solarized": N_("The classic low-contrast-noise palette, dark"),
+    "dracula": N_("Purple-grey night with pink and green"),
+    "paper": N_("A warm light theme for bright rooms"),
+    "custom": N_("Your own: an accent colour, a background tint, and dark, OLED or light"),
 }
 
 
@@ -309,12 +310,12 @@ def custom_palette(accent=195, tint=225, strength=30, mode="dark"):
     ink, ground = ((0, 0, 0), (255, 255, 255)) if light else ((255, 255, 255), (0, 0, 0))
 
     def push(k, floor, against, to=ink):
-        for _ in range(200):
+        for _i in range(200):
             if min(contrast(p[k], p[g]) for g in against) >= floor:
                 break
             p[k] = mix(p[k], to, 0.04)
     for g in ("BG", "BG2", "PANEL", "LINE"):            # a bright tint at full strength: deeper grounds
-        for _ in range(100):
+        for _i in range(100):
             if contrast(ink, p[g]) >= (8 if g == "LINE" else 14):
                 break
             p[g] = mix(p[g], ground, 0.04)
@@ -354,7 +355,7 @@ def custom_from(p):
     keys = ("BG2", "PANEL", "LINE") if mode == "oled" else ("BG", "BG2", "PANEL", "LINE")
     x = y = 0.0
     for k in keys:
-        h, _, sat = _hls_of(p[k])
+        h, _l, sat = _hls_of(p[k])
         x, y = x + sat * math.cos(h * 2 * math.pi), y + sat * math.sin(h * 2 * math.pi)
     if math.hypot(x, y) < 0.02 * len(keys):              # greys: no tint to speak of
         return accent, 225, 0, mode
@@ -371,16 +372,17 @@ def custom_from(p):
 
 def set_custom(accent, tint, strength, mode):
     """Make the Custom theme from these (the app does it from config.json at start and on every save)."""
-    THEMES["custom"] = ("Custom", custom_palette(accent, tint, strength, mode))
+    THEMES["custom"] = (N_("Custom"), custom_palette(accent, tint, strength, mode))
 
 
-HUE_NAMES = ((0, "Red"), (20, "Orange"), (40, "Amber"), (55, "Yellow"), (75, "Lime"), (105, "Green"),
-             (150, "Teal"), (175, "Cyan"), (195, "Sky"), (215, "Blue"), (240, "Indigo"), (255, "Violet"),
-             (275, "Purple"), (295, "Magenta"), (320, "Pink"), (340, "Rose"), (355, "Red"))
+HUE_NAMES = ((0, N_("Red")), (20, N_("Orange")), (40, N_("Amber")), (55, N_("Yellow")), (75, N_("Lime")), (105, N_("Green")),
+             (150, N_("Teal")), (175, N_("Cyan")), (195, N_("Sky")), (215, N_("Blue")), (240, N_("Indigo")), (255, N_("Violet")),
+             (275, N_("Purple")), (295, N_("Magenta")), (320, N_("Pink")), (340, N_("Rose")), (355, N_("Red")))
 
 
 def hue_name(hue):
-    return [n for h, n in HUE_NAMES if h <= hue % 360][-1]
+    """The colour a hue is, in the player's language."""
+    return _v([n for h, n in HUE_NAMES if h <= hue % 360][-1])
 
 
 set_custom(195, 225, 30, "dark")
@@ -389,8 +391,8 @@ set_custom(195, 225, 30, "dark")
 # On this box's space bar (derived colours: apply_theme keeps them in step)
 MEDIA_COL = (232, 121, 249)     # covers, videos, manuals
 SYSTEM_COL = mix(BG, FAINT, 0.57)   # Batocera itself, saves, BIOS: everything outside the game folders
-SPACE_PARTS = (("ours", ACCENT, "From RomM-o-Cera"), ("other", BLUE, "Added another way"),
-               ("media", MEDIA_COL, "Media"))
+SPACE_PARTS = (("ours", ACCENT, N_("From RomM-o-Cera")), ("other", BLUE, N_("Added another way")),
+               ("media", MEDIA_COL, N_("Media")))
 
 
 def apply_theme(name):
@@ -402,6 +404,6 @@ def apply_theme(name):
     globals().update(THEMES[name][1])
     g = globals()                               # colours derived from the palette
     g["SYSTEM_COL"] = mix(g["BG"], g["FAINT"], 0.57)
-    g["SPACE_PARTS"] = (("ours", g["ACCENT"], "From RomM-o-Cera"), ("other", g["BLUE"], "Added another way"),
-                        ("media", MEDIA_COL, "Media"))
+    g["SPACE_PARTS"] = (("ours", g["ACCENT"], N_("From RomM-o-Cera")), ("other", g["BLUE"], N_("Added another way")),
+                        ("media", MEDIA_COL, N_("Media")))
     return name

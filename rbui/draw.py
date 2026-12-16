@@ -10,6 +10,7 @@ from collections import OrderedDict
 
 import pygame
 import rommlib
+from rommlib import tr as _
 from rbui import APP_DIR, theme
 from rbui.theme import LR, S, SR
 from rbui.pads import pad_face, TOKENS
@@ -222,17 +223,23 @@ def _font_for(font, chain, ch):
 
 
 AUDIT_SEEN = {}        # in the audit language ("xx", tools/i18n.py audit): text drawn that no tr() made -> times
+AUDIT_OK = set()       # ...and text that did, its mark taken off (a marquee, a wrapped line drawn from it again)
 
 
 def audit(s):
     """In the audit language: note a string about to be drawn that didn't come from tr(), and
-    take the mark off one that did. Returns the string to draw."""
+    take the mark off one that did. Returns the string to draw. A string that's (part of) one
+    whose mark was taken off already (a wrapped line of it, its "…" cut) isn't noted."""
     if rommlib.language() != "xx" or not isinstance(s, str):
         return s
     if rommlib.AUDIT in s:
-        return s.replace(rommlib.AUDIT, "")
+        s = s.replace(rommlib.AUDIT, "")
+        AUDIT_OK.add(" ".join(s.split()))
+        return s
     if sum(ch.isalpha() for ch in s) >= 2:
-        AUDIT_SEEN[s] = AUDIT_SEEN.get(s, 0) + 1
+        core = " ".join(s.strip().rstrip("…").split())
+        if core not in AUDIT_OK and not any(core in ok for ok in AUDIT_OK):
+            AUDIT_SEEN[s] = AUDIT_SEEN.get(s, 0) + 1
     return s
 
 
@@ -375,7 +382,7 @@ def wrap(font, s, width, max_lines=None, whole_words=False):
 
 
 def glyph_width(fonts, token):
-    kind, lab, _ = pad_face(token)
+    kind, lab, _col = pad_face(token)
     if kind == "dpad":
         return 22
     if kind == "arrows":
@@ -474,7 +481,7 @@ def rom_title(rom):
     name = rommlib.game_title(rom)
     d = rommlib.disc_info(rom.get("fs_name_no_ext") or "")
     if d and not rommlib.disc_info(name):
-        return "%s (Disc %d)" % (name, d[1])
+        return _("%s (Disc %d)") % (name, d[1])
     return name
 
 

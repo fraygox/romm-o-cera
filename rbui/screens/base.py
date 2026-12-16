@@ -2,6 +2,7 @@
 import time
 
 import pygame
+from rommlib import tr as _, trn as _n, trv as _v, N_
 from rbui import pads, theme
 from rbui.theme import H, W
 from rbui.draw import measure, rrect, scroll_text, scrollbar, text, tick_box
@@ -35,7 +36,7 @@ class Screen:
         return (st[i - 1].crumbs() if i > 0 else []) + list(more)
 
     def hints(self):
-        return [("A", "Select"), ("B", "Back")]
+        return [("A", _("Select")), ("B", _("Back"))]
 
     def action(self, a):
         if a == "back":
@@ -45,7 +46,7 @@ class Screen:
         pass
 
     load_error = None               # why the screen's list couldn't load: drawn instead of "nothing here"
-    LOAD_ERROR_HEAD = "Couldn't load this list"
+    LOAD_ERROR_HEAD = N_("Couldn't load this list")      # (a screen's own: N_() it too; drawn through trv)
 
     def load_failed(self, attr):
         """The err callback of a list load: an empty list, and the reason kept so
@@ -60,8 +61,8 @@ class Screen:
         """True (and drawn) when the last load failed."""
         if not self.load_error:
             return False
-        text(c, self.f.h3, self.LOAD_ERROR_HEAD, (56, y), theme.RED)
-        scroll_text(c, self.f.body, "%s. Go back and open it again to try once more." % self.load_error.rstrip("."),
+        text(c, self.f.h3, _v(self.LOAD_ERROR_HEAD), (56, y), theme.RED)
+        scroll_text(c, self.f.body, _("%s. Go back and open it again to try once more.") % self.load_error.rstrip("."),
                     (56, y + 38, W - 112, 3 * 26), theme.DIM, bg=theme.BG, line_h=26, slot="load-error")
         return True
 
@@ -113,7 +114,7 @@ class ListScreen(Screen):
             return False
         if a in ("l2", "r2") and self.JUMP:
             if not self.jump(a == "r2") and len(self.letter_starts()) < 2 and self.JUMP_OFF:
-                self.app.toast(self.JUMP_OFF)
+                self.app.toast(_v(self.JUMP_OFF))
             return True
         if d is None:
             return False
@@ -121,8 +122,8 @@ class ListScreen(Screen):
         return True
 
     # -- L2/R2: letters in a list sorted by name, systems in one grouped by system
-    JUMP = None                  # the hint ("A–Z", "System"); None: no jumps
-    JUMP_OFF = None              # said when the list isn't in an order that jumps right now
+    JUMP = None                  # the hint ("A–Z", "System": N_() it, it's drawn through trv); None: no jumps
+    JUMP_OFF = None              # said when the list isn't in an order that jumps right now (N_() it too)
     BUBBLE_AT = (W // 2, H // 2)
     bubble, bubble_until = None, 0.0
 
@@ -161,21 +162,23 @@ class ListScreen(Screen):
     def draw_bubble(self, c):
         draw_bubble(c, self.f, self.bubble, self.bubble_until, self.BUBBLE_AT)
 
-    def list_hints(self, *own, back="Back"):
+    def list_hints(self, *own, back=None):
         """A list's hint bar: its own buttons (while picking, A and X say what
-        they do then), L2/R2 and L/R when they do something here, then B."""
+        they do then), L2/R2 and L/R when they do something here, then B (back:
+        what it says, None: Back)."""
         own = list(own)
+        back = _("Back") if back is None else back
         if self.picking or self.PICK_ALWAYS:
             n = self.pick_count()
-            own = [("A", "Pick"), ("X", "Act on {:,}".format(n) if n else pads.ACTIONS)] + \
+            own = [("A", _("Pick")), ("X", _n("Act on {:,}", "Act on {:,}", n).format(n) if n else pads.ACTIONS)] + \
                 [h for h in own if h[0] not in ("A", "X")]
             if not self.PICK_ALWAYS:
-                back = "Stop picking"
+                back = _("Stop picking")
         n = len(self.listed())
         if self.JUMP and n and len(self.letter_starts()) > 1:
-            own.append(("L2 R2", self.JUMP))
+            own.append(("L2 R2", _v(self.JUMP)))
         if n > self.ROWS:
-            own += [("L", "Page up"), ("R", "Page down")]
+            own += [("L", _("Page up")), ("R", _("Page down"))]
         return own + [("B", back)]
 
     # -- picking several rows: one scheme on every list that acts on more than
@@ -186,7 +189,7 @@ class ListScreen(Screen):
     PICKS = False                # this list can pick rows
     PICK_ALWAYS = False          # a list that's only for picking (Free up space): A always picks, B goes back
     PICK_ALL = True              # "Pick all" in the menu (not on game lists: RomM-sized)
-    PICK_WHAT = "rows"           # "Pick several <what>"
+    PICK_WHAT = "rows"           # what's picked, a key: "Pick several <what>" (pick_several_label has each)
     picking = False
 
     @property
@@ -201,7 +204,7 @@ class ListScreen(Screen):
         return True
 
     def unpickable_why(self, row):
-        return "This one can't be picked"
+        return _("This one can't be picked")
 
     def picked(self):
         """The picked rows still listed, in list order."""
@@ -272,7 +275,7 @@ class ListScreen(Screen):
 
     def menu_title(self):
         n = self.pick_count()
-        return "{:,} picked".format(n) if n else (self.crumbs() or [""])[-1]
+        return _n("{:,} picked", "{:,} picked", n).format(n) if n else (self.crumbs() or [""])[-1]
 
     def menu_entries(self):
         """What to do with the picks, the whole-list actions, picking itself,
@@ -282,17 +285,25 @@ class ListScreen(Screen):
         e += self.list_actions()
         if self.PICKS:
             if self.picking and not self.PICK_ALWAYS:
-                e.append(("Stop picking", "", lambda: setattr(self, "picking", False)))
+                e.append((_("Stop picking"), "", lambda: setattr(self, "picking", False)))
             elif not self.PICK_ALWAYS:
-                e.append(("Pick several %s" % self.PICK_WHAT, "Then {A} picks, {X} acts on the picks, {B} stops",
+                e.append((self.pick_several_label(), _("Then {A} picks, {X} acts on the picks, {B} stops"),
                           lambda: setattr(self, "picking", True)))
             can = [r for r in self.listed() if r is not None and self.pickable(r)] if self.PICK_ALL else []
             if can and len(rows) < len(can):
-                e.append(("Pick all {:,}".format(len(can)), "", lambda: (self.pick_all(), setattr(self, "picking", True))))
+                e.append((_n("Pick all {:,}", "Pick all {:,}", len(can)).format(len(can)), "",
+                          lambda: (self.pick_all(), setattr(self, "picking", True))))
             if rows:
-                e.append(("Clear picks", "", self.picks.clear))
+                e.append((_("Clear picks"), "", self.picks.clear))
         ctl = self.list_controls()
         return e + ([None] + ctl if ctl else [])
+
+    def pick_several_label(self):
+        """The menu row that starts picking, for PICK_WHAT."""
+        said = {"rows": _("Pick several rows"), "games": _("Pick several games"), "files": _("Pick several files"),
+                "leftovers": _("Pick several leftovers"), "downloads": _("Pick several downloads"),
+                "findings": _("Pick several findings")}
+        return said.get(self.PICK_WHAT) or "Pick several %s" % self.PICK_WHAT
 
     def open_menu(self):
         e = self.menu_entries()

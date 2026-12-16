@@ -5,6 +5,7 @@ symbols layer; a screen gives it a rect to draw into, a primary verb and its con
 import re
 
 import pygame
+from rommlib import tr as _, trc as _c
 from rbui import pads, theme
 from rbui.draw import hline, measure, polyline, rrect, text
 
@@ -36,7 +37,6 @@ class Keyboard:
     CODE = ["1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"]
     ACTIONS = [("shift", 1.25), ("sym", 1.25), ("space", 2.5), ("delete", 1.5), ("clear", 1.5), ("primary", 2)]
     CODE_ACTIONS = [("delete", 3), ("clear", 3), ("primary", 4)]
-    LABEL = {"space": "Space", "delete": "Delete", "clear": "Clear"}
 
     def __init__(self, primary, on_submit=None, value="", context=None, mode="text", maxlen=2048,
                  y_key="shift", on_change=None, on_touch=None):
@@ -88,7 +88,8 @@ class Keyboard:
             return self.primary
         if kind == "sym":
             return "abc" if self.sym else "#+="
-        return self.LABEL.get(kind, "")
+        return {"space": _c("keyboard key", "Space"), "delete": _c("keyboard key", "Delete"),
+                "clear": _c("keyboard key", "Clear")}.get(kind, "")
 
     def row_len(self, r):
         return len(self.keys()[r])
@@ -202,9 +203,10 @@ class Keyboard:
     def hints(self):
         """The hint bar's keyboard part; the screen adds its own B."""
         if pads.INPUT_MODE["kb"]:
-            return [("TYPE", "Letters"), ("BKSP", "Delete"), ("START", self.primary)]
-        y = {"space": [("Y", "Space")], "shift": [("Y", "Shift")]}.get(self.y_key if self.mode != "code" else None, [])
-        return [("A", "Type"), ("X", "Delete")] + y + [("START", self.primary)]
+            return [("TYPE", _("Letters")), ("BKSP", _c("keyboard key", "Delete")), ("START", self.primary)]
+        y = {"space": [("Y", _c("keyboard key", "Space"))],
+             "shift": [("Y", _c("keyboard key", "Shift"))]}.get(self.y_key if self.mode != "code" else None, [])
+        return [("A", _c("verb", "Type")), ("X", _c("keyboard key", "Delete"))] + y + [("START", self.primary)]
 
     # ---- drawing
     @staticmethod

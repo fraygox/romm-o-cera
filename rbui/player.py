@@ -7,12 +7,13 @@ import time
 
 import pygame
 import rommlib
+from rommlib import tr as _
 from rbui import theme
 
 
 def track_title(t):
     """What a track is called: its title, else its file's name."""
-    return t.get("title") or (t.get("file_name") or "").rpartition(".")[0] or t.get("file_name") or "Track"
+    return t.get("title") or (t.get("file_name") or "").rpartition(".")[0] or t.get("file_name") or _("Track")
 
 
 class Player:
@@ -62,10 +63,10 @@ class Player:
         False, with a word why, when nothing can play."""
         tracks = [t for t in tracks or [] if isinstance(t.get("rom_file_id"), int) and rommlib.music_playable(t)]
         if not tracks:
-            self.app.toast("Nothing here is in a format the app can play", theme.AMBER)
+            self.app.toast(_("Nothing here is in a format the app can play"), theme.AMBER)
             return False
         if self.stream() is None:
-            self.app.toast("The app has no sound on this box, so it can't play music", theme.AMBER)
+            self.app.toast(_("The app has no sound on this box, so it can't play music"), theme.AMBER)
             return False
         if shuffle is not None:
             self.shuffle = bool(shuffle)
@@ -145,7 +146,7 @@ class Player:
             out.play()
         except pygame.error as e:
             rommlib.log("player: %s wouldn't play (%s)" % (path, e))
-            return self.skip("\"%s\" couldn't be played" % track_title(t))
+            return self.skip(_("\"%s\" couldn't be played") % track_title(t))
         self.state, self.path, self.began, self.fails = "playing", path, time.monotonic(), 0
         nxt = self.peek()
         if nxt:
@@ -189,7 +190,7 @@ class Player:
         elif auto:
             self.stop()
         else:
-            self.app.toast("That's the last track")
+            self.app.toast(_("That's the last track"))
 
     def prev(self):
         if self.at > 0 and not (self.state == "playing" and self.position() > self.RESTART):

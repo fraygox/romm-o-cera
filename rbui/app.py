@@ -6,7 +6,7 @@ import zlib
 
 import pygame
 import rommlib
-from rommlib import human_size
+from rommlib import human_size, tr as _, trn as _n, trv as _v
 from rbui import APP_NAME, draw, gpu, pads, theme
 from rbui.theme import apply_theme, FPS, H, ink_on, S, set_custom, W
 from rbui.draw import (as_rgba, button_glyph, circle, COVER_DECODES, COVER_ENTRIES, cover_fit, Fonts, glyph_width,
@@ -125,7 +125,7 @@ def kept_note(paths):
     kept = [p for p in paths or [] if os.path.isdir(p)]
     if not kept:
         return ""
-    return ". Its folder %s stays: it holds your own files" % os.path.relpath(kept[0], os.path.dirname(
+    return ". " + _("Its folder %s stays: it holds your own files") % os.path.relpath(kept[0], os.path.dirname(
         rommlib.ROMS_ROOT))
 
 
@@ -163,11 +163,6 @@ class Rest:
             self.resting = self.alike >= self.STILL
         else:
             self.seen, self.alike, self.resting = mark, 0, False
-
-
-def plural_games(jobs):
-    """"1 game" / "3 games": what the closing wait names (a count, never a name that could overflow)."""
-    return "1 game" if len(jobs) == 1 else "{:,} games".format(len(jobs))
 
 
 class App:
@@ -238,7 +233,7 @@ class App:
         self.perf = Perf(self)       # the frame counter and the profiler
         self.running = True
         self.due = 0.0               # when the next frame may be shown (hold)
-        self.status = "Connecting…"
+        self.status = "Connecting…"      # (a key: "Connecting…", "Online" or "Offline"; status_label() says it)
         self.error = None
         self.romm_version = None     # RomM's own version once Online ("5.4.0")
         self.t = 0.0
@@ -321,7 +316,7 @@ class App:
             except Exception as e:
                 if not isinstance(e, (rommlib.RommError, rommlib.UpdateError)):
                     # foreign exception text can carry request details: type only
-                    e = rommlib.RommError("Error (%s)" % e.__class__.__name__)
+                    e = rommlib.RommError(_("Error (%s)") % e.__class__.__name__)
                 rommlib.log("bg error: %s" % e)
                 # bind e now: Python 3 deletes `e` when the except block ends
                 if err:
@@ -334,8 +329,19 @@ class App:
         with self.lock:
             self.events_from_threads.append(fn)
 
+    def toast_as(self, sound, msg, color=None, tap=None):
+        """toast() with its sound: "done" (a download is ready) or "queued" (something was queued),
+        never told by its text (that's translated). A red one sounds "deny" all the same."""
+        self._toast_sound = sound
+        try:
+            return self.toast(msg, color) if tap is None else self.toast(msg, color, tap=tap)
+        finally:
+            self._toast_sound = None
+
     def toast(self, msg, color=None, tap=None):
-        """A message at the bottom for a few seconds; tap: what tapping it does."""
+        """A message at the bottom for a few seconds; tap: what tapping it does. toast_as() gives it
+        the sound of something queued or ready."""
+        sound = getattr(self, "_toast_sound", None)
         color = theme.TEXT if color is None else color
         now = time.time()
         last = self.toasts[-1] if self.toasts else None
@@ -350,12 +356,13 @@ class App:
             over = rich_width(self.fonts, self.fonts.body, msg) + 52 - self.TOAST_W
             extra = draw.MARQUEE_WAIT + over / draw.MARQUEE_SPEED if over > 0 else 0
             self.toasts.append([msg, color, now + (6 if tap else 3.5) + extra, 1, tap])
+        if sound is None and rommlib.language() == "en":
+            # (a caller that doesn't say: its English tells. Every caller should use toast_as)
+            sound = "done" if msg.startswith("Ready") else "queued" if msg.startswith("Queued") else None
         if color == theme.RED:
             self.sfx.play("deny", popup=True)
-        elif msg.startswith("Ready"):
-            self.sfx.play("done", popup=True)
-        elif msg.startswith("Queued"):
-            self.sfx.play("queued", popup=True)
+        elif sound in ("done", "queued"):
+            self.sfx.play(sound, popup=True)
 
     # ---- data
     def load_platforms(self):
@@ -388,8 +395,8 @@ class App:
                 try:
                     tracks = int(api.music_stats().get("total_tracks") or 0)
                     if tracks and rommlib.music_sources_for(api):
-                        self.post(lambda: self.toast("Menu music's playlists and single games were another RomM's: "
-                                                     "they're switched off here", theme.AMBER))
+                        self.post(lambda: self.toast(_("Menu music's playlists and single games were another RomM's: "
+                                                       "they're switched off here"), theme.AMBER))
                 except (rommlib.RommError, OSError, TypeError, ValueError):
                     tracks, api.down = 0, was
                 return api.server_version(), tracks
@@ -415,10 +422,13 @@ class App:
     def status_label(self):
         """The connection as the header and Settings say it: "Online · RomM 5.4.0"."""
         if self.status != "Online":
-            return self.status
+            return {"Connecting…": _("Connecting…"), "Offline": _("Offline")}.get(self.status, self.status)
         # connected at the start, but its last answer since wasn't one: the header never says
         # Online over a screen that says it can't reach RomM
-        return getattr(self.api, "down", None) or rommlib.online_label(self.romm_version)
+        down = getattr(self.api, "down", None)
+        if down:
+            return {"Offline": _("Offline"), "Token rejected": _("Token rejected")}.get(down, down)
+        return rommlib.online_label(self.romm_version)
 
     def system_name(self, system):
         """What a system folder is called on screen: RomM's name for its platform, as
@@ -444,16 +454,18 @@ class App:
         where it goes and the space left afterwards."""
         lay = self.layout(rom)
         size = self.rom_bytes(rom)
-        parts, lands = ["%s to download" % human_size(size)], size
+        parts, lands = [_("%s to download") % human_size(size)], size
+
+        def unpacked(upto, about, n):
+            return (_("up to %s once unpacked") if upto else _("about %s once unpacked") if about else
+                    _("%s once unpacked")) % human_size(n)
         if lay and lay["unpacked"]:
             lands = lay["unpacked"]
-            parts.append("%s%s once unpacked" % ("up to " if lay.get("upto") else "about " if lay["estimated"] else "",
-                                                 human_size(lands)))
+            parts.append(unpacked(lay.get("upto"), lay["estimated"], lands))
         elif (rom.get("fs_extension") or "").lower() in ("zip", "7z", "rar") and system in rommlib.EXPANDS:
             inner = rommlib.unpacked_size(rom, system)
             lands = rommlib.space_needed(rom, system) if inner is None else inner
-            word = "up to " if rommlib.unpacked_upper_bound(rom, system) else "" if inner is not None else "about "
-            parts.append("%s%s once unpacked" % (word, human_size(lands)))
+            parts.append(unpacked(rommlib.unpacked_upper_bound(rom, system), inner is None, lands))
         detail = self.details.get(rom.get("id")) or rom
         extra = system in rommlib.PKG_SYSTEMS and any(str(f.get("category")).lower() in ("update", "dlc")
                                                       for f in rommlib.romm_game_files(detail))
@@ -462,22 +474,25 @@ class App:
             [f.get("file_name") or "" for f in detail.get("files") or []])
         if pkg:
             conv = rommlib.CONVERTER["ps4pkg"]
-            parts.append("then unpacked into a game folder in the background%s" % (
-                ", update and DLC included" if extra else "") if conv.switched_on(self.cfg, system) else
-                         "a package (.pkg), which can't start as it is: %s" % (
-                             "turn on %s in Settings first" % conv.setting_name if conv.tool.supported() else
-                             conv.tool.unfit() or conv.tool.help["cpu"]))
+            if conv.switched_on(self.cfg, system):
+                parts.append(_("then unpacked into a game folder in the background, update and DLC included") if extra
+                             else _("then unpacked into a game folder in the background"))
+            else:
+                parts.append(_("a package (.pkg), which can't start as it is: %s") % (
+                    _("turn on %s in Settings first") % _v(conv.setting_name) if conv.tool.supported() else
+                    conv.tool.unfit() or conv.tool.help["cpu"]))
         elif lay and lay["convert"] == rommlib.CONVERTER["ps3"].label:
-            parts.append("then made into a .ps3 game folder in the background (read from the zip)")
+            parts.append(_("then made into a .ps3 game folder in the background (read from the zip)"))
         elif lay and lay["convert"]:
-            parts.append("then compressed to %s in the background" % lay["convert"])
-        out = ", ".join(parts) + ". Saved to roms/%s" % system
+            parts.append(_("then compressed to %s in the background") % lay["convert"])
+        # the parts are a list (", "), then where it goes and the space left, each its own sentence
+        out = ", ".join(parts)
         after, keep = self.free_after_queue(), rommlib.keep_free_bytes(self.cfg)
-        if after is not None:
-            after -= lands
-            out += ("; %s free afterwards" % human_size(after) if after >= keep else
-                    "; it waits for space (keeping %s free)" % human_size(keep))
-        return out + "."
+        if after is None:
+            return out + ". " + _("Saved to roms/%s.") % system
+        after -= lands
+        return out + ". " + (_("Saved to roms/%s; %s free afterwards.") % (system, human_size(after)) if after >= keep else
+                             _("Saved to roms/%s; it waits for space (keeping %s free).") % (system, human_size(keep)))
 
     def detail(self, rom):
         """RomM's full record for rom ({} if it couldn't be fetched), or None
@@ -555,7 +570,7 @@ class App:
             return self.cover_req.get(rid) is req
 
         def load():
-            for _ in (1, 2):
+            for _try in (1, 2):
                 path = fetch()
                 if not path:
                     return None
@@ -648,11 +663,11 @@ class App:
         try:
             rommlib.save_config(self.cfg)
         except rommlib.ConfigUnreadable:
-            self.toast("config.json can't be read: this change is not saved (Settings, Reset settings)", theme.AMBER)
+            self.toast(_("config.json can't be read: this change is not saved (Settings, Reset settings)"), theme.AMBER)
         except OSError as e:                     # a full disk: the file stays as it was
             rommlib.log("config: not saved: %r" % e)
-            self.toast("Settings couldn't be saved (%s): this change lasts until the app closes"
-                       % ("the disk is full" if getattr(e, "errno", None) == 28 else e.strerror or e), theme.AMBER)
+            self.toast(_("Settings couldn't be saved (%s): this change lasts until the app closes")
+                       % (_("the disk is full") if getattr(e, "errno", None) == 28 else e.strerror or e), theme.AMBER)
         self.input.set_swap(self.cfg["swap_ab"])
         self.make_custom_theme()
         apply_theme(self.theme_key())
@@ -684,7 +699,7 @@ class App:
     def uninstall(self, rom, system, then=None):
         def done(res):
             paths, freed = res
-            self.toast("Deleted %s — %s freed%s" % (rom_title(rom), human_size(freed), kept_note(paths)),
+            self.toast(_("Deleted %s — %s freed") % (rom_title(rom), human_size(freed)) + kept_note(paths),
                        theme.GREEN)
             self.space_freed()
             if then:
@@ -695,7 +710,7 @@ class App:
         """A game put on the box another way: exactly the files its confirm listed."""
         def done(res):
             paths, freed = res
-            self.toast("Deleted %s — %s freed" % (rom_title(rom), human_size(freed)), theme.GREEN)
+            self.toast(_("Deleted %s — %s freed") % (rom_title(rom), human_size(freed)), theme.GREEN)
             self.space_freed()
             if then:
                 then()
@@ -705,7 +720,7 @@ class App:
         """Every disc of a set and its playlist; like uninstall(), conversions
         waiting for room hear about the space."""
         def done(res):
-            self.toast("Deleted %s — %s freed%s" % (title, human_size(res[1]), kept_note(res[0])), theme.GREEN)
+            self.toast(_("Deleted %s — %s freed") % (title, human_size(res[1])) + kept_note(res[0]), theme.GREEN)
             self.space_freed()
             if then:
                 then()
@@ -717,17 +732,16 @@ class App:
         extras: a Switch game's update and DLC too (True), or only those ("only")."""
         system = self.system_for(rom)
         if not system:
-            self.toast("No Batocera system for this platform", theme.RED)
+            self.toast(_("No Batocera system for this platform"), theme.RED)
             return
         if rommlib.gone(rom):
-            self.toast("RomM has no file for %s any more (missing from its library)" % rom_title(rom), theme.RED)
+            self.toast(_("RomM has no file for %s any more (missing from its library)") % rom_title(rom), theme.RED)
             return
         if extras:
             rom = dict(rom, _extras=extras)
         self.downloader.enqueue(rom, system, replace=replace, pins=pins, **({'group': group} if group else {}))
-        what = "its update and DLC" if extras == "only" else rom_title(rom)
-        self.toast("Queued: %s" % what + self.hours_note(),
-                   theme.AMBER if self.downloader.hold else theme.GREEN)
+        self.toast_as("queued", (_("Queued: its update and DLC") if extras == "only" else _("Queued: %s") % rom_title(rom))
+                   + self.hours_note(), theme.AMBER if self.downloader.hold else theme.GREEN)
         self.space_check()
 
     # ---- collections kept on this box (romm/tracked.py)
@@ -749,7 +763,7 @@ class App:
         try:
             rommlib.tracked_save(self.tracked)
         except OSError as e:
-            self.toast("Couldn't save that: %s" % e, theme.RED)
+            self.toast(_("Couldn't save that: %s") % e, theme.RED)
 
     def track_tick(self, now=None):
         """Every TRACK_EVERY seconds while connected: look at the collections kept on this box
@@ -824,7 +838,8 @@ class App:
                 for key in gone:
                     rec = self.tracked.pop(key, None)
                     if rec is not None:
-                        self.toast("%s is no longer in RomM: it isn't kept on this box any more" % rec["name"], theme.AMBER)
+                        self.toast(_("%s is no longer in RomM: it isn't kept on this box any more") % rec["name"],
+                                   theme.AMBER)
                 for key, ids in new.items():
                     if key in self.tracked:
                         rommlib.tracked_seen(self.tracked[key], ids)
@@ -834,10 +849,11 @@ class App:
                     rommlib.log("kept collections: %s" % e)
                 if queued and queued[0]:
                     n = queued[0]
-                    self.toast("Added in RomM to %s: %s queued" % (
-                        names[0] if len(names) == 1 else "{:,} kept collections".format(len(names)),
-                        "1 game" if n == 1 else "{:,} games".format(n)) + self.hours_note(),
-                        theme.AMBER if self.downloader.hold else theme.GREEN)
+                    games = _n("{:,} game", "{:,} games", n).format(n)
+                    self.toast_as("queued", (_("Added in RomM to %s: %s queued") % (names[0], games) if len(names) == 1 else
+                                _n("Added in RomM to {:,} kept collection: {} queued",
+                                   "Added in RomM to {:,} kept collections: {} queued", len(names)).format(len(names), games))
+                               + self.hours_note(), theme.AMBER if self.downloader.hold else theme.GREEN)
                     self.space_check()
                 end()
             if chosen:
@@ -896,10 +912,10 @@ class App:
                 self.remote_off = gen
                 rommlib.log("remote installs: off until the next connect (%s)" % e)
                 if st == 401:               # the device was deleted in RomM, and its token with it
-                    self.toast("RomM no longer knows this box: pair it again by scanning a code", theme.AMBER)
+                    self.toast(_("RomM no longer knows this box: pair it again by scanning a code"), theme.AMBER)
                 elif want:
-                    self.toast("RomM can't send games to this box: pair it again by scanning a code "
-                               "(or installs are switched off in RomM)", theme.AMBER)
+                    self.toast(_("RomM can't send games to this box: pair it again by scanning a code "
+                                 "(or installs are switched off in RomM)"), theme.AMBER)
             else:
                 rommlib.log("remote installs: %s" % e)
 
@@ -919,7 +935,7 @@ class App:
                 taken, records, self.downloader.job_for, self.library.is_installed)
             for rid, j in cancels:
                 self.downloader.cancel_job(j)
-                self.toast("Cancelled in RomM: %s" % j.label, theme.AMBER)
+                self.toast(_("Cancelled in RomM: %s") % j.label, theme.AMBER)
             for rid in gone:
                 records.pop(rid, None)
             if gone:
@@ -959,7 +975,7 @@ class App:
                     extras = rommlib.romm_extra_files(rom, system)
                     both = bool({f["id"] for f in extras} & set(req.get("file_ids") or []))
                     self.downloader.enqueue(dict(rom, _extras=True) if both else rom, system)
-                    self.toast("Sent from RomM: %s — queued" % rom_title(rom) + self.hours_note(),
+                    self.toast_as("queued", _("Sent from RomM: %s — queued") % rom_title(rom) + self.hours_note(),
                                theme.AMBER if self.downloader.hold else theme.GREEN)
                     queued += 1
                 records[req["id"]] = rommlib.remote_record(rom, system)
@@ -1014,23 +1030,24 @@ class App:
         api, was = self.api, getattr(self.api, "down", None)
 
         def done(r):
-            names = " and ".join
+            def names(files):                  # (prod.keys, title.keys: one or both)
+                return files[0] if len(files) == 1 else _("%s and %s") % (", ".join(files[:-1]), files[-1])
             if r["bad"]:
-                self.toast("%s in RomM's Switch firmware can't be read as Switch keys: not copied" % names(r["bad"]),
+                self.toast(_("%s in RomM's Switch firmware can't be read as Switch keys: not copied") % names(r["bad"]),
                            theme.AMBER)
             if r["copied"]:
-                self.toast("%s copied from your RomM to Eden" % names(r["copied"]), theme.GREEN)
+                self.toast(_("%s copied from your RomM to Eden") % names(r["copied"]), theme.GREEN)
             if not asked or r["bad"] or r["copied"]:
                 return
             if not r["romm"]:
-                self.toast("No Switch keys in your RomM: add your own prod.keys and title.keys to its Switch "
-                           "firmware (none come with the app)", theme.AMBER)
+                self.toast(_("No Switch keys in your RomM: add your own prod.keys and title.keys to its Switch "
+                             "firmware (none come with the app)"), theme.AMBER)
             elif not r["folder"]:
-                self.toast("Eden's keys folder isn't here yet: start Eden once, then open this app again", theme.AMBER)
+                self.toast(_("Eden's keys folder isn't here yet: start Eden once, then open this app again"), theme.AMBER)
             elif r["yours"]:
-                self.toast("Eden has its own %s: left as it is" % names(r["yours"]), theme.AMBER)
+                self.toast(_("Eden has its own %s: left as it is") % names(r["yours"]), theme.AMBER)
             else:
-                self.toast("Eden has your RomM's Switch keys", theme.GREEN)
+                self.toast(_("Eden has your RomM's Switch keys"), theme.GREEN)
 
         def err(e):
             if asked:
@@ -1045,24 +1062,24 @@ class App:
     def ps4_progress(self):
         """"Downloading 43%" while PS4 system modules are being installed, else None."""
         j = self.ps4_job
-        return j and "%s %d%%" % (j["stage"], 100 * j["done"] / j["total"] if j["total"] else 0)
+        return j and _("%s %d%%") % (_v(j["stage"]), 100 * j["done"] / j["total"] if j["total"] else 0)
 
     def get_ps4_modules(self, zips, then=None):
         """Ask, then install PS4 system modules from one of zips (RomM's firmware records)."""
         if self.ps4_job:
-            self.toast("PS4 system modules: %s" % self.ps4_progress().lower())
+            self.toast(_("PS4 system modules: %s") % self.ps4_progress().lower())
             return
         if len(zips) > 1:
-            self.modal = ActionMenu(self, "Which PS4 system modules?", [
+            self.modal = ActionMenu(self, _("Which PS4 system modules?"), [
                 (z["file_name"], human_size(z.get("file_size_bytes") or 0),
                  lambda z=z: self.get_ps4_modules([z], then)) for z in zips])
             return
         z = zips[0]
-        self.modal = Confirm(self, "Install PS4 system modules?",
-                             "%s (%s) from your RomM, unpacked to where shadPS4 looks for them. They must be from "
-                             "your own console: none come with the app. Keep the app open until it's done."
+        self.modal = Confirm(self, _("Install PS4 system modules?"),
+                             _("%s (%s) from your RomM, unpacked to where shadPS4 looks for them. They must be from "
+                               "your own console: none come with the app. Keep the app open until it's done.")
                              % (z["file_name"], human_size(z.get("file_size_bytes") or 0)),
-                             "Install", lambda: self._install_ps4_modules(z, then))
+                             _("Install"), lambda: self._install_ps4_modules(z, then))
 
     def _install_ps4_modules(self, z, then):
         api, reserve = self.api, rommlib.keep_free_bytes(self.cfg)
@@ -1081,9 +1098,10 @@ class App:
             self.toast(msg, color)
             if then:
                 then()
-        self.toast("Getting PS4 system modules from your RomM…")
+        self.toast(_("Getting PS4 system modules from your RomM…"))
         self.bg(lambda: rommlib.install_ps4_modules(api, z, reserve, progress),
-                lambda n: ended("{:,} PS4 system modules installed for shadPS4".format(n), theme.GREEN),
+                lambda n: ended(_n("{:,} PS4 system module installed for shadPS4",
+                                   "{:,} PS4 system modules installed for shadPS4", n).format(n), theme.GREEN),
                 lambda e: ended(str(e), theme.RED))
 
     def extras_where(self, system=None):
@@ -1096,13 +1114,13 @@ class App:
     def extras_note(self, system=None):
         """What happens to the update and DLC on this box, for a menu's grey line."""
         if system in rommlib.PKG_SYSTEMS:
-            return "unpacked for shadPS4 in %s" % self.extras_where(system)
+            return _("unpacked for shadPS4 in %s") % self.extras_where(system)
         st = self.eden_state()
         if st == "ready":
-            return "Eden loads them"
+            return _("Eden loads them")
         if st == "found":
-            return "Eden can load them"
-        return "saved to %s" % self.extras_where()
+            return _("Eden can load them")
+        return _("saved to %s") % self.extras_where()
 
     def eden_first(self, go, system=None):
         """Before fetching a game's update and DLC: when Eden is here but doesn't load their
@@ -1118,26 +1136,26 @@ class App:
                 os.makedirs(root, exist_ok=True)
                 rommlib.eden_add_dir(cfg, root)
                 self.eden_state(fresh=True)
-                self.toast("Eden loads updates and DLC from %s now" % self.extras_where(), theme.GREEN)
+                self.toast(_("Eden loads updates and DLC from %s now") % self.extras_where(), theme.GREEN)
             except (OSError, rommlib.RommError) as e:
-                self.toast("Eden's settings weren't changed: %s" % (getattr(e, "strerror", None) or e), theme.AMBER)
+                self.toast(_("Eden's settings weren't changed: %s") % (getattr(e, "strerror", None) or e), theme.AMBER)
             go()
-        self.modal = ActionMenu(self, "Let Eden load updates and DLC?", [
-            ("Add the folder to Eden, then download",
-             "Changes one setting in %s and keeps a copy of it" % os.path.basename(cfg), add),
-            ("Download without changing Eden",
-             "Add %s under Eden's External Content yourself" % self.extras_where(), go)])
+        self.modal = ActionMenu(self, _("Let Eden load updates and DLC?"), [
+            (_("Add the folder to Eden, then download"),
+             _("Changes one setting in %s and keeps a copy of it") % os.path.basename(cfg), add),
+            (_("Download without changing Eden"),
+             _("Add %s under Eden's External Content yourself") % self.extras_where(), go)])
 
     def remove_extras(self, rom, then=None):
         title = rom_title(rom)
 
         def done(freed):
-            self.toast("Removed %s's update and DLC — %s freed" % (title, human_size(freed)), theme.GREEN)
+            self.toast(_("Removed %s's update and DLC — %s freed") % (title, human_size(freed)), theme.GREEN)
             self.space_freed()
             if then:
                 then()
         self.bg(lambda: rommlib.remove_extras(rom), done,
-                lambda e: self.toast("Couldn't remove them: %s" % e, theme.RED))
+                lambda e: self.toast(_("Couldn't remove them: %s") % e, theme.RED))
 
     # ---- Play now: quit, and a waiter has EmulationStation start the game
     def play_entry(self, rom, system=None, title=None):
@@ -1148,16 +1166,16 @@ class App:
         why, path = None, None
         j = self.downloader.job_for(rom["id"])
         if getattr(self, "updating", False):
-            why = "Wait for the update to finish"
+            why = _("Wait for the update to finish")
         elif not system:
-            why = "No Batocera system for this platform"
+            why = _("No Batocera system for this platform")
         elif j and j.active:
-            why = "It's still downloading"
+            why = _("It's still downloading")
         else:
             path, why = rommlib.play_target(self.library, rom, system, getattr(self.downloader, "es", None))
         if why:
-            return ("Play now", why, None)
-        return ("Play now", "%s closes and the game starts" % APP_NAME, lambda: self.play_now(path, system, title))
+            return (_("Play now"), why, None)
+        return (_("Play now"), _("%s closes and the game starts") % APP_NAME, lambda: self.play_now(path, system, title))
 
     def play_now(self, path, system, title, bios_asked=False):
         """Say what happens, ask first when the system has none of its BIOS files or downloads
@@ -1165,38 +1183,38 @@ class App:
         lack = [] if bios_asked else rommlib.bios_all_missing(system)
         if lack:
             names = ", ".join(os.path.basename(f) for f in lack[:3]) + ("…" if len(lack) > 3 else "")
-            self.modal = Confirm(self, "%s may not start" % title,
-                                 "%s needs a BIOS file and none is on this box (%s), so the emulator will "
-                                 "probably close again. On this box › BIOS files lists them and gets the "
-                                 "ones RomM has." % (self.system_name(system), names),
-                                 "Play anyway", lambda: self.play_now(path, system, title, bios_asked=True))
+            self.modal = Confirm(self, _("%s may not start") % title,
+                                 _("%s needs a BIOS file and none is on this box (%s), so the emulator will "
+                                   "probably close again. On this box › BIOS files lists them and gets the "
+                                   "ones RomM has.") % (self.system_name(system), names),
+                                 _("Play anyway"), lambda: self.play_now(path, system, title, bios_asked=True))
             return
         d = self.downloader
         n = 0 if d.hold else d.active_count()
         work = self.work                            # (read once: the batch's thread ends it any time)
         if not n and not work:
             return self._play(path, system, title)
-        body = "%s closes and %s starts." % (APP_NAME, title)
+        body = _("%s closes and %s starts.") % (APP_NAME, title)
         if work:
             body += " " + work_note(work)
         if n:
-            what = "{:,} download{}".format(n, "s" if n > 1 else "")
             if self.cfg["background_downloads"]:
-                body += " %s still running keep%s going in the background while you play." % (
-                    what, "s" if n == 1 else "")
+                body += " " + _n("{:,} download still running keeps going in the background while you play.",
+                                 "{:,} downloads still running keep going in the background while you play.", n).format(n)
             else:
-                body += " %s still running %s paused and resume next time you open %s." % (
-                    what, "is" if n == 1 else "are", APP_NAME)
-        self.modal = Confirm(self, "Play %s now?" % title, body, "Play now",
+                body += " " + _n("{:,} download still running is paused and resume next time you open {}.",
+                                 "{:,} downloads still running are paused and resume next time you open {}.",
+                                 n).format(n, APP_NAME)
+        self.modal = Confirm(self, _("Play %s now?") % title, body, _("Play now"),
                              lambda: self.after_batch(lambda: self._play(path, system, title)))
 
     def _play(self, path, system, title):
         python = "/usr/bin/python3" if os.path.exists("/usr/bin/python3") else None
         if not rommlib.launch_when_closed(path, system=system, name=title, python=python):
-            self.toast("Couldn't start %s: open it from EmulationStation" % title, theme.RED)
+            self.toast(_("Couldn't start %s: open it from EmulationStation") % title, theme.RED)
             return
         self.play_after = path
-        rommlib.es_notify("Starting %s…" % title)
+        rommlib.es_notify(_("Starting %s…") % title)
         rommlib.log("PLAY NOW %s" % path)
         self._quit()
 
@@ -1205,18 +1223,18 @@ class App:
         fc = rommlib.queue_forecast(self.downloader.jobs, rommlib.free_bytes(),
                                     rommlib.keep_free_bytes(self.cfg), rommlib.chd_enabled(self.cfg), self.cfg)
         if fc["jobs"] and not fc["fits"]:
-            self.toast("The queue needs %s more space than this box has free (keeping %s free). "
-                       "Downloads wait until there's room." % (human_size(fc["short"]), human_size(fc["keep"])),
+            self.toast(_("The queue needs %s more space than this box has free (keeping %s free). "
+                         "Downloads wait until there's room.") % (human_size(fc["short"]), human_size(fc["keep"])),
                        theme.AMBER)
 
     def hours_note(self):
         """What keeps what was just queued from starting now, said after "Queued …": Pause all
         (the queue stays paused for them too), or the download hours."""
         if getattr(self.downloader, "hold", False):
-            return " — paused (Activity, {X} Actions resumes)"
+            return " — " + _("paused (Activity, {X} Actions resumes)")
         if rommlib.in_download_hours(self.cfg):
             return ""
-        return " — downloads run %s" % rommlib.hours_label(self.cfg["download_hours"])
+        return " — " + _("downloads run %s") % rommlib.hours_label(self.cfg["download_hours"])
 
     def rom_status(self, rom):
         """("active"|"failed"|"installed"|"remote", job or None). A finished
@@ -1277,8 +1295,8 @@ class App:
             self.toast(str(unrecorded), theme.AMBER)
         elif not entries:                    # everything already here: just make the playlist
             self.bg(lambda: dl._finish_group(group, system),
-                    lambda m3u: self.toast("Playlist made: %s" % os.path.basename(m3u) if m3u
-                                           else "All discs are already on this box", theme.GREEN))
+                    lambda m3u: self.toast(_("Playlist made: %s") % os.path.basename(m3u) if m3u
+                                           else _("All discs are already on this box"), theme.GREEN))
         return len(entries)
 
     def download_set(self, rom, discs):
@@ -1286,7 +1304,8 @@ class App:
         group = self.make_group(rom, discs)
         n = self.queue_set(group, [(r, system) for _, r in discs], system)
         if n:
-            self.toast("Queued {:,} disc{}: {}".format(n, "" if n == 1 else "s", group["title"]), theme.GREEN)
+            self.toast_as("queued", _n("Queued {:,} disc: {}", "Queued {:,} discs: {}", n).format(n, group["title"]),
+                          theme.GREEN)
             self.space_check()
 
     def expand_sets(self, items, pool=None):
@@ -1390,20 +1409,23 @@ class App:
         app = self
         if after:
             after()
-        app.toast("Queueing {:,} games…".format(len(chosen)) if len(chosen) != 1 else "Queueing 1 game…")
+        app.toast(_n("Queueing {:,} game…", "Queueing {:,} games…", len(chosen)).format(len(chosen)))
 
         def queued(res):
             n, sets, unrecorded, made = res
             if unrecorded is not None:
                 app.toast(str(unrecorded), theme.AMBER)       # then what was queued all the same
             if not n:
-                app.toast("Playlist%s made: every disc was already on this box" % ("" if made == 1 else "s")
-                          if made else "Nothing to download — all on this box already",
+                app.toast(_n("Playlist made: every disc was already on this box",
+                             "Playlists made: every disc was already on this box", made)
+                          if made else _("Nothing to download — all on this box already"),
                           theme.GREEN if made else theme.AMBER)
                 return
-            app.toast("Queued {:,} download{}{}".format(n, "" if n == 1 else "s",
-                      (", {:,} multi-disc set{} kept together".format(sets, "" if sets == 1 else "s"))
-                      if sets else "") + app.hours_note(), theme.AMBER if app.downloader.hold else theme.GREEN)
+            said = _n("Queued {:,} download", "Queued {:,} downloads", n).format(n)
+            if sets:
+                said += ", " + _n("{:,} multi-disc set kept together", "{:,} multi-disc sets kept together",
+                                  sets).format(sets)
+            app.toast_as("queued", said + app.hours_note(), theme.AMBER if app.downloader.hold else theme.GREEN)
             app.space_check()
         app.bg(lambda: app.queue_bulk(chosen, pool), queued)
 
@@ -1446,7 +1468,7 @@ class App:
 
     def request_quit(self):
         if getattr(self, "updating", False):
-            self.toast("Finishing the update first: %s closes by itself in a moment" % APP_NAME)
+            self.toast(_("Finishing the update first: %s closes by itself in a moment") % APP_NAME)
             return
         if getattr(self.modal, "is_quit", False):
             return self.after_batch(self._quit)     # asked twice: quit
@@ -1456,14 +1478,17 @@ class App:
         if work:                                    # it runs in the app: closing stops it (#13)
             said.append(work_note(work))
         if self.ps4_job:
-            said.append("PS4 system modules are still being installed. Quitting stops that; nothing is installed "
-                        "until you start it again.")
+            said.append(_("PS4 system modules are still being installed. Quitting stops that; nothing is installed "
+                          "until you start it again."))
         if n and not self.cfg["background_downloads"]:
-            said.append("{:,} download{} still running. They're paused and resume "
-                        "next time you open RomM-o-Cera (or turn on \"Keep "
-                        "downloading after exit\" in Settings).".format(n, "s" if n > 1 else ""))
+            said.append(_n("{:,} download still running. They're paused and resume "
+                           "next time you open RomM-o-Cera (or turn on \"Keep "
+                           "downloading after exit\" in Settings).",
+                           "{:,} downloads still running. They're paused and resume "
+                           "next time you open RomM-o-Cera (or turn on \"Keep "
+                           "downloading after exit\" in Settings).", n).format(n))
         if said:
-            self.modal = Confirm(self, "Quit %s?" % APP_NAME, " ".join(said), "Quit",
+            self.modal = Confirm(self, _("Quit %s?") % APP_NAME, " ".join(said), _("Quit"),
                                  lambda: self.after_batch(self._quit), danger=True)
             self.modal.is_quit = True
         else:
@@ -1480,7 +1505,9 @@ class App:
             return fn()
         w["stop"] = True
         self.when_idle = fn
-        self.toast("Stopping after the %s it's on…" % w["what"])
+        self.toast(_("Stopping after the game it's on…") if w["what"] == "game" else
+                   _("Stopping after the file it's on…") if w["what"] == "file" else
+                   "Stopping after the %s it's on…" % w["what"])
 
     def idle_check(self):
         """Each frame: run what waited for the batch to stop."""
@@ -1496,7 +1523,7 @@ class App:
         self.update_tag = tag
         if read_marker(".update-notified") == tag:
             return
-        self.toast("%s %s is out. Settings shows how to update." % (APP_NAME, tag), theme.BLUE)
+        self.toast(_("%s %s is out. Settings shows how to update.") % (APP_NAME, tag), theme.BLUE)
         write_marker(".update-notified", tag)
 
     def on_pad_change(self):
@@ -1522,11 +1549,12 @@ class App:
         if not self.headless and rommlib.conversions_pending():
             self.spawn_helper("rb_chd.py")        # discs left waiting last time (flock'd: no-op if running)
         if n and self.downloader.hold:
-            self.toast("{:,} download{} waiting — paused (Activity, {{X}} Actions resumes)".format(n, "" if n == 1 else "s"),
+            self.toast(_n("{:,} download waiting — paused (Activity, {{X}} Actions resumes)",
+                          "{:,} downloads waiting — paused (Activity, {{X}} Actions resumes)", n).format(n),
                        theme.AMBER)
         elif n:
-            self.toast("Resumed {:,} download{}{}".format(n, "" if n == 1 else "s",
-                                                    " from the background" if was_running else ""), theme.BLUE)
+            self.toast((_n("Resumed {:,} download from the background", "Resumed {:,} downloads from the background", n)
+                        if was_running else _n("Resumed {:,} download", "Resumed {:,} downloads", n)).format(n), theme.BLUE)
 
     def _notice(self, title, sub):
         """One plain frame with two centred lines, for a wait outside the main loop."""
@@ -1559,7 +1587,7 @@ class App:
         told = self.__dict__.setdefault("_tools_told", set())
         if mark not in told and read_marker(".tool-fetch-failed") != mark:    # failed before: quietly now
             told.add(mark)                                                  # and once per session
-            self.toast("Getting %s for %s…" % (spec.slug, spec.purpose or "compression"))
+            self.toast(_("Getting %s for %s…") % (spec.slug, _v(spec.purpose) or _("compression")))
         rommlib.log("tools: fetching %s %s by itself (%s)" % (spec.slug, spec.pin["version"], why))
 
         def install():
@@ -1571,7 +1599,7 @@ class App:
                 setattr(self, busy, False)
 
         def done(paths):
-            self.toast("%s %s is ready" % (spec.slug, spec.pin["version"]), theme.GREEN)
+            self.toast(_("%s %s is ready") % (spec.slug, spec.pin["version"]), theme.GREEN)
             if rommlib.conversions_pending():
                 self.spawn_helper("rb_chd.py")      # the conversions queued while it was coming
 
@@ -1579,7 +1607,7 @@ class App:
             rommlib.log("tools: %s %s couldn't be fetched: %r" % (spec.slug, spec.pin["version"], e))
             if read_marker(".tool-fetch-failed") != mark:     # said once; retried quietly next time
                 write_marker(".tool-fetch-failed", mark)
-                self.toast("Couldn't get %s (%s); Settings can try again" % (
+                self.toast(_("Couldn't get %s (%s); Settings can try again") % (
                     spec.slug, e if isinstance(e, rommlib.RommError) else e.__class__.__name__), theme.RED)
         self.bg(install, done, failed)
 
@@ -1630,11 +1658,11 @@ class App:
             rommlib.load_config()                    # keeps a copy beside it if there isn't one
             kept = sorted(n for n in os.listdir(rommlib.DATA_DIR) if n.startswith("config.json.bad-")) or kept
             self.modal = Confirm(
-                self, "Settings file can't be read",
-                "config.json has an error, so defaults are in use and nothing is saved over it "
-                "(copy kept: %s). Fix it over SSH and restart, or reset: you then enter the "
-                "server and token again." % (kept[-1] if kept else "config.json.bad-…"),
-                "Reset settings", self.reset_config, danger=True)
+                self, _("Settings file can't be read"),
+                _("config.json has an error, so defaults are in use and nothing is saved over it "
+                  "(copy kept: %s). Fix it over SSH and restart, or reset: you then enter the "
+                  "server and token again.") % (kept[-1] if kept else "config.json.bad-…"),
+                _("Reset settings"), self.reset_config, danger=True)
 
     def welcome(self):
         """The first-run Welcome over Home, when the box isn't set up yet (its version's notes
@@ -1649,7 +1677,7 @@ class App:
         self.cfg.update(rommlib.load_config())
         self.downloader.cfg = self.cfg
         self.apply_config(reconnect=True)
-        self.toast("Settings reset to defaults; the old file is kept", theme.GREEN)
+        self.toast(_("Settings reset to defaults; the old file is kept"), theme.GREEN)
 
     def run(self, scripted=None):
         clock = pygame.time.Clock()
@@ -1936,10 +1964,11 @@ class App:
                 self._failed_n = getattr(self, "_failed_n", 0) + 1
                 self._failed_one = self._failed_one if self._failed_n > 1 else j
             else:
-                self.toast("Failed: %s — %s" % (j.label, j.message), theme.RED)
+                self.toast(_("Failed: %s — %s") % (j.label, j.message), theme.RED)
         if n and due:
             self._ready_n, self._ready_at = 0, now
-            self.toast("Ready: {:,} more game{} · {{SELECT}} Activity lists them".format(n, "" if n == 1 else "s"),
+            self.toast_as("done", _n("Ready: {:,} more game · {{SELECT}} Activity lists them",
+                          "Ready: {:,} more games · {{SELECT}} Activity lists them", n).format(n),
                        theme.GREEN)
         if due:
             self._told_failed(now)
@@ -1951,8 +1980,10 @@ class App:
         if nf:
             self._failed_n, self._ready_at = 0, now
             j = self._failed_one
-            self.toast("Failed: %s — %s" % (j.label, j.message) if nf == 1 else
-                       "{:,} downloads failed · {{SELECT}} Activity, {{X}} Actions retries them".format(nf), theme.RED)
+            self.toast(_("Failed: %s — %s") % (j.label, j.message) if nf == 1 else
+                       _n("{:,} download failed · {{SELECT}} Activity, {{X}} Actions retries them",
+                          "{:,} downloads failed · {{SELECT}} Activity, {{X}} Actions retries them", nf).format(nf),
+                       theme.RED)
 
     CONV_WATCH = 10.0           # seconds between looks for a conversion worker that died mid-task
 
@@ -1978,14 +2009,14 @@ class App:
         packed = None if getattr(j, "chd_task", None) else \
             rommlib.not_unpacked(j.system, self.library.paths_for(j.rom, j.system), self.cfg)
         if packed:
-            self.toast("Downloaded: %s · %s" % (j.label, packed), theme.AMBER)
+            self.toast(_("Downloaded: %s · %s") % (j.label, packed), theme.AMBER)
         elif getattr(j, "chd_task", None) and rommlib.needed_to_play(getattr(j, "chd_mode", None)):
             # a disc that can't start until it's set up: not "Ready" yet (Activity shows it getting ready)
-            self.toast("Downloaded: %s · it plays once it's set up" % j.label, theme.AMBER)
+            self.toast(_("Downloaded: %s · it plays once it's set up") % j.label, theme.AMBER)
         elif play:
-            self.toast("Ready: %s · Play now from {SELECT} Activity" % j.label, theme.GREEN, tap=play)
+            self.toast_as("done", _("Ready: %s · Play now from {SELECT} Activity") % j.label, theme.GREEN, tap=play)
         else:
-            self.toast("Ready: %s" % j.label, theme.GREEN)
+            self.toast_as("done", _("Ready: %s") % j.label, theme.GREEN)
 
     def on_exit(self):
         rommlib.stop_running_checks()             # a Check games tool (chdman, dolphin-tool…) must not outlive the app
@@ -2020,7 +2051,8 @@ class App:
         def tick(busy, waited):
             pygame.event.pump()
             if waited >= 1:
-                self._notice("Putting %s in place" % plural_games(busy), "The app closes when it's done")
+                self._notice(_n("Putting {:,} game in place", "Putting {:,} games in place", len(busy)).format(len(busy)),
+                             _("The app closes when it's done"))
         self.downloader.wait_moves(rommlib.MOVE_WAIT, tick)
 
     # ---- drawing
@@ -2045,7 +2077,8 @@ class App:
         n = self.downloader.active_count()
         rx = W - 24
         label = self.status_label()
-        dot = theme.GREEN if label.startswith("Online") else (theme.AMBER if label.startswith("Conn") else theme.RED)
+        online = self.status == "Online" and not getattr(self.api, "down", None)
+        dot = theme.GREEN if online else (theme.AMBER if self.status == "Connecting…" else theme.RED)
         r = text(c, self.fonts.small, label, (rx, 33), theme.DIM, "midright")
         circle(c, dot, (r.left - 12, 33), 5)
         rx, gap = r.left - 30, 0                  # gap: between the pill below and a label left of it
@@ -2056,7 +2089,8 @@ class App:
         if n:
             busy = rommlib.Job.DOWNLOADING
             j = next((j for j in self.downloader.jobs if j.state == busy), None)
-            label = "{:,} in queue".format(n) + (", %s/s" % human_size(j.speed) if j and j.speed and not j.stalled() else "")
+            label = _("{:,} in queue, {}/s").format(n, human_size(j.speed)) if j and j.speed and not j.stalled() else \
+                _("{:,} in queue").format(n)
             r = text(c, self.fonts.small, label, (rx, 33), theme.BLUE, "midright")
             rx, gap = r.left, 26
         if self.player.active() and self.player.current():      # what's playing: a tap opens its list
@@ -2102,6 +2136,7 @@ class App:
         if isinstance(top, DownloadsScreen):
             globals_ = [g for g in globals_ if g[0] != "SELECT"]
         for btn, label in globals_:
+            label = {"Home": _("Home"), "Activity": _("Activity")}[label]
             r = text(c, self.fonts.small, label, (rx, H - 23), theme.DIM, "midright")
             gw = glyph_width(self.fonts, btn)
             button_glyph(c, self.fonts, btn, r.left - 8 - gw, H - 34)
