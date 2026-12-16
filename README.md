@@ -55,6 +55,9 @@ open-source games plus invented "lorem ipsum" titles, with generated covers.</su
   and it shows up under **Install on device** in RomM (5.4 or newer): pick a
   game there and it downloads on the box, while the app is open.
   → [Connecting to RomM](docs/connecting.md#sending-a-game-from-romm)
+- **Keep a collection on the box.** Mark a RomM collection (a smart one too)
+  and the games you add to it later download by themselves.
+  → [Keeping a collection on this box](docs/browsing-and-downloading.md#keeping-a-collection-on-this-box)
 - **Queue as much as you like.** Whole lists and collections at once, picked
   several at a time in any list. Downloads resume, keep going after you exit
   and while you play, wait for space instead of filling the drive (counting

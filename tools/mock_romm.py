@@ -748,6 +748,8 @@ def fatten(roms, seed=29):
 class Handler(BaseHTTPRequestHandler):
     roms, by_id, files, collections, smart, rate = [], {}, {}, [], [], 12 * 1024 * 1024
     covers = {}
+    deleted = []                   # collections /mock/collection took away, for its "restore"
+    changed = {}                   # (smart, id) -> (collection, its game ids before /mock/collection changed them)
     music, music_favourites, music_playlists = [], set(), []
 
     def log_message(self, *a):
@@ -772,6 +774,29 @@ class Handler(BaseHTTPRequestHandler):
         raw = self.rfile.read(n) if n else b""
         if path == PUSH_PATH:
             return self.push_call("POST", urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query), raw)
+        if path == "/mock/collection":            # tests: what RomM's web page does to a collection
+            b = json.loads(raw or b"{}")           # {"id", "smart", "add": [game ids], "remove": [...], "delete", "restore"}
+            cols = Handler.smart if b.get("smart") else Handler.collections
+            if b.get("restore"):                   # everything /mock/collection did, undone
+                for was_smart, c in Handler.deleted:
+                    (Handler.smart if was_smart else Handler.collections).append(c)
+                del Handler.deleted[:]
+                for c, ids in Handler.changed.values():
+                    c["rom_ids"], c["rom_count"] = list(ids), len(ids)
+                Handler.changed.clear()
+                return self._json({"restored": True})
+            c = next((c for c in cols if c["id"] == b.get("id")), None)
+            if c is None:
+                return self._json({"detail": "Collection not found"}, 404)
+            if b.get("delete"):
+                cols.remove(c)
+                Handler.deleted.append((bool(b.get("smart")), c))
+                return self._json({"deleted": True})
+            Handler.changed.setdefault((bool(b.get("smart")), c["id"]), (c, list(c["rom_ids"])))
+            c["rom_ids"] = [i for i in c["rom_ids"] if i not in (b.get("remove") or [])] + \
+                [i for i in b.get("add") or [] if i not in c["rom_ids"]]
+            c["rom_count"] = len(c["rom_ids"])
+            return self._json(c)
         if path == "/mock/pair-code":
             code = "".join(random.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(8))
             Handler.pair_codes.add(code)

@@ -874,16 +874,24 @@ def music_mix(pick=False):
         setattr(app, "_after", lambda: scr.action("ok"))
 
 
-def collections_at(row, col, wall=False, menu=False, inside=None, size="medium", door=False):
+def collections_at(row, col, wall=False, menu=False, inside=None, size="medium", door=False, kept=()):
     """Collections with a shelf (row; -1: the last, Browse by) and tile focused; wall: that kind as
     a wall; menu: its Actions; inside: its games ("away": the Not here pills); size: Settings'
-    Collections tile size; door: open the focused Browse-by door (its wall)."""
+    Collections tile size; door: open the focused Browse-by door (its wall); kept: the (shelf, tile)
+    places of the collections kept on this box (row and col then count the Kept shelf as the first)."""
     collections_box()
+    app.tracked.clear()
     app.cfg["collection_tiles"] = size
     scr = rb.CollectionScreen(app)
     app.push(scr)
 
     def after():
+        for r, c_ in kept:
+            x = scr.kinds[r]["items"][c_]
+            app.tracked[rommlib.tracked_key(x["param"], x["id"])] = rommlib.tracked_record(
+                x["param"], x["id"], x["full"], x["rom_ids"], app.api.base)
+        if kept:
+            scr.kinds = rb.group_collections(*scr.lists, kept=app.kept)
         scr.row = row if row >= 0 else len(scr.kinds) - 1
         scr.col, scr.wall = col, wall
         it = scr.current()[1]
@@ -1003,6 +1011,9 @@ SCENES = [
     ("collections-wall", lambda: collections_at(1, 9, wall=True)),
     ("collections-browse", lambda: collections_at(-1, 0)),
     ("collection-menu", lambda: collections_at(1, 4, menu=True)),
+    ("collections-kept", lambda: collections_at(0, 1, kept=((1, 4), (0, 0), (2, 1)))),
+    ("collections-kept-on-its-shelf", lambda: collections_at(2, 4, kept=((1, 4), (0, 0), (2, 1)))),
+    ("collection-menu-kept", lambda: collections_at(0, 1, menu=True, kept=((1, 4), (0, 0), (2, 1)))),
     ("collection-games", lambda: collections_at(1, 4, inside=True)),
     ("collection-games-away", lambda: collections_at(1, 4, inside="away")),
     ("game-list", lambda: app.push(show_list())),
@@ -1413,7 +1424,7 @@ with open(os.path.join(args.out, "index.html"), "w") as f:
     f.write("</table>")
 README_SET = {"home": "home", "platforms": "platforms", "game-list": "game-list", "list-menu": "menu",
               "search": "search", "manage": "manage", "on-this-box": "on-this-box", "downloads": "downloads",
-              "settings-compression": "settings", "collections": "collections",
+              "settings-compression": "settings", "collections": "collections", "collections-kept": "collections-kept",
               "conversions": "conversions", "storage": "storage", "free-up": "free-up", "credits": "credits",
               "compress-system": "compress", "theme-picker": "theme-picker", "theme-custom": "custom-theme",
               "game-night": "game-night", "home-recommended": "recommended",

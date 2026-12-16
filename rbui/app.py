@@ -202,6 +202,10 @@ class App:
         self.remote_at = 0.0          # when the next round is due (time.monotonic)
         self.remote_told = None       # (conn_gen, on) RomM was last told about taking installs
         self.remote_off = None        # the conn_gen RomM refused this box's claims for: no more till a reconnect
+        self.tracked = rommlib.tracked_load()   # the collections kept on this box (romm/tracked.py), by tracked_key
+        self.track_busy = 0.0         # when the round looking at them began; 0: none
+        self.track_at = 0.0           # when the next one is due (time.monotonic)
+        self.track_gen = None         # the conn_gen track_at was set for
         self.listener = None          # (conn_gen, rommlib.Push): the listener for games sent from RomM, when that's on
         self.recs = None              # Recommended for you: [(rom, why, seed name)], [] when RomM has none (Home asks once)
         self.conn_gen = 0             # bumped on every reconnect: per-server data from before it is dropped
@@ -725,6 +729,122 @@ class App:
         self.toast("Queued: %s" % what + self.hours_note(),
                    theme.AMBER if self.downloader.hold else theme.GREEN)
         self.space_check()
+
+    # ---- collections kept on this box (romm/tracked.py)
+    TRACK_ONE_BY_ONE = 12       # more games than this added at once: the collection is listed, not each game asked for
+
+    def kept(self, it):
+        """The record of a collection (a CollectionScreen item) kept on this box, or None."""
+        rec = self.tracked.get(rommlib.tracked_key(it.get("param"), it.get("id")))
+        return rec if rec is not None and rec.get("server") == self.api.base else None
+
+    def keep_collection(self, it, on=True):
+        """Keep a collection on this box from now on (the games it holds today count as seen:
+        Download the rest gets those), or stop keeping it."""
+        key = rommlib.tracked_key(it["param"], it["id"])
+        if on:
+            self.tracked[key] = rommlib.tracked_record(it["param"], it["id"], it["full"], it["rom_ids"], self.api.base)
+        else:
+            self.tracked.pop(key, None)
+        try:
+            rommlib.tracked_save(self.tracked)
+        except OSError as e:
+            self.toast("Couldn't save that: %s" % e, theme.RED)
+
+    def track_tick(self, now=None):
+        """Every TRACK_EVERY seconds while connected: look at the collections kept on this box
+        and queue the games added to them in RomM since the last look. One round at a time; the
+        network and the queueing run off the UI thread."""
+        if not self.tracked or self.status != "Online":
+            return
+        now = time.monotonic() if now is None else now
+        gen, api = self.conn_gen, self.api
+        server = api.base
+        if self.track_gen != gen:
+            self.track_gen, self.track_at = gen, now + rommlib.TRACK_FIRST
+        if now < self.track_at or (self.track_busy and now - self.track_busy < self.REMOTE_STUCK):
+            return
+        mine = {k: dict(r) for k, r in self.tracked.items() if r.get("server") == server}
+        if not mine:
+            return
+        self.track_busy, self.track_at = now or 1e-9, now + rommlib.TRACK_EVERY
+
+        def end():
+            self.track_busy = 0.0
+
+        def failed(e):
+            end()
+            rommlib.log("kept collections: %s" % e)             # looked at again next round
+
+        def look():
+            listing = {}
+            for param, fn in (("collection_id", api.collections), ("smart_collection_id", api.smart_collections)):
+                if any(r["param"] == param for r in mine.values()):
+                    try:
+                        listing[param] = fn()
+                    except rommlib.RommError as e:
+                        rommlib.log("kept collections: %s" % e)
+                        listing[param] = None
+            new, gone = rommlib.tracked_plan(mine, listing, server)
+            roms = {}
+            for key, ids in new.items():
+                rec, want = mine[key], set(ids)
+                if len(ids) > self.TRACK_ONE_BY_ONE:
+                    roms[key] = api.roms_all(limit=250, collection=(rec["param"], rec["id"]),
+                                             keep=lambda r, want=want: r.get("id") in want)
+                    continue
+                roms[key] = []
+                for i in ids:
+                    try:
+                        roms[key].append(api.rom(i))
+                    except rommlib.RommError as e:
+                        if "HTTP 404" not in str(e):            # (gone again already: nothing to get)
+                            raise
+            return new, gone, roms
+
+        def looked(res):
+            if gen != self.conn_gen:
+                return end()
+            new, gone, roms = res
+            chosen, names = [], []
+            for key, got in roms.items():
+                if key not in self.tracked:
+                    continue                                    # no longer kept since the round began
+                n = len(chosen)
+                for rom in got:
+                    system = self.system_for(rom)
+                    j = self.downloader.job_for(rom["id"])
+                    if system and not rommlib.gone(rom) and not self.library.is_installed(rom, system) \
+                            and not (j is not None and (j.active or j.state == j.PAUSED)):
+                        chosen.append((rom, system))
+                if len(chosen) > n:
+                    names.append(self.tracked[key]["name"])
+
+            def settle(queued=None):
+                for key in gone:
+                    rec = self.tracked.pop(key, None)
+                    if rec is not None:
+                        self.toast("%s is no longer in RomM: it isn't kept on this box any more" % rec["name"], theme.AMBER)
+                for key, ids in new.items():
+                    if key in self.tracked:
+                        rommlib.tracked_seen(self.tracked[key], ids)
+                try:
+                    rommlib.tracked_save(self.tracked)
+                except OSError as e:
+                    rommlib.log("kept collections: %s" % e)
+                if queued and queued[0]:
+                    n = queued[0]
+                    self.toast("Added in RomM to %s: %s queued" % (
+                        names[0] if len(names) == 1 else "{:,} kept collections".format(len(names)),
+                        "1 game" if n == 1 else "{:,} games".format(n)) + self.hours_note(),
+                        theme.AMBER if self.downloader.hold else theme.GREEN)
+                    self.space_check()
+                end()
+            if chosen:
+                self.bg(lambda: self.queue_bulk(chosen), settle, failed)
+            else:
+                settle()
+        self.bg(look, looked, failed)
 
     # ---- games sent to this box from RomM's web page (romm/remote.py)
     def remote_changed(self):
@@ -1590,6 +1710,7 @@ class App:
                 self.dispatch(a)
             self.tick_downloads()
             self.remote_tick()
+            self.track_tick()
             self.idle_check()
             self.show_waiting()
             self.player.tick()

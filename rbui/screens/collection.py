@@ -35,6 +35,7 @@ WALL_HEAD = 32                      # the wall's heading
 WALL_GAP = 4                        # the least between wall rows; the rows share the height's slack evenly
 TILE_SIZES = {"small": (6, 7), "medium": (5, 6), "large": (4, 4)}   # Settings: tiles a shelf and a wall row show
 FOCUS_WAIT = 0.4                    # seconds a tile keeps the focus before its games are fetched
+KEPT = "Kept on this box"           # the shelf of the collections kept up with RomM (romm/tracked.py)
 ROMS_KEPT = 12                      # collections whose games stay in memory (the focused ones, latest last)
 
 
@@ -97,8 +98,9 @@ def top_n(it):
     return int(m.group(1)) if m else 0
 
 
-def group_collections(regular, smart=()):
-    """The shelves, in the fixed order: Top lists, Themes, Series, then any other "Prefix:" kind
+def group_collections(regular, smart=(), kept=lambda it: False):
+    """The shelves, in the fixed order: Kept on this box (the ones kept(item) is true for, which
+    stay on their own shelves too), Top lists, Themes, Series, then any other "Prefix:" kind
     A–Z, Your collections, Smart, Browse by (RomM's virtual collections and your backlog). A Top
     list shelf goes by N then name, the others by name; a kind with no collections has no shelf."""
     by = {}
@@ -114,6 +116,9 @@ def group_collections(regular, smart=()):
         if items:
             items.sort(key=lambda it: ((top_n(it), it["name"].lower()) if key == "top" else (it["name"].lower(),)))
             out.append({"key": key, "label": items[0]["group"], "items": items})
+    mine = sorted((it for k in out for it in k["items"] if kept(it)), key=lambda it: it["full"].lower())
+    if mine:
+        out.insert(0, {"key": "kept", "label": KEPT, "items": mine})
     doors = [{"full": label, "name": label, "kind": "", "group": "Browse by", "count": None, "browse": vt,
               "unit": unit, "id": vt} for vt, label, unit in VIRTUAL_TYPES]
     doors.append({"full": "Backlog", "name": "Backlog", "kind": "", "group": "Browse by", "count": None,
@@ -173,6 +178,7 @@ class CollectionScreen(Screen):
         super().__init__(app)
         self.vtype, self.vlabel = vtype, vlabel
         self.kinds = None               # [{key, label, items}]
+        self.lists = None               # what RomM listed (regular, smart), to lay the shelves out again
         self.row = self.col = 0         # the focused shelf and the tile in it
         self.off = 0                    # the shelves' scroll, in px
         self.wall = bool(vtype)         # the focused kind alone, many a row
@@ -207,7 +213,8 @@ class CollectionScreen(Screen):
         return regular, smart
 
     def _loaded_top(self, res):
-        self.kinds = group_collections(*res)
+        self.lists = res
+        self.kinds = group_collections(*res, kept=self.app.kept)
         self.clamp()
 
     def _loaded_virtual(self, cols):
@@ -338,7 +345,7 @@ class CollectionScreen(Screen):
         if not door(it):
             h.append(("X", pads.ACTIONS))
         if not self.vtype and k["key"] != "browse":
-            h.append(("Y", "Shelves" if self.wall else "All " + k["label"].lower()))
+            h.append(("Y", "Shelves" if self.wall else "All kept" if k["key"] == "kept" else "All " + k["label"].lower()))
         if self.wall and len(k["items"]) > self.per_wall() * self.wall_rows():
             h += [("L", "Page up"), ("R", "Page down")]
         return h + [("B", "Shelves" if self.wall and not self.vtype else "Back")]
@@ -416,7 +423,33 @@ class CollectionScreen(Screen):
              ("Game night", "Roll one of its {:,} games for tonight".format(it["count"]),
               lambda: app.push(GameNightScreen(app, Scope.collection(app, it)))),
              dl]
+        if it.get("param") in rommlib.TRACK_PARAMS:
+            e.append(None)
+            if app.kept(it):
+                e.append(("Stop keeping it on this box", "Its games stay; new ones no longer download by themselves",
+                          lambda: self.keep(it, False)))
+            else:
+                e.append(("Keep on this box", "Games added to it in RomM download by themselves",
+                          lambda: self.keep(it, True)))
         app.modal = ActionMenu(app, it["full"], e)
+
+    def keep(self, it, on):
+        """Keep the collection on this box (and offer its games that aren't here yet, as Download
+        the rest does), or stop. The Kept on this box shelf follows, the focus staying on it."""
+        app = self.app
+        app.keep_collection(it, on)
+        if self.lists is not None and not self.vtype:
+            self.kinds = group_collections(*self.lists, kept=app.kept)
+            at = next(((r, c) for r, k in enumerate(self.kinds) for c, x in enumerate(k["items"])
+                       if x.get("param") == it["param"] and x["id"] == it["id"] and (k["key"] == "kept") == on), None)
+            self.wall = False
+            self.row, self.col = at or (min(self.row, len(self.kinds) - 1), 0)
+        if not on:
+            app.toast("%s is no longer kept on this box" % it["full"])
+            return
+        app.toast("Keeping %s on this box" % it["full"], theme.GREEN)
+        if it["count"] - self.state(it)["here"]:
+            self.download_rest(it)
 
     def download_rest(self, it):
         app = self.app
@@ -519,8 +552,8 @@ class CollectionScreen(Screen):
             return dr
         st = self.state(it)
         frac = st["here"] / it["count"] if it["count"] else 0
-        return collection_tile(c, self.app, it["name"], self.art.cells(it), r, on, self.box_line(it, r.width), frac,
-                               slot=slot)
+        return collection_tile(c, self.app, it["name"] if slot[1:2] != ("kept",) else it["full"], self.art.cells(it), r, on,
+                               self.box_line(it, r.width), frac, slot=slot, kept=self.app.kept(it) is not None)
 
     def draw_shelves(self, c):
         """The shelves, scrolled by the pixel: the least that brings the focused one whole into
@@ -611,6 +644,9 @@ class CollectionScreen(Screen):
                 fits = st["rest"] <= free
                 p.pair("Room for it", ("Yes, %s free" if fits else "No: %s free") % human_size(free),
                        theme.DIM if fits else theme.AMBER)
+        rec = app.kept(it)
+        if rec is not None:
+            p.pair("New games", "Download by themselves", theme.ACCENT_HI)
         if st.get("roms"):
             plats = {app.platform_by_id.get(r.get("platform_id"), {}).get("display_name") or
                      r.get("platform_display_name") or "" for r in st["roms"]}

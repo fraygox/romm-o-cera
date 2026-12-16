@@ -175,6 +175,18 @@ def installed_mark(surf, center, radius=9):
     polyline(surf, theme.BG, [(x - 4 * k, y), (x - k, y + 3 * k), (x + 4 * k, y - 3 * k)], 2)
 
 
+def kept_mark(surf, center, radius=9):
+    """The mark of a collection kept on this box: an arrow down onto a line (what's added to it
+    in RomM comes down by itself), on the accent colour."""
+    x, y = center
+    k = radius / 9
+    ink = theme.ink_on(theme.ACCENT)
+    circle(surf, theme.ACCENT, center, radius)
+    polyline(surf, ink, [(x, y - 5 * k), (x, y + 1.5 * k)], 2)
+    polyline(surf, ink, [(x - 3 * k, y - 1.5 * k), (x, y + 1.5 * k), (x + 3 * k, y - 1.5 * k)], 2)
+    polyline(surf, ink, [(x - 4 * k, y + 4.5 * k), (x + 4 * k, y + 4.5 * k)], 2)
+
+
 def _wide(ch):
     return ord(ch) >= 0x2E80        # CJK, kana, hangul, fullwidth forms
 

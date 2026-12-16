@@ -191,13 +191,13 @@ def test_the_menu_has_the_rest_to_download(app, rb, monkeypatch):
     scr = _screen(app, rb)
     k, it = scr.current()
     scr.menu(it)
-    labels = [e[0] for e in app.modal.entries]
-    assert labels == ["Open", "Compare with RomM", "Game night", "Download the rest"]
-    assert app.modal.entries[-1][1] == "3 games" and app.modal.entries[-1][2]
+    labels = [e[0] for e in app.modal.entries if e]
+    assert labels == ["Open", "Compare with RomM", "Game night", "Download the rest", "Keep on this box"]
+    assert app.modal.entries[3][1] == "3 games" and app.modal.entries[3][2]
     monkeypatch.setattr(app.library, "snapshot", lambda: {"1": {}, "2": {}, "3": {}})
     scr.enter()
     scr.menu(it)
-    assert app.modal.entries[-1][1:] == ("Every game is on this box already", None)
+    assert app.modal.entries[3][1:] == ("Every game is on this box already", None)
 
 
 def test_a_on_a_game_opens_its_page_from_backlog_and_game_night(app, rb, monkeypatch):

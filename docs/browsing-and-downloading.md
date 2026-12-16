@@ -115,10 +115,37 @@ moment after a tile gets the focus, once its games have been read).
 - **X Actions**: Open, [Compare with RomM](#compare-with-romm), Game night
   from this collection, and **Download the rest** (how many and how big,
   skipping what's here already).
+- **X** › **Keep on this box** keeps the collection up with RomM: see
+  [Keeping a collection on this box](#keeping-a-collection-on-this-box).
 - **Y** turns the focused kind into a wall, six tiles a row with a scrollbar
   (handy with 60 themes or 90 series), and back to the shelves.
 - A **Browse by** door opens that grouping as a wall; each of its groups
   opens like any collection.
+
+### Keeping a collection on this box
+
+![Collections: the Kept on this box shelf](../screenshots/collections-kept.png)
+
+**X** › **Keep on this box** on a collection makes the box follow it: a game
+you add to that collection in RomM is downloaded here by itself. It works for
+your collections and RomM's smart collections (a smart collection of, say,
+your backlog fills the box as the list changes), not for the Browse by
+groupings.
+
+- Turning it on offers the games that aren't here yet, as **Download the
+  rest** does. Say no and only games added from now on are fetched.
+- The box looks at RomM shortly after the app connects and every 15 minutes
+  **while RomM-o-Cera is open**. What it finds is queued like any download:
+  download hours, the space kept free, compression and the rest all apply,
+  and a message says how many games were queued.
+- A game is fetched once, when it first appears in the collection. Delete it
+  on the box, or cancel its download, and it stays away.
+- Nothing is ever deleted: a game taken out of the collection in RomM stays
+  on the box.
+- Kept collections carry a small arrow mark on their tile and are gathered
+  on a **Kept on this box** shelf at the top (they stay on their own shelf
+  too). **X** › **Stop keeping it on this box** ends it; the games stay.
+- A kept collection deleted in RomM stops being kept, and the app says so.
 
 ### Naming collections for the shelves
 

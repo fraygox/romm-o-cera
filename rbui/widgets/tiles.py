@@ -7,7 +7,7 @@ they stay under SCALED_SHARE of draw.COVER_BUDGET."""
 import pygame
 from rbui import draw, theme
 from rbui.theme import mix, SR
-from rbui.draw import (card, installed_mark, marquee, measure, meter, rrect, scroll_text, smooth_scale, surface_bytes,
+from rbui.draw import (card, installed_mark, kept_mark, marquee, measure, meter, rrect, scroll_text, smooth_scale, surface_bytes,
                        text, wrap)
 
 SCALED_SHARE = 0.5          # scaled copies may take this much of draw.COVER_BUDGET
@@ -182,12 +182,13 @@ TILE_LINE = 19              # a collection tile's name line
 TILE_FOOT = 24              # its sub line's room under the name
 
 
-def collection_tile(c, app, name, cells, rect, focused=False, sub="", frac=None, radius=8, slot=None):
+def collection_tile(c, app, name, cells, rect, focused=False, sub="", frac=None, radius=8, slot=None, kept=False):
     """A tall collection tile for a wall or shelf: the mosaic square across its top (lifted in
     the ring when focused), the name under it (two lines of whole words, cut with "…"; the
     focused one slides on one line when it doesn't fit), sub in a quiet line under that. frac
     (0..1, how much of it is on this box): a thin green line along the mosaic's foot, the
-    on-the-box tick when all of it is here. Returns the mosaic's rect."""
+    on-the-box tick when all of it is here. kept: it's kept on this box (kept_mark in the
+    mosaic's top left corner). Returns the mosaic's rect."""
     rect = pygame.Rect(rect)
     f = app.fonts
     art_r = pygame.Rect(rect.left, rect.top, rect.width, rect.width)
@@ -197,6 +198,8 @@ def collection_tile(c, app, name, cells, rect, focused=False, sub="", frac=None,
             installed_mark(c, (m.right - 12, m.bottom - 12), 8)
         else:
             meter(c, (m.left + 6, m.bottom - 9, m.width - 12, 4), [(frac, theme.GREEN)], least=3)
+    if kept:
+        kept_mark(c, (m.left + 14, m.top + 14), 9)
     y = art_r.bottom + 6
     lines = wrap(f.small, name, rect.width, 2, whole_words=True)
     if focused and (len(lines) < len(wrap(f.small, name, rect.width, whole_words=True)) or

@@ -1,0 +1,260 @@
+"""Collections kept on this box: the games added to one in RomM download by themselves
+(romm/tracked.py, App.track_tick, the Keep on this box row of a collection's Actions)."""
+import os
+import time
+
+import pytest
+import requests
+
+import rommlib
+
+SERVER = "http://romm"
+
+
+def _rec(cid, seen, param="collection_id", server=SERVER):
+    return rommlib.tracked_record(param, cid, "C%d" % cid, seen, server, now=1000)
+
+
+def test_what_a_round_finds():
+    records = {"collection_id:1": _rec(1, [1, 2]), "collection_id:2": _rec(2, [5]),
+               "collection_id:3": _rec(3, [7]), "smart_collection_id:1": _rec(1, [9], "smart_collection_id"),
+               "collection_id:4": _rec(4, [1], server="http://other"), "collection_id:5": _rec(5, [1])}
+    listing = {"collection_id": [{"id": 1, "rom_ids": [2, 3, 1, 4]}, {"id": 2, "rom_ids": []},
+                                 {"id": 4, "rom_ids": [1, 2]}, {"id": 5}],
+               "smart_collection_id": None}
+    new, gone = rommlib.tracked_plan(records, listing, SERVER)
+    assert new == {"collection_id:1": [3, 4],          # added in RomM, in RomM's order
+                   "collection_id:2": []}              # emptied there: nothing to get, nothing is deleted
+    assert gone == ["collection_id:3"]                 # RomM no longer has it
+    # the smart list couldn't be had, another server's record, a RomM that gives no ids: left alone
+
+
+def test_a_game_is_only_ever_new_once():
+    rec = _rec(1, [1, 2])
+    rommlib.tracked_seen(rec, [3], now=2000)
+    assert rec["seen"] == [1, 2, 3] and rec["checked"] == 2000
+    assert rommlib.tracked_plan({"collection_id:1": rec}, {"collection_id": [{"id": 1, "rom_ids": [1, 3]}]}, SERVER) == \
+        ({"collection_id:1": []}, [])
+    # taken out of the collection and put back: not new again
+    assert rommlib.tracked_plan({"collection_id:1": rec}, {"collection_id": [{"id": 1, "rom_ids": [1, 2, 3]}]}, SERVER)[0] == \
+        {"collection_id:1": []}
+
+
+def test_the_store_survives_a_broken_file_and_drops_what_it_cant_read(isolated):
+    assert rommlib.tracked_load() == {}
+    os.makedirs(rommlib.DATA_DIR, exist_ok=True)
+    with open(rommlib.tracked_path(), "w") as f:
+        f.write("{not json")
+    assert rommlib.tracked_load() == {}
+    good = _rec(1, [3, 1, 3])
+    assert good["seen"] == [1, 3]
+    rommlib.tracked_save({"collection_id:1": good, "collection_id:9": dict(good), "x": 5,
+                          "virtual_collection_id:1": dict(good, param="virtual_collection_id")})
+    assert rommlib.tracked_load() == {"collection_id:1": good}
+
+
+# ---------------------------------------------------------------- the app, against the mock RomM
+
+def mock(url, **body):
+    r = requests.post(url + "/mock/collection", json=body, timeout=10)
+    return r.status_code, r.json()
+
+
+@pytest.fixture
+def app(isolated, rb, monkeypatch, fast_mock_url):
+    import pygame
+    os.makedirs(rommlib.DATA_DIR, exist_ok=True)
+    rommlib.save_config(dict(rommlib.DEFAULT_CONFIG, url=fast_mock_url, token="demo"), force=True)
+    pygame.init()
+    a = rb.App(None, headless=True)
+
+    def bg(fn, done=None, err=None):              # at once, in this thread
+        try:
+            res = fn()
+        except Exception as e:
+            return err(e) if err else None
+        if done:
+            done(res)
+    monkeypatch.setattr(a, "bg", bg)
+    a.said = []
+    monkeypatch.setattr(a, "toast", lambda msg, color=None, **k: a.said.append(msg))
+    a.load_platforms()
+    assert a.status == "Online"
+    a.url = fast_mock_url
+    yield a
+    mock(fast_mock_url, restore=True)
+    a.downloader.hold = True
+    for j in list(a.downloader.jobs):
+        a.downloader.cancel_job(j)
+
+
+def collections(app, rb):
+    scr = rb.CollectionScreen(app)
+    app.push(scr)
+    assert scr.kinds
+    return scr
+
+
+def find(scr, pred):
+    return next(it for k in scr.kinds for it in k["items"] if not rb_door(it) and pred(it))
+
+
+def rb_door(it):
+    return bool(it.get("browse") or it.get("screen"))
+
+
+def outside(app, it, n=1):
+    """n small games RomM has that aren't in the collection nor on the box, of a system the box has."""
+    pid = next(p["id"] for p in app.platforms if p.get("_system") == "gba")
+    roms = app.api.roms(platform_ids=[pid], limit=60)["items"]
+    out = [r for r in sorted(roms, key=lambda r: r["fs_size_bytes"])
+           if r["id"] not in it["rom_ids"] and not r.get("has_multiple_files")][:n]
+    assert len(out) == n
+    return out
+
+
+def round_(app):
+    app.track_at = 0
+    app.track_gen = app.conn_gen
+    app.track_tick()
+    assert not app.track_busy
+
+
+def test_keeping_a_collection_and_getting_what_is_added_to_it_in_romm(app, rb):
+    scr = collections(app, rb)
+    it = find(scr, lambda it: it["param"] == "collection_id" and 3 <= it["count"] <= 30)
+    assert app.kept(it) is None and scr.kinds[0]["key"] != "kept"
+    scr.keep(it, True)
+    assert app.kept(it)["seen"] == sorted(it["rom_ids"])
+    assert scr.kinds[0]["key"] == "kept" and scr.current()[1]["id"] == it["id"] and scr.row == 0
+    assert "Keeping %s on this box" % it["full"] in app.said
+    assert rommlib.tracked_load().keys() == app.tracked.keys()       # it's on disk
+    app.modal = None                                                 # (the Download the rest dialog: not taken)
+    round_(app)
+    assert not app.downloader.jobs                                   # nothing added in RomM: nothing queued
+    assert app.kept(it)["checked"]
+    a, b = outside(app, it, 2)
+    mock(app.url, id=it["id"], add=[a["id"], b["id"]])
+    round_(app)
+    assert {j.rom["id"] for j in app.downloader.jobs} == {a["id"], b["id"]}
+    assert any(s.startswith("Added in RomM to %s: 2 games queued" % it["full"]) for s in app.said)
+    for j in list(app.downloader.jobs):                              # cancelled on the box: it stays away
+        app.downloader.cancel_job(j)
+    n = len(app.downloader.jobs)
+    round_(app)
+    assert len(app.downloader.jobs) == n and not any(j.active for j in app.downloader.jobs)
+
+
+def test_a_first_round_after_connecting_waits_a_little_and_rounds_keep_their_distance(app, rb):
+    scr = collections(app, rb)
+    it = find(scr, lambda it: it["param"] == "collection_id" and it["count"] >= 3)
+    app.keep_collection(it)
+    app.track_tick(now=1000.0)
+    assert app.track_at == 1000.0 + rommlib.TRACK_FIRST and app.kept(it)["checked"] is None
+    app.track_tick(now=1000.0 + rommlib.TRACK_FIRST)
+    assert app.kept(it)["checked"] and app.track_at == 1000.0 + rommlib.TRACK_FIRST + rommlib.TRACK_EVERY
+
+
+def test_a_game_already_here_or_with_no_system_on_the_box_is_not_queued_and_not_asked_about_again(app, rb, monkeypatch):
+    scr = collections(app, rb)
+    it = find(scr, lambda it: it["param"] == "collection_id" and it["count"] >= 3)
+    app.keep_collection(it)
+    a, b = outside(app, it, 2)
+    monkeypatch.setattr(app.library, "is_installed", lambda rom, system: rom["id"] == a["id"])
+    monkeypatch.setattr(app, "system_for", lambda rom: None if rom["id"] == b["id"] else "gba")
+    mock(app.url, id=it["id"], add=[a["id"], b["id"]])
+    round_(app)
+    assert not app.downloader.jobs and {a["id"], b["id"]} <= set(app.kept(it)["seen"])
+
+
+def test_many_games_added_at_once_come_from_one_listing(app, rb, monkeypatch):
+    scr = collections(app, rb)
+    it = find(scr, lambda it: it["param"] == "collection_id" and 3 <= it["count"] <= 30)
+    app.keep_collection(it)
+    new = outside(app, it, app.TRACK_ONE_BY_ONE + 2)
+    mock(app.url, id=it["id"], add=[r["id"] for r in new])
+    monkeypatch.setattr(app.api, "rom", lambda i: pytest.fail("asked for one game"))
+    round_(app)
+    assert {j.rom["id"] for j in app.downloader.jobs} == {r["id"] for r in new}
+
+
+def test_a_smart_collection_is_kept_too(app, rb):
+    scr = collections(app, rb)
+    it = find(scr, lambda it: it["param"] == "smart_collection_id")
+    scr.keep(it, True)
+    app.modal = None
+    a, = outside(app, it)
+    mock(app.url, id=it["id"], smart=True, add=[a["id"]])
+    round_(app)
+    assert [j.rom["id"] for j in app.downloader.jobs] == [a["id"]]
+
+
+def test_romm_failing_leaves_everything_for_the_next_round(app, rb, monkeypatch):
+    scr = collections(app, rb)
+    it = find(scr, lambda it: it["param"] == "collection_id" and it["count"] >= 3)
+    app.keep_collection(it)
+    a, = outside(app, it)
+    mock(app.url, id=it["id"], add=[a["id"]])
+    real = app.api.rom
+
+    def down(i):
+        raise rommlib.RommError("RomM error HTTP 502 on /api/roms/%d" % i)
+    monkeypatch.setattr(app.api, "rom", down)
+    round_(app)
+    assert not app.downloader.jobs and a["id"] not in app.kept(it)["seen"]
+    monkeypatch.setattr(app.api, "collections", lambda: (_ for _ in ()).throw(rommlib.RommError("Offline")))
+    round_(app)
+    assert app.kept(it) is not None                                  # a list that couldn't be had: not "gone"
+    monkeypatch.undo()
+    monkeypatch.setattr(app, "bg", lambda fn, done=None, err=None: done(fn()) if done else fn())
+    monkeypatch.setattr(app, "toast", lambda msg, color=None, **k: app.said.append(msg))
+    assert app.api.rom is not down and real
+    round_(app)
+    assert [j.rom["id"] for j in app.downloader.jobs] == [a["id"]]
+
+
+def test_a_collection_deleted_in_romm_stops_being_kept_and_says_so(app, rb):
+    scr = collections(app, rb)
+    it = find(scr, lambda it: it["param"] == "collection_id" and it["count"] >= 3)
+    app.keep_collection(it)
+    mock(app.url, id=it["id"], delete=True)
+    round_(app)
+    assert app.kept(it) is None and rommlib.tracked_load() == {}
+    assert any("%s is no longer in RomM" % it["full"] in s for s in app.said)
+
+
+def test_stop_keeping_it_and_the_actions_rows(app, rb):
+    scr = collections(app, rb)
+    it = find(scr, lambda it: it["param"] == "collection_id" and it["count"] >= 3)
+    row = lambda: [e[0] for e in app.modal.entries if e][-1]         # noqa: E731
+    scr.menu(it)
+    assert row() == "Keep on this box"
+    scr.keep(it, True)
+    app.modal = None
+    scr.menu(scr.current()[1])
+    assert row() == "Stop keeping it on this box"
+    scr.keep(it, False)
+    assert app.kept(it) is None and scr.kinds[0]["key"] != "kept" and scr.current()[1]["id"] == it["id"]
+    assert rommlib.tracked_load() == {}
+    a, = outside(app, it)
+    mock(app.url, id=it["id"], add=[a["id"]])
+    round_(app)
+    assert not app.downloader.jobs
+    door = next(x for k in scr.kinds for x in k["items"] if x.get("browse"))
+    v = rb.CollectionScreen(app, door["browse"], door["name"])       # RomM's own groupings can't be kept
+    app.push(v)
+    v.menu(v.current()[1])
+    assert "Keep on this box" not in [e[0] for e in app.modal.entries if e]
+
+
+def test_another_romm_s_kept_collections_are_left_alone(app, rb):
+    scr = collections(app, rb)
+    it = find(scr, lambda it: it["param"] == "collection_id" and it["count"] >= 3)
+    app.keep_collection(it)
+    key = rommlib.tracked_key(it["param"], it["id"])
+    app.tracked[key]["server"] = "http://another"
+    assert app.kept(it) is None
+    a, = outside(app, it)
+    mock(app.url, id=it["id"], add=[a["id"]])
+    round_(app)
+    assert not app.downloader.jobs and key in app.tracked
