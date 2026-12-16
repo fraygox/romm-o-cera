@@ -1787,7 +1787,41 @@ def find_disc_set(api, rom):
                     cands[sib["id"]] = api.rom(sib["id"])
     except _core.RommError:
         pass
-    return pick_disc_set(rom, cands.values())
+    found = pick_disc_set(rom, cands.values())
+    if len(found[0]) < 2 or found[1]:
+        # RomM's search can miss a game it lists (its index is one step behind, or stuck): the games
+        # listed beside this one by name are asked for too before a disc is called missing
+        for r in _named_alike(api, rom):
+            cands.setdefault(r["id"], r)
+        found = pick_disc_set(rom, cands.values())
+    return found
+
+
+def _named_alike(api, rom, page=250, pages=8):
+    """The games of rom's platform that RomM's list, in name order, holds under rom's own name:
+    read from where its first letter starts (RomM's letter index), a few pages at the most."""
+    pid, name = rom.get("platform_id"), rom.get("name") or ""
+    key = (rom.get("name_sort_key") or name).lower()
+    if not key:
+        return []
+    out = []
+    try:
+        index = api.roms(platform_ids=[pid], limit=1, char_index=True).get("char_index") or {}
+        offset = index.get(key[0], index.get("#", 0) if not key[0].isalpha() else None)
+        if offset is None:
+            return []
+        for _ in range(pages):
+            items = api.roms(platform_ids=[pid], offset=offset, limit=page).get("items") or []
+            for r in items:
+                if (r.get("name") or "").lower() == name.lower():
+                    out.append(r)
+            last = items[-1] if items else None
+            if not last or len(items) < page or (last.get("name_sort_key") or last.get("name") or "").lower() > key:
+                break
+            offset += page
+    except (_core.RommError, TypeError, ValueError, AttributeError):
+        pass
+    return out
 
 
 def pick_disc_set(rom, cands):
@@ -2176,7 +2210,10 @@ def set_title(rom):
     """A disc set's title, from one of its discs: the game's, without the disc's number."""
     name = rom.get("name") or rom.get("fs_name_no_ext") or ""
     d = disc_info(name)
-    return _labelled(d[0] if d else name, version_label(rom))
+    label = version_label(rom)
+    if label.lower() in {t[1:-1].lower() for t in disc_labels(rom.get("fs_name_no_ext") or "")}:
+        label = ""                       # what this one disc is called ("Spring") isn't the set's
+    return _labelled(d[0] if d else name, label)
 
 
 PRIMARY_ORDER = [".m3u", ".chd", ".gdi", ".cue", ".cdi", ".iso", ".rvz"]

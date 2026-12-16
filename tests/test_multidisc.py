@@ -828,6 +828,8 @@ def test_discs_named_one_by_one_are_one_set():
     assert all("(Japan)" in name and "Almanac 2" not in name for _, name in discs)
     group = rommlib.disc_group("psx", rommlib.pick_disc_set(roms[1], roms)[0])
     assert group["base"] == "Ipsum Almanac (Japan)" and group["title"] == "Ipsum Almanac"
+    summer = dict(roms[1], name="Ipsum Almanac", sibling_roms=[dict(r, name="Ipsum Almanac") for r in roms[:1] + roms[2:5]])
+    assert rommlib.set_title(summer) == "Ipsum Almanac"        # never "Ipsum Almanac (Summer)"
 
 
 def test_two_editions_of_a_set_stay_apart_and_keep_their_playlists_name():
@@ -857,3 +859,31 @@ def test_a_whole_revised_set_never_borrows_a_disc():
                   "Dolor Tactics (USA) (Disc 1) (Rev 1)", "Dolor Tactics (USA) (Disc 2) (Rev 1)")
     assert [n for _, n in _set(roms, 2)[0]] == [roms[2]["fs_name_no_ext"], roms[3]["fs_name_no_ext"]]
     assert [n for _, n in _set(roms, 1)[0]] == [roms[0]["fs_name_no_ext"], roms[1]["fs_name_no_ext"]]
+
+
+def test_a_set_is_found_when_romms_search_misses_its_discs():
+    """RomM's search can list none of a game's discs (its index lags, or is stuck): the set comes
+    from RomM's own name-ordered list then, read from the game's first letter."""
+    others = [{"id": 100 + i, "platform_id": 6, "name": n, "name_sort_key": n.lower(), "fs_name_no_ext": n + " (USA)"}
+              for i, n in enumerate(["Amet Run", "Ipsum Alley", "Ipsum Alps", "Lorem Zero"])]
+    discs = [dict(r, name="Ipsum Almanac", name_sort_key="ipsum almanac") for r in _discs(
+        "Ipsum Almanac (Japan) (Disc 1) (Spring)", "Ipsum Almanac (Japan) (Disc 2) (Summer)",
+        "Ipsum Almanac (Japan) (Disc 3) (Autumn)")]
+    listing = sorted(others + discs, key=lambda r: r["name_sort_key"])
+    asked = []
+
+    class Api:
+        def roms(self, platform_ids=None, search=None, offset=0, limit=60, char_index=False, **kw):
+            asked.append((search, offset, limit))
+            if search:
+                return {"items": []}
+            out = {"items": listing[offset:offset + limit]}
+            if char_index:
+                out["char_index"] = {"a": 0, "i": 1, "l": 6}
+            return out
+
+        def rom(self, i):
+            return dict(next(r for r in listing if r["id"] == i), sibling_roms=[])
+    found, missing = rommlib.find_disc_set(Api(), discs[1])
+    assert [(n, r["id"]) for n, r in found] == [(1, 1), (2, 2), (3, 3)] and missing == []
+    assert asked[1:] == [(None, 0, 1), (None, 1, 250)]        # the letter index, then one page from "i"
