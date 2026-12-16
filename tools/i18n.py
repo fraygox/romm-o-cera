@@ -9,11 +9,16 @@
   tools/i18n.py check       exits 1 when the .pot or a .mo is out of date, or a translation is
                             missing, or one doesn't keep its msgid's placeholders
   tools/i18n.py stats       how much of each language is translated
+  tools/i18n.py export LANG DIR [N]     the strings as DIR/part-NN.json (N to a part) and DIR/keys.json
+  tools/i18n.py import LANG FILE.json   put a list of {"n": number, "t": text, or a list with one text per
+                                        plural form} from that DIR into the language's .po, compile it,
+                                        and say what's wrong
 
 Marked strings are calls with a literal: _("…") / tr("…"), _n("one", "many", n) / trn(…),
 _c("context", "…") / trc(…), N_("…"). No gettext tools are needed: this reads the code with
 Python's ast and reads and writes .po and .mo itself (stdlib only, so it runs on the host)."""
 import ast
+import json
 import os
 import re
 import struct
@@ -248,6 +253,8 @@ def problems(lang, found, entries):
             out.append((key[1], "not translated"))
             continue
         want = [placeholders(key[1])] + ([placeholders(key[2])] if key[2] else [])
+        if len(strs) != (nplurals(lang) if key[2] else 1):
+            out.append((key[1], "needs %d plural forms, has %d" % (nplurals(lang) if key[2] else 1, len(strs))))
         for i, s in enumerate(strs):
             if placeholders(s) not in want:
                 out.append((key[1], "placeholders differ: %r" % s))
@@ -284,6 +291,46 @@ def main(argv):
             _, entries, _ = read_po(po_path(lang))
             done = sum(1 for k in found if entries.get(k) and all(entries[k]))
             print("%-6s %5d / %d" % (lang, done, len(found)))
+        return 0
+    if cmd in ("export", "import"):                  # a language's strings as JSON, for translating in parts
+        lang, path = argv[2], argv[3]
+        _, entries, notes = read_po(po_path(lang))
+        if cmd == "export":                          # FILE is a folder: keys.json and part-NN.json of `size` strings
+            size = int(argv[4]) if len(argv) > 4 else 250
+            order = sorted(found, key=lambda k: (found[k][0], k[1], k[0] or "", k[2] or ""))
+            os.makedirs(path, exist_ok=True)
+            with open(os.path.join(path, "keys.json"), "w", encoding="utf-8") as f:
+                json.dump([list(k) for k in order], f, ensure_ascii=False)
+            rows = [dict([("n", i), ("where", found[k][0])] + ([("context", k[0])] if k[0] else [])
+                         + [("en", k[1])] + ([("en_plural", k[2])] if k[2] else []))
+                    for i, k in enumerate(order)]
+            for part in range(0, len(rows), size):
+                with open(os.path.join(path, "part-%02d.json" % (part // size + 1)), "w", encoding="utf-8") as f:
+                    json.dump(rows[part:part + size], f, ensure_ascii=False, indent=0)
+            print("%d strings -> %s, %d parts" % (len(rows), path, (len(rows) + size - 1) // size))
+            return 0
+        with open(os.path.join(os.path.dirname(os.path.abspath(path)), "keys.json"), encoding="utf-8") as f:
+            order = [tuple(k) for k in json.load(f)]
+        with open(path, encoding="utf-8") as f:      # [{"n": 12, "t": "…"} or {"n": 13, "t": ["one", "many"]}, …]
+            rows = json.load(f)
+        done = 0
+        for row in rows:
+            k = order[row["n"]]
+            strs = row.get("t")
+            strs = [strs] if isinstance(strs, str) else strs
+            if k in found and strs and all(isinstance(x, str) and x for x in strs):
+                entries[k] = strs
+                done += 1
+        write_po(po_path(lang), lang, found, entries, notes)
+        with open(po_path(lang)[:-3] + ".mo", "wb") as f:
+            f.write(mo_bytes(lang, read_po(po_path(lang))[1]))
+        bad_rows = problems(lang, found, read_po(po_path(lang))[1])
+        left = sum(1 for _, why in bad_rows if why == "not translated")
+        for msgid, why in bad_rows:
+            if why != "not translated":
+                print("%r: %s" % (msgid[:70], why))
+        print("%d of %d rows taken; %d strings still untranslated, %d with problems"
+              % (done, len(rows), left, len(bad_rows) - left))
         return 0
     if cmd == "check":
         bad_n = len(bad)
