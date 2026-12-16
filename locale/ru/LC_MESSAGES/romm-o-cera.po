@@ -3091,9 +3091,9 @@ msgstr "Быстрая проверка ищет недостающие трек
 #: rbui/screens/check.py
 msgid "Quick check, %(date)s · %(n)s checked"
 msgid_plural "Quick check, %(date)s · %(n)s checked"
-msgstr[0] "Быстрая проверка, %(date)s · проверено: %(n)s"
-msgstr[1] "Быстрая проверка, %(date)s · проверено: %(n)s"
-msgstr[2] "Быстрая проверка, %(date)s · проверено: %(n)s"
+msgstr[0] "Быстрая проверка, %(date)s · игр: %(n)s"
+msgstr[1] "Быстрая проверка, %(date)s · игр: %(n)s"
+msgstr[2] "Быстрая проверка, %(date)s · игр: %(n)s"
 
 #: rbui/screens/check.py
 msgid "Quick check, %s"

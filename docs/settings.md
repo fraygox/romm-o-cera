@@ -127,6 +127,14 @@ Turning something off here doesn't remove what EmulationStation already has.
 on for boxes with less than 4 GB of RAM, and the row says which it is and
 why ("Auto (Off, 8.0 GB RAM)").
 
+**Language** (in Appearance) is the language of the app's own text: English,
+Français, Español, Português (Brasil), Deutsch, Italiano, Polski, Русский,
+日本語, 简体中文 or 한국어. It takes effect at once, and the first-run Welcome
+asks for it before anything else. Game names, descriptions and platform names
+stay as RomM has them, and release notes stay in English. A few messages from
+the disc converters are in English in every language. Fixing or adding a
+translation: [Translating](translating.md).
+
 **Theme** (in Appearance) sets the colours of the whole app: 26 themes and a
 Custom one of your own; Default, PlayStation, Xbox, Kyoto and Red Visor also come in a
 pure-black OLED version. Confirm opens

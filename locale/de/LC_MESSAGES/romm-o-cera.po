@@ -2972,8 +2972,8 @@ msgstr "Die Schnellprüfung sucht fehlende Tracks, beschädigte Zips und abgesch
 #: rbui/screens/check.py
 msgid "Quick check, %(date)s · %(n)s checked"
 msgid_plural "Quick check, %(date)s · %(n)s checked"
-msgstr[0] "Schnellprüfung, %(date)s · %(n)s geprüft"
-msgstr[1] "Schnellprüfung, %(date)s · %(n)s geprüft"
+msgstr[0] "Schnellprüfung %(date)s · %(n)s"
+msgstr[1] "Schnellprüfung %(date)s · %(n)s"
 
 #: rbui/screens/check.py
 msgid "Quick check, %s"
@@ -4424,7 +4424,7 @@ msgstr "pausiert, solange du spielst"
 
 #: rbui/screens/downloads.py
 msgid "pauses while you play"
-msgstr "pausiert, sobald du spielst"
+msgstr "pausiert beim Spielen"
 
 #: rbui/screens/downloads.py
 msgid "the queue needs %s more space"
@@ -6515,7 +6515,7 @@ msgstr "GameCube- und Wii-Spiele werden zu RVZ konvertiert"
 
 #: rbui/screens/settings.py
 msgid "Go back and restart"
-msgstr "Zurückwechseln und neu starten"
+msgstr "Zurück und neu starten"
 
 #: rbui/screens/settings.py
 msgid "Go back to the previous version"

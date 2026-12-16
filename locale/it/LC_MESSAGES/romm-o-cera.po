@@ -2972,8 +2972,8 @@ msgstr "Il controllo rapido cerca tracce mancanti, zip danneggiati e dischi tron
 #: rbui/screens/check.py
 msgid "Quick check, %(date)s · %(n)s checked"
 msgid_plural "Quick check, %(date)s · %(n)s checked"
-msgstr[0] "Controllo rapido, %(date)s · %(n)s controllato"
-msgstr[1] "Controllo rapido, %(date)s · %(n)s controllati"
+msgstr[0] "Controllo rapido %(date)s · %(n)s"
+msgstr[1] "Controllo rapido %(date)s · %(n)s"
 
 #: rbui/screens/check.py
 msgid "Quick check, %s"

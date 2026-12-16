@@ -2853,7 +2853,7 @@ msgstr "빠른 검사는 빠진 트랙, 손상된 zip, 중간에 끊긴 디스�
 #: rbui/screens/check.py
 msgid "Quick check, %(date)s · %(n)s checked"
 msgid_plural "Quick check, %(date)s · %(n)s checked"
-msgstr[0] "빠른 검사, %(date)s · %(n)s개 검사 완료"
+msgstr[0] "빠른 검사, %(date)s · %(n)s개"
 
 #: rbui/screens/check.py
 msgid "Quick check, %s"

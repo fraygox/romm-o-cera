@@ -4424,7 +4424,7 @@ msgstr "en pause pendant que vous jouez"
 
 #: rbui/screens/downloads.py
 msgid "pauses while you play"
-msgstr "se met en pause pendant que vous jouez"
+msgstr "en pause pendant le jeu"
 
 #: rbui/screens/downloads.py
 msgid "the queue needs %s more space"
@@ -6515,7 +6515,7 @@ msgstr "Les jeux GameCube et Wii seront convertis en RVZ"
 
 #: rbui/screens/settings.py
 msgid "Go back and restart"
-msgstr "Revenir en arrière et redémarrer"
+msgstr "Revenir et redémarrer"
 
 #: rbui/screens/settings.py
 msgid "Go back to the previous version"

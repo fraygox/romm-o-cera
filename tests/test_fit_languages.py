@@ -25,10 +25,7 @@ def fonts(rb, monkeypatch):
 
 
 # (language, translation drawn) that's too long for a place that can't grow; translators have it
-TOO_LONG = {
-    ("de", "Zurückwechseln und neu starten"),            # a dialog's button
-    ("de", "pausiert, sobald du spielst"),               # a list header's note beside its title
-}
+TOO_LONG = set()
 
 
 @pytest.mark.parametrize("lang", ["de", "es", "ru"])

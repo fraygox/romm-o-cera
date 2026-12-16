@@ -2853,7 +2853,7 @@ msgstr "快速检查会查找缺失的音轨、损坏的 zip 和不完整的光�
 #: rbui/screens/check.py
 msgid "Quick check, %(date)s · %(n)s checked"
 msgid_plural "Quick check, %(date)s · %(n)s checked"
-msgstr[0] "快速检查，%(date)s · 已检查 %(n)s 款"
+msgstr[0] "快速检查，%(date)s · %(n)s 款"
 
 #: rbui/screens/check.py
 msgid "Quick check, %s"

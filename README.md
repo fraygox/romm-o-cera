@@ -47,6 +47,12 @@ open-source games plus invented "lorem ipsum" titles, with generated covers.</su
   what fits first. A game's rom hacks, translations and other versions are
   listed on its page, each named for what it is.
   → [Browsing and downloading](docs/browsing-and-downloading.md)
+- **In your language.** The app's own text comes in English, French, Spanish,
+  Brazilian Portuguese, German, Italian, Polish, Russian, Japanese,
+  Simplified Chinese and Korean: Welcome asks first, and Settings → Appearance
+  has it later. A game name in any script RomM holds is shown and saved
+  safely.
+  → [Translating](docs/translating.md)
 - **Download and play.** A game lands in the right `/userdata/roms/<system>/`
   folder, unpacked, checked against RomM's checksums, with its cover,
   description and manual in EmulationStation. **Play now** starts it as soon
@@ -134,8 +140,8 @@ On the box:
 
 1. **Main Menu → Game Settings → Update Gamelists**, so RomM-o-Cera shows up
    under **Pygame**.
-2. Open **Pygame → RomM-o-Cera**. A new box opens on **Welcome**: type your
-   RomM's address and press Start.
+2. Open **Pygame → RomM-o-Cera**. A new box opens on **Welcome**: pick your
+   language, type your RomM's address and press Start.
 3. In RomM press **Pair device** on the token, and type the code it shows (or, under
    **Advanced**, type the token itself). All of it is in **Settings** too:
    see [Connecting to RomM](docs/connecting.md).

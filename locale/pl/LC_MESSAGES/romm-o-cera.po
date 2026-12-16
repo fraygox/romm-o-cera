@@ -2033,9 +2033,9 @@ msgstr[2] "%d kompletnych"
 #: rbui/screens/bios.py
 msgid "%d missing everywhere"
 msgid_plural "%d missing everywhere"
-msgstr[0] "%d brakuje wszędzie"
-msgstr[1] "%d brakuje wszędzie"
-msgstr[2] "%d brakuje wszędzie"
+msgstr[0] "%d brak wszędzie"
+msgstr[1] "%d brak wszędzie"
+msgstr[2] "%d brak wszędzie"
 
 #: rbui/screens/bios.py rbui/screens/compare.py rbui/screens/compress.py rbui/screens/games.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/space.py
 msgid "A–Z"
@@ -3091,9 +3091,9 @@ msgstr "Szybkie sprawdzanie szuka brakujących ścieżek, uszkodzonych zipów i 
 #: rbui/screens/check.py
 msgid "Quick check, %(date)s · %(n)s checked"
 msgid_plural "Quick check, %(date)s · %(n)s checked"
-msgstr[0] "Szybkie sprawdzanie, %(date)s · sprawdzono: %(n)s"
-msgstr[1] "Szybkie sprawdzanie, %(date)s · sprawdzono: %(n)s"
-msgstr[2] "Szybkie sprawdzanie, %(date)s · sprawdzono: %(n)s"
+msgstr[0] "Szybkie sprawdzanie %(date)s, %(n)s"
+msgstr[1] "Szybkie sprawdzanie %(date)s, %(n)s"
+msgstr[2] "Szybkie sprawdzanie %(date)s, %(n)s"
 
 #: rbui/screens/check.py
 msgid "Quick check, %s"
@@ -3820,7 +3820,7 @@ msgstr "%s · najpierw zapyta: może potrwać godziny"
 
 #: rbui/screens/compress.py
 msgid "%s: can't convert"
-msgstr "%s: nie można skonwertować"
+msgstr "%s: nie można konwertować"
 
 #. %s is a system's name ("PlayStation")
 #: rbui/screens/compress.py
@@ -4590,7 +4590,7 @@ msgstr "wstrzymane na czas gry"
 
 #: rbui/screens/downloads.py
 msgid "pauses while you play"
-msgstr "wstrzymuje się na czas gry"
+msgstr "pauza na czas gry"
 
 #: rbui/screens/downloads.py
 msgid "the queue needs %s more space"

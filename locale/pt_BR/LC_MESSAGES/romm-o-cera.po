@@ -1973,8 +1973,8 @@ msgstr[1] "%d completos"
 #: rbui/screens/bios.py
 msgid "%d missing everywhere"
 msgid_plural "%d missing everywhere"
-msgstr[0] "%d faltando em todo lugar"
-msgstr[1] "%d faltando em todo lugar"
+msgstr[0] "%d ausente"
+msgstr[1] "%d ausentes"
 
 #: rbui/screens/bios.py rbui/screens/compare.py rbui/screens/compress.py rbui/screens/games.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/space.py
 msgid "A–Z"

@@ -2338,7 +2338,7 @@ msgstr "/ %s"
 
 #: rbui/screens/box.py
 msgid "quick check, %s"
-msgstr "クイックチェック、%s"
+msgstr "クイックチェック%s"
 
 #: rbui/screens/box.py rbui/screens/installed.py
 msgid "runs while nothing is playing"
@@ -2853,7 +2853,7 @@ msgstr "クイックチェックは、足りないトラック、破損したzip
 #: rbui/screens/check.py
 msgid "Quick check, %(date)s · %(n)s checked"
 msgid_plural "Quick check, %(date)s · %(n)s checked"
-msgstr[0] "クイックチェック、%(date)s · %(n)s件チェック済み"
+msgstr[0] "クイックチェック、%(date)s · %(n)s件済み"
 
 #: rbui/screens/check.py
 msgid "Quick check, %s"
