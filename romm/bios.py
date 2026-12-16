@@ -3,7 +3,7 @@ import json
 import os
 import time
 
-from . import core as _core, api as _api
+from . import core as _core, api as _api, i18n as _i18n
 
 
 # ----------------------------------------------------------- BIOS
@@ -188,10 +188,10 @@ def _fetch_bios_into(api, offers, system, written, record):
         os.makedirs(os.path.dirname(m["path"]), exist_ok=True)
         part = m["path"] + ".part"
         api.download_firmware(fw["id"], fw["file_name"], part, _api.BIOS_MAX, "BIOS",
-                              "BIOS download larger than %s; refused." % _core.human_size(_api.BIOS_MAX))
+                              _i18n.tr("BIOS download larger than %s; refused.") % _core.human_size(_api.BIOS_MAX))
         if file_md5(part) not in _accepted(m):
             os.remove(part)
-            raise _core.RommError("BIOS checksum mismatch for %s" % m["file"])
+            raise _core.RommError(_i18n.tr("BIOS checksum mismatch for %s") % m["file"])
         if os.path.exists(m["path"]):
             os.replace(m["path"], m["path"] + ".bak-romm")
         os.replace(part, m["path"])

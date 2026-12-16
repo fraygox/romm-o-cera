@@ -13,7 +13,7 @@ import threading
 import zipfile
 import zlib
 
-from . import core as _core, bios as _bios, extras as _extras
+from . import core as _core, bios as _bios, extras as _extras, i18n as _i18n
 
 SHADPS4_BIN = "/usr/bin/shadps4"
 PS4_MODULE_EXTS = (".sprx", ".prx")
@@ -108,15 +108,15 @@ def _zip_modules(z):
     top = next((os.path.dirname(i.filename) for i in infos
                 if os.path.basename(i.filename).lower() == PS4_MAIN_MODULE), None)
     if top is None:
-        raise _core.RommError("That zip has no PS4 system modules (libSceLibcInternal.sprx isn't in it)")
+        raise _core.RommError(_i18n.tr("That zip has no PS4 system modules (libSceLibcInternal.sprx isn't in it)"))
     mods = {os.path.basename(i.filename): i for i in infos
             if os.path.dirname(i.filename) == top and i.filename.lower().endswith(PS4_MODULE_EXTS)}
     if sum(i.file_size for i in mods.values()) > PS4_UNPACKED_MAX:
-        raise _core.RommError("That zip is too big for PS4 system modules; not installed")
+        raise _core.RommError(_i18n.tr("That zip is too big for PS4 system modules; not installed"))
     for name, i in mods.items():
         with z.open(i) as f:
             if f.read(4) != b"\x7fELF":
-                raise _core.RommError("%s in that zip isn't decrypted: shadPS4 needs decrypted modules" % name)
+                raise _core.RommError(_i18n.tr("%s in that zip isn't decrypted: shadPS4 needs decrypted modules") % name)
     return mods
 
 
@@ -128,42 +128,42 @@ def install_ps4_modules(api, fw, reserve=0, progress=None):
     with _ps4_lock:
         folder = ps4_modules_dir()
         if folder is None:
-            raise _core.RommError("shadPS4 isn't on this box")
+            raise _core.RommError(_i18n.tr("shadPS4 isn't on this box"))
         if ps4_modules_state()["state"] == "yours":
-            raise _core.RommError("PS4 system modules put there another way are in shadPS4's folder: left as they are")
+            raise _core.RommError(_i18n.tr("PS4 system modules put there another way are in shadPS4's folder: left as they are"))
         size = fw.get("file_size_bytes") or 0
         short = size * 2 + reserve - _core.free_bytes(_core.USERDATA)    # the zip and what's in it, for a while
         if size and short > 0:
-            raise _core.RommError("Not enough space for the PS4 system modules: free %s more" % _core.human_size(short))
+            raise _core.RommError(_i18n.tr("Not enough space for the PS4 system modules: free %s more") % _core.human_size(short))
         work = os.path.join(_core.tmp_dir(), "ps4-modules")
         shutil.rmtree(work, ignore_errors=True)                          # one that was cut off
         os.makedirs(work)
         try:
             return _install_ps4(api, fw, folder, work, size, reserve, progress or (lambda *a: None))
         except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError, zlib.error):
-            raise _core.RommError("%s is damaged or can't be unpacked; nothing was installed"
+            raise _core.RommError(_i18n.tr("%s is damaged or can't be unpacked; nothing was installed")
                                   % fw["file_name"]) from None
         except OSError as e:
-            raise _core.RommError("PS4 system modules not installed: %s" % (e.strerror or e.__class__.__name__)) from None
+            raise _core.RommError(_i18n.tr("PS4 system modules not installed: %s") % (e.strerror or e.__class__.__name__)) from None
         finally:
             shutil.rmtree(work, ignore_errors=True)
 
 
 def _install_ps4(api, fw, folder, work, size, reserve, progress):
     part, stage = os.path.join(work, "modules.zip"), os.path.join(work, "unpacked")
-    api.download_firmware(fw["id"], fw["file_name"], part, PS4_ZIP_MAX, "PS4 system modules",
-                          "%s is too big for PS4 system modules; not installed." % fw["file_name"],
+    api.download_firmware(fw["id"], fw["file_name"], part, PS4_ZIP_MAX, _i18n.tr("PS4 system modules"),
+                          _i18n.tr("%s is too big for PS4 system modules; not installed.") % fw["file_name"],
                           tick=lambda n: progress("Downloading", n, size))
     md5 = _bios.file_md5(part)
     if fw.get("md5_hash") and fw["md5_hash"].lower() != md5:
-        raise _core.RommError("%s didn't arrive as RomM has it: try again" % fw["file_name"])
+        raise _core.RommError(_i18n.tr("%s didn't arrive as RomM has it: try again") % fw["file_name"])
     os.mkdir(stage)
     files = {}
     with zipfile.ZipFile(part) as z:
         mods = _zip_modules(z)
         total, done = sum(i.file_size for i in mods.values()), 0
         if total + reserve > _core.free_bytes(_core.USERDATA):
-            raise _core.RommError("Not enough space to unpack the PS4 system modules (%s)" % _core.human_size(total))
+            raise _core.RommError(_i18n.tr("Not enough space to unpack the PS4 system modules (%s)") % _core.human_size(total))
         for name, info in mods.items():
             p = os.path.join(stage, name)
             with z.open(info) as src, open(p, "wb") as dst:              # (reading to the end checks its CRC)

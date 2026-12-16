@@ -7,7 +7,7 @@ import struct
 import subprocess
 import time
 
-from . import core as _core
+from . import core as _core, i18n as _i18n
 
 
 # ---------------------------------------------------------- incomplete disc images
@@ -293,7 +293,7 @@ def make_xiso(path, free=None):
             return 0
         size = os.path.getsize(path)
         if size <= off:
-            raise OSError("%s is smaller than its game partition's offset; left as it is" % path)
+            raise OSError(_i18n.tr("%s is smaller than its game partition's offset; left as it is") % path)
         if _collapse_front(path, off):
             return off
         free = _core.free_bytes(os.path.dirname(path)) if free is None else free
@@ -307,7 +307,7 @@ def make_xiso(path, free=None):
                 out.flush()
                 os.fsync(out.fileno())
             if os.path.getsize(tmp) != size - off:
-                raise OSError("copying %s's game partition came up short; left as it is" % path)
+                raise OSError(_i18n.tr("copying %s's game partition came up short; left as it is") % path)
             os.replace(tmp, path)
         except BaseException:           # failed or stopped (the worker's SIGTERM): no half copy left
             try:
@@ -355,7 +355,7 @@ CSO_MAGIC = b"CISO"
 CSO_HEADER = 0x18
 CSO_MAX_BYTES = 64 << 30                # far past any UMD (1.8 GB): bigger is a broken header
 CSO_TEMP_SUFFIX = ".cso-iso.part"       # the decoded ISO beside the CHD while it's packed (ES never lists it)
-CSO_NO_LZ4 = "CSO v2/ZSO isn't supported (needs LZ4)"
+CSO_NO_LZ4 = _i18n.N_("CSO v2/ZSO isn't supported (needs LZ4)")
 
 
 class CsoError(Exception):
@@ -372,38 +372,38 @@ def cso_info(path):
     with open(path, "rb") as f:
         h = f.read(CSO_HEADER)
         if h[:4] == b"ZISO":
-            raise CsoError(CSO_NO_LZ4)
+            raise CsoError(_i18n.trv(CSO_NO_LZ4))
         if len(h) < CSO_HEADER or h[:4] != CSO_MAGIC:
-            raise CsoError("not a CSO image")
+            raise CsoError(_i18n.tr("not a CSO image"))
         hsize, total, block, version, align = struct.unpack_from("<IQIBB", h, 4)
         if version not in (0, 1, 2):
-            raise CsoError("CSO version %d isn't supported" % version)
+            raise CsoError(_i18n.tr("CSO version %d isn't supported") % version)
         if version == 2 and hsize != CSO_HEADER:
-            raise CsoError("damaged CSO header (v2 header size %d)" % hsize)
+            raise CsoError(_i18n.tr("damaged CSO header (v2 header size %d)") % hsize)
         if block < 2048 or block > 1 << 24 or block & (block - 1):
-            raise CsoError("damaged CSO header (block size %d)" % block)
+            raise CsoError(_i18n.tr("damaged CSO header (block size %d)") % block)
         if not 0 < total <= CSO_MAX_BYTES:
-            raise CsoError("damaged CSO header (image size %d)" % total)
+            raise CsoError(_i18n.tr("damaged CSO header (image size %d)") % total)
         if total % 2048:
-            raise CsoError("not a whole number of 2048-byte sectors (%d bytes)" % total)
+            raise CsoError(_i18n.tr("not a whole number of 2048-byte sectors (%d bytes)") % total)
         if align > 31:
-            raise CsoError("damaged CSO header (index alignment %d)" % align)
+            raise CsoError(_i18n.tr("damaged CSO header (index alignment %d)") % align)
         n = -(-total // block)
         end_index = CSO_HEADER + 4 * (n + 1)
         raw = f.read(4 * (n + 1)) if end_index <= size else b""
     if len(raw) != 4 * (n + 1):
-        raise CsoError("cut short (the block index doesn't fit in the file)")
+        raise CsoError(_i18n.tr("cut short (the block index doesn't fit in the file)"))
     entries = struct.unpack("<%dI" % (n + 1), raw)
     offsets = [((e & 0x7FFFFFFF) << align, e >> 31) for e in entries]
     if version == 2 and any(top for _, top in offsets[:-1]):
-        raise CsoError(CSO_NO_LZ4)
+        raise CsoError(_i18n.trv(CSO_NO_LZ4))
     prev = end_index
     for i, (off, _) in enumerate(offsets):
         if off < prev or (i and off == prev):        # every block holds at least one byte
-            raise CsoError("damaged block index (entry %d of %d)" % (i, n + 1))
+            raise CsoError(_i18n.tr("damaged block index (entry %d of %d)") % (i, n + 1))
         prev = off
     if offsets[-1][0] > size:
-        raise CsoError("cut short (%d of %d bytes)" % (size, offsets[-1][0]))
+        raise CsoError(_i18n.tr("cut short (%d of %d bytes)") % (size, offsets[-1][0]))
     return {"total": total, "block": block, "align": align, "version": version, "offsets": offsets}
 
 
@@ -435,28 +435,28 @@ def cso_decode(src, dst, pause=None, progress=None):
             f.seek(start)
             data = f.read(span)
             if len(data) != span:
-                raise CsoError("cut short (block %d of %d)" % (i, n))
+                raise CsoError(_i18n.tr("cut short (block %d of %d)") % (i, n))
             if (top if version < 2 else span >= block):          # stored as it is
                 if not want <= span < want + slack:
-                    raise CsoError("damaged block %d of %d (stored, %d bytes for %d)" % (i, n, span, want))
+                    raise CsoError(_i18n.tr("damaged block %d of %d (stored, %d bytes for %d)") % (i, n, span, want))
                 plain = data[:want]
             else:
                 d = zlib.decompressobj(-15)
                 try:
                     plain = d.decompress(data, block + 1)
                 except zlib.error as e:
-                    raise CsoError("damaged block %d of %d (%s)" % (i, n, e)) from None
+                    raise CsoError(_i18n.tr("damaged block %d of %d (%s)") % (i, n, e)) from None
                 if not d.eof or len(d.unused_data) >= slack:
-                    raise CsoError("damaged block %d of %d (incomplete deflate data)" % (i, n))
+                    raise CsoError(_i18n.tr("damaged block %d of %d (incomplete deflate data)") % (i, n))
                 if len(plain) == block and want < block:
                     plain = plain[:want]                # a last block padded to the full size
                 if len(plain) != want:
-                    raise CsoError("damaged block %d of %d (%d bytes, expected %d)" % (i, n, len(plain), want))
+                    raise CsoError(_i18n.tr("damaged block %d of %d (%d bytes, expected %d)") % (i, n, len(plain), want))
             out.write(plain)
             sha.update(plain)
             written += want
     if written != total:
-        raise CsoError("decoded %d of %d bytes" % (written, total))
+        raise CsoError(_i18n.tr("decoded %d of %d bytes") % (written, total))
     if progress:
         progress(1.0)
     return sha.hexdigest()

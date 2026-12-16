@@ -15,7 +15,7 @@ try:
 except ImportError:                    # a Python built without it: zipfile can't open LZMA members either
     lzma = None
 
-from . import core as _core, config as _config, bios as _bios
+from . import core as _core, config as _config, bios as _bios, i18n as _i18n
 
 
 # ---------------------------------------------------------- PS3 discs
@@ -233,14 +233,14 @@ class Ps3Disc:
         self.pos = 0 if reopen else None
         self.key = None
         if size < 32 * PS3_SECTOR or size % PS3_SECTOR:
-            raise Ps3Error("not a PS3 disc image (size)")
+            raise Ps3Error(_i18n.tr("not a PS3 disc image (size)"))
         head = self.raw(0, 2)
         if head[PS3_SECTOR:PS3_SECTOR + len(PS3_MAGIC)] != PS3_MAGIC:
-            raise Ps3Error("not a PS3 disc image")
+            raise Ps3Error(_i18n.tr("not a PS3 disc image"))
         self.regions = self._regions(head[:PS3_SECTOR])
         self.files = self._walk()
         if PS3_EBOOT not in self.files or PS3_SFO not in self.files:
-            raise Ps3Error("no game to boot on it (no PS3_GAME/USRDIR/EBOOT.BIN); left as it is")
+            raise Ps3Error(_i18n.tr("no game to boot on it (no PS3_GAME/USRDIR/EBOOT.BIN); left as it is"))
         self.plain = False
         self.checks = self._checks()
         self.check_lbas = sorted(self.checks)
@@ -248,18 +248,18 @@ class Ps3Disc:
         tally = self._tally((lba, data, None) for lba, data in self.probes)
         self.plain = not self.checks or any(t[0] for t in tally.values())
         if self.plain and any(self._fails(t, None) for t in tally.values()):
-            raise Ps3Error("partly decrypted (some of it is still encrypted); left as it is")
+            raise Ps3Error(_i18n.tr("partly decrypted (some of it is still encrypted); left as it is"))
 
     @staticmethod
     def _regions(s0):
         n = struct.unpack(">I", s0[:4])[0]
         if not 0 < n <= (PS3_SECTOR - 8) // 8:
-            raise Ps3Error("damaged region table")
+            raise Ps3Error(_i18n.tr("damaged region table"))
         out, prev = [], 0
         for i in range(n):
             start, last = struct.unpack(">II", s0[8 + 8 * i:16 + 8 * i])
             if start > last or (i and start < prev):
-                raise Ps3Error("damaged region table")
+                raise Ps3Error(_i18n.tr("damaged region table"))
             if i and prev < start:
                 out.append((prev, start))            # a gap between plain regions: encrypted
             prev = last + 1
@@ -274,7 +274,7 @@ class Ps3Disc:
         try:
             return self.f.read(n)
         except ZIP_ERRORS as e:
-            raise Ps3Error("the zip is damaged (%s)" % e.__class__.__name__) from None
+            raise Ps3Error(_i18n.tr("the zip is damaged (%s)") % e.__class__.__name__) from None
 
     def raw(self, lba, count):
         off = lba * PS3_SECTOR
@@ -284,18 +284,18 @@ class Ps3Disc:
                 try:
                     self.f = self.reopen()
                 except ZIP_ERRORS as e:
-                    raise Ps3Error("the zip is damaged (%s)" % e.__class__.__name__) from None
+                    raise Ps3Error(_i18n.tr("the zip is damaged (%s)") % e.__class__.__name__) from None
                 self.pos = 0
             while self.pos < off:              # forward: read past (never seek: that skips the checksum)
                 skip = self._read(min(PS3_CHUNK, off - self.pos))
                 if not skip:
-                    raise Ps3Error("cut short at byte %d" % self.pos)
+                    raise Ps3Error(_i18n.tr("cut short at byte %d") % self.pos)
                 self.pos += len(skip)
         elif self.pos != off:
             self.f.seek(off)
         data = self._read(count * PS3_SECTOR)
         if len(data) != count * PS3_SECTOR:
-            raise Ps3Error("cut short at sector %d" % (lba + len(data) // PS3_SECTOR))
+            raise Ps3Error(_i18n.tr("cut short at sector %d") % (lba + len(data) // PS3_SECTOR))
         self.pos = off + len(data)
         return data
 
@@ -382,12 +382,12 @@ class Ps3Disc:
         fits, against, odd, wrong = t
         if key is None:
             if wrong or (odd and (not fits or (odd >= 2 and odd > fits))):
-                return "part of the image is still encrypted"
+                return _i18n.tr("part of the image is still encrypted")
             return None
         if against:
-            return "part of it is decrypted already"
+            return _i18n.tr("part of it is decrypted already")
         if wrong or (odd >= 2 and odd > fits):
-            return "damaged, or the wrong key"
+            return _i18n.tr("damaged, or the wrong key")
         return None
 
     # Known limits (partly decrypted discs): one can still be taken as plain when its
@@ -505,7 +505,7 @@ class Ps3Disc:
     def _extent(self, rec):
         lba, length = struct.unpack("<I", rec[2:6])[0], struct.unpack("<I", rec[10:14])[0]
         if length and lba + (length + PS3_SECTOR - 1) // PS3_SECTOR > self.size // PS3_SECTOR:
-            raise Ps3Error("damaged file system (a file past the end of the disc)")
+            raise Ps3Error(_i18n.tr("damaged file system (a file past the end of the disc)"))
         return lba, length
 
     def _walk(self):
@@ -516,7 +516,7 @@ class Ps3Disc:
         for lba in range(16, 32):
             d = self.raw(lba, 1)
             if d[1:6] != b"CD001":
-                raise Ps3Error("no ISO 9660 file system")
+                raise Ps3Error(_i18n.tr("no ISO 9660 file system"))
             if d[0] == 1 and pvd is None:
                 pvd = d
             elif d[0] == 2 and d[88:91] in (b"%/@", b"%/C", b"%/E"):
@@ -525,7 +525,7 @@ class Ps3Disc:
                 break
         vd = joliet or pvd
         if vd is None:
-            raise Ps3Error("no ISO 9660 file system")
+            raise Ps3Error(_i18n.tr("no ISO 9660 file system"))
         wide = vd is joliet
         files, seen, folded = {}, set(), {}
         todo = [(struct.unpack("<I", vd[158:162])[0], "", vd[156:190])]
@@ -533,7 +533,7 @@ class Ps3Disc:
             _, prefix, rec = heapq.heappop(todo)
             lba, length = self._extent(rec)
             if lba in seen or len(seen) > 100000 or length > 64 << 20:
-                raise Ps3Error("damaged file system")
+                raise Ps3Error(_i18n.tr("damaged file system"))
             seen.add(lba)
             data = self.raw(lba, (length + PS3_SECTOR - 1) // PS3_SECTOR)
             pos, pending = 0, None
@@ -543,12 +543,12 @@ class Ps3Disc:
                     pos = (pos // PS3_SECTOR + 1) * PS3_SECTOR
                     continue
                 if rl < 34 or pos % PS3_SECTOR + rl > PS3_SECTOR or pos + rl > length:
-                    raise Ps3Error("damaged file system")
+                    raise Ps3Error(_i18n.tr("damaged file system"))
                 r = data[pos:pos + rl]
                 pos += rl
                 nl = r[32]
                 if not nl or 33 + nl > rl:
-                    raise Ps3Error("damaged file system")
+                    raise Ps3Error(_i18n.tr("damaged file system"))
                 raw_name = r[33:33 + nl]
                 if raw_name in (b"\0", b"\1"):
                     continue
@@ -556,16 +556,16 @@ class Ps3Disc:
                 if not wide:
                     name = name.rstrip(".")
                 if not name or name in (".", "..") or "/" in name or "\\" in name or "\0" in name:
-                    raise Ps3Error("unsafe name on the disc: %r" % name)
+                    raise Ps3Error(_i18n.tr("unsafe name on the disc: %r") % name)
                 if len(name.encode("utf-8", "replace")) > 255:
-                    raise Ps3Error("damaged file system (a name too long for a file)")
+                    raise Ps3Error(_i18n.tr("damaged file system (a name too long for a file)"))
                 path = prefix + name
                 ext = self._extent(r)
                 if not (pending and pending[0] == path):
                     other = folded.get(path.casefold())  # seen before, or only the case differs
                     if other is not None:
-                        raise Ps3Error("two files named %s" % path if other == path else
-                                       "two files named %s and %s (a game folder can't hold both)"
+                        raise Ps3Error(_i18n.tr("two files named %s") % path if other == path else
+                                       _i18n.tr("two files named %s and %s (a game folder can't hold both)")
                                        % (other, path))
                     folded[path.casefold()] = path
                 if r[25] & 2:
@@ -627,7 +627,7 @@ class Ps3Disc:
                 return name
             why = why or fail
         if why:
-            raise Ps3Error("its key opens only some of it (%s); left as it is" % why)
+            raise Ps3Error(_i18n.tr("its key opens only some of it (%s); left as it is") % why)
         return None
 
     def still_encrypted(self, keys, sweep=True):
@@ -679,7 +679,7 @@ class Ps3Disc:
         for lba, length, path, at in pieces:
             dest = os.path.join(out, *path.split("/"))
             if not os.path.realpath(dest).startswith(real + os.sep):
-                raise Ps3Error("unsafe name on the disc: %s" % path)
+                raise Ps3Error(_i18n.tr("unsafe name on the disc: %s") % path)
             if path not in made:
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
                 open(dest, "xb").close()             # never over another file (names were checked)
@@ -709,7 +709,7 @@ class Ps3Disc:
                         why = self._fails(tally[part], None if self.plain else self.key) \
                             if not left_in[part] else None     # a part is judged once all of it is read
                         if why:
-                            raise Ps3Error("%s didn't come out right (%s); left as it is" % (path, why))
+                            raise Ps3Error(_i18n.tr("%s didn't come out right (%s); left as it is") % (path, why))
                     f.write(data[:n])
                     left -= n
                     cur += secs
@@ -719,11 +719,11 @@ class Ps3Disc:
         why = next((w for w in (self._fails(t, None if self.plain else self.key) for t in tally.values()) if w),
                    None)
         if why:
-            raise Ps3Error("it didn't come out right (%s); left as it is" % why)
+            raise Ps3Error(_i18n.tr("it didn't come out right (%s); left as it is") % why)
         for path, magic in ((PS3_EBOOT, b"SCE\0"), (PS3_SFO, b"\0PSF")):
             with open(os.path.join(out, *path.split("/")), "rb") as f:
                 if f.read(4) != magic:
-                    raise Ps3Error("%s didn't come out right (wrong key?)" % path)
+                    raise Ps3Error(_i18n.tr("%s didn't come out right (wrong key?)") % path)
         return made
 
 
@@ -741,17 +741,17 @@ def ps3_disc(src):
     try:
         z = zipfile.ZipFile(src)
     except ZIP_ERRORS as e:
-        raise Ps3Error("can't read it (%s)" % e.__class__.__name__) from None
+        raise Ps3Error(_i18n.tr("can't read it (%s)") % e.__class__.__name__) from None
     try:
         isos = [i for i in z.infolist() if i.filename.lower().endswith(".iso") and not i.is_dir()]
         others = [i for i in z.infolist() if i not in isos and not i.is_dir()
                   and not i.filename.lower().endswith((".txt", ".nfo", ".md5", ".sfv"))]
         if len(isos) != 1 or others:
-            raise Ps3Error("the zip doesn't hold exactly one disc image")
+            raise Ps3Error(_i18n.tr("the zip doesn't hold exactly one disc image"))
         try:
             f = z.open(isos[0])
         except ZIP_ERRORS as e:
-            raise Ps3Error("can't read it (%s)" % e.__class__.__name__) from None
+            raise Ps3Error(_i18n.tr("can't read it (%s)") % e.__class__.__name__) from None
         try:
             disc = Ps3Disc(f, isos[0].file_size, name, reopen=lambda: z.open(isos[0]))
         except Exception:
@@ -770,7 +770,7 @@ def ps3_image_size(src):
             with zipfile.ZipFile(src) as z:
                 return sum(i.file_size for i in z.infolist() if i.filename.lower().endswith(".iso"))
         except ZIP_ERRORS as e:
-            raise Ps3Error("can't read it (%s)" % e.__class__.__name__) from None
+            raise Ps3Error(_i18n.tr("can't read it (%s)") % e.__class__.__name__) from None
     return os.path.getsize(src)
 
 
@@ -821,8 +821,8 @@ def fetch_ps3_keys(api, platform_id):
         if _ps3_same_file(dest, fw) or _ps3_same_file(beside, fw):
             continue
         part = dest + ".part"
-        api.download_firmware(fw["id"], name, part, PS3_KEYZIP_MAX, "Key",
-                              "%s is too big for a key file; not kept." % name)
+        api.download_firmware(fw["id"], name, part, PS3_KEYZIP_MAX, _i18n.tr("Key"),
+                              _i18n.tr("%s is too big for a key file; not kept.") % name)
         found = {}
         try:
             if name.lower().endswith(".zip"):
@@ -865,7 +865,7 @@ def _ps3_checked(src, cfg=None):
     try:
         st = os.stat(src)
     except OSError as e:
-        raise Ps3Error("can't read it (%s)" % (e.strerror or e)) from None
+        raise Ps3Error(_i18n.tr("can't read it (%s)") % (e.strerror or e)) from None
     on = bool(_config.config_value(cfg, "ps3_decrypt"))
     ps3_keys()                               # read again if the folder changed: a new gen (used even when off)
     memo = (src, st.st_size, st.st_mtime_ns, on, ps3_keys_dir(), _PS3_KEYS["gen"])
@@ -894,17 +894,17 @@ def _ps3_check(src, cfg):
             # a key that opens a part nothing else tells about: still encrypted there. Tried
             # with Decrypt PS3 discs off too (it only ever refuses, and nothing is decrypted)
             if ps3_decrypt_supported() and disc.still_encrypted(ps3_keys(), sweep=on):
-                raise Ps3Error("partly decrypted (some of it is still encrypted); left as it is")
+                raise Ps3Error(_i18n.tr("partly decrypted (some of it is still encrypted); left as it is"))
             return {"plain": True, "size": disc.total()}, None
         if not on:
-            raise Ps3Error("encrypted; turn on Decrypt PS3 discs (uses disc keys for games you own)")
+            raise Ps3Error(_i18n.tr("encrypted; turn on Decrypt PS3 discs (uses disc keys for games you own)"))
         if not ps3_decrypt_supported():
-            raise Ps3Error("encrypted, and Python's cryptography module isn't on this system")
+            raise Ps3Error(_i18n.tr("encrypted, and Python's cryptography module isn't on this system"))
         keys = dict(ps3_keys())                  # this read's keys: the name found goes with its bytes
         name = disc.find_key(keys)
         if name is None:
-            raise Ps3Error("encrypted, and bios/ps3keys has no disc key for it (add the key for "
-                           "this game you own)")
+            raise Ps3Error(_i18n.tr("encrypted, and bios/ps3keys has no disc key for it (add the key for "
+                                   "this game you own)"))
         return {"plain": False, "key": name, "size": disc.total()}, keys[name]
     finally:
         close()
@@ -918,7 +918,7 @@ def ps3_to_folder(src, out, cfg=None, pause=None, progress=None):
     disc, close = ps3_disc(src)
     try:
         if disc.plain != info["plain"]:              # the file changed since it was checked
-            raise Ps3Error("it changed while being checked; left as it is")
+            raise Ps3Error(_i18n.tr("it changed while being checked; left as it is"))
         disc.key = key
         disc.extract(out, pause, progress)
         if src.lower().endswith(".zip"):
@@ -927,7 +927,7 @@ def ps3_to_folder(src, out, cfg=None, pause=None, progress=None):
                     if pause:
                         pause()
             except ZIP_ERRORS as e:
-                raise Ps3Error("the zip is damaged (%s)" % e) from None
+                raise Ps3Error(_i18n.tr("the zip is damaged (%s)") % e) from None
         return info.get("key")
     finally:
         close()
@@ -979,11 +979,11 @@ def ps3_folder_check(path, full=False, stop=None):
             with open(os.path.join(path, *rel.split("/")), "rb") as f:
                 head = f.read(4)
         except FileNotFoundError:
-            return "Missing file: %s" % rel, severity
+            return _i18n.tr("Missing file: %s") % rel, severity
         if head != magic:
-            return "Damaged file: %s" % rel, severity
+            return _i18n.tr("Damaged file: %s") % rel, severity
     if not (ps3_sfo(os.path.join(path, *PS3_SFO.split("/")), strict=True) or {}).get("TITLE_ID"):
-        return "Damaged file: %s" % PS3_SFO, "damaged"
+        return _i18n.tr("Damaged file: %s") % PS3_SFO, "damaged"
     if full:
         def unreadable(e):
             raise e
@@ -999,5 +999,5 @@ def ps3_folder_check(path, full=False, stop=None):
                         if stop:
                             stop()
                 if got != want:
-                    return "Can't read %s to its end" % rel, "damaged"
+                    return _i18n.tr("Can't read %s to its end") % rel, "damaged"
     return None

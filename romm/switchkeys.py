@@ -9,7 +9,7 @@ import os
 import re
 import threading
 
-from . import core as _core, bios as _bios, extras as _extras
+from . import core as _core, bios as _bios, extras as _extras, i18n as _i18n
 
 SWITCH_KEY_FILES = {"prod.keys": 1 << 20, "title.keys": 16 << 20}     # the names Eden reads: the biggest one taken
 # where an Eden added by hand keeps its data ($XDG_DATA_HOME/eden), by how its launcher sets that
@@ -102,8 +102,8 @@ def fetch_switch_keys(api, platform_ids):
                 continue
             part = os.path.join(folder, ".romm-o-cera-%s.part" % name)
             try:
-                api.download_firmware(fw["id"], fw["file_name"], part, cap, "Key",
-                                      "%s is too big for a key file; not kept." % name)
+                api.download_firmware(fw["id"], fw["file_name"], part, cap, _i18n.tr("Key"),
+                                      _i18n.tr("%s is too big for a key file; not kept.") % name)
                 with open(part, "rb") as f:
                     good = is_switch_keys(name, f.read())
                 if not good:

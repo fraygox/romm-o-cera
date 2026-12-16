@@ -37,6 +37,13 @@ import zipfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rommlib  # noqa: E402
 
+# the translation functions (romm/i18n.py): an older app still running after an in-app update loads
+# this worker, and its rommlib has none (the English then). tr, not _: _ is a throwaway name here
+tr = getattr(rommlib, "tr", lambda s: s)        # next release: rommlib.tr
+trn = getattr(rommlib, "trn", lambda one, many, n: one if n == 1 else many)        # next release: rommlib.trn
+trv = getattr(rommlib, "trv", lambda s: s)      # next release: rommlib.trv
+N_ = getattr(rommlib, "N_", lambda s: s)        # next release: rommlib.N_
+
 # what a game folder may still hold and be removed with its game: files the OS made
 # (thumbnail caches, folder settings, macOS resource forks). A manual, a cover, notes,
 # a save or anything unknown is the owner's: the folder stays, with them in it
@@ -72,6 +79,8 @@ def _new(name, *args):
 
 
 PAUSED = {"game": "a game runs", "es": "EmulationStation is busy", "hold": "you paused it"}
+PAUSED_STEP = {"game": N_("Paused while a game runs"), "es": N_("Paused while EmulationStation is busy"),
+               "hold": N_("Paused while you paused it")}
 
 
 class Stopped(Exception):
@@ -183,9 +192,9 @@ def memory_check(pid, busy, mapped=False):
         return None
     rss = _rss(pid, mapped)
     if rss > total * MEM_SHARE_MAX:
-        return MemoryGuard("chdman needed %s of RAM (over half of this box's)" % rommlib.human_size(rss), False)
+        return MemoryGuard(tr("chdman needed %s of RAM (over half of this box's)") % rommlib.human_size(rss), False)
     if avail < total * MEM_FREE_MIN and rss > 256 << 20:
-        return MemoryGuard("memory ran low (%s free, chdman %s)" % (rommlib.human_size(avail), rommlib.human_size(rss)),
+        return MemoryGuard(tr("memory ran low (%s free, chdman %s)") % (rommlib.human_size(avail), rommlib.human_size(rss)),
                            busy)
     return None
 
@@ -634,10 +643,10 @@ def convert_rvz(src, tmp):
     succeeds even on junk or a cut-short file, so the source is verified
     first (a non-disc fails), and the RVZ must hash to the source's CRC32
     before the caller deletes anything. Returns (rc, message)."""
-    status(step="Checking the original", pct=None)
+    status(step=tr("Checking the original"), pct=None)
     rc, out = dolphin_tool("verify", "-i", src)
     if rc != 0:
-        return 2, "not a GameCube/Wii disc image (dolphin-tool verify failed)"
+        return 2, tr("not a GameCube/Wii disc image (dolphin-tool verify failed)")
     want = _crc32(out)
     if "Problems Found: Yes" in out:
         note("rvz: note %s: %s" % (os.path.basename(src),
@@ -646,16 +655,16 @@ def convert_rvz(src, tmp):
         rc, out = dolphin_tool("verify", "-i", src, "-a", "crc32")
         want = _crc32(out)
     if not want:
-        return 3, "couldn't read the source's CRC32"
-    status(step="Converting", pct=None)
+        return 3, tr("couldn't read the source's CRC32")
+    status(step=tr("Converting"), pct=None)
     rc, out = dolphin_tool("convert", "-i", src, "-o", tmp, *rommlib.RVZ_ARGS)
     if rc != 0 or not os.path.exists(tmp):
         return rc or 4, out
-    status(step="Verifying", pct=None)
+    status(step=tr("Verifying"), pct=None)
     rc, out = dolphin_tool("verify", "-i", tmp, "-a", "crc32")
     got = _crc32(out)
     if rc != 0 or got != want:
-        return 5, "RVZ doesn't match the original (CRC32 %s vs %s)" % (got, want)
+        return 5, tr("RVZ doesn't match the original (CRC32 %s vs %s)") % (got, want)
     return 0, "CRC32 %s" % want
 
 
@@ -679,13 +688,13 @@ def convert_squashfs(src, tmp, threads):
     as xemu needs; refused if that's turned off) and a .ROM link to it, so Batocera hands xemu the file,
     not the folder. Mounted read-only afterwards: the image inside must hash
     to the original's CRC32 before the caller deletes anything."""
-    status(step="Checking the original", pct=None)
+    status(step=tr("Checking the original"), pct=None)
     off = rommlib.xbox_partition(src)
     if off is None:
-        return 2, "not an Xbox disc image"
+        return 2, tr("not an Xbox disc image")
     if off and not rommlib.load_config().get("xbox_bootable", rommlib.DEFAULT_CONFIG["xbox_bootable"]):
         # packing a full redump image would only make a smaller file xemu can't boot
-        return 2, "a full disc image xemu can't boot (Settings: Make Xbox images bootable)"
+        return 2, tr("a full disc image xemu can't boot (Settings: Make Xbox images bootable)")
     try:
         cut = rommlib.make_xiso(src)
     except (rommlib.NoSpace, OSError) as e:
@@ -693,18 +702,18 @@ def convert_squashfs(src, tmp, threads):
     if cut:
         note("squashfs: %s cut to its game partition (-%s)" % (os.path.basename(src), rommlib.human_size(cut)))
     want = _crc32_file(src)
-    status(step="Packing", pct=None)
+    status(step=tr("Packing"), pct=None)
     name = os.path.basename(src)
     rc, out = run_tool(["mksquashfs", src, tmp, *rommlib.SQUASH_ARGS, "-progress", "-processors", threads,
                         "-p", ".ROM s 777 0 0 %s" % name], keep_stdout=True)
     if rc != 0 or not os.path.exists(tmp):
         return rc or 4, out
-    status(step="Verifying", pct=None)
+    status(step=tr("Verifying"), pct=None)
     mnt = os.path.join(rommlib.tmp_dir(), "squashfs-check-%d" % os.getpid())
     os.makedirs(mnt, exist_ok=True)
     if subprocess.run(["mount", "-o", "loop,ro", tmp, mnt], capture_output=True).returncode != 0:
         os.rmdir(mnt)
-        return 5, "couldn't mount the new squashfs"
+        return 5, tr("couldn't mount the new squashfs")
     try:
         inner = os.path.join(mnt, name)
         ok_link = os.path.realpath(os.path.join(mnt, ".ROM")) == os.path.realpath(inner)
@@ -716,8 +725,8 @@ def convert_squashfs(src, tmp, threads):
         except OSError:
             pass
     if got != want or not ok_link:
-        return 5, "squashfs doesn't match the original (CRC32 %s vs %s%s)" % (
-            got, want, "" if ok_link else ", .ROM link missing")
+        return 5, (tr("squashfs doesn't match the original (CRC32 %s vs %s)") if ok_link else
+                   tr("squashfs doesn't match the original (CRC32 %s vs %s, .ROM link missing)")) % (got, want)
     return 0, "CRC32 %s" % want
 
 
@@ -734,7 +743,7 @@ def _idle():
                 status(paused="")
             return
         was = True
-        status(step="Paused while " + PAUSED[why], paused=why)
+        status(step=trv(PAUSED_STEP[why]), paused=why)
         time.sleep(10)
 
 
@@ -743,13 +752,13 @@ def convert_z3ds(src, tmp, threads):
     directly. Written with the box's libzstd, then read back the way Azahar
     reads it (seek table, every frame decoded): the result must hash to the
     original's CRC32 before the caller deletes anything."""
-    status(step="Checking the original", pct=None)
+    status(step=tr("Checking the original"), pct=None)
     try:
         rommlib.z3ds_info(src)
     except rommlib.Z3dsError as e:
         return 2, str(e)
     except OSError as e:
-        return 2, "can't read it (%s)" % e
+        return 2, tr("can't read it (%s)") % e
     def shown(step):
         last = [-1]
 
@@ -760,12 +769,12 @@ def convert_z3ds(src, tmp, threads):
                 status(step=step, pct=pct)
         return progress
     try:
-        want = rommlib.z3ds_compress(src, tmp, threads, pause=_idle, progress=shown("Compressing"))
-        got, size = rommlib.z3ds_verify(tmp, pause=_idle, progress=shown("Verifying"))
+        want = rommlib.z3ds_compress(src, tmp, threads, pause=_idle, progress=shown(tr("Compressing")))
+        got, size = rommlib.z3ds_verify(tmp, pause=_idle, progress=shown(tr("Verifying")))
     except (rommlib.Z3dsError, OSError) as e:
         return 4, str(e)
     if got != want or size != os.path.getsize(src):
-        return 5, "the compressed copy doesn't match the original (CRC32 %s vs %s)" % (got, want)
+        return 5, tr("the compressed copy doesn't match the original (CRC32 %s vs %s)") % (got, want)
     return 0, "CRC32 %s" % want
 
 
@@ -780,14 +789,14 @@ def convert_nsz(src, tmp, threads):
     check, kind = getattr(rommlib, "nsz_check", None), getattr(rommlib, "nsz_kind", None)
     reblock, verify = getattr(rommlib, "nsz_reblock", None), getattr(rommlib, "nsz_verify", None)
     if not (check and kind and reblock and verify):
-        return 2, "this version of the app can't rewrite .nsz yet"
-    status(step="Checking the original", pct=None)
+        return 2, tr("this version of the app can't rewrite .nsz yet")
+    status(step=tr("Checking the original"), pct=None)
     try:
         check(src)
     except err as e:
         return 2, str(e)
     except OSError as e:
-        return 2, "can't read it (%s)" % e
+        return 2, tr("can't read it (%s)") % e
 
     def shown(step):
         last = [-1]
@@ -799,14 +808,14 @@ def convert_nsz(src, tmp, threads):
                 status(step=step, pct=pct)
         return progress
     try:
-        made = reblock(src, tmp, threads, pause=_idle, progress=shown("Rewriting"))
-        n = verify(tmp, pause=_idle, progress=shown("Verifying"))
+        made = reblock(src, tmp, threads, pause=_idle, progress=shown(tr("Rewriting")))
+        n = verify(tmp, pause=_idle, progress=shown(tr("Verifying")))
         if kind(tmp) != "block":
-            return 5, "the copy still holds solid NCZ"
+            return 5, tr("the copy still holds solid NCZ")
     except (err, OSError) as e:
         return 4, str(e)
     if n != made["ncas"]:
-        return 5, "the copy holds %d checked NCAs, the original %d" % (n, made["ncas"])
+        return 5, tr("the copy holds %d checked NCAs, the original %d") % (n, made["ncas"])
     return 0, "%d NCAs match their ids" % n
 
 
@@ -942,19 +951,19 @@ def _package_folder(work, files, crcs, title, tmp):
     _drop(tmp)                                      # half a folder from an interrupted run
     keep = sorted(r for r in files if r.lower().startswith(_PACKAGE_KEEP))
     for i, r in enumerate(keep):
-        status(step="Keeping the game's packages", pct=round(100 * i / len(keep)))
+        status(step=tr("Keeping the game's packages"), pct=round(100 * i / len(keep)))
         to = os.path.join(tmp, r)
         os.makedirs(os.path.dirname(to), exist_ok=True)
         shutil.move(files[r], to)
         if r in crcs and _crc32_file(to) != crcs[r]:
-            return 5, "a package didn't copy whole (%s)" % r
+            return 5, tr("a package didn't copy whole (%s)") % r
         rommlib.sync_file(to)
     if _stfs_verify is not None:                    # the title's package stays packed: read through, block by block
-        status(step="Checking the game's package", pct=None)
+        status(step=tr("Checking the game's package"), pct=None)
         try:
             _stfs_verify(os.path.join(tmp, title), pause=_idle)
         except _StfsError as e:
-            return 5, "the package %s %s" % (title, e)
+            return 5, tr("the package %s %s") % (title, e)
     # add-ons and the update: unpacked where they are, each block checked against the package's own SHA-1
     links = []
     for i, r in enumerate(keep):
@@ -964,13 +973,13 @@ def _package_folder(work, files, crcs, title, tmp):
             continue
 
         def progress(frac, i=i):
-            status(step="Unpacking the game's add-ons", pct=round(100 * (i + frac) / len(keep)))
+            status(step=tr("Unpacking the game's add-ons"), pct=round(100 * (i + frac) / len(keep)))
         progress(0)
         _drop(to + ".unpacking")
         try:
             _stfs_unpack(to, to + ".unpacking", progress=progress, pause=_idle)
         except _StfsError as e:
-            return 5, "the package %s %s" % (r, e)
+            return 5, tr("the package %s %s") % (r, e)
         os.remove(to)
         os.rename(to + ".unpacking", to)
         links.append((r, place))
@@ -993,35 +1002,35 @@ def convert_package(src, tmp):
         raise ToolMissing("xbox360-tools")
     xiso, zarc = tools
     packed = src.lower().endswith(".zar")
-    status(step="Checking the original", pct=None)
+    status(step=tr("Checking the original"), pct=None)
     if packed:
         bad = rommlib.zar_check(src, full=True)
         if bad:
-            return 3, ".zar %s" % bad
+            return 3, tr(".zar %s") % bad
         want = None
     else:
         want = rommlib.xiso_listing(xiso, src)
         if not want:
-            return 2, "not an Xbox 360 disc image (extract-xiso can't read it)"
+            return 2, tr("not an Xbox 360 disc image (extract-xiso can't read it)")
         if not package_disc(want):
-            return 2, "not a disc that only starts a package"
+            return 2, tr("not a disc that only starts a package")
     work = os.path.join(rommlib.tmp_dir(), "zar-%d" % os.getpid())
     shutil.rmtree(work, ignore_errors=True)
     os.makedirs(os.path.dirname(work), exist_ok=True)
     try:
-        status(step="Extracting", pct=None)
+        status(step=tr("Extracting"), pct=None)
         rc, out = run_tool([zarc, src, work], keep_stdout=True) if packed else run_tool([xiso, "-q", "-d", work, src])
         if rc != 0:
-            return 3, "%s failed: %s" % ("zarchive" if packed else "extract-xiso", out.strip()[-200:])
+            return 3, tr("%s failed: %s") % ("zarchive" if packed else "extract-xiso", out.strip()[-200:])
         files = _tree(work)
         got = {r: os.path.getsize(p) for r, p in files.items()}
         if want is not None and got != want:
             short = sum(1 for r, n in want.items() if got.get(r) != n)
-            return 3, "the image is cut short or damaged (%d of %d files don't match its file list)" % (
+            return 3, tr("the image is cut short or damaged (%d of %d files don't match its file list)") % (
                 short, len(want))
         title = package_disc(got)
         if not title or not _title_package(files[title]):
-            return 2, "not a disc that only starts a package"
+            return 2, tr("not a disc that only starts a package")
         crcs = {r: _crc32_file(p) for r, p in files.items() if r.lower().startswith(_PACKAGE_KEEP)}
         return _package_folder(work, files, crcs, title, tmp)
     finally:
@@ -1044,54 +1053,54 @@ def convert_zar(src, tmp):
     if not tools:
         raise ToolMissing("xbox360-tools")
     xiso, zarc = tools
-    status(step="Checking the original", pct=None)
+    status(step=tr("Checking the original"), pct=None)
     want = rommlib.xiso_listing(xiso, src)
     if not want:
-        return 2, "not an Xbox 360 disc image (extract-xiso can't read it)"
+        return 2, tr("not an Xbox 360 disc image (extract-xiso can't read it)")
     if not any(p.lower() == "default.xex" for p in want):
-        return 2, "no default.xex at the top of the disc: not a game disc xenia can start"
+        return 2, tr("no default.xex at the top of the disc: not a game disc xenia can start")
     work = os.path.join(rommlib.tmp_dir(), "zar-%d" % os.getpid())
     shutil.rmtree(work, ignore_errors=True)
     os.makedirs(os.path.dirname(work), exist_ok=True)
     try:
-        status(step="Extracting", pct=None)
+        status(step=tr("Extracting"), pct=None)
         rc, out = run_tool([xiso, "-q", "-d", work, src])
         if rc != 0:
-            return 3, "extract-xiso failed: %s" % out.strip()[-200:]
+            return 3, tr("extract-xiso failed: %s") % out.strip()[-200:]
         files = _tree(work)
         got = {r: os.path.getsize(p) for r, p in files.items()}
         if got != want:
             short = sum(1 for r, n in want.items() if got.get(r) != n)
-            return 3, "the image is cut short or damaged (%d of %d files don't match its file list)" % (
+            return 3, tr("the image is cut short or damaged (%d of %d files don't match its file list)") % (
                 short, len(want))
         crcs = {r: _crc32_file(p) for r, p in files.items()}
         title = package_disc(want)
         if title and _title_package(files[title]):
             return _package_folder(work, files, crcs, title, tmp)
-        status(step="Packing", pct=None)
+        status(step=tr("Packing"), pct=None)
         rc, out = run_tool([zarc, work, tmp], keep_stdout=True)     # zarchive reports errors on stdout
         if rc != 0 or not os.path.exists(tmp):
-            return 4, "zarchive failed (rc %d): %s" % (rc, out.strip()[-200:])
-        status(step="Verifying", pct=None)
+            return 4, tr("zarchive failed (rc %d): %s") % (rc, out.strip()[-200:])
+        status(step=tr("Verifying"), pct=None)
         bad = rommlib.zar_check(tmp, full=True)
         if bad:
-            return 5, ".zar %s" % bad
+            return 5, tr(".zar %s") % bad
         shutil.rmtree(work, ignore_errors=True)
         rc, out = run_tool([zarc, tmp, work], keep_stdout=True)
         back = _tree(work) if rc == 0 else {}
         if set(back) != set(crcs) or any(_crc32_file(back[r]) != c for r, c in crcs.items()):
-            return 5, ".zar doesn't unpack to the disc's files (rc %d)" % rc
+            return 5, tr(".zar doesn't unpack to the disc's files (rc %d)") % rc
         if os.path.getsize(tmp) >= os.path.getsize(src):
-            return 6, "the .zar would be no smaller than the image (%s): the image stays as it is" % \
+            return 6, tr("the .zar would be no smaller than the image (%s): the image stays as it is") % \
                 rommlib.human_size(os.path.getsize(tmp))
         return 0, "%d files, CRC32 of each checked" % len(crcs)
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
 
-WUA_FAIL = {2: "not a Wii U game disc wuatool can read", 3: "no disc key for it (Cemu's keys.txt in bios/cemu, "
-            "or bios/wiiukeys)", 5: "the image is damaged or cut short (a block doesn't match its hash)",
-            6: "the .wua couldn't be written (disk full?)"}
+WUA_FAIL = {2: N_("not a Wii U game disc wuatool can read"), 3: N_("no disc key for it (Cemu's keys.txt in bios/cemu, "
+            "or bios/wiiukeys)"), 5: N_("the image is damaged or cut short (a block doesn't match its hash)"),
+            6: N_("the .wua couldn't be written (disk full?)")}
 
 
 def convert_wua(src, tmp):
@@ -1111,18 +1120,18 @@ def convert_wua(src, tmp):
     os.makedirs(os.path.dirname(keys), exist_ok=True)
     try:
         if not rommlib.wiiu_key_file(keys):
-            return 3, WUA_FAIL[3]
-        status(step="Packing", pct=None)
+            return 3, trv(WUA_FAIL[3])
+        status(step=tr("Packing"), pct=None)
         rc, out = run_tool([exe, "pack", "-k", keys, src, tmp], keep_stdout=True)
         if rc != 0 or not os.path.exists(tmp):
-            return rc or 4, WUA_FAIL.get(rc) or "wuatool failed (rc %d): %s" % (rc, out.strip()[-200:])
+            return rc or 4, trv(WUA_FAIL.get(rc)) or tr("wuatool failed (rc %d): %s") % (rc, out.strip()[-200:])
         titles = re.search(r"(?m)^packed \d+ files, \d+ bytes, as (.+)$", out)
         if titles and "," in titles.group(1):          # the disc's own update and DLC went in beside the game
             note("chd: %s: the .wua holds %s" % (os.path.basename(src), titles.group(1)))
-        status(step="Verifying", pct=None)
+        status(step=tr("Verifying"), pct=None)
         rc, out = run_tool([exe, "verify", "-k", keys, src, tmp], keep_stdout=True)
         if rc != 0:
-            return 5, ".wua doesn't match the disc (rc %d): %s" % (rc, out.strip()[-200:])
+            return 5, tr(".wua doesn't match the disc (rc %d): %s") % (rc, out.strip()[-200:])
         done = re.search(r"verified (\d+) files", out)
         return 0, "%s files, each compared with the disc" % (done.group(1) if done else "all")
     finally:
@@ -1146,17 +1155,17 @@ def convert_wux(src, tmp):
     if os.path.getsize(src) != WUD_SIZE:
         note("chd: note %s isn't a whole Wii U disc's size (%s, not %s): may be cut short; compressed as it is"
              % (os.path.basename(src), "{:,}".format(os.path.getsize(src)), "{:,}".format(WUD_SIZE)))
-    status(step="Compressing", pct=None)
+    status(step=tr("Compressing"), pct=None)
     rc, out = run_tool([exe, "wux", src, tmp], keep_stdout=True)
     if rc != 0 or not os.path.exists(tmp):
-        return rc or 4, {2: "not a Wii U disc image", 5: "the image changed or can't be read to the end",
-                         6: "the .wux couldn't be written (disk full?)"}.get(rc) or \
-            "wuatool failed (rc %d): %s" % (rc, out.strip()[-200:])
-    status(step="Verifying", pct=None)
+        return rc or 4, {2: tr("not a Wii U disc image"), 5: tr("the image changed or can't be read to the end"),
+                         6: tr("the .wux couldn't be written (disk full?)")}.get(rc) or \
+            tr("wuatool failed (rc %d): %s") % (rc, out.strip()[-200:])
+    status(step=tr("Verifying"), pct=None)
     rc, out = run_tool([exe, "compare", src, tmp], keep_stdout=True)
     got = dict(l.split(" ", 1) for l in out.splitlines() if l.startswith(("crc32 ", "md5 ")))
     if rc != 0 or "crc32" not in got:
-        return 5, ".wux doesn't expand to the image (rc %d): %s" % (rc, out.strip()[-200:])
+        return 5, tr(".wux doesn't expand to the image (rc %d): %s") % (rc, out.strip()[-200:])
     msg = "every byte compared with the .wud (CRC32 %s, MD5 %s)" % (got["crc32"], got.get("md5", "?"))
     note("chd: %s: %s" % (os.path.basename(src), msg))
     return 0, msg
@@ -1174,13 +1183,13 @@ def convert_cso(src, tmp, threads):
     temporary ISO beside the CHD, which chdman packs like a PSP .iso. The CHD
     must pass chdman verify and hold exactly the decoded ISO (its Data SHA1)
     before the caller deletes the .cso. The temporary ISO never outlives this."""
-    status(step="Checking the original", pct=None)
+    status(step=tr("Checking the original"), pct=None)
     try:
         rommlib.cso_info(src)
     except rommlib.CsoError as e:
         return 2, str(e)
     except OSError as e:
-        return 2, "can't read it (%s)" % e
+        return 2, tr("can't read it (%s)") % e
     iso = tmp[:-len(".part")] if tmp.endswith(".part") else tmp
     iso = os.path.splitext(iso)[0] + rommlib.CSO_TEMP_SUFFIX
     last = [-1]
@@ -1189,24 +1198,24 @@ def convert_cso(src, tmp, threads):
         pct = int(frac * 100)
         if pct != last[0]:
             last[0] = pct
-            status(step="Decoding the .cso", pct=pct)
+            status(step=tr("Decoding the .cso"), pct=pct)
     try:
         try:
             want = rommlib.cso_decode(src, iso, pause=_idle, progress=progress)
         except rommlib.CsoError as e:
             return 3, str(e)
         except OSError as e:
-            return 3, "couldn't decode it (%s)" % e
+            return 3, tr("couldn't decode it (%s)") % e
         with open(iso, "rb") as f:
             f.seek(0x8001)
             if f.read(5) != b"CD001":
-                return 3, "the decoded image isn't a disc image (no ISO9660 header)"
-        status(step="Converting", pct=None)
+                return 3, tr("the decoded image isn't a disc image (no ISO9660 header)")
+        status(step=tr("Converting"), pct=None)
         codecs = codecs_for("cso", rommlib.load_config(), "psp")
         rc, err = chdman("createdvd", "-np", threads, *codecs, "-f", "-i", iso, "-o", tmp)
         if rc != 0 or not os.path.exists(tmp):
             return rc or 4, err
-        status(step="Verifying", pct=None)
+        status(step=tr("Verifying"), pct=None)
         rc, err = chdman("verify", "-i", tmp)
         if rc != 0:
             return rc, err
@@ -1217,7 +1226,7 @@ def convert_cso(src, tmp, threads):
         except (OSError, subprocess.SubprocessError):
             got = None
         if got != want:
-            return 5, "CHD doesn't hold the decoded image (SHA-1 %s vs %s)" % (got, want)
+            return 5, tr("CHD doesn't hold the decoded image (SHA-1 %s vs %s)") % (got, want)
         return 0, "SHA-1 %s" % want
     finally:
         try:
@@ -1233,7 +1242,7 @@ def convert_ps3(src, tmp):
     encrypted. Every file is written from the image; EBOOT.BIN and PARAM.SFO
     are checked, and a zip's checksum is checked by reading it to the end."""
     def progress(frac):
-        status(step="Making the game folder", pct=round(frac * 100))
+        status(step=tr("Making the game folder"), pct=round(frac * 100))
     _drop(tmp)                                      # half a folder from an interrupted run
     try:
         key = rommlib.ps3_to_folder(src, tmp, pause=_idle, progress=progress)
@@ -1258,17 +1267,18 @@ def _orbis_why(rc, out):
     low = out.lower()
     m = re.search(r"(?m)^warning: filesystem unavailable: (.+?)(?:; showing .*)?$", out)
     if "ekpfs" in low or "entry key" in low or "no decryption key" in low:
-        return "it's a locked PlayStation Store package: only homebrew and unlocked dumps of your own games " \
-               "can be unpacked"
+        return tr("it's a locked PlayStation Store package: only homebrew and unlocked dumps of your own games "
+                  "can be unpacked")
     if "mismatch" in low or "integrity range outside file" in low or "decompress" in low \
             or (m and re.search(r"(outer|inner) pfs|pfs_image", m.group(1).lower())):
-        return "it's damaged (its own checksums don't match): download it again, or replace RomM's copy"
+        return tr("it's damaged (its own checksums don't match): download it again, or replace RomM's copy")
     if "no space left" in low:
-        return "the drive filled up while unpacking it: free some space, then try again from Compress"
+        return tr("the drive filled up while unpacking it: free some space, then try again from Compress")
     if "input/output error" in low:
-        return "the drive couldn't be read or written (input/output error)"
+        return tr("the drive couldn't be read or written (input/output error)")
     said = ([m.group(1)] if m else []) + [ln[7:] for ln in out.splitlines() if ln.startswith("error: ")]
-    return "Orbis couldn't unpack it: %s" % (said[-1][:200] if said else "it stopped with code %d" % rc)
+    return tr("Orbis couldn't unpack it: %s") % said[-1][:200] if said else \
+        tr("Orbis couldn't unpack it: it stopped with code %d") % rc
 
 
 def _orbis_left_out(rc, out):
@@ -1276,7 +1286,8 @@ def _orbis_left_out(rc, out):
     if rc not in (0, 3):
         return _orbis_why(rc, out)
     lost = [p for p in PKG_SKIPPED.findall(out) if p not in PKG_LICENCES]
-    return "%d of its files are locked (%s)" % (len(lost), ", ".join(lost[:3])) if lost else ""
+    return trn("%d of its files are locked (%s)", "%d of its files are locked (%s)", len(lost)) % (
+        len(lost), ", ".join(lost[:3])) if lost else ""
 
 
 def _orbis_list(exe, src):
@@ -1285,7 +1296,7 @@ def _orbis_list(exe, src):
         p = subprocess.run([exe, "list", "-q", "--json", src], capture_output=True, timeout=900,
                            preexec_fn=_die_with_parent)
     except subprocess.TimeoutExpired:
-        return None, "reading its file list took too long (a slow or failing drive?)"
+        return None, tr("reading its file list took too long (a slow or failing drive?)")
     err = p.stderr.decode("utf-8", "replace")
     if p.returncode != 0:                        # (3: the game's files can't be listed, only what's around them)
         return None, _orbis_why(p.returncode, err)
@@ -1293,7 +1304,7 @@ def _orbis_list(exe, src):
         items = json.loads(p.stdout)["items"]
         return {i["path"]: i["size"] for i in items if i["kind"] == "file"}, ""
     except (ValueError, KeyError, TypeError):
-        return None, "Orbis's file list couldn't be read"
+        return None, tr("Orbis's file list couldn't be read")
 
 
 _PARTS = {}                     # this run's {".part" folder: its update and add-ons (convert_ps4pkg)}
@@ -1319,13 +1330,14 @@ def _update_refused(out):
     """Orbis's words for an update that can't go into this game, as one plain reason."""
     low = out.lower()
     if "cumulative or first update" in low:
-        return "it only holds the changes to an earlier version (a delta update): a full one is needed"
+        return tr("it only holds the changes to an earlier version (a delta update): a full one is needed")
     if "newer" in low or "downgrade" in low:
-        return "it isn't newer than the game"
+        return tr("it isn't newer than the game")
     if "content_id" in low or "title_id" in low or "must match" in low:
-        return "it's for another edition of the game"
+        return tr("it's for another edition of the game")
     said = [ln[7:] for ln in out.splitlines() if ln.startswith("error: ")]
-    return "Orbis can't add it to this game: %s" % (said[-1][:200] if said else "it didn't say why")
+    return tr("Orbis can't add it to this game: %s") % said[-1][:200] if said else \
+        tr("Orbis can't add it to this game: it didn't say why")
 
 
 def _app_files():
@@ -1351,7 +1363,7 @@ def _plan_parts(exe, src):
         if info["delta"]:
             why = _update_refused("cumulative or first update")
         elif have < info["size"]:
-            why = "it's cut short (%s of %s)" % (rommlib.human_size(have), rommlib.human_size(info["size"]))
+            why = tr("it's cut short (%s of %s)") % (rommlib.human_size(have), rommlib.human_size(info["size"]))
         elif info["data"]:
             want, why = _orbis_list(exe, p)
         else:
@@ -1383,12 +1395,12 @@ def convert_ps4pkg(src, tmp):
     if not exe:
         raise ToolMissing("orbis")
     _drop(tmp)                                      # half a folder from an interrupted run
-    status(step="Reading the package", pct=None)
+    status(step=tr("Reading the package"), pct=None)
     want, why = _orbis_list(exe, src)
     if want is None:
         return 2, why
     if "eboot.bin" not in want or "sce_sys/param.sfo" not in want:
-        return 2, "there's no game in it to start (no eboot.bin)"
+        return 2, tr("there's no game in it to start (no eboot.bin)")
     cfg = rommlib.load_config()
 
     def room(total):
@@ -1396,14 +1408,14 @@ def convert_ps4pkg(src, tmp):
             raise NoRoom(total)
     total = sum(want.values())
     room(total)
-    status(step="Checking the package", pct=None)
+    status(step=tr("Checking the package"), pct=None)
     why = _sure(exe, src)
     if why:
         return 3, why
-    status(step="Checking its update and DLC", pct=None)
+    status(step=tr("Checking its update and DLC"), pct=None)
     upd, addons, left = _plan_parts(exe, src)
     room(total + sum(sum(p["want"].values()) for p in addons + ([upd] if upd else [])))
-    status(step="Unpacking", pct=0)
+    status(step=tr("Unpacking"), pct=0)
 
     def percent():
         return min(99, round(100 * rommlib.path_size(tmp) / total)) if total else None
@@ -1417,9 +1429,10 @@ def convert_ps4pkg(src, tmp):
         return 4, why
     bad = _unpacked_bad(tmp, want)
     if bad:
-        return 5, "%d of its %d files didn't unpack whole (%s)" % (len(bad), len(want), bad[0])
+        return 5, trn("%d of its %d files didn't unpack whole (%s)", "%d of its %d files didn't unpack whole (%s)",
+                       len(bad)) % (len(bad), len(want), bad[0])
     if upd:
-        status(step="Adding its update", pct=None)
+        status(step=tr("Adding its update"), pct=None)
         rc, out = run_tool([exe, "install", upd["path"], "--base", tmp, "--merge", "--dry-run"], keep_stdout=True,
                            mapped=True, whole=True)
         if rc != 0:
@@ -1428,14 +1441,15 @@ def convert_ps4pkg(src, tmp):
         else:
             why = unpack(upd["path"], tmp, "--force")
             if why:
-                return 4, "adding its update: %s" % why
+                return 4, tr("adding its update: %s") % why
             want = dict(want, **upd["want"])
             bad = _unpacked_bad(tmp, want)
             if bad:
-                return 5, "%d files of its update didn't unpack whole (%s)" % (len(bad), bad[0])
+                return 5, trn("%d files of its update didn't unpack whole (%s)", "%d files of its update didn't unpack whole (%s)",
+                               len(bad)) % (len(bad), bad[0])
     done = []
     for a in addons:                                # inside the game's folder until the caller lands them
-        status(step="Unpacking its DLC", pct=None)
+        status(step=tr("Unpacking its DLC"), pct=None)
         work = os.path.join(tmp, ".dlc", a["info"]["label"])
         os.makedirs(os.path.dirname(work), exist_ok=True)
         why = unpack(a["path"], work, *([] if a["info"]["data"] else ["--metadata-only"]))
@@ -1443,10 +1457,10 @@ def convert_ps4pkg(src, tmp):
             [] if os.path.isfile(os.path.join(work, "sce_sys", "param.sfo")) else ["sce_sys/param.sfo"])
         if why or bad:
             shutil.rmtree(work, ignore_errors=True)
-            left.append((a["path"], why or "it didn't unpack whole (%s)" % bad[0]))
+            left.append((a["path"], why or tr("it didn't unpack whole (%s)") % bad[0]))
         else:
             done.append((work, a))
-    status(step="Verifying", pct=None)
+    status(step=tr("Verifying"), pct=None)
     name = os.path.basename(tmp)[:-len(".part")]
     with open(os.path.join(tmp, os.path.basename(getattr(rommlib, "pkg_launcher")(name))), "w"):
         pass                                        # what EmulationStation lists
@@ -1466,7 +1480,7 @@ def _land_addons(parts, tmp, out, srcs):
         if os.path.lexists(to) and (made_from(to, srcs[0]) or os.path.normpath(to) in downloaded_paths()):
             _drop(to)
         if os.path.lexists(to):
-            parts["left"].append((a["path"], "shadPS4 has that add-on already (%s)" % os.path.relpath(to, rommlib.ROMS_ROOT)))
+            parts["left"].append((a["path"], tr("shadPS4 has that add-on already (%s)") % os.path.relpath(to, rommlib.ROMS_ROOT)))
             continue
         os.makedirs(os.path.dirname(to), exist_ok=True)
         try:
@@ -1723,7 +1737,7 @@ def convert(task):
     sysdir = os.path.join(rommlib.ROMS_ROOT, system)
     srcs = sorted(s for s in task["sources"] if os.path.exists(s))
     if not srcs:
-        note("chd: SKIP %s: its files are gone" % os.path.basename((task["sources"] or ["?"])[0]))
+        note("chd: SKIP %s: %s" % (os.path.basename((task["sources"] or ["?"])[0]), tr("its files are gone")))
         return False
     conv = rommlib.CONVERTER.get(mode)        # None: an unknown mode goes to chdman as it is
     if len(srcs) > 1 and getattr(conv, "in_place", False):
@@ -1751,7 +1765,7 @@ def convert(task):
         on = getattr(conv, "switched_on", None)        # (an older rommlib in memory has none)
         if on and getattr(conv, "tool", None) is not None and on(rommlib.load_config(), system):
             raise ToolWaiting(conv.tool)               # switched on, its tool still coming: keep the task
-        note("chd: SKIP %s %s (%s)" % (mode, os.path.basename(srcs[0]), conv.off_reason))
+        note("chd: SKIP %s %s (%s)" % (mode, os.path.basename(srcs[0]), trv(conv.off_reason)))
         return False
     if conv and conv.check:
         for src in srcs:
@@ -1785,26 +1799,26 @@ def convert(task):
         try:
             parts = sources_of(src)
         except OSError as e:
-            note("chd: SKIP unreadable %s (%s)" % (os.path.basename(src), e.strerror))
+            note("chd: SKIP %s" % (tr("unreadable %s (%s)") % (os.path.basename(src), e.strerror)))
             return False
         for p in parts:
             if not os.path.realpath(p).startswith(home + os.sep):
-                note("chd: SKIP %s: a track is outside the game's folder (%s)" % (os.path.basename(src), p))
+                note("chd: SKIP %s: %s" % (os.path.basename(src), tr("a track is outside the game's folder (%s)") % p))
                 return False
     # (files that each keep their own name, Switch .nsz: never a disc set with a playlist)
     multi = len(srcs) > 1 and not getattr(conv, "in_place", False)
     if len({out.lower() for _, out in plan}) != len(plan):
         # two sources would become the same .chd: converting would overwrite
         # one with the other and then delete both originals
-        note("chd: SKIP name clash (%s)" % ", ".join(os.path.basename(s) for s in srcs))
+        note("chd: SKIP %s" % (tr("name clash (%s)") % ", ".join(os.path.basename(s) for s in srcs)))
         return False
     for src in srcs:
         cut = rommlib.disc_incomplete(src)
         if cut and cut[2]:
             # an interrupted copy: a CHD of it would be just as broken (chdman's
             # verify only proves the CHD matches its source)
-            note("chd: SKIP incomplete disc image %s (%d of %d sectors); "
-                        "Check games can download it again" % (src, cut[0], cut[1]))
+            note("chd: SKIP %s" % (tr("incomplete disc image %s (%d of %d sectors); "
+                                      "Check games can download it again") % (src, cut[0], cut[1])))
             return False
         if cut:          # only a file entry past the end (could be a dummy): convert, but say so
             note("chd: note %s may be cut short (a file reaches sector %d of %d)" % (src, cut[1], cut[0]))
@@ -1903,7 +1917,7 @@ def convert(task):
         threads = str(rommlib.chd_threads(rommlib.load_config()))    # read per disc: Settings apply next disc
         codecs = codecs_for(mode, rommlib.load_config(), system)
         try:
-            status(file=os.path.basename(src), step="Converting", pct=None)
+            status(file=os.path.basename(src), step=tr("Converting"), pct=None)
             run = RUNNERS.get(mode)
             if run:
                 rc, err = run(src, tmp, threads)
@@ -1924,10 +1938,10 @@ def convert(task):
                     if sheet:
                         _gone(sheet)
                 if rc == 0:
-                    status(step="Verifying", pct=None)
+                    status(step=tr("Verifying"), pct=None)
                     rc, err = chdman("verify", "-i", tmp)
         except Stopped:
-            note("chd: STOPPED %s: you stopped it; the original stays as it is" % os.path.basename(src))
+            note("chd: STOPPED %s: %s" % (os.path.basename(src), tr("you stopped it; the original stays as it is")))
             for m in made + [tmp]:
                 _drop(m)
             raise
@@ -1941,8 +1955,8 @@ def convert(task):
             _state["wait"], _state["room"] = "space", (out_dir, need)
             return None
         except MemoryGuard as g:
-            note("chd: STOPPED %s: %s; %s" % (os.path.basename(src), g,
-                        "will try again later" if g.retry else "leaving it as it is"))
+            note("chd: STOPPED %s: %s" % (os.path.basename(src), (tr("%s; will try again later") if g.retry else
+                                                                  tr("%s; leaving it as it is")) % g))
             for m in made + [tmp]:
                 _drop(m)
             if g.retry:
@@ -1999,7 +2013,7 @@ def convert(task):
                 rommlib.atomic_write_text(tmp, "%s/%s\n" % (os.path.basename(folder), title.replace(os.sep, "/")),
                                           errors="surrogateescape")
             except OSError as e:               # (a full disk): no folder left without its launcher
-                note("chd: FAIL %s: its launcher couldn't be written (%s)" % (src, e.strerror or e))
+                note("chd: FAIL %s: %s" % (src, tr("its launcher couldn't be written (%s)") % (e.strerror or e)))
                 for m in made + [tmp]:
                     _drop(m)
                 return False
@@ -2028,8 +2042,8 @@ def convert(task):
             except OSError:
                 same = False
             if not same:
-                note("chd: SKIP %s changed or was deleted while converting; keeping what's there now"
-                     % os.path.basename(src))
+                note("chd: SKIP %s" % (tr("%s changed or was deleted while converting; keeping what's there now")
+                                       % os.path.basename(src)))
                 for m in made + [tmp]:
                     _drop(m)
                 return False
@@ -2043,7 +2057,7 @@ def convert(task):
         if out in replacing and os.path.isdir(out) and not os.path.islink(out):
             _drop(out)                         # a game folder (PS3) can't be replaced in one step
             if os.path.lexists(out):           # couldn't be removed all the way: never renamed over
-                note("chd: FAIL %s: the old folder couldn't be removed" % os.path.basename(out))
+                note("chd: FAIL %s: %s" % (os.path.basename(out), tr("the old folder couldn't be removed")))
                 for m in made + [tmp]:
                     _drop(m)
                 unmark(out)
@@ -2072,8 +2086,8 @@ def convert(task):
         if mode != "squashfs" and now != was:
             changed.append(p)
     if changed:
-        note("chd: SKIP %s changed or was deleted while converting; keeping what's there now"
-             % os.path.basename(changed[0]))
+        note("chd: SKIP %s" % (tr("%s changed or was deleted while converting; keeping what's there now")
+                               % os.path.basename(changed[0])))
         for m in [m for m in made if m not in inplace]:     # one that replaced its source is the game now
             try:
                 _drop(m)
@@ -2381,7 +2395,7 @@ def work(fd, waiting=None):
             _state.pop("sizes", None)
             _state.pop("note", None)
             status(task=tasks[0], since=time.time(), file=os.path.basename((task.get("sources") or [""])[0]),
-                   step="Starting", pct=None, paused="")
+                   step=tr("Starting"), pct=None, paused="")
             if _new("stop_requested", tasks[0]):
                 raise Stopped()
             _state["wait"] = ""
@@ -2402,7 +2416,7 @@ def work(fd, waiting=None):
                 since_finalize += 1
         except Stopped:
             if not _state["last"].startswith("STOPPED"):
-                note("chd: STOPPED %s: you stopped it; the original stays as it is" % tasks[0])
+                note("chd: STOPPED %s: %s" % (tasks[0], tr("you stopped it; the original stays as it is")))
             record(tasks[0], task, "stopped")
         except ToolWaiting as e:
             _wait(waiting, tasks[0], e.args[0], cur)

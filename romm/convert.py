@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 import rommlib
-from . import core as _core, config as _config, discs as _discs, tools as _tools, ps3 as _ps3, wiiu as _wiiu, switch as _switch, pkg as _pkg
+from . import core as _core, config as _config, discs as _discs, tools as _tools, ps3 as _ps3, wiiu as _wiiu, switch as _switch, pkg as _pkg, i18n as _i18n
 
 
 _CHDMAN = {}       # (path, mtime, size) -> whether it ran: asked once per chdman, not per frame
@@ -141,11 +141,11 @@ def z3ds_info(path):
         elif h[0x100:0x104] == b"NCCH":
             f_ncch, magic = h, b"NCCH"
         else:
-            raise Z3dsError("not a 3DS cartridge image")
+            raise Z3dsError(_i18n.tr("not a 3DS cartridge image"))
     if len(f_ncch) < 0x200 or f_ncch[0x100:0x104] != b"NCCH":
-        raise Z3dsError("not a 3DS cartridge image")
+        raise Z3dsError(_i18n.tr("not a 3DS cartridge image"))
     if not f_ncch[0x18F] & 0x04:
-        raise Z3dsError("an encrypted dump (Azahar runs decrypted ones only)")
+        raise Z3dsError("an encrypted dump (Azahar runs decrypted ones only)")     # (English: audit.py keys on "encrypted")
     unit = 0x200 << f_ncch[0x18E]
     pid, ver = f_ncch[0x118:0x120], f_ncch[0x112:0x114]
     size = int.from_bytes(f_ncch[0x104:0x108], "little") * unit
@@ -170,7 +170,7 @@ def z3ds_compress(src, dst, threads=2, pause=None, progress=None):
     from concurrent.futures import ThreadPoolExecutor
     lib = _zstd()
     if lib is None:
-        raise Z3dsError("libzstd isn't on this system")
+        raise Z3dsError(_i18n.tr("libzstd isn't on this system"))
     magic, title = z3ds_info(src)
     total = os.path.getsize(src)
     md = _z3ds_metadata([(b"compressor", b"RomM-o-Cera " + rommlib.VERSION.encode()),
@@ -194,7 +194,7 @@ def z3ds_compress(src, dst, threads=2, pause=None, progress=None):
         else:
             n = lib.ZSTD_compress(buf, cap, chunk, len(chunk), Z3DS_LEVEL)
         if lib.ZSTD_isError(n):
-            raise Z3dsError("zstd couldn't compress a frame")
+            raise Z3dsError(_i18n.tr("zstd couldn't compress a frame"))
         return buf.raw[:n]
     crc, done, packed, table = 0, 0, 0, []
     with open(src, "rb") as fi, open(dst, "wb") as fo, ThreadPoolExecutor(max(1, int(threads))) as ex:
@@ -231,7 +231,7 @@ def z3ds_compress(src, dst, threads=2, pause=None, progress=None):
         fo.write(b"Z3DS" + magic + bytes([1, 0]) + (0x20).to_bytes(2, "little") + len(md).to_bytes(4, "little")
                  + packed.to_bytes(8, "little") + total.to_bytes(8, "little"))
     if done != total:
-        raise Z3dsError("the file changed while it was read")
+        raise Z3dsError(_i18n.tr("the file changed while it was read"))
     return "%08x" % (crc & 0xffffffff)
 
 
@@ -258,28 +258,28 @@ def z3ds_verify(path, pause=None, progress=None):
     import zlib
     lib = _zstd()
     if lib is None:
-        raise Z3dsError("libzstd isn't on this system")
+        raise Z3dsError(_i18n.tr("libzstd isn't on this system"))
     with open(path, "rb") as f:
         h = f.read(0x20)
         if len(h) < 0x20 or h[:4] != b"Z3DS" or h[8] != 1:
-            raise Z3dsError("not a Z3DS file")
+            raise Z3dsError(_i18n.tr("not a Z3DS file"))
         hsize = int.from_bytes(h[0x0A:0x0C], "little")
         base = hsize + int.from_bytes(h[0x0C:0x10], "little")
         packed, total = int.from_bytes(h[0x10:0x18], "little"), int.from_bytes(h[0x18:0x20], "little")
         f.seek(0, 2)
         end = f.tell()
         if end != base + packed:
-            raise Z3dsError("size doesn't match its header (cut short?)")
+            raise Z3dsError(_i18n.tr("size doesn't match its header (cut short?)"))
         f.seek(end - 9)
         n, desc, mg = int.from_bytes(f.read(4), "little"), f.read(1)[0], int.from_bytes(f.read(4), "little")
         if mg != 0x8F92EAB1:
-            raise Z3dsError("no seek table")
+            raise Z3dsError(_i18n.tr("no seek table"))
         esz = 12 if desc & 0x80 else 8
         if n * esz + 17 > packed:
-            raise Z3dsError("damaged seek table")
+            raise Z3dsError(_i18n.tr("damaged seek table"))
         f.seek(end - 9 - n * esz - 8)
         if int.from_bytes(f.read(4), "little") != 0x184D2A5E:
-            raise Z3dsError("damaged seek table")
+            raise Z3dsError(_i18n.tr("damaged seek table"))
         f.read(4)
         tab = f.read(n * esz)
         sizes = [(int.from_bytes(tab[i * esz:i * esz + 4], "little"),
@@ -287,7 +287,7 @@ def z3ds_verify(path, pause=None, progress=None):
         # the table must add up before anything is decoded (and before a buffer is sized from it)
         if sum(c for c, _ in sizes) + n * esz + 17 != packed or sum(d for _, d in sizes) != total \
                 or any(d > (1 << 30) for _, d in sizes):
-            raise Z3dsError("damaged seek table")
+            raise Z3dsError(_i18n.tr("damaged seek table"))
         f.seek(base)
         crc, done = 0, 0
         for i, (c, d) in enumerate(sizes):
@@ -296,13 +296,13 @@ def z3ds_verify(path, pause=None, progress=None):
             out = ctypes.create_string_buffer(d)
             r = lib.ZSTD_decompress(out, d, f.read(c), c)
             if lib.ZSTD_isError(r) or r != d:
-                raise Z3dsError("frame %d doesn't decode" % i)
+                raise Z3dsError(_i18n.tr("frame %d doesn't decode") % i)
             crc = zlib.crc32(out.raw, crc)
             done += d
             if progress and total:
                 progress(done / total)
     if done != total:
-        raise Z3dsError("decodes to %d bytes, header says %d" % (done, total))
+        raise Z3dsError(_i18n.tr("decodes to %d bytes, header says %d") % (done, total))
     return "%08x" % (crc & 0xffffffff), done
 
 
@@ -320,13 +320,13 @@ def zar_check(path, full=False, cancel=None):
         size = os.path.getsize(path)
         with open(path, "rb") as f:
             if size < 144:
-                return "too short to be a .zar"
+                return _i18n.tr("too short to be a .zar")
             f.seek(size - 144)
             foot = f.read(144)
             if int.from_bytes(foot[-4:], "big") != _tools.ZAR_MAGIC or int.from_bytes(foot[-8:-4], "big") != _tools.ZAR_VERSION:
-                return "not a .zar (no ZArchive footer)"
+                return _i18n.tr("not a .zar (no ZArchive footer)")
             if int.from_bytes(foot[-16:-8], "big") != size:
-                return "cut short (%s of %s)" % (_core.human_size(size), _core.human_size(int.from_bytes(foot[-16:-8], "big")))
+                return _i18n.tr("cut short (%s of %s)") % (_core.human_size(size), _core.human_size(int.from_bytes(foot[-16:-8], "big")))
             if not full:
                 return None
             h = hashlib.sha256()
@@ -336,14 +336,14 @@ def zar_check(path, full=False, cancel=None):
                 check_stop_point(cancel)
                 chunk = f.read(min(8 << 20, left))
                 if not chunk:
-                    return "cut short"
+                    return _i18n.tr("cut short")
                 h.update(chunk)
                 left -= len(chunk)
             h.update(foot[:96] + b"\0" * 32 + foot[128:])
             if h.digest() != foot[96:128]:
-                return "damaged (its SHA-256 doesn't match)"
+                return _i18n.tr("damaged (its SHA-256 doesn't match)")
     except OSError as e:
-        return "can't read it (%s)" % e.strerror
+        return _i18n.tr("can't read it (%s)") % e.strerror
     return None
 
 
@@ -475,7 +475,7 @@ def package_disc_check(src):
             _PACKAGE_DISCS.clear()
         _PACKAGE_DISCS[key] = bool(listing and package_disc(listing))
     if not _PACKAGE_DISCS[key]:
-        raise NotThisKind("not a disc that only starts a package")
+        raise NotThisKind(_i18n.tr("not a disc that only starts a package"))
 
 
 def packages_on(cfg, system):
@@ -595,24 +595,24 @@ atexit.register(stop_running_checks)
 
 
 def _differs(size, want):
-    return "Packed from a different file than RomM's (%s vs %s)" % (_core.human_size(size), _core.human_size(want))
+    return _i18n.tr("Packed from a different file than RomM's (%s vs %s)") % (_core.human_size(size), _core.human_size(want))
 
 
 def z3ds_audit(path, orig, deep, cancel=None):
     hdr = z3ds_header(path)
     if hdr is None:
-        return "Not a readable .zcci (damaged header)", "damaged"
+        return _i18n.tr("Not a readable .zcci (damaged header)"), "damaged"
     if not hdr["complete"]:
-        return "Compressed file cut short", "damaged"
+        return _i18n.tr("Compressed file cut short"), "damaged"
     if orig and orig["size"] and hdr["size"] != orig["size"]:
         return _differs(hdr["size"], orig["size"]), "differs"
     if deep:
         try:
             got, _ = z3ds_verify(path, pause=lambda: check_stop_point(cancel))
         except (Z3dsError, OSError) as e:
-            return "Compressed file damaged: %s" % e, "damaged"
+            return _i18n.tr("Compressed file damaged: %s") % e, "damaged"
         if orig and orig["crc"] and got != orig["crc"]:
-            return "Checksum doesn't match RomM's copy", "differs"
+            return _i18n.tr("Checksum doesn't match RomM's copy"), "differs"
     return None
 
 
@@ -639,20 +639,20 @@ def launcher_audit(path):
         with open(target or "", "rb") as f:
             head = f.read(4)
     except OSError:
-        return "The package its launcher starts is missing", "damaged"
-    return None if head in PACKAGE_MAGICS else ("The file its launcher starts isn't an Xbox 360 package", "damaged")
+        return _i18n.tr("The package its launcher starts is missing"), "damaged"
+    return None if head in PACKAGE_MAGICS else (_i18n.tr("The file its launcher starts isn't an Xbox 360 package"), "damaged")
 
 
 def zar_audit(path, orig, deep, cancel=None):
     # packed here from the disc's files: RomM's image hashes can't match by design
     bad = zar_check(path, full=deep, cancel=cancel)
-    return ("Compressed file %s" % bad, "damaged") if bad else None
+    return (_i18n.tr("Compressed file %s") % bad, "damaged") if bad else None
 
 
 def wua_audit(path, orig, deep, cancel=None):
     # the disc's game partition, packed here: RomM's image hashes can't match by design
     bad = zar_check(path, full=deep, cancel=cancel)     # a .wua is a ZArchive: the same footer and SHA-256
-    return ("Compressed file %s" % bad.replace(".zar", ".wua"), "damaged") if bad else None
+    return (_i18n.tr("Compressed file %s") % bad.replace(".zar", ".wua"), "damaged") if bad else None
 
 
 def wux_audit(path, orig, deep, cancel=None):
@@ -663,9 +663,9 @@ def wux_audit(path, orig, deep, cancel=None):
     try:
         size = _wiiu.wux_layout(path)
     except _wiiu.WiiuError as e:
-        return "Compressed file %s" % e, "damaged"
+        return _i18n.tr("Compressed file %s") % e, "damaged"
     except OSError as e:
-        return "Compressed file can't be read (%s)" % (e.strerror or e), "damaged"
+        return _i18n.tr("Compressed file can't be read (%s)") % (e.strerror or e), "damaged"
     raw = orig if orig and orig["name"].lower().endswith(".wud") else None
     if raw and raw["size"] and size != raw["size"]:
         return _differs(size, raw["size"]), "differs"
@@ -682,9 +682,9 @@ def wux_audit(path, orig, deep, cancel=None):
         raise NotVerified("wuatool")
     got = dict(l.split(" ", 1) for l in said.splitlines() if " " in l)
     if rc != 0 or "crc32" not in got:
-        return "Compressed file damaged (wuatool couldn't read all of it)", "damaged"
+        return _i18n.tr("Compressed file damaged (wuatool couldn't read all of it)"), "damaged"
     if raw and ((raw["crc"] and raw["crc"] != got["crc32"]) or (raw["sha1"] and raw["sha1"] != got.get("sha1"))):
-        return "Checksum doesn't match RomM's copy", "differs"
+        return _i18n.tr("Checksum doesn't match RomM's copy"), "differs"
     return None
 
 
@@ -715,9 +715,9 @@ def rvz_audit(path, orig, deep, cancel=None):
     hashes too), and its CRC32/SHA-1 must be RomM's image's."""
     hdr = rvz_header(path)
     if hdr is None:
-        return "Not a readable RVZ (damaged header)", "damaged"
+        return _i18n.tr("Not a readable RVZ (damaged header)"), "damaged"
     if not hdr["complete"]:
-        return "Compressed file cut short", "damaged"
+        return _i18n.tr("Compressed file cut short"), "damaged"
     # only a plain image's size and hashes are the disc's own (not a .wbfs, .ciso or .gcz)
     raw = orig if orig and os.path.splitext(orig["name"].lower())[1] in (".iso", ".gcm") else None
     if raw and raw["size"] and hdr["size"] != raw["size"]:
@@ -742,14 +742,14 @@ def rvz_audit(path, orig, deep, cancel=None):
     sha1 = re.search(r"SHA1: ([0-9a-f]{40})", said)
     # a read error leaves the hashes "not computed" (and Dolphin says so; not "the filesystem … could not be read")
     if rc != 0 or not crc or "Some of the data could not be read" in said:
-        return "Compressed file damaged (dolphin-tool couldn't read all of it)", "damaged"
+        return _i18n.tr("Compressed file damaged (dolphin-tool couldn't read all of it)"), "damaged"
     if raw and (raw["crc"] or raw["sha1"]):
         if (raw["crc"] and raw["crc"] != crc.group(1)) or (raw["sha1"] and sha1 and raw["sha1"] != sha1.group(1)):
-            return "Checksum doesn't match RomM's copy", "differs"
+            return _i18n.tr("Checksum doesn't match RomM's copy"), "differs"
         return None                 # RomM's own image: any problem dolphin-tool lists came with the dump
     bad = re.search(r"Errors were found in (\d+) blocks", said)
     if bad:
-        return "dolphin-tool found errors in %s blocks (damaged, or a bad dump)" % bad.group(1), "differs"
+        return _i18n.tr("dolphin-tool found errors in %s blocks (damaged, or a bad dump)") % bad.group(1), "differs"
     return None
 
 
@@ -838,18 +838,18 @@ def squashfs_audit(path, orig, deep, cancel=None):
     cut here). Full: the image read out whole; uncut, its CRC32 is RomM's."""
     hdr = squashfs_header(path)
     if hdr is None:
-        return "Not a readable squashfs (damaged header)", "damaged"
+        return _i18n.tr("Not a readable squashfs (damaged header)"), "damaged"
     if not hdr["complete"]:
-        return "Compressed file cut short (%s of %s)" % (_core.human_size(os.path.getsize(path)),
+        return _i18n.tr("Compressed file cut short (%s of %s)") % (_core.human_size(os.path.getsize(path)),
                                                          _core.human_size(hdr["used"])), "damaged"
     inner = os.path.basename(path)[:-len(".squashfs")]
     if os.path.splitext(inner)[1].lower() not in _core.DISC_EXTS:
         return None                 # not a disc image packed here ("X.iso.squashfs"): nothing to compare
     listing = squashfs_listing(path)
     if listing is None:
-        return "Not a readable squashfs (unsquashfs can't list it)", "damaged"
+        return _i18n.tr("Not a readable squashfs (unsquashfs can't list it)"), "damaged"
     if inner not in listing or listing[inner][1] is not None:
-        return "The disc image inside is missing (%s)" % inner, "damaged"
+        return _i18n.tr("The disc image inside is missing (%s)") % inner, "damaged"
     size, want = listing[inner][0], orig and orig["size"]
     if want and size != want and want - size not in _core.XBOX_PARTITIONS:
         return _differs(size, want), "differs"
@@ -857,9 +857,9 @@ def squashfs_audit(path, orig, deep, cancel=None):
         return None
     got = squashfs_crc(path, inner, cancel)
     if got is None or got[1] != size:
-        return "Compressed file damaged (unsquashfs couldn't read all of it)", "damaged"
+        return _i18n.tr("Compressed file damaged (unsquashfs couldn't read all of it)"), "damaged"
     if want == size and orig["crc"] and got[0] != orig["crc"]:
-        return "Checksum doesn't match RomM's copy", "differs"
+        return _i18n.tr("Checksum doesn't match RomM's copy"), "differs"
     return None
 
 
@@ -873,12 +873,12 @@ def nsz_audit(path, orig, deep, cancel=None):
     copy: a solid one rewritten here differs from it by design."""
     bad = _switch.nsz_quick(path)
     if bad:
-        return "Not a readable %s: %s" % (_ext(path), bad), "damaged"
+        return _i18n.tr("Not a readable %s: %s") % (_ext(path), bad), "damaged"
     if deep:
         try:
             _switch.nsz_verify(path, pause=lambda: check_stop_point(cancel))
         except (_switch.SwitchError, OSError) as e:
-            return "Compressed file damaged: %s" % e, "damaged"
+            return _i18n.tr("Compressed file damaged: %s") % e, "damaged"
     return None
 
 
@@ -967,93 +967,94 @@ CONVERTERS = (
     # CD images become createcd on every CHD system (PS2's CD-based games come as cue/bin too);
     # its priority ranks PS2 and PSP for createdvd and cso as well
     Converter("createcd", "CHD", "chd", frozenset(_core.CHD_CD_SYSTEMS | _core.CHD_DVD_SYSTEMS),
-              dict.fromkeys((".cue", ".gdi"), ".chd"), "chd", _config.SETTING["chd"].label, "turned off, or chdman is missing",
+              dict.fromkeys((".cue", ".gdi"), ".chd"), "chd", _config.SETTING["chd"].label, _i18n.N_("turned off, or chdman is missing"),
               lambda cfg, system: chd_enabled(cfg), chd=True,
               priority=("psx", "dreamcast", "ps2", "neogeocd", "saturn", "megacd", "pcenginecd",
                         "3do", "amigacd32", "amigacdtv", "cdi", "pcfx", "psp", "sega32x", "supergrafx")),
     # DVD images (.iso) on PS2/PSP only
     Converter("createdvd", "CHD", "chd", frozenset(_core.CHD_DVD_SYSTEMS), {".iso": ".chd"},
-              "chd", _config.SETTING["chd"].label, "turned off, or chdman is missing",
+              "chd", _config.SETTING["chd"].label, _i18n.N_("turned off, or chdman is missing"),
               lambda cfg, system: chd_enabled(cfg), chd=True),
     # PSP .cso: decoded to a temporary ISO beside the CHD, then createdvd like an .iso
     # (mode "cso" is stored in queue tasks: never rename it)
     Converter("cso", "CHD", "chd", frozenset({"psp"}), {".cso": ".chd"},
-              "chd", _config.SETTING["chd"].label, "turned off, or chdman is missing",
+              "chd", _config.SETTING["chd"].label, _i18n.N_("turned off, or chdman is missing"),
               lambda cfg, system: chd_enabled(cfg), chd=True, space_factor=2,
               check=lambda src: _discs.cso_info(src), space=lambda src: _discs.cso_info(src)["total"] + os.path.getsize(src)),
     Converter("rvz", "RVZ", "rvz", frozenset(_core.RVZ_SYSTEMS), dict.fromkeys(_core.RVZ_SOURCES, ".rvz"),
-              "rvz", _config.SETTING["rvz"].label, "turned off, or dolphin-tool isn't installed",
+              "rvz", _config.SETTING["rvz"].label, _i18n.N_("turned off, or dolphin-tool isn't installed"),
               lambda cfg, system: rvz_enabled(cfg), audit=rvz_audit, tool=_tools.TOOL_DOLPHIN,
               on=lambda cfg, system: bool(_config.config_value(cfg, "rvz")),
               priority=("gamecube", "wii", "triforce")),
     # Xbox: images are made bootable (make_xiso, .xiso -> .iso) first, when xbox_bootable is on
     Converter("squashfs", "squashfs", "squashfs", frozenset(_core.SQUASH_SYSTEMS), {".iso": ".squashfs"},
-              "squashfs", _config.SETTING["squashfs"].label, "turned off, or mksquashfs is missing",
+              "squashfs", _config.SETTING["squashfs"].label, _i18n.N_("turned off, or mksquashfs is missing"),
               lambda cfg, system: squashfs_enabled(cfg, system), keep_image_ext=True,
               renamed_sources=(".xiso",), audit=squashfs_audit, priority=("xbox",)),
     # encrypted dumps are skipped (Azahar can't run them either)
     Converter("z3ds", "ZCCI", "z3ds", frozenset(Z3DS_SYSTEMS), dict(Z3DS_SOURCES),
-              "z3ds", _config.SETTING["z3ds"].label, "turned off, or libzstd is missing",
+              "z3ds", _config.SETTING["z3ds"].label, _i18n.N_("turned off, or libzstd is missing"),
               lambda cfg, system: z3ds_enabled(cfg, system), check=lambda src: z3ds_info(src),
               planner_skips_done=True, audit=z3ds_audit, audit_exts=(".zcia",), priority=("3ds",)),
     # a disc that only starts a package (and a .zar made of one before): a launcher and its packages.
     # Before "zar": an image it refuses (an ordinary game disc) falls back to it, when that's on
-    Converter("xpkg", "xenia launcher", "zar", frozenset(_tools.ZAR_SYSTEMS), {".iso": ".xbox360", ".zar": ".xbox360"},
+    Converter("xpkg", _i18n.N_("xenia launcher"), "zar", frozenset(_tools.ZAR_SYSTEMS), {".iso": ".xbox360", ".zar": ".xbox360"},
               "x360_packages", _config.SETTING["x360_packages"].label,
-              "turned off, or the Xbox 360 tools aren't installed",
+              _i18n.N_("turned off, or the Xbox 360 tools aren't installed"),
               lambda cfg, system: packages_enabled(cfg, system), space_factor=2, planner_skips_done=True,
               check=package_disc_check, fallback="zar", on=lambda cfg, system: packages_on(cfg, system),
               audit=lambda path, orig, deep, cancel=None: launcher_audit(path), tool=_tools.TOOL_X360,
               priority=("xbox360",), only_checked=True,
-              words=("waiting to be set up for xenia", "being set up for xenia…", "set up for xenia",
-                     "Being set up for xenia", "Waiting to be set up for xenia")),
+              words=(_i18n.N_("waiting to be set up for xenia"), _i18n.N_("being set up for xenia…"), _i18n.N_("set up for xenia"),
+                     _i18n.N_("Being set up for xenia"), _i18n.N_("Waiting to be set up for xenia"))),
     # the extracted files and the .zar sit next to the image until it's verified
     Converter("zar", "ZAR", "zar", frozenset(_tools.ZAR_SYSTEMS), {".iso": ".zar"},
-              "zar", _config.SETTING["zar"].label, "turned off, or the Xbox 360 tools aren't installed",
+              "zar", _config.SETTING["zar"].label, _i18n.N_("turned off, or the Xbox 360 tools aren't installed"),
               lambda cfg, system: zar_enabled(cfg, system), space_factor=2, planner_skips_done=True,
               on=lambda cfg, system: system in _tools.ZAR_SYSTEMS and bool(_config.config_value(cfg, "zar")),
               audit=zar_audit, tool=_tools.TOOL_X360),
     # Wii U: the disc's game partition, decrypted with the disc's key, becomes a .wua Cemu opens;
     # a .wud it can't take (Decrypt Wii U discs off, or no key for it) falls back to .wux
     Converter("wua", "WUA", "wua", frozenset(_tools.WUA_SYSTEMS), {".wud": ".wua", ".wux": ".wua"},
-              "wua", _config.SETTING["wua"].label, "turned off, or wuatool isn't installed",
+              "wua", _config.SETTING["wua"].label, _i18n.N_("turned off, or wuatool isn't installed"),
               lambda cfg, system: wua_enabled(cfg, system), planner_skips_done=True,
               on=lambda cfg, system: system in _tools.WUA_SYSTEMS and bool(_config.config_value(cfg, "wua")),
               check=lambda src: _wiiu.wiiu_check(src), audit=wua_audit, tool=_tools.TOOL_WIIU,
               priority=("wiiu",), fallback="wux"),
     # Wii U .wud -> .wux: lossless, no keys; wuatool expands it through Cemu's reader and compares
     Converter("wux", "WUX", "wux", frozenset(_tools.WUA_SYSTEMS), {".wud": ".wux"},
-              "wux", _config.SETTING["wux"].label, "turned off, or wuatool isn't installed",
+              "wux", _config.SETTING["wux"].label, _i18n.N_("turned off, or wuatool isn't installed"),
               lambda cfg, system: wux_enabled(cfg, system), planner_skips_done=True,
               on=lambda cfg, system: system in _tools.WUA_SYSTEMS and bool(_config.config_value(cfg, "wux")),
               check=lambda src: _wiiu.wiiu_disc(src), audit=wux_audit, tool=_tools.TOOL_WIIU),
     # PS3: a disc image (loose, or the one .iso in a zip, read without unzipping it) becomes
     # a "Name.ps3" game folder; encrypted discs need Decrypt PS3 discs and the disc's key
-    Converter("ps3", "PS3 folder", "ps3", frozenset({"ps3"}), {".iso": ".ps3", ".zip": ".ps3"},
-              "ps3_folders", _config.SETTING["ps3_folders"].label, "turned off",
+    Converter("ps3", _i18n.N_("PS3 folder"), "ps3", frozenset({"ps3"}), {".iso": ".ps3", ".zip": ".ps3"},
+              "ps3_folders", _config.SETTING["ps3_folders"].label, _i18n.N_("turned off"),
               lambda cfg, system: bool(_config.config_value(cfg, "ps3_folders")),
               check=lambda src: _ps3.ps3_check(src), space=lambda src: _ps3.ps3_image_size(src),
               audit=lambda path, orig, deep, cancel=None: _ps3.ps3_folder_check(
                   path, deep, stop=lambda: check_stop_point(cancel)), priority=("ps3",)),
     # Switch: a solid .nsz or .xcz (Eden plays only block NCZ) rewritten block-compressed, under its own name;
     # no keys (each NCZ holds its sections' keys). Every NCA is hashed against its id, before and after
-    Converter("nsz", "block .nsz/.xcz", "nsz", frozenset(_switch.NSZ_SYSTEMS), {e: e for e in _switch.NSZ_EXTS},
-              "nsz_block", _config.SETTING["nsz_block"].label, "turned off, or libzstd is missing",
+    Converter("nsz", _i18n.N_("block .nsz/.xcz"), "nsz", frozenset(_switch.NSZ_SYSTEMS), {e: e for e in _switch.NSZ_EXTS},
+              "nsz_block", _config.SETTING["nsz_block"].label, _i18n.N_("turned off, or libzstd is missing"),
               lambda cfg, system: nsz_enabled(cfg, system), check=lambda src: _switch.nsz_check(src),
               audit=nsz_audit, in_place=True, priority=("switch",),
-              words=("waiting to be set up for Eden", "being set up for Eden…", "set up for Eden",
-                     "Being set up for Eden", "Waiting to be set up for Eden")),
+              words=(_i18n.N_("waiting to be set up for Eden"), _i18n.N_("being set up for Eden…"), _i18n.N_("set up for Eden"),
+                     _i18n.N_("Being set up for Eden"), _i18n.N_("Waiting to be set up for Eden"))),
     # PS4: a package becomes the folder "Name.ps4game", with the "Name.ps4" EmulationStation lists in it, and its
     # update and add-ons go in too (orbis, rb_chd.convert_ps4pkg; romm/pkg.py says why this layout).
     # How much it unpacks to only orbis can tell: the worker asks it
-    Converter("ps4pkg", "PS4 folder", "ps4", frozenset(_pkg.PKG_SYSTEMS), {".pkg": _pkg.PKG_FOLDER},
-              "ps4_pkg", _config.SETTING["ps4_pkg"].label, "turned off, or Orbis isn't installed",
+    Converter("ps4pkg", _i18n.N_("PS4 folder"), "ps4", frozenset(_pkg.PKG_SYSTEMS), {".pkg": _pkg.PKG_FOLDER},
+              "ps4_pkg", _config.SETTING["ps4_pkg"].label, _i18n.N_("turned off, or Orbis isn't installed"),
               lambda cfg, system: bool(_config.config_value(cfg, "ps4_pkg")) and _tools.orbis_path() is not None,
               on=lambda cfg, system: bool(_config.config_value(cfg, "ps4_pkg")),
               check=lambda src: _pkg.pkg_check(src), tool=_tools.TOOL_ORBIS, priority=("ps4",), never_plays=True, listed=_pkg.PKG_LAUNCHER,
               audit=lambda path, orig, deep, cancel=None: _pkg.pkg_folder_check(
                   path, deep, stop=lambda: check_stop_point(cancel)),
-              words=("waiting to be unpacked", "being unpacked…", "unpacked", "Being unpacked", "Waiting to be unpacked")),
+              words=(_i18n.N_("waiting to be unpacked"), _i18n.N_("being unpacked…"), _i18n.N_("unpacked"), _i18n.N_("Being unpacked"),
+                     _i18n.N_("Waiting to be unpacked"))),
 )
 CONVERTER = {c.mode: c for c in CONVERTERS}
 
@@ -1119,14 +1120,14 @@ def settle(conv, system, src, cfg, alt_enabled=True):
         return conv, "", False
     why, off = "", False
     if not conv.switched_on(cfg, system):
-        why, off = conv.off_reason, True
+        why, off = _i18n.trv(conv.off_reason), True
     elif conv.check and os.path.isfile(src):
         try:
             conv.check(src)
         except CHECK_ERRORS as e:
             why = str(e)
     elif conv.only_checked:
-        why = "it can't be told until the file is here"
+        why = _i18n.tr("it can't be told until the file is here")
     if not why:
         return conv, "", False
     alt = CONVERTER[conv.fallback]
@@ -1233,10 +1234,10 @@ def convert_words(mode):
     CHD", "Waiting to be compressed to CHD"); a converter's own words when it has some."""
     c = CONVERTER.get(mode)
     if c is not None and c.words:
-        return c.words
-    label = c.label if c is not None else "CHD"
-    return ("%s queued" % label, "compressing to %s…" % label, "compressed to %s" % label,
-            "Being compressed to %s" % label, "Waiting to be compressed to %s" % label)
+        return tuple(_i18n.trv(w) for w in c.words)
+    label = _i18n.trv(c.label) if c is not None else "CHD"
+    return (_i18n.tr("%s queued") % label, _i18n.tr("compressing to %s…") % label, _i18n.tr("compressed to %s") % label,
+            _i18n.tr("Being compressed to %s") % label, _i18n.tr("Waiting to be compressed to %s") % label)
 
 
 def needed_to_play(mode):
@@ -1258,9 +1259,9 @@ def conversion_reason(msg):
     ("SKIP z3ds ", "FAIL ") and the file or path in front."""
     msg = _NOTE_TAG.sub("", (msg or "").strip())
     if _NOTE_RC.match(msg):                             # "/userdata/roms/.../Lorem.pkg rc=2 ..."
-        return _NOTE_RC.sub("", msg, 1) or "the converter stopped without saying why"
+        return _NOTE_RC.sub("", msg, 1) or _i18n.tr("the converter stopped without saying why")
     if msg.startswith("in use /"):
-        return "a game was running from it"
+        return _i18n.tr("a game was running from it")
     head, sep, rest = msg.partition(": ")
     return rest if sep and re.search(r"\.\w{1,5}$", head) else msg       # "Lorem (USA).cue: ..."
 
@@ -1285,20 +1286,20 @@ def not_unpacked(system, paths, cfg, state=None):
     if src is None:
         return None
     if not conv.tool.supported():
-        return conv.tool.unfit() or conv.tool.help["cpu"]
+        return conv.tool.unfit() or _i18n.trv(conv.tool.help["cpu"])
     if not _config.config_value(cfg, conv.setting):
-        return "turn on %s in Settings, then use Compress games" % conv.setting_name
+        return _i18n.tr("turn on %s in Settings, then use Compress games") % _i18n.trv(conv.setting_name)
     if several:
         return several
     state = state or conversions_state()
     if any(isinstance(t, dict) and src in (t.get("sources") or ()) for _, t in state["queue"]):
-        return "it's queued: it plays once it's unpacked"
+        return _i18n.tr("it's queued: it plays once it's unpacked")
     for e in reversed(state["results"]):
         if isinstance(e, dict) and src in (e.get("sources") or ()):
             if e.get("result") in ("failed", "skipped") and e.get("message"):
                 return conversion_reason(e["message"])
             break
-    return "not unpacked yet: use Compress games (On this box)"
+    return _i18n.tr("not unpacked yet: use Compress games (On this box)")
 
 
 CONVERT_OUTPUTS = {c.mode: c.outputs for c in CONVERTERS}

@@ -8,7 +8,7 @@ from typing import Callable
 
 import requests
 
-from . import core as _core, config as _config, net as _net, ps4 as _ps4
+from . import core as _core, config as _config, net as _net, ps4 as _ps4, i18n as _i18n
 
 
 # ---------------------------------------------------------- dolphin-tool (GameCube / Wii -> RVZ)
@@ -102,18 +102,21 @@ def tool_state(spec, cfg, setting=None):
     discs share wuatool). On, its grey line is the Setting's own, if it has one."""
     if not spec.supported():
         unfit = spec.unfit()
-        return {"label": "Not available" if unfit else "Not on this CPU", "help": unfit or spec.help["cpu"]}
+        return {"label": _i18n.tr("Not available") if unfit else _i18n.tr("Not on this CPU"),
+                "help": unfit or _i18n.trv(spec.help["cpu"])}
     key = setting or spec.setting
     on = _config.config_value(cfg, key)
     if on and spec.installed():
-        return {"label": "On", "help": _config.SETTING[key].sub or spec.help["on"]}
+        return {"label": _i18n.tr("On"), "help": _config.SETTING[key].sub or
+                _i18n.trv(spec.help["on"]).format(version=spec.pin["version"])}
     if on and _config.SETTING[key].default is True:
         # on by default (Wii U to .wux): the app fetches the tool once there's something for it, so a
         # box without such games isn't told something is missing
-        return {"label": "On", "help": "%s downloads by itself when needed" % spec.subject}
+        return {"label": _i18n.tr("On"), "help": _i18n.tr("%s downloads by itself when needed") % _i18n.trv(spec.subject)}
     if on:
-        return {"label": "Tools missing" if len(spec.exes) > 1 else "Tool missing", "help": spec.help["missing"]}
-    return {"label": "Off", "help": spec.help["off"]}
+        return {"label": _i18n.tr("Tools missing") if len(spec.exes) > 1 else _i18n.tr("Tool missing"),
+                "help": _i18n.trv(spec.help["missing"])}
+    return {"label": _i18n.tr("Off"), "help": _i18n.trv(spec.help["off"])}
 
 
 def dolphin_tool_path():
@@ -129,10 +132,10 @@ def rvz_supported():
 TOOL_DOLPHIN = ToolSpec(
     "rvz", "dolphin-tool", "dolphin-tool", "dolphin-tool", DOLPHIN_TOOL, ("dolphin-tool",),
     ((("--help",), "convert"),), "DOLPHIN", DOLPHIN_TOOL["commit"][:10],
-    {"cpu": "dolphin-tool is built for x86_64 and 64-bit ARM only",
-     "on": "Lossless, usually much smaller (dolphin-tool %s)" % DOLPHIN_TOOL["version"],
-     "missing": "{A} downloads dolphin-tool again", "off": "Turning it on downloads dolphin-tool once"},
-    lambda: rvz_supported(), lambda: dolphin_tool_path(), "GameCube and Wii to RVZ")
+    {"cpu": _i18n.N_("dolphin-tool is built for x86_64 and 64-bit ARM only"),
+     "on": _i18n.N_("Lossless, usually much smaller (dolphin-tool {version})"),     # (tool_state fills in the version)
+     "missing": _i18n.N_("{A} downloads dolphin-tool again"), "off": _i18n.N_("Turning it on downloads dolphin-tool once")},
+    lambda: rvz_supported(), lambda: dolphin_tool_path(), _i18n.N_("GameCube and Wii to RVZ"))
 
 
 def _fetch_tool_archive(label, url, want, dest, progress=None, appimage=None):
@@ -142,7 +145,7 @@ def _fetch_tool_archive(label, url, want, dest, progress=None, appimage=None):
     import hashlib
     import tarfile
     if not want:
-        raise _core.RommError("This version doesn't know %s's checksum yet." % label)
+        raise _core.RommError(_i18n.tr("This version doesn't know %s's checksum yet.") % _i18n.trv(label))
     tmpdir = _core.tmp_dir()
     os.makedirs(tmpdir, exist_ok=True)
     tgz = os.path.join(tmpdir, os.path.basename(dest) + ".tar.gz")
@@ -152,9 +155,9 @@ def _fetch_tool_archive(label, url, want, dest, progress=None, appimage=None):
             if r.status_code != 200:
                 _net.discard(r)
                 if appimage and r.status_code in (404, 410):       # another project's release: it can go
-                    raise _core.RommError("This version of %s isn't on its GitHub page any more. A newer "
-                                          "RomM-o-Cera may use another one." % label)
-                raise _core.RommError("Couldn't download %s (HTTP %d)." % (label, r.status_code))
+                    raise _core.RommError(_i18n.tr("This version of %s isn't on its GitHub page any more. A newer "
+                                                   "RomM-o-Cera may use another one.") % _i18n.trv(label))
+                raise _core.RommError(_i18n.tr("Couldn't download %s (HTTP %d).") % (_i18n.trv(label), r.status_code))
             total = int(r.headers.get("Content-Length") or 0)
             got = 0
             with open(tgz, "wb") as f:
@@ -171,13 +174,13 @@ def _fetch_tool_archive(label, url, want, dest, progress=None, appimage=None):
             pass
         if isinstance(e, requests.RequestException):
             if isinstance(e, (requests.ConnectionError, requests.Timeout)):
-                raise _core.RommError("Couldn't reach GitHub to download %s. Check this box's internet connection, "
-                                      "then try again." % label) from None
-            raise _core.RommError("The %s download was cut off. Try again." % label) from None
+                raise _core.RommError(_i18n.tr("Couldn't reach GitHub to download %s. Check this box's internet connection, "
+                                               "then try again.") % _i18n.trv(label)) from None
+            raise _core.RommError(_i18n.tr("The %s download was cut off. Try again.") % _i18n.trv(label)) from None
         raise
     if h.hexdigest() != want:
         os.remove(tgz)
-        raise _core.RommError("The %s download didn't match its checksum; not installed." % label)
+        raise _core.RommError(_i18n.tr("The %s download didn't match its checksum; not installed.") % _i18n.trv(label))
     staging = dest + ".new"
     shutil.rmtree(staging, ignore_errors=True)
     os.makedirs(staging)
@@ -193,7 +196,7 @@ def _fetch_tool_archive(label, url, want, dest, progress=None, appimage=None):
     with tarfile.open(tgz) as t:
         for m in t.getmembers():
             if not (m.isfile() or m.isdir()) or m.name.startswith(("/", "..")) or "/../" in m.name:
-                raise _core.RommError("Unexpected file in the %s archive: %s" % (label, m.name))
+                raise _core.RommError(_i18n.tr("Unexpected file in the %s archive: %s") % (_i18n.trv(label), m.name))
         try:
             t.extractall(staging, filter="data")       # Python 3.12+: tarfile's own safety net too
         except TypeError:
@@ -213,8 +216,8 @@ def _open_appimage(label, path, staging, files):
             subprocess.run([path, "--appimage-extract", inner], cwd=work, capture_output=True, timeout=120)
             os.replace(os.path.join(work, "squashfs-root", *inner.split("/")), os.path.join(staging, name))
         except (OSError, subprocess.SubprocessError) as e:
-            raise _core.RommError("%s was downloaded but couldn't be unpacked on this box (%s)." % (
-                label, getattr(e, "strerror", None) or e.__class__.__name__)) from None
+            raise _core.RommError(_i18n.tr("%s was downloaded but couldn't be unpacked on this box (%s).") % (
+                _i18n.trv(label), getattr(e, "strerror", None) or e.__class__.__name__)) from None
     shutil.rmtree(work, ignore_errors=True)
 
 
@@ -226,7 +229,8 @@ def install_tool(spec, progress=None, url=None, sha256=None):
     if not spec.supported():
         if spec.unfit():
             raise _core.RommError(spec.unfit() + ".")
-        raise _core.RommError("%s %s built for this CPU (%s)." % (spec.subject, "aren't" if are else "isn't", _machine()))
+        raise _core.RommError((_i18n.tr("%s aren't built for this CPU (%s).") if are else
+                               _i18n.tr("%s isn't built for this CPU (%s).")) % (_i18n.trv(spec.subject), _machine()))
     url = url or os.environ.get("ROMM_BROWSER_%s_URL" % spec.env) or spec.pin["url"]
     want = (sha256 or os.environ.get("ROMM_BROWSER_%s_SHA256" % spec.env) or spec.pin["sha256"]).lower()
     dest = tool_dir(spec)
@@ -237,7 +241,7 @@ def install_tool(spec, progress=None, url=None, sha256=None):
     missing = [n for n, p in zip(spec.exes, exe) if not os.path.isfile(p)]
     if missing:
         shutil.rmtree(staging, ignore_errors=True)
-        raise _core.RommError("The %s archive has no %s in it." % (spec.label, missing[0]))
+        raise _core.RommError(_i18n.tr("The %s archive has no %s in it.") % (_i18n.trv(spec.label), missing[0]))
     for p in exe:
         os.chmod(p, 0o755)
     try:
@@ -245,11 +249,12 @@ def install_tool(spec, progress=None, url=None, sha256=None):
                 for p, (args, _) in zip(exe, spec.probes)]
     except OSError as e:
         shutil.rmtree(staging, ignore_errors=True)
-        raise _core.RommError("%s %s run on this box (%s)." % (spec.subject, "don't" if are else "doesn't",
-                                                               e.strerror)) from None
+        raise _core.RommError((_i18n.tr("%s don't run on this box (%s).") if are else
+                               _i18n.tr("%s doesn't run on this box (%s).")) % (_i18n.trv(spec.subject), e.strerror)) from None
     if not all(word in (o.stdout + o.stderr).lower() for o, (_, word) in zip(outs, spec.probes)):
         shutil.rmtree(staging, ignore_errors=True)
-        raise _core.RommError("%s %s run on this box." % (spec.subject, "don't" if are else "doesn't"))
+        raise _core.RommError((_i18n.tr("%s don't run on this box.") if are else
+                               _i18n.tr("%s doesn't run on this box.")) % _i18n.trv(spec.subject))
     shutil.rmtree(dest, ignore_errors=True)
     os.replace(root, dest)
     shutil.rmtree(staging, ignore_errors=True)
@@ -290,12 +295,12 @@ def zar_supported():
 
 
 TOOL_X360 = ToolSpec(
-    "zar", "xbox360-tools", "Xbox 360 tools", "The Xbox 360 tools", X360_TOOLS, ("extract-xiso", "zarchive"),
+    "zar", "xbox360-tools", _i18n.N_("Xbox 360 tools"), _i18n.N_("The Xbox 360 tools"), X360_TOOLS, ("extract-xiso", "zarchive"),
     ((("-h",), "extract-xiso"), ((), "zarchive")), "X360",
     "extract-xiso %s, zarchive %s" % (X360_TOOLS["extract_xiso"][:7], X360_TOOLS["zarchive"][:7]),
-    {"cpu": "Xbox 360 emulation on Batocera is x86_64 only", "on": "Smaller files xenia-canary opens directly",
-     "missing": "{A} downloads them again", "off": "Turning it on downloads two small tools once"},
-    lambda: zar_supported(), lambda: x360_tools(), "Xbox 360 to .zar")
+    {"cpu": _i18n.N_("Xbox 360 emulation on Batocera is x86_64 only"), "on": _i18n.N_("Smaller files xenia-canary opens directly"),
+     "missing": _i18n.N_("{A} downloads them again"), "off": _i18n.N_("Turning it on downloads two small tools once")},
+    lambda: zar_supported(), lambda: x360_tools(), _i18n.N_("Xbox 360 to .zar"))
 
 
 # ---------------------------------------------------------- Wii U -> .wux, .wua (ZArchive)
@@ -333,9 +338,9 @@ def wua_supported():
 TOOL_WIIU = ToolSpec(
     "wua", "wiiu-tools", "wuatool", "wuatool", WIIU_TOOLS, ("wuatool",), ((("--version",), "wuatool"),), "WIIU",
     "Cemu %s, zarchive %s" % (WIIU_TOOLS["cemu"][:7], WIIU_TOOLS["zarchive"][:7]),
-    {"cpu": "wuatool is built for x86_64 and 64-bit ARM only", "on": "Smaller files Cemu opens directly",
-     "missing": "{A} downloads wuatool (once, about 2 MB)", "off": "Turning it on downloads wuatool once"},
-    lambda: wua_supported(), lambda: wuatool_path(), "Wii U compression")
+    {"cpu": _i18n.N_("wuatool is built for x86_64 and 64-bit ARM only"), "on": _i18n.N_("Smaller files Cemu opens directly"),
+     "missing": _i18n.N_("{A} downloads wuatool (once, about 2 MB)"), "off": _i18n.N_("Turning it on downloads wuatool once")},
+    lambda: wua_supported(), lambda: wuatool_path(), _i18n.N_("Wii U compression"))
 
 
 # ---------------------------------------------------------- PS4 packages -> game folders (Orbis)
@@ -367,9 +372,9 @@ def orbis_supported():
 TOOL_ORBIS = ToolSpec(
     "ps4_pkg", "orbis", "Orbis", "Orbis", ORBIS, ("orbis",), ((("--version",), "orbis"),), "ORBIS",
     "Orbis's own v%s release" % ORBIS["version"],
-    {"cpu": "Orbis is made for x86_64 and 64-bit ARM only", "on": "Packages become games shadPS4 can start",
-     "missing": "{A} downloads Orbis again", "off": "Turning it on downloads Orbis, a separate project"},
-    lambda: orbis_supported(), lambda: orbis_path(), "PS4 packages",
+    {"cpu": _i18n.N_("Orbis is made for x86_64 and 64-bit ARM only"), "on": _i18n.N_("Packages become games shadPS4 can start"),
+     "missing": _i18n.N_("{A} downloads Orbis again"), "off": _i18n.N_("Turning it on downloads Orbis, a separate project")},
+    lambda: orbis_supported(), lambda: orbis_path(), _i18n.N_("PS4 packages"),
     appimage={"usr/bin/orbis": "orbis", "usr/share/licenses/orbis/LICENSE-MIT": "LICENSE-MIT",
               "usr/share/licenses/orbis/LICENSE-APACHE": "LICENSE-APACHE"},
-    unfit=lambda: "" if os.path.exists(_ps4.SHADPS4_BIN) else "shadPS4 isn't on this box")
+    unfit=lambda: "" if os.path.exists(_ps4.SHADPS4_BIN) else _i18n.tr("shadPS4 isn't on this box"))

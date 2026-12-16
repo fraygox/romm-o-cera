@@ -6,6 +6,8 @@ updates only as such unpacked folders."""
 import hashlib
 import os
 
+from . import i18n as _i18n
+
 STFS_MAGICS = (b"CON ", b"LIVE", b"PIRS")
 STFS_BLOCK = 0x1000
 STFS_PER_LEVEL = (170, 28900, 4913000)       # data blocks one hash table of each level covers
@@ -28,14 +30,14 @@ def stfs_info(path):
         with open(path, "rb") as f:
             head = f.read(0x3B0)
     except OSError as e:
-        raise StfsError("can't be read (%s)" % (e.strerror or e))
+        raise StfsError(_i18n.tr("can't be read (%s)") % (e.strerror or e))
     if len(head) < 0x3B0 or head[:4] not in STFS_MAGICS:
-        raise StfsError("not an Xbox 360 package")
+        raise StfsError(_i18n.tr("not an Xbox 360 package"))
     if int.from_bytes(head[0x3A9:0x3AD], "big") != 0:
-        raise StfsError("not an STFS package (a game on demand's disc data)")
+        raise StfsError(_i18n.tr("not an STFS package (a game on demand's disc data)"))
     d = head[0x379:0x39D]                                    # the volume descriptor
     if d[0] != 0x24:
-        raise StfsError("its volume descriptor isn't one")
+        raise StfsError(_i18n.tr("its volume descriptor isn't one"))
     return {"type": int.from_bytes(head[0x344:0x348], "big"), "title": int.from_bytes(head[0x360:0x364], "big"),
             "base": -(-int.from_bytes(head[0x340:0x344], "big") // STFS_BLOCK) * STFS_BLOCK,
             "tables": 1 if d[2] & 1 else 2, "active": bool(d[2] & 2),
@@ -56,12 +58,12 @@ class _Stfs:
         self.f.seek(self.info["base"] + off)
         b = self.f.read(n)
         if len(b) != n:
-            raise StfsError("is cut short")
+            raise StfsError(_i18n.tr("is cut short"))
         return b
 
     def block(self, n):
         if n >= self.info["blocks"]:
-            raise StfsError("names a block past its end")
+            raise StfsError(_i18n.tr("names a block past its end"))
         at = n
         for per in STFS_PER_LEVEL:
             at += (n + per) // per * self.info["tables"]
@@ -109,7 +111,7 @@ class _Stfs:
         sha, nxt = self.entry(n)
         b = self.block(n)
         if hashlib.sha1(b).digest() != sha:
-            raise StfsError("is damaged (block %d doesn't match its SHA-1)" % n)
+            raise StfsError(_i18n.tr("is damaged (block %d doesn't match its SHA-1)") % n)
         return b, nxt
 
     def listing(self):
@@ -128,16 +130,16 @@ class _Stfs:
                 parent = int.from_bytes(e[0x32:0x34], "big")
                 if not name or name in (".", "..") or "/" in name or "\\" in name or "\0" in name \
                         or (parent != 0xFFFF and (parent >= len(out) or not out[parent][1])):
-                    raise StfsError("has a file table entry that can't be right")
+                    raise StfsError(_i18n.tr("has a file table entry that can't be right"))
                 is_dir, size = bool(e[0x28] & 0x80), int.from_bytes(e[0x34:0x38], "big")
                 if not is_dir:
                     room -= size
                     if room < 0:               # (a chain that loops would be written out until the disk is full)
-                        raise StfsError("lists more in its files than it holds")
+                        raise StfsError(_i18n.tr("lists more in its files than it holds"))
                 out.append((name if parent == 0xFFFF else out[parent][0] + "/" + name, is_dir,
                             int.from_bytes(e[0x2F:0x32], "little"), size))
                 if len(out) > STFS_MAX_ENTRIES:
-                    raise StfsError("has a file table that never ends")
+                    raise StfsError(_i18n.tr("has a file table that never ends"))
         return out
 
 
@@ -148,7 +150,7 @@ def stfs_listing(path):
         with open(path, "rb") as f:
             return {p: size for p, is_dir, _, size in _Stfs(f, info).listing() if not is_dir}
     except OSError as e:
-        raise StfsError("can't be read (%s)" % (e.strerror or e))
+        raise StfsError(_i18n.tr("can't be read (%s)") % (e.strerror or e))
 
 
 def stfs_unpack(path, dest, progress=None, pause=None):
@@ -174,7 +176,7 @@ def stfs_unpack(path, dest, progress=None, pause=None):
                 with open(to, "xb") as out:
                     while left:
                         if block == STFS_END:
-                            raise StfsError("is damaged (%s ends %d bytes early)" % (rel, left))
+                            raise StfsError(_i18n.tr("is damaged (%s ends %d bytes early)") % (rel, left))
                         if pause and not done & 0xFFFFFF:        # every 16 MB: it may ask ES what's running
                             pause()
                         b, block = s.checked(block)
@@ -187,7 +189,7 @@ def stfs_unpack(path, dest, progress=None, pause=None):
                     os.fsync(out.fileno())
                 files += 1
     except OSError as e:
-        raise StfsError("couldn't be unpacked (%s)" % (e.strerror or e))
+        raise StfsError(_i18n.tr("couldn't be unpacked (%s)") % (e.strerror or e))
     return {"files": files, "bytes": total}
 
 
@@ -204,14 +206,14 @@ def stfs_verify(path, pause=None):
                 left = 0 if is_dir else size
                 while left:
                     if block == STFS_END:
-                        raise StfsError("is damaged (%s ends %d bytes early)" % (rel, left))
+                        raise StfsError(_i18n.tr("is damaged (%s ends %d bytes early)") % (rel, left))
                     if pause and not done & 0xFFFFFF:
                         pause()
                     _, block = s.checked(block)
                     left -= min(left, STFS_BLOCK)
                     done += STFS_BLOCK
     except OSError as e:
-        raise StfsError("can't be read (%s)" % (e.strerror or e))
+        raise StfsError(_i18n.tr("can't be read (%s)") % (e.strerror or e))
     return done
 
 

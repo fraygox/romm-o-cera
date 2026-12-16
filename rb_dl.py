@@ -20,6 +20,14 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rommlib  # noqa: E402
 
+# The translation functions (romm/i18n.py). An older app still running after an in-app update
+# loads this worker, and its rommlib has none: the English then, as it is in the code. Named tr*,
+# not _: tools/i18n.py reads both, and _ is a throwaway variable in places here.
+tr = getattr(rommlib, "tr", lambda s: s)        # next release: rommlib.tr
+trn = getattr(rommlib, "trn", lambda one, many, n: one if n == 1 else many)        # next release: rommlib.trn
+trv = getattr(rommlib, "trv", lambda s: s)      # next release: rommlib.trv
+N_ = getattr(rommlib, "N_", lambda s: s)        # next release: rommlib.N_
+
 
 # Handing the queue back to the app: a transfer stops at its next chunk (its
 # .part resumes) and an unpack at its next chunk too (it is unpacked into a
@@ -51,10 +59,10 @@ def write_status(d):
 # problems the queue can't get past without the player: a message box (once
 # per run), not just a popup that goes by
 ALERTS = {
-    "space": "RomM-o-Cera: background downloads are waiting for disk space. "
-             "Free %s on the games drive and they carry on by themselves.",
-    "token": "RomM-o-Cera: RomM no longer accepts this box's token, so background downloads "
-             "stopped. Open RomM-o-Cera and pair it again (Settings > Pair with RomM).",
+    "space": N_("RomM-o-Cera: background downloads are waiting for disk space. "
+                "Free %s on the games drive and they carry on by themselves."),
+    "token": N_("RomM-o-Cera: RomM no longer accepts this box's token, so background downloads "
+                "stopped. Open RomM-o-Cera and pair it again (Settings > Pair with RomM)."),
 }
 
 
@@ -83,7 +91,7 @@ class Notes:
     def collect(self, d):
         short = max((j.short_space or 0 for j in d.jobs if j.state == rommlib.Job.QUEUED), default=0)
         if short and "space" not in self.alerted:
-            self.alerts["space"] = ALERTS["space"] % rommlib.human_size(short)
+            self.alerts["space"] = trv(ALERTS["space"]) % rommlib.human_size(short)
         elif not short:
             self.alerts.pop("space", None)         # room again before anyone saw it
         for j in d.jobs:
@@ -99,25 +107,30 @@ class Notes:
             elif j.state == rommlib.Job.FAILED:
                 self.failed.append(j.name)
                 if _rejected(j.message) and "token" not in self.alerted:
-                    self.alerts["token"] = ALERTS["token"]
+                    self.alerts["token"] = trv(ALERTS["token"])
             else:
                 continue
             self.seen.add(id(j))
 
     def text(self):
         def names(xs):
-            return ", ".join(xs[:3]) + (" +{:,} more".format(len(xs) - 3) if len(xs) > 3 else "")
+            if len(xs) <= 3:
+                return ", ".join(xs)
+            return trn("{} +{:,} more", "{} +{:,} more", len(xs) - 3).format(", ".join(xs[:3]), len(xs) - 3)
         parts = []
         if self.ready:
-            parts.append("{:,} game{} ready: {}".format(len(self.ready), "" if len(self.ready) == 1 else "s",
-                                                       names(self.ready)))
+            parts.append(trn("{:,} game ready: {}", "{:,} games ready: {}", len(self.ready)).format(
+                len(self.ready), names(self.ready)))
         if self.setup:
-            parts.append("{:,} downloaded, being set up to play: {}".format(len(self.setup), names(self.setup)))
+            parts.append(trn("{:,} downloaded, being set up to play: {}", "{:,} downloaded, being set up to play: {}",
+                             len(self.setup)).format(len(self.setup), names(self.setup)))
         if self.packed:
-            parts.append("{:,} downloaded but not playable (Activity says why): {}".format(
-                len(self.packed), names(self.packed)))
+            parts.append(trn("{:,} downloaded but not playable (Activity says why): {}",
+                             "{:,} downloaded but not playable (Activity says why): {}",
+                             len(self.packed)).format(len(self.packed), names(self.packed)))
         if self.failed:
-            parts.append("{:,} failed: {}".format(len(self.failed), names(self.failed)))
+            parts.append(trn("{:,} failed: {}", "{:,} failed: {}", len(self.failed)).format(
+                len(self.failed), names(self.failed)))
         return "RomM-o-Cera: " + "; ".join(parts)
 
     def flush(self, force=False):

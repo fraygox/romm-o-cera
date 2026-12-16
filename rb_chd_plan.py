@@ -33,6 +33,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rommlib  # noqa: E402
 import rb_chd  # noqa: E402
 
+# the translation functions (romm/i18n.py): an older app still running after an in-app update loads
+# this worker, and its rommlib has none (the English then). tr, not _: _ is a throwaway name here
+tr = getattr(rommlib, "tr", lambda s: s)        # next release: rommlib.tr
+N_ = getattr(rommlib, "N_", lambda s: s)        # next release: rommlib.N_
+
 # the order games are queued in (and --systems' default): each converter's
 # priority, from the converter table (tests/test_logic.py pins it)
 ORDER = rommlib.planner_order()
@@ -310,7 +315,7 @@ def _why_failed(err):
     """The line of a converter's output that says what went wrong."""
     lines = [ln.strip() for ln in err.splitlines() if ln.strip()]
     said = [ln for ln in lines if "error" in ln.lower() and not ln.lower().startswith("fatal error occurred")]
-    why = (said or lines or ["no reason given"])[0]
+    why = (said or lines or [tr("no reason given")])[0]
     return why if len(why) <= 160 else why[:157] + "..."
 
 
@@ -328,7 +333,7 @@ def _cut_short(files):
             size = sum(os.path.getsize(p) for p in parts[1:] or parts)      # a sheet's tracks, or the image
         except OSError:
             continue
-        return "cut short: %s of %s; Check games can download it again" % (
+        return tr("cut short: %s of %s; Check games can download it again") % (
             rommlib.human_size(size), rommlib.human_size(size * cut[1] // cut[0]))
     return ""
 
@@ -437,7 +442,7 @@ def candidates(systems=None, cfg=None, skipped=None):
             except (OSError, ValueError):
                 same = False
             if same:                             # nothing changed since it failed: it would fail again
-                skip(system, files[0], "converting it failed: %s" % fail[1])
+                skip(system, files[0], tr("converting it failed: %s") % fail[1])
                 continue
             # what the worker will make: never a name a file already has (another game's:
             # the worker would take it for its own) or that another game here makes too
@@ -470,7 +475,7 @@ def candidates(systems=None, cfg=None, skipped=None):
             enabled = conv.chd or conv.enabled(cfg, system)
             prep = not enabled and bool(xiso or cut)          # bootable without squashfs: just the prep
             out.append({"system": system, "root": root, "files": files, "name": name, "mode": conv.mode,
-                        "label": "bootable .iso" if prep else conv.label, "size": size,
+                        "label": N_("bootable .iso") if prep else conv.label, "size": size,
                         "setting": conv.setting_name, "enabled": enabled or prep, "prep": prep,
                         "xiso": xiso, "cut": cut, "also": also})
     return out

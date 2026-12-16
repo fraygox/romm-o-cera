@@ -41,6 +41,11 @@ import requests
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rommlib  # noqa: E402
 
+# the translation functions (romm/i18n.py): an older app still running after an in-app update loads
+# this worker, and its rommlib has none (the English then). tr, not _: _ is a throwaway name here
+tr = getattr(rommlib, "tr", lambda s: s)        # next release: rommlib.tr
+trn = getattr(rommlib, "trn", lambda one, many, n: one if n == 1 else many)        # next release: rommlib.trn
+
 MAX_TRIES = 5
 BAD_MAX = 1024 * 1024    # <queue>.bad keeps its newest lines up to this size
 
@@ -2120,8 +2125,10 @@ def drain(retry_deferred=True):
                 raise GameStarted("game started")
             bad = []
             told = len(entries) >= NOTIFY_FROM and rommlib.es_notify(
-                "RomM-o-Cera is updating {:,} games in EmulationStation. Game lists may redraw "
-                "and menus may be slow until it's done.".format(len(entries)))
+                trn("RomM-o-Cera is updating {:,} games in EmulationStation. Game lists may redraw "
+                    "and menus may be slow until it's done.",
+                    "RomM-o-Cera is updating {:,} games in EmulationStation. Game lists may redraw "
+                    "and menus may be slow until it's done.", len(entries)).format(len(entries)))
             if _fails() >= ISOLATE_AFTER:
                 rommlib.log("finalize: the batch failed %d times; its entries one at a time" % _fails())
                 left, bad = isolate(entries, api, cfg)
@@ -2131,8 +2138,11 @@ def drain(retry_deferred=True):
             outcome = json.dumps({"left": keep, "bad": bad})
             if told:
                 n = len(entries) - len(left) - len(bad)
-                rommlib.es_notify("RomM-o-Cera is done updating EmulationStation: {:,} games{}.".format(
-                    n, ", {:,} more next time".format(len(entries) - n) if n < len(entries) else ""))
+                rommlib.es_notify(trn("RomM-o-Cera is done updating EmulationStation: {:,} games, {:,} more next time.",
+                                      "RomM-o-Cera is done updating EmulationStation: {:,} games, {:,} more next time.",
+                                      n).format(n, len(entries) - n) if n < len(entries) else
+                                  trn("RomM-o-Cera is done updating EmulationStation: {:,} games.",
+                                      "RomM-o-Cera is done updating EmulationStation: {:,} games.", n).format(n))
         except Exception as e:
             # keep the batch (.work stays, in front of anything new) and retry later
             failures += 1

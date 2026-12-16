@@ -4,7 +4,7 @@ import os
 import struct
 import zipfile
 
-from . import core as _core, bios as _bios
+from . import core as _core, bios as _bios, i18n as _i18n
 
 
 # ---------------------------------------------------------- Wii U discs
@@ -160,7 +160,7 @@ class _Disc:
             # 0x08 sector size, 0x0C padding, 0x10 the disc's size, 0x18 flags (Cemu's wuxHeader_t)
             self.sector, _pad, self.size = struct.unpack_from("<IIQ", head, 8)
             if self.sector < 0x100 or self.sector > (1 << 24) or self.sector & (self.sector - 1):
-                raise WiiuError("damaged (a .wux header with a sector size Cemu can't read)")
+                raise WiiuError(_i18n.tr("damaged (a .wux header with a sector size Cemu can't read)"))
             self.count = (self.size + self.sector - 1) // self.sector
             self.data = (0x20 + self.count * 4 + self.sector - 1) // self.sector * self.sector
 
@@ -194,11 +194,11 @@ def wiiu_disc(src):
             d = _Disc(f)
             magic = d.read(0x10000, 4)
     except OSError as e:
-        raise WiiuError("can't read it (%s)" % (e.strerror or e)) from None
+        raise WiiuError(_i18n.tr("can't read it (%s)") % (e.strerror or e)) from None
     if d.wux:
-        raise WiiuError("a .wux already")
+        raise WiiuError(_i18n.tr("a .wux already"))
     if len(magic) < 4 or struct.unpack(">I", magic)[0] != WUD_MAGIC:
-        raise WiiuError("not a Wii U disc image")
+        raise WiiuError(_i18n.tr("not a Wii U disc image"))
 
 
 def wux_layout(path):
@@ -211,23 +211,23 @@ def wux_layout(path):
         end = os.fstat(f.fileno()).st_size
         d = _Disc(f)                               # raises on a bad sector size
         if not d.wux:
-            raise WiiuError("isn't a .wux (no WUX0 header)")
+            raise WiiuError(_i18n.tr("isn't a .wux (no WUX0 header)"))
         if not 0 < d.size <= 1 << 40:
-            raise WiiuError("damaged (its disc size is impossible)")
+            raise WiiuError(_i18n.tr("damaged (its disc size is impossible)"))
         if end < d.data:
-            raise WiiuError("cut short (its sector index isn't whole)")
+            raise WiiuError(_i18n.tr("cut short (its sector index isn't whole)"))
         f.seek(0x20)
         index = array.array("I")
         index.frombytes(f.read(d.count * 4))
     if index.itemsize != 4 or len(index) != d.count:
-        raise WiiuError("cut short (its sector index isn't whole)")
+        raise WiiuError(_i18n.tr("cut short (its sector index isn't whole)"))
     if struct.pack("=I", 1) != struct.pack("<I", 1):
         index.byteswap()
     held, tail = divmod(end - d.data, d.sector)
     last = d.size - (d.count - 1) * d.sector       # bytes the final (maybe partial) sector holds
     top = max(index[:-1]) if d.count > 1 else -1
     if top >= held or index[-1] > held or (index[-1] == held and tail < last):
-        raise WiiuError("cut short or damaged (a sector index points past the end)")
+        raise WiiuError(_i18n.tr("cut short or damaged (a sector index points past the end)"))
     return d.size
 
 
@@ -259,7 +259,7 @@ def wiiu_check(src):
     try:
         st = os.stat(src)
     except OSError as e:
-        raise WiiuError("can't read it (%s)" % (e.strerror or e)) from None
+        raise WiiuError(_i18n.tr("can't read it (%s)") % (e.strerror or e)) from None
     keys = wiiu_keys()
     memo = (st.st_size, st.st_mtime_ns, _KEYS["sig"], len(keys))
     hit = _CHECKED.get(src)
@@ -273,18 +273,18 @@ def wiiu_check(src):
             d = _Disc(f)
             magic = d.read(0x10000, 4)
             if len(magic) < 4 or struct.unpack(">I", magic)[0] != WUD_MAGIC:
-                why = "not a Wii U disc image"
+                why = _i18n.tr("not a Wii U disc image")
             else:
                 try:
                     found = disc_key_for(f, keys)
                 except ImportError:
                     found = True
                 if not found:
-                    why = "no disc key for it (Cemu's keys.txt in bios/cemu, or bios/wiiukeys)"
+                    why = _i18n.tr("no disc key for it (Cemu's keys.txt in bios/cemu, or bios/wiiukeys)")
     except WiiuError as e:
         why = str(e)
     except OSError as e:
-        raise WiiuError("can't read it (%s)" % (e.strerror or e)) from None
+        raise WiiuError(_i18n.tr("can't read it (%s)") % (e.strerror or e)) from None
     _CHECKED[src] = (memo, why)
     if why:
         raise WiiuError(why)
@@ -320,8 +320,8 @@ def fetch_wiiu_keys(api, platform_id):
         if (fw.get("file_size_bytes") or 0) > cap:
             continue                            # bigger than any key file: not worth fetching
         part = dest + ".part"
-        api.download_firmware(fw["id"], name, part, cap, "Key",
-                              "%s is too big for a key file; not kept." % name)
+        api.download_firmware(fw["id"], name, part, cap, _i18n.tr("Key"),
+                              _i18n.tr("%s is too big for a key file; not kept.") % name)
         try:
             found = _file_keys(part, name)
         except (zipfile.BadZipFile, OSError, RuntimeError, NotImplementedError):

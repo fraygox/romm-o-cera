@@ -5,6 +5,8 @@ import os
 import struct
 from concurrent.futures import ThreadPoolExecutor
 
+from . import i18n as _i18n
+
 # ---------------------------------------------------------- .nsz (NCZ in a PFS0)
 # An .nsz is an .nsp (a PFS0 archive) whose big NCAs are stored as NCZ: the
 # NCA's first 0x4000 bytes as they are (its encrypted header), a section table
@@ -124,14 +126,14 @@ class _List:
         f.seek(at)
         h = f.read(0x10)
         if len(h) < 0x10 or h[:4] not in (b"PFS0", b"HFS0"):
-            raise SwitchError("not a Switch game file")
+            raise SwitchError(_i18n.tr("not a Switch game file"))
         self.at, self.entry = at, 0x18 if h[:4] == b"PFS0" else 0x40
         n, strsz = struct.unpack_from("<II", h, 4)
         if n > 4096 or strsz > (1 << 20):
-            raise SwitchError("damaged file list")
+            raise SwitchError(_i18n.tr("damaged file list"))
         rest = f.read(n * self.entry + strsz)
         if len(rest) != n * self.entry + strsz:
-            raise SwitchError("damaged file list")
+            raise SwitchError(_i18n.tr("damaged file list"))
         self.head = h + rest
         self.base = at + len(self.head)
         strtab = rest[n * self.entry:]
@@ -139,10 +141,10 @@ class _List:
         for i in range(n):
             off, size, so = struct.unpack_from("<QQI", rest, i * self.entry)
             if so >= strsz:
-                raise SwitchError("damaged file list")
+                raise SwitchError(_i18n.tr("damaged file list"))
             name = strtab[so:strtab.index(b"\0", so) if b"\0" in strtab[so:] else strsz].decode("utf-8", "replace")
             if self.base + off + size > end:
-                raise SwitchError("cut short (%s ends past the end of the file)" % name)
+                raise SwitchError(_i18n.tr("cut short (%s ends past the end of the file)") % name)
             self.files.append((name, self.base + off, size, i))
 
 
@@ -163,7 +165,7 @@ def nsz_lists(f):
     try:
         return _read_lists(f)
     except (struct.error, ValueError, OverflowError):
-        raise SwitchError("damaged file list") from None
+        raise SwitchError(_i18n.tr("damaged file list")) from None
 
 
 def _read_lists(f):
@@ -183,9 +185,9 @@ def _read_lists(f):
             if name == "secure" or (size >= 0x10 and f.read(4) == b"HFS0"):
                 out.append(_List(f, off, off + size))
         if not any(n == "secure" for n, _, _, _ in root.files):
-            raise SwitchError("damaged cartridge image (no secure partition)")
+            raise SwitchError(_i18n.tr("damaged cartridge image (no secure partition)"))
     if not any(lst.files for lst in (out if card is None else out[1:])):
-        raise SwitchError("damaged file list")
+        raise SwitchError(_i18n.tr("damaged file list"))
     return out
 
 
@@ -195,7 +197,7 @@ def _leaves(lists):
     out = sorted(((n, o, s, (k, i)) for k in inner for n, o, s, i in lists[k].files), key=lambda e: e[1])
     for (_, o, s, _), (name, o2, _, _) in zip(out, out[1:]):
         if o + s > o2:
-            raise SwitchError("damaged file list (%s overlaps another file)" % name)
+            raise SwitchError(_i18n.tr("damaged file list (%s overlaps another file)") % name)
     return out
 
 
@@ -206,14 +208,14 @@ def ncz_info(f, off, size):
     holds, "block": the block header or None (solid), "payload": where the zstd
     data starts}."""
     if size < NCZ_HEADER + 16:
-        raise SwitchError("damaged NCZ")
+        raise SwitchError(_i18n.tr("damaged NCZ"))
     f.seek(off + NCZ_HEADER)
     h = f.read(16)
     if h[:8] != NCZ_SECTIONS:
-        raise SwitchError("damaged NCZ (no section table)")
+        raise SwitchError(_i18n.tr("damaged NCZ (no section table)"))
     count = struct.unpack_from("<Q", h, 8)[0]
     if count == 0 or count > _NSZ_SECTION_MAX or NCZ_HEADER + 16 + count * 0x40 > size:
-        raise SwitchError("damaged NCZ section table")
+        raise SwitchError(_i18n.tr("damaged NCZ section table"))
     table = f.read(count * 0x40)
     secs = []
     for i in range(count):
@@ -234,11 +236,11 @@ def ncz_info(f, off, size):
         exp, n = bh[11], struct.unpack_from("<i", bh, 12)[0]
         dsize = struct.unpack_from("<Q", bh, 16)[0]
         if not 14 <= exp <= 32 or n <= 0 or start + 0x18 + n * 4 > off + size:
-            raise SwitchError("damaged NCZ block header")
+            raise SwitchError(_i18n.tr("damaged NCZ block header"))
         sizes = struct.unpack("<%dI" % n, f.read(n * 4))
         payload = start + 0x18 + n * 4
         if dsize != body or n != -(-dsize // (1 << exp)) or payload + sum(sizes) != off + size:
-            raise SwitchError("damaged NCZ block table")
+            raise SwitchError(_i18n.tr("damaged NCZ block table"))
         block = {"exp": exp, "sizes": sizes, "size": dsize}
     return {"sections": secs, "table": h + table, "body": body, "block": block, "payload": payload}
 
@@ -265,8 +267,8 @@ def nsz_check(path):
     """For the converter: raises SwitchError unless the .nsz or .xcz holds solid NCZ."""
     kind = nsz_kind(path)
     if kind != "solid":
-        raise SwitchError("already block-compressed (Eden plays it)" if kind == "block"
-                          else "holds no compressed NCA", quiet=True)
+        raise SwitchError(_i18n.tr("already block-compressed (Eden plays it)") if kind == "block"
+                          else _i18n.tr("holds no compressed NCA"), quiet=True)
 
 
 # ---------------------------------------------------------- the NCA, re-encrypted and hashed
@@ -292,11 +294,11 @@ class _NcaHash:
         mv = memoryview(data)
         while len(mv):
             if self.i >= len(self.spans):
-                raise SwitchError("more data than its sections hold")
+                raise SwitchError(_i18n.tr("more data than its sections hold"))
             begin, end, ctr, key, counter = self.spans[self.i]
             if self.enc is None and ctr:
                 if begin % 16:
-                    raise SwitchError("section not 16-byte aligned")
+                    raise SwitchError(_i18n.tr("section not 16-byte aligned"))
                 self.enc = self._mk(key, counter[:8] + (begin >> 4).to_bytes(8, "big"))
             n = min(len(mv), end - self.pos)
             piece = mv[:n]
@@ -322,7 +324,7 @@ def nca_id(name):
 def _nca_check_id(name, digest):
     want = nca_id(name)
     if want and digest[:32] != want:
-        raise SwitchError("%s doesn't match its id (SHA-256 %s…)" % (name, digest[:16]))
+        raise SwitchError(_i18n.tr("%s doesn't match its id (SHA-256 %s…)") % (name, digest[:16]))
 
 
 # ---------------------------------------------------------- decoding
@@ -332,7 +334,7 @@ def _ncz_solid_body(f, z, end, pause=None):
     lib = _nsz_zstd()
     ds = lib.ZSTD_createDStream()
     if not ds:
-        raise SwitchError("zstd couldn't start")
+        raise SwitchError(_i18n.tr("zstd couldn't start"))
     try:
         lib.ZSTD_DCtx_setParameter(ds, 100, 31)          # ZSTD_d_windowLogMax: nsz's long mode
         f.seek(z["payload"])
@@ -349,31 +351,31 @@ def _ncz_solid_body(f, z, end, pause=None):
                     break
                 src = f.read(min(NSZ_READ, left))
                 if not src:
-                    raise SwitchError("cut short")
+                    raise SwitchError(_i18n.tr("cut short"))
                 left -= len(src)
                 inb.src, inb.size, inb.pos = ctypes.cast(ctypes.c_char_p(src), ctypes.c_void_p), len(src), 0
             while inb.pos < inb.size:
                 ob = _ZOutBuf(ctypes.cast(out, ctypes.c_void_p), len(out), 0)
                 r = lib.ZSTD_decompressStream(ds, ctypes.byref(ob), ctypes.byref(inb))
                 if lib.ZSTD_isError(r):
-                    raise SwitchError("compressed data damaged (zstd)")
+                    raise SwitchError(_i18n.tr("compressed data damaged (zstd)"))
                 if ob.pos:
                     got += ob.pos
                     if got > z["body"]:
-                        raise SwitchError("decodes to more than its sections hold")
+                        raise SwitchError(_i18n.tr("decodes to more than its sections hold"))
                     yield out.raw[:ob.pos]
         # flush what zstd still holds
         while True:
             ob = _ZOutBuf(ctypes.cast(out, ctypes.c_void_p), len(out), 0)
             r = lib.ZSTD_decompressStream(ds, ctypes.byref(ob), ctypes.byref(_ZInBuf(None, 0, 0)))
             if lib.ZSTD_isError(r):
-                raise SwitchError("compressed data damaged (zstd)")
+                raise SwitchError(_i18n.tr("compressed data damaged (zstd)"))
             if not ob.pos:
                 break
             got += ob.pos
             yield out.raw[:ob.pos]
         if got != z["body"]:
-            raise SwitchError("decodes to %d bytes, its sections hold %d" % (got, z["body"]))
+            raise SwitchError(_i18n.tr("decodes to %d bytes, its sections hold %d") % (got, z["body"]))
     finally:
         lib.ZSTD_freeDStream(ds)
 
@@ -391,15 +393,15 @@ def _ncz_block_body(f, z, pause=None):
         want = bs if i + 1 < n or b["size"] % bs == 0 else b["size"] % bs
         data = f.read(c)
         if len(data) != c:
-            raise SwitchError("cut short")
+            raise SwitchError(_i18n.tr("cut short"))
         if c < want:
             out = ctypes.create_string_buffer(want)
             r = lib.ZSTD_decompress(out, want, data, c)
             if lib.ZSTD_isError(r) or r != want:
-                raise SwitchError("block %d doesn't decode" % i)
+                raise SwitchError(_i18n.tr("block %d doesn't decode") % i)
             data = out.raw
         elif c != want:
-            raise SwitchError("block %d has the wrong size" % i)
+            raise SwitchError(_i18n.tr("block %d has the wrong size") % i)
         yield data
 
 
@@ -412,7 +414,7 @@ def _nca_hash_plain(f, off, size, pause=None):
             pause()
         d = f.read(min(NSZ_READ * 8, left))
         if not d:
-            raise SwitchError("cut short")
+            raise SwitchError(_i18n.tr("cut short"))
         h.update(d)
         left -= len(d)
     return h.hexdigest()
@@ -423,7 +425,7 @@ def nsz_verify(path, pause=None, progress=None):
     (solid), re-encrypt it, and check its SHA-256 against its id. Returns the
     number of NCAs checked; SwitchError when one is damaged."""
     if _nsz_zstd() is None:
-        raise SwitchError("libzstd isn't on this system")
+        raise SwitchError(_i18n.tr("libzstd isn't on this system"))
     total = max(1, os.path.getsize(path))
     with open(path, "rb") as f:
         files = _leaves(nsz_lists(f))
@@ -466,7 +468,7 @@ def _nsz_pack(lib, level, chunk):
     buf = ctypes.create_string_buffer(cap)
     n = lib.ZSTD_compress(buf, cap, chunk, len(chunk), level)
     if lib.ZSTD_isError(n):
-        raise SwitchError("zstd couldn't compress a block")
+        raise SwitchError(_i18n.tr("zstd couldn't compress a block"))
     return buf.raw[:n] if n < len(chunk) else bytes(chunk)   # one that doesn't shrink is stored as it is
 
 
@@ -478,7 +480,7 @@ def nsz_reblock(src, dst, threads=2, pause=None, progress=None, level=NSZ_BLOCK_
     Returns {"ncas": NCAs checked, "rewritten": NCZs made block}."""
     lib = _nsz_zstd()
     if lib is None:
-        raise SwitchError("libzstd isn't on this system")
+        raise SwitchError(_i18n.tr("libzstd isn't on this system"))
     bs = 1 << exp
     threads = max(1, int(threads))
     total = max(1, os.path.getsize(src))
@@ -502,7 +504,7 @@ def nsz_reblock(src, dst, threads=2, pause=None, progress=None, level=NSZ_BLOCK_
                     pause()
                 d = f.read(min(NSZ_READ * 8, end - at))
                 if not d:
-                    raise SwitchError("cut short")
+                    raise SwitchError(_i18n.tr("cut short"))
                 o.write(d)
                 at += len(d)
                 moved(len(d))
@@ -522,7 +524,7 @@ def nsz_reblock(src, dst, threads=2, pause=None, progress=None, level=NSZ_BLOCK_
                         pause()
                     d = f.read(min(NSZ_READ * 8, left))
                     if not d:
-                        raise SwitchError("cut short")
+                        raise SwitchError(_i18n.tr("cut short"))
                     o.write(d)
                     if h is not None:
                         h.update(d)
@@ -539,7 +541,7 @@ def nsz_reblock(src, dst, threads=2, pause=None, progress=None, level=NSZ_BLOCK_
             o.write(hdr + z["table"])
             n = -(-z["body"] // bs)
             if n == 0:
-                raise SwitchError("%s is empty" % name)
+                raise SwitchError(_i18n.tr("%s is empty") % name)
             o.write(NCZ_BLOCK + bytes([2, 1, 0, exp]) + struct.pack("<iQ", n, z["body"]))
             table_at = o.tell()
             o.write(b"\0" * (n * 4))
@@ -569,7 +571,7 @@ def nsz_reblock(src, dst, threads=2, pause=None, progress=None, level=NSZ_BLOCK_
             drain(0)
             moved(off + size - last[0])
             if len(csizes) != n:
-                raise SwitchError("%s: %d blocks, expected %d" % (name, len(csizes), n))
+                raise SwitchError(_i18n.tr("%s: %d blocks, expected %d") % (name, len(csizes), n))
             _nca_check_id(name, nh.digest())
             end = o.tell()
             o.seek(table_at)
@@ -582,7 +584,7 @@ def nsz_reblock(src, dst, threads=2, pause=None, progress=None, level=NSZ_BLOCK_
             ncas += 1
             rewritten += 1
         if not rewritten:
-            raise SwitchError("holds no solid NCZ")
+            raise SwitchError(_i18n.tr("holds no solid NCZ"))
         copy(prev_end, os.fstat(f.fileno()).st_size)
 
         def now(at):

@@ -17,7 +17,7 @@ import re
 import shutil
 import threading
 
-from . import core as _core, es as _es, pkg as _pkg, switch as _switch
+from . import core as _core, es as _es, pkg as _pkg, switch as _switch, i18n as _i18n
 
 EXTRAS_SYSTEMS = {"switch", "ps4"}
 EXTRAS_CATEGORIES = ("update", "dlc")
@@ -136,8 +136,11 @@ def extras_about(files):
     """"Update and 3 DLC" / "Update" / "2 DLC" for a list romm_extra_files gave."""
     up = any(f.get("category") == "update" for f in files)
     n = sum(1 for f in files if f.get("category") == "dlc")
-    dlc = "{:,} DLC".format(n) if n else ""
-    return " and ".join(b for b in ("Update" if up else "", dlc) if b)
+    if up and n:
+        return _i18n.trn("Update and {:,} DLC", "Update and {:,} DLC", n).format(n)
+    if up:
+        return _i18n.tr("Update")
+    return _i18n.trn("{:,} DLC", "{:,} DLC", n).format(n) if n else ""
 
 
 def extras_bytes(files):
@@ -452,9 +455,9 @@ def eden_add_dir(path, folder):
     copy over it on exit). Nothing happens when it's listed already."""
     path = os.path.realpath(path)             # (a linked qt-config.ini stays a link)
     if _es.es_running_game():
-        raise EdenBusy("A game is running: try again once it's closed")
+        raise EdenBusy(_i18n.tr("A game is running: try again once it's closed"))
     if eden_running():
-        raise EdenBusy("Eden is open: close it first, as it saves its settings over this when it closes")
+        raise EdenBusy(_i18n.tr("Eden is open: close it first, as it saves its settings over this when it closes"))
     with open(path, encoding="utf-8", errors="surrogateescape", newline="") as f:
         text = f.read()
     nl = "\r\n" if "\r\n" in text else "\n"

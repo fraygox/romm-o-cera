@@ -21,7 +21,7 @@ import subprocess
 import threading
 import time
 
-from . import core as _core
+from . import core as _core, i18n as _i18n
 
 PKG_SYSTEMS = {"ps4"}
 PKG_MAGIC = b"\x7fCNT"
@@ -85,13 +85,13 @@ def pkg_info(path):
             h = f.read(PKG_HEADER)
             sfo = _sfo(f, h) if h[:4] == PKG_MAGIC and len(h) == PKG_HEADER else {}
     except OSError as e:
-        raise PkgError("can't read it (%s)" % (e.strerror or e)) from None
+        raise PkgError(_i18n.tr("can't read it (%s)") % (e.strerror or e)) from None
     if h[:4] == b"\x7fPKG":
-        raise PkgError("it's a PS3, PSP or PS Vita package, not a PS4 one")
+        raise PkgError(_i18n.tr("it's a PS3, PSP or PS Vita package, not a PS4 one"))
     if h[:4] != PKG_MAGIC:
-        raise PkgError("it isn't a PS4 package")
+        raise PkgError(_i18n.tr("it isn't a PS4 package"))
     if len(h) < PKG_HEADER:
-        raise PkgError("it's cut short: download it again, or replace RomM's copy")
+        raise PkgError(_i18n.tr("it's cut short: download it again, or replace RomM's copy"))
     kind, flags = struct.unpack_from(">II", h, 0x74)
     size, = struct.unpack_from(">Q", h, 0x430)
     cid = h[0x40:0x64].decode("ascii", "replace")
@@ -109,12 +109,12 @@ def pkg_check(path):
     to its console looks the same); PkgError, saying why, for any other."""
     info = pkg_info(path)
     if info["kind"] == "update":
-        raise PkgError("it's a game's update: the game's own package isn't with it, and it needs that")
+        raise PkgError(_i18n.tr("it's a game's update: the game's own package isn't with it, and it needs that"))
     if info["kind"] == "dlc":
-        raise PkgError("it's a game's add-on (DLC): the game's own package isn't with it, and it needs that")
+        raise PkgError(_i18n.tr("it's a game's add-on (DLC): the game's own package isn't with it, and it needs that"))
     have = os.path.getsize(path)
     if have < info["size"]:
-        raise PkgError("it's cut short (%s of %s): download it again, or replace RomM's copy" % (_core.human_size(have), _core.human_size(info["size"])))
+        raise PkgError(_i18n.tr("it's cut short (%s of %s): download it again, or replace RomM's copy") % (_core.human_size(have), _core.human_size(info["size"])))
     return info
 
 
@@ -144,7 +144,9 @@ def game_package(paths):
         except PkgError as e:
             why = why or e
     if len(good) > 1:
-        raise PkgSeveral("%d games' packages came in one folder: use Compress games to unpack each" % len(good))
+        raise PkgSeveral(_i18n.trn("%d games' packages came in one folder: use Compress games to unpack each",
+                                   "%d games' packages came in one folder: use Compress games to unpack each",
+                                   len(good)) % len(good))
     if not good:
         raise why
     return good[0]
@@ -276,7 +278,7 @@ def _dlc_orbis(exe, *args, stop=None, paused=None):
         p = subprocess.Popen(["nice", "-n", "19", exe] + list(args), stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, preexec_fn=_dlc_die_with_parent)
     except OSError as e:
-        raise PkgError("Orbis couldn't be started (%s)" % (e.strerror or e)) from None
+        raise PkgError(_i18n.tr("Orbis couldn't be started (%s)") % (e.strerror or e)) from None
     chunks, held = [], False
     reader = threading.Thread(target=lambda: chunks.append(p.stdout.read()), daemon=True)
     reader.start()
@@ -284,7 +286,7 @@ def _dlc_orbis(exe, *args, stop=None, paused=None):
         until, tick = time.monotonic() + DLC_TIMEOUT, 0
         while p.poll() is None:
             if time.monotonic() > until:
-                raise PkgError("Orbis took too long (a slow or failing drive?)")
+                raise PkgError(_i18n.tr("Orbis took too long (a slow or failing drive?)"))
             if stop:
                 stop()
             if paused and tick % 5 == 0:
@@ -311,9 +313,11 @@ def _dlc_left_out(rc, out):
     """Why Orbis's answer isn't good enough, "" when all it left out is the store's lock (exit 3)."""
     if rc not in (0, 3):
         said = [ln[7:] for ln in out.splitlines() if ln.startswith("error: ")]
-        return "Orbis couldn't read it: %s" % (said[-1][:200] if said else "exit %d" % rc)
+        return (_i18n.tr("Orbis couldn't read it: %s") % said[-1][:200] if said else
+                _i18n.tr("Orbis couldn't read it: exit %d") % rc)
     lost = [p for p in _DLC_SKIPPED.findall(out) if p not in PKG_LICENCES]
-    return "%d of its files are locked (%s)" % (len(lost), ", ".join(lost[:3])) if lost else ""
+    return _i18n.trn("%d of its files are locked (%s)", "%d of its files are locked (%s)", len(lost)) % (
+        len(lost), ", ".join(lost[:3])) if lost else ""
 
 
 def _dlc_files(folder):
@@ -325,7 +329,7 @@ def dlc_target(src):
     """(the folder the add-on package src unpacks to, its pkg_info); PkgError for one that can't."""
     info = pkg_info(src)
     if info["kind"] != "dlc" or not info["title_id"] or not info["label"]:
-        raise PkgError("it isn't a game's add-on (DLC)")
+        raise PkgError(_i18n.tr("it isn't a game's add-on (DLC)"))
     return pkg_dlc_dir(info["title_id"], info["label"]), info
 
 
@@ -344,19 +348,19 @@ def unpack_dlc(exe, src, mine=(), before=None, stop=None, paused=None):
     to, info = dlc_target(src)
     have = os.path.getsize(src)
     if have < info["size"]:
-        raise PkgError("it's cut short (%s of %s)" % (_core.human_size(have), _core.human_size(info["size"])))
+        raise PkgError(_i18n.tr("it's cut short (%s of %s)") % (_core.human_size(have), _core.human_size(info["size"])))
     if os.path.lexists(to) and os.path.normpath(to) not in {os.path.normpath(m) for m in mine}:
-        raise PkgError("shadPS4 has that add-on already (%s)" % os.path.relpath(to, _core.ROMS_ROOT))
+        raise PkgError(_i18n.tr("shadPS4 has that add-on already (%s)") % os.path.relpath(to, _core.ROMS_ROOT))
     want = {}
     if info["data"]:                     # one that only unlocks something holds nothing but what describes it
         rc, out = _dlc_orbis(exe, "list", "-q", "--json", src, stop=stop, paused=paused)
         if rc != 0:
-            raise PkgError(_dlc_left_out(rc, out) or "Orbis can't list its files")
+            raise PkgError(_dlc_left_out(rc, out) or _i18n.tr("Orbis can't list its files"))
         try:
             listed = json.JSONDecoder().raw_decode(out[out.index("{"):])[0]     # (its warnings may follow)
             want = {i["path"]: i["size"] for i in listed["items"] if i["kind"] == "file"}
         except (ValueError, KeyError, TypeError):
-            raise PkgError("Orbis's file list couldn't be read") from None
+            raise PkgError(_i18n.tr("Orbis's file list couldn't be read")) from None
         why = _dlc_left_out(*_dlc_orbis(exe, "verify", "--integrity", "-q", src, stop=stop, paused=paused))
         if why:
             raise PkgError(why)
@@ -373,7 +377,7 @@ def unpack_dlc(exe, src, mine=(), before=None, stop=None, paused=None):
         if not why and PKG_SFO not in got:
             bad.insert(0, PKG_SFO)                       # (shadPS4 knows an add-on by its param.sfo)
         if why or bad:
-            raise PkgError(why or "it didn't unpack whole (%s)" % bad[0])
+            raise PkgError(why or _i18n.tr("it didn't unpack whole (%s)") % bad[0])
         for p in got.values():
             _core.sync_file(p)                           # on disk before it takes its name (a power cut)
         if os.path.lexists(to):
@@ -396,11 +400,11 @@ def pkg_folder_check(path, full=False, stop=None):
             with open(os.path.join(path, *rel.split("/")), "rb") as f:
                 head = f.read(4)
         except FileNotFoundError:
-            return "Missing file: %s" % rel, "damaged"
+            return _i18n.tr("Missing file: %s") % rel, "damaged"
         if head not in magics:
-            return "Damaged file: %s" % rel, "damaged"
+            return _i18n.tr("Damaged file: %s") % rel, "damaged"
     if path.lower().endswith(PKG_FOLDER) and not os.path.lexists(pkg_launcher(path)):
-        return "Missing file: %s (EmulationStation can't list the game without it)" % os.path.basename(pkg_launcher(path)), "damaged"
+        return _i18n.tr("Missing file: %s (EmulationStation can't list the game without it)") % os.path.basename(pkg_launcher(path)), "damaged"
     if full:
         def unreadable(e):
             raise e
@@ -415,5 +419,5 @@ def pkg_folder_check(path, full=False, stop=None):
                         if stop:
                             stop()
                 if got != want:
-                    return "Can't read %s to its end" % os.path.relpath(p, path), "damaged"
+                    return _i18n.tr("Can't read %s to its end") % os.path.relpath(p, path), "damaged"
     return None
