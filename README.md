@@ -5,8 +5,8 @@ A controller-driven app that runs **on a Batocera box**: browse and search a
 games straight into the right `/userdata/roms/<system>/` folder — extracted,
 optionally CHD-compressed, with EmulationStation metadata and cover art.
 
-Built for **Batocera 43** (pygame 2.6, Python 3.12) and tested against
-**RomM 5.5** (5.3 and 5.4 work too). Draws natively at any resolution, 720p to 4K.
+Runs on **Batocera 43 and 44** (pygame 2.6; Python 3.12 on 43, 3.14 on 44)
+and is tested against **RomM 5.5** (5.3 and 5.4 work too). Draws natively at any resolution, 720p to 4K.
 
 > **Use it with care.** RomM-o-Cera is a hobby project with one author and few
 > users so far. It downloads, unpacks, converts and deletes files on your box:

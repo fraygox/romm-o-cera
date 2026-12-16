@@ -4,6 +4,9 @@ Start with the [main README](../README.md) to install it. These pages cover
 everything it does, one topic each. They're easiest to read on the
 [documentation site](https://fraygox.github.io/romm-o-cera/), which has search.
 
+RomM-o-Cera runs on Batocera 43 and 44. Where the two differ (how
+EmulationStation takes new games, where PS4 system modules go), the page says so.
+
 | Page | What's in it |
 |---|---|
 | [Browsing and downloading](browsing-and-downloading.md) | Finding games, other versions of a game, Game night, Backlog, the list menu and its filters, collections, Play now, the download queue, space, download hours, game info |
