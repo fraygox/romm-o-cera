@@ -24,7 +24,8 @@ def keys(st):
     return [it[0] for it in st.items()]
 
 
-TITLES = ["RomM server", "Controller", "Downloads", "Metadata", "Disc compression", "This app", "Updates"]
+TITLES = ["RomM server", "Controller", "Downloads", "Metadata", "Disc compression", "Appearance", "Sounds",
+          "Performance", "Help", "Updates"]
 
 
 def test_settings_opens_on_the_hub_with_a_row_a_section(ui, rb):
@@ -110,7 +111,8 @@ def test_the_hub_says_each_sections_state(ui, rb):
     rb.apply_theme("xbox")
     by = {t: st.headline(t, rows) for _, t, rows in st.sections()}
     assert by["RomM server"] == "https://romm.lan" and by["Downloads"] == "10 pm – 6 am"
-    assert by["Metadata"] == "Box art" and by["This app"] == "Xbox" and by["Controller"].startswith("Auto")
+    assert by["Metadata"] == "Box art" and by["Appearance"] == "Xbox" and by["Controller"].startswith("Auto")
+    assert by["Sounds"] == "Classic" and by["Help"] == "" and by["Performance"] == ""
     assert by["Updates"] == "v" + rommlib.VERSION_LABEL
     app.update_tag = "v0.10.0+n20261013.2002.c7cb0e9"
     assert st.headline("Updates", []) == "Update available"

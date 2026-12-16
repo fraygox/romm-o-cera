@@ -11,6 +11,7 @@ from rbui import APP_NAME, pads, server, theme
 from rbui.theme import S, THEMES
 from rbui.draw import card, chevron, hline, marquee, measure, rich_text, rrect, scroll_text, scrollbar, text
 from rbui.pads import style_from_names, STYLE_NAMES
+from rbui.sfx import STYLES as SOUND_STYLES
 from rbui.screens.base import Screen
 from rbui.screens.text_input import TextInputScreen
 from rbui.screens.about import CreditsScreen, docs_qr, DocsScreen, draw_qr
@@ -45,7 +46,10 @@ class SettingsScreen(Screen):
         "Downloads": ("When, how fast and how much room", "hours"),
         "Metadata": ("What EmulationStation gets for a game", "esimage"),
         "Disc compression": ("CHD, RVZ, 3DS, Xbox, Wii U, PS3 and PS4", None),
-        "This app": ("Theme, sounds, covers, BIOS, docs", "theme"),
+        "Appearance": ("Theme and the size of the tiles", "theme"),
+        "Sounds": ("Their style, and how loud they are", "soundstyle"),
+        "Performance": ("GPU, frame rate and the cover cache", ""),
+        "Help": ("BIOS check, documentation, credits, reset", ""),
         "Updates": ("Channel, daily check, what's new", "update"),
     }
 
@@ -153,24 +157,28 @@ class SettingsScreen(Screen):
             row("chdlowmem", onoff(cfg["chd_low_memory"]) if isinstance(cfg["chd_low_memory"], bool) else
                 "Auto (%s)" % ", ".join([onoff(rommlib.chd_low_memory(cfg))] +
                                         (["%s RAM" % human_size(rommlib.total_ram())] if rommlib.total_ram() else []))),
-            sec("This app"),
+            sec("Appearance"),
             row("theme", self._theme_value()),
             table("themeauto"),
             table("colltiles"),
+            sec("Sounds"),
+            table("soundstyle"),
             table("sounds"),
             table("popupsounds"),
-            table("cachelimit"),
+            sec("Performance"),
             table("gpu"),
             table("maxfps"),
             table("framecounter"),
             ("profile", "Record a profile", "Recording…" if self.app.perf.rec else "10 seconds",
              "Where the time goes, for a bug report"),
+            table("cachelimit"),
             ("cache", "Clear cover cache",
              human_size(self.cache_bytes) if self.cache_bytes is not None else "…",
              "Covers re-download as you browse"),
+            sec("Help"),
+            ("docs", "Documentation", "QR code", "Open it on your phone"),
             ("bios", "BIOS files", "Open", "What each system needs, and what RomM has"),
             ("credits", "Credits and licenses", "Open", "The software RomM-o-Cera uses or downloads"),
-            ("docs", "Documentation", "QR code", "Open it on your phone"),
             ("resetcfg", "Reset settings", "Can't be read" if rommlib.config_unreadable() else "Reset",
              "Start over from the defaults; the old file is kept"),
             sec("Updates"),
@@ -210,6 +218,7 @@ class SettingsScreen(Screen):
         "keepfree": lambda cfg: "%d GB" % float(cfg["keep_free_gb"]) if cfg["keep_free_gb"] else "Nothing (fill the disk)",
         "speedall": lambda cfg: "%g MB/s" % float(cfg["download_speed"]) if cfg["download_speed"] else "No limit",
         "speed": lambda cfg: "%g MB/s" % float(cfg["speed_while_playing"]) if cfg["speed_while_playing"] else "No limit",
+        "soundstyle": lambda cfg: SOUND_STYLES.get(cfg["sound_style"], SOUND_STYLES["classic"])[0],
         "sounds": lambda cfg: {"normal": "On", "quiet": "Quiet", "off": "Off"}.get(cfg["sounds"], "On"),
         "popupsounds": lambda cfg: {"normal": "On", "quiet": "Quiet", "off": "Off"}.get(cfg["popup_sounds"], "On"),
         "colltiles": lambda cfg: {"small": "Small", "medium": "Medium", "large": "Large"}.get(
@@ -231,6 +240,10 @@ class SettingsScreen(Screen):
     def _sounds(self, app):
         app.sfx.set_level(app.cfg["sounds"])
         app.sfx.play("toggle")
+
+    def _sound_style(self, app):
+        app.sfx.set_style(app.cfg["sound_style"])
+        app.sfx.play("ok")                        # how it sounds now
 
     def _popup_sounds(self, app):
         app.sfx.set_popup_level(app.cfg["popup_sounds"])
@@ -266,6 +279,7 @@ class SettingsScreen(Screen):
         "wake": _wake,
         "sounds": _sounds,
         "popup_sounds": _popup_sounds,
+        "sound_style": _sound_style,
         "cache_limit": _cache_limit,
         "update_channel": _update_channel,
         "check_updates": _check_updates,
@@ -737,6 +751,7 @@ class SettingsScreen(Screen):
             close()
 
     ROW_H, HEAD_H, TOP, BOTTOM = 57, 40, 84, 638
+    HUB_ROW_H = 55                 # the hub's rows sit a little closer: its ten sections fit without scrolling
     PANEL = pygame.Rect(776, 84, 472, 554)
 
     def headline(self, title, rows):
@@ -745,7 +760,7 @@ class SettingsScreen(Screen):
         row = self.SECTIONS[title][1]
         if row == "update" and self.app.update_tag:      # a nightly's tag is long: just that there is one
             return "Update available"
-        if row:
+        if row is not None:                              # "": nothing to say (Help's rows only open things)
             return next((it[2] for it in items if it[0] == row), "")
         states = [items[i][2] for i in rows if items[i][2] in ("On", "Off", "Not available")]
         return "%d of %d on" % (states.count("On"), len(states))
@@ -761,18 +776,19 @@ class SettingsScreen(Screen):
         sec = self.current()
         hub = sec is None
         shown = [h for h, _, _ in self.sections()] if hub else [sec[0]] + sec[2]
+        row_h = self.HUB_ROW_H if hub else self.ROW_H
         ys, y = {}, 0                      # layout in list space
         for i in shown:
             ys[i] = y
-            y += self.HEAD_H if items[i][0] == "§" and not hub else self.ROW_H
+            y += self.HEAD_H if items[i][0] == "§" and not hub else row_h
         total, view = y, self.BOTTOM - self.TOP
         top_of = ys[self.sel] - (self.HEAD_H if not hub and self.sel == sec[2][0] else 0)   # the header stays with its first row
         if self.tapped == self.sel and -2 <= ys[self.sel] - self.scroll <= view - 52:
             pass                               # a tapped row stays under the finger
         elif top_of < self.scroll:
             self.scroll = top_of
-        elif ys[self.sel] + self.ROW_H > self.scroll + view:
-            need = ys[self.sel] + self.ROW_H - view
+        elif ys[self.sel] + row_h > self.scroll + view:
+            need = ys[self.sel] + row_h - view
             self.scroll = min(y for y in ys.values() if y >= need)     # start on a whole row
         self.scroll = max(0, min(self.scroll, max(0, total - view)))
         clip = c.get_clip()

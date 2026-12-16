@@ -1087,6 +1087,8 @@ SCENES = [
     ("settings-switchkeys", lambda: app.push(settings_at("switchkeys"))),
     ("settings-nszblock", lambda: app.push(settings_at("nszblock"))),
     ("settings-app", lambda: app.push(settings_at("credits"))),
+    ("settings-soundstyle", lambda: (app.cfg.update(sound_style="glass"), app.push(settings_at("soundstyle")))),
+    ("settings-performance", lambda: app.push(settings_at("maxfps"))),
     ("settings-sounds", lambda: (app.cfg.update(sounds="quiet", popup_sounds="off"), app.push(settings_at("popupsounds")))),
     ("rvz-confirm", lambda: (app.push(settings_at("rvz")), app.stack[-1]._toggle_tool("rvz"))),
     ("credits", lambda: app.push(rb.CreditsScreen(app))),

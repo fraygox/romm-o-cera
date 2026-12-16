@@ -1,8 +1,8 @@
 # Settings
 
 **Settings** is on the home screen. It opens on a hub: one row a section
-(RomM server, Controller, Downloads, Metadata, Disc compression, This app,
-Updates), each with its state beside it (the server address, the download
+(RomM server, Controller, Downloads, Metadata, Disc compression, Appearance,
+Sounds, Performance, Help, Updates), each with its state beside it (the server address, the download
 hours, how many converters are on…), and the panel on the right lists every
 setting in the selected section with its current value. **A** opens a section
 on its own screen: its rows, with the panel explaining the selected one.
@@ -42,10 +42,19 @@ The other rows are settings, each explained in the panel when it's selected
 and listed with its key under [`config.json`](#configjson): among them
 **Confirm button** and **Button labels** (Controller), **Download speed
 limit**, **Download speed while playing**, **Popup when downloads finish** (in
-EmulationStation, after you leave) and **Popups in the app** (Downloads), **Sounds**
-(the clicks as you browse) and **Popup sounds** (the chime a popup makes when a
-download is ready, queued or failed), each On, Quiet or Off on its own, and
-**Cover cache limit** (This app).
+EmulationStation, after you leave) and **Popups in the app** (Downloads), and
+**Cover cache limit** (Performance).
+
+**Sounds**
+
+- **Sound style** picks the set of sounds the app makes, the clicks and the
+  chimes together: Classic (the sounds it always had, and the default),
+  Arcade (an 8-bit cabinet), Wood (knocks on wooden blocks), Glass (bells
+  that ring on), Deep (low, round tones) or Laser (sliding chirps). Each step
+  plays the style you land on. Every style is as loud as Classic.
+- **Browsing sounds** (the clicks as you move and press) and **Popup sounds** (the chime a
+  popup makes when a download is ready, queued or failed) are each On, Quiet
+  or Off on its own, whatever the style.
 
 **Metadata**
 
@@ -71,17 +80,20 @@ RomM has a piece of media only when its `config.yml` lists it under
 
 Turning something off here doesn't remove what EmulationStation already has.
 
-**This app**
+**Performance**
 
 - **Clear cover cache** deletes every cached cover (the row shows how much
   they take); they download again as you browse.
+
+**Help**
+
+- **Documentation** shows a QR code for this documentation in the panel
+  beside the list; point your phone's camera at it to open the site. Confirm
+  shows the code full size, for a far couch.
 - **BIOS files** opens the BIOS check: what each system needs, what's
   missing, and what your RomM can fill in.
 - **Credits and licenses** lists the software RomM-o-Cera is built on or
   downloads, and its licenses.
-- **Documentation** shows a QR code for this documentation in the panel
-  beside the list; point your phone's camera at it to open the site. Confirm
-  shows the code full size, for a far couch.
 - **Reset settings** puts every setting back to its default, including the
   server address and token. The old file is kept beside it as
   `config.json.bad-<date>`, so nothing is lost.
@@ -111,7 +123,7 @@ Turning something off here doesn't remove what EmulationStation already has.
 on for boxes with less than 4 GB of RAM, and the row says which it is and
 why ("Auto (Off, 8.0 GB RAM)").
 
-**Theme** (in This app) sets the colours of the whole app: 26 themes and a
+**Theme** (in Appearance) sets the colours of the whole app: 26 themes and a
 Custom one of your own; Default, PlayStation, Xbox, Kyoto and Red Visor also come in a
 pure-black OLED version. Confirm opens
 the theme picker, which previews each theme across the whole app as you move
@@ -121,12 +133,12 @@ Xbox or Kyoto theme for the controller you're holding instead, and the Theme
 row then says what's on screen ("Default (now PlayStation)"). Both are
 described in [Themes](themes.md).
 
-**Collections tile size** (in This app) is Small, Medium or Large: how big
+**Collections tile size** (in Appearance) is Small, Medium or Large: how big
 the cover mosaics on the [Collections](browsing-and-downloading.md#collections)
 screen are, so a shelf shows six, five or four of them and a wall row
 seven, six or four. It takes effect at once.
 
-**Draw with the GPU** (in This app, on by default) has the graphics card draw
+**Draw with the GPU** (in Performance, on by default) has the graphics card draw
 the app, as often as the screen refreshes. Without one the app can use, the
 processor draws it, at 60 frames a second, or 30 on a 4K screen. The change
 counts from the next start. If the app closes before it shows a picture twice in
@@ -209,6 +221,7 @@ file is saved in `/userdata/system/romm-browser/profiles/`.
 | `theme_custom_tint` | `225` | the hue the Custom theme's backgrounds and greys lean toward, `0`–`359` |
 | `theme_custom_strength` | `30` | how far they lean: `0` (neutral grey) to `100` |
 | `theme_custom_mode` | `dark` | the Custom theme's mode: `dark`, `oled` (pure black) or `light` |
+| `sound_style` | `classic` | how the clicks and chimes sound: `classic` (the sounds the app always had), `arcade`, `wood`, `glass`, `deep` or `laser`; anything else is `classic` |
 | `sounds` | `normal` | the clicks as you browse: `normal`, `quiet` or `off` (v0.15.4's `clicks` loads as `normal`, with `popup_sounds` `off`) |
 | `popup_sounds` | `normal` | the chime a popup makes when a download is ready, queued or failed: `normal`, `quiet` or `off` (the popups still show) |
 | `gpu` | `true` | draw the app with the graphics card, as often as the screen refreshes; `false`: on the processor (from the next start) |

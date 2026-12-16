@@ -2374,6 +2374,90 @@
    ],
    "wake": 0
   },
+  "bare/defaults/soundstyle/left": {
+   "bg": 0,
+   "cfg": {
+    "sound_style": "laser"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [
+    "ok"
+   ],
+   "sfx_level": [
+    [
+     "style",
+     "laser"
+    ]
+   ],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/soundstyle/ok": {
+   "bg": 0,
+   "cfg": {
+    "sound_style": "arcade"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [
+    "ok"
+   ],
+   "sfx_level": [
+    [
+     "style",
+     "arcade"
+    ]
+   ],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/soundstyle/right": {
+   "bg": 0,
+   "cfg": {
+    "sound_style": "arcade"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [
+    "ok"
+   ],
+   "sfx_level": [
+    [
+     "style",
+     "arcade"
+    ]
+   ],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
   "bare/defaults/speed/left": {
    "bg": 0,
    "cfg": {
@@ -5358,6 +5442,75 @@
    "toasts": [],
    "wake": 0
   },
+  "full/changed/soundstyle/left": {
+   "bg": 0,
+   "cfg": {
+    "sound_style": "laser"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [
+    "ok"
+   ],
+   "sfx_level": [
+    [
+     "style",
+     "laser"
+    ]
+   ],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/soundstyle/ok": {
+   "bg": 0,
+   "cfg": {
+    "sound_style": "arcade"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [
+    "ok"
+   ],
+   "sfx_level": [
+    [
+     "style",
+     "arcade"
+    ]
+   ],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/soundstyle/right": {
+   "bg": 0,
+   "cfg": {
+    "sound_style": "arcade"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [
+    "ok"
+   ],
+   "sfx_level": [
+    [
+     "style",
+     "arcade"
+    ]
+   ],
+   "toasts": [],
+   "wake": 0
+  },
   "full/changed/speed/left": {
    "bg": 0,
    "cfg": {
@@ -8215,6 +8368,75 @@
    "toasts": [],
    "wake": 0
   },
+  "full/defaults/soundstyle/left": {
+   "bg": 0,
+   "cfg": {
+    "sound_style": "laser"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [
+    "ok"
+   ],
+   "sfx_level": [
+    [
+     "style",
+     "laser"
+    ]
+   ],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/soundstyle/ok": {
+   "bg": 0,
+   "cfg": {
+    "sound_style": "arcade"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [
+    "ok"
+   ],
+   "sfx_level": [
+    [
+     "style",
+     "arcade"
+    ]
+   ],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/soundstyle/right": {
+   "bg": 0,
+   "cfg": {
+    "sound_style": "arcade"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [
+    "ok"
+   ],
+   "sfx_level": [
+    [
+     "style",
+     "arcade"
+    ]
+   ],
+   "toasts": [],
+   "wake": 0
+  },
   "full/defaults/speed/left": {
    "bg": 0,
    "cfg": {
@@ -10961,6 +11183,72 @@
    ],
    "sfx_level": [
     "quiet"
+   ],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/soundstyle/left": {
+   "bg": 0,
+   "cfg": {
+    "sound_style": "laser"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [
+    "ok"
+   ],
+   "sfx_level": [
+    [
+     "style",
+     "laser"
+    ]
+   ],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/soundstyle/ok": {
+   "bg": 0,
+   "cfg": {
+    "sound_style": "arcade"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [
+    "ok"
+   ],
+   "sfx_level": [
+    [
+     "style",
+     "arcade"
+    ]
+   ],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/soundstyle/right": {
+   "bg": 0,
+   "cfg": {
+    "sound_style": "arcade"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [
+    "ok"
+   ],
+   "sfx_level": [
+    [
+     "style",
+     "arcade"
+    ]
    ],
    "toasts": [],
    "wake": 0
@@ -13770,6 +14058,75 @@
    ],
    "sfx_level": [
     "off"
+   ],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/soundstyle/left": {
+   "bg": 0,
+   "cfg": {
+    "sound_style": "laser"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [
+    "ok"
+   ],
+   "sfx_level": [
+    [
+     "style",
+     "laser"
+    ]
+   ],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/soundstyle/ok": {
+   "bg": 0,
+   "cfg": {
+    "sound_style": "arcade"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [
+    "ok"
+   ],
+   "sfx_level": [
+    [
+     "style",
+     "arcade"
+    ]
+   ],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/soundstyle/right": {
+   "bg": 0,
+   "cfg": {
+    "sound_style": "arcade"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [
+    "ok"
+   ],
+   "sfx_level": [
+    [
+     "style",
+     "arcade"
+    ]
    ],
    "toasts": [],
    "wake": 0
@@ -16667,6 +17024,75 @@
    "toasts": [],
    "wake": 0
   },
+  "tools/defaults/soundstyle/left": {
+   "bg": 0,
+   "cfg": {
+    "sound_style": "laser"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [
+    "ok"
+   ],
+   "sfx_level": [
+    [
+     "style",
+     "laser"
+    ]
+   ],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/soundstyle/ok": {
+   "bg": 0,
+   "cfg": {
+    "sound_style": "arcade"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [
+    "ok"
+   ],
+   "sfx_level": [
+    [
+     "style",
+     "arcade"
+    ]
+   ],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/soundstyle/right": {
+   "bg": 0,
+   "cfg": {
+    "sound_style": "arcade"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [
+    "ok"
+   ],
+   "sfx_level": [
+    [
+     "style",
+     "arcade"
+    ]
+   ],
+   "toasts": [],
+   "wake": 0
+  },
   "tools/defaults/speed/left": {
    "bg": 0,
    "cfg": {
@@ -17668,7 +18094,8 @@
   "resetcfg": "Puts every setting back to its default, server and token included. The old file is kept as config.json.bad-…, so nothing is lost.",
   "rollback": "Swaps the previous version back in and restarts the app. The current one is kept, so this can be undone too.",
   "rvz": "Turns GameCube, Wii and Triforce images into RVZ, usually 30-60% smaller and lossless; the original is deleted once the copy is verified. Downloads dolphin-tool (about 8 MB) once.",
-  "sounds": "The clicks as you move around and press buttons. Popup sounds, below, has the chimes.",
+  "sounds": "The clicks as you move around and press buttons: On, Quiet or Off. Popup sounds, below, has the chimes.",
+  "soundstyle": "The set of sounds the app makes: the clicks as you browse and the chimes of a popup. Classic is how it always sounded. Each step plays the new style. Browsing sounds and Popup sounds, below, set how loud they are.",
   "speed": "Caps background downloads while a game runs, so online play and streaming stay smooth.",
   "speedall": "Caps downloads at this speed, in the app and in the background, so they don't take the whole connection.",
   "squashfs": "Packs Xbox games into squashfs, usually 15-45% smaller, which Batocera opens at launch. Lossless, verified before the original is deleted. Full disc images need Make Xbox images bootable.",
@@ -18356,6 +18783,24 @@
     "Back"
    ]
   ],
+  "soundstyle": [
+   [
+    "A",
+    "Change"
+   ],
+   [
+    "LEFT RIGHT",
+    "Choose"
+   ],
+   [
+    "L R",
+    "Section"
+   ],
+   [
+    "B",
+    "Back"
+   ]
+  ],
   "speed": [
    [
     "A",
@@ -18957,7 +19402,7 @@
    ],
    [
     "§",
-    "This app",
+    "Appearance",
     "",
     ""
    ],
@@ -18980,10 +19425,22 @@
     "How many mosaics a shelf shows"
    ],
    [
-    "sounds",
+    "§",
     "Sounds",
+    "",
+    ""
+   ],
+   [
+    "soundstyle",
+    "Sound style",
+    "Classic",
+    "How the clicks and chimes sound"
+   ],
+   [
+    "sounds",
+    "Browsing sounds",
     "Quiet",
-    "Clicks as you browse"
+    "Clicks as you move and press"
    ],
    [
     "popupsounds",
@@ -18992,10 +19449,10 @@
     "Chimes when a popup shows"
    ],
    [
-    "cachelimit",
-    "Cover cache limit",
-    "4.0 GB",
-    "Least recently seen covers are removed first"
+    "§",
+    "Performance",
+    "",
+    ""
    ],
    [
     "gpu",
@@ -19022,10 +19479,28 @@
     "Where the time goes, for a bug report"
    ],
    [
+    "cachelimit",
+    "Cover cache limit",
+    "4.0 GB",
+    "Least recently seen covers are removed first"
+   ],
+   [
     "cache",
     "Clear cover cache",
     "121 KB",
     "Covers re-download as you browse"
+   ],
+   [
+    "§",
+    "Help",
+    "",
+    ""
+   ],
+   [
+    "docs",
+    "Documentation",
+    "QR code",
+    "Open it on your phone"
    ],
    [
     "bios",
@@ -19038,12 +19513,6 @@
     "Credits and licenses",
     "Open",
     "The software RomM-o-Cera uses or downloads"
-   ],
-   [
-    "docs",
-    "Documentation",
-    "QR code",
-    "Open it on your phone"
    ],
    [
     "resetcfg",
@@ -19355,7 +19824,7 @@
    ],
    [
     "§",
-    "This app",
+    "Appearance",
     "",
     ""
    ],
@@ -19378,10 +19847,22 @@
     "How many mosaics a shelf shows"
    ],
    [
-    "sounds",
+    "§",
     "Sounds",
+    "",
+    ""
+   ],
+   [
+    "soundstyle",
+    "Sound style",
+    "Classic",
+    "How the clicks and chimes sound"
+   ],
+   [
+    "sounds",
+    "Browsing sounds",
     "On",
-    "Clicks as you browse"
+    "Clicks as you move and press"
    ],
    [
     "popupsounds",
@@ -19390,10 +19871,10 @@
     "Chimes when a popup shows"
    ],
    [
-    "cachelimit",
-    "Cover cache limit",
-    "1.0 GB",
-    "Least recently seen covers are removed first"
+    "§",
+    "Performance",
+    "",
+    ""
    ],
    [
     "gpu",
@@ -19420,10 +19901,28 @@
     "Where the time goes, for a bug report"
    ],
    [
+    "cachelimit",
+    "Cover cache limit",
+    "1.0 GB",
+    "Least recently seen covers are removed first"
+   ],
+   [
     "cache",
     "Clear cover cache",
     "121 KB",
     "Covers re-download as you browse"
+   ],
+   [
+    "§",
+    "Help",
+    "",
+    ""
+   ],
+   [
+    "docs",
+    "Documentation",
+    "QR code",
+    "Open it on your phone"
    ],
    [
     "bios",
@@ -19436,12 +19935,6 @@
     "Credits and licenses",
     "Open",
     "The software RomM-o-Cera uses or downloads"
-   ],
-   [
-    "docs",
-    "Documentation",
-    "QR code",
-    "Open it on your phone"
    ],
    [
     "resetcfg",
@@ -19753,7 +20246,7 @@
    ],
    [
     "§",
-    "This app",
+    "Appearance",
     "",
     ""
    ],
@@ -19776,10 +20269,22 @@
     "How many mosaics a shelf shows"
    ],
    [
-    "sounds",
+    "§",
     "Sounds",
+    "",
+    ""
+   ],
+   [
+    "soundstyle",
+    "Sound style",
+    "Classic",
+    "How the clicks and chimes sound"
+   ],
+   [
+    "sounds",
+    "Browsing sounds",
     "On",
-    "Clicks as you browse"
+    "Clicks as you move and press"
    ],
    [
     "popupsounds",
@@ -19788,10 +20293,10 @@
     "Chimes when a popup shows"
    ],
    [
-    "cachelimit",
-    "Cover cache limit",
-    "1.0 GB",
-    "Least recently seen covers are removed first"
+    "§",
+    "Performance",
+    "",
+    ""
    ],
    [
     "gpu",
@@ -19818,10 +20323,28 @@
     "Where the time goes, for a bug report"
    ],
    [
+    "cachelimit",
+    "Cover cache limit",
+    "1.0 GB",
+    "Least recently seen covers are removed first"
+   ],
+   [
     "cache",
     "Clear cover cache",
     "121 KB",
     "Covers re-download as you browse"
+   ],
+   [
+    "§",
+    "Help",
+    "",
+    ""
+   ],
+   [
+    "docs",
+    "Documentation",
+    "QR code",
+    "Open it on your phone"
    ],
    [
     "bios",
@@ -19834,12 +20357,6 @@
     "Credits and licenses",
     "Open",
     "The software RomM-o-Cera uses or downloads"
-   ],
-   [
-    "docs",
-    "Documentation",
-    "QR code",
-    "Open it on your phone"
    ],
    [
     "resetcfg",
@@ -20151,7 +20668,7 @@
    ],
    [
     "§",
-    "This app",
+    "Appearance",
     "",
     ""
    ],
@@ -20174,10 +20691,22 @@
     "How many mosaics a shelf shows"
    ],
    [
-    "sounds",
+    "§",
     "Sounds",
+    "",
+    ""
+   ],
+   [
+    "soundstyle",
+    "Sound style",
+    "Classic",
+    "How the clicks and chimes sound"
+   ],
+   [
+    "sounds",
+    "Browsing sounds",
     "Quiet",
-    "Clicks as you browse"
+    "Clicks as you move and press"
    ],
    [
     "popupsounds",
@@ -20186,10 +20715,10 @@
     "Chimes when a popup shows"
    ],
    [
-    "cachelimit",
-    "Cover cache limit",
-    "4.0 GB",
-    "Least recently seen covers are removed first"
+    "§",
+    "Performance",
+    "",
+    ""
    ],
    [
     "gpu",
@@ -20216,10 +20745,28 @@
     "Where the time goes, for a bug report"
    ],
    [
+    "cachelimit",
+    "Cover cache limit",
+    "4.0 GB",
+    "Least recently seen covers are removed first"
+   ],
+   [
     "cache",
     "Clear cover cache",
     "…",
     "Covers re-download as you browse"
+   ],
+   [
+    "§",
+    "Help",
+    "",
+    ""
+   ],
+   [
+    "docs",
+    "Documentation",
+    "QR code",
+    "Open it on your phone"
    ],
    [
     "bios",
@@ -20232,12 +20779,6 @@
     "Credits and licenses",
     "Open",
     "The software RomM-o-Cera uses or downloads"
-   ],
-   [
-    "docs",
-    "Documentation",
-    "QR code",
-    "Open it on your phone"
    ],
    [
     "resetcfg",
@@ -20543,7 +21084,7 @@
    ],
    [
     "§",
-    "This app",
+    "Appearance",
     "",
     ""
    ],
@@ -20566,10 +21107,22 @@
     "How many mosaics a shelf shows"
    ],
    [
-    "sounds",
+    "§",
     "Sounds",
+    "",
+    ""
+   ],
+   [
+    "soundstyle",
+    "Sound style",
+    "Classic",
+    "How the clicks and chimes sound"
+   ],
+   [
+    "sounds",
+    "Browsing sounds",
     "On",
-    "Clicks as you browse"
+    "Clicks as you move and press"
    ],
    [
     "popupsounds",
@@ -20578,10 +21131,10 @@
     "Chimes when a popup shows"
    ],
    [
-    "cachelimit",
-    "Cover cache limit",
-    "1.0 GB",
-    "Least recently seen covers are removed first"
+    "§",
+    "Performance",
+    "",
+    ""
    ],
    [
     "gpu",
@@ -20608,10 +21161,28 @@
     "Where the time goes, for a bug report"
    ],
    [
+    "cachelimit",
+    "Cover cache limit",
+    "1.0 GB",
+    "Least recently seen covers are removed first"
+   ],
+   [
     "cache",
     "Clear cover cache",
     "…",
     "Covers re-download as you browse"
+   ],
+   [
+    "§",
+    "Help",
+    "",
+    ""
+   ],
+   [
+    "docs",
+    "Documentation",
+    "QR code",
+    "Open it on your phone"
    ],
    [
     "bios",
@@ -20624,12 +21195,6 @@
     "Credits and licenses",
     "Open",
     "The software RomM-o-Cera uses or downloads"
-   ],
-   [
-    "docs",
-    "Documentation",
-    "QR code",
-    "Open it on your phone"
    ],
    [
     "resetcfg",
@@ -20935,7 +21500,7 @@
    ],
    [
     "§",
-    "This app",
+    "Appearance",
     "",
     ""
    ],
@@ -20958,10 +21523,22 @@
     "How many mosaics a shelf shows"
    ],
    [
-    "sounds",
+    "§",
     "Sounds",
+    "",
+    ""
+   ],
+   [
+    "soundstyle",
+    "Sound style",
+    "Classic",
+    "How the clicks and chimes sound"
+   ],
+   [
+    "sounds",
+    "Browsing sounds",
     "On",
-    "Clicks as you browse"
+    "Clicks as you move and press"
    ],
    [
     "popupsounds",
@@ -20970,10 +21547,10 @@
     "Chimes when a popup shows"
    ],
    [
-    "cachelimit",
-    "Cover cache limit",
-    "1.0 GB",
-    "Least recently seen covers are removed first"
+    "§",
+    "Performance",
+    "",
+    ""
    ],
    [
     "gpu",
@@ -21000,10 +21577,28 @@
     "Where the time goes, for a bug report"
    ],
    [
+    "cachelimit",
+    "Cover cache limit",
+    "1.0 GB",
+    "Least recently seen covers are removed first"
+   ],
+   [
     "cache",
     "Clear cover cache",
     "…",
     "Covers re-download as you browse"
+   ],
+   [
+    "§",
+    "Help",
+    "",
+    ""
+   ],
+   [
+    "docs",
+    "Documentation",
+    "QR code",
+    "Open it on your phone"
    ],
    [
     "bios",
@@ -21016,12 +21611,6 @@
     "Credits and licenses",
     "Open",
     "The software RomM-o-Cera uses or downloads"
-   ],
-   [
-    "docs",
-    "Documentation",
-    "QR code",
-    "Open it on your phone"
    ],
    [
     "resetcfg",
@@ -21327,7 +21916,7 @@
    ],
    [
     "§",
-    "This app",
+    "Appearance",
     "",
     ""
    ],
@@ -21350,10 +21939,22 @@
     "How many mosaics a shelf shows"
    ],
    [
-    "sounds",
+    "§",
     "Sounds",
+    "",
+    ""
+   ],
+   [
+    "soundstyle",
+    "Sound style",
+    "Classic",
+    "How the clicks and chimes sound"
+   ],
+   [
+    "sounds",
+    "Browsing sounds",
     "Quiet",
-    "Clicks as you browse"
+    "Clicks as you move and press"
    ],
    [
     "popupsounds",
@@ -21362,10 +21963,10 @@
     "Chimes when a popup shows"
    ],
    [
-    "cachelimit",
-    "Cover cache limit",
-    "4.0 GB",
-    "Least recently seen covers are removed first"
+    "§",
+    "Performance",
+    "",
+    ""
    ],
    [
     "gpu",
@@ -21392,10 +21993,28 @@
     "Where the time goes, for a bug report"
    ],
    [
+    "cachelimit",
+    "Cover cache limit",
+    "4.0 GB",
+    "Least recently seen covers are removed first"
+   ],
+   [
     "cache",
     "Clear cover cache",
     "121 KB",
     "Covers re-download as you browse"
+   ],
+   [
+    "§",
+    "Help",
+    "",
+    ""
+   ],
+   [
+    "docs",
+    "Documentation",
+    "QR code",
+    "Open it on your phone"
    ],
    [
     "bios",
@@ -21408,12 +22027,6 @@
     "Credits and licenses",
     "Open",
     "The software RomM-o-Cera uses or downloads"
-   ],
-   [
-    "docs",
-    "Documentation",
-    "QR code",
-    "Open it on your phone"
    ],
    [
     "resetcfg",
@@ -21719,7 +22332,7 @@
    ],
    [
     "§",
-    "This app",
+    "Appearance",
     "",
     ""
    ],
@@ -21742,10 +22355,22 @@
     "How many mosaics a shelf shows"
    ],
    [
-    "sounds",
+    "§",
     "Sounds",
+    "",
+    ""
+   ],
+   [
+    "soundstyle",
+    "Sound style",
+    "Classic",
+    "How the clicks and chimes sound"
+   ],
+   [
+    "sounds",
+    "Browsing sounds",
     "On",
-    "Clicks as you browse"
+    "Clicks as you move and press"
    ],
    [
     "popupsounds",
@@ -21754,10 +22379,10 @@
     "Chimes when a popup shows"
    ],
    [
-    "cachelimit",
-    "Cover cache limit",
-    "1.0 GB",
-    "Least recently seen covers are removed first"
+    "§",
+    "Performance",
+    "",
+    ""
    ],
    [
     "gpu",
@@ -21784,10 +22409,28 @@
     "Where the time goes, for a bug report"
    ],
    [
+    "cachelimit",
+    "Cover cache limit",
+    "1.0 GB",
+    "Least recently seen covers are removed first"
+   ],
+   [
     "cache",
     "Clear cover cache",
     "121 KB",
     "Covers re-download as you browse"
+   ],
+   [
+    "§",
+    "Help",
+    "",
+    ""
+   ],
+   [
+    "docs",
+    "Documentation",
+    "QR code",
+    "Open it on your phone"
    ],
    [
     "bios",
@@ -21800,12 +22443,6 @@
     "Credits and licenses",
     "Open",
     "The software RomM-o-Cera uses or downloads"
-   ],
-   [
-    "docs",
-    "Documentation",
-    "QR code",
-    "Open it on your phone"
    ],
    [
     "resetcfg",

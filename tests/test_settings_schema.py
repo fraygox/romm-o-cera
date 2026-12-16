@@ -89,6 +89,9 @@ class _Sfx:
     def set_level(self, lv):
         self.rec["sfx_level"].append(lv)
 
+    def set_style(self, style):
+        self.rec["sfx_level"].append(["style", style])
+
     def set_popup_level(self, lv):
         self.rec["sfx_level"].append(["popup", lv])
 
@@ -256,7 +259,8 @@ DEFAULTS_LITERAL = [
     ("ps3_decrypt", False), ("ps4_pkg", False), ("cache_limit_mb", 1024), ("download_hours", "any"), ("background_downloads", True),
     ("download_speed", 0), ("speed_while_playing", 0), ("notify", True), ("notify_app", True), ("manuals", True),
     ("es_image", "screenshot"),
-    ("es_video_mb", 50), ("es_extra_art", True), ("es_tags", True), ("sounds", "normal"),
+    ("es_video_mb", 50), ("es_extra_art", True), ("es_tags", True), ("sound_style", "classic"),
+    ("sounds", "normal"),
     ("popup_sounds", "normal"),
     ("collection_tiles", "medium"), ("gpu", True), ("max_fps", 0), ("frame_counter", "off"), ("theme", "default"), ("update_channel", "stable"),
     ("theme_auto", False),

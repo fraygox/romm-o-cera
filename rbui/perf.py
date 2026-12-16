@@ -1,4 +1,4 @@
-"""The frame counter (Settings, This app) and the profiler behind it: how long frames take, and where the
+"""The frame counter (Settings, Performance) and the profiler behind it: how long frames take, and where the
 time goes. Perf.frame() is told about every frame; overlay() draws what "frame_counter" asks for."""
 import cProfile
 import io

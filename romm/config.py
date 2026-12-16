@@ -46,6 +46,9 @@ class Setting:
     valid: Optional[Callable] = None   # valid(value) -> False: config.json's value is dropped, the default applies
 
 
+# Sound style's choices, Classic (the sounds the app always had) first; rbui/sfx.py has each one's sounds
+SOUND_STYLES = ("classic", "arcade", "wood", "glass", "deep", "laser")
+
 SETTINGS = (
     Setting("url", "",                  # your RomM, e.g. https://romm.example.com
             row="url", label="Server address", sub="{A} to edit (http:// or https://)",
@@ -237,11 +240,19 @@ SETTINGS = (
             kind="onoff", effects=("downloader",),
             help="Tells EmulationStation the game's region (its flag), languages and series, from RomM's "
                  "file-name tags and metadata."),
+    Setting("sound_style", "classic",   # how the clicks and chimes sound: one of SOUND_STYLES
+            row="soundstyle", label="Sound style", sub="How the clicks and chimes sound",
+            kind="choice", choices=SOUND_STYLES, effects=("sound_style",),
+            valid=lambda v: v in SOUND_STYLES,
+            help="The set of sounds the app makes: the clicks as you browse and the chimes of a popup. Classic "
+                 "is how it always sounded. Each step plays the new style. Browsing sounds and Popup sounds, below, "
+                 "set how loud they are."),
     Setting("sounds", "normal",         # clicks as you browse: normal | quiet | off
-            row="sounds", label="Sounds", sub="Clicks as you browse",
+            row="sounds", label="Browsing sounds", sub="Clicks as you move and press",
             kind="choice", choices=("normal", "quiet", "off"), effects=("sounds",),
             valid=lambda v: v in ("normal", "quiet", "off"),
-            help="The clicks as you move around and press buttons. Popup sounds, below, has the chimes."),
+            help="The clicks as you move around and press buttons: On, Quiet or Off. Popup sounds, below, has "
+                 "the chimes."),
     Setting("popup_sounds", "normal",   # a popup's chime (download ready, queued, failed): normal | quiet | off
             row="popupsounds", label="Popup sounds", sub="Chimes when a popup shows",
             kind="choice", choices=("normal", "quiet", "off"), effects=("popup_sounds",),
