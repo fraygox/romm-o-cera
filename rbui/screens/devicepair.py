@@ -4,6 +4,7 @@ import time
 
 import pygame
 import rommlib
+from rommlib import tr as _, trn as _n
 from rbui import server, theme
 from rbui.theme import W
 from rbui.draw import rrect, scroll_text, text, wrap
@@ -34,10 +35,10 @@ class DevicePairScreen(Screen):
         self.start()
 
     def crumbs(self):
-        return ["Settings", "RomM server", "Pair by scanning a code"]
+        return [_("Settings"), _("RomM server"), _("Pair by scanning a code")]
 
     def hints(self):
-        return ([("A", "New code")] if self.error else []) + [("B", "Back")]
+        return ([("A", _("New code"))] if self.error else []) + [("B", _("Back"))]
 
     def leave(self):
         self.gen += 1
@@ -94,7 +95,7 @@ class DevicePairScreen(Screen):
         def err(e):
             if gen != self.gen:
                 return
-            if "Can't reach RomM" in str(e):          # a blip: the code is still good, ask again
+            if "Can't reach RomM" in str(e):          # a blip: the code is still good, ask again (romm/api.py's text)
                 self.asking, self.next_poll = False, time.monotonic() + flow["interval"]
             else:
                 self.failed(gen, e)
@@ -106,17 +107,17 @@ class DevicePairScreen(Screen):
         rrect(c, theme.PANEL, p, 16)
         box = pygame.Rect(p.left + 32, p.top + 32, 490, p.height - 64)
         x, w = box.right + 40, p.right - 32 - (box.right + 40)
-        text(c, self.f.h2, "Pair by scanning a code", (x, p.top + 60), theme.TEXT, maxw=w)
+        text(c, self.f.h2, _("Pair by scanning a code"), (x, p.top + 60), theme.TEXT, maxw=w)
         yy = p.top + 108
         if self.error:
-            lines = [(self.error, theme.RED), ("Press {A} for a new code.", theme.DIM)]
+            lines = [(self.error, theme.RED), (_("Press {A} for a new code."), theme.DIM)]
         elif not self.flow:
-            lines = [("Asking RomM for a code…", theme.DIM)]
+            lines = [(_("Asking RomM for a code…"), theme.DIM)]
         else:
             draw_qr(c, self.qr, box)
             left = max(0, int(self.ends - time.monotonic()))
-            lines = [("Point your phone's camera at the code, sign in to RomM and approve this box.", theme.DIM),
-                     ("Or open RomM, go to /pair/device and type this code:", theme.DIM)]
+            lines = [(_("Point your phone's camera at the code, sign in to RomM and approve this box."), theme.DIM),
+                     (_("Or open RomM, go to /pair/device and type this code:"), theme.DIM)]
         for para, col in lines:
             for ln in wrap(self.f.body, para, w):
                 text(c, self.f.body, ln, (x, yy), col)
@@ -125,10 +126,11 @@ class DevicePairScreen(Screen):
         if self.flow and not self.error:
             text(c, self.f.h1, self.flow["user_code"], (x, yy), theme.ACCENT_HI, maxw=w)
             yy += 64
-            for para in ("Good for %d more minute%s. This screen moves on by itself once you approve."
-                         % ((left + 59) // 60, "" if (left + 59) // 60 == 1 else "s"),
-                         "RomM gives this box a token of its own, which replaces the one it has. With it, games "
-                         "you send to this box from RomM's web page download here."):
+            mins = (left + 59) // 60
+            for para in (_n("Good for %d more minute. This screen moves on by itself once you approve.",
+                            "Good for %d more minutes. This screen moves on by itself once you approve.", mins) % mins,
+                         _("RomM gives this box a token of its own, which replaces the one it has. With it, games "
+                           "you send to this box from RomM's web page download here.")):
                 scroll_text(c, self.f.body, para, (x, yy, w, 4 * 26), theme.DIM, line_h=26,
                             slot="devicepair-%d" % yy)
                 yy += len(wrap(self.f.body, para, w)[:4]) * 26 + 14

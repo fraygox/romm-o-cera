@@ -3,7 +3,7 @@
 (TracksScreen). The playing itself is rbui/player.py."""
 import pygame
 import rommlib
-from rommlib import human_size
+from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import draw, theme
 from rbui.theme import SR, W
 from rbui.draw import (_fade, button_glyph, card, cover_fit, marquee, measure, play_mark, progress_bar, rrect,
@@ -15,7 +15,8 @@ from rbui.screens.text_input import TextInputScreen
 from rbui.widgets.layout import hint_actions, list_head, list_row, Panel, split, ROWS_TOP
 from rbui.widgets.tiles import art_variant, crop_to, fit_in, focus_ring, mosaic, placeholder, Shelf
 
-STATE_WORDS = {"loading": "Loading…", "playing": "Now playing", "paused": "Paused", "stopped": "Stopped"}
+# the player's state in words; these tables are marked here and shown through _v()
+STATE_WORDS = {"loading": N_("Loading…"), "playing": N_("Now playing"), "paused": N_("Paused"), "stopped": N_("Stopped")}
 COLUMN, SIDE = split(702, pygame.Rect(48, 84, W - 96, 572), 24)     # the shelves (or a wall), and the focused thing
 PILL_H, VIEW_H, HEAD_H = 38, 32, 30
 SHELF_TILE, TILE_GAP, SHELF_GAP = (90, 120), 12, 14   # a shelf: covers, seven across
@@ -23,13 +24,14 @@ LIST_FOOT = 40                                 # your lists: a mosaic with a nam
 WALL_PER, WALL_GAP = 6, 12                     # a wall: covers, six a row
 FOCUS_WAIT = 0.35                              # seconds a tile keeps the focus before its tracks are asked for
 RECENT = 14                                    # soundtracks on the Recently added shelf
-VIEWS = (("system", "Systems"), ("genre", "Game genres"), ("composer", "Composers"), ("decade", "Decades"), ("letter", "A–Z"))
-VIEW_ABOUT = {"system": "One shelf for each system, the biggest first.",
-              "genre": "One shelf for each kind of game. A game sits on every shelf that fits it.",
-              "composer": "One shelf for each composer or group that most of a soundtrack is by.",
-              "decade": "One shelf for each decade the games came out in.",
-              "letter": "Every soundtrack by name, a shelf a letter."}
-SORTS = (("name", "A–Z"), ("added", "Newest in RomM"), ("length", "Longest"), ("year", "Oldest game"))
+VIEWS = (("system", N_("Systems")), ("genre", N_("Game genres")), ("composer", N_("Composers")), ("decade", N_("Decades")),
+         ("letter", N_("A–Z")))
+VIEW_ABOUT = {"system": N_("One shelf for each system, the biggest first."),
+              "genre": N_("One shelf for each kind of game. A game sits on every shelf that fits it."),
+              "composer": N_("One shelf for each composer or group that most of a soundtrack is by."),
+              "decade": N_("One shelf for each decade the games came out in."),
+              "letter": N_("Every soundtrack by name, a shelf a letter.")}
+SORTS = (("name", N_("A–Z")), ("added", N_("Newest in RomM")), ("length", N_("Longest")), ("year", N_("Oldest game")))
 SEARCH_TRACKS = 200                            # the most tracks a search lists
 
 
@@ -176,7 +178,8 @@ class AlbumFocus:
         summed = self.sums.get(it["key"]) if whole else None
         secs = summed[0] if summed else it.get("seconds")
         count = len(tracks) if whole else it.get("count")
-        p.verb("Play" if it.get("shuffle") else "Open", "go", plural_tracks(count) if count else "", fn=lambda: self.action("ok"))
+        p.verb(_("Play") if it.get("shuffle") else _("Open"), "go", plural_tracks(count) if count else "",
+               fn=lambda: self.action("ok"))
         h = max(120, min(224, p.room() - 250))
         if it.get("album"):
             album_art(c, app, it["rom_id"], it.get("cover"), (p.x, p.y, p.w, h), it["name"])
@@ -188,31 +191,32 @@ class AlbumFocus:
         if it.get("album"):
             sub = " · ".join(x for x in (it["kind"], str(year) if year else "") if x)
         else:
-            sub = it.get("about") or it.get("kind") or "Every soundtrack in RomM, in a new order each time"
+            sub = it.get("about") or it.get("kind") or _("Every soundtrack in RomM, in a new order each time")
         p.title(it.get("title") or it["name"], sub=sub, sub_color=theme.FAINT, center=True)
         p.y -= 6
-        by = artists[0] if len(artists) == 1 else "{:,} artists".format(len(artists)) if artists else it.get("artist")
+        by = artists[0] if len(artists) == 1 else _n("{:,} artist", "{:,} artists", len(artists)).format(len(artists)) \
+            if artists else it.get("artist")
         if by:
-            p.pair("By", by)
+            p.pair(_("By"), by)
         if count:
-            p.pair("Length", "%s · %s" % (plural_tracks(count), minutes(secs)) if secs else plural_tracks(count))
+            p.pair(_("Length"), "%s · %s" % (plural_tracks(count), minutes(secs)) if secs else plural_tracks(count))
         if tracks is None:
             if self.loader(it) and not count:
-                p.line("Loading…", theme.FAINT)
+                p.line(_("Loading…"), theme.FAINT)
             return
         if it.get("shuffle"):
             return
         p.space(6)
         p.rule()
         if it.get("sample"):
-            p.label("Some of what fits")
+            p.label(_("Some of what fits"))
         for t in tracks[:max(0, int(p.room() // 24))]:       # the first tracks, as far as there's room
             p.pair(track_title(t), clock(t["duration_seconds"]) if t.get("duration_seconds") else "", theme.FAINT, theme.DIM)
 
 
 class MusicSearchInput(TextInputScreen):
     def crumbs(self):
-        return self.trail("Search")
+        return self.trail(_("Search"))
 
 
 class JukeboxScreen(AlbumFocus, Screen):
@@ -268,12 +272,12 @@ class JukeboxScreen(AlbumFocus, Screen):
         st = self.stats or {}
         out = []
         if pl.queue and pl.current():
-            out.append({"key": "now", "label": "Now playing", "dot": theme.ACCENT_HI if pl.state == "playing" else theme.FAINT})
-        out.append({"key": ("all",), "label": "Shuffle everything", "name": "Shuffle everything", "title": "Everything",
+            out.append({"key": "now", "label": _("Now playing"), "dot": theme.ACCENT_HI if pl.state == "playing" else theme.FAINT})
+        out.append({"key": ("all",), "label": _("Shuffle everything"), "name": _("Shuffle everything"), "title": _("Everything"),
                     "shuffle": True, "whole": True, "load": lambda: app.api.music_all("tracks"), "count": st.get("total_tracks") or 0,
                     "seconds": st.get("total_duration_seconds") or 0})
-        out.append({"key": "search", "label": "Search"})
-        out.append({"key": "menu", "label": "Menu music: %s" % ("On" if app.cfg["menu_music"] else "Off"),
+        out.append({"key": "search", "label": _("Search")})
+        out.append({"key": "menu", "label": _("Menu music: On") if app.cfg["menu_music"] else _("Menu music: Off"),
                     "dot": theme.GREEN if app.cfg["menu_music"] else None})
         return out
 
@@ -281,15 +285,16 @@ class JukeboxScreen(AlbumFocus, Screen):
         api, out = self.app.api, []
         if not self.lists_why:
             if self.favourites:
-                out.append({"key": ("favourites",), "name": "Favourites", "kind": "Starred in RomM", "small": True,
+                out.append({"key": ("favourites",), "name": _("Favourites"), "kind": _("Starred in RomM"), "small": True,
                             "count": self.favourites, "load": lambda: api.music_all("favorites")})
             for p in self.playlists or []:
                 out.append({"key": ("playlist", p["id"]), "name": p["name"], "count": p.get("track_count") or 0, "small": True,
-                            "kind": "Playlist by %s" % p.get("owner_username", "someone") if p.get("is_public") else "Your playlist",
+                            "kind": _("Playlist by %s") % p.get("owner_username", _("someone")) if p.get("is_public") else
+                            _("Your playlist"),
                             "load": lambda pid=p["id"]: api.music_all("playlists/%d/tracks" % pid)})
         for m in self.sources["mixes"]:
-            out.append({"key": ("mix", m["name"]), "name": m["name"], "kind": "Mix", "count": None,
-                        "about": mix_summary(m["filters"]) or "every track",
+            out.append({"key": ("mix", m["name"]), "name": m["name"], "kind": _("Mix"), "count": None,
+                        "about": mix_summary(m["filters"]) or _("every track"),
                         "sample": lambda f=m["filters"]: rommlib.music_mix_sample(api, f),
                         "load": lambda f=m["filters"]: rommlib.music_mix_tracks(api, f)})
         return out
@@ -307,7 +312,7 @@ class JukeboxScreen(AlbumFocus, Screen):
         by = VIEWS[self.view][0]
         mixes = repr(self.sources["mixes"])
         sig = (id(self.index), id(self.games), by, self.favourites, id(self.playlists), self.lists_why,
-               mixes, frozenset(self.here), self.index_error)
+               mixes, frozenset(self.here), self.index_error, rommlib.language_gen())      # (their words: the language)
         if self.cached[0] == sig:
             return self.cached[1]
         if self.cached[0] is not None and self.cached[0][6] != mixes:      # a mix was changed: what was read for the old one goes
@@ -317,21 +322,22 @@ class JukeboxScreen(AlbumFocus, Screen):
         out, albums = [], self.albums()
         lists = self.lists()
         if lists:
-            out.append({"key": "lists", "kind": "shelf", "label": "Your lists", "items": lists, "tile": "list"})
+            out.append({"key": "lists", "kind": "shelf", "label": _("Your lists"), "items": lists, "tile": "list"})
         if self.index and len(albums) > RECENT:
             recent = [a for a in rommlib.music_sorted(albums, "added") if a.get("added")][:RECENT]
             if recent:
-                out.append({"key": "recent", "kind": "shelf", "label": "Recently added", "albums": recent})
+                out.append({"key": "recent", "kind": "shelf", "label": _("Recently added"), "albums": recent})
         here = [a for a in albums if a["rom_id"] in self.here]
         if here:
-            out.append({"key": "here", "kind": "shelf", "label": "On this box", "albums": rommlib.music_sorted(here)})
+            out.append({"key": "here", "kind": "shelf", "label": _("On this box"), "albums": rommlib.music_sorted(here)})
         if by != "system" and not self.index:
-            out.append({"key": "wait", "kind": "note", "label": self.index_error or "Reading RomM's jukebox…"})
+            out.append({"key": "wait", "kind": "note", "label": self.index_error or _("Reading RomM's jukebox…")})
         else:
             for label, group in rommlib.music_groups(albums, by):
                 out.append({"key": ("group", by, label), "kind": "shelf", "label": label, "albums": group})
             if not albums:
-                out.append({"key": "wait", "kind": "note", "label": "Loading…" if self.games is None else "No soundtracks in RomM yet"})
+                out.append({"key": "wait", "kind": "note",
+                            "label": _("Loading…") if self.games is None else _("No soundtracks in RomM yet")})
         for row in out:
             if "albums" in row:
                 row.update(items=[album_item(a) for a in row["albums"]], tile="album")
@@ -340,7 +346,8 @@ class JukeboxScreen(AlbumFocus, Screen):
 
     def rows(self):
         return [{"key": "pills", "kind": "pills", "items": self.pills()},
-                {"key": "views", "kind": "views", "items": [{"key": ("view", k), "label": lab} for k, lab in VIEWS]}] + self.shelves()
+                {"key": "views", "kind": "views", "items": [{"key": ("view", k), "label": _v(lab)} for k, lab in VIEWS]}] + \
+            self.shelves()
 
     def where(self, rows=None):
         """(rows, the focused row's index, the focused thing along it), the focus mended when its row has gone."""
@@ -368,7 +375,7 @@ class JukeboxScreen(AlbumFocus, Screen):
     # ---------------------------------------------------------------- acting
 
     def crumbs(self):
-        return ["Music"]
+        return [_("Music")]
 
     def nav_key(self):
         return self.at, tuple(sorted((str(k), v) for k, v in self.cols.items())), self.view
@@ -376,11 +383,11 @@ class JukeboxScreen(AlbumFocus, Screen):
     def hints(self):
         row, it = self.current()
         if row["kind"] == "views":
-            return [("LEFT RIGHT", "Browse by"), ("B", "Back")]
+            return [("LEFT RIGHT", _("Browse by")), ("B", _("Back"))]
         if row["kind"] == "pills":
-            return [("A", "Play" if it and it["key"] == ("all",) else "Open"), ("L R", "Browse by"), ("B", "Back")]
-        own = [("A", "Open"), ("X", "Play")] + ([("Y", "See all")] if row.get("tile") == "album" else [])
-        return own + [("L R", "Browse by"), ("B", "Back")]
+            return [("A", _("Play") if it and it["key"] == ("all",) else _("Open")), ("L R", _("Browse by")), ("B", _("Back"))]
+        own = [("A", _("Open")), ("X", _("Play"))] + ([("Y", _("See all"))] if row.get("tile") == "album" else [])
+        return own + [("L R", _("Browse by")), ("B", _("Back"))]
 
     def action(self, a):
         app = self.app
@@ -394,9 +401,9 @@ class JukeboxScreen(AlbumFocus, Screen):
             elif key == "menu":
                 app.push(MusicScreen(app))
             elif key == "search":
-                app.push(MusicSearchInput(app, "Search music", "", self.search, primary="Search",
-                                          help="Finds soundtracks by the game's name, composers, and tracks by their "
-                                               "title, artist or album."))
+                app.push(MusicSearchInput(app, _("Search music"), "", self.search, primary=_("Search"),
+                                          help=_("Finds soundtracks by the game's name, composers, and tracks by their "
+                                                 "title, artist or album.")))
             elif a == "ok" or row["kind"] == "shelf":
                 self.open_item(it, play=a == "x")
         elif a == "y" and row.get("tile") == "album":
@@ -497,7 +504,7 @@ class JukeboxScreen(AlbumFocus, Screen):
                 per = max(1, (COLUMN.width + TILE_GAP) // (tile[0] + TILE_GAP))
                 note = "{:,} / {:,}".format(col + 1, n) if on and n > per else "{:,}".format(n)
                 if row["key"] == "lists" and self.lists_why:
-                    note = "Favourites and playlists need another token"
+                    note = _("Favourites and playlists need another token")
                 list_head(c, f, pygame.Rect(COLUMN.left - 8, y - 6, COLUMN.width + 16, HEAD_H), row["label"], note,
                           note_color=theme.AMBER if row["key"] == "lists" and self.lists_why else None,
                           color=theme.TEXT if on else theme.DIM)
@@ -527,7 +534,7 @@ class JukeboxScreen(AlbumFocus, Screen):
     def draw_views(self, c, row, y, on):
         """Browse by: the grouping in use is lifted; with the focus here it carries the focus box."""
         f = self.f
-        lr = text(c, f.small, "Browse by", (COLUMN.left, y + VIEW_H // 2), theme.FAINT, "midleft")
+        lr = text(c, f.small, _("Browse by"), (COLUMN.left, y + VIEW_H // 2), theme.FAINT, "midleft")
         x = lr.right + 12
         for i, v in enumerate(row["items"]):
             r = pygame.Rect(x, y, int(measure(f.small, v["label"])) + 28, VIEW_H)
@@ -553,42 +560,43 @@ class JukeboxScreen(AlbumFocus, Screen):
         if row["kind"] == "views":
             by, label = VIEWS[self.view]
             groups = [r for r in self.shelves() if isinstance(r["key"], tuple)]
-            p.title("Browse by: %s" % label.lower())
+            p.title(_("Browse by: %s") % _v(label).lower())
             p.y -= 8
-            p.prose(VIEW_ABOUT[by], lines=3)
+            p.prose(_v(VIEW_ABOUT[by]), lines=3)
             if groups:
-                p.pair("Shelves", "{:,}".format(len(groups)))
-                p.pair("Soundtracks", "{:,}".format(len(self.albums())))
+                p.pair(_("Shelves"), "{:,}".format(len(groups)))
+                p.pair(_("Soundtracks"), "{:,}".format(len(self.albums())))
                 p.space(6)
                 p.rule()
                 for g in groups[:max(0, int(p.room() // 24))]:
                     p.pair(g["label"], "{:,}".format(len(g["items"])), theme.FAINT, theme.DIM)
             elif not self.index:
-                p.prose(self.index_error or "Reading RomM's jukebox for the first time. It's kept after that, and read again only when RomM's soundtracks change.")
+                p.prose(self.index_error or _("Reading RomM's jukebox for the first time. It's kept after that, and read "
+                                              "again only when RomM's soundtracks change."))
         elif key == "menu":
             st = rommlib.music_status()
-            p.verb("Open", "go", "On" if app.cfg["menu_music"] else "Off", fn=lambda: self.action("ok"))
-            p.title("Menu music", sub="In EmulationStation's menus")
+            p.verb(_("Open"), "go", _("On") if app.cfg["menu_music"] else _("Off"), fn=lambda: self.action("ok"))
+            p.title(_("Menu music"), sub=_("In EmulationStation's menus"))
             if st["tracks"]:
-                p.pair("In the menus", "%s · %s" % (plural_tracks(st["tracks"]), human_size(st["bytes"])))
+                p.pair(_("In the menus"), "%s · %s" % (plural_tracks(st["tracks"]), human_size(st["bytes"])))
                 p.space(8)
-            p.prose("Have EmulationStation play these soundtracks in its menus: your favourites, a playlist, the games "
-                    "on this box, or a mix. It's separate from what you play here.")
+            p.prose(_("Have EmulationStation play these soundtracks in its menus: your favourites, a playlist, the games "
+                      "on this box, or a mix. It's separate from what you play here."))
         elif key == "search":
-            p.verb("Open", "go", fn=lambda: self.action("ok"))
-            p.title("Search", sub="Soundtracks, composers and tracks")
-            p.prose("Type part of a game's name, a composer or a track title. Soundtracks and composers are found on "
-                    "the box at once; tracks are asked of RomM.")
+            p.verb(_("Open"), "go", fn=lambda: self.action("ok"))
+            p.title(_("Search"), sub=_("Soundtracks, composers and tracks"))
+            p.prose(_("Type part of a game's name, a composer or a track title. Soundtracks and composers are found on "
+                      "the box at once; tracks are asked of RomM."))
         elif key == "now":
             pl = app.player
             t = pl.current()
-            p.verb("Open", "go", "Track %d of %d" % (pl.at + 1, len(pl.order)), fn=lambda: self.action("ok"))
+            p.verb(_("Open"), "go", _("Track %d of %d") % (pl.at + 1, len(pl.order)), fn=lambda: self.action("ok"))
             h = max(120, min(224, p.room() - 150))
             album_art(c, app, t.get("rom_id"), t.get("game_cover_url") or t.get("cover_url"), (p.x, p.y, p.w, h),
                       t.get("game_name") or "")
             p.space(h + 14)
             p.title(track_title(t), sub=t.get("artist") or "", center=True)
-            p.line("%s · %s" % (STATE_WORDS[pl.state].rstrip("…"), pl.what), theme.ACCENT_HI, center=True)
+            p.line("%s · %s" % (_v(STATE_WORDS[pl.state]).rstrip("…"), pl.what), theme.ACCENT_HI, center=True)
 
 
 class AlbumWallScreen(AlbumFocus, Screen):
@@ -622,12 +630,12 @@ class AlbumWallScreen(AlbumFocus, Screen):
         return self.i, self.sort
 
     def hints(self):
-        own = [("A", "Open"), ("X", "Play"), ("Y", "Sort: %s" % SORTS[self.sort][1])]
+        own = [("A", _("Open")), ("X", _("Play")), ("Y", _("Sort: %s") % _v(SORTS[self.sort][1]))]
         if SORTS[self.sort][0] == "name" and len(self.starts()) > 1:
-            own.append(("L2 R2", "A–Z"))
+            own.append(("L2 R2", _("A–Z")))
         if len(self.items()) > WALL_PER * self.rows_shown():
-            own += [("L", "Page up"), ("R", "Page down")]
-        return own + [("B", "Back")]
+            own += [("L", _("Page up")), ("R", _("Page down"))]
+        return own + [("B", _("Back"))]
 
     def starts(self):
         if self.letters is not None:
@@ -686,7 +694,8 @@ class AlbumWallScreen(AlbumFocus, Screen):
         self.top = max(row - vis + 1, min(self.top, row))
         rows = (len(items) + WALL_PER - 1) // WALL_PER
         list_head(c, f, pygame.Rect(COLUMN.left - 8, COLUMN.top - 6, COLUMN.width + 16, HEAD_H), self.title,
-                  "%s · %s" % ("{:,} soundtrack{}".format(len(items), "" if len(items) == 1 else "s"), SORTS[self.sort][1]))
+                  "%s · %s" % (_n("{:,} soundtrack", "{:,} soundtracks", len(items)).format(len(items)),
+                               _v(SORTS[self.sort][1])))
         y0 = COLUMN.top + HEAD_H
         for i, it in enumerate(items):
             r_i, c_i = divmod(i, WALL_PER)
@@ -701,7 +710,7 @@ class AlbumWallScreen(AlbumFocus, Screen):
             self.item_panel(c, items[self.i], ("X", "Y"))
         else:
             rrect(c, theme.PANEL, SIDE, 16)
-            text(c, f.body, "No soundtracks here", (COLUMN.left, y0 + 12), theme.DIM)
+            text(c, f.body, _("No soundtracks here"), (COLUMN.left, y0 + 12), theme.DIM)
 
 
 class MusicSearchScreen(ListScreen):
@@ -738,12 +747,12 @@ class MusicSearchScreen(ListScreen):
         return ("search", self.query)
 
     def crumbs(self):
-        return self.trail("\"%s\"" % self.query)
+        return self.trail(_("\"%s\"") % self.query)
 
     def hints(self):
         rows = self.listed()
         kind = rows[min(self.sel, len(rows) - 1)]["kind"] if rows else None
-        return self.list_hints(("A", "Play" if kind == "track" else "Open")) if rows else [("B", "Back")]
+        return self.list_hints(("A", _("Play") if kind == "track" else _("Open"))) if rows else [("B", _("Back"))]
 
     def action(self, a):
         app, rows = self.app, self.listed()
@@ -760,9 +769,9 @@ class MusicSearchScreen(ListScreen):
                 if pl.active() and pl.key == self.key() and pl.playing(t):
                     pl.toggle()
                 elif not rommlib.music_playable(t):
-                    app.toast("\"%s\" is in a format the app can't play" % track_title(t), theme.AMBER)
+                    app.toast(_("\"%s\" is in a format the app can't play") % track_title(t), theme.AMBER)
                 else:
-                    pl.play(self.tracks, t, "Search: %s" % self.query, self.key())
+                    pl.play(self.tracks, t, _("Search: %s") % self.query, self.key())
         elif not self.nav(a):
             super().action(a)
 
@@ -772,17 +781,19 @@ class MusicSearchScreen(ListScreen):
         rows = self.listed()
         n_alb = sum(1 for r in self.found if r["kind"] == "album")
         n_comp = len(self.found) - n_alb
-        parts = ["{:,} soundtrack{}".format(n_alb, "" if n_alb == 1 else "s")] if n_alb else []
-        parts += ["{:,} composer{}".format(n_comp, "" if n_comp == 1 else "s")] if n_comp else []
+        parts = [_n("{:,} soundtrack", "{:,} soundtracks", n_alb).format(n_alb)] if n_alb else []
+        parts += [_n("{:,} composer", "{:,} composers", n_comp).format(n_comp)] if n_comp else []
         if self.tracks:
             parts.append(plural_tracks(len(self.tracks)) + ("+" if self.more else ""))
-        list_head(c, f, lst, "Search: %s" % self.query, " · ".join(parts) if parts else "Asking RomM…" if self.tracks is None else "")
+        list_head(c, f, lst, _("Search: %s") % self.query, " · ".join(parts) if parts else _("Asking RomM…")
+                  if self.tracks is None else "")
         rrect(c, theme.PANEL, pan, 16)
         if not rows:
             if self.load_error:
                 self.draw_load_error(c, ROWS_TOP + 8)
             else:
-                text(c, f.body, "Asking RomM…" if self.tracks is None else "Nothing in RomM's jukebox matches \"%s\"" % self.query,
+                text(c, f.body, _("Asking RomM…") if self.tracks is None else
+                     _("Nothing in RomM's jukebox matches \"%s\"") % self.query,
                      (lst.left + 8, ROWS_TOP + 12), theme.DIM, maxw=lst.width - 16)
             return
         self.clamp()
@@ -793,18 +804,18 @@ class MusicSearchScreen(ListScreen):
             app.hit(r, lambda i=i: self.tap_row(i))
             if row["kind"] == "album":
                 it = row["item"]
-                list_row(c, f, r, i == self.sel, it["name"], "Soundtrack · %s" % it["kind"] if it["kind"] else "Soundtrack",
+                list_row(c, f, r, i == self.sel, it["name"], _("Soundtrack · %s") % it["kind"] if it["kind"] else _("Soundtrack"),
                          plural_tracks(it["count"]), theme.FAINT, slot="search-row",
                          thumb=lambda tr, it=it: album_art(c, app, it["rom_id"], it.get("cover"), tr, fit=False), chevron=True)
             elif row["kind"] == "composer":
                 n = len(row["albums"])
-                list_row(c, f, r, i == self.sel, row["name"], "Composer", "{:,} soundtrack{}".format(n, "" if n == 1 else "s"),
+                list_row(c, f, r, i == self.sel, row["name"], _("Composer"), _n("{:,} soundtrack", "{:,} soundtracks", n).format(n),
                          theme.FAINT, slot="search-row", chevron=True)
             else:
                 t = row["track"]
                 cur = live and pl.playing(t)
                 sub = " · ".join(x for x in (t.get("artist"), t.get("album") or t.get("game_name")) if x)
-                status = STATE_WORDS[pl.state] if cur else clock(t["duration_seconds"]) if t.get("duration_seconds") else ""
+                status = _v(STATE_WORDS[pl.state]) if cur else clock(t["duration_seconds"]) if t.get("duration_seconds") else ""
                 list_row(c, f, r, i == self.sel, track_title(t), sub, status, theme.ACCENT_HI if cur else theme.FAINT, slot="search-row",
                          label_color=theme.ACCENT_HI if cur else None,
                          thumb=lambda tr, t=t: album_art(c, app, t.get("rom_id"), t.get("game_cover_url") or t.get("cover_url"), tr, fit=False))
@@ -813,7 +824,7 @@ class MusicSearchScreen(ListScreen):
         p = Panel(c, f, pan, app=app, key=self.sel, slot="search-panel")
         if row["kind"] == "album":
             it = row["item"]
-            p.verb("Open", "go", plural_tracks(it["count"]), fn=lambda: self.action("ok"))
+            p.verb(_("Open"), "go", plural_tracks(it["count"]), fn=lambda: self.action("ok"))
             h = max(120, min(224, p.room() - 150))
             album_art(c, app, it["rom_id"], it.get("cover"), (p.x, p.y, p.w, h), it["name"])
             p.space(h + 14)
@@ -821,25 +832,25 @@ class MusicSearchScreen(ListScreen):
                     sub_color=theme.FAINT, center=True)
             p.y -= 6
             if it.get("artist"):
-                p.pair("By", it["artist"])
+                p.pair(_("By"), it["artist"])
             if it.get("seconds"):
-                p.pair("Length", "%s · %s" % (plural_tracks(it["count"]), minutes(it["seconds"])))
+                p.pair(_("Length"), "%s · %s" % (plural_tracks(it["count"]), minutes(it["seconds"])))
         elif row["kind"] == "composer":
-            p.verb("Open", "go", "{:,} soundtrack{}".format(len(row["albums"]), "" if len(row["albums"]) == 1 else "s"),
-                   fn=lambda: self.action("ok"))
-            p.title(row["name"], sub="Composer", sub_color=theme.FAINT)
+            n = len(row["albums"])
+            p.verb(_("Open"), "go", _n("{:,} soundtrack", "{:,} soundtracks", n).format(n), fn=lambda: self.action("ok"))
+            p.title(row["name"], sub=_("Composer"), sub_color=theme.FAINT)
             for a in row["albums"][:max(0, int(p.room() // 24))]:
                 p.pair(a.get("name") or "", a.get("platform") or "", theme.FAINT, theme.DIM)
         else:
             t = row["track"]
-            p.verb("Play", "go", clock(t["duration_seconds"]) if t.get("duration_seconds") else "", fn=lambda: self.action("ok"))
+            p.verb(_("Play"), "go", clock(t["duration_seconds"]) if t.get("duration_seconds") else "", fn=lambda: self.action("ok"))
             h = max(120, min(224, p.room() - 170))
             album_art(c, app, t.get("rom_id"), t.get("game_cover_url") or t.get("cover_url"), (p.x, p.y, p.w, h), t.get("game_name") or "")
             p.space(h + 14)
             p.title(track_title(t), sub=t.get("artist") or "", center=True)
             p.y -= 6
-            p.pair("From", t.get("album") or t.get("game_name") or "")
-            p.pair("System", t.get("platform_name") or "")
+            p.pair(_("From"), t.get("album") or t.get("game_name") or "")
+            p.pair(_("System"), t.get("platform_name") or "")
 
 
 class TracksScreen(ListScreen):
@@ -907,13 +918,13 @@ class TracksScreen(ListScreen):
         pl, rows = self.app.player, self.listed()
         t = rows[min(self.sel, len(rows) - 1)] if rows else None
         if not self.live():
-            return self.list_hints(("A", "Play"), ("X", "Play all"), ("Y", "Shuffle"))
-        word = "Resume" if pl.state == "paused" else "Pause"
+            return self.list_hints(("A", _("Play")), ("X", _("Play all")), ("Y", _("Shuffle")))
+        word = _("Resume") if pl.state == "paused" else _("Pause")
         if pl.state == "loading":                  # nothing to pause yet
-            own = [] if pl.playing(t) else [("A", "Play")]
+            own = [] if pl.playing(t) else [("A", _("Play"))]
         else:
-            own = [("A", word)] if pl.playing(t) else [("A", "Play"), ("X", word)]     # on the playing track A and X do the same
-        return self.list_hints(*own, ("Y", "In order" if pl.shuffle else "Shuffle"), ("L2 R2", "Previous, next"))
+            own = [("A", word)] if pl.playing(t) else [("A", _("Play")), ("X", word)]     # on the playing track A and X do the same
+        return self.list_hints(*own, ("Y", _("In order") if pl.shuffle else _("Shuffle")), ("L2 R2", _("Previous, next")))
 
     def action(self, a):
         app, pl, rows = self.app, self.app.player, self.listed()
@@ -923,7 +934,7 @@ class TracksScreen(ListScreen):
             if live and pl.playing(t):
                 pl.toggle()
             elif not rommlib.music_playable(t):
-                app.toast("\"%s\" is in a format the app can't play" % track_title(t), theme.AMBER)
+                app.toast(_("\"%s\" is in a format the app can't play") % track_title(t), theme.AMBER)
             else:
                 pl.play(rows, t, self.title, self.key)
         elif a == "x" and rows:
@@ -935,7 +946,7 @@ class TracksScreen(ListScreen):
         elif a == "y" and rows:
             if live:
                 pl.set_shuffle(not pl.shuffle)
-                app.toast("Shuffled from here on" if pl.shuffle else "In the list's order from here on")
+                app.toast(_("Shuffled from here on") if pl.shuffle else _("In the list's order from here on"))
             else:
                 pl.play(rows, None, self.title, self.key, shuffle=True)
                 self.to_current()
@@ -963,9 +974,9 @@ class TracksScreen(ListScreen):
         if self.draw_load_error(c, ROWS_TOP + 8):
             return
         if self.items is None:
-            text(c, f.body, "Loading…", (lst.left + 8, ROWS_TOP + 12), theme.DIM)
+            text(c, f.body, _("Loading…"), (lst.left + 8, ROWS_TOP + 12), theme.DIM)
         elif not rows:
-            text(c, f.body, "No tracks here", (lst.left + 8, ROWS_TOP + 12), theme.DIM)
+            text(c, f.body, _("No tracks here"), (lst.left + 8, ROWS_TOP + 12), theme.DIM)
         self.clamp()
         self.follow()
         live = self.live()
@@ -976,9 +987,9 @@ class TracksScreen(ListScreen):
             cur, ok = live and pl.playing(t), rommlib.music_playable(t)
             dur = clock(t["duration_seconds"]) if t.get("duration_seconds") else ""
             if cur:
-                status = STATE_WORDS[pl.state] if pl.state != "playing" else "%s / %s" % (clock(pl.position()), dur or "?")
+                status = _v(STATE_WORDS[pl.state]) if pl.state != "playing" else "%s / %s" % (clock(pl.position()), dur or "?")
             else:
-                status = dur if ok else "Can't be played here"
+                status = dur if ok else _("Can't be played here")
             sub = " · ".join(x for x in (t.get("artist"), t.get("album") or t.get("game_name")) if x) if self.many else ""
 
             def mark(center, i=i, cur=cur):
@@ -1012,7 +1023,7 @@ class TracksScreen(ListScreen):
         p = Panel(c, self.f, pan, app=app, key=str(self.key), slot="tracks-panel")
         p.actions(hint_actions(self, ("X", "Y")))
         t = rows[min(self.sel, len(rows) - 1)]
-        p.verb("Play", "go", "from %d. %s" % (self.sel + 1, track_title(t)) if self.sel else "from the top",
+        p.verb(_("Play"), "go", _("from %d. %s") % (self.sel + 1, track_title(t)) if self.sel else _("from the top"),
                fn=lambda: self.action("ok"))
         if self.mine() and pl.error:
             p.status(pl.error, theme.RED)
@@ -1021,28 +1032,30 @@ class TracksScreen(ListScreen):
         p.space(h + 14)
         artists, years = self.about["artists"], self.about["years"]
         if self.many:
-            sub = "%d soundtracks" % self.about["games"]
+            sub = _n("%d soundtrack", "%d soundtracks", self.about["games"]) % self.about["games"]
         else:
-            sub = artists[0] if len(artists) == 1 else "{:,} artists".format(len(artists)) if artists else ""
+            sub = artists[0] if len(artists) == 1 else _n("{:,} artist", "{:,} artists", len(artists)).format(len(artists)) \
+                if artists else ""
         p.title(self.title, sub=sub, sub_color=theme.DIM, center=True)
         p.y -= 6
-        p.pair("Length", "%s · %s" % (plural_tracks(len(rows)), minutes(self.about["seconds"])))
+        p.pair(_("Length"), "%s · %s" % (plural_tracks(len(rows)), minutes(self.about["seconds"])))
         if not self.many:
-            p.pair("Platform", rows[0].get("platform_name") or "")
+            p.pair(_("Platform"), rows[0].get("platform_name") or "")
             if years:
-                p.pair("Released", str(years[0]))
+                p.pair(_("Released"), str(years[0]))
             genres = self.about["genres"]
             if genres:
-                p.pair("Genre", ", ".join(genres[:2]))
+                p.pair(_("Genre"), ", ".join(genres[:2]))
         elif years:
-            p.pair("Years", "%d to %d" % years if years[0] != years[1] else str(years[0]))
+            p.pair(_("Years"), _("%d to %d") % years if years[0] != years[1] else str(years[0]))
 
     def panel_playing(self, c, pan, rows):
         """Something from here is playing: the track, how far in, the controls, what's next."""
         app, f, pl = self.app, self.f, self.app.player
         t = pl.current()
         p = Panel(c, f, pan, app=app, key=t.get("rom_file_id"), slot="now-panel")
-        p.actions([("L2 R2", "Previous, next", None), ("Y", "In order" if pl.shuffle else "Shuffle", lambda: self.action("y"))])
+        p.actions([("L2 R2", _("Previous, next"), None),
+                   ("Y", _("In order") if pl.shuffle else _("Shuffle"), lambda: self.action("y"))])
         # the one big control: pause or resume, with the track's progress along its foot
         r = p.reserve(lambda: self.action("x"))
         dur = t.get("duration_seconds") or 0
@@ -1050,14 +1063,15 @@ class TracksScreen(ListScreen):
         rrect(c, theme.BG2, r, 12)
         gx = r.left + 18
         gx += button_glyph(c, f, "X", gx, r.top + 12) + 12
-        text(c, f.h3, {"playing": "Pause", "paused": "Resume", "loading": "Loading…"}.get(pl.state, "Play"), (gx, r.top + 23),
+        text(c, f.h3, {"playing": _("Pause"), "paused": _("Resume"), "loading": _("Loading…")}.get(pl.state, _("Play")),
+             (gx, r.top + 23),
              theme.TEXT, "midleft")
         text(c, f.small, "%s / %s" % (clock(pos), clock(dur) if dur else "?"), (r.right - 20, r.top + 23), theme.DIM, "midright")
         progress_bar(c, (r.left + 18, r.bottom - 14, r.width - 36, 6), pos / dur if dur else 0,
                      theme.ACCENT if pl.state == "playing" else theme.FAINT)
         # the track
-        text(c, f.small, STATE_WORDS[pl.state], (p.x, p.y), theme.ACCENT_HI if pl.state == "playing" else theme.FAINT)
-        note = "%d of %d%s" % (pl.at + 1, len(pl.order), ", shuffled" if pl.shuffle else "")
+        text(c, f.small, _v(STATE_WORDS[pl.state]), (p.x, p.y), theme.ACCENT_HI if pl.state == "playing" else theme.FAINT)
+        note = (_("%d of %d, shuffled") if pl.shuffle else _("%d of %d")) % (pl.at + 1, len(pl.order))
         text(c, f.small, note, (p.x + p.w, p.y), theme.FAINT, "topright")
         p.space(30)
         ar = self.cover(c, t, (p.x, p.y, 132, 176))
@@ -1066,7 +1080,7 @@ class TracksScreen(ListScreen):
         lines = min(2, len(wrap(f.h2, track_title(t), tw)))
         ty = p.y + 6 + scroll_text(c, f.h2, track_title(t), (tx, p.y + 2, tw, lines * 32), theme.TEXT, key=t.get("rom_file_id"),
                                    line_h=32, slot="now-title").height
-        marquee(c, f.body, t.get("artist") or "Unknown artist", (tx, ty), theme.DIM, maxw=tw, bg=theme.PANEL,
+        marquee(c, f.body, t.get("artist") or _("Unknown artist"), (tx, ty), theme.DIM, maxw=tw, bg=theme.PANEL,
                 slot="now-artist", key=t.get("rom_file_id"))
         marquee(c, f.small, t.get("album") or t.get("game_name") or "", (tx, ty + 36), theme.FAINT, maxw=tw, bg=theme.PANEL,
                 slot="now-album", key=t.get("rom_file_id"))
@@ -1078,9 +1092,9 @@ class TracksScreen(ListScreen):
         nxt = [pl.queue[i] for i in pl.order[pl.at + 1:pl.at + 1 + max(0, int((p.room() - 30) // 24))]]
         if nxt:
             p.rule()
-            p.label("Up next")
+            p.label(_("Up next"))
             for x in nxt:
                 p.pair(track_title(x), clock(x["duration_seconds"]) if x.get("duration_seconds") else "", theme.FAINT, theme.DIM)
         elif p.room() > 40:
             p.rule()
-            p.label("The last track of this list")
+            p.label(_("The last track of this list"))

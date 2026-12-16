@@ -194,7 +194,7 @@ def test_keyboard_alone_reaches_welcomes_advanced(isolated, rb, monkeypatch):
     """While a text field has the keys, y types a y: Y is F2 there, and the hints say so."""
     import pygame
     app = _app(rb, monkeypatch)
-    w = rb.WelcomeScreen(app)
+    w = rb.WelcomeScreen(app, step=0)              # the address step
     app.push(w)
     rb.pads.INPUT_MODE["kb"] = rb.pads.INPUT_MODE["text"] = True
     assert rb.pads.pad_face("Y")[1] == "F2"

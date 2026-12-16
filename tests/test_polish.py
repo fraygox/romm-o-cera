@@ -278,7 +278,7 @@ def test_deleting_asks_keep_or_delete(app, rb, monkeypatch):
 def test_the_editing_screens_are_named_as_their_settings_rows(app, rb):
     import inspect
     src = inspect.getsource(rb.SettingsScreen)
-    assert '"Server address", cur' in src and '"API token", cfg["token"]' in src
+    assert '_("Server address"), cur' in src and '_("API token"), cfg["token"]' in src
 
 
 def test_game_night_offers_another_roll_only_when_one_could_find_a_game(app, rb, monkeypatch):

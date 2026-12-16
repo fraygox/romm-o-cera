@@ -7,6 +7,7 @@ from rbui.theme import (apply_theme, CUSTOM_MODES, H, custom_from, custom_palett
                         THEME_DESC, THEME_GROUPS, theme_base, theme_oled, THEMES)
 from rbui.draw import card, chevron, circle, focus_box, polyline, rich_text, rich_width, rrect, scroll_text, scrollbar, text
 from rbui.pads import theme_for
+from rommlib import tr as _, trv as _v, N_
 from rbui.screens.base import Screen
 
 
@@ -51,7 +52,7 @@ def draw_mini(c, r, p):
 
 
 CUSTOM_KEYS = ("theme_custom_accent", "theme_custom_tint", "theme_custom_strength", "theme_custom_mode")
-MODE_NAMES = {"dark": "Dark", "oled": "OLED", "light": "Light"}
+MODE_NAMES = {"dark": N_("Dark"), "oled": "OLED", "light": N_("Light")}     # shown through _v()
 
 
 def custom_of(cfg):
@@ -60,14 +61,16 @@ def custom_of(cfg):
 
 
 def custom_summary(accent, tint, strength, mode):
-    lean = "neutral grey" if not strength else "%s tint at %d%%" % (hue_name(tint).lower(), strength)
-    return "%s accent, %s; %s" % (hue_name(accent), lean, {"oled": "OLED", "light": "light"}.get(mode, "dark"))
+    m = {"oled": "OLED", "light": _("light")}.get(mode) or _("dark")
+    if not strength:
+        return _("%s accent, neutral grey; %s") % (_v(hue_name(accent)), m)
+    return _("%s accent, %s tint at %d%%; %s") % (_v(hue_name(accent)), _v(hue_name(tint)).lower(), strength, m)
 
 
 def draw_meanings(c, f, x, y, w):
     """What each colour means, in two columns; returns the y below."""
-    for n, (lab, col) in enumerate((("Focus", theme.ACCENT), ("Ready", theme.GREEN), ("Working", theme.AMBER),
-                                    ("Problem", theme.RED), ("Info", theme.BLUE))):
+    for n, (lab, col) in enumerate(((_("Focus"), theme.ACCENT), (_("Ready"), theme.GREEN), (_("Working"), theme.AMBER),
+                                    (_("Problem"), theme.RED), (_("Info"), theme.BLUE))):
         cx, cy = x + (w // 2) * (n // 3), y + 31 * (n % 3)
         circle(c, col, (cx + 10, cy + 12), 9)
         text(c, f.body, lab, (cx + 30, cy + 1), theme.TEXT)
@@ -96,7 +99,7 @@ class ThemePickerScreen(Screen):
         self.preview()
 
     def crumbs(self):
-        return self.trail("Theme")
+        return self.trail(_("Theme"))
 
     def enter(self):
         self.preview()                      # back from Downloads: the card under the cursor again
@@ -109,7 +112,8 @@ class ThemePickerScreen(Screen):
         return o if o and (o == k or k in self.oled) else k
 
     def label(self, i=None):
-        return THEMES[self.key(i)][0]
+        """Card i's theme name, translated."""
+        return _v(THEMES[self.key(i)][0])
 
     def preview(self):
         apply_theme(self.key())
@@ -124,7 +128,7 @@ class ThemePickerScreen(Screen):
         app.sfx.play("toggle")
         shown = app.theme_key()
         if shown != k:                      # Match theme to controller wins with this pad
-            app.toast("Saved. Match theme to controller is on: this controller shows %s" % THEMES[shown][0],
+            app.toast(_("Saved. Match theme to controller is on: this controller shows %s") % _v(THEMES[shown][0]),
                       theme.AMBER)
         app.pop()
 
@@ -141,11 +145,11 @@ class ThemePickerScreen(Screen):
         k = self.items[self.sel]
         o = theme_oled(k)
         if k == "custom":
-            self.app.toast("Custom's Mode can be OLED: {A} opens it")
+            self.app.toast(_("Custom's Mode can be OLED: {A} opens it"))
         elif o is None:
-            self.app.toast("%s has no OLED version" % self.label())
+            self.app.toast(_("%s has no OLED version") % self.label())
         elif o == k:
-            self.app.toast("%s is only OLED" % self.label())
+            self.app.toast(_("%s is only OLED") % self.label())
         else:
             self.oled ^= {k}
             self.preview()
@@ -206,10 +210,10 @@ class ThemePickerScreen(Screen):
     def hints(self):
         k = self.items[self.sel]
         o = theme_oled(k)
-        oled = [("Y", "OLED off" if self.key() == o else "OLED on")] if o and o != k else []
-        copy = [] if k == "custom" else [("X", "Edit a copy")]
-        return [("A", "Edit" if k == "custom" else "Use")] + copy + oled + \
-            [("L", "Previous group"), ("R", "Next group"), ("B", "Back")]
+        oled = [("Y", _("OLED off") if self.key() == o else _("OLED on"))] if o and o != k else []
+        copy = [] if k == "custom" else [("X", _("Edit a copy"))]
+        return [("A", _("Edit") if k == "custom" else _("Use"))] + copy + oled + \
+            [("L", _("Previous group")), ("R", _("Next group")), ("B", _("Back"))]
 
     def action(self, a):
         if a == "back":
@@ -285,7 +289,7 @@ class ThemePickerScreen(Screen):
             if rr.bottom < area.top or rr.top > area.bottom:
                 continue
             if title:
-                text(c, self.f.small, title, (rr.left + 4, rr.top + 12), theme.ACCENT_HI)
+                text(c, self.f.small, _v(title), (rr.left + 4, rr.top + 12), theme.ACCENT_HI)
                 continue
             self.draw_card(c, i, rr, area)
         c.set_clip(clip)
@@ -306,10 +310,10 @@ class ThemePickerScreen(Screen):
         mini = pygame.Rect(rr.left + 10, rr.top + 10, rr.width - 20, 118)
         self.draw_thumb(c, i, mini)
         o = theme_oled(self.items[i])
-        label = self.label(i)
+        name = THEMES[self.key(i)][0]               # the English name: the pill says OLED, the name needn't
         if o:
-            label = label[:-5] if label.endswith(" OLED") else label
-        text(c, self.f.body, label, (rr.left + 12, rr.top + 139), theme.TEXT if on else theme.DIM,
+            name = name[:-5] if name.endswith(" OLED") else name
+        text(c, self.f.body, _v(name), (rr.left + 12, rr.top + 139), theme.TEXT if on else theme.DIM,
              maxw=rr.width - (78 if o else 24))
         if o:
             pill = pygame.Rect(rr.right - 60, rr.top + 136, 50, 24)
@@ -337,12 +341,12 @@ class ThemePickerScreen(Screen):
     def describe(self):
         """(group title, name, description) of the focused card."""
         k = self.items[self.sel]
-        desc = THEME_DESC.get(k, "")
+        desc = _v(THEME_DESC.get(k, ""))
         if k == "custom":
             desc = custom_summary(*custom_of(self.app.cfg))
-        if self.key() != k:
-            desc += ". On pure black, for OLED TVs" if self.key().endswith("_oled") else ""
-        return self.groups[self.group_of[self.sel]][0], self.label(), desc
+        if self.key() != k and self.key().endswith("_oled"):
+            desc = _("%s. On pure black, for OLED TVs") % desc
+        return _v(self.groups[self.group_of[self.sel]][0]), self.label(), desc
 
     def draw_panel(self, c):
         p = self.PANEL
@@ -357,15 +361,15 @@ class ThemePickerScreen(Screen):
         k, app = self.key(), self.app
         shown = theme_for(k, app.cfg["theme_auto"], app.cfg["button_style"], app.input.names())
         if shown != k:
-            note, col = "Match theme to controller is on: this controller shows %s instead." % THEMES[shown][0], \
+            note, col = _("Match theme to controller is on: this controller shows %s instead.") % _v(THEMES[shown][0]), \
                 theme.AMBER
         elif self.items[self.sel] == "custom":
-            note, col = "{A} opens it: pick your own colours there. {B} goes back to %s." % THEMES[self.was][0], \
+            note, col = _("{A} opens it: pick your own colours there. {B} goes back to %s.") % _v(THEMES[self.was][0]), \
                 theme.FAINT
         elif k == self.was:
-            note, col = "Your theme now.", theme.FAINT
+            note, col = _("Your theme now."), theme.FAINT
         else:
-            note, col = "The whole app shows it now. {A} keeps it, {B} goes back to %s." % THEMES[self.was][0], \
+            note, col = _("The whole app shows it now. {A} keeps it, {B} goes back to %s.") % _v(THEMES[self.was][0]), \
                 theme.FAINT
         rows_top = p.bottom - 176                                   # the sample rows below
         copy = self.items[self.sel] != "custom"
@@ -377,7 +381,7 @@ class ThemePickerScreen(Screen):
             self.copy_button = pygame.Rect(x, min(max(y + 8, p.bottom - 228), rows_top - 46), w, 40)
             rrect(c, theme.BG2, self.copy_button, 20)
             rrect(c, theme.LINE, self.copy_button, 20, 1)
-            label = "{X} Edit a copy"
+            label = _("{X} Edit a copy")
             lw = min(w - 20, rich_width(self.f, self.f.small, label))
             rich_text(c, self.f, self.f.small, label, (self.copy_button.centerx - lw // 2, self.copy_button.centery),
                       theme.DIM, "midleft", maxw=w - 20)
@@ -385,16 +389,16 @@ class ThemePickerScreen(Screen):
         # a row as the lists draw it, focused and not: the text at its real size
         row = pygame.Rect(x, p.bottom - 176, w, 52)
         focus_box(c, row, 12)
-        text(c, self.f.h3, "A focused row", (row.left + 16, row.top + 4), theme.TEXT, maxw=w - 32)
-        text(c, self.f.small, "Its grey line", (row.left + 16, row.top + 28), theme.FAINT, maxw=w - 32)
+        text(c, self.f.h3, _("A focused row"), (row.left + 16, row.top + 4), theme.TEXT, maxw=w - 32)
+        text(c, self.f.small, _("Its grey line"), (row.left + 16, row.top + 28), theme.FAINT, maxw=w - 32)
         row = row.move(0, 58)
         rrect(c, theme.BG2, row, 12)
-        text(c, self.f.h3, "Another row", (row.left + 16, row.top + 4), theme.DIM, maxw=w - 32)
-        text(c, self.f.small, "Its grey line", (row.left + 16, row.top + 28), theme.FAINT, maxw=w - 32)
+        text(c, self.f.h3, _("Another row"), (row.left + 16, row.top + 4), theme.DIM, maxw=w - 32)
+        text(c, self.f.small, _("Its grey line"), (row.left + 16, row.top + 28), theme.FAINT, maxw=w - 32)
         badge = pygame.Rect(x, p.bottom - 52, w, 32)
         rrect(c, theme.BG2, badge, 16)
         ratio = text_contrast({n: getattr(theme, n) for n in theme.PALETTE})
-        text(c, self.f.small, "Easy to read · text %.0f:1" % ratio, badge.center, theme.GREEN, "center", maxw=w - 20)
+        text(c, self.f.small, _("Easy to read · text %.0f:1") % ratio, badge.center, theme.GREEN, "center", maxw=w - 20)
 
 
 class CustomThemeScreen(Screen):
@@ -402,10 +406,10 @@ class CustomThemeScreen(Screen):
     the whole app showing it as they change. A keeps it (and uses it), B
     leaves it as it was. Started from a theme (the picker's X: start, its
     name: source), it shows that theme's look until A keeps it."""
-    ROWS = (("accent", "Accent colour", "The focus, the logo, progress"),
-            ("tint", "Background tint", "The hue the backgrounds and greys lean toward"),
-            ("strength", "Tint strength", "From neutral grey to fully tinted"),
-            ("mode", "Mode", "Dark, OLED (pure black) or Light"))
+    ROWS = (("accent", N_("Accent colour"), N_("The focus, the logo, progress")),         # shown through _v()
+            ("tint", N_("Background tint"), N_("The hue the backgrounds and greys lean toward")),
+            ("strength", N_("Tint strength"), N_("From neutral grey to fully tinted")),
+            ("mode", N_("Mode"), N_("Dark, OLED (pure black) or Light")))
     HUE_STEP, BIG_HUE, STRENGTH_STEP = 15, 60, 10
     ROW_Y, ROW_H = 96, 86
     PANEL = pygame.Rect(776, 84, 456, 554)
@@ -419,7 +423,7 @@ class CustomThemeScreen(Screen):
         self.preview()
 
     def crumbs(self):
-        return self.trail("Custom")
+        return self.trail(_("Custom"))
 
     def enter(self):
         self.preview()
@@ -458,7 +462,7 @@ class CustomThemeScreen(Screen):
         app.sfx.play("toggle")
         shown = app.theme_key()
         if shown != "custom":
-            app.toast("Saved. Match theme to controller is on: this controller shows %s" % THEMES[shown][0],
+            app.toast(_("Saved. Match theme to controller is on: this controller shows %s") % _v(THEMES[shown][0]),
                       theme.AMBER)
         app.stack.pop()                     # not app.pop(): the picker would preview Custom again
         if isinstance(app.stack[-1], ThemePickerScreen):
@@ -467,8 +471,8 @@ class CustomThemeScreen(Screen):
         apply_theme(app.theme_key())        # what this controller shows (Match theme to controller)
 
     def hints(self):
-        return [("A", "Use"), ("LEFT RIGHT", "Change"), ("L", "Bigger step back"), ("R", "Bigger step"),
-                ("B", "Back")]
+        return [("A", _("Use")), ("LEFT RIGHT", _("Change")), ("L", _("Bigger step back")), ("R", _("Bigger step")),
+                ("B", _("Back"))]
 
     def action(self, a):
         if a == "back":
@@ -502,10 +506,10 @@ class CustomThemeScreen(Screen):
     def value_text(self, row):
         v = self.v[row]
         if row in ("accent", "tint"):
-            return "%s · %d°" % (hue_name(v), v)
+            return "%s · %d°" % (_v(hue_name(v)), v)
         if row == "strength":
-            return "None (grey)" if not v else "%d%%" % v
-        return MODE_NAMES[v]
+            return _("None (grey)") if not v else "%d%%" % v
+        return _v(MODE_NAMES[v])
 
     def draw(self, c):
         for n, (row, label, sub) in enumerate(self.ROWS):
@@ -513,7 +517,7 @@ class CustomThemeScreen(Screen):
             on = n == self.sel
             self.app.hit(r, lambda n=n: setattr(self, "sel", n))
             card(c, r, on)
-            text(c, self.f.h3, label, (r.left + 22, r.top + 8), theme.TEXT if on else theme.DIM)
+            text(c, self.f.h3, _v(label), (r.left + 22, r.top + 8), theme.TEXT if on else theme.DIM)
             vr = text(c, self.f.body, self.value_text(row), (r.right - 22, r.top + 20), theme.TEXT if on else theme.DIM,
                       "midright", maxw=240)
             if on:                                                  # ‹ › around the value
@@ -528,11 +532,11 @@ class CustomThemeScreen(Screen):
             else:
                 self.draw_modes(c, strip)
         y = self.ROW_Y + len(self.ROWS) * self.ROW_H + 6
-        note = "Every colour comes from these four, nudged to stay as easy to read as Default. {L} and {R} take " \
-               "bigger steps."
+        note = _("Every colour comes from these four, nudged to stay as easy to read as Default. {L} and {R} take "
+                 "bigger steps.")
         if self.source:
-            note = "Started from %s, as near as these four come. Nothing is saved until {A} keeps it; {B} " \
-                   "changes nothing. " % self.source + note
+            note = _("Started from %s, as near as these four come. Nothing is saved until {A} keeps it; {B} "
+                     "changes nothing.") % self.source + " " + note
         scroll_text(c, self.f.small, note, (52, y, 700, min(5 * 23, H - 56 - y)), theme.FAINT, bg=theme.BG,
                     line_h=23, slot="custom-note")
         self.draw_panel(c)
@@ -563,7 +567,7 @@ class CustomThemeScreen(Screen):
             pill = pygame.Rect(r.left + k * (w + 12), r.top - 2, w, r.height + 4)
             lit = m == self.v["mode"]
             rrect(c, theme.ACCENT if lit else theme.BG2, pill, 13)
-            text(c, self.f.small, MODE_NAMES[m], pill.center, theme.ink_on(theme.ACCENT) if lit else theme.DIM,
+            text(c, self.f.small, _v(MODE_NAMES[m]), pill.center, theme.ink_on(theme.ACCENT) if lit else theme.DIM,
                  "center")
             self.app.hit(pill, lambda m=m: self.set("mode", m))
 
@@ -571,9 +575,9 @@ class CustomThemeScreen(Screen):
         p = self.PANEL
         rrect(c, theme.PANEL, p, 16)
         x, w = p.left + 24, p.width - 48
-        text(c, self.f.small, "Preview" if not self.source else "From %s" % self.source, (x, p.top + 22),
+        text(c, self.f.small, _("Preview") if not self.source else _("From %s") % self.source, (x, p.top + 22),
              theme.ACCENT_HI, maxw=w)
-        text(c, self.f.h2, "Custom", (x, p.top + 44), theme.TEXT)
+        text(c, self.f.h2, _("Custom"), (x, p.top + 44), theme.TEXT)
         scroll_text(c, self.f.body, custom_summary(*self.values()), (x, p.top + 84, w, 2 * 25), theme.DIM,
                     line_h=25, slot="custom-summary")
         pal = {k: getattr(theme, k) for k in theme.PALETTE}
@@ -584,5 +588,5 @@ class CustomThemeScreen(Screen):
         draw_meanings(c, self.f, x, mini.bottom + 18, w)
         badge = pygame.Rect(x, p.bottom - 52, w, 32)
         rrect(c, theme.BG2, badge, 16)
-        text(c, self.f.small, "Easy to read · text %.0f:1" % text_contrast(pal), badge.center, theme.GREEN, "center",
+        text(c, self.f.small, _("Easy to read · text %.0f:1") % text_contrast(pal), badge.center, theme.GREEN, "center",
              maxw=w - 20)

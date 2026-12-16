@@ -68,7 +68,7 @@ def test_welcome_due(isolated, rb, monkeypatch, cfg, env, due):
 def test_start_pushes_welcome_only_when_due(isolated, rb, monkeypatch):
     app = _app(rb, monkeypatch)
     app.welcome()
-    assert isinstance(app.stack[-1], rb.WelcomeScreen) and app.stack[-1].step == 0
+    assert isinstance(app.stack[-1], rb.WelcomeScreen) and app.stack[-1].step == rb.LANGUAGE_STEP   # the language first
     app.draw()
     app = _app(rb, monkeypatch, {"url": "https://romm.example.com", "token": "rmm_" + "a" * 30})
     app.welcome()
@@ -131,6 +131,8 @@ def _welcome(rb, monkeypatch, cfg=None, url="https://romm.example.com"):
     app = _app(rb, monkeypatch, cfg)
     app.welcome() if rb.welcome_due(app.cfg) else app.push(rb.WelcomeScreen(app))
     w = app.stack[-1]
+    app.dispatch("ok")                             # the first step: English, as it is
+    assert w.step == 0
     w.url_kb.clear()
     w.type_text(url)
     return app, w

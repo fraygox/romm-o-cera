@@ -1,6 +1,7 @@
 """Documentation (QR code) and Credits."""
 import pygame
 import rommlib
+from rommlib import tr as _, trn as _n, trv as _v, N_
 from rbui import theme
 from rbui.theme import SR, W
 from rbui.draw import rect_px, rrect, scroll_text, text, wrap
@@ -8,40 +9,53 @@ from rbui.screens.base import ListScreen, Screen
 from rbui.widgets.layout import Panel, ROWS_TOP, list_head, list_row, need_width, split
 
 
+# (name, what it is, license, where it's from, a note). What it is, the license and the note are marked
+# here and shown through credit_text(), which fills in the {fields} of CREDIT_FIELDS.
 CREDITS = [
-    ("RomM-o-Cera", "by fraygox", "GPL-3.0-or-later", "github.com/fraygox/romm-o-cera",
-     "This app. Its license is LICENSE in the app folder."),
-    ("Rubik", "the font, © The Rubik Project Authors (design: Hubert & Fischer)", "SIL Open Font License 1.1",
-     "github.com/googlefonts/rubik", "Its license travels with it: fonts/OFL-Rubik.txt in the app folder."),
-    ("dolphin-tool", "from the Dolphin emulator, version %s" % rommlib.TOOL_DOLPHIN.pin["version"],
-     "GPL-2.0-or-later", "dolphin-emu.org · source: github.com/dolphin-emu/dolphin (commit %s)"
-     % rommlib.TOOL_DOLPHIN.pin["commit"][:10],
-     "Optional download for GameCube and Wii to RVZ. Its source, COPYING and LICENSES/ are on the same release."),
-    ("extract-xiso", "by \u201cin\u201d and XboxDev (commit %s)" % rommlib.TOOL_X360.pin["extract_xiso"][:7],
-     "BSD-style license", "github.com/XboxDev/extract-xiso",
-     "This product includes software developed by in <in@fishtank.com>. Optional download for Xbox 360 to .zar."),
-    ("ZArchive", "zarchive, by Exzap (commit %s)" % rommlib.TOOL_X360.pin["zarchive"][:7], "MIT-0",
+    ("RomM-o-Cera", N_("by fraygox"), "GPL-3.0-or-later", "github.com/fraygox/romm-o-cera",
+     N_("This app. Its license is LICENSE in the app folder.")),
+    ("Rubik", N_("the font, © The Rubik Project Authors (design: Hubert & Fischer)"), "SIL Open Font License 1.1",
+     "github.com/googlefonts/rubik", N_("Its license travels with it: fonts/OFL-Rubik.txt in the app folder.")),
+    ("dolphin-tool", N_("from the Dolphin emulator, version {dolphin_version}"),
+     "GPL-2.0-or-later", N_("dolphin-emu.org · source: github.com/dolphin-emu/dolphin (commit {dolphin_commit})"),
+     N_("Optional download for GameCube and Wii to RVZ. Its source, COPYING and LICENSES/ are on the same release.")),
+    ("extract-xiso", N_("by \u201cin\u201d and XboxDev (commit {xiso_commit})"),
+     N_("BSD-style license"), "github.com/XboxDev/extract-xiso",
+     N_("This product includes software developed by in <in@fishtank.com>. Optional download for Xbox 360 to .zar.")),
+    ("ZArchive", N_("zarchive, by Exzap (commit {zarchive_commit})"), "MIT-0",
      "github.com/Exzap/ZArchive",
-     "Optional download for Xbox 360 to .zar, and inside wuatool for Wii U's .wua (commit %s). Licenses and "
-     "source are on the xbox360-tools and wiiu-tools releases." % rommlib.TOOL_WIIU.pin["zarchive"][:7]),
-    ("wuatool", "by fraygox, built on Cemu's disc code (Cemu commit %s)" % rommlib.TOOL_WIIU.pin["cemu"][:10],
-     "MPL-2.0", "cemu.info · source: github.com/cemu-project/Cemu",
-     "Optional download for Wii U to .wux and Decrypt Wii U discs, built with OpenSSL (Apache-2.0). Its source, licenses and the "
-     "Cemu source it compiles are on the wiiu-tools release."),
-    ("zstd", "Zstandard, by Meta Platforms, linked into zarchive and wuatool", "BSD-3-Clause",
-     "github.com/facebook/zstd", "Also on Batocera, where 3DS to .zcci and Switch .nsz/.xcz for Eden use it."),
-    ("Orbis", "by Andrii Dmytrenko and videobitva, version %s" % rommlib.TOOL_ORBIS.pin["version"],
-     "MIT or Apache-2.0", "github.com/Antti/orbis",
-     "A separate project, not part of RomM-o-Cera: Unpack PS4 packages downloads it from its own GitHub page."),
-    ("chdman", "from MAME", "BSD-3-Clause / GPL-2.0-or-later", "mamedev.org",
-     "Part of Batocera; RomM-o-Cera runs it to make CHDs."),
-    ("RomM", "the game library server this app talks to", "AGPL-3.0", "romm.app", ""),
-    ("pygame and SDL", "graphics, input and sound", "LGPL-2.1 / zlib", "pygame.org · libsdl.org",
-     "Part of Batocera."),
-    ("Requests", "HTTP for Python", "Apache-2.0", "requests.readthedocs.io", "Part of Batocera."),
-    ("7-Zip", "for .7z and .rar downloads", "LGPL-2.1 (+ unRAR restriction)", "7-zip.org", "Part of Batocera."),
-    ("Batocera.linux", "the system, and EmulationStation's API", "GPL and others", "batocera.org", ""),
+     N_("Optional download for Xbox 360 to .zar, and inside wuatool for Wii U's .wua (commit {wiiu_zarchive_commit}). "
+        "Licenses and source are on the xbox360-tools and wiiu-tools releases.")),
+    ("wuatool", N_("by fraygox, built on Cemu's disc code (Cemu commit {cemu_commit})"),
+     "MPL-2.0", N_("cemu.info · source: github.com/cemu-project/Cemu"),
+     N_("Optional download for Wii U to .wux and Decrypt Wii U discs, built with OpenSSL (Apache-2.0). Its source, "
+        "licenses and the Cemu source it compiles are on the wiiu-tools release.")),
+    ("zstd", N_("Zstandard, by Meta Platforms, linked into zarchive and wuatool"), "BSD-3-Clause",
+     "github.com/facebook/zstd", N_("Also on Batocera, where 3DS to .zcci and Switch .nsz/.xcz for Eden use it.")),
+    ("Orbis", N_("by Andrii Dmytrenko and videobitva, version {orbis_version}"),
+     N_("MIT or Apache-2.0"), "github.com/Antti/orbis",
+     N_("A separate project, not part of RomM-o-Cera: Unpack PS4 packages downloads it from its own GitHub page.")),
+    ("chdman", N_("from MAME"), "BSD-3-Clause / GPL-2.0-or-later", "mamedev.org",
+     N_("Part of Batocera; RomM-o-Cera runs it to make CHDs.")),
+    ("RomM", N_("the game library server this app talks to"), "AGPL-3.0", "romm.app", ""),
+    (N_("pygame and SDL"), N_("graphics, input and sound"), "LGPL-2.1 / zlib", "pygame.org · libsdl.org",
+     N_("Part of Batocera.")),
+    ("Requests", N_("HTTP for Python"), "Apache-2.0", "requests.readthedocs.io", N_("Part of Batocera.")),
+    ("7-Zip", N_("for .7z and .rar downloads"), N_("LGPL-2.1 (+ unRAR restriction)"), "7-zip.org", N_("Part of Batocera.")),
+    ("Batocera.linux", N_("the system, and EmulationStation's API"), N_("GPL and others"), "batocera.org", ""),
 ]
+# the versions and commits the credits name (the tools' pins)
+CREDIT_FIELDS = {
+    "dolphin_version": rommlib.TOOL_DOLPHIN.pin["version"], "dolphin_commit": rommlib.TOOL_DOLPHIN.pin["commit"][:10],
+    "xiso_commit": rommlib.TOOL_X360.pin["extract_xiso"][:7], "zarchive_commit": rommlib.TOOL_X360.pin["zarchive"][:7],
+    "wiiu_zarchive_commit": rommlib.TOOL_WIIU.pin["zarchive"][:7], "cemu_commit": rommlib.TOOL_WIIU.pin["cemu"][:10],
+    "orbis_version": rommlib.TOOL_ORBIS.pin["version"],
+}
+
+
+def credit_text(s):
+    """A credit's text as shown: translated, its {fields} filled in."""
+    return _v(s).format(**CREDIT_FIELDS) if s and "{" in s else _v(s)
 
 
 def docs_qr(url=None):
@@ -85,29 +99,30 @@ def draw_qr(c, matrix, rect):
 class DocsScreen(Screen):
     """Settings, Documentation: the docs site's QR code, big enough to scan from the couch.
     With url/title/about: another link's (What's new's full release notes)."""
-    ABOUT = ("Installing, connecting to RomM, browsing and downloading, disc compression, PS3 games, "
-             "every setting, the controls, and what to do when something goes wrong.")
+    ABOUT = N_("Installing, connecting to RomM, browsing and downloading, disc compression, PS3 games, "
+               "every setting, the controls, and what to do when something goes wrong.")
 
-    def __init__(self, app, url=None, title="Documentation", about=None, crumbs=("Settings", "Documentation")):
+    def __init__(self, app, url=None, title=N_("Documentation"), about=None, crumbs=(N_("Settings"), N_("Documentation"))):
+        """title and crumbs: marked with N_() (translated as they're drawn); about: already translated."""
         super().__init__(app)
-        self.url, self.title, self.about, self.path = url or rommlib.DOCS_URL, title, about or self.ABOUT, crumbs
+        self.url, self.title, self.about, self.path = url or rommlib.DOCS_URL, title, about, crumbs
 
     def crumbs(self):
-        return list(self.path)
+        return [_v(s) for s in self.path]
 
     def hints(self):
-        return [("B", "Back")]
+        return [("B", _("Back"))]
 
     def draw(self, c):
         p = pygame.Rect(48, 84, W - 96, 554)
         rrect(c, theme.PANEL, p, 16)
         draw_qr(c, docs_qr(self.url), pygame.Rect(p.left + 32, p.top + 32, 490, p.height - 64))
         x, w = p.left + 32 + 490 + 40, p.right - 32 - (p.left + 32 + 490 + 40)
-        text(c, self.f.h2, self.title, (x, p.top + 60), theme.TEXT, maxw=w)
+        text(c, self.f.h2, _v(self.title), (x, p.top + 60), theme.TEXT, maxw=w)
         scroll_text(c, self.f.body, self.url.replace("https://", "").rstrip("/"), (x, p.top + 100, w, 2 * 26),
                     theme.ACCENT_HI, line_h=26, slot="docs-url")
         yy = p.top + 160
-        for para in ("Point your phone's camera at the code to open it.", self.about):
+        for para in (_("Point your phone's camera at the code to open it."), self.about or _v(self.ABOUT)):
             for ln in wrap(self.f.body, para, w):
                 text(c, self.f.body, ln, (x, yy), theme.DIM)
                 yy += 28
@@ -124,10 +139,10 @@ class CreditsScreen(ListScreen):
         self.sel = self.scroll = 0
 
     def crumbs(self):
-        return ["Settings", "Credits and licenses"]
+        return [_("Settings"), _("Credits and licenses")]
 
     def hints(self):
-        return [("L", "Page up"), ("R", "Page down"), ("B", "Back")]
+        return [("L", _("Page up")), ("R", _("Page down")), ("B", _("Back"))]
 
     def listed(self):
         return CREDITS
@@ -140,15 +155,17 @@ class CreditsScreen(ListScreen):
             super().action(a)
 
     def draw(self, c):
-        lst, pan = split(need_width(self.f, [(name, what, lic) for name, what, lic, _, _ in CREDITS]))
-        list_head(c, self.f, lst, "Made with", "{:,} projects".format(len(CREDITS)))
+        shown = [tuple(credit_text(s) for s in cr) for cr in CREDITS]
+        lst, pan = split(need_width(self.f, [cr[:3] for cr in shown]))
+        n = len(CREDITS)
+        list_head(c, self.f, lst, _("Made with"), _n("{:,} project", "{:,} projects", n).format(n))
         for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width):
-            name, what, lic, _, _ = CREDITS[i]
+            name, what, lic = shown[i][:3]
             list_row(c, self.f, r, on, name, what, lic, theme.ACCENT_HI, slot="credit")
-        name, what, lic, url, note = CREDITS[self.sel]
+        name, what, lic, url, note = shown[self.sel]
         p = Panel(c, self.f, pan, key=self.sel, slot="credit-panel")
         p.title(name)
         p.prose(what[:1].upper() + what[1:], lines=3)
-        p.fact("License", lic, theme.ACCENT_HI)
-        p.prose(url, label="Where it's from", lines=3)
+        p.fact(_("License"), lic, theme.ACCENT_HI)
+        p.prose(url, label=_("Where it's from"), lines=3)
         p.prose(note, lines=6)

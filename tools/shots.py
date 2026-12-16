@@ -1120,6 +1120,7 @@ SCENES = [
                                                                             mode="light")))),
     ("theme-custom-oled", lambda: (picker_at("custom"), app.push(custom_at(accent=330, tint=280, strength=100,
                                                                            mode="oled", sel=2)))),
+    ("welcome-language", lambda: welcome_at(step=rb.LANGUAGE_STEP, url="https://")),
     ("welcome-server", lambda: welcome_at()),
     ("welcome-advanced", lambda: welcome_at(url="https://romm.example.com", view="advanced")),
     ("welcome-tls-error", lambda: welcome_at(url="https://romm.example.com", view="cert", cert="unknown")),

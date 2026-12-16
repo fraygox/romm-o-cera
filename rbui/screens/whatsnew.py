@@ -1,6 +1,7 @@
 """What's new: this version's release notes, once after an update (and from Settings, Updates)."""
 
 import rommlib
+from rommlib import tr as _, trn as _n, trv as _v, N_
 from rbui import theme
 from rbui.draw import scroll_nudge
 from rbui.screens.about import DocsScreen
@@ -31,7 +32,7 @@ def notes_at_start(cfg):
 def read_time(lines):
     words = sum(len(s.split()) for _, s in lines)
     mins = max(1, round(words / 200.0))
-    return "a minute's read" if mins == 1 else "%d minutes' read" % mins
+    return _("a minute's read") if mins == 1 else _n("%d minute's read", "%d minutes' read", mins) % mins
 
 
 class WhatsNewScreen(Screen):
@@ -58,12 +59,12 @@ class WhatsNewScreen(Screen):
         return (self.rel or {}).get("url") or rommlib.PROJECT_URL + "/releases"
 
     def crumbs(self):
-        return ["What's new"]
+        return [_("What's new")]
 
     def hints(self):
-        h = [("A", "Continue"), ("X", "Full notes")]
+        h = [("A", _("Continue")), ("X", _("Full notes"))]
         if self.over:
-            h += [("L", "Scroll up"), ("R", "Scroll down")]
+            h += [("L", _("Scroll up")), ("R", _("Scroll down"))]
         return h
 
     def done(self):
@@ -71,9 +72,9 @@ class WhatsNewScreen(Screen):
         self.app.pop()
 
     def full_notes(self):
-        self.app.push(DocsScreen(self.app, self.url, "Release notes",
-                                 "Every change in v%s, with its links, on GitHub." % rommlib.VERSION_LABEL,
-                                 crumbs=("What's new", "Full notes")))
+        self.app.push(DocsScreen(self.app, self.url, N_("Release notes"),
+                                 _("Every change in v%s, with its links, on GitHub.") % rommlib.VERSION_LABEL,
+                                 crumbs=(N_("What's new"), N_("Full notes"))))
 
     def action(self, a):
         if a in ("ok", "back"):
@@ -90,24 +91,24 @@ class WhatsNewScreen(Screen):
         lst, pan = split(None)
         p = Panel(c, f, lst, self.app, key=rommlib.VERSION_LABEL, slot="whatsnew-left")
         if self.lines:
-            p.title("What's new", note=read_time(self.lines))
+            p.title(_("What's new"), note=read_time(self.lines))
             self.over = p.doc(self.lines, slot=NOTES_SLOT)
         else:
-            p.title("What's new")
-            p.prose("GitHub couldn't be reached for this version's notes. {X} shows where to read them."
-                    if self.failed or self.lines == [] else "Reading the notes from GitHub…", lines=3)
+            p.title(_("What's new"))
+            p.prose(_("GitHub couldn't be reached for this version's notes. {X} shows where to read them.")
+                    if self.failed or self.lines == [] else _("Reading the notes from GitHub…"), lines=3)
             self.over = False
         r = Panel(c, f, pan, self.app, key="whatsnew", slot="whatsnew-right")
-        r.actions([("X", "Full notes on your phone", self.full_notes)])
-        r.verb("Continue", "go", fn=self.done)
+        r.actions([("X", _("Full notes on your phone"), self.full_notes)])
+        r.verb(_("Continue"), "go", fn=self.done)
         nightly = rommlib.config_value(self.app.cfg, "update_channel") == "nightly"
         base, build = rommlib.version_parts(rommlib.VERSION_LABEL)     # a nightly's label won't fit a title
         r.title("v" + base, sub=build or None)
         word, made = rommlib.version_date()               # a nightly: the day it was built
-        r.facts([("Channel", "Nightly" if nightly else "Stable"),
-                 (word, day(made))]
-                + ([("Updated from", rommlib.short_version(self.prev))] if self.prev else []),
+        r.facts([(_("Channel"), _("Nightly") if nightly else _("Stable")),
+                 (_v(word), day(made))]
+                + ([(_("Updated from"), rommlib.short_version(self.prev))] if self.prev else []),
                 cols=2, lines=2 if self.prev else 1)
         r.rule()
-        r.prose("Your games, saves and settings are as they were. Nothing to do.", color=theme.DIM)
+        r.prose(_("Your games, saves and settings are as they were. Nothing to do."), color=theme.DIM)
 

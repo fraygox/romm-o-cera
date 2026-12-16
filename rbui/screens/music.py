@@ -1,7 +1,7 @@
 """Music: which of RomM's soundtracks EmulationStation plays as its menu music."""
 import pygame
 import rommlib
-from rommlib import human_size
+from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import theme
 from rbui.draw import card, hline, measure, meter, rrect, scroll_text, scrollbar, state_stripe, text
 from rbui.theme import W
@@ -13,17 +13,17 @@ from rbui.modals import Confirm
 
 
 def plural_tracks(n):
-    return "{:,} track{}".format(n, "" if n == 1 else "s")
+    return _n("{:,} track", "{:,} tracks", n).format(n)
 
 
 def cap_label(gb):
-    return "%g GB" % gb if gb else "No limit"
+    return "%g GB" % gb if gb else _("No limit")
 
 
 def minutes(secs):
     """ "68 min", "3 h 20 min"."""
     m = int(round((secs or 0) / 60))
-    return "%d min" % m if m < 100 else "%d h %02d min" % divmod(m, 60)
+    return _("%d min") % m if m < 100 else _("%d h %02d min") % divmod(m, 60)
 
 
 def jukebox_failed(scr, attr):
@@ -46,7 +46,7 @@ def load_jukebox(scr):
 
     def no_lists(e):
         scr.playlists, scr.favourites = [], 0
-        scr.lists_why = str(e) if isinstance(e, rommlib.ScopeMissing) else "RomM didn't answer (%s)" % e
+        scr.lists_why = str(e) if isinstance(e, rommlib.ScopeMissing) else _("RomM didn't answer (%s)") % e
     app.bg(api.music_playlists, lambda v: setattr(scr, "playlists", v), no_lists)
     app.bg(lambda: api.music_page("favorites", 1)[1], lambda n: setattr(scr, "favourites", n),
            lambda e: setattr(scr, "favourites", 0))
@@ -91,61 +91,67 @@ class MusicScreen(ListScreen):
     def rows(self):
         """[(key, label, grey line, on or None, available)]: the switch, the sources, then the space."""
         cfg, s = self.app.cfg, self.sources
-        out = [("on", "Menu music", "", bool(cfg["menu_music"]), True)]
+        out = [("on", _("Menu music"), "", bool(cfg["menu_music"]), True)]
         lists = not self.lists_why
-        fav = "Loading…" if self.favourites is None else "%s you starred in RomM" % plural_tracks(self.favourites)
-        out.append(("favourites", "My RomM favourites", fav if lists else "Not available with this token", s["favourites"], lists))
+        fav = _("Loading…") if self.favourites is None else _("%s you starred in RomM") % plural_tracks(self.favourites)
+        out.append(("favourites", _("My RomM favourites"), fav if lists else _("Not available with this token"),
+                    s["favourites"], lists))
         on_box = None if self.games is None else [g for rid, g in self.games.items() if rid in self.here]
-        out.append(("on_box", "Games on this box",
-                    "Loading…" if on_box is None else
-                    "%d of your games here %s a soundtrack" % (len(on_box), "has" if len(on_box) == 1 else "have"),
+        out.append(("on_box", _("Games on this box"),
+                    _("Loading…") if on_box is None else
+                    _n("%d of your games here has a soundtrack", "%d of your games here have a soundtrack", len(on_box))
+                    % len(on_box),
                     s["on_box"], True))
         seen = set()
         for p in self.playlists or []:
             seen.add(p["id"])
+            tracks = plural_tracks(p.get("track_count") or 0)
             out.append(("playlist:%d" % p["id"], p["name"],
-                        "Playlist · %s · %s" % (plural_tracks(p.get("track_count") or 0),
-                                                "shared by %s" % p.get("owner_username", "someone") if p.get("is_public") else "private"),
+                        _("Playlist · %s · shared by %s") % (tracks, p.get("owner_username", _("someone")))
+                        if p.get("is_public") else _("Playlist · %s · private") % tracks,
                         p["id"] in s["playlists"], True))
         for pid in s["playlists"]:
             if pid not in seen:                       # switched on earlier; not listed now (deleted, or not readable)
-                out.append(("playlist:%d" % pid, "A playlist RomM no longer lists",
-                            "Not available with this token" if not lists else "Switch it off to drop its tracks", True, True))
+                out.append(("playlist:%d" % pid, _("A playlist RomM no longer lists"),
+                            _("Not available with this token") if not lists else _("Switch it off to drop its tracks"),
+                            True, True))
         for rid in s["games"]:
             g = (self.games or {}).get(rid)
-            out.append(("game:%d" % rid, (g.get("name") or "A game's soundtrack") if g else "A game's soundtrack",
-                        "Soundtrack · %s · %s" % (plural_tracks(g.get("count") or 0), g.get("platform_name") or "") if g else
-                        ("Loading…" if self.games is None else "RomM has no soundtrack for it now"), True, True))
+            out.append(("game:%d" % rid, (g.get("name") or _("A game's soundtrack")) if g else _("A game's soundtrack"),
+                        _("Soundtrack · %s · %s") % (plural_tracks(g.get("count") or 0), g.get("platform_name") or "") if g else
+                        (_("Loading…") if self.games is None else _("RomM has no soundtrack for it now")), True, True))
         for m in s["mixes"]:
-            out.append(("mix:" + m["name"], m["name"], "Mix · " + (mix_summary(m["filters"]) or "every track"), m["on"], True))
+            out.append(("mix:" + m["name"], m["name"], _("Mix · %s") % (mix_summary(m["filters"]) or _("every track")),
+                        m["on"], True))
         n = len(self.games or {})
-        out.append(("add_game", "Add a game's soundtrack",
-                    "Loading…" if self.games is None else "%d game%s in RomM %s one" % (n, "" if n == 1 else "s", "has" if n == 1 else "have"),
+        out.append(("add_game", _("Add a game's soundtrack"),
+                    _("Loading…") if self.games is None else _n("%d game in RomM has one", "%d games in RomM have one", n) % n,
                     None, True))
-        out.append(("new_mix", "New mix", "By game genre, music genre, artist, platform or decade", None, True))
-        out.append(("cap", "Space for menu music", "The most these tracks may take on the box", None, True))
+        out.append(("new_mix", _("New mix"), _("By game genre, music genre, artist, platform or decade"), None, True))
+        out.append(("cap", _("Space for menu music"), _("The most these tracks may take on the box"), None, True))
         return out
 
     # ---------------------------------------------------------------- acting
 
     def crumbs(self):
-        return self.trail("Menu music")
+        return self.trail(_("Menu music"))
 
     def hints(self):
         rows = self.rows()
         key = rows[min(self.sel, len(rows) - 1)][0]
-        verb = "Change" if key == "cap" else "Open" if key in ("add_game", "new_mix") else "Switch"
-        return [("A", verb)] + ([("Y", "Edit mix")] if key.startswith("mix:") else []) + [("X", "Sync now"), ("B", "Back")]
+        verb = _("Change") if key == "cap" else _("Open") if key in ("add_game", "new_mix") else _("Switch")
+        return [("A", verb)] + ([("Y", _("Edit mix"))] if key.startswith("mix:") else []) + \
+            [("X", _("Sync now")), ("B", _("Back"))]
 
     def action(self, a):
         app = self.app
         rows = self.rows()
         if a == "ok":
-            key, _, _, on, ok = rows[min(self.sel, len(rows) - 1)]
+            key, on, ok = (rows[min(self.sel, len(rows) - 1)][k] for k in (0, 3, 4))
             if not ok and on:
                 self.switch_source(key, False)             # it can't be read, but it can always be switched off
             elif not ok:
-                app.toast(self.lists_why or "Not available", theme.AMBER)
+                app.toast(self.lists_why or _("Not available"), theme.AMBER)
             elif key == "on":
                 self.switch_all(not on)
             elif key == "cap":
@@ -167,10 +173,10 @@ class MusicScreen(ListScreen):
                 app.push(MixScreen(app, self, mix))
         elif a == "x":
             if not app.cfg["menu_music"]:
-                app.toast("Menu music is off: switch it on first")
+                app.toast(_("Menu music is off: switch it on first"))
             else:
                 app.sync_music()
-                app.toast("Checking RomM for changes…")
+                app.toast(_("Checking RomM for changes…"))
         elif not self.nav(a):
             super().action(a)
 
@@ -179,7 +185,7 @@ class MusicScreen(ListScreen):
         app = self.app
 
         def load():
-            return [{"value": g["rom_id"], "label": g.get("name") or "A game", "count": g.get("count") or 0,
+            return [{"value": g["rom_id"], "label": g.get("name") or _("A game"), "count": g.get("count") or 0,
                      "note": g.get("platform_name") or ""}
                     for g in sorted(app.api.music_all("games") or [], key=lambda g: (g.get("name") or "").lower())
                     if g["rom_id"] not in self.sources["games"]]
@@ -187,9 +193,9 @@ class MusicScreen(ListScreen):
         def picked(values):
             for v in values:
                 self.switch_source("game:%d" % v, True)
-        app.push(MusicPickScreen(app, "Add a game's soundtrack", load, [], picked, single=True,
-                                 about="The game's whole soundtrack joins the menu music, whether or not the game is "
-                                       "on this box. Switch it off on the Music screen to drop it again."))
+        app.push(MusicPickScreen(app, _("Add a game's soundtrack"), load, [], picked, single=True,
+                                 about=_("The game's whole soundtrack joins the menu music, whether or not the game is "
+                                         "on this box. Switch it off on the Music screen to drop it again.")))
 
     def switch_all(self, on):
         app = self.app
@@ -202,17 +208,17 @@ class MusicScreen(ListScreen):
         if on or not st["tracks"]:
             apply()
             if on and not rommlib.music_source_keys(self.sources):
-                app.toast("Now switch on what should play: favourites, a playlist, your games")
+                app.toast(_("Now switch on what should play: favourites, a playlist, your games"))
             return
         app.modal = Confirm(
-            app, "Turn menu music off?",
-            "%s (%s) the app placed in EmulationStation's music folder will be removed. Batocera's own songs "
-            "play again once they're gone. Music of your own is never touched."
-            % (plural_tracks(st["tracks"]), human_size(st["bytes"])), "Turn off", apply)
+            app, _("Turn menu music off?"),
+            _("%s (%s) the app placed in EmulationStation's music folder will be removed. Batocera's own songs "
+              "play again once they're gone. Music of your own is never touched.")
+            % (plural_tracks(st["tracks"]), human_size(st["bytes"])), _("Turn off"), apply)
 
     def switch_source(self, key, on):
         s = self.sources
-        kind, _, arg = key.partition(":")
+        kind, arg = key.partition(":")[::2]
         if kind in ("favourites", "on_box"):
             s[kind] = on
         elif kind in ("playlist", "game"):
@@ -228,13 +234,13 @@ class MusicScreen(ListScreen):
         try:
             rommlib.save_music_sources(s)
         except OSError as e:
-            self.app.toast("That couldn't be saved (%s)" % (e.strerror or e), theme.RED)
+            self.app.toast(_("That couldn't be saved (%s)") % (e.strerror or e), theme.RED)
             return
         self.clamp()
         if self.app.cfg["menu_music"]:
             self.app.sync_music()
         elif on:
-            self.app.toast("Saved. Menu music is off: switch it on to hear it")
+            self.app.toast(_("Saved. Menu music is off: switch it on to hear it"))
 
     # ---------------------------------------------------------------- drawing
 
@@ -245,31 +251,35 @@ class MusicScreen(ListScreen):
         res = m["result"] or {}
         cap = app.cfg["menu_music_cap_gb"]
         if not app.cfg["menu_music"] and not st["tracks"]:
-            head = ("Off. Batocera's own songs play in the menus", theme.DIM)
+            head = (_("Off. Batocera's own songs play in the menus"), theme.DIM)
+        elif cap:
+            head = (_("%s in the menus · %s of %s") % (plural_tracks(st["tracks"]), human_size(st["bytes"]), cap_label(cap)),
+                    theme.DIM)
         else:
-            head = ("%s in the menus · %s%s" % (plural_tracks(st["tracks"]), human_size(st["bytes"]),
-                                               " of %s" % cap_label(cap) if cap else ""), theme.DIM)
+            head = (_("%s in the menus · %s") % (plural_tracks(st["tracks"]), human_size(st["bytes"])), theme.DIM)
         if m["busy"]:
-            note = ("Fetching %d of %d…" % (min(m["done"] + 1, m["total"]), m["total"]) if m["total"] else "Checking RomM…", theme.ACCENT_HI)
+            note = (_("Fetching %d of %d…") % (min(m["done"] + 1, m["total"]), m["total"]) if m["total"] else
+                    _("Checking RomM…"), theme.ACCENT_HI)
         elif res.get("error"):
             note = (res["error"], theme.RED)
         elif res.get("no_room"):
-            note = ("Stopped: the space to keep free on the drive would be touched", theme.AMBER)
+            note = (_("Stopped: the space to keep free on the drive would be touched"), theme.AMBER)
         elif res.get("unreadable"):
             n = len(res["unreadable"])
-            note = ("%d source%s can't be read right now: what %s brought stays" % (n, "" if n == 1 else "s", "it" if n == 1 else "they"),
-                    theme.AMBER)
+            note = (_n("%d source can't be read right now: what it brought stays",
+                       "%d sources can't be read right now: what they brought stays", n) % n, theme.AMBER)
         elif res.get("left_out"):
-            note = ("%s left out: over the space allowed" % plural_tracks(res["left_out"]), theme.AMBER)
+            note = (_("%s left out: over the space allowed") % plural_tracks(res["left_out"]), theme.AMBER)
         elif res.get("skipped"):
-            note = ("%s in a format EmulationStation can't play" % plural_tracks(res["skipped"]), theme.DIM)
+            note = (_("%s in a format EmulationStation can't play") % plural_tracks(res["skipped"]), theme.DIM)
         elif app.cfg["menu_music"] and res.get("when"):
-            note = ("Up to date", theme.GREEN)
+            note = (_("Up to date"), theme.GREEN)
         else:
             note = ("", theme.DIM)
         return head, note
 
-    SECTIONS = {"favourites": "What plays in the menus", "cap": "Space"}     # a heading above the row with this key
+    # a heading above the row with this key (shown through _v())
+    SECTIONS = {"favourites": N_("What plays in the menus"), "cap": N_("Space")}
     SECTION_H = 34
 
     def placed(self, rows, first):
@@ -282,7 +292,7 @@ class MusicScreen(ListScreen):
             if y + h + self.ROW_H - 6 > self.LIST.bottom:
                 break
             if title:
-                heads.append((title, y))
+                heads.append((_v(title), y))
             out.append((i, y + h))
             y += h + self.ROW_H
         return out, heads
@@ -299,7 +309,8 @@ class MusicScreen(ListScreen):
         switch(c, (hr.left + 22, hr.top + 18, 52, 26), on)
         (line, col), (note, ncol) = self.summary()
         nr = text(c, f.small, note, (hr.right - 22, hr.top + 20), ncol, "topright", maxw=hr.width // 2)
-        text(c, f.h2, "Menu music", (hr.left + 92, hr.top + 10), theme.TEXT, maxw=(nr.left if note else hr.right) - 112 - hr.left)
+        text(c, f.h2, _("Menu music"), (hr.left + 92, hr.top + 10), theme.TEXT,
+             maxw=(nr.left if note else hr.right) - 112 - hr.left)
         st, cap = rommlib.music_status(), rommlib.music_cap_bytes(app.cfg)
         bar = st["tracks"] and cap < 1 << 60
         text(c, f.small, line, (hr.left + 92, hr.top + 46), col, maxw=hr.width - 114 - (260 if bar else 0))
@@ -338,7 +349,7 @@ class MusicScreen(ListScreen):
 
     def panel(self, c, p, row):
         f = self.f
-        key, label, _, on, ok = row
+        key, label, ok = row[0], row[1], row[4]
         kind = key.partition(":")[0]
         text(c, f.h2, label, (p.left + 28, p.top + 22), theme.TEXT, maxw=p.width - 56)
         body = self.about(kind, key, ok)
@@ -346,35 +357,37 @@ class MusicScreen(ListScreen):
                     bg=theme.PANEL, line_h=26, slot=("music-panel", key), key=key)
         hline(c, theme.LINE, (p.left + 28, p.bottom - 74), (p.right - 28, p.bottom - 74))
         st = self.stats or {}
-        foot = ("RomM has %s, %s of music" % (plural_tracks(st.get("total_tracks") or 0), minutes(st.get("total_duration_seconds")))
-                if st.get("total_tracks") else "Loading what RomM has…" if self.stats is None else "RomM has no soundtracks yet")
+        foot = (_("RomM has %s, %s of music") % (plural_tracks(st.get("total_tracks") or 0),
+                                                 minutes(st.get("total_duration_seconds")))
+                if st.get("total_tracks") else _("Loading what RomM has…") if self.stats is None else
+                _("RomM has no soundtracks yet"))
         text(c, f.body, foot, (p.left + 28, p.bottom - 38), theme.DIM, "midleft", maxw=p.width - 56)
 
     def about(self, kind, key, ok):
         if not ok:
-            return ("%s. Favourites and playlists belong to an account, and the token decides what the box may read "
-                    "of them. Mixes, single games and the games on this box work as they are." % self.lists_why.rstrip("."))
+            return (_("%s. Favourites and playlists belong to an account, and the token decides what the box may read "
+                      "of them. Mixes, single games and the games on this box work as they are.") % self.lists_why.rstrip("."))
         return {
-            "on": "RomM-o-Cera keeps the tracks you choose below in a folder of its own inside EmulationStation's "
-                  "music folder (music/romm-o-cera), and EmulationStation plays from there at random. While any "
-                  "track is there, Batocera's own songs don't play; turn this off and they return. Music of your "
-                  "own in that folder is never touched.",
-            "cap": "The most room these tracks take. When what you've chosen is bigger, every album keeps some of "
-                   "its tracks and the card above says how many were left out. Downloads also stop before the space "
-                   "to keep free on the drive (Settings, Downloads) is touched.",
-            "favourites": "Every track you've starred in RomM's jukebox. Star or unstar there, and the box follows "
-                          "the next time the app opens or you press Sync now.",
-            "on_box": "The soundtracks of the games you've downloaded to this box. A game you delete takes its "
-                      "tracks along, unless something else here still asks for them.",
-            "playlist": "A playlist from RomM's jukebox: yours, or one someone shared with everyone. Change it in "
-                        "RomM and the box follows.",
-            "game": "This game's whole soundtrack, added from its page. It stays whether or not the game is on the box.",
-            "mix": "A mix you saved: every track in RomM that fits it, so new soundtracks that fit arrive by "
-                   "themselves. {Y} changes or deletes it.",
-            "add_game": "Pick a game from the ones RomM has a soundtrack for. Its page in the game lists offers the "
-                        "same.",
-            "new_mix": "A mix is every track that fits what you pick: game genres, music genres, artists, platforms, "
-                       "decades and a longest length. It's saved on this box and switched like any other source.",
+            "on": _("RomM-o-Cera keeps the tracks you choose below in a folder of its own inside EmulationStation's "
+                    "music folder (music/romm-o-cera), and EmulationStation plays from there at random. While any "
+                    "track is there, Batocera's own songs don't play; turn this off and they return. Music of your "
+                    "own in that folder is never touched."),
+            "cap": _("The most room these tracks take. When what you've chosen is bigger, every album keeps some of "
+                     "its tracks and the card above says how many were left out. Downloads also stop before the space "
+                     "to keep free on the drive (Settings, Downloads) is touched."),
+            "favourites": _("Every track you've starred in RomM's jukebox. Star or unstar there, and the box follows "
+                            "the next time the app opens or you press Sync now."),
+            "on_box": _("The soundtracks of the games you've downloaded to this box. A game you delete takes its "
+                        "tracks along, unless something else here still asks for them."),
+            "playlist": _("A playlist from RomM's jukebox: yours, or one someone shared with everyone. Change it in "
+                          "RomM and the box follows."),
+            "game": _("This game's whole soundtrack, added from its page. It stays whether or not the game is on the box."),
+            "mix": _("A mix you saved: every track in RomM that fits it, so new soundtracks that fit arrive by "
+                     "themselves. {Y} changes or deletes it."),
+            "add_game": _("Pick a game from the ones RomM has a soundtrack for. Its page in the game lists offers the "
+                          "same."),
+            "new_mix": _("A mix is every track that fits what you pick: game genres, music genres, artists, platforms, "
+                         "decades and a longest length. It's saved on this box and switched like any other source."),
         }[kind]
 
 
@@ -386,13 +399,18 @@ def mix_summary(filters):
             parts.append(", ".join(filters[k][:3]) + ("…" if len(filters[k]) > 3 else ""))
     if filters.get("platform"):
         n = len(filters["platform"])
-        parts.append("%d platform%s" % (n, "" if n == 1 else "s"))
+        parts.append(_n("%d platform", "%d platforms", n) % n)
     if filters.get("decade"):
-        parts.append(", ".join("%ds" % d for d in sorted(filters["decade"])))
+        parts.append(", ".join(decade(d) for d in sorted(filters["decade"])))
     if filters.get("max_minutes"):
-        parts.append("up to %g min" % filters["max_minutes"])
+        parts.append(_("up to %g min") % filters["max_minutes"])
     return " · ".join(parts)
 
+
+
+def decade(d):
+    """ "1990s"."""
+    return _("%ds") % d
 
 
 # ---------------------------------------------------------------- picking values, and mixes
@@ -436,14 +454,14 @@ class MusicPickScreen(ListScreen):
 
     def hints(self):
         if self.single:
-            return self.list_hints(("A", "Add"))
-        return self.list_hints(("A", "Pick"), back="Done")
+            return self.list_hints(("A", _("Add")))
+        return self.list_hints(("A", _("Pick")), back=_("Done"))
 
-    def list_hints(self, *own, back="Back"):
+    def list_hints(self, *own, back=None):
         own = list(own)
         if len(self.listed()) > self.ROWS:
-            own += [("L", "Page up"), ("R", "Page down")]
-        return own + [("B", back)]
+            own += [("L", _("Page up")), ("R", _("Page down"))]
+        return own + [("B", back or _("Back"))]
 
     def action(self, a):
         rows = self.listed()
@@ -469,13 +487,14 @@ class MusicPickScreen(ListScreen):
         lst, pan = split()
         rows = self.listed()
         n = self.pick_count()
-        list_head(c, f, lst, self.title, "" if self.single else "{:,} picked".format(n) if n else "None picked: any will do")
+        list_head(c, f, lst, self.title, "" if self.single else _n("{:,} picked", "{:,} picked", n).format(n) if n else
+                  _("None picked: any will do"))
         if self.draw_load_error(c, ROWS_TOP + 8):
             return
         if self.items is None:
-            text(c, f.body, "Loading…", (lst.left + 8, ROWS_TOP + 12), theme.DIM)
+            text(c, f.body, _("Loading…"), (lst.left + 8, ROWS_TOP + 12), theme.DIM)
         elif not rows:
-            text(c, f.body, "Nothing to pick here", (lst.left + 8, ROWS_TOP + 12), theme.DIM)
+            text(c, f.body, _("Nothing to pick here"), (lst.left + 8, ROWS_TOP + 12), theme.DIM)
         self.clamp()
         for i in self.visible():
             row = rows[i]
@@ -499,11 +518,12 @@ class MixScreen(Screen):
     HEAD = MusicScreen.HEAD
     LIST = MusicScreen.LIST
     ROW_H = 54
-    FACETS = (("game_genre", "Game genre", "game-genres", "Tracks from games of these genres"),
-              ("genre", "Music genre", "genres", "Tracks tagged with these music genres"),
-              ("artist", "Artist", "artists", "Tracks by these artists"),
-              ("platform", "Platform", "platforms", "Tracks from games on these platforms"),
-              ("decade", "Decade", "years", "Tracks from these decades"))
+    # (key, its row, RomM's facet, what it picks); the row and what it picks shown through _v()
+    FACETS = (("game_genre", N_("Game genre"), "game-genres", N_("Tracks from games of these genres")),
+              ("genre", N_("Music genre"), "genres", N_("Tracks tagged with these music genres")),
+              ("artist", N_("Artist"), "artists", N_("Tracks by these artists")),
+              ("platform", N_("Platform"), "platforms", N_("Tracks from games on these platforms")),
+              ("decade", N_("Decade"), "years", N_("Tracks from these decades")))
 
     def __init__(self, app, music, mix=None):
         super().__init__(app)
@@ -521,29 +541,31 @@ class MixScreen(Screen):
         self.recount()
 
     def title(self):
-        return self.name or mix_summary(self.filters) or "Everything"
+        return self.name or mix_summary(self.filters) or _("Everything")
 
     def rows(self):
         f = self.filters
-        out = [("name", "Name", self.title() if self.name else "%s (named after what you pick)" % self.title())]
-        for key, label, _, _ in self.FACETS:
+        out = [("name", _("Name"), self.title() if self.name else _("%s (named after what you pick)") % self.title())]
+        for facet in self.FACETS:
+            key, label = facet[:2]
             v = f.get(key) or []
-            shown = [self.names.get(x, "Platform %s" % x) for x in v] if key == "platform" else \
-                ["%ds" % x for x in sorted(v)] if key == "decade" else v
-            out.append((key, label, ", ".join(shown) if v else "Any"))
-        out.append(("length", "Longest track", "%g min" % f["max_minutes"] if f.get("max_minutes") else "Any length"))
-        out.append(("save", "Save mix", "It joins the sources on the Music screen, switched %s" % ("on" if self.on else "off")))
+            shown = [self.names.get(x, _("Platform %s") % x) for x in v] if key == "platform" else \
+                [decade(x) for x in sorted(v)] if key == "decade" else v
+            out.append((key, _v(label), ", ".join(shown) if v else _("Any")))
+        out.append(("length", _("Longest track"), _("%g min") % f["max_minutes"] if f.get("max_minutes") else _("Any length")))
+        out.append(("save", _("Save mix"), _("It joins the sources on the Music screen, switched on") if self.on else
+                    _("It joins the sources on the Music screen, switched off")))
         if self.was:
-            out.append(("delete", "Delete mix", "Its tracks leave the menus unless another source asks for them"))
+            out.append(("delete", _("Delete mix"), _("Its tracks leave the menus unless another source asks for them")))
         return out
 
     def crumbs(self):
-        return self.trail("Change mix" if self.was else "New mix")
+        return self.trail(_("Change mix") if self.was else _("New mix"))
 
     def hints(self):
         key = self.rows()[self.sel][0]
-        verb = {"save": "Save", "delete": "Delete", "length": "Change", "name": "Edit"}.get(key, "Pick")
-        return [("A", verb), ("B", "Back")]
+        verb = {"save": _("Save"), "delete": _("Delete"), "length": _("Change"), "name": _("Edit")}.get(key, _("Pick"))
+        return [("A", verb), ("B", _("Back"))]
 
     def recount(self):
         """Count what fits, one question to RomM at a time: a change made while one is out is
@@ -586,7 +608,7 @@ class MixScreen(Screen):
             for y in got:
                 if isinstance(y.get("value"), int):
                     tens[y["value"] // 10 * 10] = tens.get(y["value"] // 10 * 10, 0) + y["count"]
-            return [{"value": d, "label": "%ds" % d, "count": n} for d, n in sorted(tens.items())]
+            return [{"value": d, "label": decade(d), "count": n} for d, n in sorted(tens.items())]
         return [{"value": x["value"], "label": str(x["value"]), "count": x["count"]}
                 for x in sorted(got, key=lambda x: str(x["value"]).lower())]
 
@@ -604,14 +626,14 @@ class MixScreen(Screen):
                     if not values:
                         del self.filters[key]
                     self.recount()
-                app.push(MusicPickScreen(app, facet[1], lambda: self.facet_rows(key, facet[2]),
+                app.push(MusicPickScreen(app, _v(facet[1]), lambda: self.facet_rows(key, facet[2]),
                                          self.filters.get(key) or [], picked,
-                                         about=facet[3] + ". Tick as many as you like: a track fits when it matches any "
-                                                          "one of them. None ticked means any."))
+                                         about=_("%s. Tick as many as you like: a track fits when it matches any "
+                                                 "one of them. None ticked means any.") % _v(facet[3])))
             elif key == "name":
-                app.push(TextInputScreen(app, "Name this mix", self.name, self.rename,
-                                         help="What the mix is called on the Music screen. Leave it empty to name it "
-                                              "after what you pick."))
+                app.push(TextInputScreen(app, _("Name this mix"), self.name, self.rename,
+                                         help=_("What the mix is called on the Music screen. Leave it empty to name it "
+                                                "after what you pick.")))
             elif key == "length":
                 cur = self.filters.get("max_minutes") or 0
                 nxt = MIX_LENGTHS[(MIX_LENGTHS.index(cur) + 1) % len(MIX_LENGTHS)] if cur in MIX_LENGTHS else 0
@@ -623,9 +645,10 @@ class MixScreen(Screen):
             elif key == "save":
                 self.save()
             elif key == "delete":
-                app.modal = Confirm(app, "Delete this mix?",
-                                    "\"%s\" goes from the Music screen. Its tracks leave the menus at the next sync, "
-                                    "unless another source still asks for them." % self.was, "Delete", self.delete, danger=True)
+                app.modal = Confirm(app, _("Delete this mix?"),
+                                    _("\"%s\" goes from the Music screen. Its tracks leave the menus at the next sync, "
+                                      "unless another source still asks for them.") % self.was, _("Delete"), self.delete,
+                                    danger=True)
         else:
             super().action(a)
 
@@ -639,7 +662,7 @@ class MixScreen(Screen):
     def save(self):
         app, name = self.app, self.title()
         if name.lower() in {m["name"].lower() for m in self.others()}:
-            app.toast("Another mix is called \"%s\": give this one a name of its own" % name, theme.AMBER)
+            app.toast(_("Another mix is called \"%s\": give this one a name of its own") % name, theme.AMBER)
             return
         mix = rommlib.music_mix({"name": name, "on": self.on, "filters": self.filters})
         mixes = self.music.sources["mixes"]
@@ -648,18 +671,18 @@ class MixScreen(Screen):
             mixes.append(mix)
         else:
             mixes[at] = mix
-        self.store("Saved \"%s\"" % name)
+        self.store(_("Saved \"%s\"") % name)
 
     def delete(self):
         self.music.sources["mixes"] = self.others()
-        self.store("Deleted \"%s\"" % self.was)
+        self.store(_("Deleted \"%s\"") % self.was)
 
     def store(self, said):
         app = self.app
         try:
             rommlib.save_music_sources(self.music.sources)
         except OSError as e:
-            app.toast("That couldn't be saved (%s)" % (e.strerror or e), theme.RED)
+            app.toast(_("That couldn't be saved (%s)") % (e.strerror or e), theme.RED)
             return
         app.pop()
         app.toast(said, theme.GREEN)
@@ -671,14 +694,14 @@ class MixScreen(Screen):
         hr = self.HEAD
         card(c, hr)
         if self.count is None:
-            line = "Counting what fits…"
+            line = _("Counting what fits…")
         else:
             n, secs = self.count
             size = secs * rommlib.music_status()["rate"]
-            line = "%s fit%s · %s · about %s" % (plural_tracks(n), "s" if n == 1 else "", minutes(secs), human_size(size)) \
-                if n else "Nothing in RomM fits this yet"
+            line = _n("{:,} track fits · {} · about {}", "{:,} tracks fit · {} · about {}", n).format(
+                n, minutes(secs), human_size(size)) if n else _("Nothing in RomM fits this yet")
         text(c, f.h2, line, (hr.left + 20, hr.top + 12), theme.TEXT, maxw=hr.width - 40)
-        text(c, f.small, "A track fits when it matches one pick in every row that has any", (hr.left + 20, hr.bottom - 28),
+        text(c, f.small, _("A track fits when it matches one pick in every row that has any"), (hr.left + 20, hr.bottom - 28),
              theme.FAINT, maxw=hr.width - 40)
         rows = self.rows()
         self.sel = min(self.sel, len(rows) - 1)
@@ -692,7 +715,7 @@ class MixScreen(Screen):
         rrect(c, theme.PANEL, p, 16)
         text(c, f.h2, self.title(), (p.left + 28, p.top + 22), theme.TEXT, maxw=p.width - 56)
         scroll_text(c, f.body,
-                    "A mix is every track in RomM that fits what you pick here, so soundtracks added later that fit "
-                    "arrive by themselves. Pick nothing in a row and it doesn't narrow the mix. Mixes are saved on "
-                    "this box.", (p.left + 28, p.top + 72, p.width - 56, p.height - 100), theme.DIM, bg=theme.PANEL,
+                    _("A mix is every track in RomM that fits what you pick here, so soundtracks added later that fit "
+                      "arrive by themselves. Pick nothing in a row and it doesn't narrow the mix. Mixes are saved on "
+                      "this box."), (p.left + 28, p.top + 72, p.width - 56, p.height - 100), theme.DIM, bg=theme.PANEL,
                     line_h=26, slot="mix-about")

@@ -51,266 +51,287 @@ SOUND_STYLES = ("classic", "arcade", "wood", "glass", "deep", "laser")
 
 SETTINGS = (
     Setting("url", "",                  # your RomM, e.g. https://romm.example.com
-            row="url", label="Server address", sub="{A} to edit (http:// or https://)",
+            row="url", label=_i18n.N_("Server address"), sub=_i18n.N_("{A} to edit (http:// or https://)"),
             valid=_str_or_null,
-            help="Your RomM's address, e.g. https://romm.example.com. {A} edits it. Plain http:// sends the token "
-                 "unencrypted."),
+            help=_i18n.N_("Your RomM's address, e.g. https://romm.example.com. {A} edits it. Plain http:// sends the token "
+                          "unencrypted.")),
     Setting("token", "",                # RomM client API token (read scopes)
-            row="token", label="API token", sub="Made in RomM: Profile, Client API tokens",
+            row="token", label=_i18n.N_("API token"), sub=_i18n.N_("Made in RomM: Profile, Client API tokens"),
             valid=_str_or_null,
-            help="A RomM client API token with read access: in RomM, Profile, Client API tokens. {A} edits it."),
+            help=_i18n.N_("A RomM client API token with read access: in RomM, Profile, Client API tokens. {A} edits it.")),
     Setting("device_id", "",            # this box's device at RomM, once paired with a code to scan ("" = a plain token)
             valid=_str_or_null),
     Setting("device_uid", "",           # this box's own id for RomM, made once: pairing again keeps the same device
             valid=_str_or_null),
     Setting("remote_install", True,     # take the games sent to this box from RomM's web page
-            row="remoteinstall", label="Install from RomM's web page", sub="Games you send to this box from RomM",
+            row="remoteinstall", label=_i18n.N_("Install from RomM's web page"),
+            sub=_i18n.N_("Games you send to this box from RomM"),
             kind="onoff", effects=("remote_install",),
-            help="In RomM's web page, a game's menu can send it to this box: it downloads here as if you had "
-                 "picked it, and RomM hears how it went. It needs the box paired with a code to scan (Pair by "
-                 "scanning a code), and works while RomM-o-Cera is open."),
+            help=_i18n.N_("In RomM's web page, a game's menu can send it to this box: it downloads here as if you had "
+                          "picked it, and RomM hears how it went. It needs the box paired with a code to scan (Pair by "
+                          "scanning a code), and works while RomM-o-Cera is open.")),
     Setting("remote_push", True,        # hold a connection open to RomM, to hear of a game sent here at once
-            row="remotepush", label="Hear from RomM at once", sub="A game you send starts within a second or two",
+            row="remotepush", label=_i18n.N_("Hear from RomM at once"),
+            sub=_i18n.N_("A game you send starts within a second or two"),
             kind="onoff", effects=("remote_install",),
-            help="The box keeps one connection open to RomM, and RomM says at once when a game is sent to it. "
-                 "The box does the calling: nothing connects to it. Off, or when that connection can't be kept, "
-                 "the box asks RomM every 30 seconds instead. It needs Install from RomM's web page."),
+            help=_i18n.N_("The box keeps one connection open to RomM, and RomM says at once when a game is sent to it. "
+                          "The box does the calling: nothing connects to it. Off, or when that connection can't be kept, "
+                          "the box asks RomM every 30 seconds instead. It needs Install from RomM's web page.")),
     Setting("verify_tls", True,         # False for a self-signed cert, or a path to a CA bundle
-            row="tls", label="Verify TLS certificate", sub="Off only for a self-signed cert",
-            help="Checks your RomM's HTTPS certificate. Turn it off only for a self-signed certificate, or point "
-                 "it at your own CA bundle in config.json."),
+            row="tls", label=_i18n.N_("Verify TLS certificate"), sub=_i18n.N_("Off only for a self-signed cert"),
+            help=_i18n.N_("Checks your RomM's HTTPS certificate. Turn it off only for a self-signed certificate, or point "
+                          "it at your own CA bundle in config.json.")),
     Setting("verify_tls_ca", ""),       # the CA bundle path last used (Settings cycles back to it)
     Setting("swap_ab", False,           # False: south button = confirm (Batocera default)
-            row="swap", label="Confirm button", sub="Which face button means OK",
-            help="Which face button confirms. Batocera's default is the bottom one."),
+            row="swap", label=_i18n.N_("Confirm button"), sub=_i18n.N_("Which face button means OK"),
+            help=_i18n.N_("Which face button confirms. Batocera's default is the bottom one.")),
     Setting("button_style", "auto",     # button labels: auto | xbox | playstation | nintendo
-            row="style", label="Button labels", sub="Match the symbols on your controller",
+            row="style", label=_i18n.N_("Button labels"), sub=_i18n.N_("Match the symbols on your controller"),
             valid=_str_or_null,
-            help="Which symbols the hints show. Auto picks them from the controller's name."),
+            help=_i18n.N_("Which symbols the hints show. Auto picks them from the controller's name.")),
     Setting("check_updates", True,      # once a day, ask GitHub if a newer release exists
-            row="checkupdates", label="Check for updates daily", sub="Updates still checks when you ask",
+            row="checkupdates", label=_i18n.N_("Check for updates daily"),
+            sub=_i18n.N_("Updates still checks when you ask"),
             kind="onoff", effects=("check_updates",),
-            help="Once a day, asks GitHub whether a newer version is out; the request says nothing about you. Off,"
-                 " Updates still checks when you select it."),
+            help=_i18n.N_("Once a day, asks GitHub whether a newer version is out; the request says nothing about you. Off,"
+                          " Updates still checks when you select it.")),
     Setting("chd", True,                # background CHD conversion of extracted disc games
-            row="chd", label="Compress disc games to CHD", sub="CD systems, PS2 and PSP, in the background",
+            row="chd", label=_i18n.N_("Compress disc games to CHD"),
+            sub=_i18n.N_("CD systems, PS2 and PSP, in the background"),
             kind="onoff", effects=("downloader",),
-            help="Turns CD and DVD games (PlayStation, PS2, PSP, Saturn, Dreamcast…) into CHD in the background. "
-                 "Lossless, verified before the original is deleted."),
+            help=_i18n.N_("Turns CD and DVD games (PlayStation, PS2, PSP, Saturn, Dreamcast…) into CHD in the background. "
+                          "Lossless, verified before the original is deleted.")),
     Setting("chd_threads", "auto",      # chdman threads: "auto" or a number (see chd_threads())
-            row="chdthreads", label="Compression threads", sub="More is faster; fewer keeps the menus snappier",
-            help="CPU threads conversions may use while nothing else runs. Auto leaves some for the menus."),
+            row="chdthreads", label=_i18n.N_("Compression threads"),
+            sub=_i18n.N_("More is faster; fewer keeps the menus snappier"),
+            help=_i18n.N_("CPU threads conversions may use while nothing else runs. Auto leaves some for the menus.")),
     Setting("chd_low_memory", "auto",   # CDs without chdman's leaky FLAC codec: "auto" (on under 4 GB RAM), true, false
-            row="chdlowmem", label="Low-memory mode", sub="Skips chdman's leaky FLAC codec for CDs",
+            row="chdlowmem", label=_i18n.N_("Low-memory mode"), sub=_i18n.N_("Skips chdman's leaky FLAC codec for CDs"),
             valid=lambda v: isinstance(v, bool) or v == "auto",
-            help="Skips chdman's FLAC codec, which leaks memory on some builds: CD audio comes out a bit bigger, "
-                 "still lossless. Auto turns it on under 4 GB of RAM."),
+            help=_i18n.N_("Skips chdman's FLAC codec, which leaks memory on some builds: CD audio comes out a bit bigger, "
+                          "still lossless. Auto turns it on under 4 GB of RAM.")),
     Setting("keep_free_gb", 20,         # downloads and CHD conversions never leave less than this free (GB)
-            row="keepfree", label="Keep free on disk", sub="Downloads wait instead of filling the drive",
+            row="keepfree", label=_i18n.N_("Keep free on disk"),
+            sub=_i18n.N_("Downloads wait instead of filling the drive"),
             kind="choice", choices=KEEP_FREE_CHOICES, effects=("downloader",),
             valid=_parses(lambda v: int(float(v or 0) * (1 << 30))),     # 0: no reserve; inf/nan fail; null/"" show as Nothing but keep 20 GB (keep_free_bytes)
-            help="Downloads and conversions never leave less than this free. One that doesn't fit waits for room; "
-                 "smaller ones keep going."),
+            help=_i18n.N_("Downloads and conversions never leave less than this free. One that doesn't fit waits for room; "
+                          "smaller ones keep going.")),
     Setting("menu_music", False,        # RomM soundtracks as EmulationStation's menu music (the Music screen switches it)
             valid=lambda v: isinstance(v, bool)),
     Setting("menu_music_cap_gb", 10,    # the most space those tracks may take (GB); 0: no limit
             valid=_parses(lambda v: int(float(v or 0) * (1 << 30)))),
     Setting("extract_parallel", True,   # the next download starts while the last one is being extracted
-            row="overlap", label="Download while extracting", sub="Next download starts during unpacking",
+            row="overlap", label=_i18n.N_("Download while extracting"),
+            sub=_i18n.N_("Next download starts during unpacking"),
             kind="onoff", effects=("downloader",),
-            help="The next game downloads while one unpacks. Turn it off on slow storage (SD cards, USB sticks)."),
+            help=_i18n.N_("The next game downloads while one unpacks. Turn it off on slow storage (SD cards, USB sticks).")),
     Setting("rvz", False,               # convert GameCube/Wii images to RVZ (downloads dolphin-tool when turned on)
-            row="rvz", label="GameCube and Wii to RVZ",
-            help="Turns GameCube, Wii and Triforce images into RVZ, usually 30-60% smaller and lossless; the original is "
-                 "deleted once the copy is verified. Downloads dolphin-tool (about 8 MB) once."),
+            row="rvz", label=_i18n.N_("GameCube and Wii to RVZ"),
+            help=_i18n.N_("Turns GameCube, Wii and Triforce images into RVZ, usually 30-60% smaller and lossless; the original is "
+                          "deleted once the copy is verified. Downloads dolphin-tool (about 8 MB) once.")),
     Setting("xbox_bootable", True,      # Xbox: keep only the game partition xemu boots; "X.xiso" -> "X.iso" (ES lists .iso)
-            row="xboxboot", label="Make Xbox images bootable", sub="Game partition only; .xiso renamed to .iso",
+            row="xboxboot", label=_i18n.N_("Make Xbox images bootable"),
+            sub=_i18n.N_("Game partition only; .xiso renamed to .iso"),
             kind="onoff", effects=("downloader",),
-            help="xemu boots only a disc's game partition (a full image says \"Please insert an Xbox disc\"). This "
-                 "keeps just that part and renames .xiso to .iso so EmulationStation lists them."),
+            help=_i18n.N_("xemu boots only a disc's game partition (a full image says \"Please insert an Xbox disc\"). This "
+                          "keeps just that part and renames .xiso to .iso so EmulationStation lists them.")),
     Setting("squashfs", False,          # pack Xbox images into zstd squashfs (Batocera mounts them at launch)
-            row="squashfs", label="Xbox to squashfs", sub="Packed smaller; Batocera opens it at launch",
+            row="squashfs", label=_i18n.N_("Xbox to squashfs"),
+            sub=_i18n.N_("Packed smaller; Batocera opens it at launch"),
             kind="onoff", effects=("downloader",),
-            help="Packs Xbox games into squashfs, usually 15-45% smaller, which Batocera opens at launch. "
-                 "Lossless, verified before the original is deleted. Full disc images need Make Xbox images "
-                 "bootable."),
+            help=_i18n.N_("Packs Xbox games into squashfs, usually 15-45% smaller, which Batocera opens at launch. "
+                          "Lossless, verified before the original is deleted. Full disc images need Make Xbox images "
+                          "bootable.")),
     Setting("z3ds", True,               # compress decrypted 3DS cartridge images to Azahar's .zcci (lossless)
-            row="z3ds", label="3DS to .zcci", sub="Compressed copies Azahar opens directly",
+            row="z3ds", label=_i18n.N_("3DS to .zcci"), sub=_i18n.N_("Compressed copies Azahar opens directly"),
             kind="onoff", effects=("downloader",),
-            help="Compresses decrypted 3DS games to Azahar's .zcci, often 40-60% smaller. Lossless, verified "
-                 "before the original is deleted; encrypted dumps are left alone."),
+            help=_i18n.N_("Compresses decrypted 3DS games to Azahar's .zcci, often 40-60% smaller. Lossless, verified "
+                          "before the original is deleted; encrypted dumps are left alone.")),
     Setting("nsz_block", True,          # Switch: a solid .nsz or .xcz (Eden can't start it) rewritten block-compressed
-            row="nszblock", label="Switch .nsz/.xcz for Eden", sub="Solid ones rewritten so Eden starts them",
+            row="nszblock", label=_i18n.N_("Switch .nsz/.xcz for Eden"),
+            sub=_i18n.N_("Solid ones rewritten so Eden starts them"),
             kind="onoff", effects=("downloader",),
-            help="Eden can't start a solid-compressed .nsz or .xcz. This rewrites it block-compressed (about 15% bigger), "
-                 "which Eden plays. Lossless, no keys needed; checked before the original is replaced."),
+            help=_i18n.N_("Eden can't start a solid-compressed .nsz or .xcz. This rewrites it block-compressed (about 15% bigger), "
+                          "which Eden plays. Lossless, no keys needed; checked before the original is replaced.")),
     Setting("switch_keys", True,        # prod.keys and title.keys in RomM's Switch firmware -> Eden's keys folder
-            row="switchkeys", label="Switch keys from your RomM", sub="Your own prod.keys and title.keys, for Eden",
+            row="switchkeys", label=_i18n.N_("Switch keys from your RomM"),
+            sub=_i18n.N_("Your own prod.keys and title.keys, for Eden"),
             kind="onoff", effects=("switch_keys",),
-            help="Copies prod.keys and title.keys from your RomM's Switch firmware to Eden. They must be your own, "
-                 "from a console you own: none come with the app. Key files you put there yourself are never "
-                 "replaced."),
+            help=_i18n.N_("Copies prod.keys and title.keys from your RomM's Switch firmware to Eden. They must be your own, "
+                          "from a console you own: none come with the app. Key files you put there yourself are never "
+                          "replaced.")),
     Setting("zar", False,               # Xbox 360 images -> .zar for xenia-canary (downloads two small tools)
-            row="zar", label="Xbox 360 to .zar",
-            help="Turns Xbox 360 images into .zar for xenia-canary, often 40-60% smaller. It keeps the game's "
-                 "files, not the whole disc, each checked before the image is deleted. Downloads two small tools "
-                 "once."),
+            row="zar", label=_i18n.N_("Xbox 360 to .zar"),
+            help=_i18n.N_("Turns Xbox 360 images into .zar for xenia-canary, often 40-60% smaller. It keeps the game's "
+                          "files, not the whole disc, each checked before the image is deleted. Downloads two small tools "
+                          "once.")),
     Setting("x360_packages", True,      # Xbox 360 discs that only start a package -> a launcher and its packages
-            label="Xbox 360 package discs"),    # (they can't start otherwise; fetches the Xbox 360 tools when
+            label=_i18n.N_("Xbox 360 package discs")),    # (they can't start otherwise; fetches the Xbox 360 tools when
                                                 # there's an Xbox 360 image; no Settings row: config.json only)
     Setting("wux", True,                # Wii U .wud -> .wux, lossless, no keys (downloads wuatool when turned on)
-            row="wux", label="Wii U to .wux", sub="Lossless; Cemu opens .wux directly",
-            help="Compresses Wii U disc images (.wud) into .wux for Cemu, often much smaller. Lossless and needs "
-                 "no keys: checked byte for byte before the .wud is deleted. Needs wuatool (about 3 MB), "
-                 "downloaded by itself when needed."),
+            row="wux", label=_i18n.N_("Wii U to .wux"), sub=_i18n.N_("Lossless; Cemu opens .wux directly"),
+            help=_i18n.N_("Compresses Wii U disc images (.wud) into .wux for Cemu, often much smaller. Lossless and needs "
+                          "no keys: checked byte for byte before the .wud is deleted. Needs wuatool (about 3 MB), "
+                          "downloaded by itself when needed.")),
     Setting("wua", False,               # decrypt Wii U .wud/.wux -> .wua with the user's own disc keys (Cemu)
-            row="wua", label="Decrypt Wii U discs", sub="Uses disc keys for games you own",
-            help="Turns Wii U discs into .wua for Cemu with the disc keys of games you own: in Cemu's keys.txt, "
-                 "bios/wiiukeys or RomM's Wii U firmware (none come with the app). Checked first; a .wua can't "
-                 "become the disc image again. A disc without its key becomes a .wux."),
+            row="wua", label=_i18n.N_("Decrypt Wii U discs"), sub=_i18n.N_("Uses disc keys for games you own"),
+            help=_i18n.N_("Turns Wii U discs into .wua for Cemu with the disc keys of games you own: in Cemu's keys.txt, "
+                          "bios/wiiukeys or RomM's Wii U firmware (none come with the app). Checked first; a .wua can't "
+                          "become the disc image again. A disc without its key becomes a .wux.")),
     Setting("ps3_folders", True,        # PS3 disc images (.iso, zipped .iso) -> "Name.ps3" game folders
-            row="ps3folders", label="PS3 games as folders",
-            sub="Disc images become folders RPCS3 can update",
+            row="ps3folders", label=_i18n.N_("PS3 games as folders"),
+            sub=_i18n.N_("Disc images become folders RPCS3 can update"),
             kind="onoff", effects=("downloader",),
-            help="Turns PS3 disc images (.iso, zipped or not) into .ps3 folders, the layout RPCS3 installs updates"
-                 " and DLC for. Checked before the image is deleted. Encrypted discs need Decrypt PS3 discs."),
+            help=_i18n.N_("Turns PS3 disc images (.iso, zipped or not) into .ps3 folders, the layout RPCS3 installs updates"
+                          " and DLC for. Checked before the image is deleted. Encrypted discs need Decrypt PS3 discs.")),
     Setting("ps3_decrypt", False,       # decrypt encrypted PS3 discs with the user's own disc keys (bios/ps3keys)
-            row="ps3decrypt", label="Decrypt PS3 discs", sub="Uses disc keys for games you own",
-            help="Decrypts PS3 discs with the disc keys of games you own: put them in bios/ps3keys or RomM's PS3 "
-                 "firmware (none come with the app). A wrong key is never used."),
+            row="ps3decrypt", label=_i18n.N_("Decrypt PS3 discs"), sub=_i18n.N_("Uses disc keys for games you own"),
+            help=_i18n.N_("Decrypts PS3 discs with the disc keys of games you own: put them in bios/ps3keys or RomM's PS3 "
+                          "firmware (none come with the app). A wrong key is never used.")),
     Setting("ps4_pkg", False,           # PS4 packages (.pkg), updates and DLC -> game folders (downloads Orbis when turned on)
-            row="ps4pkg", label="Unpack PS4 packages",
-            help="Unpacks PS4 packages (.pkg) of your own games and homebrew, with their update and DLC, so shadPS4 can "
-                 "start them. Packages from the PlayStation Store are locked to their console and can't be. Downloads "
-                 "Orbis, a separate project, from its own GitHub page."),
+            row="ps4pkg", label=_i18n.N_("Unpack PS4 packages"),
+            help=_i18n.N_("Unpacks PS4 packages (.pkg) of your own games and homebrew, with their update and DLC, so shadPS4 can "
+                          "start them. Packages from the PlayStation Store are locked to their console and can't be. Downloads "
+                          "Orbis, a separate project, from its own GitHub page.")),
     Setting("cache_limit_mb", 1024,     # cover cache size cap; least recently used covers go first (0 = no cap)
-            row="cachelimit", label="Cover cache limit", sub="Least recently seen covers are removed first",
+            row="cachelimit", label=_i18n.N_("Cover cache limit"),
+            sub=_i18n.N_("Least recently seen covers are removed first"),
             kind="choice", choices=CACHE_LIMITS_MB, effects=("cache_limit",),
             valid=_parses(int),
-            help="How much space game covers may take. The least recently seen go first."),
+            help=_i18n.N_("How much space game covers may take. The least recently seen go first.")),
     Setting("download_hours", "any",    # "any", or "S-E" local hours (e.g. "1-7"): downloads only run then
-            row="hours", label="Download hours", sub="Only download in this window (e.g. overnight)",
+            row="hours", label=_i18n.N_("Download hours"),
+            sub=_i18n.N_("Only download in this window (e.g. overnight)"),
             kind="choice", choices=DOWNLOAD_HOURS, effects=("downloader", "wake"),
             valid=lambda v: v == "any" or parse_hours(v) is not None,
-            help="Downloads only start inside this window, e.g. overnight; one still running pauses when it "
-                 "closes. Download now in Activity skips the wait."),
+            help=_i18n.N_("Downloads only start inside this window, e.g. overnight; one still running pauses when it "
+                          "closes. Download now in Activity skips the wait.")),
     Setting("background_downloads", True,  # keep downloading after the app exits
-            row="bgdl", label="Keep downloading after exit", sub="Finishes the queue while you play",
+            row="bgdl", label=_i18n.N_("Keep downloading after exit"),
+            sub=_i18n.N_("Finishes the queue while you play"),
             kind="onoff",
-            help="When you leave RomM-o-Cera, the queue keeps going in the background, also while you play."),
+            help=_i18n.N_("When you leave RomM-o-Cera, the queue keeps going in the background, also while you play.")),
     Setting("download_speed", 0,        # MB/s cap for every download (0 = no cap); the lower of this and the one below counts
-            row="speedall", label="Download speed limit", sub="Leaves room for the rest of the house",
+            row="speedall", label=_i18n.N_("Download speed limit"),
+            sub=_i18n.N_("Leaves room for the rest of the house"),
             kind="choice", choices=SPEEDS,
             valid=_parses(lambda v: float(v or 0)),
-            help="Caps downloads at this speed, in the app and in the background, so they don't take the "
-                 "whole connection."),
+            help=_i18n.N_("Caps downloads at this speed, in the app and in the background, so they don't take the "
+                          "whole connection.")),
     Setting("speed_while_playing", 0,   # MB/s cap for background downloads while a game runs (0 = no cap)
-            row="speed", label="Download speed while playing", sub="Keeps online play and streaming smooth",
+            row="speed", label=_i18n.N_("Download speed while playing"),
+            sub=_i18n.N_("Keeps online play and streaming smooth"),
             kind="choice", choices=SPEEDS,
             valid=_parses(lambda v: float(v or 0)),
-            help="Caps background downloads while a game runs, so online play and streaming stay smooth."),
+            help=_i18n.N_("Caps background downloads while a game runs, so online play and streaming stay smooth.")),
     Setting("notify", True,             # EmulationStation popup when background downloads finish/fail
-            row="notify", label="Popup when downloads finish", sub="In EmulationStation, after you exit",
+            row="notify", label=_i18n.N_("Popup when downloads finish"),
+            sub=_i18n.N_("In EmulationStation, after you exit"),
             kind="onoff",
-            help="A popup in EmulationStation when background downloads finish."),
+            help=_i18n.N_("A popup in EmulationStation when background downloads finish.")),
     Setting("notify_app", True,         # the app's "Ready: …" popups as downloads finish (failures always show)
-            row="notifyapp", label="Popups in the app", sub="As downloads finish; problems always show",
+            row="notifyapp", label=_i18n.N_("Popups in the app"),
+            sub=_i18n.N_("As downloads finish; problems always show"),
             kind="onoff",
-            help="A popup in RomM-o-Cera as each download finishes. Off, Activity and the top bar still show how "
-                 "downloads are going, and a download that fails or needs you still says so."),
+            help=_i18n.N_("A popup in RomM-o-Cera as each download finishes. Off, Activity and the top bar still show how "
+                          "downloads are going, and a download that fails or needs you still says so.")),
     Setting("manuals", True,            # fetch the game's manual (PDF) from RomM for ES's manual viewer
-            row="manuals", label="Download manuals", sub="PDFs from RomM, in the game's menu in ES",
+            row="manuals", label=_i18n.N_("Download manuals"), sub=_i18n.N_("PDFs from RomM, in the game's menu in ES"),
             kind="onoff", effects=("downloader",),
-            help="Brings each game's PDF manual from RomM; it opens from the game's menu in EmulationStation."),
+            help=_i18n.N_("Brings each game's PDF manual from RomM; it opens from the game's menu in EmulationStation.")),
     # Settings → Metadata: what EmulationStation gets for a game (library.gamelist_entry)
     Setting("es_image", "screenshot",   # ES's big picture (<image>): the screenshot, or the box art
-            row="esimage", label="Game image in ES", sub="The big picture: screenshot or box art",
+            row="esimage", label=_i18n.N_("Game image in ES"), sub=_i18n.N_("The big picture: screenshot or box art"),
             kind="choice", choices=("screenshot", "boxart"), effects=("downloader",),
             valid=lambda v: v in ("screenshot", "boxart"),
-            help="The big picture EmulationStation shows for a game: RomM's screenshot, or its box art. The "
-                 "small one stays the box art. RomM has a screenshot only when its config.yml scan: media: "
-                 "stores them."),
+            help=_i18n.N_("The big picture EmulationStation shows for a game: RomM's screenshot, or its box art. The "
+                          "small one stays the box art. RomM has a screenshot only when its config.yml scan: media: "
+                          "stores them.")),
     Setting("es_video_mb", 50,          # a game's video clip from RomM, up to this many MB (0: none)
-            row="esvideo", label="Videos", sub="Game clips from RomM, up to a size",
+            row="esvideo", label=_i18n.N_("Videos"), sub=_i18n.N_("Game clips from RomM, up to a size"),
             kind="choice", choices=(0, 25, 50, 100), effects=("downloader",),
             valid=_parses(int),
-            help="Brings each game's video clip from RomM, up to this size; a bigger one is left out. RomM "
-                 "stores videos only when its config.yml scan: media: lists video."),
+            help=_i18n.N_("Brings each game's video clip from RomM, up to this size; a bigger one is left out. RomM "
+                          "stores videos only when its config.yml scan: media: lists video.")),
     Setting("es_extra_art", True,       # the logo, title screen, 3D box, box back, fan art and cartridge too
-            row="esextra", label="Extra art", sub="Logo, title screen, 3D box, fan art…",
+            row="esextra", label=_i18n.N_("Extra art"), sub=_i18n.N_("Logo, title screen, 3D box, fan art…"),
             kind="onoff", effects=("downloader",),
-            help="The game's logo, title screen, 3D box, box back, fan art and cartridge, for themes that show "
-                 "them. RomM has them only when its config.yml scan: media: stores them."),
+            help=_i18n.N_("The game's logo, title screen, 3D box, box back, fan art and cartridge, for themes that show "
+                          "them. RomM has them only when its config.yml scan: media: stores them.")),
     Setting("es_tags", True,            # region, languages and series (family) in the gamelist
-            row="estags", label="Region, language and series", sub="Flags and the game's family in ES",
+            row="estags", label=_i18n.N_("Region, language and series"),
+            sub=_i18n.N_("Flags and the game's family in ES"),
             kind="onoff", effects=("downloader",),
-            help="Tells EmulationStation the game's region (its flag), languages and series, from RomM's "
-                 "file-name tags and metadata."),
+            help=_i18n.N_("Tells EmulationStation the game's region (its flag), languages and series, from RomM's "
+                          "file-name tags and metadata.")),
     Setting("sound_style", "classic",   # how the clicks and chimes sound: one of SOUND_STYLES
-            row="soundstyle", label="Sound style", sub="How the clicks and chimes sound",
+            row="soundstyle", label=_i18n.N_("Sound style"), sub=_i18n.N_("How the clicks and chimes sound"),
             kind="choice", choices=SOUND_STYLES, effects=("sound_style",),
             valid=lambda v: v in SOUND_STYLES,
-            help="The set of sounds the app makes: the clicks as you browse and the chimes of a popup. Classic "
-                 "is how it always sounded. Each step plays the new style. Browsing sounds and Popup sounds, below, "
-                 "set how loud they are."),
+            help=_i18n.N_("The set of sounds the app makes: the clicks as you browse and the chimes of a popup. Classic "
+                          "is how it always sounded. Each step plays the new style. Browsing sounds and Popup sounds, below, "
+                          "set how loud they are.")),
     Setting("sounds", "normal",         # clicks as you browse: normal | quiet | off
-            row="sounds", label="Browsing sounds", sub="Clicks as you move and press",
+            row="sounds", label=_i18n.N_("Browsing sounds"), sub=_i18n.N_("Clicks as you move and press"),
             kind="choice", choices=("normal", "quiet", "off"), effects=("sounds",),
             valid=lambda v: v in ("normal", "quiet", "off"),
-            help="The clicks as you move around and press buttons: On, Quiet or Off. Popup sounds, below, has "
-                 "the chimes."),
+            help=_i18n.N_("The clicks as you move around and press buttons: On, Quiet or Off. Popup sounds, below, has "
+                          "the chimes.")),
     Setting("popup_sounds", "normal",   # a popup's chime (download ready, queued, failed): normal | quiet | off
-            row="popupsounds", label="Popup sounds", sub="Chimes when a popup shows",
+            row="popupsounds", label=_i18n.N_("Popup sounds"), sub=_i18n.N_("Chimes when a popup shows"),
             kind="choice", choices=("normal", "quiet", "off"), effects=("popup_sounds",),
             valid=lambda v: v in ("normal", "quiet", "off"),
-            help="The chime a popup makes when a download is ready, queued or failed. Off keeps the popups, "
-                 "without a sound."),
+            help=_i18n.N_("The chime a popup makes when a download is ready, queued or failed. Off keeps the popups, "
+                          "without a sound.")),
     Setting("collection_tiles", "medium",   # Collections' mosaics: small (six a shelf) | medium (five) | large (four)
-            row="colltiles", label="Collections tile size", sub="How many mosaics a shelf shows",
+            row="colltiles", label=_i18n.N_("Collections tile size"), sub=_i18n.N_("How many mosaics a shelf shows"),
             kind="choice", choices=("small", "medium", "large"),
             valid=lambda v: v in ("small", "medium", "large"),
-            help="The size of the collection mosaics on the Collections screen: Small shows six a shelf, Medium "
-                 "five, Large four; the wall follows with seven, six or four a row."),
+            help=_i18n.N_("The size of the collection mosaics on the Collections screen: Small shows six a shelf, Medium "
+                          "five, Large four; the wall follows with seven, six or four a row.")),
     Setting("gpu", True,                # draw on the GPU when there is one (from the next start)
-            row="gpu", label="Draw with the GPU", sub="Smoother, above all at 4K; from the next start",
+            row="gpu", label=_i18n.N_("Draw with the GPU"),
+            sub=_i18n.N_("Smoother, above all at 4K; from the next start"),
             kind="onoff", valid=lambda v: isinstance(v, bool), effects=("gpu",),
-            help="The graphics card draws the app, as often as the screen refreshes: 60 times a second on most "
-                 "TVs, 120 where Batocera runs this app at 120 Hz. A box without one SDL can use draws on the "
-                 "processor either way. Turn it off if the picture is wrong. Changes when the app starts next."),
+            help=_i18n.N_("The graphics card draws the app, as often as the screen refreshes: 60 times a second on most "
+                          "TVs, 120 where Batocera runs this app at 120 Hz. A box without one SDL can use draws on the "
+                          "processor either way. Turn it off if the picture is wrong. Changes when the app starts next.")),
     Setting("max_fps", 0,               # the most frames a second the app draws; 0: no limit of its own
-            row="maxfps", label="Frame rate limit", sub="Fewer frames use less power",
+            row="maxfps", label=_i18n.N_("Frame rate limit"), sub=_i18n.N_("Fewer frames use less power"),
             kind="choice", choices=(0, 120, 60, 30),
             valid=lambda v: not isinstance(v, bool) and v in (0, 30, 60, 120),
-            help="The most frames a second the app draws. Fewer use less power and leave more of the processor to "
-                 "downloads. Best is a limit your screen's rate is a multiple of, such as 60 on a 120 Hz screen."),
+            help=_i18n.N_("The most frames a second the app draws. Fewer use less power and leave more of the processor to "
+                          "downloads. Best is a limit your screen's rate is a multiple of, such as 60 on a 120 Hz screen.")),
     Setting("frame_counter", "off",     # a counter in the corner: off | fps | profiler
-            row="framecounter", label="Frame counter", sub="How fast the app draws, in the corner",
+            row="framecounter", label=_i18n.N_("Frame counter"), sub=_i18n.N_("How fast the app draws, in the corner"),
             kind="choice", choices=("off", "fps", "profiler"),
             valid=lambda v: v in ("off", "fps", "profiler"),
-            help="Frames shows how many frames a second the app draws. Details adds how long one takes and what "
-                 "the time goes on, with a graph of the last 120. A screen where nothing moves is drawn a few times a "
-                 "second only; Details keeps it at the full rate."),
+            help=_i18n.N_("Frames shows how many frames a second the app draws. Details adds how long one takes and what "
+                          "the time goes on, with a graph of the last 120. A screen where nothing moves is drawn a few times a "
+                          "second only; Details keeps it at the full rate.")),
     Setting("language", "en",           # the language the app speaks: a code of i18n.LANGUAGES
-            row="language", label="Language", sub="The language of the app's own text",
+            row="language", label=_i18n.N_("Language"), sub=_i18n.N_("The language of the app's own text"),
             kind="choice", choices=_i18n.LANGUAGE_CODES, effects=("language",),
             valid=lambda v: v in _i18n.LANGUAGE_CODES,
-            help="The app's menus and messages in your language. Game names, descriptions and platform names "
-                 "come from RomM as they are."),
+            help=_i18n.N_("The app's menus and messages in your language. Game names, descriptions and platform names "
+                          "come from RomM as they are.")),
     Setting("theme", "default",         # colours: a THEMES key (rbui/theme.py), e.g. default, xbox_oled, synthwave
-            row="theme", label="Theme", sub="Colours for the whole app, previewed live",
-            help="Colours for the whole app. {A} shows every theme, previewed live: {A} keeps one, {B} goes back, "
-                 "{Y} picks its OLED version. Left and right step through them here."),
+            row="theme", label=_i18n.N_("Theme"), sub=_i18n.N_("Colours for the whole app, previewed live"),
+            help=_i18n.N_("Colours for the whole app. {A} shows every theme, previewed live: {A} keeps one, {B} goes back, "
+                          "{Y} picks its OLED version. Left and right step through them here.")),
     Setting("update_channel", "stable",  # stable: releases only; nightly: also the nightly build
-            row="channel", label="Update channel", sub="Stable releases, or nightly builds",
+            row="channel", label=_i18n.N_("Update channel"), sub=_i18n.N_("Stable releases, or nightly builds"),
             kind="choice", choices=("stable", "nightly"), effects=("update_channel",),
             valid=lambda v: v in ("stable", "nightly"),
-            help="Stable gets tested releases. Nightly also gets builds of the newest changes: fixes sooner, less "
-                 "tested."),
+            help=_i18n.N_("Stable gets tested releases. Nightly also gets builds of the newest changes: fixes sooner, less "
+                          "tested.")),
     Setting("theme_auto", False,        # True: a PlayStation / Xbox / Nintendo pad picks the theme made for it
-            row="themeauto", label="Match theme to controller", sub="Follows a PlayStation, Xbox or Nintendo pad",
+            row="themeauto", label=_i18n.N_("Match theme to controller"),
+            sub=_i18n.N_("Follows a PlayStation, Xbox or Nintendo pad"),
             kind="onoff", valid=lambda v: isinstance(v, bool),
-            help="A PlayStation, Xbox or Nintendo controller shows the theme made for it instead of yours. High "
-                 "contrast and Custom are always kept."),
+            help=_i18n.N_("A PlayStation, Xbox or Nintendo controller shows the theme made for it instead of yours. High "
+                          "contrast and Custom are always kept.")),
     # Settings → Theme → Custom: the player's own theme, every colour made from these four (rbui/theme.py's
     # custom_palette); "theme": "custom" uses it
     Setting("theme_custom_accent", 195,     # the accent's hue in degrees (0 red, 120 green, 240 blue)
@@ -370,11 +391,16 @@ def parse_hours(v):
 def hours_label(v):
     hb = parse_hours(v)
     if not hb:
-        return "Any time"
+        return _i18n.tr("Any time")
 
     def h(x):
-        return "midnight" if x == 0 else "noon" if x == 12 else "%d %s" % (x % 12 or 12, "am" if x < 12 else "pm")
-    return "%s – %s" % (h(hb[0]), h(hb[1]))
+        if x == 0:
+            return _i18n.tr("midnight")
+        if x == 12:
+            return _i18n.tr("noon")
+        return (_i18n.tr("%d am") if x < 12 else _i18n.tr("%d pm")) % (x % 12 or 12)
+    # a range of hours: "1 am – 7 am"
+    return _i18n.tr("%s – %s") % (h(hb[0]), h(hb[1]))
 
 
 def in_download_hours(cfg, now=None):
@@ -463,7 +489,7 @@ def clean_server_url(v):
     if v and "://" not in v:
         v = "https://" + v
     if url_has_userinfo(v):
-        raise _core.RommError("Leave user:password out of the URL — the token is the login")
+        raise _core.RommError(_i18n.tr("Leave user:password out of the URL — the token is the login"))
     return v.rstrip("/")
 
 

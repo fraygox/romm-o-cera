@@ -1,12 +1,11 @@
 """Settings."""
 import os
-import re
 import shutil
 import time
 
 import pygame
 import rommlib
-from rommlib import human_size
+from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import APP_NAME, pads, server, theme
 from rbui.theme import S, THEMES
 from rbui.draw import card, chevron, hline, marquee, measure, rich_text, rrect, scroll_text, scrollbar, text
@@ -39,18 +38,19 @@ class SettingsScreen(Screen):
 
     VISIBLE = 10
     # the hub's rows, by section header: the grey line, and the row whose value the hub shows
-    # (None: how many of its switches are on)
+    # (None: how many of its switches are on). Keyed by the section's English title, as items() holds it:
+    # it's translated only where it's drawn.
     SECTIONS = {
-        "RomM server": ("Address, token and pairing", "url"),
-        "Controller": ("Button labels and the confirm button", "style"),
-        "Downloads": ("When, how fast and how much room", "hours"),
-        "Metadata": ("What EmulationStation gets for a game", "esimage"),
-        "Disc compression": ("CHD, RVZ, 3DS, Xbox, Wii U, PS3 and PS4", None),
-        "Appearance": ("Theme and the size of the tiles", "theme"),
-        "Sounds": ("Their style, and how loud they are", "soundstyle"),
-        "Performance": ("GPU, frame rate and the cover cache", ""),
-        "Help": ("BIOS check, documentation, credits, reset", ""),
-        "Updates": ("Channel, daily check, what's new", "update"),
+        "RomM server": (N_("Address, token and pairing"), "url"),
+        "Controller": (N_("Button labels and the confirm button"), "style"),
+        "Downloads": (N_("When, how fast and how much room"), "hours"),
+        "Metadata": (N_("What EmulationStation gets for a game"), "esimage"),
+        "Disc compression": (N_("CHD, RVZ, 3DS, Xbox, Wii U, PS3 and PS4"), None),
+        "Appearance": (N_("Theme and the size of the tiles"), "theme"),
+        "Sounds": (N_("Their style, and how loud they are"), "soundstyle"),
+        "Performance": (N_("GPU, frame rate and the cover cache"), ""),
+        "Help": (N_("BIOS check, documentation, credits, reset"), ""),
+        "Updates": (N_("Channel, daily check, what's new"), "update"),
     }
 
     def __init__(self, app):
@@ -80,48 +80,49 @@ class SettingsScreen(Screen):
             return self.frame_items
         cfg = self.app.cfg
         tok = cfg["token"] or ""
-        masked = (tok[:4] + "…" + tok[-4:]) if len(tok) > 10 else ("set" if tok else "not set")
+        masked = (tok[:4] + "…" + tok[-4:]) if len(tok) > 10 else (_("set") if tok else _("not set"))
         tls = rommlib.norm_verify(cfg["verify_tls"])
-        tls_s = "On" if tls is True else ("Off" if tls is False else "CA: " + os.path.basename(tls))
+        tls_s = _("On") if tls is True else (_("Off") if tls is False else _("CA: %s") % os.path.basename(tls))
         arcade = dict(cfg["platform_map"] or {}).get("arcade") or rommlib.PLATFORM_MAP["arcade"]
         def onoff(v):
-            return "On" if v else "Off"
+            return _("On") if v else _("Off")
 
         def tool_row(key):
             """A switch whose converter needs a download: its state, or how far the download is."""
             spec = tool_for(key)
             if getattr(self.app, spec.setting + "_busy", False):        # per tool: two switches can share one
                 pr = getattr(self.app, spec.setting + "_progress", None)
-                return {"label": "Downloading %d%%" % (pr * 100) if pr is not None else "Downloading…",
-                        "help": self.TOOL_TEXT[key]["fetching"]}
+                return {"label": _("Downloading %d%%") % (pr * 100) if pr is not None else _("Downloading…"),
+                        "help": _v(self.TOOL_TEXT[key]["fetching"])}
             return rommlib.tool_state(spec, cfg, key)
         rvz, zar, wux, wua, ps4 = (tool_row(k) for k in ("rvz", "zar", "wux", "wua", "ps4_pkg"))
         sec = SettingsScreen.section
 
+        # a row is (key, name, value, grey line). The name stays English (marked, translated where it's
+        # drawn: sections and rows are found by it); the value and the grey line are translated here.
         def row(rid, value, sub=None):            # a config.json row: name and grey line from the table
             st = SETTING_ROW[rid]
-            return rid, st.label, value, st.sub if sub is None else sub
+            return rid, st.label, value, _v(st.sub) if sub is None else sub
 
         def table(rid):                           # a generic row: all of it from the table
             st = SETTING_ROW[rid]
-            return rid, st.label, self._value(st), st.sub
+            return rid, st.label, self._value(st), _v(st.sub)
         return [
-            sec("RomM server"),
-            row("url", rommlib.display_url(cfg["url"]) or "not set",
-                "Plain HTTP: the token isn't encrypted" if (cfg["url"] or "").lower().startswith("http://")
-                else None),
+            sec(N_("RomM server")),
+            row("url", rommlib.display_url(cfg["url"]) or _("not set"),
+                _("Plain HTTP: the token isn't encrypted") if plain_http(cfg) else None),
             row("token", masked),
-            ("pair", "Pair with RomM", "Enter code", "Type the code from RomM's Pair button"),
-            ("pairqr", "Pair by scanning a code", "Paired as a device" if cfg["device_id"] else "Show code",
-             "Scan it, then approve this box in RomM"),
+            ("pair", N_("Pair with RomM"), _("Enter code"), _("Type the code from RomM's Pair button")),
+            ("pairqr", N_("Pair by scanning a code"), _("Paired as a device") if cfg["device_id"] else _("Show code"),
+             _("Scan it, then approve this box in RomM")),
             table("remoteinstall"),
             table("remotepush"),
             row("tls", tls_s),
-            ("test", "Test connection", "", "Fetch the platform list now"),
-            sec("Controller"),
+            ("test", N_("Test connection"), "", _("Fetch the platform list now")),
+            sec(N_("Controller")),
             row("style", self._style_value()),
-            row("swap", "East (right)" if cfg["swap_ab"] else "South (bottom)"),
-            sec("Downloads"),
+            row("swap", _("East (right)") if cfg["swap_ab"] else _("South (bottom)")),
+            sec(N_("Downloads")),
             table("hours"),
             table("keepfree"),
             table("overlap"),
@@ -130,16 +131,16 @@ class SettingsScreen(Screen):
             table("speed"),
             table("notify"),
             table("notifyapp"),
-            ("arcade", "Arcade games go to", "roms/" + arcade, "fbneo (forgiving) or mame (exact sets)"),
+            ("arcade", N_("Arcade games go to"), "roms/" + arcade, _("fbneo (forgiving) or mame (exact sets)")),
             table("switchkeys"),
-            sec("Metadata"),
+            sec(N_("Metadata")),
             table("esimage"),
             table("esvideo"),
             table("esextra"),
             table("estags"),
             table("manuals"),
-            ("fillinfo", "Fill in game info", "Open", "Add what RomM has to games already here"),
-            sec("Disc compression"),
+            ("fillinfo", N_("Fill in game info"), _("Open"), _("Add what RomM has to games already here")),
+            sec(N_("Disc compression")),
             table("chd"),
             row("rvz", rvz["label"], rvz["help"]),
             table("xboxboot"),
@@ -150,90 +151,92 @@ class SettingsScreen(Screen):
             row("wux", wux["label"], wux["help"]),
             row("wua", wua["label"], wua["help"]),
             table("ps3folders"),
-            row("ps3decrypt", onoff(cfg["ps3_decrypt"]) if rommlib.ps3_decrypt_supported() else "Not available"),
+            row("ps3decrypt", onoff(cfg["ps3_decrypt"]) if rommlib.ps3_decrypt_supported() else _("Not available")),
             row("ps4pkg", ps4["label"], ps4["help"]),
-            row("chdthreads", ("Auto (%d of %d)" % (rommlib.auto_chd_threads(), rommlib.cpu_threads()))
+            row("chdthreads", (_("Auto (%d of %d)") % (rommlib.auto_chd_threads(), rommlib.cpu_threads()))
                 if str(cfg["chd_threads"]) == "auto" else
-                "%d of %d" % (rommlib.chd_threads(cfg), rommlib.cpu_threads())),
+                _("%d of %d") % (rommlib.chd_threads(cfg), rommlib.cpu_threads())),
             row("chdlowmem", onoff(cfg["chd_low_memory"]) if isinstance(cfg["chd_low_memory"], bool) else
-                "Auto (%s)" % ", ".join([onoff(rommlib.chd_low_memory(cfg))] +
-                                        (["%s RAM" % human_size(rommlib.total_ram())] if rommlib.total_ram() else []))),
-            sec("Appearance"),
+                # Auto (On, 8 GB RAM): what Auto chose, and the RAM it went by
+                _("Auto (%s, %s RAM)") % (onoff(rommlib.chd_low_memory(cfg)), human_size(rommlib.total_ram()))
+                if rommlib.total_ram() else _("Auto (%s)") % onoff(rommlib.chd_low_memory(cfg))),
+            sec(N_("Appearance")),
             table("language"),
             row("theme", self._theme_value()),
             table("themeauto"),
             table("colltiles"),
-            sec("Sounds"),
+            sec(N_("Sounds")),
             table("soundstyle"),
             table("sounds"),
             table("popupsounds"),
-            sec("Performance"),
+            sec(N_("Performance")),
             table("gpu"),
             table("maxfps"),
             table("framecounter"),
-            ("profile", "Record a profile", "Recording…" if self.app.perf.rec else "10 seconds",
-             "Where the time goes, for a bug report"),
+            ("profile", N_("Record a profile"), _("Recording…") if self.app.perf.rec else _("10 seconds"),
+             _("Where the time goes, for a bug report")),
             table("cachelimit"),
-            ("cache", "Clear cover cache",
+            ("cache", N_("Clear cover cache"),
              human_size(self.cache_bytes) if self.cache_bytes is not None else "…",
-             "Covers re-download as you browse"),
-            sec("Help"),
-            ("docs", "Documentation", "QR code", "Open it on your phone"),
-            ("bios", "BIOS files", "Open", "What each system needs, and what RomM has"),
-            ("credits", "Credits and licenses", "Open", "The software RomM-o-Cera uses or downloads"),
-            ("resetcfg", "Reset settings", "Can't be read" if rommlib.config_unreadable() else "Reset",
-             "Start over from the defaults; the old file is kept"),
-            sec("Updates"),
+             _("Covers re-download as you browse")),
+            sec(N_("Help")),
+            ("docs", N_("Documentation"), _("QR code"), _("Open it on your phone")),
+            ("bios", N_("BIOS files"), _("Open"), _("What each system needs, and what RomM has")),
+            ("credits", N_("Credits and licenses"), _("Open"), _("The software RomM-o-Cera uses or downloads")),
+            ("resetcfg", N_("Reset settings"), _("Can't be read") if rommlib.config_unreadable() else _("Reset"),
+             _("Start over from the defaults; the old file is kept")),
+            sec(N_("Updates")),
             table("channel"),
             table("checkupdates"),
-            ("update", "Updates", ("%s available" % self.app.update_tag) if self.app.update_tag
+            ("update", N_("Updates"), (_("%s available") % self.app.update_tag) if self.app.update_tag
              else "v" + rommlib.VERSION_LABEL,
-             ("Download, check and install %s" % self.app.update_tag) if self.app.update_tag
-             else "Check GitHub for a newer " + ("build" if cfg["update_channel"] == "nightly" else "release")),
-            ("whatsnew", "What's new in this version", "Open", "The release notes of v" + rommlib.VERSION_LABEL),
-        ] + ([("rollback", "Go back to the previous version", "v" + self.prev, "Undo the last update")]
+             (_("Download, check and install %s") % self.app.update_tag) if self.app.update_tag
+             else _("Check GitHub for a newer build") if cfg["update_channel"] == "nightly"
+             else _("Check GitHub for a newer release")),
+            ("whatsnew", N_("What's new in this version"), _("Open"), _("The release notes of v%s") % rommlib.VERSION_LABEL),
+        ] + ([("rollback", N_("Go back to the previous version"), "v" + self.prev, _("Undo the last update"))]
              if self.prev else [])
 
     def pair(self):
         """Settings, Pair with RomM: type RomM's short code, get the token."""
         app, cfg = self.app, self.app.cfg
         if not (cfg["url"] or "").strip():
-            app.toast("Set the server address first, then pair", theme.AMBER)
+            app.toast(_("Set the server address first, then pair"), theme.AMBER)
             return
-        app.push(TextInputScreen(app, "Pairing code from RomM", "", lambda v: server.pair(app, v), mode="code",
-                                 primary="Pair", help=field_help("pair")))
+        app.push(TextInputScreen(app, _("Pairing code from RomM"), "", lambda v: server.pair(app, v), mode="code",
+                                 primary=_("Pair"), help=field_help("pair")))
 
     @staticmethod
     def section(title):
+        """A section's header row: its title stays English (SECTIONS is keyed by it); drawing translates it."""
         return ("§", title, "", "")
 
     # generic rows that need something this box may lack: (is it here?, the toast when it isn't)
     NEEDS = {
-        "chd": (lambda: rommlib.chdman_supported(), "chdman isn't on this system, or doesn't run"),
-        "squashfs": (lambda: rommlib.squashfs_supported(), "mksquashfs isn't on this system"),
-        "z3ds": (lambda: rommlib.z3ds_supported(), "libzstd isn't on this system"),
-        "nszblock": (lambda: rommlib.nsz_supported(), "libzstd isn't on this system"),
+        "chd": (lambda: rommlib.chdman_supported(), N_("chdman isn't on this system, or doesn't run")),
+        "squashfs": (lambda: rommlib.squashfs_supported(), N_("mksquashfs isn't on this system")),
+        "z3ds": (lambda: rommlib.z3ds_supported(), N_("libzstd isn't on this system")),
+        "nszblock": (lambda: rommlib.nsz_supported(), N_("libzstd isn't on this system")),
     }
     # a choice row's value text, from the whole config
     SHOW = {
         "hours": lambda cfg: rommlib.hours_label(cfg["download_hours"]),
-        "keepfree": lambda cfg: "%d GB" % float(cfg["keep_free_gb"]) if cfg["keep_free_gb"] else "Nothing (fill the disk)",
-        "speedall": lambda cfg: "%g MB/s" % float(cfg["download_speed"]) if cfg["download_speed"] else "No limit",
-        "speed": lambda cfg: "%g MB/s" % float(cfg["speed_while_playing"]) if cfg["speed_while_playing"] else "No limit",
-        "language": lambda cfg: rommlib.LANGUAGE_NAMES.get(cfg["language"], "English"),
-        "soundstyle": lambda cfg: SOUND_STYLES.get(cfg["sound_style"], SOUND_STYLES["classic"])[0],
-        "sounds": lambda cfg: {"normal": "On", "quiet": "Quiet", "off": "Off"}.get(cfg["sounds"], "On"),
-        "popupsounds": lambda cfg: {"normal": "On", "quiet": "Quiet", "off": "Off"}.get(cfg["popup_sounds"], "On"),
-        "colltiles": lambda cfg: {"small": "Small", "medium": "Medium", "large": "Large"}.get(
-            cfg["collection_tiles"], "Medium"),
-        "maxfps": lambda cfg: "%d fps" % cfg["max_fps"] if cfg["max_fps"] else "No limit",
-        "framecounter": lambda cfg: {"fps": "Frames", "profiler": "Details"}.get(cfg["frame_counter"], "Off"),
-        "channel": lambda cfg: {"stable": "Stable", "nightly": "Nightly"}.get(cfg["update_channel"], "Stable"),
+        "keepfree": lambda cfg: "%d GB" % float(cfg["keep_free_gb"]) if cfg["keep_free_gb"] else _("Nothing (fill the disk)"),
+        "speedall": lambda cfg: "%g MB/s" % float(cfg["download_speed"]) if cfg["download_speed"] else _("No limit"),
+        "speed": lambda cfg: "%g MB/s" % float(cfg["speed_while_playing"]) if cfg["speed_while_playing"] else _("No limit"),
+        "language": lambda cfg: rommlib.LANGUAGE_NAMES.get(cfg["language"], "English"),     # each in its own language
+        "soundstyle": lambda cfg: _v(SOUND_STYLES.get(cfg["sound_style"], SOUND_STYLES["classic"])[0]),
+        "sounds": lambda cfg: {"quiet": _("Quiet"), "off": _("Off")}.get(cfg["sounds"], _("On")),
+        "popupsounds": lambda cfg: {"quiet": _("Quiet"), "off": _("Off")}.get(cfg["popup_sounds"], _("On")),
+        "colltiles": lambda cfg: {"small": _("Small"), "large": _("Large")}.get(cfg["collection_tiles"], _("Medium")),
+        "maxfps": lambda cfg: "%d fps" % cfg["max_fps"] if cfg["max_fps"] else _("No limit"),
+        "framecounter": lambda cfg: {"fps": _("Frames"), "profiler": _("Details")}.get(cfg["frame_counter"], _("Off")),
+        "channel": lambda cfg: _("Nightly") if cfg["update_channel"] == "nightly" else _("Stable"),
         "cachelimit": lambda cfg: (rommlib.human_size(rommlib.cache_limit_bytes(cfg))
-                                   if rommlib.cache_limit_bytes(cfg) else "No limit"),
-        "esimage": lambda cfg: {"screenshot": "Screenshot", "boxart": "Box art"}.get(cfg["es_image"], "Screenshot"),
-        "esvideo": lambda cfg: ("Up to %d MB" % (rommlib.es_video_max(cfg) >> 20)) if rommlib.es_video_max(cfg)
-        else "Off",
+                                   if rommlib.cache_limit_bytes(cfg) else _("No limit")),
+        "esimage": lambda cfg: _("Box art") if cfg["es_image"] == "boxart" else _("Screenshot"),
+        "esvideo": lambda cfg: (_("Up to %d MB") % (rommlib.es_video_max(cfg) >> 20)) if rommlib.es_video_max(cfg)
+        else _("Off"),
     }
 
     def _wake(self, app):
@@ -272,7 +275,7 @@ class SettingsScreen(Screen):
         def found(tag):
             app.update_tag = tag
             if tag:
-                app.toast("%s is available" % tag, theme.BLUE)
+                app.toast(_("%s is available") % tag, theme.BLUE)
         app.bg(lambda: rommlib.newer_release(dict(app.cfg, check_updates=True), force=True), found,
                lambda e: None)
 
@@ -299,10 +302,10 @@ class SettingsScreen(Screen):
     def _value(self, st):
         """A generic row's value text."""
         if not self._available(st):
-            return "Not available"
+            return _("Not available")
         if st.kind == "choice":
             return self.SHOW[st.row](self.app.cfg)
-        return "On" if self.app.cfg[st.key] else "Off"
+        return _("On") if self.app.cfg[st.key] else _("Off")
 
     STYLES = ["auto", "xbox", "playstation", "nintendo"]
     SPEEDS = rommlib.SPEEDS                   # MB/s, 0 = no limit
@@ -311,17 +314,17 @@ class SettingsScreen(Screen):
 
     def _theme_value(self):
         cfg = self.app.cfg
-        chosen = THEMES.get(cfg["theme"], THEMES["default"])[0]
+        chosen = _v(THEMES.get(cfg["theme"], THEMES["default"])[0])
         now = self.app.theme_key()
         if now != cfg["theme"] and now in THEMES:              # matched to the controller
-            return "%s (now %s)" % (chosen, THEMES[now][0])
+            return _("%s (now %s)") % (chosen, _v(THEMES[now][0]))
         return chosen
 
     def _style_value(self):
         want = self.app.cfg["button_style"] or "auto"
         if want == "auto":
-            return "Auto (%s)" % STYLE_NAMES[style_from_names(self.app.input.names())]
-        return STYLE_NAMES.get(want, want)
+            return _("Auto (%s)") % _v(STYLE_NAMES[style_from_names(self.app.input.names())])
+        return _v(STYLE_NAMES.get(want, want))
 
     def sections(self):
         """[(header index, title, [row indexes])] of items()."""
@@ -343,7 +346,7 @@ class SettingsScreen(Screen):
 
     def crumbs(self):
         sec = self.current()
-        return ["Settings"] + ([sec[1]] if sec else [])
+        return [_("Settings")] + ([_v(sec[1])] if sec else [])
 
     def nav_key(self):
         sec = self.current()
@@ -357,14 +360,14 @@ class SettingsScreen(Screen):
 
     def hints(self):
         if self.current() is None:
-            return [("A", "Open"), ("B", "Back")]
+            return [("A", _("Open")), ("B", _("Back"))]
         key = self.items()[self.sel][0]
-        jump = [("L R", "Section")]
+        jump = [("L R", _("Section"))]
         if key in self.STEPLESS:
-            return [("A", "Open" if key in self.OPENS else "Select")] + jump + [("B", "Back")]
+            return [("A", _("Open") if key in self.OPENS else _("Select"))] + jump + [("B", _("Back"))]
         if key == "theme":
-            return [("A", "All themes"), ("LEFT RIGHT", "Choose")] + jump + [("B", "Back")]
-        return [("A", "Change"), ("LEFT RIGHT", "Choose")] + jump + [("B", "Back")]
+            return [("A", _("All themes")), ("LEFT RIGHT", _("Choose"))] + jump + [("B", _("Back"))]
+        return [("A", _("Change")), ("LEFT RIGHT", _("Choose"))] + jump + [("B", _("Back"))]
 
     def selectable(self):
         """The rows the cursor moves over: the sections on the hub, the open section's rows."""
@@ -408,25 +411,26 @@ class SettingsScreen(Screen):
                 cur = cfg["url"] or "https://"
                 if rommlib.url_has_userinfo(cur):
                     cur = "https://"          # never pre-fill an embedded password
-                app.push(TextInputScreen(app, "Server address", cur, lambda v: server.save_url(app, v),
+                app.push(TextInputScreen(app, _("Server address"), cur, lambda v: server.save_url(app, v),
                                          context="url", help=field_help("url")))
             elif key == "token" and a == "ok":
-                app.push(TextInputScreen(app, "API token", cfg["token"] or "",
+                app.push(TextInputScreen(app, _("API token"), cfg["token"] or "",
                                          lambda v: server.save_token(app, v), secret=True, context="token",
                                          help=field_help("token")))
             elif key == "pair" and a == "ok":
                 self.pair()
             elif key == "pairqr" and a == "ok":
                 if not (cfg["url"] or "").strip():
-                    app.toast("Set the server address first, then pair", theme.AMBER)
+                    app.toast(_("Set the server address first, then pair"), theme.AMBER)
                 else:
                     app.push(DevicePairScreen(app))
             elif key == "tls":
                 server.step_verify(app, -1 if a == "left" else 1)
             elif key == "test" and a == "ok":
-                app.toast("Testing…")
+                app.toast(_("Testing…"))
                 server.check_server(app, cfg["url"],
-                                    lambda p, v: (app.toast("Connected to %s: %d platforms on the server"
+                                    lambda p, v: (app.toast(_n("Connected to %s: %d platform on the server",
+                                                               "Connected to %s: %d platforms on the server", len(p))
                                                             % (rommlib.romm_label(v), len(p)), theme.GREEN),
                                                   # RomM is back: the header and Home stop saying Offline
                                                   app.status != "Online" and app.load_platforms()),
@@ -434,7 +438,7 @@ class SettingsScreen(Screen):
             elif key in SETTING_ROW and SETTING_ROW[key].kind == "onoff":
                 st = SETTING_ROW[key]
                 if not self._available(st):
-                    app.toast(self.NEEDS[key][1], theme.AMBER)
+                    app.toast(_v(self.NEEDS[key][1]), theme.AMBER)
                 else:
                     cfg[st.key] = not cfg[st.key]
                     app.apply_config()
@@ -450,7 +454,7 @@ class SettingsScreen(Screen):
                     self.EFFECTS[e](self, app)
             elif key == "profile" and a == "ok":
                 if app.perf.record():
-                    app.toast("Recording for 10 seconds: go to what's slow and use it")
+                    app.toast(_("Recording for 10 seconds: go to what's slow and use it"))
             elif key == "style":
                 cur = cfg["button_style"] or "auto"
                 i = self.STYLES.index(cur) if cur in self.STYLES else 0
@@ -459,7 +463,7 @@ class SettingsScreen(Screen):
             elif key == "swap":
                 cfg["swap_ab"] = not cfg["swap_ab"]
                 app.apply_config()
-                app.toast("Confirm is now the %s button" % ("east" if cfg["swap_ab"] else "south"))
+                app.toast(_("Confirm is now the east button") if cfg["swap_ab"] else _("Confirm is now the south button"))
             elif key == "theme" and a == "ok":
                 app.push(ThemePickerScreen(app))    # every theme as a card, previewed live
             elif key == "theme":
@@ -491,10 +495,10 @@ class SettingsScreen(Screen):
             elif key == "whatsnew" and a == "ok":
                 app.push(WhatsNewScreen(app))
             elif key == "resetcfg" and a == "ok":
-                app.modal = Confirm(app, "Reset all settings?",
-                                    "Every setting goes back to its default, including the server address and "
-                                    "token. The current settings file is kept beside it.",
-                                    "Reset settings", app.reset_config, danger=True)
+                app.modal = Confirm(app, _("Reset all settings?"),
+                                    _("Every setting goes back to its default, including the server address and "
+                                      "token. The current settings file is kept beside it."),
+                                    _("Reset settings"), app.reset_config, danger=True)
             elif key == "arcade":
                 pm = dict(cfg["platform_map"] or {})
                 cur = pm.get("arcade") or rommlib.PLATFORM_MAP["arcade"]
@@ -504,28 +508,28 @@ class SettingsScreen(Screen):
             elif key == "update" and a == "ok":
                 if app.update_tag:
                     tag = app.update_tag
-                    app.modal = Confirm(app, "Update to %s?" % tag,
-                                        "Downloads and checks it, then restarts %s to install it. Downloads pause "
-                                        "and carry on after; a disc being compressed starts over. v%s is kept so "
-                                        "you can go back."
+                    app.modal = Confirm(app, _("Update to %s?") % tag,
+                                        _("Downloads and checks it, then restarts %s to install it. Downloads pause "
+                                          "and carry on after; a disc being compressed starts over. v%s is kept so "
+                                          "you can go back.")
                                         % (APP_NAME, rommlib.VERSION_LABEL),
-                                        "Update and restart", lambda: self._do_update())
+                                        _("Update and restart"), lambda: self._do_update())
                 else:
-                    app.toast("Checking GitHub…")
+                    app.toast(_("Checking GitHub…"))
 
                     def checked(tag):
                         app.update_tag = tag
-                        app.toast(("%s is available" % tag) if tag else
-                                  "You have the latest version (v%s)" % rommlib.VERSION_LABEL,
+                        app.toast((_("%s is available") % tag) if tag else
+                                  _("You have the latest version (v%s)") % rommlib.VERSION_LABEL,
                                   theme.BLUE if tag else theme.GREEN)
                     app.bg(lambda: rommlib.newer_release(dict(cfg, check_updates=True), force=True, strict=True),
                            checked, lambda e: app.toast(str(e), theme.RED))
             elif key == "rollback" and a == "ok":
-                app.modal = Confirm(app, "Go back to v%s?" % self.prev,
-                                    "Swaps v%s back in (v%s is kept so you can undo this), then restarts %s: "
-                                    "downloads in progress pause and carry on when it's back."
+                app.modal = Confirm(app, _("Go back to v%s?") % self.prev,
+                                    _("Swaps v%s back in (v%s is kept so you can undo this), then restarts %s: "
+                                      "downloads in progress pause and carry on when it's back.")
                                     % (self.prev, rommlib.VERSION_LABEL, APP_NAME),
-                                    "Go back and restart", lambda: self._swap(None, rommlib.rollback), danger=True)
+                                    _("Go back and restart"), lambda: self._swap(None, rommlib.rollback), danger=True)
             elif key == "bios" and a == "ok":
                 app.push(BiosScreen(app))
             elif key == "fillinfo" and a == "ok":
@@ -534,75 +538,76 @@ class SettingsScreen(Screen):
                 shutil.rmtree(rommlib.COVER_CACHE, ignore_errors=True)
                 app.forget_covers()
                 self.cache_bytes = 0
-                app.toast("Cover cache cleared", theme.GREEN)
+                app.toast(_("Cover cache cleared"), theme.GREEN)
         else:
             super().action(a)
 
-    # switches whose converter needs a tool downloaded (Converter.tool): what they say
+    # switches whose converter needs a tool downloaded (Converter.tool): what they say (marked here,
+    # translated where it's said)
     TOOL_TEXT = {
-        "rvz": {"cpu": "dolphin-tool is built for x86_64 and 64-bit ARM boxes only",
-                "busy": "dolphin-tool is still downloading",
-                "off": "GameCube and Wii conversion off (dolphin-tool stays installed)",
-                "on": "GameCube and Wii games will be converted to RVZ",
-                "title": "Download dolphin-tool?",
-                "body": "RVZ needs Dolphin's dolphin-tool {version}{size}, built from the Dolphin Batocera uses "
-                        "(GPL-2.0-or-later) and checked by SHA-256 before use.",
-                "start": "Downloading dolphin-tool…",
-                "fetching": "dolphin-tool, from RomM-o-Cera's GitHub releases",
-                "done": "dolphin-tool {version} installed: GameCube and Wii games convert to RVZ",
-                "failed": "dolphin-tool download failed ({error})"},
-        "zar": {"cpu": "Xbox 360 emulation on Batocera is x86_64 only",
-                "busy": "The Xbox 360 tools are still downloading",
-                "off": "Xbox 360 conversion off (the tools stay installed)",
-                "on": "Xbox 360 games will be converted to .zar",
-                "title": "Download the Xbox 360 tools?",
-                "body": "Converting to .zar needs extract-xiso and zarchive{size}, built from their published "
-                        "source and checked by SHA-256 before use. A .zar keeps the game's files, not the whole disc.",
-                "start": "Downloading the Xbox 360 tools…",
-                "fetching": "extract-xiso and zarchive, from RomM-o-Cera's GitHub releases",
-                "done": "Xbox 360 tools installed: Xbox 360 games convert to .zar",
-                "failed": "Xbox 360 tools download failed ({error})"},
-        "wux": {"cpu": "wuatool is built for x86_64 and 64-bit ARM boxes only",
-                "busy": "wuatool is still downloading",
-                "off": "Wii U to .wux off (wuatool stays installed)",
-                "on": "Wii U disc images will be compressed to .wux",
-                "title": "Download wuatool?",
-                "body": "Compressing to .wux needs wuatool {version}{size}: Cemu's disc code and ZArchive "
-                        "(MPL-2.0), checked by SHA-256 before use. A .wux is lossless and needs no keys.",
-                "start": "Downloading wuatool…",
-                "fetching": "wuatool, from RomM-o-Cera's GitHub releases",
-                "done": "wuatool {version} installed: Wii U disc images compress to .wux",
-                "failed": "wuatool download failed ({error})"},
-        "wua": {"cpu": "wuatool is built for x86_64 and 64-bit ARM boxes only",
-                "busy": "wuatool is still downloading",
-                "off": "Decrypt Wii U discs off (wuatool stays installed)",
-                "on": "Wii U discs with their key will become .wua",
-                "title": "Download wuatool?",
-                "body": "Decrypting needs wuatool {version}{size}: Cemu's disc code and ZArchive (MPL-2.0), checked "
-                        "by SHA-256 before use. Each disc needs its key (games you own); a .wua holds the game, not "
-                        "the whole disc.",
-                "start": "Downloading wuatool…",
-                "fetching": "wuatool, from RomM-o-Cera's GitHub releases",
-                "done": "wuatool {version} installed: Wii U discs with their key become .wua",
-                "failed": "wuatool download failed ({error})"},
-        "ps4_pkg": {"cpu": "Orbis is made for x86_64 and 64-bit ARM boxes only",
-                    "busy": "Orbis is still downloading",
-                    "off": "PS4 packages stay as they are (Orbis stays installed)",
-                    "on": "PS4 packages will be unpacked into game folders",
-                    "title": "Download Orbis?",
-                    "body": "Orbis {version}{size} is a separate project, not part of RomM-o-Cera. It comes from its own page, "
-                            "github.com/Antti/orbis. For homebrew and unlocked dumps of games you own; "
-                            "PlayStation Store packages can't be unpacked.",
-                    "start": "Downloading Orbis…",
-                    "fetching": "Orbis, from its own GitHub page",
-                    "done": "Orbis {version} installed. For packages already here, use Compress games",
-                    "failed": "Orbis download failed ({error})"},
+        "rvz": {"cpu": N_("dolphin-tool is built for x86_64 and 64-bit ARM boxes only"),
+                "busy": N_("dolphin-tool is still downloading"),
+                "off": N_("GameCube and Wii conversion off (dolphin-tool stays installed)"),
+                "on": N_("GameCube and Wii games will be converted to RVZ"),
+                "title": N_("Download dolphin-tool?"),
+                "body": N_("RVZ needs Dolphin's dolphin-tool {version}{size}, built from the Dolphin Batocera uses "
+                           "(GPL-2.0-or-later) and checked by SHA-256 before use."),
+                "start": N_("Downloading dolphin-tool…"),
+                "fetching": N_("dolphin-tool, from RomM-o-Cera's GitHub releases"),
+                "done": N_("dolphin-tool {version} installed: GameCube and Wii games convert to RVZ"),
+                "failed": N_("dolphin-tool download failed ({error})")},
+        "zar": {"cpu": N_("Xbox 360 emulation on Batocera is x86_64 only"),
+                "busy": N_("The Xbox 360 tools are still downloading"),
+                "off": N_("Xbox 360 conversion off (the tools stay installed)"),
+                "on": N_("Xbox 360 games will be converted to .zar"),
+                "title": N_("Download the Xbox 360 tools?"),
+                "body": N_("Converting to .zar needs extract-xiso and zarchive{size}, built from their published "
+                           "source and checked by SHA-256 before use. A .zar keeps the game's files, not the whole disc."),
+                "start": N_("Downloading the Xbox 360 tools…"),
+                "fetching": N_("extract-xiso and zarchive, from RomM-o-Cera's GitHub releases"),
+                "done": N_("Xbox 360 tools installed: Xbox 360 games convert to .zar"),
+                "failed": N_("Xbox 360 tools download failed ({error})")},
+        "wux": {"cpu": N_("wuatool is built for x86_64 and 64-bit ARM boxes only"),
+                "busy": N_("wuatool is still downloading"),
+                "off": N_("Wii U to .wux off (wuatool stays installed)"),
+                "on": N_("Wii U disc images will be compressed to .wux"),
+                "title": N_("Download wuatool?"),
+                "body": N_("Compressing to .wux needs wuatool {version}{size}: Cemu's disc code and ZArchive "
+                           "(MPL-2.0), checked by SHA-256 before use. A .wux is lossless and needs no keys."),
+                "start": N_("Downloading wuatool…"),
+                "fetching": N_("wuatool, from RomM-o-Cera's GitHub releases"),
+                "done": N_("wuatool {version} installed: Wii U disc images compress to .wux"),
+                "failed": N_("wuatool download failed ({error})")},
+        "wua": {"cpu": N_("wuatool is built for x86_64 and 64-bit ARM boxes only"),
+                "busy": N_("wuatool is still downloading"),
+                "off": N_("Decrypt Wii U discs off (wuatool stays installed)"),
+                "on": N_("Wii U discs with their key will become .wua"),
+                "title": N_("Download wuatool?"),
+                "body": N_("Decrypting needs wuatool {version}{size}: Cemu's disc code and ZArchive (MPL-2.0), checked "
+                           "by SHA-256 before use. Each disc needs its key (games you own); a .wua holds the game, not "
+                           "the whole disc."),
+                "start": N_("Downloading wuatool…"),
+                "fetching": N_("wuatool, from RomM-o-Cera's GitHub releases"),
+                "done": N_("wuatool {version} installed: Wii U discs with their key become .wua"),
+                "failed": N_("wuatool download failed ({error})")},
+        "ps4_pkg": {"cpu": N_("Orbis is made for x86_64 and 64-bit ARM boxes only"),
+                    "busy": N_("Orbis is still downloading"),
+                    "off": N_("PS4 packages stay as they are (Orbis stays installed)"),
+                    "on": N_("PS4 packages will be unpacked into game folders"),
+                    "title": N_("Download Orbis?"),
+                    "body": N_("Orbis {version}{size} is a separate project, not part of RomM-o-Cera. It comes from its own page, "
+                               "github.com/Antti/orbis. For homebrew and unlocked dumps of games you own; "
+                               "PlayStation Store packages can't be unpacked."),
+                    "start": N_("Downloading Orbis…"),
+                    "fetching": N_("Orbis, from its own GitHub page"),
+                    "done": N_("Orbis {version} installed. For packages already here, use Compress games"),
+                    "failed": N_("Orbis download failed ({error})")},
     }
 
     def _toggle_tool(self, key):
         """Turn a converter on or off; the first time on, download its tool (asked first)."""
         app, cfg = self.app, self.app.cfg
-        spec, say = tool_for(key), self.TOOL_TEXT[key]
+        spec, say = tool_for(key), {k: _v(v) for k, v in self.TOOL_TEXT[key].items()}
         busy = spec.setting + "_busy"             # per tool: Wii U's two switches share wuatool
         if not spec.supported():
             app.toast(spec.unfit() or say["cpu"], theme.AMBER)
@@ -643,7 +648,7 @@ class SettingsScreen(Screen):
             app.toast(str(e) if isinstance(e, rommlib.RommError) else say["failed"].format(error=e.__class__.__name__),
                       theme.RED)
         size = (" (%s)" % human_size(t["size"])) if t.get("size") else ""
-        app.modal = Confirm(app, say["title"], say["body"].format(version=t["version"], size=size), "Download",
+        app.modal = Confirm(app, say["title"], say["body"].format(version=t["version"], size=size), _("Download"),
                             lambda: start())
 
         def start():
@@ -663,10 +668,10 @@ class SettingsScreen(Screen):
 
         def done(n):
             if n:
-                app.toast("%s Wii U disc key%s ready" % ("{:,}".format(n), "" if n == 1 else "s"), theme.GREEN)
+                app.toast(_n("{:,} Wii U disc key ready", "{:,} Wii U disc keys ready", n).format(n), theme.GREEN)
             else:
-                app.toast("No Wii U disc keys yet: put the keys for discs you own in Cemu's keys.txt "
-                          "(bios/cemu) or bios/wiiukeys, or add them to RomM's Wii U firmware", theme.AMBER)
+                app.toast(_("No Wii U disc keys yet: put the keys for discs you own in Cemu's keys.txt "
+                            "(bios/cemu) or bios/wiiukeys, or add them to RomM's Wii U firmware"), theme.AMBER)
         app.bg(lambda: rommlib.fetch_wiiu_keys(app.api, pid) if pid and app.api else len(rommlib.wiiu_keys()),
                done, lambda e: (app.toast(str(e), theme.RED), done(len(rommlib.wiiu_keys()))))
 
@@ -674,7 +679,7 @@ class SettingsScreen(Screen):
         """On: copy the disc keys in RomM's PS3 firmware (if any) into bios/ps3keys."""
         app, cfg = self.app, self.app.cfg
         if not rommlib.ps3_decrypt_supported():
-            app.toast("Python's cryptography module isn't on this system", theme.AMBER)
+            app.toast(_("Python's cryptography module isn't on this system"), theme.AMBER)
             return
         cfg["ps3_decrypt"] = not cfg["ps3_decrypt"]
         app.apply_config()
@@ -685,10 +690,11 @@ class SettingsScreen(Screen):
 
         def done(n):
             if n:
-                app.toast("%s disc keys ready in bios/ps3keys" % "{:,}".format(n), theme.GREEN)
+                app.toast(_n("{:,} disc key ready in bios/ps3keys", "{:,} disc keys ready in bios/ps3keys", n).format(n),
+                          theme.GREEN)
             else:
-                app.toast("No disc keys yet: put the keys for games you own in bios/ps3keys, or add "
-                          "them to RomM's PS3 firmware", theme.AMBER)
+                app.toast(_("No disc keys yet: put the keys for games you own in bios/ps3keys, or add "
+                            "them to RomM's PS3 firmware"), theme.AMBER)
         app.bg(lambda: rommlib.fetch_ps3_keys(app.api, pid) if pid and app.api else len(rommlib.ps3_keys()),
                done, lambda e: (app.toast(str(e), theme.RED), done(len(rommlib.ps3_keys()))))
 
@@ -703,14 +709,14 @@ class SettingsScreen(Screen):
         Nothing of the old version is left running beside the new files."""
         app = self.app
         if getattr(app, "updating", False):
-            app.toast("An update is already running")
+            app.toast(_("An update is already running"))
             return
         app.updating = True
         closing = []
 
         def close(staged=None):
             closing.append(True)
-            app.toast("Closing %s to install…" % APP_NAME)
+            app.toast(_("Closing %s to install…") % APP_NAME)
             app.downloader.pause_all()
 
             def run():
@@ -739,17 +745,17 @@ class SettingsScreen(Screen):
         def done(ver):
             app.updated = ver
             back = rommlib.relaunch_when_closed(python="/usr/bin/python3" if os.path.exists("/usr/bin/python3") else None)
-            rommlib.es_notify("%s is now v%s. %s" % (APP_NAME, ver, "Opening it again…" if back else
-                                                     "Open it again from Pygame."))
+            rommlib.es_notify((_("%s is now v%s. Opening it again…") if back else
+                               _("%s is now v%s. Open it again from Pygame.")) % (APP_NAME, ver))
             app._quit()                             # on_exit starts no helpers: all of it resumes when it's back
 
         def err(e):
             app.updating = False
             msg = str(e) if isinstance(e, (rommlib.UpdateError, rommlib.RommError)) else \
-                "Update failed (%s)" % e.__class__.__name__
-            app.toast(msg + ("; downloads are paused (Activity, {X} Actions resumes)" if closing else ""), theme.RED)
+                _("Update failed (%s)") % e.__class__.__name__
+            app.toast(_("%s; downloads are paused (Activity, {X} Actions resumes)") % msg if closing else msg, theme.RED)
         if prepare:
-            app.toast("Downloading and checking the update…")
+            app.toast(_("Downloading and checking the update…"))
             app.bg(prepare, close, err)
         else:
             close()
@@ -763,11 +769,12 @@ class SettingsScreen(Screen):
         items = self.items()
         row = self.SECTIONS[title][1]
         if row == "update" and self.app.update_tag:      # a nightly's tag is long: just that there is one
-            return "Update available"
+            return _("Update available")
         if row is not None:                              # "": nothing to say (Help's rows only open things)
             return next((it[2] for it in items if it[0] == row), "")
-        states = [items[i][2] for i in rows if items[i][2] in ("On", "Off", "Not available")]
-        return "%d of %d on" % (states.count("On"), len(states))
+        on, off, na = _("On"), _("Off"), _("Not available")      # the switches' values, as items() made them
+        states = [items[i][2] for i in rows if items[i][2] in (on, off, na)]
+        return _("%d of %d on") % (states.count(on), len(states))
 
     def draw(self, c):
         self.frame_items = self.items()
@@ -804,17 +811,17 @@ class SettingsScreen(Screen):
             if y < self.TOP - 2 or y + h > self.BOTTOM:
                 continue                              # whole rows only
             if key == "§" and not hub:
-                text(c, self.f.small, label, (52, y + 16), theme.ACCENT_HI)
-                hline(c, theme.LINE, (60 + measure(self.f.small, label), y + 26), (748, y + 26))
+                text(c, self.f.small, _v(label), (52, y + 16), theme.ACCENT_HI)
+                hline(c, theme.LINE, (60 + measure(self.f.small, _v(label)), y + 26), (748, y + 26))
                 continue
             if hub:
-                sub, value = self.SECTIONS[label][0], self.headline(label, sec_rows(self.sections(), i))
+                sub, value = _v(self.SECTIONS[label][0]), self.headline(label, sec_rows(self.sections(), i))
             r = pygame.Rect(48, y, 700, 52)
             self.app.hit(r, lambda i=i: self.tap_now(i))
             on = i == self.sel
             card(c, r, on)
-            text(c, self.f.h3, label, (r.left + 22, r.top + 4), theme.TEXT if on else theme.DIM)
-            warn = sub.startswith("Plain HTTP")
+            text(c, self.f.h3, _v(label), (r.left + 22, r.top + 4), theme.TEXT if on else theme.DIM)
+            warn = key == "url" and plain_http(self.app.cfg)       # its grey line warns
             marquee(c, self.f.small, sub, (r.left + 22, r.top + 28), theme.AMBER if warn else theme.FAINT, maxw=420,
                     focused=on, slot="settings-sub")
             if hub:                                   # the section's state, and › : it opens
@@ -844,34 +851,36 @@ class SettingsScreen(Screen):
         hline(c, theme.LINE, (p.left + 28, a), (p.right - 28, a))
         text(c, self.f.h3, APP_NAME, (p.left + 28, a + 14), theme.TEXT)
         made = day(rommlib.version_date()[1])   # a nightly's: the day it was built
-        ver = "v%s · %s · by %s" % (rommlib.VERSION_LABEL, made, rommlib.AUTHOR)
+        ver = _("v%s · %s · by %s") % (rommlib.VERSION_LABEL, made, rommlib.AUTHOR)
         if measure(self.f.small, ver) > p.width - 56:          # a nightly's long label: the author gives way
             ver = "v%s · %s" % (rommlib.VERSION_LABEL, made)
         text(c, self.f.small, ver, (p.left + 28, a + 44), theme.ACCENT_HI, maxw=p.width - 56)
-        upd = ("%s is out: Updates installs it." % self.app.update_tag) if self.app.update_tag else \
+        upd = (_("%s is out: Updates installs it.") % self.app.update_tag) if self.app.update_tag else \
             rommlib.PROJECT_URL.replace("https://", "")
         text(c, self.f.small, upd, (p.left + 28, a + 68), theme.BLUE if self.app.update_tag else theme.FAINT,
              maxw=p.width - 56)
-        text(c, self.f.small, "%s · %d platforms" % (self.app.error or self.app.status_label(), len(self.app.platforms)),
+        n = len(self.app.platforms)
+        text(c, self.f.small, _n("%s · %d platform", "%s · %d platforms", n) % (self.app.error or self.app.status_label(), n),
              (p.left + 28, a + 92), theme.FAINT, maxw=p.width - 56)
-        rich_text(c, self.f, self.f.small, "Alt+F4 exits" if pads.INPUT_MODE["kb"] else "Hotkey + {START} exits",
+        rich_text(c, self.f, self.f.small, _("Alt+F4 exits") if pads.INPUT_MODE["kb"] else _("Hotkey + {START} exits"),
                   (p.left + 28, a + 116), theme.FAINT)
 
     def draw_help_panel(self, c, p, a):
         """A row's section, name, help and current value."""
         items = self.items()
         key, label, value, sub = items[self.sel]
-        text(c, self.f.small, self.current()[1], (p.left + 28, p.top + 24), theme.ACCENT_HI)
-        text(c, self.f.h2, label, (p.left + 28, p.top + 46), theme.TEXT, maxw=p.width - 56)
+        text(c, self.f.small, _v(self.current()[1]), (p.left + 28, p.top + 24), theme.ACCENT_HI)
+        text(c, self.f.h2, _v(label), (p.left + 28, p.top + 46), theme.TEXT, maxw=p.width - 56)
         yy = p.top + 92
         room = 4 * 26 if key == "docs" else a - 40 - yy            # the QR code needs the room; else up to "Now:"
-        yy = scroll_text(c, self.f.body, SETTING_HELP.get(key, sub), (p.left + 28, yy, p.width - 56, room),
+        yy = scroll_text(c, self.f.body, _v(SETTING_HELP[key]) if key in SETTING_HELP else sub,
+                         (p.left + 28, yy, p.width - 56, room),
                          theme.DIM, key=key, line_h=26, slot="settings-help").bottom
         if key == "docs":
             draw_qr(c, docs_qr(), pygame.Rect(p.left + 28, yy + 10, p.width - 56, a - yy - 22))
         elif value and key not in self.ACTIONS:
             yy += 8
-            text(c, self.f.small, "Now: " + value, (p.left + 28, yy), theme.ACCENT_HI, maxw=p.width - 56)
+            text(c, self.f.small, _("Now: %s") % value, (p.left + 28, yy), theme.ACCENT_HI, maxw=p.width - 56)
 
     PAIR_H = 26
 
@@ -879,51 +888,63 @@ class SettingsScreen(Screen):
         """The selected section: its name and each of its rows' current value."""
         items = self.items()
         head, title, rows = next(sec for sec in self.sections() if sec[0] == self.sel)
-        text(c, self.f.small, "SETTINGS", (p.left + 28, p.top + 24), theme.ACCENT_HI)
-        text(c, self.f.h2, title, (p.left + 28, p.top + 46), theme.TEXT, maxw=p.width - 56)
+        text(c, self.f.small, _("SETTINGS"), (p.left + 28, p.top + 24), theme.ACCENT_HI)
+        text(c, self.f.h2, _v(title), (p.left + 28, p.top + 46), theme.TEXT, maxw=p.width - 56)
         x0, x1, yy = p.left + 28, p.right - 28, p.top + 92
         fit = (a - 24 - yy) // self.PAIR_H
         more = len(rows) - fit if len(rows) > fit else 0
         for i in rows[:len(rows) - more - (1 if more else 0)]:
             key, label, value, sub = items[i]
             vr = text(c, self.f.small, value, (x1, yy), theme.DIM, "topright", maxw=(x1 - x0) // 2)
-            text(c, self.f.small, label, (x0, yy), theme.FAINT, maxw=vr.left - 16 - x0)
+            text(c, self.f.small, _v(label), (x0, yy), theme.FAINT, maxw=vr.left - 16 - x0)
             yy += self.PAIR_H
         if more:
-            text(c, self.f.small, "and %d more…" % (more + 1), (x0, yy), theme.FAINT)
+            text(c, self.f.small, _n("and %d more…", "and %d more…", more + 1) % (more + 1), (x0, yy), theme.FAINT)
 
 
 def sec_rows(sections, header):
     return next(rows for h, _, rows in sections if h == header)
 
 
+def plain_http(cfg):
+    """The server address is plain http://: the token travels unencrypted."""
+    return (cfg["url"] or "").lower().startswith("http://")
+
+
+# a text setting's help beside its keyboard, where {A} types and doesn't edit: its help without "{A} edits it."
+FIELD_HELP = {
+    "url": N_("Your RomM's address, e.g. https://romm.example.com. Plain http:// sends the token unencrypted."),
+    "token": N_("A RomM client API token with read access: in RomM, Profile, Client API tokens."),
+}
+
+
 def field_help(key):
     """A text setting's help, beside its keyboard (where {A} types, not edits)."""
-    return re.sub(r"\s*\{A\} edits it\.", "", SETTING_HELP[key])
+    return _v(FIELD_HELP.get(key) or SETTING_HELP[key])
 
 
 # Settings rows for a config.json key take their name, grey line and help from rommlib.SETTINGS
 SETTING_ROW = {s.row: s for s in rommlib.SETTINGS if s.row}
 SETTING_HELP = dict({s.row: s.help for s in rommlib.SETTINGS if s.row}, **{
-    "pair": "Sign in without typing the token: in RomM open Profile, Client API tokens, press Pair, and "
-            "type the 8-character code here within a minute. Give each box its own token.",
-    "pairqr": "Sign in without typing anything: the box shows a code, you scan it with your phone, sign in to "
-              "RomM and approve. RomM gives this box a token of its own, and can then send games to it from its "
-              "web page. It needs RomM 5.4 or newer.",
-    "test": "Asks RomM for its platform list right now and says how many it found.",
-    "arcade": "Where arcade games go: fbneo is forgiving about romset versions, mame needs exact sets.",
-    "resetcfg": "Puts every setting back to its default, server and token included. The old file is kept "
-                "as config.json.bad-…, so nothing is lost.",
-    "profile": "Times every frame for 5 seconds, then notes for 5 more which parts of the app the time goes to. Go "
-               "to what's slow and use it meanwhile. The file goes to the profiles folder beside config.json: "
-               "it holds times and the app's own function names, nothing about your server or games.",
-    "cache": "Deletes every cached cover; they download again as you browse.",
-    "bios": "What each system needs, what's missing, and what your RomM can supply.",
-    "credits": "The people and projects RomM-o-Cera is built on or downloads, and their licenses.",
-    "docs": "Point your phone's camera at the code to open the documentation. {A} shows it bigger.",
-    "update": "Checks GitHub for a newer version, then downloads it, checks it and restarts to install it. "
-              "Downloads pause meanwhile, and the current version is kept so you can go back.",
-    "whatsnew": "This version's release notes from GitHub: what changed, in a minute's read.",
-    "rollback": "Swaps the previous version back in and restarts the app. The current one is kept, so this can "
-                "be undone too.",
+    "pair": N_("Sign in without typing the token: in RomM open Profile, Client API tokens, press Pair, and "
+               "type the 8-character code here within a minute. Give each box its own token."),
+    "pairqr": N_("Sign in without typing anything: the box shows a code, you scan it with your phone, sign in to "
+                 "RomM and approve. RomM gives this box a token of its own, and can then send games to it from its "
+                 "web page. It needs RomM 5.4 or newer."),
+    "test": N_("Asks RomM for its platform list right now and says how many it found."),
+    "arcade": N_("Where arcade games go: fbneo is forgiving about romset versions, mame needs exact sets."),
+    "resetcfg": N_("Puts every setting back to its default, server and token included. The old file is kept "
+                   "as config.json.bad-…, so nothing is lost."),
+    "profile": N_("Times every frame for 5 seconds, then notes for 5 more which parts of the app the time goes to. Go "
+                  "to what's slow and use it meanwhile. The file goes to the profiles folder beside config.json: "
+                  "it holds times and the app's own function names, nothing about your server or games."),
+    "cache": N_("Deletes every cached cover; they download again as you browse."),
+    "bios": N_("What each system needs, what's missing, and what your RomM can supply."),
+    "credits": N_("The people and projects RomM-o-Cera is built on or downloads, and their licenses."),
+    "docs": N_("Point your phone's camera at the code to open the documentation. {A} shows it bigger."),
+    "update": N_("Checks GitHub for a newer version, then downloads it, checks it and restarts to install it. "
+                 "Downloads pause meanwhile, and the current version is kept so you can go back."),
+    "whatsnew": N_("This version's release notes from GitHub: what changed, in a minute's read."),
+    "rollback": N_("Swaps the previous version back in and restarts the app. The current one is kept, so this can "
+                   "be undone too."),
 })
