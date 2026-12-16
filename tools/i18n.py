@@ -39,7 +39,7 @@ def sources():
            if f == "rommlib.py" or f == "rommbrowser.pygame" or (f.startswith("rb_") and f.endswith(".py"))]
     for d in ("romm", "rbui", "rbui/screens", "rbui/widgets"):
         out += [os.path.join(ROOT, d, f) for f in sorted(os.listdir(os.path.join(ROOT, d))) if f.endswith(".py")]
-    return out
+    return [p for p in out if not p.endswith(os.path.join("romm", "i18n.py"))]      # (the functions themselves)
 
 
 def _str(node):
