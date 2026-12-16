@@ -167,42 +167,63 @@ def main():
         if os.path.exists(rommlib.DL_STOP):
             os.remove(rommlib.DL_STOP)
         cfg = rommlib.load_config()
+        notes = None
         held = rommlib.Downloader.saved_held()
         if held:
             rommlib.log("dl-worker: queue is paused (Pause all); not starting")
+            if remote_hook(cfg):
+                notes = download(cfg)            # a game sent from RomM waits in the queue, as it would in the app
         else:
             notes = download(cfg)
     if held:
-        after_downloads(cfg, None)           # earlier games' CHD + game info still go ahead
+        after_downloads(cfg, notes)          # earlier games' CHD + game info still go ahead
     elif notes is not None:                      # None: handed back to the app
         after_downloads(cfg, notes)
 
 
+# The games sent to this box from RomM's web page, taken while the app is closed (Settings: Receive
+# games while the app is closed): each(downloader, force) runs a round of them beside the queue, so
+# one sent during a long queue joins it. None when the box takes none, or under an older rommlib.
+# next release: rommlib.remote_hook
+remote_hook = getattr(rommlib, "remote_hook", lambda cfg: None)
+
+
 def download(cfg):
     """Work through the saved queue (under DL_LOCK). Returns this run's Notes,
-    or None when the app came back and took the queue over."""
+    or None when the app came back and took the queue over. A queue that is paused (Pause all)
+    stays so: nothing is downloaded, but a game sent from RomM still joins it and RomM is answered."""
     d = rommlib.Downloader(rommlib.Api.from_config(cfg), rommlib.Library(), cfg)
     d.allow_overlap = False      # mostly runs while a game plays: one disk job at a time
     n = d.resume()
     rommlib.log("dl-worker: %d queued" % n)
     cap = float(cfg.get("speed_while_playing", rommlib.DEFAULT_CONFIG["speed_while_playing"]) or 0) * 1e6
     notes = Notes(cfg)
+    each = remote_hook(cfg)
     stopped = False
     tick = 0
-    while d.active_count():
-        if os.path.exists(rommlib.DL_STOP):      # the app is back: hand over
-            hand_back(d)
-            stopped = True
+    while True:
+        if each and not os.path.exists(rommlib.DL_STOP):
+            each(d, True)                        # what RomM has for this box now, and how the last ones ended
+        if d.hold or not d.active_count():       # (Pause all: what's queued waits for the player)
             break
-        if tick % 5 == 0:                        # every ~5 s: game running? cap / popups
-            playing = rommlib.es_running_game()
-            d.rate_limit = cap if (cap and playing) else 0
-            notes.collect(d)
-            if playing == "":
-                notes.flush()
-        tick += 1
-        write_status(d)
-        time.sleep(1)
+        while d.active_count():
+            if os.path.exists(rommlib.DL_STOP):      # the app is back: hand over
+                hand_back(d)
+                stopped = True
+                break
+            if tick % 5 == 0:                        # every ~5 s: game running? cap / popups
+                playing = rommlib.es_running_game()
+                d.rate_limit = cap if (cap and playing) else 0
+                notes.collect(d)
+                if playing == "":
+                    notes.flush()
+            if each:
+                each(d)
+            tick += 1
+            write_status(d)
+            time.sleep(1)
+        if stopped or not each:
+            break
     d.save_queue()
     try:
         os.remove(rommlib.DL_STATUS)

@@ -756,6 +756,10 @@ msgstr[0] "Bereit: {:,} weiteres Spiel · {{SELECT}} Aktivität zeigt es"
 msgstr[1] "Bereit: {:,} weitere Spiele · {{SELECT}} Aktivität zeigt sie"
 
 #: rbui/app.py
+msgid "Receive games with the app closed: %s"
+msgstr "Spiele bei geschlossener App empfangen: %s"
+
+#: rbui/app.py
 msgid "Removed %(game)s's update and DLC — %(size)s freed"
 msgstr "Update und DLC von %(game)s entfernt — %(size)s frei"
 
@@ -8903,6 +8907,10 @@ msgid "A Switch game downloaded as one of many (a list, a collection, Backlog, a
 msgstr "Ein Switch-Spiel, das mit vielen anderen geladen wird (eine Liste, eine Sammlung, Backlog, eine behaltene Sammlung), bringt sein neuestes Update und seine DLC mit; sie können größer sein als das Spiel. Aus: Nur die Spiele kommen. Update und DLC herunterladen in den Aktionen eines Spiels holt sie später."
 
 #: romm/config.py
+msgid "A game sent from RomM arrives by itself"
+msgstr "Ein von RomM gesendetes Spiel kommt von selbst an"
+
+#: romm/config.py
 msgid "A game sent from RomM starts in seconds"
 msgstr "Ein aus RomM gesendetes Spiel startet in Sekunden"
 
@@ -8913,6 +8921,10 @@ msgstr "Ein Popup in EmulationStation, wenn Hintergrund-Downloads fertig sind."
 #: romm/config.py
 msgid "A popup in RomM-o-Cera as each download finishes. Off, Activity and the top bar still show how downloads are going, and a download that fails or needs you still says so."
 msgstr "Ein Popup in RomM-o-Cera, sobald ein Download fertig ist. Ist es aus, zeigen Aktivität und die obere Leiste weiterhin den Fortschritt, und ein fehlgeschlagener Download oder einer, der dich braucht, meldet sich trotzdem."
+
+#: romm/config.py
+msgid "A small helper asks RomM every 30 seconds for games sent to this box and downloads them as the app does after you leave it. It starts with the box, as a Batocera service. The box does the calling: nothing connects to it. It needs Install from RomM's web page."
+msgstr "Ein kleiner Helfer fragt RomM alle 30 Sekunden nach Spielen, die an dieses Gerät gesendet wurden, und lädt sie so herunter, wie es die App nach dem Verlassen tut. Er startet mit dem Gerät als Batocera-Dienst. Das Gerät ruft an: Nichts verbindet sich mit ihm. Benötigt Von RomMs Webseite installieren."
 
 #: romm/config.py rbui/screens/settings.py
 msgid "API token"
@@ -9267,6 +9279,10 @@ msgstr "Popup, wenn Downloads fertig sind"
 #: romm/config.py
 msgid "Popups in the app"
 msgstr "Popups in der App"
+
+#: romm/config.py
+msgid "Receive games with the app closed"
+msgstr "Spiele bei geschlossener App empfangen"
 
 #: romm/config.py
 msgid "Region, language and series"
@@ -10594,6 +10610,10 @@ msgstr "Dieses Gerät hat kein System für %s-Spiele"
 #: romm/remote.py
 msgid "This box has no system that plays these games"
 msgstr "Dieses Gerät hat kein System für diese Spiele"
+
+#: romm/remote.py
+msgid "this system has no services: it runs until the box restarts, then once the app has been opened"
+msgstr "dieses System hat keine Dienste: es läuft bis zum Neustart des Geräts und danach, sobald die App einmal geöffnet wurde"
 
 #: romm/stfs.py rbui/screens/unseen.py
 msgid "can't be read (%s)"

@@ -738,6 +738,10 @@ msgid_plural "Ready: {:,} more games · {{SELECT}} Activity lists them"
 msgstr[0] "另有 {:,} 款游戏已就绪 · {{SELECT}} 任务里可查看"
 
 #: rbui/app.py
+msgid "Receive games with the app closed: %s"
+msgstr "应用关闭时也接收游戏：%s"
+
+#: rbui/app.py
 msgid "Removed %(game)s's update and DLC — %(size)s freed"
 msgstr "已移除 %(game)s 的更新和 DLC — 释放了 %(size)s"
 
@@ -8657,6 +8661,10 @@ msgid "A Switch game downloaded as one of many (a list, a collection, Backlog, a
 msgstr "批量下载的 Switch 游戏（列表、合集、待玩清单、保留在本机的合集）会带上最新的更新和 DLC，它们可能比游戏本身还大。关闭后只下载游戏：之后可在游戏的操作里用“获取它的更新和 DLC”补上。"
 
 #: romm/config.py
+msgid "A game sent from RomM arrives by itself"
+msgstr "从 RomM 发送的游戏会自动到达"
+
+#: romm/config.py
 msgid "A game sent from RomM starts in seconds"
 msgstr "从 RomM 发送的游戏几秒内就会开始"
 
@@ -8667,6 +8675,10 @@ msgstr "后台下载完成时在 EmulationStation 里弹出提示。"
 #: romm/config.py
 msgid "A popup in RomM-o-Cera as each download finishes. Off, Activity and the top bar still show how downloads are going, and a download that fails or needs you still says so."
 msgstr "每个下载完成时在 RomM-o-Cera 里弹出提示。关闭后，“任务”和顶栏仍会显示下载进度，下载失败或需要你处理时仍会提示。"
+
+#: romm/config.py
+msgid "A small helper asks RomM every 30 seconds for games sent to this box and downloads them as the app does after you leave it. It starts with the box, as a Batocera service. The box does the calling: nothing connects to it. It needs Install from RomM's web page."
+msgstr "一个小助手每 30 秒向 RomM 询问是否有发送到本机的游戏，并像退出应用后那样下载它们。它作为 Batocera 服务随本机启动。只由本机主动连接：没有任何东西连入本机。需要开启“从 RomM 网页安装”。"
 
 #: romm/config.py rbui/screens/settings.py
 msgid "API token"
@@ -9021,6 +9033,10 @@ msgstr "下载完成时弹出提示"
 #: romm/config.py
 msgid "Popups in the app"
 msgstr "应用内提示"
+
+#: romm/config.py
+msgid "Receive games with the app closed"
+msgstr "应用关闭时也接收游戏"
 
 #: romm/config.py
 msgid "Region, language and series"
@@ -10343,6 +10359,10 @@ msgstr "本机没有能玩 %s 游戏的系统"
 #: romm/remote.py
 msgid "This box has no system that plays these games"
 msgstr "本机没有能玩这些游戏的系统"
+
+#: romm/remote.py
+msgid "this system has no services: it runs until the box restarts, then once the app has been opened"
+msgstr "此系统没有服务功能：会运行到本机重启为止，之后需打开一次应用才会继续"
 
 #: romm/stfs.py rbui/screens/unseen.py
 msgid "can't be read (%s)"

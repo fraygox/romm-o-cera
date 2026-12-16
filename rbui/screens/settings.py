@@ -140,6 +140,7 @@ class SettingsScreen(Screen):
              _("Scan it, then approve this box in RomM")),
             table("remoteinstall"),
             table("remotepush"),
+            table("remotebg"),
             row("tls", tls_s),
             ("test", N_("Test connection"), "", _("Fetch the platform list now")),
             sec(N_("Controller")),
@@ -318,6 +319,7 @@ class SettingsScreen(Screen):
         "check_updates": _check_updates,
         "switch_keys": lambda screen, app: app.sync_switch_keys(asked=True),
         "remote_install": lambda screen, app: app.remote_changed(),
+        "remote_background": lambda screen, app: app.remote_background_changed(),
         "language": lambda screen, app: rommlib.set_language(app.cfg["language"]),
         "gpu": lambda screen, app: gpu_works(),      # on again after it failed: try it again
     }

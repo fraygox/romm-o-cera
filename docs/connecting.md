@@ -96,9 +96,10 @@ failed with the reason the box gave.
   kept (a proxy in front of RomM that doesn't pass `/ws/socket.io`, say) or
   when **Settings → RomM server → Hear from RomM at once** is off.
 - A game sent while the app is closed waits at RomM (two days by default) and
-  is picked up when you next open the app. A download already queued goes on in the
-  background after you leave the app, as any download does; RomM hears that it
-  finished the next time the app is open.
+  is picked up when you next open the app, unless the box receives games
+  [with the app closed](#with-the-app-closed). A download already queued goes
+  on in the background after you leave the app, as any download does; RomM
+  hears that it finished the next time the app is open.
 - Cancelling the request in RomM stops its download on the box. Cancelling the
   download on the box tells RomM it failed ("Cancelled on the box").
 - A Switch game's update and DLC, and a PS4 `.zar` game's DLC, come along when
@@ -109,6 +110,27 @@ failed with the reason the box gave.
   in RomM stops that disc only.
 - **Settings → RomM server → Install from RomM's web page** turns it off: RomM
   then stops offering the box.
+
+### With the app closed
+
+**Settings → RomM server → Receive games with the app closed** (off by
+default) makes a game sent from RomM arrive without opening the app.
+
+- A small helper asks RomM every 30 seconds whether a game was sent to the
+  box. When one was, it starts the same background downloader that finishes
+  your queue after you leave the app: the game is downloaded, checked,
+  unpacked or compressed and listed in EmulationStation the same way, a disc
+  comes as its whole set, and RomM hears how it went. Downloads keep to your
+  download hours and speed limits, and a game being played slows them as
+  usual. EmulationStation says when the game is ready.
+- Turning it on adds a Batocera service named `romm_o_cera`, so the helper
+  starts with the box; it is listed under EmulationStation's **System
+  Settings → Services**. Turning it off removes the service. On a system
+  without services the helper runs from when you leave the app until the box
+  restarts.
+- While the app is open the app does this itself, and the helper waits.
+- As with everything else, the box does the calling: nothing connects to it.
+- With **Pause all** on, a game sent from RomM joins the queue and waits.
 
 This is the one thing the app writes to RomM: its own device record (the
 app's version, and whether it takes installs) and the outcome of each install

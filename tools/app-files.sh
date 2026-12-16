@@ -5,7 +5,7 @@
 copy_app_files() {
     mkdir -p "$2/romm" "$2/rbui/screens" "$2/rbui/widgets" "$2/fonts"
     for f in rommbrowser.pygame rommbrowser.pygame.keys rommlib.py rb_finalize.py rb_chd.py \
-             rb_chd_plan.py rb_dl.py rb_repair.py icon.png LICENSE; do
+             rb_chd_plan.py rb_dl.py rb_watch.py rb_repair.py icon.png LICENSE; do
         cp "$1/$f" "$2/" || return 1
     done
     cp "$1"/romm/*.py "$2/romm/" || return 1

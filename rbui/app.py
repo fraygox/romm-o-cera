@@ -867,6 +867,16 @@ class App:
         """Install from RomM's web page was switched: tell RomM now."""
         self.remote_told, self.remote_at = None, 0.0
 
+    def remote_background_changed(self):
+        """Receive games with the app closed was switched: its Batocera service is put in place
+        or taken away, off the UI thread, and said only when that couldn't be done."""
+        on = bool(self.cfg["remote_background"])
+
+        def done(why):
+            if why and on == bool(self.cfg["remote_background"]):
+                self.toast(_("Receive games with the app closed: %s") % why, theme.AMBER)
+        self.bg(lambda: rommlib.remote_service_set(on, rommlib.APP_DIR), done, lambda e: done(str(e)))
+
     def push_sync(self, want):
         """Listen to RomM for games sent to this box (Hear from RomM at once) while want, on the
         connection in use: a game sent, or cancelled, then starts a round at once. The rounds
@@ -919,104 +929,32 @@ class App:
             else:
                 rommlib.log("remote installs: %s" % e)
 
-        def claim():
-            if not told:
-                api.device_update(did, capabilities={"remote_install": want}, client_version=rommlib.VERSION)
-            return api.installs_claim(did) if want else None
+        def slug_for(rom):
+            plat = self.platform_by_id.get(rom.get("platform_id")) or {}
+            return plat.get("fs_slug") or str(rom.get("platform_id"))
 
-        def claimed(taken):
+        def done(events):
+            end()
             if gen != self.conn_gen:
-                return end()
+                return
             self.remote_told = (gen, want)
-            if taken is None:
-                return end()
-            records = rommlib.remote_load()
-            new, reports, cancels, gone = rommlib.remote_plan(
-                taken, records, self.downloader.job_for, self.library.is_installed)
-            for rid, j in cancels:
-                self.downloader.cancel_job(j)
-                self.toast(_("Cancelled in RomM: %s") % j.label, theme.AMBER)
-            for rid in gone:
-                records.pop(rid, None)
-            if gone:
-                rommlib.remote_save(records)
-            if not new and not reports:
-                return end()
-
-            def look_up():
-                roms, sets = {}, {}
-                for req in new:
-                    try:
-                        rom = roms[req["id"]] = api.rom(req["rom_id"])
-                    except rommlib.RommError as e:
-                        if rommlib.http_status(e) == 404:
-                            roms[req["id"]] = None             # hidden from this token, or deleted
-                        else:
-                            rommlib.log("remote installs: %s" % e)      # asked again next round
-                        continue
-                    if rommlib.disc_info(rom.get("fs_name_no_ext") or ""):
-                        # one disc of a set: RomM sends the disc it was asked for, the box gets the game
-                        discs = rommlib.find_disc_set(api, rom)[0]
-                        if discs and len(discs) > 1:
-                            sets[req["id"]] = discs
-                return roms, sets
-            self.bg(look_up, lambda got: looked_up(records, new, reports, *got), failed)
-
-        def looked_up(records, new, reports, roms, sets):
-            if gen != self.conn_gen:
-                return end()
-            queued = 0
-            for req in new:
-                if req["id"] not in roms:
-                    continue
-                rom = roms[req["id"]]
-                system = self.system_for(rom) if rom else None
-                j = self.downloader.job_for(rom["id"]) if rom else None
-                here = bool(rom and system and self.library.is_installed(rom, system))
-                what = rommlib.remote_first(req, rom, system, j, here)
-                if what[0] == "report":
-                    reports.append((req["id"],) + tuple(what[1:]))
-                    continue
-                if what[0] == "queue" and req["id"] in sets:
-                    discs = sets[req["id"]]
-                    group = self.make_group(rom, discs)
-                    self.queue_set(group, [(r, system) for _, r in discs], system)
+            color = theme.AMBER if self.downloader.hold else theme.GREEN
+            for ev in events:
+                if ev[0] == "cancelled":
+                    self.toast(_("Cancelled in RomM: %s") % ev[1].label, theme.AMBER)
+                elif ev[0] == "unrecorded":
+                    self.toast(str(ev[1]), theme.AMBER)
+                elif ev[0] == "set":
                     self.toast_as("queued", _("Sent from RomM: %(game)s — all %(n)d discs queued")
-                                  % {"game": group["title"], "n": len(discs)} + self.hours_note(),
-                                  theme.AMBER if self.downloader.hold else theme.GREEN)
-                    queued += 1
-                elif what[0] == "queue":
-                    extras = rommlib.romm_extra_files(rom, system)
-                    both = bool({f["id"] for f in extras} & set(req.get("file_ids") or []))
-                    self.downloader.enqueue(dict(rom, _extras=True) if both else rom, system)
-                    self.toast_as("queued", _("Sent from RomM: %s — queued") % rom_title(rom) + self.hours_note(),
-                               theme.AMBER if self.downloader.hold else theme.GREEN)
-                    queued += 1
-                records[req["id"]] = rommlib.remote_record(rom, system)
-            if queued or any(r["id"] in records for r in new):
-                rommlib.remote_save(records)
-            if queued:
+                                  % {"game": ev[1]["title"], "n": ev[2]} + self.hours_note(), color)
+                else:
+                    self.toast_as("queued", _("Sent from RomM: %s — queued") % rom_title(ev[1]) + self.hours_note(), color)
+            if any(ev[0] in ("game", "set") for ev in events):
                 self.space_check()
-            if not reports:
-                return end()
-
-            def report():
-                ended = []
-                for rid, status, reason in reports:
-                    try:
-                        api.install_report(did, rid, status, reason)
-                        ended.append(rid)
-                    except rommlib.RommError as e:
-                        rommlib.log("remote installs: %s" % e)          # told again next round
-                return ended
-
-            def reported(ended):
-                left = rommlib.remote_load()
-                if any(left.pop(rid, None) for rid in ended):
-                    rommlib.remote_save(left)
-                end()
-            self.bg(report, reported, failed)
-        self.bg(claim, claimed, failed)
+        # the whole round (rommlib.remote_round: rb_watch.py runs the same one while the app is closed)
+        self.bg(lambda: rommlib.remote_round(api, did, self.downloader, self.library, self.system_for, slug_for,
+                                             want=want, tell=None if told else want,
+                                             alive=lambda: gen == self.conn_gen), done, failed)
 
     # ---- a Switch game's update and DLC (rommlib.romm_extra_files), loaded by Eden
     def eden_state(self, fresh=False):
@@ -1275,26 +1213,8 @@ class App:
 
     @staticmethod
     def set_entries(lib, dl, group, items, active=None):
-        """One disc set's part of a download: [(rom, system, group)] for enqueue_many, its discs
-        already on the box joining the set instead of downloading again. Returns (entries, the
-        installed.json error that kept a disc unrecorded or None). active: {rom id: job} of the
-        downloads under way (looked up per disc otherwise)."""
-        entries, unrecorded = [], None
-        for r, system in items:
-            j = active.get(r["id"]) if active is not None else dl.job_for(r["id"])
-            if j and j.active:
-                j.group = group
-                continue
-            try:
-                if lib.is_installed(r, system) and lib.adopt(r, system, group):
-                    continue
-            except rommlib.RommError as e:       # installed.json can't be written now: it's here all the same
-                rommlib.log("adopt %s: %s" % (r.get("id"), e))
-                unrecorded = e
-                continue
-            if not rommlib.gone(r):                 # RomM has no file for it any more: never queued
-                entries.append((r, system, group))
-        return entries, unrecorded
+        """One disc set's part of a download (rommlib.disc_set_entries)."""
+        return rommlib.disc_set_entries(lib, dl, group, items, active)
 
     def queue_set(self, group, items, system):
         """items: [(rom, system)] of one disc set. Discs already on the box
@@ -2053,6 +1973,8 @@ class App:
         self._finish_moves()
         if self.headless or getattr(self, "updated", None):
             return                            # updated: it all carries on when the new version starts
+        if rommlib.remote_background(self.cfg):
+            self.spawn_helper("rb_watch.py")  # takes the games sent from RomM from here on (one at a time: flock)
         if pending and self.cfg["background_downloads"]:
             self.spawn_helper("rb_dl.py")     # finishes the queue while you play
             if getattr(self, "play_after", None) and os.path.exists(rommlib.GAMELIST_QUEUE):

@@ -80,6 +80,13 @@ SETTINGS = (
             help=_i18n.N_("The box keeps one connection open to RomM, and RomM says at once when a game is sent to it. "
                           "The box does the calling: nothing connects to it. Off, or when that connection can't be kept, "
                           "the box asks RomM every 30 seconds instead. It needs Install from RomM's web page.")),
+    Setting("remote_background", False,   # take the games sent from RomM while the app is closed too (rb_watch.py)
+            row="remotebg", label=_i18n.N_("Receive games with the app closed"),
+            sub=_i18n.N_("A game sent from RomM arrives by itself"),
+            kind="onoff", effects=("remote_background",),
+            help=_i18n.N_("A small helper asks RomM every 30 seconds for games sent to this box and downloads them as the "
+                          "app does after you leave it. It starts with the box, as a Batocera service. The box does the "
+                          "calling: nothing connects to it. It needs Install from RomM's web page.")),
     Setting("verify_tls", True,         # False for a self-signed cert, or a path to a CA bundle
             row="tls", label=_i18n.N_("Verify TLS certificate"), sub=_i18n.N_("Off only for a self-signed cert"),
             help=_i18n.N_("Checks your RomM's HTTPS certificate. Turn it off only for a self-signed certificate, or point "

@@ -774,6 +774,10 @@ msgstr[1] "Готовы ещё {:,} игры · список: {{SELECT}} Акт�
 msgstr[2] "Готово ещё {:,} игр · список: {{SELECT}} Активность"
 
 #: rbui/app.py
+msgid "Receive games with the app closed: %s"
+msgstr "Получать игры при закрытом приложении: %s"
+
+#: rbui/app.py
 msgid "Removed %(game)s's update and DLC — %(size)s freed"
 msgstr "Обновление и DLC для «%(game)s» убраны — освобождено %(size)s"
 
@@ -9149,6 +9153,10 @@ msgid "A Switch game downloaded as one of many (a list, a collection, Backlog, a
 msgstr "Игра для Switch, загружаемая вместе с другими (список, коллекция, Бэклог, хранимая коллекция), получает последнее обновление и DLC; они могут быть больше самой игры. Выключено: загружаются только игры. Пункт «Получить обновление и DLC» в Действиях игры загрузит их позже."
 
 #: romm/config.py
+msgid "A game sent from RomM arrives by itself"
+msgstr "Игра, отправленная из RomM, приходит сама"
+
+#: romm/config.py
 msgid "A game sent from RomM starts in seconds"
 msgstr "Игра, отправленная из RomM, начинает загружаться за секунды"
 
@@ -9159,6 +9167,10 @@ msgstr "Всплывающее окно в EmulationStation, когда фоно
 #: romm/config.py
 msgid "A popup in RomM-o-Cera as each download finishes. Off, Activity and the top bar still show how downloads are going, and a download that fails or needs you still says so."
 msgstr "Всплывающее окно в RomM-o-Cera по завершении каждой загрузки. Если выключено, ход загрузок по-прежнему виден в Активности и верхней панели, а о неудавшейся загрузке или о той, что требует вашего внимания, всё равно появится сообщение."
+
+#: romm/config.py
+msgid "A small helper asks RomM every 30 seconds for games sent to this box and downloads them as the app does after you leave it. It starts with the box, as a Batocera service. The box does the calling: nothing connects to it. It needs Install from RomM's web page."
+msgstr "Небольшой помощник каждые 30 секунд спрашивает RomM об играх, отправленных на эту приставку, и загружает их так же, как приложение после выхода из него. Он запускается вместе с приставкой как служба Batocera. Приставка сама обращается к RomM: к ней никто не подключается. Требуется «Установка с веб-страницы RomM»."
 
 #: romm/config.py rbui/screens/settings.py
 msgid "API token"
@@ -9513,6 +9525,10 @@ msgstr "Окно по завершении загрузок"
 #: romm/config.py
 msgid "Popups in the app"
 msgstr "Всплывающие окна в приложении"
+
+#: romm/config.py
+msgid "Receive games with the app closed"
+msgstr "Получать игры при закрытом приложении"
 
 #: romm/config.py
 msgid "Region, language and series"
@@ -10845,6 +10861,10 @@ msgstr "На этой приставке нет системы для игр %s"
 #: romm/remote.py
 msgid "This box has no system that plays these games"
 msgstr "На этой приставке нет системы для этих игр"
+
+#: romm/remote.py
+msgid "this system has no services: it runs until the box restarts, then once the app has been opened"
+msgstr "в этой системе нет служб: работает до перезагрузки приставки, а после неё — когда приложение будет открыто"
 
 #: romm/stfs.py rbui/screens/unseen.py
 msgid "can't be read (%s)"

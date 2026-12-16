@@ -774,6 +774,10 @@ msgstr[1] "Gotowe jeszcze {:,} gry · lista: {{SELECT}} Aktywność"
 msgstr[2] "Gotowych jeszcze {:,} gier · lista: {{SELECT}} Aktywność"
 
 #: rbui/app.py
+msgid "Receive games with the app closed: %s"
+msgstr "Odbieraj gry przy zamkniętej aplikacji: %s"
+
+#: rbui/app.py
 msgid "Removed %(game)s's update and DLC — %(size)s freed"
 msgstr "Usunięto aktualizację i DLC: %(game)s — zwolniono %(size)s"
 
@@ -9149,6 +9153,10 @@ msgid "A Switch game downloaded as one of many (a list, a collection, Backlog, a
 msgstr "Gra na Switcha pobierana razem z innymi (lista, kolekcja, Backlog, trzymana kolekcja) dostaje też najnowszą aktualizację i DLC, które bywają większe niż sama gra. Wyłączone: pobierane są tylko gry. Pobierz jej aktualizację i DLC w Akcjach gry pobierze je później."
 
 #: romm/config.py
+msgid "A game sent from RomM arrives by itself"
+msgstr "Gra wysłana z RomM dociera sama"
+
+#: romm/config.py
 msgid "A game sent from RomM starts in seconds"
 msgstr "Gra wysłana z RomM rusza w kilka sekund"
 
@@ -9159,6 +9167,10 @@ msgstr "Okienko w EmulationStation, gdy pobieranie w tle się skończy."
 #: romm/config.py
 msgid "A popup in RomM-o-Cera as each download finishes. Off, Activity and the top bar still show how downloads are going, and a download that fails or needs you still says so."
 msgstr "Okienko w RomM-o-Cera po zakończeniu każdego pobierania. Wyłączone: Aktywność i górny pasek nadal pokazują postęp, a pobranie, które się nie udało lub wymaga uwagi, nadal to zgłasza."
+
+#: romm/config.py
+msgid "A small helper asks RomM every 30 seconds for games sent to this box and downloads them as the app does after you leave it. It starts with the box, as a Batocera service. The box does the calling: nothing connects to it. It needs Install from RomM's web page."
+msgstr "Mały pomocnik co 30 sekund pyta RomM o gry wysłane na to urządzenie i pobiera je tak, jak robi to aplikacja po jej zamknięciu. Uruchamia się razem z urządzeniem jako usługa Batocery. To urządzenie się łączy: nic nie łączy się z nim. Wymaga opcji Instaluj ze strony RomM."
 
 #: romm/config.py rbui/screens/settings.py
 msgid "API token"
@@ -9513,6 +9525,10 @@ msgstr "Okienko po zakończeniu pobierania"
 #: romm/config.py
 msgid "Popups in the app"
 msgstr "Okienka w aplikacji"
+
+#: romm/config.py
+msgid "Receive games with the app closed"
+msgstr "Odbieraj gry przy zamkniętej aplikacji"
 
 #: romm/config.py
 msgid "Region, language and series"
@@ -10845,6 +10861,10 @@ msgstr "To urządzenie nie ma systemu dla gier: %s"
 #: romm/remote.py
 msgid "This box has no system that plays these games"
 msgstr "To urządzenie nie ma systemu dla tych gier"
+
+#: romm/remote.py
+msgid "this system has no services: it runs until the box restarts, then once the app has been opened"
+msgstr "ten system nie ma usług: działa do ponownego uruchomienia urządzenia, a potem po jednorazowym otwarciu aplikacji"
 
 #: romm/stfs.py rbui/screens/unseen.py
 msgid "can't be read (%s)"

@@ -164,8 +164,9 @@ def test_isolated_redirects_every_data_path(isolated):
     import rb_dl
     import rb_finalize
     import rb_repair
+    import rb_watch
     real = os.environ.get("ROMM_BROWSER_DATA", "/userdata/system/romm-browser")
-    for m in list(rommlib._MODULES) + [rb_chd, rb_chd_plan, rb_dl, rb_finalize, rb_repair]:
+    for m in list(rommlib._MODULES) + [rb_chd, rb_chd_plan, rb_dl, rb_finalize, rb_repair, rb_watch]:
         for n, v in vars(m).items():
             assert not (isinstance(v, str) and v.startswith(real)), (m.__name__, n, v)
     for fn in (rommlib.chd_lock_path, rommlib.chd_current_path, rommlib.chd_results_path,

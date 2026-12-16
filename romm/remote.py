@@ -8,11 +8,13 @@ every request the box still holds); what's kept here is only which of them the b
 it can tell "done" from "was here already" and notice one that was cancelled."""
 import json
 import os
+import shutil
+import subprocess
 import threading
 import time
 import uuid
 
-from . import core as _core, i18n as _i18n
+from . import core as _core, config as _config, i18n as _i18n, api as _api, library as _library, extras as _extras
 
 REMOTE_EVERY = 30             # seconds between claims (RomM shows a device as online for 90 s after one)
 # A request RomM no longer lists: cancelled there when it's younger than this, else run out (RomM
@@ -111,3 +113,272 @@ def remote_first(req, rom, system, job, here):
     if rom.get("missing_from_fs") is True:
         return "report", "failed", _i18n.tr("RomM has no file for it any more (missing from its library)")
     return ("queue",)
+
+
+# ------------------------------------------------- one round, for the app and for rb_watch.py
+
+def disc_set_entries(lib, dl, group, items, active=None):
+    """One disc set's part of a download: [(rom, system, group)] for enqueue_many, its discs
+    already on the box joining the set instead of downloading again. Returns (entries, the
+    installed.json error that kept a disc unrecorded or None). active: {rom id: job} of the
+    downloads under way (looked up per disc otherwise)."""
+    entries, unrecorded = [], None
+    for r, system in items:
+        j = active.get(r["id"]) if active is not None else dl.job_for(r["id"])
+        if j and j.active:
+            j.group = group
+            continue
+        try:
+            if lib.is_installed(r, system) and lib.adopt(r, system, group):
+                continue
+        except _core.RommError as e:         # installed.json can't be written now: it's here all the same
+            _core.log("adopt %s: %s" % (r.get("id"), e))
+            unrecorded = e
+            continue
+        if not _api.gone(r):                    # RomM has no file for it any more: never queued
+            entries.append((r, system, group))
+    return entries, unrecorded
+
+
+def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, alive=None):
+    """One round of the games sent from RomM, start to end, for whoever holds the queue: the app
+    while it's open, rb_watch.py while it's closed. Claims what RomM has for this box (device
+    did), stops the downloads cancelled there, queues the new ones on dl (a disc as its whole set,
+    a game with the update and DLC RomM named), and tells RomM how the earlier ones ended.
+
+    system_for(rom) -> the roms/<system> it goes to or None; slug_for(rom) -> its platform's
+    folder name in RomM (a disc set's id). want: Settings' Install from RomM's web page; tell:
+    say so to RomM first (True/False), None when it knows. alive() -> False once the connection
+    this round began on is gone: it stops where it is.
+
+    Returns what happened, for whoever tells the player: [("cancelled", job), ("game", rom),
+    ("set", group, discs queued), ("unrecorded", error)]. RommError: RomM couldn't be asked
+    (its status 401/403/404: this box isn't its device any more, or installs are off there)."""
+    alive = alive or (lambda: True)
+    events = []
+    if tell is not None:
+        api.device_update(did, capabilities={"remote_install": bool(tell)}, client_version=_core.UA.rpartition("/")[2])
+    if not want:
+        return events
+    taken = api.installs_claim(did)
+    if not alive():
+        return events
+    records = remote_load()
+    new, reports, cancels, gone = remote_plan(taken, records, dl.job_for, lib.is_installed)
+    for rid, j in cancels:
+        dl.cancel_job(j)
+        events.append(("cancelled", j))
+    for rid in gone:
+        records.pop(rid, None)
+    if gone:
+        remote_save(records)
+    roms, sets = {}, {}
+    for req in new:
+        try:
+            rom = roms[req["id"]] = api.rom(req["rom_id"])
+        except _core.RommError as e:
+            if _core.http_status(e) == 404:
+                roms[req["id"]] = None             # hidden from this token, or deleted
+            else:
+                _core.log("remote installs: %s" % e)      # asked again next round
+            continue
+        if _library.disc_info(rom.get("fs_name_no_ext") or ""):
+            # one disc of a set: RomM sends the disc it was asked for, the box gets the game
+            discs = _library.find_disc_set(api, rom)[0]
+            if discs and len(discs) > 1:
+                sets[req["id"]] = discs
+    if not alive():
+        return events
+    queued = False
+    for req in new:
+        if req["id"] not in roms:
+            continue
+        rom = roms[req["id"]]
+        system = system_for(rom) if rom else None
+        j = dl.job_for(rom["id"]) if rom else None
+        here = bool(rom and system and lib.is_installed(rom, system))
+        what = remote_first(req, rom, system, j, here)
+        if what[0] == "report":
+            reports.append((req["id"],) + tuple(what[1:]))
+            continue
+        if what[0] == "queue" and req["id"] in sets:
+            discs = sets[req["id"]]
+            group = _library.disc_group(slug_for(rom), discs, _library.set_title(rom))
+            entries, unrecorded = disc_set_entries(lib, dl, group, [(r, system) for _, r in discs])
+            if entries:
+                dl.enqueue_many(entries)
+            else:
+                dl.save_queue()                    # the discs already downloading may have joined the set
+            if unrecorded is not None:
+                events.append(("unrecorded", unrecorded))
+            events.append(("set", group, len(discs)))
+            queued = True
+        elif what[0] == "queue":
+            extras = _extras.romm_extra_files(rom, system)
+            both = bool({f["id"] for f in extras} & set(req.get("file_ids") or []))
+            dl.enqueue(dict(rom, _extras=True) if both else rom, system)
+            events.append(("game", rom))
+            queued = True
+        records[req["id"]] = remote_record(rom, system)
+    if queued or any(r["id"] in records for r in new):
+        remote_save(records)
+    ended = []
+    for rid, status, reason in reports:
+        try:
+            api.install_report(did, rid, status, reason)
+            ended.append(rid)
+        except _core.RommError as e:
+            _core.log("remote installs: %s" % e)          # told again next round
+    if ended:
+        left = remote_load()
+        if any(left.pop(rid, None) for rid in ended):
+            remote_save(left)
+    return events
+
+
+# ------------------------------------------- while the app is closed (rb_watch.py, rb_dl.py)
+#
+# rb_watch.py asks RomM every REMOTE_EVERY seconds whether it has a game for this box, and starts
+# rb_dl.py when it has: the one background downloader, which runs these same rounds (remote_hook)
+# beside its queue. So a game sent from RomM while the app is closed takes the road any download
+# takes after the app exits. A Batocera service (remote_service_set) starts rb_watch.py at boot.
+
+SERVICE = "romm_o_cera"                # /userdata/system/services/<this>: Batocera's own name rules
+
+
+def app_lock_path():
+    return os.path.join(_core.DATA_DIR, "app.lock")          # held while the app runs (rommbrowser.pygame)
+
+
+def watch_lock_path():
+    return os.path.join(_core.DATA_DIR, "watch.lock")        # held while rb_watch.py runs
+
+
+def watch_pid_path():
+    return os.path.join(_core.DATA_DIR, "watch.pid")
+
+
+def app_running():
+    try:
+        with _core.try_lock(app_lock_path()) as fd:
+            return fd is None
+    except OSError:
+        return False
+
+
+def remote_background(cfg):
+    """True when this box takes games sent from RomM while the app is closed: paired as a device,
+    Install from RomM's web page on, and Receive games with the app closed on."""
+    get = lambda k: cfg.get(k, _config.DEFAULT_CONFIG[k])        # noqa: E731
+    return bool(get("url") and get("device_id") and get("remote_install") and get("remote_background"))
+
+
+def remote_waiting(api, did, unsettled=False):
+    """Has RomM something for this box that a round would act on? Claims (which also shows the
+    box as online in RomM). True for a request this box hasn't queued yet; with unsettled, also
+    when it has queued some it hasn't told RomM the end of (the app closed before it could)."""
+    taken = api.installs_claim(did)
+    records = remote_load()
+    return any(r["id"] not in records for r in taken) or bool(unsettled and records)
+
+
+def remote_hook(cfg):
+    """each(downloader, force=False) for a background downloader's loop: a round (remote_round) every
+    REMOTE_EVERY seconds, or now with force. None when this box takes none in the background.
+    What it queued and why it stopped go to the log."""
+    if not remote_background(cfg):
+        return None
+    did = cfg["device_id"]
+    st = {"at": 0.0, "plats": None, "off": False, "told": False}
+
+    def each(d, force=False):
+        now = time.monotonic()
+        if st["off"] or (now < st["at"] and not force):
+            return
+        st["at"] = now + REMOTE_EVERY
+        api = d.api
+        try:
+            if st["plats"] is None:
+                over = cfg.get("platform_map") or {}
+                st["plats"] = {p["id"]: dict(p, _system=_library.platform_system(p, over)) for p in api.platforms()}
+            plats = st["plats"]
+            events = remote_round(
+                api, did, d, d.library,
+                lambda rom: (plats.get(rom.get("platform_id")) or {}).get("_system"),
+                lambda rom: (plats.get(rom.get("platform_id")) or {}).get("fs_slug") or str(rom.get("platform_id")),
+                tell=None if st["told"] else True,
+                alive=lambda: not os.path.exists(_core.DL_STOP))        # the app is back: it takes over
+            st["told"] = True
+        except _core.RommError as e:
+            if getattr(e, "status", None) in (401, 403, 404):
+                st["off"] = True         # not this box's device any more, or RomM has installs off
+                _core.log("remote installs: off for this run (%s)" % e)
+            else:
+                _core.log("remote installs: %s" % e)
+            return
+        for ev in events:
+            if ev[0] == "cancelled":
+                _core.log("remote installs: cancelled in RomM: %s" % ev[1].name)
+            elif ev[0] == "set":
+                _core.log("remote installs: sent from RomM: %s, all %d discs queued" % (ev[1]["title"], ev[2]))
+            elif ev[0] == "game":
+                _core.log("remote installs: sent from RomM: %s queued" % (ev[1].get("name") or ev[1].get("fs_name")))
+    return each
+
+
+def remote_service_path():
+    return os.path.join(_core.USERDATA, "system", "services", SERVICE)
+
+
+def remote_service_script(app_dir):
+    """The Batocera service that starts rb_watch.py at boot (batocera-services start/stop)."""
+    return """#!/bin/bash
+# RomM-o-Cera: takes the games sent to this box from RomM's web page while the app is closed.
+# Written by RomM-o-Cera (Settings: Receive games with the app closed); turning that off
+# there removes this file. It only starts the app's own watcher, which does nothing when the
+# setting is off or the app is gone.
+APP=%(app)s
+PID=%(pid)s
+running() { [ -f "$PID" ] && grep -qa rb_watch.py "/proc/$(cat "$PID")/cmdline" 2>/dev/null; }
+case "$1" in
+    start) [ -f "$APP/rb_watch.py" ] && ! running && (cd / && setsid nice -n 10 python3 "$APP/rb_watch.py" >/dev/null 2>&1 &) ;;
+    stop) running && kill "$(cat "$PID")" ;;
+    status) running && echo started || echo stopped ;;
+esac
+exit 0
+""" % {"app": _sh(app_dir), "pid": _sh(watch_pid_path())}
+
+
+def _sh(s):
+    return "'" + s.replace("'", "'\\''") + "'"
+
+
+def remote_service_set(on, app_dir, run=None):
+    """Put the service in place and enable it (on), or disable and remove it. Batocera lists it
+    under System Settings, Services too. Returns None, or why it couldn't (a text for the player).
+    run: subprocess.run's stand-in, for tests."""
+    run = run or subprocess.run
+    path, tool = remote_service_path(), shutil.which("batocera-services")
+    try:
+        if on:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            text = remote_service_script(app_dir)
+            try:
+                with open(path, encoding="utf-8") as f:
+                    same = f.read() == text
+            except OSError:
+                same = False
+            if not same:
+                _core.atomic_write_text(path, text)
+            os.chmod(path, 0o755)
+        if tool:
+            run([tool, "enable" if on else "disable", SERVICE], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL, timeout=20, check=False)
+        if not on and os.path.lexists(path):
+            os.remove(path)
+    except (OSError, subprocess.SubprocessError) as e:
+        _core.log("remote service: %r" % e)
+        return str(e)
+    if on and not tool:
+        return _i18n.tr("this system has no services: it runs until the box restarts, then once the app has been opened")
+    return None

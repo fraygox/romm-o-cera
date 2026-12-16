@@ -1,0 +1,189 @@
+"""Games sent from RomM while the app is closed: rb_watch.py's looks, the rounds the background
+downloader (rb_dl.py) runs beside its queue, and the Batocera service that starts the watcher."""
+import os
+import shutil
+import time
+
+import pytest
+
+import rommlib
+from test_remote_install import app, romm, mock, pair, small_rom  # noqa: F401  (fixtures and helpers)
+
+J = rommlib.Job
+
+
+@pytest.fixture
+def closed(app, rb, romm, monkeypatch):     # noqa: F811
+    """The box paired, Receive games with the app closed on, and the app closed: its config."""
+    import rb_dl
+    pair(app, rb, romm)
+    app.cfg["remote_background"] = True
+    app.apply_config()
+    app.remote_at = 0
+    app.remote_tick()                              # RomM knows the box takes installs
+    rom = small_rom(app)
+    app.downloader.hold = True
+    nap = time.sleep
+    monkeypatch.setattr(rb_dl.time, "sleep", lambda s: nap(min(s, 0.02)))
+    monkeypatch.setattr(rommlib, "es_running_game", lambda: "")
+    monkeypatch.setattr(rommlib, "es_notify", lambda text: True)
+    monkeypatch.setattr(rommlib, "es_messagebox", lambda text: True)
+    cfg = rommlib.load_config()
+    assert rommlib.remote_background(cfg)
+    return cfg, rom
+
+
+def _watch(monkeypatch, rounds=1):
+    import rb_watch
+    ran = []
+    monkeypatch.setattr(rb_watch, "work", lambda: ran.append(1))
+    rb_watch.main(sleep=lambda s: None, rounds=rounds)
+    return len(ran)
+
+
+def test_the_watcher_starts_the_worker_only_when_romm_has_a_game_for_the_box(closed, romm, monkeypatch):
+    cfg, rom = closed
+    assert _watch(monkeypatch, 2) == 0                       # nothing sent: RomM asked, no worker
+    assert mock(romm, "install", rom_id=rom["id"])[0] == 201
+    assert _watch(monkeypatch) == 1
+    assert not os.path.exists(rommlib.watch_pid_path())      # its pid file leaves with it
+
+
+def test_the_watcher_waits_while_the_app_is_open_or_a_worker_downloads(closed, romm, monkeypatch):
+    cfg, rom = closed
+    mock(romm, "install", rom_id=rom["id"])
+    with rommlib.try_lock(rommlib.app_lock_path()) as fd:
+        assert fd is not None and _watch(monkeypatch, 3) == 0
+    with rommlib.try_lock(rommlib.DL_LOCK) as fd:
+        assert fd is not None and _watch(monkeypatch, 3) == 0
+    assert _watch(monkeypatch) == 1
+
+
+def test_the_watcher_ends_when_the_setting_is_off_or_the_box_is_unpaired(closed, romm, monkeypatch):
+    cfg, rom = closed
+    mock(romm, "install", rom_id=rom["id"])
+    rommlib.save_config(dict(cfg, remote_background=False), force=True)
+    assert _watch(monkeypatch, 5) == 0
+    rommlib.save_config(dict(cfg, device_id=""), force=True)
+    assert _watch(monkeypatch, 5) == 0
+    rommlib.save_config(dict(cfg, remote_install=False), force=True)
+    assert _watch(monkeypatch, 5) == 0
+
+
+def test_a_second_watcher_leaves_at_once(closed, monkeypatch):
+    with rommlib.try_lock(rommlib.watch_lock_path()) as fd:
+        assert fd is not None and _watch(monkeypatch, 5) == 0
+
+
+def test_a_pairing_romm_turns_away_is_asked_once(closed, romm, monkeypatch):
+    import rb_watch
+    cfg, rom = closed
+    asked = []
+
+    def refused(cfg, unsettled):
+        asked.append(1)
+        e = rommlib.RommError("gone")
+        e.status = 401
+        raise e
+    monkeypatch.setattr(rb_watch, "look", refused)
+    assert _watch(monkeypatch, 4) == 0 and len(asked) == 1
+
+
+def test_the_background_downloader_takes_the_game_and_tells_romm(closed, romm):
+    """With nothing in the queue: the worker claims the game RomM holds, downloads it as any
+    download, and RomM hears it is done, all in the one run."""
+    import rb_dl
+    cfg, rom = closed
+    assert mock(romm, "install", rom_id=rom["id"])[0] == 201
+    notes = rb_dl.download(cfg)
+    assert notes is not None and len(notes.ready) == 1
+    assert rommlib.Library().is_installed(rom, "gba")
+    assert [(e["rom_id"], e["status"]) for e in mock(romm, "state")[1]["ended"]] == [(rom["id"], "done")]
+    assert rommlib.remote_load() == {}
+    assert not rommlib.remote_waiting(rommlib.Api.from_config(cfg), cfg["device_id"], True)
+
+
+def test_a_disc_sent_while_closed_comes_as_its_whole_set(closed, romm):
+    import rb_dl
+    cfg, _ = closed
+    api = rommlib.Api.from_config(cfg)
+    found = api.roms(search="Lorem Odyssey", limit=50)["items"]
+    usa = {r["fs_name_no_ext"]: r for r in found if "(USA)" in r["fs_name_no_ext"]}
+    sent = usa["Lorem Odyssey (USA) (Disc 2)"]
+    mock(romm, "install", rom_id=sent["id"])
+    rb_dl.download(cfg)
+    lib = rommlib.Library()
+    system = lib.snapshot()[str(sent["id"])]["system"]
+    assert all(lib.is_installed(usa["Lorem Odyssey (USA) (Disc %d)" % n], system) for n in (1, 2, 3))
+    assert os.path.exists(rommlib.m3u_path(os.path.join(rommlib.ROMS_ROOT, system), "Lorem Odyssey (USA)"))
+    assert [(e["rom_id"], e["status"]) for e in mock(romm, "state")[1]["ended"]] == [(sent["id"], "done")]
+
+
+def test_with_pause_all_on_the_game_joins_the_queue_and_waits(closed, romm):
+    import rb_dl
+    cfg, rom = closed
+    api = rommlib.Api.from_config(cfg)
+    other = next(r for r in api.roms(platform_ids=[rom["platform_id"]], limit=50)["items"] if r["id"] != rom["id"])
+    d = rommlib.Downloader(api, rommlib.Library(), cfg)
+    d.hold = True
+    d.enqueue(other, "gba")                                  # a queue the player paused, with a game in it
+    assert rommlib.Downloader.saved_held()
+    mock(romm, "install", rom_id=rom["id"])
+    rb_dl.download(cfg)
+    assert sorted(it["rom"]["id"] for it in rommlib.Downloader.saved_queue()) == sorted([other["id"], rom["id"]])
+    assert rommlib.Downloader.saved_held()
+    assert not rommlib.Library().is_installed(rom, "gba") and mock(romm, "state")[1]["ended"] == []
+    assert list(rommlib.remote_load().values())[0]["rom"]["id"] == rom["id"]
+
+
+def test_without_the_setting_the_background_downloader_asks_romm_nothing(closed, romm):
+    import rb_dl
+    cfg, rom = closed
+    mock(romm, "install", rom_id=rom["id"])
+    rb_dl.download(dict(cfg, remote_background=False))
+    assert not rommlib.Library().is_installed(rom, "gba") and mock(romm, "state")[1]["ended"] == []
+
+
+def test_the_app_coming_back_stops_the_round_before_it_queues(closed, romm):
+    cfg, rom = closed
+    mock(romm, "install", rom_id=rom["id"])
+    open(rommlib.DL_STOP, "w").close()
+    d = rommlib.Downloader(rommlib.Api.from_config(cfg), rommlib.Library(), cfg)
+    d.hold = True
+    rommlib.remote_hook(cfg)(d, True)
+    assert d.jobs == [] and rommlib.remote_load() == {}
+
+
+def test_the_service_is_written_enabled_and_taken_away(isolated, tmp_path, monkeypatch):
+    monkeypatch.setattr(rommlib, "USERDATA", str(tmp_path))
+    monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/" + name)
+    ran = []
+    run = lambda cmd, **kw: ran.append(cmd[1:])           # noqa: E731
+    assert rommlib.remote_service_set(True, "/userdata/roms/pygame/it's here", run=run) is None
+    path = rommlib.remote_service_path()
+    assert path == str(tmp_path / "system" / "services" / "romm_o_cera") and os.access(path, os.X_OK)
+    text = open(path).read()
+    assert "rb_watch.py" in text and "APP='/userdata/roms/pygame/it'\\''s here'" in text
+    assert ran == [["enable", "romm_o_cera"]]
+    assert rommlib.remote_service_set(False, "/x", run=run) is None
+    assert not os.path.exists(path) and ran[-1] == ["disable", "romm_o_cera"]
+
+
+def test_a_system_without_services_is_said_so(isolated, tmp_path, monkeypatch):
+    monkeypatch.setattr(rommlib, "USERDATA", str(tmp_path))
+    monkeypatch.setattr(shutil, "which", lambda name: None)
+    assert "no services" in rommlib.remote_service_set(True, "/app")
+    assert os.path.exists(rommlib.remote_service_path())
+
+
+def test_leaving_the_app_starts_the_watcher(closed, app, monkeypatch):   # noqa: F811
+    spawned = []
+    monkeypatch.setattr(app, "spawn_helper", spawned.append)
+    monkeypatch.setattr(app, "headless", False)
+    monkeypatch.setattr(app, "_finish_moves", lambda: None)
+    app.on_exit()
+    assert "rb_watch.py" in spawned
+    app.cfg["remote_background"] = False
+    spawned.clear()
+    app.on_exit()
+    assert "rb_watch.py" not in spawned

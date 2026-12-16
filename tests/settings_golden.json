@@ -2215,6 +2215,81 @@
    ],
    "wake": 0
   },
+  "bare/defaults/remotebg/left": {
+   "bg": 1,
+   "cfg": {
+    "remote_background": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ],
+    [
+     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/remotebg/ok": {
+   "bg": 1,
+   "cfg": {
+    "remote_background": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ],
+    [
+     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/remotebg/right": {
+   "bg": 1,
+   "cfg": {
+    "remote_background": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ],
+    [
+     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
   "bare/defaults/remoteinstall/left": {
    "bg": 0,
    "cfg": {
@@ -5523,6 +5598,69 @@
    "toasts": [],
    "wake": 0
   },
+  "full/changed/remotebg/left": {
+   "bg": 1,
+   "cfg": {
+    "remote_background": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "full/changed/remotebg/ok": {
+   "bg": 1,
+   "cfg": {
+    "remote_background": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "full/changed/remotebg/right": {
+   "bg": 1,
+   "cfg": {
+    "remote_background": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
   "full/changed/remoteinstall/left": {
    "bg": 0,
    "cfg": {
@@ -8593,6 +8731,69 @@
    "toasts": [],
    "wake": 0
   },
+  "full/defaults/remotebg/left": {
+   "bg": 1,
+   "cfg": {
+    "remote_background": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "full/defaults/remotebg/ok": {
+   "bg": 1,
+   "cfg": {
+    "remote_background": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "full/defaults/remotebg/right": {
+   "bg": 1,
+   "cfg": {
+    "remote_background": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
   "full/defaults/remoteinstall/left": {
    "bg": 0,
    "cfg": {
@@ -11560,6 +11761,66 @@
    "sfx": [],
    "sfx_level": [],
    "toasts": [],
+   "wake": 0
+  },
+  "full/odd/remotebg/left": {
+   "bg": 1,
+   "cfg": {
+    "remote_background": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "full/odd/remotebg/ok": {
+   "bg": 1,
+   "cfg": {
+    "remote_background": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "full/odd/remotebg/right": {
+   "bg": 1,
+   "cfg": {
+    "remote_background": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
+     "AMBER"
+    ]
+   ],
    "wake": 0
   },
   "full/odd/remoteinstall/left": {
@@ -14550,6 +14811,69 @@
     [
      "PS4 packages will be unpacked into game folders",
      "GREEN"
+    ]
+   ],
+   "wake": 0
+  },
+  "tools/changed/remotebg/left": {
+   "bg": 1,
+   "cfg": {
+    "remote_background": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "tools/changed/remotebg/ok": {
+   "bg": 1,
+   "cfg": {
+    "remote_background": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "tools/changed/remotebg/right": {
+   "bg": 1,
+   "cfg": {
+    "remote_background": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
+     "AMBER"
     ]
    ],
    "wake": 0
@@ -17660,6 +17984,69 @@
    ],
    "wake": 0
   },
+  "tools/defaults/remotebg/left": {
+   "bg": 1,
+   "cfg": {
+    "remote_background": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "tools/defaults/remotebg/ok": {
+   "bg": 1,
+   "cfg": {
+    "remote_background": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "tools/defaults/remotebg/right": {
+   "bg": 1,
+   "cfg": {
+    "remote_background": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
   "tools/defaults/remoteinstall/left": {
    "bg": 0,
    "cfg": {
@@ -18992,6 +19379,7 @@
   "ps3decrypt": "Decrypts PS3 discs with the disc keys of games you own: put them in bios/ps3keys or RomM's PS3 firmware (none come with the app). A wrong key is never used.",
   "ps3folders": "Turns PS3 disc images (.iso, zipped or not) into .ps3 folders, the layout RPCS3 installs updates and DLC for. Checked before the image is deleted. Encrypted discs need Decrypt PS3 discs.",
   "ps4pkg": "Unpacks PS4 packages (.pkg) of your own games and homebrew, with their update and DLC, so shadPS4 can start them. Packages from the PlayStation Store are locked to their console and can't be. Downloads Orbis, a separate project, from its own GitHub page.",
+  "remotebg": "A small helper asks RomM every 30 seconds for games sent to this box and downloads them as the app does after you leave it. It starts with the box, as a Batocera service. The box does the calling: nothing connects to it. It needs Install from RomM's web page.",
   "remoteinstall": "In RomM's web page, a game's menu can send it to this box: it downloads here as if you had picked it, and RomM hears how it went. It needs the box paired with a code to scan (Pair by scanning a code), and works while RomM-o-Cera is open.",
   "remotepush": "The box keeps one connection open to RomM, and RomM says at once when a game is sent to it. The box does the calling: nothing connects to it. Off, or when that connection can't be kept, the box asks RomM every 30 seconds instead. It needs Install from RomM's web page.",
   "resetcfg": "Puts every setting back to its default, server and token included. The old file is kept as config.json.bad-…, so nothing is lost.",
@@ -19654,6 +20042,24 @@
     "Back"
    ]
   ],
+  "remotebg": [
+   [
+    "A",
+    "Change"
+   ],
+   [
+    "LEFT RIGHT",
+    "Choose"
+   ],
+   [
+    "L R",
+    "Section"
+   ],
+   [
+    "B",
+    "Back"
+   ]
+  ],
   "remoteinstall": [
    [
     "A",
@@ -20136,6 +20542,12 @@
     "A game sent from RomM starts in seconds"
    ],
    [
+    "remotebg",
+    "Receive games with the app closed",
+    "Off",
+    "A game sent from RomM arrives by itself"
+   ],
+   [
     "tls",
     "Verify TLS certificate",
     "CA: my-ca.pem",
@@ -20574,6 +20986,12 @@
     "Hear from RomM at once",
     "On",
     "A game sent from RomM starts in seconds"
+   ],
+   [
+    "remotebg",
+    "Receive games with the app closed",
+    "Off",
+    "A game sent from RomM arrives by itself"
    ],
    [
     "tls",
@@ -21016,6 +21434,12 @@
     "A game sent from RomM starts in seconds"
    ],
    [
+    "remotebg",
+    "Receive games with the app closed",
+    "Off",
+    "A game sent from RomM arrives by itself"
+   ],
+   [
     "tls",
     "Verify TLS certificate",
     "On",
@@ -21456,6 +21880,12 @@
     "A game sent from RomM starts in seconds"
    ],
    [
+    "remotebg",
+    "Receive games with the app closed",
+    "Off",
+    "A game sent from RomM arrives by itself"
+   ],
+   [
     "tls",
     "Verify TLS certificate",
     "CA: my-ca.pem",
@@ -21888,6 +22318,12 @@
     "Hear from RomM at once",
     "On",
     "A game sent from RomM starts in seconds"
+   ],
+   [
+    "remotebg",
+    "Receive games with the app closed",
+    "Off",
+    "A game sent from RomM arrives by itself"
    ],
    [
     "tls",
@@ -22324,6 +22760,12 @@
     "A game sent from RomM starts in seconds"
    ],
    [
+    "remotebg",
+    "Receive games with the app closed",
+    "Off",
+    "A game sent from RomM arrives by itself"
+   ],
+   [
     "tls",
     "Verify TLS certificate",
     "On",
@@ -22758,6 +23200,12 @@
     "A game sent from RomM starts in seconds"
    ],
    [
+    "remotebg",
+    "Receive games with the app closed",
+    "Off",
+    "A game sent from RomM arrives by itself"
+   ],
+   [
     "tls",
     "Verify TLS certificate",
     "CA: my-ca.pem",
@@ -23190,6 +23638,12 @@
     "Hear from RomM at once",
     "On",
     "A game sent from RomM starts in seconds"
+   ],
+   [
+    "remotebg",
+    "Receive games with the app closed",
+    "Off",
+    "A game sent from RomM arrives by itself"
    ],
    [
     "tls",

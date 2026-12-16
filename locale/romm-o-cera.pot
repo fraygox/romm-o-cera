@@ -754,6 +754,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: rbui/app.py
+msgid "Receive games with the app closed: %s"
+msgstr ""
+
+#: rbui/app.py
 msgid "Removed %(game)s's update and DLC — %(size)s freed"
 msgstr ""
 
@@ -8901,6 +8905,10 @@ msgid "A Switch game downloaded as one of many (a list, a collection, Backlog, a
 msgstr ""
 
 #: romm/config.py
+msgid "A game sent from RomM arrives by itself"
+msgstr ""
+
+#: romm/config.py
 msgid "A game sent from RomM starts in seconds"
 msgstr ""
 
@@ -8910,6 +8918,10 @@ msgstr ""
 
 #: romm/config.py
 msgid "A popup in RomM-o-Cera as each download finishes. Off, Activity and the top bar still show how downloads are going, and a download that fails or needs you still says so."
+msgstr ""
+
+#: romm/config.py
+msgid "A small helper asks RomM every 30 seconds for games sent to this box and downloads them as the app does after you leave it. It starts with the box, as a Batocera service. The box does the calling: nothing connects to it. It needs Install from RomM's web page."
 msgstr ""
 
 #: romm/config.py rbui/screens/settings.py
@@ -9264,6 +9276,10 @@ msgstr ""
 
 #: romm/config.py
 msgid "Popups in the app"
+msgstr ""
+
+#: romm/config.py
+msgid "Receive games with the app closed"
 msgstr ""
 
 #: romm/config.py
@@ -10591,6 +10607,10 @@ msgstr ""
 
 #: romm/remote.py
 msgid "This box has no system that plays these games"
+msgstr ""
+
+#: romm/remote.py
+msgid "this system has no services: it runs until the box restarts, then once the app has been opened"
 msgstr ""
 
 #: romm/stfs.py rbui/screens/unseen.py

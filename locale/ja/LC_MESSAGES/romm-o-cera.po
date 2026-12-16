@@ -738,6 +738,10 @@ msgid_plural "Ready: {:,} more games · {{SELECT}} Activity lists them"
 msgstr[0] "プレイ可能: さらに{:,}本 · {{SELECT}} アクティビティに一覧があります"
 
 #: rbui/app.py
+msgid "Receive games with the app closed: %s"
+msgstr "アプリを閉じていてもゲームを受信: %s"
+
+#: rbui/app.py
 msgid "Removed %(game)s's update and DLC — %(size)s freed"
 msgstr "%(game)sのアップデートとDLCを削除しました — %(size)s空きました"
 
@@ -8657,6 +8661,10 @@ msgid "A Switch game downloaded as one of many (a list, a collection, Backlog, a
 msgstr "まとめてダウンロードするSwitchのゲーム（リスト、コレクション、積みゲー、本体に保持したコレクション）は、最新のアップデートとDLCも一緒に入手します。ゲーム本体より大きいこともあります。オフにするとゲームだけを入手し、後からゲームのアクションの「アップデートとDLCを取得」で入手できます。"
 
 #: romm/config.py
+msgid "A game sent from RomM arrives by itself"
+msgstr "RomMから送ったゲームが自動で届きます"
+
+#: romm/config.py
 msgid "A game sent from RomM starts in seconds"
 msgstr "RomMから送ったゲームは数秒で開始します"
 
@@ -8667,6 +8675,10 @@ msgstr "バックグラウンドのダウンロードが終わると、Emulation
 #: romm/config.py
 msgid "A popup in RomM-o-Cera as each download finishes. Off, Activity and the top bar still show how downloads are going, and a download that fails or needs you still says so."
 msgstr "ダウンロードが終わるたびにRomM-o-Ceraにポップアップを表示します。オフでも、アクティビティと上部バーでダウンロードの状況は分かり、失敗したり操作が必要なダウンロードは引き続き通知されます。"
+
+#: romm/config.py
+msgid "A small helper asks RomM every 30 seconds for games sent to this box and downloads them as the app does after you leave it. It starts with the box, as a Batocera service. The box does the calling: nothing connects to it. It needs Install from RomM's web page."
+msgstr "小さなヘルパーが30秒ごとにRomMへ問い合わせ、本体に送られたゲームを、アプリ終了後と同じ方法でダウンロードします。Batoceraのサービスとして本体と一緒に起動します。接続するのは本体側からだけで、外から本体への接続はありません。「RomMのWebページからインストール」が必要です。"
 
 #: romm/config.py rbui/screens/settings.py
 msgid "API token"
@@ -9021,6 +9033,10 @@ msgstr "ダウンロード完了時のポップアップ"
 #: romm/config.py
 msgid "Popups in the app"
 msgstr "アプリ内のポップアップ"
+
+#: romm/config.py
+msgid "Receive games with the app closed"
+msgstr "アプリを閉じていてもゲームを受信"
 
 #: romm/config.py
 msgid "Region, language and series"
@@ -10343,6 +10359,10 @@ msgstr "この本体には%sのゲームを動かすシステムがありませ�
 #: romm/remote.py
 msgid "This box has no system that plays these games"
 msgstr "この本体にはこれらのゲームを動かすシステムがありません"
+
+#: romm/remote.py
+msgid "this system has no services: it runs until the box restarts, then once the app has been opened"
+msgstr "このシステムにはサービス機能がありません。本体を再起動するまで動作し、その後はアプリを一度開くと再開します"
 
 #: romm/stfs.py rbui/screens/unseen.py
 msgid "can't be read (%s)"
