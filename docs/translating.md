@@ -35,15 +35,24 @@ python3 tools/i18n.py stats      # how much of each language is done
   so it can go wherever your sentence needs it. Named ones (`%(game)s`,
   `{count:,}`) can move freely; the name says what the value is. Never rename
   one or change its type (`%(count)d` stays `%(count)d`).
-- When a string has several named values, a translation may leave some out,
-  but must use at least one, and only names the English has. That is how one
-  string serves both clocks: `%(h12)d am` gets `h12` (1 to 12) and `h24`
-  (0 to 23), so a language that writes 24-hour time translates it as
-  `%(h24)d:00` (or `%(h24)d h`).
+- A translation may leave out some of a string's named values, but must use
+  at least one, and only names the English has or its note offers ("Also
+  given: `%(h24)d`"). That is how one string serves both clocks: `%(h12)d am`
+  gets `h12` (1 to 12) and `h24` (0 to 23), so a language that writes 24-hour
+  time translates it as `%(h24)d:00` (or `%(h24)d h`), and `midnight` and
+  `noon` as `0:00` and `12:00`.
 - A note from the code (`#.` in the `.po`, `note` in an export) says what a
   value is or where a fragment goes.
 - `{A}`, `{B}`, `{X}`, `{Y}`, `{L}`, `{R}`, `{START}`… are the controller's
   buttons, drawn as pictures. Keep them as they are.
+- Names from RomM's own web page (**Profile**, **Client API Tokens**,
+  **Pair device**, the statuses **Backlogged**, **Finished**, **Never
+  Playing**…) are written the way RomM shows them in your language (its
+  `frontend/src/locales/<language>/*.json`), so the player finds the same
+  words there. Their notes say so.
+- A number with decimals arrives already written with your language's decimal
+  mark: translate the string `.` (context "decimal mark") as `,` if your
+  language uses a comma.
 - Leave **RomM**, **RomM-o-Cera**, **Batocera**, **EmulationStation**,
   system and emulator names, file names, folders (`roms/psx`) and file
   formats (CHD, RVZ) untranslated.
@@ -91,7 +100,14 @@ _v(setting.label)                                  # ...and this translates it w
   `tools/i18n.py` refuses a string with two or more unnamed ones.
 - A string a translator can't understand alone (a fragment, a value that
   could be a size or a count, a name RomM shows) gets a note: a comment
-  `# i18n: …` on the lines right above the call, or at the end of its line.
+  `# i18n: …` on the lines right above it, or at the end of its line. The
+  note is about the first marked string that starts on that line, so give
+  such a string a line of its own. A value the code passes but the English
+  doesn't show is offered to translators in the note (`Also given:
+  %(h24)d`), and the check then accepts it.
+- A number with decimals on screen goes through `rommlib.num(x, digits)`,
+  which writes the language's decimal mark. Logs and what a program reads
+  keep `%.1f`.
 - Translate whole sentences. Don't build one from pieces (`_("Queued") + " "
   + name`): word order differs between languages.
 - Text made when a module is imported (a table of settings, a class

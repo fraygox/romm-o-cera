@@ -15,8 +15,8 @@
                                         and say what's wrong
 
 Marked strings are calls with a literal: _("…") / tr("…"), _n("one", "many", n) / trn(…),
-_c("context", "…") / trc(…), N_("…"). A comment "# i18n: …" on the lines right above a marked call,
-or at the end of one of its lines, goes to the translators (a "#." line in the .po, "note" in an
+_c("context", "…") / trc(…), N_("…"). A comment "# i18n: …" on the lines right above a line, or at
+its end, is about the first marked string that starts on that line, and goes to the translators (a "#." line in the .po, "note" in an
 export). A string with two or more values must name them (%(game)s, {count:,}): a translation may
 need them in another order, and unnamed ones can't move. No gettext tools are needed: this reads the code with
 Python's ast and reads and writes .po and .mo itself (stdlib only, so it runs on the host)."""
@@ -95,6 +95,7 @@ def extract(notes=None):
             src = f.read()
         tree = ast.parse(src, rel)
         trailing, above = _notes_by_line(src) if notes is not None else ({}, {})
+        first = {}
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
                 continue
@@ -123,9 +124,12 @@ def extract(notes=None):
                 if rel not in refs:
                     refs.append(rel)
                 if notes is not None:
-                    for t in [above.get(node.lineno)] + [trailing.get(ln) for ln in range(node.lineno, node.end_lineno + 1)]:
-                        if t and t not in notes.setdefault(key, []):
-                            notes[key].append(t)
+                    first.setdefault(node.lineno, []).append((node.col_offset, key))
+        for ln, calls in first.items():             # a note is about the first marked string on its line
+            key = min(calls)[1]
+            for t in (above.get(ln), trailing.get(ln)):
+                if t and t not in notes.setdefault(key, []):
+                    notes[key].append(t)
     return found, bad
 
 
@@ -295,10 +299,18 @@ def placeholders(s):
     return [p for p in pct if "(" not in p], named, sorted(BRACE.findall(s))
 
 
-def _fits(t, want):
+def offered(note):
+    """The named placeholders a "# i18n:" note offers besides the msgid's own ("Also given:
+    %(h24)d, the hour from 0 to 23"): the code passes them, the English doesn't show them."""
+    return set(p for p in PERCENT.findall(note or "") if "(" in p) | \
+        {b for b in BRACE.findall(note or "") if _field(b) and not BUTTON.fullmatch(b)}
+
+
+def _fits(t, want, extra=()):
     """Does a translation's placeholders (from placeholders()) do for the msgid's? Unnamed ones the
-    same, in the same order; buttons the same; named ones (%(x)s, {x}) any of the msgid's, at least
-    one when it has any (a language may leave one out: "%(h12)d am" can be "%(h24)d:00")."""
+    same, in the same order; buttons the same; named ones (%(x)s, {x}) any of the msgid's or of
+    extra (what its note offers), at least one when it has any: a language may leave one out, so
+    "%(h12)d am", whose note offers %(h24)d, can be "%(h24)d:00"."""
     tp, tn, tb = t
     wp, wn, wb = want
     if tp != wp or [b for b in tb if BUTTON.fullmatch(b)] != [b for b in wb if BUTTON.fullmatch(b)]:
@@ -307,12 +319,13 @@ def _fits(t, want):
         return False
     tnamed = set(tn) | {b for b in tb if _field(b) and not BUTTON.fullmatch(b)}
     wnamed = set(wn) | {b for b in wb if _field(b) and not BUTTON.fullmatch(b)}
-    return tnamed <= wnamed and (bool(tnamed) or not wnamed)
+    return tnamed <= wnamed | set(extra) and (bool(tnamed) or not wnamed)
 
 
-def problems(lang, found, entries):
-    """[(msgid, what's wrong)] of a language's .po against the code's strings."""
-    out = []
+def problems(lang, found, entries, notes=None):
+    """[(msgid, what's wrong)] of a language's .po against the code's strings (notes: the code's
+    notes to translators, {key: [text]}, for the names they offer)."""
+    out, notes = [], notes or {}
     for key in found:
         strs = entries.get(key)
         if strs is None or not all(strs):
@@ -322,7 +335,8 @@ def problems(lang, found, entries):
         if len(strs) != (nplurals(lang) if key[2] else 1):
             out.append((key[1], "needs %d plural forms, has %d" % (nplurals(lang) if key[2] else 1, len(strs))))
         for i, s in enumerate(strs):
-            if not any(_fits(placeholders(s), w) for w in want):
+            extra = offered(" ".join(notes.get(key, [])))
+            if not any(_fits(placeholders(s), w, extra) for w in want):
                 out.append((key[1], "placeholders differ: %r" % s))
             for edge in ("\n",):
                 if key[1].endswith(edge) != s.endswith(edge) or key[1].startswith(edge) != s.startswith(edge):
@@ -392,7 +406,7 @@ def main(argv):
         write_po(po_path(lang), lang, found, entries, comments, notes)
         with open(po_path(lang)[:-3] + ".mo", "wb") as f:
             f.write(mo_bytes(lang, read_po(po_path(lang))[1]))
-        bad_rows = problems(lang, found, read_po(po_path(lang))[1])
+        bad_rows = problems(lang, found, read_po(po_path(lang))[1], notes)
         left = sum(1 for _, why in bad_rows if why == "not translated")
         for msgid, why in bad_rows:
             if why != "not translated":
@@ -411,7 +425,7 @@ def main(argv):
             if set(entries) != set(found):
                 print("%s: the .po doesn't follow the .pot: run tools/i18n.py update" % lang)
                 bad_n += 1
-            for msgid, why in problems(lang, found, entries):
+            for msgid, why in problems(lang, found, entries, notes):
                 print("%s: %r: %s" % (lang, msgid[:70], why))
                 bad_n += 1
         for lang in compile_all(write=False):
