@@ -4,6 +4,7 @@ import gettext
 import importlib.util
 import io
 import os
+import re
 
 import pytest
 
@@ -76,6 +77,88 @@ def test_what_the_check_calls_a_problem():
     why = dict(tool.problems("fr", found, bad))
     assert set(why) == {"Queued %s (%d left)", "Press {A} for {:,}", "{:,} game", "Kept: ", "100% done"}
     assert why["{:,} game"] == "not translated" and why["100% done"] == "not translated"
+
+
+def test_named_values_may_move_and_a_language_may_leave_some_out():
+    """Named placeholders: any order, any of the msgid's names (at least one), never a name it
+    doesn't have or another type; unnamed ones still exactly, in order."""
+    found = {(None, "%(h12)d am · %(h24)d", None): ["a.py"], (None, "{n:,} of {total:,} done", None): ["a.py"],
+             (None, "Picked %(n)s game (%(size)s), then {X}", None): ["a.py"]}
+    good = {(None, "%(h12)d am · %(h24)d", None): ["%(h24)d:00"],                 # a subset: 24-hour
+            (None, "{n:,} of {total:,} done", None): ["{total:,} : {n:,} faits"],
+            (None, "Picked %(n)s game (%(size)s), then {X}", None): ["{X} : %(size)s, %(n)s jeux"]}
+    assert tool.problems("fr", found, good) == []
+    key = (None, "%(h12)d am · %(h24)d", None)
+    for wrong in ("%(hour)d:00", "%(h24)s:00", "%d:00", "00:00", "%(h24)d:00 %s"):
+        assert tool.problems("fr", {key: ["a.py"]}, {key: [wrong]}), wrong
+    key = (None, "Picked %(n)s game (%(size)s), then {X}", None)
+    assert tool.problems("fr", {key: ["a.py"]}, {key: ["%(size)s, %(n)s jeux"]})          # the button is gone
+
+
+def test_two_values_without_names_are_refused(tmp_path, monkeypatch):
+    """extract (and so update and check) refuses a marked string with two or more unnamed values:
+    a translation couldn't put them in its own order."""
+    src = tmp_path / "a.py"
+    src.write_text('_("Queued %s (%d left)") % (a, b)\n'
+                   'trn("{} +{:,} more", "{} +{:,} more", n).format(a, n)\n'
+                   '_("Queued %(game)s (%(left)d left)") % {"game": a, "left": b}\n'
+                   '_("%s at 100%%, {A}") % a\n'
+                   '_n("{:,} game", "{:,} games", n).format(n)\n', encoding="utf-8")
+    monkeypatch.setattr(tool, "sources", lambda: [str(src)])
+    found, bad = tool.extract()
+    assert len(found) == 5
+    assert sorted(line for _, line, why in bad if "without names" in why) == [1, 2]
+
+
+def test_a_comment_for_translators_reaches_the_catalog(tmp_path, monkeypatch):
+    src = tmp_path / "a.py"
+    src.write_text('# i18n: a fragment: the system name\n'
+                   '#   comes before it\n'
+                   'x = _("in %s") % s\n'
+                   'y = _c("jukebox field", "By")      # i18n: the artist or composer\n'
+                   'z = _("Plain")\n', encoding="utf-8")
+    monkeypatch.setattr(tool, "sources", lambda: [str(src)])
+    notes = {}
+    found, _ = tool.extract(notes)
+    assert notes == {(None, "in %s", None): ["a fragment: the system name comes before it"],
+                     ("jukebox field", "By", None): ["the artist or composer"]}
+    pot = str(tmp_path / "x.pot")
+    tool.write_po(pot, None, found, notes=notes)
+    text = open(pot, encoding="utf-8").read()
+    assert "#. the artist or composer\n#: " in text
+    assert tool.read_po(pot)[2][("jukebox field", "By", None)] == []      # (not kept as a translator's own comment)
+
+
+def _dummy(token):
+    """A value a placeholder takes: a number for %d/%f and {x:,}, text otherwise."""
+    if token.startswith("%"):
+        return 1.5 if token[-1] in "fg" else 3 if token[-1] in "dixX" else "x"
+    return 3 if ":" in token else "x"
+
+
+def test_every_translation_with_named_values_formats_in_every_language():
+    """Format each catalog entry whose msgid names its values with dummy values for those names, in
+    every language and every plural form: a KeyError or TypeError here would be one on screen."""
+    found, _ = tool.extract()
+    tried = 0
+    for lang in tool.languages():
+        _, entries, _ = tool.read_po(tool.po_path(lang))
+        for key in found:
+            for msgid in [s for s in key[1:] if s]:
+                pct = [p for p in tool.placeholders(msgid)[1]]
+                fields = [b for b in tool.placeholders(msgid)[2] if tool._field(b) and not tool.BUTTON.fullmatch(b)]
+                if not pct and not fields:
+                    continue
+                for text in [msgid] + [t for t in entries.get(key) or [] if t]:
+                    try:
+                        if pct:
+                            text % {re.search(r"\((\w+)\)", p).group(1): _dummy(p) for p in pct}
+                        else:
+                            text.format(**{tool._field(b): _dummy(b) for b in fields})
+                    except (KeyError, TypeError, ValueError, IndexError) as e:
+                        raise AssertionError("%s: %r: %r" % (lang, text, e))
+                    tried += 1
+    assert tried > 2000
 
 
 def test_english_until_a_language_is_set_and_english_for_one_it_doesnt_have(monkeypatch):
