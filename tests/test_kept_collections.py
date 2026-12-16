@@ -140,6 +140,9 @@ def test_keeping_a_collection_and_getting_what_is_added_to_it_in_romm(app, rb):
     assert any(s.startswith("Added in RomM to %s: 2 games queued" % it["full"]) for s in app.said)
     for j in list(app.downloader.jobs):                              # cancelled on the box: it stays away
         app.downloader.cancel_job(j)
+    end = time.time() + 10                                           # (a download under way takes a moment to stop)
+    while any(j.active for j in app.downloader.jobs) and time.time() < end:
+        time.sleep(0.02)
     n = len(app.downloader.jobs)
     round_(app)
     assert len(app.downloader.jobs) == n and not any(j.active for j in app.downloader.jobs)
