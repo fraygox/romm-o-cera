@@ -236,6 +236,35 @@ def test_a_game_sent_from_romm_downloads_and_romm_hears_it_is_done(app, rb, romm
     assert rommlib.remote_load() == {}
 
 
+def test_one_disc_sent_from_romm_brings_the_whole_game(app, rb, romm):
+    """RomM sends the one disc its page was on; the box gets every disc of that set (its own
+    region and numbering only) and their playlist, and tells RomM the disc it asked for is done."""
+    pair(app, rb, romm)
+    tick(app)
+    found = app.api.roms(search="Lorem Odyssey", limit=50)["items"]
+    usa = {r["fs_name_no_ext"]: r for r in found if "(USA)" in r["fs_name_no_ext"]}
+    sent = usa["Lorem Odyssey (USA) (Disc 2)"]
+    assert mock(romm, "install", rom_id=sent["id"])[0] == 201
+    tick(app)
+    assert "Sent from RomM: Lorem Odyssey — all 3 discs queued" in app.said
+    want = [usa["Lorem Odyssey (USA) (Disc %d)" % n]["id"] for n in (1, 2, 3)]
+    assert sorted(j.rom["id"] for j in app.downloader.jobs) == sorted(want)
+    for rid in want:
+        assert finished(app, rid).state == J.DONE
+    system = app.downloader.job_for(sent["id"]).system
+    m3u = rommlib.m3u_path(os.path.join(rommlib.ROMS_ROOT, system), "Lorem Odyssey (USA)")
+    end = time.time() + 10
+    while not os.path.exists(m3u) and time.time() < end:
+        time.sleep(0.05)
+    assert len(open(m3u).read().splitlines()) == 3
+    tick(app)
+    assert [(e["rom_id"], e["status"]) for e in mock(romm, "state")[1]["ended"]] == [(sent["id"], "done")]
+    # another disc of it sent afterwards: here already
+    mock(romm, "install", rom_id=want[0])
+    tick(app)
+    assert mock(romm, "state")[1]["ended"][-1]["status"] == "already_installed"
+
+
 def test_the_box_tells_romm_after_a_restart(app, rb, romm):
     pair(app, rb, romm)
     tick(app)

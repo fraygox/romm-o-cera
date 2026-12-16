@@ -944,19 +944,25 @@ class App:
                 return end()
 
             def look_up():
-                roms = {}
+                roms, sets = {}, {}
                 for req in new:
                     try:
-                        roms[req["id"]] = api.rom(req["rom_id"])
+                        rom = roms[req["id"]] = api.rom(req["rom_id"])
                     except rommlib.RommError as e:
                         if rommlib.http_status(e) == 404:
                             roms[req["id"]] = None             # hidden from this token, or deleted
                         else:
                             rommlib.log("remote installs: %s" % e)      # asked again next round
-                return roms
-            self.bg(look_up, lambda roms: looked_up(records, new, reports, roms), failed)
+                        continue
+                    if rommlib.disc_info(rom.get("fs_name_no_ext") or ""):
+                        # one disc of a set: RomM sends the disc it was asked for, the box gets the game
+                        discs = rommlib.find_disc_set(api, rom)[0]
+                        if discs and len(discs) > 1:
+                            sets[req["id"]] = discs
+                return roms, sets
+            self.bg(look_up, lambda got: looked_up(records, new, reports, *got), failed)
 
-        def looked_up(records, new, reports, roms):
+        def looked_up(records, new, reports, roms, sets):
             if gen != self.conn_gen:
                 return end()
             queued = 0
@@ -971,7 +977,15 @@ class App:
                 if what[0] == "report":
                     reports.append((req["id"],) + tuple(what[1:]))
                     continue
-                if what[0] == "queue":
+                if what[0] == "queue" and req["id"] in sets:
+                    discs = sets[req["id"]]
+                    group = self.make_group(rom, discs)
+                    self.queue_set(group, [(r, system) for _, r in discs], system)
+                    self.toast_as("queued", _("Sent from RomM: %(game)s — all %(n)d discs queued")
+                                  % {"game": group["title"], "n": len(discs)} + self.hours_note(),
+                                  theme.AMBER if self.downloader.hold else theme.GREEN)
+                    queued += 1
+                elif what[0] == "queue":
                     extras = rommlib.romm_extra_files(rom, system)
                     both = bool({f["id"] for f in extras} & set(req.get("file_ids") or []))
                     self.downloader.enqueue(dict(rom, _extras=True) if both else rom, system)
