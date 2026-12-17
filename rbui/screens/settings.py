@@ -25,6 +25,7 @@ from rbui.widgets.hero import day
 from rbui.widgets import rows
 from rbui.widgets.rows import side_title
 from rbui.widgets.spotlight import tab_row, tab_row_height
+from rbui.widgets.gamegrid import look_label as gg_look_label
 
 
 class SwitchValue(str):
@@ -264,7 +265,7 @@ class SettingsScreen(Screen):
                                                                                         switch_value("on")),
         "textsize": lambda cfg: {"large": _("Large"), "xlarge": _("Extra large")}.get(cfg["text_size"], _("Default")),
         "colllook": lambda cfg: {"covers": _("Covers"), "list": _("List")}.get(cfg["collections_look"], _("Cards")),
-        "gamelook": lambda cfg: _("Covers") if cfg["game_look"] == "covers" else _("List"),
+        "gamelook": lambda cfg: gg_look_label(cfg["game_look"]),
         "homecolls": lambda cfg: _("Favourites first") if cfg["home_collections"] == "favourites" else _("Recently opened"),
         "maxfps": lambda cfg: "%d fps" % cfg["max_fps"] if cfg["max_fps"] else _("No limit"),
         "framecounter": lambda cfg: {"fps": _("Frames"), "profiler": _("Details")}.get(cfg["frame_counter"],

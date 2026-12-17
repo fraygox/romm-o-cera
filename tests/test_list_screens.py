@@ -561,6 +561,8 @@ def test_game_list_covers_move_a_cover_and_a_row(app, rb, monkeypatch):
     scr.action("x")
     view = next(e for e in app.modal.entries if e and e[0] == "View")
     assert view[3] == "List"
+    view[2]()                                                        # List, Compact, Covers
+    assert app.cfg["game_look"] == "compact" and scr.ROWS >= 10
     view[2]()
     app.modal = None
     assert app.cfg["game_look"] == "covers" and scr.ROWS == 20

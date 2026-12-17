@@ -94,13 +94,15 @@ other RomM lists all look the same:
   tap one), and at the right how many of the list are on this box ("26 of
   1,240 on this box") with a thin meter, then **Search** (**Y**: this
   platform, this collection, or this list).
-- Then the games, in one of two looks: **List** (seven rows: a small cover,
-  the name, its region, or its platform in a list from many, and its size)
-  or **Covers** (ten across, two rows). Switch it in **X Actions › View** or
-  in Settings › **Game lists look**; List is the default, since names, regions
-  and sizes are what you go through a long list by. Only what differs is
-  marked: a tick on a game that's here, a bar on one downloading, a red mark
-  on a failed download.
+- Then the games, in one of three looks: **List** (six rows: a small cover,
+  the name, its region, or its platform in a list from many, and its size),
+  **Compact** (the same rows, twelve at a time, under a short strip with just
+  the focused game's name and where it stands) or **Covers** (ten across, two
+  rows). Step through them with **X Actions › View**, or choose in Settings ›
+  **Game lists look**; List is the default, since names, regions and sizes are
+  what you go through a long list by. Every game has a mark that differs by
+  its shape: a tick on a game that's here, an empty ring on one that isn't, a
+  bar on one downloading, a red triangle on a failed download.
 - Down the right, the letters (when the list is in name order): **L2/R2**
   jumps to the next or previous one, or tap a letter.
 - **A** plays a game that's on this box and opens the page of one that
@@ -358,7 +360,7 @@ and the menu stays open; the actions close it.
 - **Other versions**: rom hacks, translations, revisions and other regions of the
   selected game, when RomM has any (see [Other versions](#other-versions-of-a-game)).
 - **Game night**: roll a game from the list (see [Game night](#game-night)).
-- **View**: List or Covers (Settings › Game lists look keeps the same).
+- **View**: List, Compact or Covers (Settings › Game lists look keeps the same).
 - **Show**: All, On this box or Not here (the tabs, **L/R**).
 - **Filters**: pick a region (USA + World,
   Europe + World, Japan), hide prototypes/demos/hacks, show only

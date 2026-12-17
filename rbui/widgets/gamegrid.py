@@ -17,6 +17,7 @@ RAIL_PITCH = 18             # between its letters (grows with the text)
 COUNT_METER = 140           # the "26 of 1,240 on this box" meter
 TILE_W, TILE_H, PER, TILE_ROWS, TILE_GAP = 100, 133, 10, 2, 14     # the Covers look
 ROW_H, ROW_GAP = 38, 5      # the List look (ROW_H grows with the text)
+COMPACT_ROW_H, COMPACT_ROW_GAP = 30, 3      # the Compact look: the same rows, shorter, under a strip
 SIZE_W, STATE_W = 96, 150   # the list's columns from the right: the size, then the exception
 
 
@@ -241,7 +242,7 @@ def blank_row(c, f, rect):
 
 def look_label(look):
     """A look's name as the menu and Settings say it."""
-    return _("Covers") if look == "covers" else _("List")
+    return {"covers": _("Covers"), "compact": _("Compact")}.get(look, _("List"))
 
 
 SHORT_PLATFORMS = {"Nintendo Entertainment System": "NES", "Super Nintendo Entertainment System": "SNES",

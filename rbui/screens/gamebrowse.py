@@ -17,22 +17,34 @@ import rommlib
 from rommlib import tr as _, trv as _v, N_
 from rbui import draw, pads, theme
 from rbui.theme import T, W
-from rbui.draw import measure, rom_title
+from rbui.draw import fit_line, measure, rom_title
 from rbui.screens.game import GameScreen
 from rbui.widgets import gamegrid as gg
 from rbui.screens.base import letter_jump
 from rbui.widgets.spotlight import (a_verb, game_art, game_lead, game_mark, game_meta, here_sentence, hero_frame,
-                                    hero_words, M, set_mark, shelf_message, shot_strip, tab_row, tab_row_need)
+                                    hero_rect, hero_words, M, set_mark, shelf_message, shot_strip, state_line,
+                                    TAB_UNDER_HERO, tab_row, tab_row_need, TEXT_W)
 
 BOX_FILTERS = [("all", N_("All")), ("here", N_("On this box")), ("away", N_("Not here"))]
-LOOKS = ("covers", "list")
+LOOKS = ("list", "compact", "covers")       # X › View steps through them in this order
 CONTENT_BOTTOM = 662        # 12 above the hint bar's rule
 
 
-def frame():
-    """(hero, tab row y, the content's rect): the compact hero, the tab row under it, the covers or
-    rows from tab row + T(44) to CONTENT_BOTTOM, stopping before the letter rail."""
-    hero, ty = hero_frame("compact")
+def strip_h():
+    """The Compact look's hero: a strip as tall as its title (h2) and one state line, grown with
+    the text."""
+    return 22 + T(32) + 4 + T(24) + 12
+
+
+def frame(look="list"):
+    """(hero, tab row y, the content's rect): the compact hero (the Compact look: a strip, so more
+    rows fit), the tab row under it, the covers or rows from tab row + T(44) to CONTENT_BOTTOM,
+    stopping before the letter rail."""
+    if look == "compact":
+        hero = hero_rect("compact", height=strip_h())
+        ty = hero.bottom + TAB_UNDER_HERO
+    else:
+        hero, ty = hero_frame("compact")
     top = gg.content_top(ty)
     return hero, ty, pygame.Rect(M, top, W - 2 * M - gg.RAIL_W, CONTENT_BOTTOM - top)
 
@@ -129,7 +141,7 @@ class GameBrowse:
         return v if v in LOOKS else rommlib.DEFAULT_CONFIG.get("game_look", "list")
 
     def set_look(self, look):
-        """Covers or List, kept in config.json (Settings shows the same)."""
+        """List, Compact or Covers, kept in config.json (Settings shows the same)."""
         if look not in LOOKS or look == self.look:
             return
         self.app.cfg["game_look"] = look
@@ -144,20 +156,27 @@ class GameBrowse:
         """The X menu's row that switches the look in place."""
         return (_("View"), "", lambda d=1: self.toggle_look(d), gg.look_label(self.look), "choice")
 
+    def row_h(self):
+        """A row's height in the List look, or the Compact look's shorter one (grows with the text)."""
+        return T(gg.COMPACT_ROW_H if self.look == "compact" else gg.ROW_H)
+
+    def row_gap(self):
+        return gg.COMPACT_ROW_GAP if self.look == "compact" else gg.ROW_GAP
+
     @property
     def ROW_H(self):
         """The pitch from one row of the list (or of covers) to the next."""
         if self.look == "covers":
             return tile_geometry(frame()[2])[1] + gg.TILE_GAP
-        return T(gg.ROW_H) + gg.ROW_GAP
+        return self.row_h() + self.row_gap()
 
     @property
     def ROWS(self):
         """How many games one screen shows: a page."""
-        grid = frame()[2]
+        grid = frame(self.look)[2]
         if self.look == "covers":
             return gg.PER * tile_geometry(grid)[3]
-        return max(1, (grid.height + gg.ROW_GAP) // (T(gg.ROW_H) + gg.ROW_GAP))
+        return max(1, (grid.height + self.row_gap()) // (self.row_h() + self.row_gap()))
 
     def visible(self, rows=None):
         """The indexes on screen (scrolled so sel's is one of them); covers scroll a row of 10 at a time."""
@@ -320,10 +339,12 @@ class GameBrowse:
     def draw_browse(self, c):
         app, f = self.app, self.f
         self.pending_at = None
-        hero, ty, grid = frame()
+        hero, ty, grid = frame(self.look)
         rows = self.listed()
         rom = self.focused_rom()
-        if rom is not None:
+        if self.look == "compact":
+            self.draw_strip(c, hero, rom)
+        elif rom is not None:
             self.draw_game_hero(c, hero, rom)
         else:
             self.draw_list_hero(c, hero)
@@ -357,9 +378,9 @@ class GameBrowse:
                 gg.blank_tile(c, (round(grid.left + (i % gg.PER) * (tw + gap)), grid.top + (i // gg.PER) * (th + gg.TILE_GAP),
                                   tw, th))
         else:
-            pitch = T(gg.ROW_H) + gg.ROW_GAP
+            pitch = self.row_h() + self.row_gap()
             for k in range(self.ROWS):
-                draw.rrect(c, theme.BG2, (grid.left, grid.top + k * pitch, grid.width, T(gg.ROW_H)), 8)
+                draw.rrect(c, theme.BG2, (grid.left, grid.top + k * pitch, grid.width, self.row_h()), 8)
 
     def picked_state(self, rom):
         """True/False (its pick box) while picks show, else None."""
@@ -409,11 +430,11 @@ class GameBrowse:
 
     def draw_rows(self, c, grid, rows):
         app = self.app
-        pitch = T(gg.ROW_H) + gg.ROW_GAP
+        pitch = self.row_h() + self.row_gap()
         focus = None
         col = self.row_col if self.col_says_something(rows) else (lambda rom: "")
         for i in self.visible():
-            r = pygame.Rect(grid.left, grid.top + (i - self.scroll) * pitch, grid.width, T(gg.ROW_H))
+            r = pygame.Rect(grid.left, grid.top + (i - self.scroll) * pitch, grid.width, self.row_h())
             app.hit(r, lambda i=i: self.tap_row(i))
             rom = rows[i]
             if rom is None:
@@ -451,6 +472,22 @@ class GameBrowse:
                 right = draw.text(c, f.small, words, (right, ty + hh - sh - 1), theme.DIM, "topright").left - 24
         self.tab_rects = tab_row(c, f, ty, tabs, self.box_filter, self.filter_note(), app=app, on_tap=self.tap_tab,
                                  x1=max(M + 200, right))
+
+    def draw_strip(self, c, hero, rom):
+        """The Compact look's hero: the focused game's title and its state line (or the list's name
+        and how much of it is here), its art at the right; the rest is on its page."""
+        app, f = self.app, self.f
+        if rom is not None:
+            game_art(c, app, rom, hero, None, 0)
+            title, state = rom_title(rom), self.game_state(rom)
+        else:
+            ht = self.here_total()
+            title = self.browse_title()
+            state = (set_mark(*ht), here_sentence(*ht), None) if ht is not None and ht[1] > 0 else None
+        y = hero.top + 22
+        fit_line(c, title, (M, y), theme.TEXT, TEXT_W, (f.h2, f.h3), bg=theme.BG, slot=("strip", "title"))
+        if state:
+            state_line(c, f, M, y + T(32) + 4, *state, width=TEXT_W)
 
     def draw_list_hero(self, c, hero):
         """No game has the focus (the list loads, or it's empty): the list's own words."""

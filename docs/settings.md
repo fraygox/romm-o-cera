@@ -166,6 +166,13 @@ Cards puts a mosaic beside the whole name, nine to a screen; Covers shows three 
 one's covers, ten to a screen; List a row each, the most at once. **X Actions › View** on
 the Collections screen switches it too. It takes effect at once.
 
+**Game lists look** (in Appearance) is List (the default), Compact or Covers: how a
+platform's games, a collection, Backlog and search results show their games. List shows
+six rows (a small cover, the name, its region and size) under the focused game's
+description; Compact shows the same rows, twelve at a time, under a short strip with just
+the focused game's name and where it stands; Covers shows twenty covers, ten across.
+**X Actions › View** in a list steps through them too. It takes effect at once.
+
 **Home collections** (in Appearance) is Recently opened (the default) or
 Favourites first: which collections the Collections tab on Home shows. Recently
 opened puts the ones you opened lately on this box first; Favourites first puts
@@ -269,7 +276,7 @@ file is saved in `/userdata/system/romm-browser/profiles/`.
 | `frame_counter` | `off` | a counter in the corner: `off`, `fps` (frames a second) or `profiler` (and what each frame's time goes on) |
 | `collections_look` | `cards` | the Collections screen's look: `covers` (three covers a tile, ten to a screen), `cards` (a mosaic beside the whole name, nine to a screen) or `list` (a row each); Actions on that screen switches it too |
 | `home_collections` | `recent` | the order of Home's Collections tab: `recent` (the ones opened lately on this box first) or `favourites` (your RomM favourites first); the rest follow from A to Z |
-| `game_look` | `list` | how every list of games shows them (a platform's games, a collection, Backlog, search results): `list` (rows with each game's name, region and size) or `covers` (ten covers across, two rows); X › View in a list switches it too |
+| `game_look` | `list` | how every list of games shows them (a platform's games, a collection, Backlog, search results): `list` (rows with each game's name, region and size), `compact` (the same rows, more at once, under a short hero) or `covers` (ten covers across, two rows); X › View in a list switches it too |
 | `cache_limit_mb` | `1024` | cover cache cap in MB; least recently used covers are removed first (`0` = no cap) |
 | `platform_map` | `{}` | override the target system per RomM platform slug, e.g. `{"arcade": "mame", "msx": null}` (`null` hides it) |
 | `notes_seen` | — | written by the app: the version whose notes What's new last showed, so they show once per update |

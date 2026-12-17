@@ -1766,6 +1766,8 @@ SCENES += [
 SCENES += [
     ("games-list", lambda: game_list_at()),
     ("games-covers", lambda: game_list_at(look="covers")),
+    ("games-compact", lambda: game_list_at(look="compact", sel=3)),
+    ("games-compact-here", lambda: game_list_at(look="compact", tab=1, sel=1, here=(0, 1, 2, 4, 5, 8))),
     ("games-here", lambda: game_list_at(tab=1, sel=1, here=(0, 1, 2, 4, 5, 8))),
     ("games-away", lambda: game_list_at(tab=2, sel=0)),
     ("games-away-covers", lambda: game_list_at(look="covers", tab=2, sel=3)),

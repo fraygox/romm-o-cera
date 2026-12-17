@@ -69,6 +69,8 @@ def test_the_game_lists_look_setting(isolated, rb):
     assert show(cfg) == "List"
     cfg["game_look"] = "covers"
     assert show(cfg) == "Covers"
+    cfg["game_look"] = "compact"
+    assert show(cfg) == "Compact"
     rommlib.save_config(dict(rommlib.DEFAULT_CONFIG, game_look="bogus"))
     assert rommlib.load_config()["game_look"] == "list"
 
@@ -182,3 +184,23 @@ def test_the_letter_rail_reaches_z_and_shows_the_current_letter_large(rb, app, m
     starts = [(k, ch) for k, ch in enumerate(letters)]
     out = rb.grid.letter_rail(app.canvas, app.fonts, (900, 300, 30, 220), starts, "Q")
     assert out[0][0] == 0 and out[-1][0] == 25 and 16 in [i for i, _r in out]
+
+
+@pytest.mark.real_text
+@pytest.mark.parametrize("size,least", [("default", 10), ("xlarge", 8)])
+def test_the_compact_look_shows_ten_rows_and_more_of_the_same_rows(rb, app, monkeypatch, size, least):
+    """Compact: the List look's rows (same marks, same columns), shorter, under a strip with the
+    focused game's name and state: 10 rows and more at Default at 720p, every one inside the
+    content's foot."""
+    monkeypatch.setattr(rb.theme, "TEXT_SCALE", rb.theme.TEXT_SCALES[size])
+    app.cfg["game_look"] = "compact"
+    scr = rb.GameListScreen(app, "NES", platform=app.platforms[0])
+    app.push(scr)
+    rows = []
+    real = rb.gamegrid.game_row
+    monkeypatch.setattr(rb.gamegrid, "game_row", lambda c, app_, rom, r, *a, **k: rows.append(r) or real(c, app_, rom, r, *a, **k))
+    _draw(app, scr)
+    assert scr.ROWS >= least and len(rows) == scr.ROWS
+    assert all(r.bottom <= rb.gamebrowse.CONTENT_BOTTOM for r in rows)
+    app.cfg["game_look"] = "list"
+    assert scr.ROWS < len(rows)
