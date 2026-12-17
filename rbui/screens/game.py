@@ -9,14 +9,15 @@ from rbui.theme import W
 from rbui.draw import button_glyph, card, glyph_width, marquee, measure, progress_bar, rom_title, scroll_fits, scroll_text, text
 from rbui.modals import ActionMenu, Confirm, ManageMenu
 from rbui.screens.about import draw_qr
-from rbui.screens.base import Screen
+from rbui.screens.base import ListScreen, Screen
 from rbui.screens.jukebox import album_order, TracksScreen
 from rbui.screens.music import minutes, plural_tracks
 from rbui.screens.versions import also, also_line, open_versions, versions_entry
 from rbui.widgets.chips import stars, status_chip
 from rbui.widgets.factsheet import fact_row_h, facts
-from rbui.widgets.hero import (backdrop, game_note, game_verb, meta_line, press_verb, time_ago, verb_button, verb_note,
-                               VERB_H)
+from rbui.widgets.hero import (backdrop, day, game_note, game_verb, meta_line, press_verb, time_ago, verb_button,
+                               verb_note, VERB_H)
+from rbui.widgets.layout import Panel, ROWS_TOP, need_width, split, list_head, list_row
 from rbui.widgets.tiles import cover, placeholder, shot
 
 X0, X1 = 48, W - 48                 # the page's edges
@@ -206,16 +207,27 @@ class GameScreen(Screen):
         return rommlib.my_notes(rec, uid if type(uid) is int else None)
 
     def ra(self, rec):
-        """(earned, total, hardcore) for the RetroAchievements bar, or None to hide it."""
-        if not self.me:
+        """(earned, total, hardcore) for the RetroAchievements bar, or None to hide it: nothing
+        while your RomM user loads, when it couldn't be read, or when it has no RA account linked."""
+        if not rommlib.ra_linked(self.me):
             return None
         prog = rommlib.ra_progress(self.me, rec)
         if prog and prog["total"]:
             return prog["earned"], prog["total"], prog["earned_hardcore"]
         summ = rommlib.ra_summary(rec)
-        if self.me.get("ra_username") and summ and summ[0]:
+        if summ and summ[0]:
             return 0, summ[0], 0
         return None
+
+    def achievements(self, rec):
+        """The game's RetroAchievements with what you earned, for the Achievements list; [] when
+        it has none listed or your RomM has no RA account linked (or isn't known yet)."""
+        if not rommlib.ra_linked(self.me):
+            return []
+        return rommlib.ra_achievements(self.me, rec)
+
+    def show_achievements(self, items):
+        self.app.push(AchievementsScreen(self.app, items))
 
     def shot_count(self, rec):
         """Screenshots to show (at most 3); None while the detail record that lists them loads."""
@@ -316,6 +328,11 @@ class GameScreen(Screen):
         night = getattr(self.source, "game_night", None)
         if night:
             entries.append((_("Game night"), _("Roll a game from the list this one is in"), night))
+        ach = self.achievements(self.record())
+        if ach:
+            got = sum(1 for a in ach if a["earned"] is not None)
+            entries.append((_("Achievements"), _("{earned} of {total} earned").format(earned=got, total=len(ach)),
+                            lambda: self.show_achievements(ach)))
         ost = self.soundtrack(self.record())
         if ost:
             about = "%s · %s" % (plural_tracks(ost[0]), minutes(ost[1]))
@@ -545,3 +562,70 @@ class GameScreen(Screen):
         host = url.split("://")[-1]
         text(c, f.tiny, "%s/rom/%d" % (host, rid), (cap.left, cap.bottom - 2), theme.FAINT, "bottomleft",
              maxw=cap.width)
+
+
+class AchievementsScreen(ListScreen):
+    """A game's RetroAchievements as RomM lists them, the ones you earned first (ticked, with
+    the day, newest first), then the rest in RA's order; the focused one in full in the panel.
+    items: rommlib.ra_achievements(). Read-only: B goes back to the game's page."""
+    ROWS, ROW_H = 9, 56
+
+    def __init__(self, app, items):
+        super().__init__(app)
+        self.items = list(items)
+        self.sel = self.scroll = 0
+
+    def crumbs(self):
+        return self.trail(_("Achievements"))
+
+    def hints(self):
+        return self.list_hints()
+
+    def action(self, a):
+        if not self.nav(a):
+            super().action(a)
+
+    def counts(self):
+        """(earned, total, points earned, points in all)."""
+        got = [a for a in self.items if a["earned"] is not None]
+        return len(got), len(self.items), sum(a["points"] for a in got), sum(a["points"] for a in self.items)
+
+    def row(self, a):
+        """(label, sub, status, colour, tick, tag) for a row."""
+        pts = _n("%d point", "%d points", a["points"]) % a["points"]
+        if a["earned"] is None:
+            return a["title"], a["description"], pts, theme.DIM, False, None
+        return a["title"], a["description"], day(a["earned"]) or _("Earned"), theme.GREEN, True, pts
+
+    def draw(self, c):
+        f = self.f
+        rows = [self.row(a) for a in self.items]
+        lst, pan = split(need_width(f, [r[:3] for r in rows]) + 120)
+        earned, total, _p, _a = self.counts()
+        list_head(c, f, lst, _("Achievements"), _("{earned} of {total} earned").format(earned=earned, total=total))
+        for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width):
+            label, sub, status, col, tick, tag = rows[i]
+            list_row(c, f, r, on, label, sub, status, col, slot="ach", status_tick=tick, tag=tag)
+        self.draw_scrollbar(c, lst.right + 6, ROWS_TOP)
+        self.draw_panel(c, pan)
+
+    def draw_panel(self, c, pan):
+        earned, total, pts, all_pts = self.counts()
+        pn = Panel(c, self.f, pan, app=self.app, key=self.sel, slot="ach-panel")
+        pn.figure(_("{earned} of {total}").format(earned=earned, total=total),
+                  _("{points} of {all} points").format(points=pts, all=all_pts))
+        pn.bar(earned / total if total else 0.0, theme.GREEN)
+        if not self.items or pn.room() < 90:
+            return
+        a = self.items[max(0, min(self.sel, len(self.items) - 1))]
+        pn.space(4)
+        pn.rule()
+        pn.title(a["title"], small=True)
+        pn.pair(_("Points"), "%d" % a["points"])
+        if a["earned"] is None:
+            pn.pair(_("Earned"), _("Not yet"))
+        else:
+            when = day(a["earned"]) or _("Yes")
+            pn.pair(_("Earned"), _("%s · hardcore") % when if a["hardcore"] else when, theme.GREEN)
+        pn.space(6)
+        pn.prose(a["description"])

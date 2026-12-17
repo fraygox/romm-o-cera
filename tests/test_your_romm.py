@@ -119,7 +119,7 @@ def test_me_is_kept_a_while_and_gives_ra_progress(isolated, fast_mock_url, monke
     assert me["username"] == "demo" and api.me() is me and calls == ["/api/users/me"]
     rom = api.user_list("playing")["items"][0]                    # Super Tilt Bro.: a RetroAchievements game
     prog = rommlib.ra_progress(me, rom)
-    assert prog["earned"] == 2 and prog["total"] == 3 and prog["earned_hardcore"] == 1
+    assert prog["earned"] == 3 and prog["total"] == 8 and prog["earned_hardcore"] == 1
     detail = api.rom(rom["id"])
     assert [n["title"] for n in rommlib.my_notes(detail, me["id"])] == ["Where I am"]
 

@@ -112,6 +112,48 @@ def ra_progress(user, rom):
     return None
 
 
+def ra_linked(user):
+    """True when your RomM account has a RetroAchievements account linked: RomM names it
+    (ra_username) or keeps progress for it. A RomM without one sends ra_progression as {}."""
+    if not isinstance(user, dict):
+        return False
+    prog = user.get("ra_progression")
+    return bool(user.get("ra_username")) or (isinstance(prog, dict) and bool(prog.get("results")))
+
+
+def ra_achievements(user, rom):
+    """The game's RetroAchievements set with what you earned (RomM's merged_ra_metadata
+    achievements against Api.me()'s earned_achievements for its ra_id): [{"title",
+    "description", "points", "earned" (epoch seconds or None), "hardcore": bool}], the earned
+    ones first (newest first), then the rest in RA's own order. RomM names an earned one by its
+    badge id (by its RA id on a RomM that does it that way). [] for a game with no set."""
+    if not isinstance(rom, dict) or not rom.get("ra_id"):
+        return []
+    ach = [a for a in ((rom.get("merged_ra_metadata") or {}).get("achievements") or []) if isinstance(a, dict)]
+    got = {}
+    prog = (user or {}).get("ra_progression") if isinstance(user, dict) else None
+    for r in (prog.get("results") or []) if isinstance(prog, dict) else []:
+        if isinstance(r, dict) and r.get("rom_ra_id") == rom["ra_id"]:
+            for e in r.get("earned_achievements") or []:
+                if isinstance(e, dict) and e.get("id") is not None:
+                    got[str(e["id"])] = e
+    badges = {str(a.get("badge_id")) for a in ach if a.get("badge_id") is not None}
+    key = "badge_id" if badges & set(got) else "ra_id"
+    out = []
+    for i, a in enumerate(ach):
+        e = got.get(str(a.get(key))) if a.get(key) is not None else None
+        hard = utc_seconds(e.get("date_hardcore")) if e else None
+        pts = a.get("points")
+        out.append({"title": str(a.get("title") or ""), "description": str(a.get("description") or ""),
+                    "points": pts if type(pts) is int and pts >= 0 else 0,
+                    "earned": (utc_seconds(e.get("date")) or hard or 0) if e else None, "hardcore": bool(hard),
+                    "_order": (a.get("display_order") if type(a.get("display_order")) is int else 0, i)})
+    out.sort(key=lambda a: (a["earned"] is None, -(a["earned"] or 0), a["_order"]))
+    for a in out:
+        del a["_order"]
+    return out
+
+
 def server_paths(paths):
     """The plain server paths among paths (the only ones the session may fetch), in order, no repeats."""
     out = []

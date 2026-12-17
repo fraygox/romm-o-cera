@@ -2,7 +2,7 @@
 """A tiny fake RomM API for developing and screenshotting RomM Browser
 without a real server — or a real library.
 
-  python tools/mock_romm.py [--port 8765] [--rate-mb 12]
+  python tools/mock_romm.py [--port 8765] [--rate-mb 12] [--no-ra]
 
 Then point the app at it: ROMM_URL=http://127.0.0.1:8765 ROMM_TOKEN=demo.
 Implements only what the app uses (platforms, collections, roms list/detail,
@@ -321,6 +321,22 @@ USER_REAL = {   # homebrew name -> rom_user fields
     "uCity": dict(status="retired", rating=6, last_played="2026-07-14T10:00:00Z"),
     "Adjustris": dict(status="never_playing"),
 }
+# RetroAchievements sets (invented titles and descriptions) for two homebrew games, and how many of
+# each you earned: the featured one part-way, the other not started (no progress entry at all)
+RA_SETS = {
+    FEATURED: [("First knockout", "Knock out an opponent in any mode.", 5),
+               ("Untouchable", "Win a round without taking a hit.", 10),
+               ("Arcade champion", "Finish arcade mode on normal or harder.", 25),
+               ("Ledge artist", "Recover from below the stage ten times in one match.", 10),
+               ("Hard mode", "Finish arcade mode on hard.", 50),
+               ("Every fighter", "Win a match with each character.", 25),
+               ("Training graduate", "Clear every training drill.", 5),
+               ("Perfect run", "Finish arcade mode on hard without losing a round, and without using a "
+                               "continue, from the first stage to the last.", 100)],
+    "Apotris": [("Clear", "Clear your first line.", 1), ("Tetra", "Clear four lines at once.", 5),
+                ("Marathon", "Reach level 15 in marathon mode.", 25)],
+}
+RA_EARNED = {FEATURED: 3}
 SEEDS = ("Thwaite", FEATURED)       # "Because you played ..."
 BACKLOG = 20
 
@@ -351,25 +367,35 @@ def add_user_data(roms):
         r["has_notes"] = bool(notes)
         r["_notes"] = notes
         if r["name"] == FEATURED and is_real(r):
-            r.update(has_manual=True, path_manual="roms/%d/%d/manual/%d.pdf" % (r["platform_id"], r["id"], r["id"]),
-                     ra_id=1000 + r["id"], merged_ra_metadata={"achievements": [
-                         {"title": t, "points": p} for t, p in (("First knockout", 5), ("Untouchable", 10),
-                                                                ("Arcade champion", 25))]})
+            r.update(has_manual=True, path_manual="roms/%d/%d/manual/%d.pdf" % (r["platform_id"], r["id"], r["id"]))
+        if r["name"] in RA_SETS and is_real(r):
+            r.update(ra_id=1000 + r["id"], merged_ra_metadata={"achievements": [
+                {"ra_id": 50000 + 100 * r["id"] + i, "title": t, "description": d, "points": p,
+                 "badge_id": str(80000 + 100 * r["id"] + i), "display_order": i, "type": None,
+                 "num_awarded": 900 - 90 * i, "num_awarded_hardcore": 400 - 40 * i, "badge_url": None,
+                 "badge_url_lock": None, "badge_path": None, "badge_path_lock": None}
+                for i, (t, d, p) in enumerate(RA_SETS[r["name"]])]})
 
 
-def users_me(roms):
-    """GET /api/users/me: you, with RetroAchievements progress for the RA games you played."""
+def users_me(roms, ra=True):
+    """GET /api/users/me: you, with RetroAchievements progress for the RA games you earned some
+    of (RA_EARNED of their set; RomM names each earned one by its badge id). ra False: no RA
+    account linked, as RomM sends it then (no ra_username, ra_progression {})."""
     results = []
     for r in roms:
-        if r.get("ra_id") and (r.get("rom_user") or BLANK_USER)["id"] != -1:
-            got = [{"id": str(i), "date": "2026-10-0%d 20:00:00" % (i + 1)} for i in range(2)]
-            results.append({"rom_ra_id": r["ra_id"], "max_possible": 3, "num_awarded": 2,
-                            "num_awarded_hardcore": 1, "most_recent_awarded_date": "2026-10-11T22:00:00Z",
+        n = RA_EARNED.get(r["name"], 0)
+        if ra and r.get("ra_id") and n and (r.get("rom_user") or BLANK_USER)["id"] != -1:
+            ach = r["merged_ra_metadata"]["achievements"]
+            got = [dict({"id": a["badge_id"], "date": "2026-10-%02d 20:00:00" % (11 - i)},
+                        **({"date_hardcore": "2026-10-%02d 20:00:00" % (11 - i)} if i == 0 else {}))
+                   for i, a in enumerate(ach[:n])]
+            results.append({"rom_ra_id": r["ra_id"], "max_possible": len(ach), "num_awarded": n,
+                            "num_awarded_hardcore": 1, "most_recent_awarded_date": "2026-10-11T20:00:00Z",
                             "highest_award_kind": None, "earned_achievements": got})
     return {"id": USER_ID, "username": "demo", "email": None, "enabled": True, "role": "viewer",
             "oauth_scopes": ["roms.read", "platforms.read"], "avatar_path": "", "last_login": None,
-            "last_active": None, "ra_username": "demo",
-            "ra_progression": {"total": len(results), "results": results},
+            "last_active": None, "ra_username": "demo" if ra else None,
+            "ra_progression": {"total": len(results), "results": results} if ra else {},
             "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T00:00:00Z"}
 
 
@@ -751,6 +777,7 @@ class Handler(BaseHTTPRequestHandler):
     deleted = []                   # collections /mock/collection took away, for its "restore"
     changed = {}                   # (smart, id) -> (collection, its game ids before /mock/collection changed them)
     music, music_favourites, music_playlists = [], set(), []
+    ra = True                      # a RetroAchievements account linked (--no-ra, POST /mock/ra: switch it)
 
     def log_message(self, *a):
         pass
@@ -797,6 +824,9 @@ class Handler(BaseHTTPRequestHandler):
                 [i for i in b.get("add") or [] if i not in c["rom_ids"]]
             c["rom_count"] = len(c["rom_ids"])
             return self._json(c)
+        if path == "/mock/ra":                     # tests: {"linked": false} unlinks RetroAchievements
+            Handler.ra = bool(json.loads(raw or b"{}").get("linked", True))
+            return self._json({"linked": Handler.ra})
         if path == "/mock/pair-code":
             code = "".join(random.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(8))
             Handler.pair_codes.add(code)
@@ -1093,7 +1123,7 @@ class Handler(BaseHTTPRequestHandler):
             vt = (q.get("type") or [""])[0]
             return self._json([collection_record(c, self.by_id) for c in build_virtual(self.roms, vt)])
         if path == "/api/users/me":
-            return self._json(users_me(self.roms))
+            return self._json(users_me(self.roms, ra=Handler.ra))
         m = re.match(r"^/repos/[^/]+/[^/]+/releases/(?:tags/([^/]+)|latest)$", path)
         if m:                                      # GitHub, for What's new (ROMM_BROWSER_GITHUB_API)
             tag = m.group(1) or "v0.9.0"
@@ -1371,7 +1401,9 @@ def main():
     ap.add_argument("--rate-mb", type=float, default=12, help="download speed, MB/s")
     ap.add_argument("--collections", type=int, default=0, help="this many more lorem-named collections (a curated server)")
     ap.add_argument("--fat", action="store_true", help="records as big as a real RomM's (memory measurements)")
+    ap.add_argument("--no-ra", action="store_true", help="no RetroAchievements account linked (users/me)")
     a = ap.parse_args()
+    Handler.ra = not a.no_ra
     _REAL.update({g["slug"]: g for g in load_real()})
     Handler.roms = build_library()
     add_special(Handler.roms)

@@ -530,6 +530,20 @@ def game_page(here=False, plain=False):
     app.push(rb.GameScreen(app, rom, source=gl))
 
 
+def game_achievements(menu=False, sel=0):
+    """The featured game's page with your RetroAchievements (3 of 8 in the mock); menu: its Actions
+    (Achievements among them); otherwise its Achievements list with row sel focused."""
+    game_page()
+
+    def after():
+        page = app.stack[-1]
+        if menu:
+            return app.dispatch("x")
+        page.show_achievements(page.achievements(page.record()))
+        app.stack[-1].sel = sel
+    app._after = after
+
+
 def eden(state):
     """A Switch system run by Eden (state "found": its config doesn't list the update and DLC
     folder yet; "ready": it does), or none (None)."""
@@ -1222,6 +1236,9 @@ SCENES = [
     ("game-page-soundtrack", lambda: game_soundtrack()),
     ("game-page-soundtrack-actions", lambda: game_soundtrack(menu=True)),
     ("game-page-actions", lambda: (game_page(here=True), setattr(app, "_after", lambda: app.dispatch("x")))),
+    ("game-achievements-actions", lambda: game_achievements(menu=True)),
+    ("game-achievements", lambda: game_achievements(sel=1)),
+    ("game-achievements-unearned", lambda: game_achievements(sel=7)),
     ("switch-page", lambda: switch_page()),
     ("switch-download", lambda: switch_page(then=lambda: app.dispatch("ok"))),
     ("switch-download-no-eden", lambda: switch_page(state=None, then=lambda: app.dispatch("ok"))),

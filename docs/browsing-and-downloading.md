@@ -192,16 +192,20 @@ another region or revision of the game is already on the box.
 from RomM) opens its page: the cover
 over a soft backdrop, its facts and description, and your side of RomM in
 one strip: your status (Playing, On your backlog, Finished…), your rating,
-your newest note, and your RetroAchievements progress. Up to three
+your newest note, and your RetroAchievements progress ("12 of 40
+achievements"). Up to three
 screenshots sit under it, and a QR code opens the game's page in RomM on
-your phone. Anything RomM doesn't have is left out.
+your phone. Anything RomM doesn't have is left out: with no RetroAchievements
+account linked in your RomM profile, the page shows no progress at all.
 
 - **A** is the game's one action: **Download** (A again in the prompt
   downloads it), or **Play now** when it's on the box. Then the facts set the
   box's copy beside RomM's ("On this box: CHD · 257 MB · roms/psx", "In RomM:
   zip · 515 MB") and the strip says when you last played it here.
 - **X** opens the game's Actions: More like this, Game night (from the list
-  it came from), and for a game on the box Delete and Download again (for one put here
+  it came from), **Achievements** for a game with a RetroAchievements set
+  (when your RomM has an account linked: its achievements with their
+  descriptions and points, the ones you earned first, ticked and dated), and for a game on the box Delete and Download again (for one put here
   another way, the confirm says it wasn't downloaded by RomM-o-Cera and lists
   the files that go or get replaced). A Switch game on the box whose update
   and DLC RomM has (or a PS4 `.zar` game whose DLC it has) also gets **Get its update and DLC** and, once they're
