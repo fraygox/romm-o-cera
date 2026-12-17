@@ -332,7 +332,8 @@ SETTINGS = (
             kind="choice", choices=_i18n.LANGUAGE_CODES, effects=("language",),
             valid=lambda v: v in _i18n.LANGUAGE_CODES,
             help=_i18n.N_("The app's menus and messages in your language. Game names, descriptions and platform names "
-                          "come from RomM as they are.")),
+                          "come from RomM as they are. Spotted a wrong translation? The Translating page of the "
+                          "documentation says how to fix it.")),
     Setting("theme", "default",         # colours: a THEMES key (rbui/theme.py), e.g. default, xbox_oled, synthwave
             row="theme", label=_i18n.N_("Theme"), sub=_i18n.N_("Colours for the whole app, previewed live"),
             help=_i18n.N_("Colours for the whole app. {A} shows every theme, previewed live: {A} keeps one, {B} goes back, "

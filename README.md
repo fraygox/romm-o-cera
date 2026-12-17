@@ -51,7 +51,8 @@ open-source games plus invented "lorem ipsum" titles, with generated covers.</su
   Brazilian Portuguese, German, Italian, Polish, Russian, Japanese,
   Simplified Chinese and Korean: Welcome asks first, and Settings → Appearance
   has it later. A game name in any script RomM holds is shown and saved
-  safely.
+  safely. The translations are new and not yet checked by native speakers:
+  corrections are welcome. → [Translating](docs/translating.md)
   → [Translating](docs/translating.md)
 - **Download and play.** A game lands in the right `/userdata/roms/<system>/`
   folder, unpacked, checked against RomM's checksums, with its cover,

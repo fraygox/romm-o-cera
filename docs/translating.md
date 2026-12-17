@@ -7,7 +7,10 @@ Language**. Game names, descriptions and platform names come from RomM as
 they are; only the app's own text is translated. A string a language doesn't
 have yet shows in English.
 
-Fixes and new languages are welcome: open an issue or a pull request.
+The translations were written with machine help and have not been read
+through by native speakers yet, so some will sound off. Fixes and new
+languages are welcome: open an issue that quotes the text as the app shows it
+and what it should say, or send a pull request.
 
 ## Where the text is
 

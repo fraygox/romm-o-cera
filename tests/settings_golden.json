@@ -19278,7 +19278,7 @@
   "gpu": "The graphics card draws the app, as often as the screen refreshes: 60 times a second on most TVs, 120 where Batocera runs this app at 120 Hz. A box without one SDL can use draws on the processor either way. Turn it off if the picture is wrong. Changes when the app starts next.",
   "hours": "Downloads only start inside this window, e.g. overnight; one still running pauses when it closes. Download now in Activity skips the wait.",
   "keepfree": "Downloads and conversions never leave less than this free. One that doesn't fit waits for room; smaller ones keep going.",
-  "language": "The app's menus and messages in your language. Game names, descriptions and platform names come from RomM as they are.",
+  "language": "The app's menus and messages in your language. Game names, descriptions and platform names come from RomM as they are. Spotted a wrong translation? The Translating page of the documentation says how to fix it.",
   "manuals": "Brings each game's PDF manual from RomM; it opens from the game's menu in EmulationStation.",
   "maxfps": "The most frames a second the app draws. Fewer use less power and leave more of the processor to downloads. Best is a limit your screen's rate is a multiple of, such as 60 on a 120 Hz screen.",
   "notify": "A popup in EmulationStation when background downloads finish.",

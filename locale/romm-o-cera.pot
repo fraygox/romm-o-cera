@@ -9331,7 +9331,7 @@ msgid "Tells EmulationStation the game's region (its flag), languages and series
 msgstr ""
 
 #: romm/config.py
-msgid "The app's menus and messages in your language. Game names, descriptions and platform names come from RomM as they are."
+msgid "The app's menus and messages in your language. Game names, descriptions and platform names come from RomM as they are. Spotted a wrong translation? The Translating page of the documentation says how to fix it."
 msgstr ""
 
 #: romm/config.py

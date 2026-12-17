@@ -68,9 +68,10 @@ already on the box has **Get its update and DLC** in its Actions.
 
 Downloading many games at once (a list, a collection, Backlog, a collection
 kept on this box) brings each Switch game's update and DLC without asking.
-They can be bigger than the game, and the size the bulk prompt shows doesn't
-count them: each game checks the space for its own as it starts. **Updates
-and DLC with many games** in Settings turns that off.
+They can be bigger than the game. The size the bulk prompt shows is RomM's
+for the game's whole folder, so it counts them (and any older updates, which
+are not downloaded). **Updates and DLC with many games** in Settings turns
+that off.
 
 - Only the newest update comes: Eden turns on one at a time. Every DLC comes.
 - They never go into `roms/switch`, where EmulationStation would list each one

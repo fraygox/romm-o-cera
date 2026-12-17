@@ -9333,8 +9333,8 @@ msgid "Tells EmulationStation the game's region (its flag), languages and series
 msgstr "Indique à EmulationStation la région du jeu (son drapeau), les langues et les séries, d'après les tags des noms de fichiers et les métadonnées de RomM."
 
 #: romm/config.py
-msgid "The app's menus and messages in your language. Game names, descriptions and platform names come from RomM as they are."
-msgstr "Les menus et messages de l'app dans votre langue. Les noms de jeux, descriptions et noms de plateformes viennent de RomM tels quels."
+msgid "The app's menus and messages in your language. Game names, descriptions and platform names come from RomM as they are. Spotted a wrong translation? The Translating page of the documentation says how to fix it."
+msgstr "Les menus et messages de l'app dans votre langue. Les noms de jeux, descriptions et noms de plateformes viennent de RomM tels quels. Une traduction incorrecte ? La page « Translating » de la documentation explique comment la corriger."
 
 #: romm/config.py
 msgid "The big picture EmulationStation shows for a game: RomM's screenshot, or its box art. The small one stays the box art. RomM has a screenshot only when its config.yml scan: media: stores them."
