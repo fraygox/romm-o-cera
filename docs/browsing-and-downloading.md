@@ -28,7 +28,8 @@
   pill, what's behind it. **A** on a game opens [its page](#the-game-page), where
   left/right step along the shelf; **A** on a collection opens it. **X** on
   a game: more like this, or the whole shelf as a list (New in RomM is the
-  full **Recently added** list, Backlog opens [Backlog](#backlog)). On a
+  full **Recently added** list, Playing opens [Now playing](#your-romm-lists) and Backlog
+  opens [Backlog](#backlog)). On a
   touch screen a tap focuses a cover and a second tap opens it; a tap on a
   pill opens it.
 - **Recommended for you** (RomM 5.4 and newer): games RomM picks from what
@@ -90,6 +91,17 @@ keeping Settings' keep-free space), and a line per platform. Everything is
 queued in that order, however many there are; the ones that don't fit wait for room.
 **X Actions** has Free up space. **A** opens the selected game's page.
 
+### Your RomM lists
+
+Beside Backlog, **Collections › Browse by** has **Now playing** (the games
+you marked Now Playing in RomM, last played first) and **Your status**,
+which offers RomM's statuses: Incomplete, Finished, Completed 100%, Retired
+and Never Playing. Each opens a list that works like Backlog: the same rows,
+**Download all** (**Y**) with what fits now and what waits for room, Free
+up space under **X Actions**, and **A** for a game's page. A status you gave
+no game says so ("No games marked Retired"); a list RomM couldn't send says
+why, and opening it again tries once more.
+
 ## Collections
 
 ![Collections: shelves of cover mosaics](../screenshots/collections.png)
@@ -98,7 +110,7 @@ Your RomM collections as shelves of cover mosaics, one shelf per kind:
 **Top lists**, **Themes**, **Series**, then any kind of your own, **Your
 collections** (the ones without a kind), **Smart** (RomM's smart
 collections) and **Browse by** (RomM's own groupings: genre, franchise,
-series, company, game mode; and your Backlog). Every tile carries a thin
+series, company, game mode; and your Backlog, Now playing and Your status). Every tile carries a thin
 green line along its foot for how much of that collection is on this box
 (a tick when all of it is), with the count under its name ("17 of 48
 here"). Up/down move between shelves, left/right along one, L/R a page.

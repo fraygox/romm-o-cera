@@ -5,9 +5,9 @@
   collection   collections (RomM's own and the virtual ones)
   games        a game list, Search
   compare      Compare with RomM, inside a platform or a collection
-  game         a game's own page
+  game         a game's own page and its RetroAchievements
   gamenight    Game night: a random game for tonight's players
-  backlog      your RomM backlog and Download my backlog
+  backlog      your RomM lists (Backlog, Now playing, one per status) and downloading all of one
   downloads    the download queue
   text_input   a text setting, typed on the shared keyboard (rbui/widgets/keyboard.py)
   settings     Settings

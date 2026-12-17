@@ -235,6 +235,17 @@ def test_the_backlog_shelf_opens_the_backlog(home, rb):
     assert isinstance(app.stack[-1], rb.BacklogScreen)
 
 
+def test_the_playing_shelf_opens_the_now_playing_list(home, rb):
+    app = home.app
+    home.focus_shelf("playing", 0)
+    app.dispatch("x")
+    m = app.modal
+    m.sel = next(i for i, e in enumerate(m.entries) if e and e[0] == "See the whole shelf")
+    app.dispatch("ok")
+    scr = app.stack[-1]
+    assert isinstance(scr, rb.MyListScreen) and scr.name == "playing" and scr.crumbs()[-1] == "Now playing"
+
+
 def test_new_in_romm_opens_as_recently_added_once(home, rb):
     app = home.app
     assert "Recently added" not in [label for _, label, _ in home.RAIL]

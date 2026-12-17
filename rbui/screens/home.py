@@ -13,7 +13,7 @@ from rbui.screens.collection import collection_items, CollectionArt, CollectionS
 from rbui.screens.games import GameListScreen, SearchScreen, more_like
 from rbui.screens.versions import versions_entry
 from rbui.screens.gamenight import GameNightScreen, Scope
-from rbui.screens.backlog import BacklogScreen
+from rbui.screens.backlog import BacklogScreen, MyListScreen
 from rbui.modals import ActionMenu, DownloadConfirm, ManageMenu
 from rbui.screens.downloads import DownloadsScreen
 from rbui.screens.game import GameScreen
@@ -344,7 +344,7 @@ class HomeScreen(Screen):
             return app.push(GameListScreen(app, _("Recently added"), order_by="id_desc"))
         if key == "backlog":
             return app.push(BacklogScreen(app))
-        app.push(GameListScreen(app, _("Playing"), static=list(self.lists[key]["items"]), crumb=N_("Playing")))
+        app.push(MyListScreen(app, "playing"))
 
     def game_actions(self, rom, shelf):
         """X on a game: what the list's menus offer for it, its page, and its shelf as a list."""

@@ -14,7 +14,7 @@ from rbui.modals import ActionMenu
 from rbui.screens.base import Screen
 from rbui.screens.compare import compare_entry
 from rbui.screens.games import GameListScreen
-from rbui.screens.backlog import BacklogScreen
+from rbui.screens.backlog import BacklogScreen, MyListScreen, status_chooser
 from rbui.screens.gamenight import GameNightScreen, Scope
 from rbui.widgets.layout import hint_actions, list_head, Panel, split
 from rbui.widgets.tiles import collection_tile, collection_tile_h, cover_capacity, mosaic, Shelf
@@ -56,12 +56,14 @@ FOCUS_WAIT = 0.4                    # seconds a tile keeps the focus before its 
 KEPT = N_("Kept on this box")       # the shelf of the collections kept up with RomM (romm/tracked.py)
 ROMS_KEPT = 12                      # collections whose games stay in memory (the focused ones, latest last)
 YOURS, SMART, BROWSE, BACKLOG = N_("Your collections"), N_("Smart"), N_("Browse by"), N_("Backlog")
+PLAYING, STATUSES = N_("Now playing"), N_("Your status")     # your RomM lists' doors beside Backlog
 # "All <shelf>" (Y on a shelf) for the shelves the app names; another kind's is "All " and its word
 ALL_OF = {"top": N_("All top lists"), "theme": N_("All themes"), "series": N_("All series"),
           "yours": N_("All your collections"), "smart": N_("All smart")}
 # the app's own shelf and door names (kept in English in the records, the ids and the tests),
 # translated where they're shown; a kind or shelf named after RomM's collections is shown as it is
-NAMED = set(FIXED.values()) | {label for _vt, label, _u in VIRTUAL_TYPES} | {KEPT, YOURS, SMART, BROWSE, BACKLOG}
+NAMED = set(FIXED.values()) | {label for _vt, label, _u in VIRTUAL_TYPES} | \
+    {KEPT, YOURS, SMART, BROWSE, BACKLOG, PLAYING, STATUSES}
 
 
 def shown(label):
@@ -151,14 +153,14 @@ def group_collections(regular, smart=(), kept=lambda it: False):
         out.insert(0, {"key": "kept", "label": KEPT, "items": mine})
     doors = [{"full": label, "name": label, "kind": "", "group": BROWSE, "count": None, "browse": vt,
               "unit": unit, "id": vt} for vt, label, unit in VIRTUAL_TYPES]
-    doors.append({"full": BACKLOG, "name": BACKLOG, "kind": "", "group": BROWSE, "count": None,
-                  "screen": "backlog", "unit": "", "id": "backlog"})
+    doors += [{"full": label, "name": label, "kind": "", "group": BROWSE, "count": None, "screen": key, "unit": "",
+               "id": key} for key, label in (("backlog", BACKLOG), ("playing", PLAYING), ("statuses", STATUSES))]
     out.append({"key": "browse", "label": BROWSE, "items": doors})
     return out
 
 
 def door(it):
-    """A tile that opens another screen (Browse by, Backlog), not a collection of games."""
+    """A tile that opens another screen (Browse by, your RomM lists), not a collection of games."""
     return bool(it.get("browse") or it.get("screen"))
 
 
@@ -424,6 +426,10 @@ class CollectionScreen(Screen):
         app = self.app
         if it.get("screen") == "backlog":
             app.push(BacklogScreen(app))
+        elif it.get("screen") == "statuses":
+            status_chooser(app)
+        elif it.get("screen"):
+            app.push(MyListScreen(app, it["screen"]))
         elif it.get("browse"):
             app.push(CollectionScreen(app, it["browse"], it["name"]))
         else:
@@ -582,7 +588,7 @@ class CollectionScreen(Screen):
             for i, ln in enumerate(lines):
                 text(c, self.f.h3, ln, (dr.centerx, y + i * 24), theme.TEXT if on else theme.DIM, "center")
             if it.get("screen"):
-                text(c, self.f.tiny, _("your RomM list"), (dr.centerx, y + len(lines) * 24 + 4), theme.FAINT, "center",
+                text(c, self.f.tiny, _("your RomM lists") if it["screen"] == "statuses" else _("your RomM list"), (dr.centerx, y + len(lines) * 24 + 4), theme.FAINT, "center",
                      maxw=dr.width - 16)
             return dr
         st = self.state(it)
@@ -654,10 +660,19 @@ class CollectionScreen(Screen):
             if it.get("browse"):
                 p.title(shown(it["name"]), sub=_("RomM's own grouping"))
                 p.prose(_v(VIRTUAL_ABOUT[it["browse"]][1]), lines=4)
-            else:
+            elif it["screen"] == "backlog":
                 p.title(_("Backlog"), sub=_("Your RomM list"))
                 # i18n: Backlogged is RomM's own name for the status: write it as RomM's web page shows it in your language
                 p.prose(_("The games you marked as Backlogged in RomM, with what fits on this box now."), lines=3)
+            elif it["screen"] == "playing":
+                p.title(shown(PLAYING), sub=_("Your RomM list"))
+                # i18n: Now Playing is RomM's own name for the mark: write it as RomM's web page shows it in your language
+                p.prose(_("The games you marked as Now Playing in RomM, with what fits on this box now."), lines=3)
+            else:
+                p.title(shown(STATUSES), sub=_("Your RomM lists"))
+                names = ", ".join(_v(rommlib.LIST_LABELS[k]) for k in rommlib.STATUS_LISTS)
+                # i18n: %s lists RomM's own names for its statuses: "Incomplete, Finished, Retired..."
+                p.prose(_("Your games by the status you gave them in RomM: %s.") % names, lines=4)
             return
         st = self.state(it)
         here, rest = st["here"], it["count"] - st["here"]

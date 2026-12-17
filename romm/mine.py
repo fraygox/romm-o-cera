@@ -14,15 +14,25 @@ STATUS_LABELS = {"incomplete": _i18n.N_("Incomplete"),
                  "retired": _i18n.N_("Retired"),                  # i18n: RomM's own name for this status: write it as RomM's web page shows it in your language
                  "never_playing": _i18n.N_("Never Playing")}      # i18n: RomM's own name for this status: write it as RomM's web page shows it in your language
 
-# your lists: name -> (RomM's statuses filter values, any of them; order_by; order_dir)
+# your lists: name -> (RomM's statuses filter values, any of them; order_by; order_dir). Now
+# Playing and Backlogged are RomM's two flags; the rest one each of its statuses (RomUserStatus)
 USER_LISTS = {
     "playing": (("now_playing",), "last_played", "desc"),
     "backlog": (("backlogged",), "name", "asc"),
-    "finished": (("finished", "completed_100"), "last_played", "desc"),
     "incomplete": (("incomplete",), "last_played", "desc"),
+    "finished": (("finished",), "last_played", "desc"),
+    "completed_100": (("completed_100",), "last_played", "desc"),
     "retired": (("retired",), "name", "asc"),
     "never_playing": (("never_playing",), "name", "asc"),
 }
+# each list's name as the screens show it, and RomM's own name for the mark that puts a game on
+# it (its web page's words); STATUS_LISTS: the ones behind Your status, in RomM's order
+LIST_LABELS = {"playing": _i18n.N_("Now playing"), "backlog": _i18n.N_("Backlog"), **STATUS_LABELS}
+# i18n: RomM's own name for this mark: write it as RomM's web page shows it in your language
+LIST_MARKS = {"playing": _i18n.N_("Now Playing"),
+              "backlog": _i18n.N_("Backlogged"),     # i18n: RomM's own name for this mark: write it as RomM's web page shows it in your language
+              **STATUS_LABELS}
+STATUS_LISTS = ("incomplete", "finished", "completed_100", "retired", "never_playing")
 
 
 def utc_seconds(stamp):

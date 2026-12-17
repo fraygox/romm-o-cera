@@ -45,7 +45,8 @@ def test_on_user_list_matches_romm_statuses_filter():
         return {"rom_user": ru}
     assert rommlib.on_user_list(rom(now_playing=True), "playing")
     assert rommlib.on_user_list(rom(backlogged=True), "backlog")
-    assert rommlib.on_user_list(rom(status="completed_100"), "finished")
+    assert rommlib.on_user_list(rom(status="completed_100"), "completed_100")
+    assert not rommlib.on_user_list(rom(status="completed_100"), "finished")       # each status its own list
     assert rommlib.on_user_list(rom(status="finished"), "finished")
     assert not rommlib.on_user_list(rom(status="retired"), "finished")
     assert not rommlib.on_user_list(rom(backlogged=True, hidden=True), "backlog")
@@ -90,8 +91,9 @@ def test_user_lists_are_filtered_and_ordered_by_romm(isolated, fast_mock_url):
     rest = api.user_list("backlog", offset=8, limit=50)
     assert len(rest["items"]) == 12
     assert all(rommlib.user_status(r)["backlogged"] for r in back["items"] + rest["items"])
-    fin = api.user_list("finished", limit=100)
-    assert {rommlib.user_status(r)["status"] for r in fin["items"]} == {"finished", "completed_100"}
+    for name in rommlib.STATUS_LISTS:                                    # one list each of RomM's statuses
+        got = api.user_list(name, limit=100)
+        assert got["items"] and {rommlib.user_status(r)["status"] for r in got["items"]} == {name}
     gba = api.user_list("playing", platform_ids=[3])
     assert [r["name"] for r in gba["items"]] == ["Apotris"]
 

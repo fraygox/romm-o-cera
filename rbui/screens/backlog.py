@@ -1,7 +1,9 @@
-"""Backlog: the games you marked Backlogged in RomM, in RomM's order, and what Download my backlog
-would fetch: what fits in the space left now and what waits for room."""
+"""Your RomM lists: Backlog (the games you marked Backlogged in RomM), Now playing and one per
+RomM status (Finished, Retired...), each in RomM's order, and what downloading all of it would
+fetch: what fits in the space left now and what waits for room. Your status is the chooser of
+the status lists."""
 import rommlib
-from rommlib import human_size, tr as _, trn as _n
+from rommlib import human_size, tr as _, trn as _n, trv as _v
 from rbui import pads, theme
 from rbui.theme import H, W
 from rbui.draw import rom_title, scroll_text, text
@@ -37,22 +39,56 @@ def backlog_plan(app, roms, fit):
             "platforms": sorted(((k, n, b) for k, (n, b) in per.items()), key=lambda x: (-x[2], x[0]))}
 
 
-class BacklogScreen(ListScreen):
-    """A plays or downloads the game, Y downloads the whole backlog (what fits first, the rest
-    waits for room), X: the actions (Free up space among them)."""
+def status_chooser(app):
+    """Your status: RomM's statuses (Finished, Retired...) to pick a list from."""
+    entries = []
+    for name in rommlib.STATUS_LISTS:
+        label = _v(rommlib.LIST_LABELS[name])
+        entries.append((label, _("The games you marked %s in RomM") % _v(rommlib.LIST_MARKS[name]),
+                        lambda name=name: app.push(MyListScreen(app, name))))
+    app.modal = ActionMenu(app, _("Your status"), entries)
+
+
+class MyListScreen(ListScreen):
+    """One of your RomM lists (rommlib.USER_LISTS: "backlog", "playing", "finished"...). A plays
+    or downloads the game, Y downloads the whole list (what fits first, the rest waits for
+    room), X: the actions (Free up space among them)."""
     ROWS, ROW_H = 9, 56
     PAGE = 100
-    # every game on the backlog, each kept to what a download and these rows need (a whole
+    # every game on the list, each kept to what a download and these rows need (a whole
     # record is ~14 KB: 5,000 of them would be 70 MB; this, about 4 KB each)
     KEEP = rommlib.BULK_FIELDS + ("rom_user",)
 
-    def __init__(self, app):
+    def __init__(self, app, name):
         super().__init__(app)
+        self.name = name
         self.gen = 0
         self.load()
 
+    def title(self):
+        return _v(rommlib.LIST_LABELS[self.name])
+
+    def words(self):
+        """What the screen says, the backlog's in its own words."""
+        if self.name == "backlog":
+            return {"loading": _("Loading your backlog…"), "empty": _("Nothing on your backlog"),
+                    # i18n: Backlogged is RomM's own name for the status: write it as RomM's web page shows it in your language
+                    "how": _("Mark games as Backlogged in RomM and they show up here."),
+                    "all": _("Download my backlog"), "ask": _("Download my backlog?"),
+                    "done": _("Every game on your backlog is on this box or queued"),
+                    "here": _("Every game on your backlog is on this box already, or on its way."),
+                    "listing": _("Still listing your backlog…"), "order": _("Queued in your backlog's order.")}
+        mark = _v(rommlib.LIST_MARKS[self.name])
+        # i18n: %s is RomM's own name for a status or mark (Finished, Now Playing)
+        return {"loading": _("Loading your games…"), "empty": _("No games marked %s") % mark,
+                "how": _("Mark games as %s in RomM and they show up here.") % mark,
+                "all": _("Download all"), "ask": _("Download every game on this list?"),
+                "done": _("Every game on this list is on this box or queued"),
+                "here": _("Every game on this list is on this box already, or on its way."),
+                "listing": _("Still listing your games…"), "order": _("Queued in the list's order.")}
+
     def crumbs(self):
-        return self.trail(_("Backlog"))
+        return self.trail(self.title())
 
     def enter(self):
         self.plan_sig = None                        # back from Free up space: the room changed
@@ -67,7 +103,7 @@ class BacklogScreen(ListScreen):
         seen = set()
 
         def fetch(off):
-            app.bg(lambda: app.api.user_list("backlog", offset=off, limit=self.PAGE),
+            app.bg(lambda: app.api.user_list(self.name, offset=off, limit=self.PAGE),
                    lambda got: landed(off, got), failed)
 
         def landed(off, got):
@@ -133,19 +169,20 @@ class BacklogScreen(ListScreen):
     def download_all(self):
         p = self.plan
         if not p or not p["todo"]:
-            self.app.toast(_("Every game on your backlog is on this box or queued"), theme.AMBER)
+            self.app.toast(self.words()["done"], theme.AMBER)
             return
-        self.app.queue_many(p["todo"], _("Download my backlog?"))
+        self.app.queue_many(p["todo"], self.words()["ask"])
 
     def menu_entries(self):
         app, rom, p = self.app, self.current(), self.plan
+        verb = self.words()["all"]
         e = []
         if rom is not None and self.verb_label(rom):
             e.append((self.verb_label(rom), rom_title(rom), lambda: press_verb(app, rom)))
         if p is None:
-            e.append((_("Download my backlog"), _("Working out what fits…"), None))
+            e.append((verb, _("Working out what fits…"), None))
         elif p["todo"]:
-            e.append((_("Download my backlog"), _n("{n:,} games, {size}", "{n:,} games, {size}", len(p["todo"])).format(
+            e.append((verb, _n("{n:,} games, {size}", "{n:,} games, {size}", len(p["todo"])).format(
                 n=len(p["todo"]), size=human_size(p["fit_bytes"] + p["wait_bytes"])), self.download_all))
         e.append((_("Free up space"), _("Pick games on this box to delete"), lambda: app.push(FreeUpScreen(app))))
         e.append((_("Reload from RomM"), "", self.load))
@@ -156,7 +193,7 @@ class BacklogScreen(ListScreen):
         h = [("A", _("Open"))] if rom is not None else []
         h.append(("X", pads.ACTIONS))
         if self.plan and self.plan["todo"]:
-            h.append(("Y", _("Download my backlog")))
+            h.append(("Y", self.words()["all"]))
         return self.list_hints(*h)
 
     def action(self, a):
@@ -166,7 +203,7 @@ class BacklogScreen(ListScreen):
         if a == "ok" and rom is not None:
             self.app.push(GameScreen(self.app, rom, source=self))
         elif a == "x":
-            self.app.modal = ActionMenu(self.app, _("Backlog"), self.menu_entries())
+            self.app.modal = ActionMenu(self.app, self.title(), self.menu_entries())
         elif a == "y":
             self.download_all()
         else:
@@ -195,12 +232,11 @@ class BacklogScreen(ListScreen):
         if self.draw_load_error(c):
             return
         if not self.items:
-            text(c, f.h2, _("Loading your backlog…") if self.loading else _("Nothing on your backlog"),
-                 (W // 2, H // 2 - 20), theme.DIM, "center")
+            w = self.words()
+            text(c, f.h2, w["loading"] if self.loading else w["empty"], (W // 2, H // 2 - 20), theme.DIM, "center",
+                 maxw=W - 96)
             if not self.loading:
-                # i18n: Backlogged is RomM's own name for the status: write it as RomM's web page shows it in your language
-                text(c, f.body, _("Mark games as Backlogged in RomM and they show up here."), (W // 2, H // 2 + 20),
-                     theme.FAINT, "center")
+                text(c, f.body, w["how"], (W // 2, H // 2 + 20), theme.FAINT, "center", maxw=W - 96)
             return
         if not self.loading and self.plan_sig != self.queue_sig():
             self.replan()
@@ -212,7 +248,7 @@ class BacklogScreen(ListScreen):
         listed = self.total if not self.filtered else n
         note = _("{listed:,} in RomM · {here:,} on this box").format(listed=listed, here=p["here"]) if p else \
             _("{:,} in RomM").format(listed)
-        list_head(c, f, lst, _("Backlog"), note)
+        list_head(c, f, lst, self.title(), note)
         for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width):
             rom = self.items[i]
             label, sub, status, col, tick = rows[i] if i < len(rows) else self.row(rom)
@@ -224,16 +260,15 @@ class BacklogScreen(ListScreen):
     def draw_panel(self, c, pan):
         f, p = self.f, self.plan
         rom = self.current()
+        w = self.words()
         pn = Panel(c, f, pan, app=self.app, key=self.sel, slot="backlog-panel")
-        pn.title(_("Download my backlog"), lines=1)
+        pn.title(w["all"], lines=1)
         if p is None:
-            pn.prose(_("Still listing your backlog…") if self.loading else _("Working out what fits…"), color=theme.DIM,
-                     lines=2)
+            pn.prose(w["listing"] if self.loading else _("Working out what fits…"), color=theme.DIM, lines=2)
             return
         todo = p["todo"]
         if not todo:
-            pn.prose(_("Every game on your backlog is on this box already, or on its way.") if self.items else "",
-                     lines=3)
+            pn.prose(w["here"] if self.items else "", lines=3)
             return self.draw_game(pn, rom)
         total = p["fit_bytes"] + p["wait_bytes"]
         nf, nw = len(todo) - len(p["wait"]), len(p["wait"])
@@ -256,7 +291,7 @@ class BacklogScreen(ListScreen):
                 _("All of them wait for room.")
             note += " " + _("{X} %s has Free up space.") % pads.ACTIONS
         else:
-            note = _("Queued in your backlog's order.")
+            note = w["order"]
         pn.prose(note, color=theme.FAINT, lines=2, line_h=21)
         room = int((pn.room() - 96) // 24)
         for name, n, b in p["platforms"][:max(0, room)]:
@@ -284,3 +319,10 @@ class BacklogScreen(ListScreen):
             s = _("Fits now: %s to download.") % human_size(rom.get("fs_size_bytes"))
         scroll_text(pn.c, self.f.small, s, (pn.x, pn.y, pn.w, min(pn.room(), 42)), theme.DIM, key=rom["id"],
                     line_h=21, slot="backlog-game")
+
+
+class BacklogScreen(MyListScreen):
+    """Backlog: the games you marked Backlogged in RomM."""
+
+    def __init__(self, app):
+        super().__init__(app, "backlog")

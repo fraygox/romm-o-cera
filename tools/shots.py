@@ -427,6 +427,18 @@ def install_backlog():
         lib.mark(r, sy, [p])
 
 
+def my_list(name, empty=False, failed=False):
+    """One of your RomM lists (Now playing, Finished...) as Backlog's screen; empty: RomM has no game
+    marked so; failed: RomM couldn't be reached (reset() puts the real listing back)."""
+    if empty or failed:
+        def user_list(*a, **k):
+            if failed:
+                raise rommlib.RommError("RomM error HTTP 503 on /api/roms")
+            return {"items": [], "total": 0, "filtered": False}
+        app.api.user_list = user_list
+    app.push(rb.MyListScreen(app, name))
+
+
 def game_night(players=0, here=False, rolls=4, scope=None, then=None):
     """Game night from Home after a few rolls (the same ones every run)."""
     import random
@@ -1060,6 +1072,13 @@ SCENES = [
     ("game-night-empty", lambda: game_night(players=4, here=True, rolls=1, scope=rb.Scope("Weekend Favourites", pool=[]))),
     ("backlog", lambda: (install_backlog(), app.push(rb.BacklogScreen(app)),
                          setattr(app, "_after", lambda: [app.dispatch("down") for _ in range(3)]))),
+    ("my-list-playing", lambda: my_list("playing")),
+    ("my-list-finished", lambda: my_list("finished")),
+    ("my-list-empty", lambda: my_list("retired", empty=True)),
+    ("my-list-failed", lambda: my_list("incomplete", failed=True)),
+    ("collections-door-playing", lambda: collections_at(-1, 6)),
+    ("collections-door-statuses", lambda: collections_at(-1, 7)),
+    ("status-chooser", lambda: collections_at(-1, 7, door=True)),
     ("backlog-tight", lambda: (install_backlog(), app.cfg.update(keep_free_gb=636),
                                app.push(rb.BacklogScreen(app)))),
     ("home-recommended", lambda: setattr(app, "_after", lambda: app.stack[0].focus_shelf("recommended", 1))),
@@ -1286,6 +1305,7 @@ def reset():
     if os.path.exists(ENC3DS):
         os.remove(ENC3DS)
     del app.stack[1:]
+    app.api.__dict__.pop("user_list", None)      # my_list's stand-in
     app.stack[0].focus = None
     rb.apply_theme(app.theme_key())          # a theme a picker scene previewed
     app.modal = None
