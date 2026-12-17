@@ -224,30 +224,59 @@ another region or revision of the game is already on the box.
 ## The game page
 
 **A** on a game anywhere (a list, a Home shelf, Game night, Backlog, Games
-from RomM) opens its page (on Home, A on a game that's already on the box plays it): the cover
-over a soft backdrop, its facts and description, and your side of RomM in
-one strip: your status (Playing, On your backlog, Finished…), your rating,
-your newest note, and your RetroAchievements progress ("12 of 40
-achievements"). Up to three
-screenshots sit under it, and a QR code opens the game's page in RomM on
-your phone. Anything RomM doesn't have is left out: with no RetroAchievements
-account linked in your RomM profile, the page shows no progress at all.
+from RomM) opens its page (on Home, A on a game that's already on the box plays it).
+The top is the same hero as Home's: a screenshot fills the right of the screen,
+and at the left are the title, the platform, year and developer, the
+description, your status (Playing, On your backlog, Finished…), genres, how many
+play, how far you've got, your rating in stars, and one line saying where the
+game stands. Anything RomM doesn't have is left out.
 
-- **A** is the game's one action: **Download** (A again in the prompt
-  downloads it), or **Play now** when it's on the box. Then the facts set the
-  box's copy beside RomM's ("On this box: CHD · 257 MB · roms/psx", "In RomM:
-  zip · 515 MB") and the strip says when you last played it here.
+The state line gives the facts behind what **A** does, and the hint bar names
+it; there is no button for it on the page:
+
+| The state line says | A |
+|---|---|
+| Not on this box: 512 KB to download into roms/nes, 599.8 GB free (or "…as CHD" for a game converted after the download, or "…more than the 2.0 GB free here") | **Download** (A again in the prompt downloads it) |
+| In the download queue, 2 ahead of it (or why it waits: on hold, the download hours, space, a retry) | **Pause** |
+| Downloading 42%, 1 min left, 5.0 MB/s, with its bar | **Pause** |
+| Unpacking, or Checking the file… | **Pause** |
+| Paused at 42% | **Resume** |
+| Download failed: and RomM's reason | **Retry download** |
+| On this box, in roms/nes, played 3 days ago, 4 plays (and "compressing to CHD…" while that runs) | **Play now** |
+| No Batocera system for this platform | nothing |
+
+Under it, tabs (**LB/RB**, or tap one), each shown only when there's
+something in it:
+
+- **About**: the facts: size (with what it takes unpacked) and format, or for
+  a game on the box its copy beside RomM's ("On this box: CHD · 257.0 MB", "In
+  RomM: ZIP · 300.0 MB"); region, manual, the folder it goes to, update and
+  DLC, soundtrack, and its other versions. A QR code at the right opens the
+  game's page in RomM on your phone. When the description is too long for the
+  top (or the text size is Large or Extra large), the rest of it starts the
+  About tab, and **up/down** scroll it.
+- **Screenshots**: up to five; the one shown fills the right of the screen.
+  **Y** shows the next one, or tap one.
+- **Achievements** (when your RomM profile has a RetroAchievements account
+  linked): how many you've earned and your points, your newest three, and the
+  way to the whole list (**Y**, or tap it). The list shows the selected one in
+  full at the top, its description and when you earned it, with tabs for All,
+  Earned and To earn.
+- **Notes**: your newest note on the game in RomM.
+
+The other buttons:
+
 - **X** opens the game's Actions: More like this, Game night (from the list
-  it came from), **Achievements** for a game with a RetroAchievements set
-  (when your RomM has an account linked: its achievements with their
-  descriptions and points, the ones you earned first, ticked and dated), and for a game on the box Delete and Download again (for one put here
-  another way, the confirm says it wasn't downloaded by RomM-o-Cera and lists
-  the files that go or get replaced). A Switch game on the box whose update
-  and DLC RomM has (or a PS4 `.zar` game whose DLC it has) also gets **Get its update and DLC** and, once they're
+  it came from), **Achievements**, and for a game on the box Delete and
+  Download again (for one put here another way, the confirm says it wasn't
+  downloaded by RomM-o-Cera and lists the files that go or get replaced). A
+  Switch game on the box whose update and DLC RomM has (or a PS4 `.zar` game
+  whose DLC it has) also gets **Get its update and DLC** and, once they're
   here, **Remove its update and DLC** (see
   [Switch updates and DLC](#switch-updates-and-dlc); for a PS4 game, **Get its
   DLC** and **Remove its DLC**).
-- **Y** opens the game's other versions, when RomM has any (see below).
+- **Y** opens the game's other versions, when RomM has any (see below), on
+  About and Notes.
 - **Left/right** go to the previous or next game of the list; **B** goes back.
 
 While picking several games, A still picks.
@@ -255,7 +284,7 @@ While picking several games, A still picks.
 ### Other versions of a game
 
 When RomM has other versions of a game (rom hacks, translations, revisions, other
-regions), its page names them beside the year and genre: "Also: French v1.2, Hard
+regions), its page's About tab names them: "Versions: French v1.2, Hard
 Mode v2.0". **Y** lists them over the page, with what each is, its size and whether it's
 on this box. **A** on one shows it on the same page, and Y there leads back. A
 list's panel names them above its button for the selected game.

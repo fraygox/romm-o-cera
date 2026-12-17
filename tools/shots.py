@@ -556,6 +556,60 @@ def game_achievements(menu=False, sel=0):
     app._after = after
 
 
+GAME_JOB = []                            # the game page's download states: the job a scene put in the queue
+
+
+def game_page_job(state, tab=None, then=None):
+    """The featured game's page while its download is in some state: "downloading", "queued"
+    (two ahead), "paused", "failed", "unpacking"; tab: the tab shown; then: pressed once drawn."""
+    rom = app.api.user_list("playing")["items"][0]
+    app.library.update(lambda inst: inst.pop(str(rom["id"]), None))      # (an earlier scene put it on the box)
+    gl = show_list(app.platform_by_id[rom["platform_id"]])
+    app.push(gl)
+    system = app.system_for(rom)
+    jobs = []
+    if state == "queued":
+        for k in range(2):
+            o = J({"id": 880000 + k, "name": "Lorem queued %d" % k, "fs_name": "x%d.zip" % k, "fs_size_bytes": MB}, system)
+            o.state, o.retry_at = (J.DOWNLOADING if k == 0 else J.QUEUED), LATER
+            jobs.append(o)
+    j = J(rom, system)
+    j.total_bytes = 128 * 1024
+    if state == "downloading":
+        j.state, j.done_bytes, j.speed, j.last_data = J.DOWNLOADING, 54 * 1024, 1024, time.time() + 10 ** 6
+    elif state == "queued":
+        j.state, j.retry_at = J.QUEUED, LATER
+    elif state == "paused":
+        j.state, j.done_bytes, j.user_paused = J.PAUSED, 54 * 1024, True
+    elif state == "failed":
+        j.state, j.message = J.FAILED, "RomM error HTTP 503 on the file: the server is busy."
+    elif state == "unpacking":
+        j.state, j.done_bytes = J.EXTRACTING, 128 * 1024
+    jobs.append(j)
+    GAME_JOB[:] = jobs
+    app.downloader.jobs.extend(jobs)
+    app.downloader.hold = False
+    page = rb.GameScreen(app, rom, source=gl)
+    if tab:
+        page.tab = tab
+    app.push(page)
+    if then:
+        app._after = then
+
+
+def game_page_tab(tab, here=False, text=None):
+    """The featured game's page on one of its tabs."""
+    game_page(here=here)
+    app.stack[-1].tab = tab
+
+
+def game_page_nosystem():
+    """The page of a game on a platform no Batocera system takes: A does nothing, the state line says why."""
+    plat = next(p for p in app.unmapped if p.get("fs_slug") == "switch")     # (no Switch in the harness's ES)
+    rom = app.api.roms(platform_ids=[plat["id"]], limit=5)["items"][0]
+    app.push(rb.GameScreen(app, rom))
+
+
 def eden(state):
     """A Switch system run by Eden (state "found": its config doesn't list the update and DLC
     folder yet; "ready": it does), or none (None)."""
@@ -1383,6 +1437,15 @@ SCENES = [
     ("game-achievements-actions", lambda: game_achievements(menu=True)),
     ("game-achievements", lambda: game_achievements(sel=1)),
     ("game-achievements-unearned", lambda: game_achievements(sel=7)),
+    ("game-page-shots", lambda: game_page_tab("shots")),
+    ("game-page-achievements-tab", lambda: game_page_tab("ach")),
+    ("game-page-notes", lambda: game_page_tab("notes")),
+    ("game-page-downloading", lambda: game_page_job("downloading", tab="notes")),
+    ("game-page-queued", lambda: game_page_job("queued")),
+    ("game-page-paused", lambda: game_page_job("paused")),
+    ("game-page-failed", lambda: game_page_job("failed")),
+    ("game-page-unpacking", lambda: game_page_job("unpacking")),
+    ("game-page-no-system", lambda: game_page_nosystem()),
     ("switch-page", lambda: switch_page()),
     ("switch-download", lambda: switch_page(then=lambda: app.dispatch("ok"))),
     ("switch-download-no-eden", lambda: switch_page(state=None, then=lambda: app.dispatch("ok"))),
@@ -1459,6 +1522,8 @@ def reset():
     rommlib.orbis_supported, rommlib.not_unpacked = PS4_REAL      # ps4_packages' stand-ins
     app.downloader.jobs[:] = [j for j in app.downloader.jobs if j.rom["id"] != PS4_ROM["id"]]
     rommlib.VERSION_LABEL = VERSION_LABEL         # a nightly's label (whats-new-nightly)
+    app.downloader.jobs[:] = [j for j in app.downloader.jobs if j not in GAME_JOB]     # the game page's download states
+    GAME_JOB[:] = []
 
 
 VERSION_LABEL = rommlib.VERSION_LABEL

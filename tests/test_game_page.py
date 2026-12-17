@@ -1,7 +1,9 @@
 """The game page: a list's A opens it (picking still picks), A there is the game's verb (A, A
-downloads; Play now when it's here), X its Actions, left/right the list's previous/next game;
-the box's copy against RomM's, plays here, your RomM strip, screenshots through the shared
-budgeted image store; every piece hidden when RomM has nothing for it."""
+downloads; Play now when it's here; Pause and Resume a download), named in the hint bar with the
+state line saying the same, X its Actions, Y the tab's own, LB/RB the tabs (each only with
+something in it), left/right the list's previous/next game; the box's copy against RomM's, plays
+here, your RomM, screenshots through the shared budgeted image store; every piece hidden when
+RomM has nothing for it."""
 import os
 import time
 
@@ -111,11 +113,12 @@ def test_on_the_box_a_plays_and_the_facts_compare_the_copies(rb, app, monkeypatc
     page = rb.GameScreen(app, rom)
     app.push(page)
     facts = dict(page.facts(page.record()))
-    assert facts["On this box"] == "CHD · 257.0 MB · roms/psx"
+    assert facts["On this box"] == "CHD · 257.0 MB" and facts["Folder"] == "roms/psx"
     assert facts["In RomM"] == "ZIP · 300.0 MB" and "Size" not in facts
-    (word, stars, note, play), ra = page.strip_rows(page.record())
-    assert play == "Played here 3 days ago · 4 plays"
+    (word, stars, note, play), ra = page.your_romm(page.record())
+    assert play["playcount"] == 4
     assert page.hints()[0] == ("A", "Play now")
+    assert page.state()[2:4] == ("here", "On this box, in roms/psx, played 3 days ago, 4 plays")
     page.action("ok")
     assert played == [1]
     _draw(app, page)
@@ -130,16 +133,27 @@ def test_play_now_says_why_it_cannot_start(rb, app, monkeypatch):
     assert app.toasts[-1][0] == "It's still downloading" and app.modal is None
 
 
-def test_your_romm_strip_reads_status_rating_note_and_ra(rb, app):
+def test_your_romm_reads_status_rating_note_and_ra_and_each_tab_shows_with_content(rb, app):
     rom = _rich()
     app.details[rom["id"]] = rom
     page = rb.GameScreen(app, rom)
-    (word, stars, note, play), ra = page.strip_rows(page.record())
+    (word, stars, note, play), ra = page.your_romm(page.record())
     assert (word, stars, note, play) == ("On your backlog", 4, "Start on hard", None)
     assert ra == (12, 40, 3)
-    assert page.strip_height(page.record()) == 10 + 2 * 28
-    assert page.shot_count(page.record()) == [0, 1, 2]
-    _draw(app, page)
+    assert page.shot_count(page.record()) == [0, 1, 2, 3]
+    assert [k for k, _l in page.tabs(page.record())] == ["about", "shots", "ach", "notes"]
+    for tab in ("about", "shots", "ach", "notes"):
+        page.tab = tab
+        _draw(app, page)
+    page.tab = "shots"
+    assert ("Y", "Next screenshot") in page.hints()
+    page.action("y")
+    assert page.shown == 1
+    page.action("r1")
+    assert page.tab == "ach"
+    page.action("r1")
+    page.action("r1")                                       # the last one: stays
+    assert page.tab == "notes"
 
 
 def test_missing_data_hides_each_piece(rb, app):
@@ -149,16 +163,18 @@ def test_missing_data_hides_each_piece(rb, app):
     _draw(app, page)
     app.details[rom["id"]] = {}                              # couldn't be fetched
     rec = page.record()
-    assert page.shot_count(rec) == [] and page.strip_height(rec) == 0
-    app.api.me = lambda max_age=300: {}
+    assert page.shot_count(rec) == []
+    page.me = {}
     assert page.ra(rec) is None
     facts = [k for k, v in page.facts(rec) if v]
-    assert facts == ["Size", "Format"]
-    targets = _draw(app, page)
-    assert any(tuple(r)[3] == rb.VERB_H for r, _ in targets)  # the verb is still there, tappable
+    assert facts == ["Size", "Format", "Folder"]
+    assert [k for k, _l in page.tabs(rec)] == ["about"]     # one tab: no LB/RB
+    assert page.hints()[0] == ("A", "Download")
+    _draw(app, page)
     rom2 = _rom(2, platform_id=99)                           # no Batocera system
     page2 = rb.GameScreen(app, rom2)
     assert page2.hints()[0] == ("X", rb.pads.ACTIONS)
+    assert page2.state()[2:4] == ("none", "No Batocera system for this platform")
     _draw(app, page2)
 
 
@@ -250,7 +266,7 @@ def test_screenshots_use_the_shared_image_store_per_shot(rb, app, monkeypatch):
     assert rb.shot(c, app, rom, 1, pygame.Rect(0, 0, 270, 176)) is True
     assert ("crop", (270, 176)) in app.scaled_covers[("shot", 1, 1)][1]
     app.details[rom["id"]] = rom
-    assert rb.GameScreen(app, rom).shot_count(rom) == [1, 2]   # the missing one is left out
+    assert rb.GameScreen(app, rom).shot_count(rom) == [1, 2, 3]   # the missing one is left out
 
 
 def test_time_ago_and_box_copy(rb, app):
@@ -266,3 +282,65 @@ def test_time_ago_and_box_copy(rb, app):
     _install(app, rom, 3 << 20)
     got = rommlib.box_copy(app.library, rom, "psx")
     assert got["format"] == "CHD" and got["size"] == 3 << 20
+
+
+def test_a_and_the_state_line_agree_in_every_state(rb, app, monkeypatch):
+    """One reading of where the game stands gives both the hint's verb and the state line: A
+    pauses a download and resumes a paused one; a failed one says why and A retries."""
+    J = rommlib.Job
+    rom = _rom()
+    page = rb.GameScreen(app, rom)
+    app.push(page)
+    monkeypatch.setattr(rommlib, "free_bytes", lambda *a, **k: 600 << 30)
+    page.__dict__.pop("_free", None)
+    assert page.state()[1:4] == ("Download", "absent", "Not on this box: 300.0 MB to download into roms/psx, 600.0 GB free")
+    d = app.downloader
+    j = J(rom, "psx")
+    j.state, j.done_bytes, j.total_bytes, j.speed = J.DOWNLOADING, 150 << 20, 300 << 20, 5 << 20
+    j.last_data = time.time()
+    d.jobs.append(j)
+    key, verb, mark, words, frac = page.state()
+    assert (verb, mark, frac) == ("Pause", "busy", 0.5) and words == "Downloading 50%, 30 s left, 5.0 MB/s"
+    assert page.hints()[0] == ("A", "Pause")
+    paused = []
+    monkeypatch.setattr(d, "pause_job", lambda job: paused.append(job) or setattr(job, "state", J.PAUSED))
+    page.action("ok")
+    assert paused == [j]
+    assert page.state()[1:5] == ("Resume", "paused", "Paused at 50%", 0.5)
+    resumed = []
+    monkeypatch.setattr(d, "resume_job", lambda job: resumed.append(job))
+    page.action("ok")
+    assert resumed == [j]
+    j.state, j.retry_at = J.QUEUED, 0
+    other = J(_rom(9), "psx")
+    other.state = J.DOWNLOADING
+    d.jobs.insert(0, other)
+    d.hold = False
+    app.cfg["download_hours"] = ""
+    assert page.state()[1:4] == ("Pause", "busy", "In the download queue, 1 ahead of it")
+    d.jobs.remove(other)
+    j.state, j.message = J.FAILED, "RomM error HTTP 503."
+    assert page.state()[1:4] == ("Retry download", "failed", "Download failed: RomM error HTTP 503")
+    j.state = J.EXTRACTING
+    assert page.state()[1:4] == ("Pause", "busy", "Unpacking")
+    for state in (J.DOWNLOADING, J.PAUSED, J.FAILED, J.QUEUED):
+        j.state = state
+        _draw(app, page)
+
+
+def test_about_scrolls_when_it_holds_more_than_fits(rb, app, monkeypatch):
+    rom = _rich()
+    rom["summary"] = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. " * 40
+    app.details[rom["id"]] = rom
+    page = rb.GameScreen(app, rom)
+    _draw(app, page)
+    assert page.about_max > 0
+    page.action("down")
+    assert page.about_off > 0
+    for _ in range(200):
+        page.action("down")
+    assert page.about_off == page.about_max
+    _draw(app, page)
+    page.tab = "notes"
+    page.action("up")                                       # only About scrolls
+    assert page.about_off == page.about_max

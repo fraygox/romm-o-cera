@@ -128,31 +128,36 @@ def test_the_space_legend_goes_single_column_when_its_labels_dont_fit(rb, fonts)
 
 # ---- the game page
 
-def test_the_games_note_fits_under_its_verb(rb, app, monkeypatch):
+def test_the_state_line_says_where_a_download_goes_and_keeps_numbers_whole(rb, app, monkeypatch):
+    """The state line carries what the old verb's note said (the folder, what it becomes), and a
+    number never wraps away from its unit."""
     rom = {"id": 1, "name": "Lorem", "platform_id": 7, "fs_name": "Lorem.zip", "fs_extension": "zip",
            "fs_size_bytes": 1 << 20}
     monkeypatch.setattr(app, "layout", lambda rom: {"convert": "CHD", "label": "CUE/BIN", "unpacked": 0,
                                                     "estimated": False, "discs": 1})
-    notes = [rb.game_note(app, rom, ("remote", None)), rb.game_note(app, rom, ("installed", None))]
-    assert notes == ["Saves to roms/psx as CHD.", "Starts it in EmulationStation."]
-    for n in notes:
-        assert rb.measure(app.fonts.small, n) <= rb.game.SIDE.width
+    key, verb, mark, words, frac = rb.page_state(app, rom, free=600 << 30)
+    assert (key, verb, mark) == ("download", "Download", "absent")
+    assert words == "Not on this box: 1.0 MB to download into roms/psx as CHD, 600.0 GB free"
+    rows = rb.state_rows(app.fonts, words, 300)
+    assert len(rows) == 2 and all(not r.endswith(("600.0", "1.0")) for r in rows)
 
 
-def test_the_your_romm_strip_follows_a_short_summary(rb, app, monkeypatch):
+def test_a_short_summary_stays_in_the_hero_and_a_long_one_goes_on_in_about(rb, app, monkeypatch):
     rom = {"id": 1, "name": "Lorem", "platform_id": 7, "fs_name": "Lorem.zip", "fs_name_no_ext": "Lorem",
            "fs_extension": "zip", "fs_size_bytes": 1 << 20, "summary": "One short line.",
            "rom_user": {"id": 3, "user_id": 1, "backlogged": True},
            "merged_screenshots": ["/assets/romm/resources/roms/7/1/screenshots/%d.png" % k for k in range(3)]}
     monkeypatch.setattr(app, "detail", lambda rom: rom)
+    app.details[1] = rom
     scr = rb.GameScreen(app, rom)
-    strips = []
-    monkeypatch.setattr(scr, "draw_strip", lambda c, rec, r: strips.append(r.copy()))
+    rests = []
+    monkeypatch.setattr(scr, "draw_about", lambda c, rec, rest, top: rests.append(rest))
     scr.draw(app.canvas)
-    assert strips and strips[0].top < rb.game.COVER.bottom - scr.strip_height(rom)   # right under the summary
+    assert rests == [""]                                                    # all of it in the hero
     rom["summary"] = "Lorem ipsum dolor sit amet consectetur adipiscing elit. " * 30
     scr.draw(app.canvas)
-    assert strips[-1].top == rb.game.COVER.bottom - scr.strip_height(rom)            # a long one: at the foot
+    rest = rests[-1]
+    assert rest and rest.startswith("Lorem ipsum") and len(rest) < len(rom["summary"].strip())   # the rest, whole sentences
 
 
 # ---- Activity

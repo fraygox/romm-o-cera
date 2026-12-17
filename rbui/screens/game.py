@@ -1,33 +1,49 @@
-"""A game's own page: cover and backdrop, facts, summary, your RomM (status, rating, note,
-RetroAchievements), screenshots, a QR to open it on your phone, and its one verb."""
+"""A game's own page, in the Spotlight language: the game's hero at the top (its screenshot
+filling the right of the screen, its words at the left: title, meta, summary, your RomM status
+and rating, where it stands), then tabs about it (About, Screenshots, Achievements, Notes; each
+only when it has something). A is the page's one verb, named in the hint bar and nowhere else;
+the state line says what makes the choice (size, folder, room, progress, why it waits or
+failed). The Achievements list screen is here too."""
+
+import re
+import time
 
 import pygame
 import rommlib
-from rommlib import human_size, tr as _, trn as _n, trv as _v
+from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import pads, theme
-from rbui.theme import W
-from rbui.draw import button_glyph, card, glyph_width, marquee, measure, progress_bar, rom_title, scroll_fits, scroll_text, text
+from rbui.theme import S, SR, T, W
+from rbui.draw import (_clip_to, _fade, chevron, fit_line, leading, measure, meter, rom_title, rrect, scroll_text,
+                       scrollbar, smooth_scale, text, wrap)
 from rbui.modals import ActionMenu, Confirm, ManageMenu
 from rbui.screens.about import draw_qr
 from rbui.screens.base import ListScreen, Screen
 from rbui.screens.jukebox import album_order, TracksScreen
 from rbui.screens.music import minutes, plural_tracks
-from rbui.screens.versions import also, also_line, open_versions, versions_entry
-from rbui.widgets.chips import stars, status_chip
-from rbui.widgets.factsheet import fact_row_h, facts
-from rbui.widgets.hero import (backdrop, day, game_note, game_verb, meta_line, press_verb, time_ago, verb_button,
-                               verb_note, VERB_H)
-from rbui.widgets.layout import Panel, ROWS_TOP, need_width, split, list_head, list_row
-from rbui.widgets.tiles import cover, placeholder, shot
+from rbui.screens.versions import also, open_versions, versions_entry
+from rbui.widgets.chips import stars
+from rbui.widgets.hero import day, press_verb, time_ago, time_left
+from rbui.widgets.spotlight import (art_fits, CHIP_H, facts_line, FOOT, game_art, game_facts, game_meta, GAP,
+                                    hero_rect, HERO_H, lead_block, lead_rows, M, PIN, plain, standing_covers,
+                                    state_mark, tab_row, TEXT_W, whole_sentences)
+from rbui.widgets.tiles import art_variant, crop_to, focus_ring, shot
 
-X0, X1 = 48, W - 48                 # the page's edges
-TOP = 92
-COVER = pygame.Rect(X0, TOP, 240, 320)
-TX = COVER.right + 32               # the column right of the cover
-TW = X1 - TX
-SHOTS_Y, SHOT_H, SHOT_GAP = 452, 176, 12
-SIDE = pygame.Rect(X0 + 3 * (270 + SHOT_GAP), SHOTS_Y, X1 - (X0 + 3 * (270 + SHOT_GAP)), SHOT_H)   # verb, QR
-ROW_PITCH = 28                      # a line of the Your RomM strip
+ART_X = 600                 # the page's art: x 600 to the right edge, under the app bar to the hint bar
+ART_BOTTOM = 674
+VEIL_RISE, VEIL_FALL, VEIL_A = 110, 20, 240     # the BG veil over the art: from hero bottom - 110 to + 20, up to 240
+BODY_MAX = 5                # summary lines in the hero at most
+PAGE_STEP = 44                # from the tab row's top to its content's (grows with the text)
+PAGE_END = 662           # the content's foot: 12 above the hint bar's rule
+SECOND = 624                # a second column's left (Achievements)
+ROW = 34                    # About's fact rows (grows with the text)
+COL = 270                   # About's second column starts at least this far in
+QR = 112
+SHOT_W, SHOT_H, SHOT_GAP = 192, 144, 16         # the Screenshots tab's thumbnails
+SHOTS_MAX = 5
+ACH_ROW = 36                # Achievements: a row of the newest earned
+ACH_ROWS = 3
+NUMBER_UNIT = re.compile(r"(?<=\d) (?=[^\s\d,]{1,4}(?:[\s,.;:)/]|$))")    # a number and its unit ("3 min", "4.1 GB")
+FADE = 24                   # About's foot (and head, scrolled) fades when it scrolls
 
 
 def status_word(st):
@@ -60,16 +76,315 @@ def layout_facts(size, lay):
     return size, fmt
 
 
+def page_layout():
+    """(hero, the tab row's y, the content's top): the hero gives up what larger text adds to the
+    tab row, so the content keeps its place at every text size."""
+    grow = T(PAGE_STEP) - PAGE_STEP
+    hero = hero_rect("full", height=HERO_H["full"] - grow)
+    ty = hero.bottom + 18
+    return hero, ty, ty + T(PAGE_STEP)
+
+
+# ------------------------------------------------------------------ where it stands: A and the state line
+
+def queue_words(app, j):
+    """The state line of a download waiting in the queue: why it waits, or how many are ahead."""
+    d = app.downloader
+    if d.hold:
+        return _("In the download queue, on hold in Activity")
+    if not j.force and not rommlib.in_download_hours(app.cfg):
+        return _("In the download queue until the download hours, %s") % rommlib.hours_label(app.cfg["download_hours"])
+    if j.short_space:
+        return _("In the download queue, waiting for %s of space") % human_size(j.short_space)
+    wait = j.retry_at - time.time()
+    if wait > 0 and j.attempts:
+        return _("In the download queue, trying again in %d s") % (wait + 1)
+    ahead = 0
+    for x in list(d.jobs):
+        if x is j:
+            break
+        if x.active:
+            ahead += 1
+    if not ahead:
+        return _("In the download queue, next to start")
+    return _n("In the download queue, {n:,} ahead of it", "In the download queue, {n:,} ahead of it", ahead).format(n=ahead)
+
+
+def page_state(app, rom, free=None, play=None, converting=None):
+    """What A does on the page and the state line that gives the facts behind it, read once from
+    where the game stands so the two never disagree: (key, verb, mark, words, frac). key: "play",
+    "download", "retry", "pause", "resume" or None (A does nothing: no Batocera system); verb: the
+    hint's words for it; mark: the state mark ("here", "absent", "busy", "paused", "failed",
+    "none"); frac: a bar's fill, or None. free: bytes free here (None: unknown); play: the box's
+    plays of it ({"playcount", "last_played"}); converting: what's being done to it after its
+    download (a conversion's words), for a game on the box."""
+    st, j = app.rom_status(rom)
+    system = app.system_for(rom)
+    J = rommlib.Job
+    if not system:
+        return None, None, "none", _("No Batocera system for this platform"), None
+    if st == "installed":
+        words = _("On this box, in roms/%s") % system
+        n = (play or {}).get("playcount") or 0
+        if n and (play or {}).get("last_played"):
+            words = _n("On this box, in roms/{folder}, played {when}, {n:,} play",
+                       "On this box, in roms/{folder}, played {when}, {n:,} plays", n).format(
+                folder=system, when=time_ago(play["last_played"]), n=n)
+        elif n:
+            words = _n("On this box, in roms/{folder}, played {n:,} time", "On this box, in roms/{folder}, played {n:,} times",
+                       n).format(folder=system, n=n)
+        if converting:
+            words = "%s, %s" % (words, converting)
+        return "play", _("Play now"), "here", words, None
+    if st == "active":
+        frac = (j.done_bytes / j.total_bytes) if j.total_bytes else 0.0
+        if j.state == J.DOWNLOADING:
+            gone = getattr(j, "stalled", lambda: 0)()
+            if gone:
+                words = _("Downloading %(percent)d%%, stalled: nothing from RomM for %(seconds)s s") % {
+                    "percent": frac * 100, "seconds": "{:,}".format(int(gone))}
+            elif j.speed and j.total_bytes:
+                words = _("Downloading %(percent)d%%, %(left)s left, %(speed)s/s") % {
+                    "percent": frac * 100, "left": time_left((j.total_bytes - j.done_bytes) / j.speed, about=False),
+                    "speed": human_size(j.speed)}
+            else:
+                words = _("Downloading %d%%") % (frac * 100)
+            return "pause", _("Pause"), "busy", words, frac
+        if j.state == J.VERIFYING:
+            return "pause", _("Pause"), "busy", _("Checking the file…"), 1.0
+        if j.state == J.EXTRACTING:
+            return "pause", _("Pause"), "busy", _("Waiting to unpack") if j.unpack_wait else _("Unpacking"), 1.0
+        return "pause", _("Pause"), "busy", queue_words(app, j), None
+    j = j or app.downloader.job_for(rom["id"])
+    if j is not None and j.state == J.PAUSED:
+        frac = (j.done_bytes / j.total_bytes) if j.total_bytes else None
+        words = _("Paused at %d%%") % (frac * 100) if frac else _("Paused")
+        return "resume", _("Resume"), "paused", words, frac
+    if st == "failed":
+        why = (j.message or "").strip().rstrip(".") if j is not None else ""
+        return "retry", _("Retry download"), "failed", _("Download failed: %s") % why if why else _("Download failed"), None
+    size = human_size(app.rom_bytes(rom))
+    lay = app.layout(rom)
+    conv = _v(lay["convert"]) if lay and lay["convert"] else None
+    if not free:
+        words = _("Not on this box: {size} to download into roms/{folder}").format(size=size, folder=system)
+    elif app.rom_bytes(rom) > free:
+        words = _("Not on this box: {size} to download, more than the {free} free here").format(
+            size=size, free=human_size(free))
+    elif conv:
+        words = _("Not on this box: {size} to download into roms/{folder} as {format}, {free} free").format(
+            size=size, folder=system, format=conv, free=human_size(free))
+    else:
+        words = _("Not on this box: {size} to download into roms/{folder}, {free} free").format(
+            size=size, folder=system, free=human_size(free))
+    return "download", _("Download"), "absent", words, None
+
+
+def state_rows(f, words, width, frac=None):
+    """The state line's rows: its words wrapped by whole words in the room right of the mark (a
+    bar's least room kept), at most two (the second slides when longer)."""
+    room = width - 20 - (16 + 64 if frac is not None else 0)
+    rows = []
+    for w in NUMBER_UNIT.sub("\x01", words or "").split():         # a number keeps its unit: "599.8 GB"
+        w = w.replace("\x01", " ")
+        t = (rows[-1] + " " + w) if rows else w
+        if rows and measure(f.body, t) <= room:
+            rows[-1] = t
+        else:
+            rows.append(w)
+    if len(rows) > 2:
+        rows = [rows[0], " ".join(rows[1:])]
+    return rows
+
+
+def draw_state(c, f, x, y, width, mark, words, frac=None, slot="page-state"):
+    """The state line, as Home's: the mark, the words in body (TEXT when the game is here, else
+    DIM), wrapped onto a second line rather than cut; a download's bar 16 after the words on the
+    last line (DIM while paused). Returns its height."""
+    bh = f.body.get_height() / theme.K
+    L = leading(f.body, 28)
+    state_mark(c, "absent" if mark == "paused" else mark, (x + 6, y + bh / 2))
+    col = theme.TEXT if mark == "here" else theme.DIM
+    rows = state_rows(f, words, width, frac)
+    right = x + 20
+    for k, ln in enumerate(rows):
+        last = k == len(rows) - 1
+        r = fit_line(c, ln, (x + 20, y + k * L), col, width - 20 - (80 if frac is not None and last else 0),
+                     (f.body,), bg=theme.BG, slot=(slot, k))
+        right = r.right
+    if frac is not None:
+        room = x + width - (right + 16)
+        if room >= 48:
+            ly = y + (max(1, len(rows)) - 1) * L + bh / 2
+            meter(c, (right + 16, ly - 2, min(160, room), 4), [(frac, theme.DIM if mark == "paused" else theme.BLUE)])
+    return L * (max(1, len(rows)) - 1) + bh
+
+
+# ------------------------------------------------------------------ the hero's words
+
+def page_words(c, f, hero, title, meta="", lead=None, body="", chip=None, facts=(), progress=None, rating=0,
+               state=None, size="full", max_body=BODY_MAX, pending=False, body_slides=False, slot="page"):
+    """The hero's words, as Home's (hero_words) with what a page adds: the meta on up to two
+    lines, your rating's stars after the facts, a state line that wraps rather than shrinks, and
+    the summary either whole or in whole sentences, the rest left to the caller (About). Top down
+    from a pinned title; nothing moves when what's under it changes. state: (mark, words, frac).
+    body_slides: a body with no whole sentence that fits slides in its room instead of going.
+    Returns (the y under the last part, the summary's text not shown: "" when all of it was)."""
+    x, width, gap = M, TEXT_W, GAP[size]
+    y = hero.top + PIN[size]
+    fit_line(c, title, (x, y), theme.TEXT, width, (f.h1, f.h2), bg=theme.BG, slot=(slot, "title"))
+    y += f.h1.get_height() / theme.K + 5
+    bh = f.body.get_height() / theme.K
+    L = leading(f.body, 28)
+    if meta:
+        rows = wrap(f.body, meta, width, whole_words=True)
+        if len(rows) > 2:
+            fit_line(c, meta, (x, y), theme.DIM, width, (f.body, f.small), bg=theme.BG, slot=(slot, "meta"))
+            rows = rows[:1]
+        else:
+            for k, ln in enumerate(rows):
+                text(c, f.body, ln, (x, y + k * leading(f.body, 26)), theme.DIM)
+        y += leading(f.body, 26) * (len(rows) - 1) + bh + 3
+    body = plain(body)
+    if pending:
+        return y, ""
+    bottom = hero.bottom - FOOT[size]
+    chip_h = T(CHIP_H)
+    has_facts = bool(chip or facts or progress or rating)
+    lead_n = 2 if lead else 0
+    srows = state_rows(f, state[1], width, state[2]) if state else []
+    state_h = (gap + L * (max(1, len(srows)) - 1) + bh) if state else 0
+
+    def need(n, facts_on):
+        return (gap + L * (n - 1) + bh if n else 0) + (gap + chip_h if facts_on else 0) + state_h
+    while y + need(lead_n, has_facts) > bottom and (lead_n or has_facts):
+        if lead_n:
+            lead_n -= 1
+        else:
+            has_facts = False
+
+    def body_rows(n_lead):
+        top = y + (gap + L * (n_lead - 1) + bh if n_lead else 0)
+        room = bottom - top - need(0, has_facts) - gap
+        n = min(max_body, int((room - bh) // L) + 1 if room >= bh else 0)
+        if not body or n <= 0:
+            return [], n
+        whole = wrap(f.body, body, width, whole_words=True)
+        return (whole if len(whole) <= n else whole_sentences(f.body, body, width, n)), n
+    if lead_n:
+        lead_n = len(lead_rows(f, lead[0], lead[1], width, lead_n))
+    rows, n = body_rows(lead_n)
+    if body and not rows and lead_n == 2:
+        rows2, n2 = body_rows(1)
+        if rows2:
+            lead_n, rows, n = 1, rows2, n2
+    if lead_n:
+        y += gap
+        y += lead_block(c, f, x, y, lead[0], lead[1], width, lead_n)
+    rest = body
+    if rows:
+        y += gap
+        for k, ln in enumerate(rows):
+            text(c, f.body, ln, (x, y + k * L), theme.DIM)
+        y += L * (len(rows) - 1) + bh
+        shown = " ".join(rows)
+        rest = body[len(shown):].strip() if body.startswith(shown[:-1]) else ""
+    elif body and body_slides and n > 0:
+        y += gap
+        scroll_text(c, f.body, body, (x, y, width, L * (n - 1) + bh), theme.DIM, line_h=28, bg=theme.BG,
+                    slot=(slot, "body"))
+        y += L * (n - 1) + bh
+        rest = ""
+    if has_facts:
+        y += gap
+        fx = facts_line(c, f, x, y, chip_h, list(facts), progress, chip, width - (16 + 75 if rating else 0))
+        if rating:
+            stars(c, rating, (fx + (16 if progress else 2), y + chip_h / 2), r=6, pitch=15)
+        y += chip_h
+    if state:
+        y += gap
+        y += draw_state(c, f, x, y, width, *state, slot=(slot, "state"))
+    return y, rest
+
+
+# ------------------------------------------------------------------ the art
+
+def _page_art(img, size, veil_top, soft=False):
+    """img made once into the page's art at size (physical): cropped to fill it (soft: blown up
+    from a few pixels under a BG veil, as a cover with no screenshot), BG faded in from the left,
+    and a BG veil from veil_top down (rising over VEIL_RISE + VEIL_FALL to VEIL_A), so the tabs'
+    content over it stays readable."""
+    w, h = size
+    if soft:
+        out = smooth_scale(smooth_scale(img, (12, 16)), size)
+        v = pygame.Surface(size, pygame.SRCALPHA)
+        v.fill(tuple(theme.BG) + (150,))
+        out.blit(v, (0, 0))
+        left = 0.55
+    else:
+        out = crop_to(img, size)
+        left = 0.6
+    _fade(out, theme.BG, pygame.Rect(0, 0, max(1, int(w * left)), h), "left")
+    rise = max(1, S(VEIL_RISE + VEIL_FALL))
+    top = max(0, veil_top)
+    if top < h:
+        veil = pygame.Surface((w, h - top), pygame.SRCALPHA)
+        for yy in range(h - top):
+            a = int(VEIL_A * min(1.0, (yy + 0.5) / rise))
+            veil.fill(tuple(theme.BG) + (a,), (0, yy, w, 1))
+        out.blit(veil, (0, top))
+    return out
+
+
+def page_art(c, app, rom, hero, shots, shown=0):
+    """The game's art over the page's right: screenshot shown (of shots; None: not known yet,
+    nothing drawn) from under the app bar to the hint bar, veiled under the hero; with none, its
+    cover blown up soft with the cover standing in the hero. Made once per game and kept with the
+    covers. A box whose memory budget can't keep one that big gets the hero's (game_art).
+    Returns "shot", "cover" or None."""
+    rect = pygame.Rect(ART_X, hero.top, W - ART_X, ART_BOTTOM - hero.top)
+    if shots is None:
+        return None
+    if not art_fits(rect):
+        return game_art(c, app, rom, hero, shots, shown)
+    pr = SR(rect)
+    veil_top = S(hero.bottom - VEIL_RISE) - pr.top
+    if shots > 0:
+        shown = max(0, min(shown, shots - 1))
+        key = ("shot", rom["id"], shown)
+        img = app.screenshot(rom, shown)
+        if img is not None:
+            v = art_variant(app, key, img, ("page", pr.size, tuple(theme.BG), veil_top),
+                            lambda im: _page_art(im, pr.size, veil_top))
+            c.blit(v, pr.topleft)
+            return "shot"
+        if not app.art_missing(key):
+            return None                     # still loading: the cover would flash first
+    v = art_variant(app, rom["id"], app.cover(rom), ("page-soft", pr.size, tuple(theme.BG), veil_top),
+                    lambda im: _page_art(im, pr.size, veil_top, soft=True))
+    if v is not None:
+        c.blit(v, pr.topleft)
+    standing_covers(c, app, [rom], hero, 1)
+    return "cover"
+
+
+# ------------------------------------------------------------------ the page
+
 class GameScreen(Screen):
-    """One game, the whole screen. A: its verb (Play now / Download, as a list's A), X: its
-    Actions, left/right: the previous or next game of the list it came from (source: a screen
-    with sel, listed() and page_rom(i) -> rom or None while it loads), B: back. why: RomM's
-    reason it was recommended."""
+    """One game, the whole screen. A: its verb (Play now, Download, Pause, Resume, Retry
+    download), named in the hint bar; X: its Actions; Y: the tab's own (Versions, Next
+    screenshot, All achievements); LB/RB: the tabs; up/down: About's rows when they scroll;
+    left/right: the previous or next game of the list it came from (source: a screen with sel,
+    listed() and page_rom(i) -> rom or None while it loads); B: back. why: RomM's reason it was
+    recommended."""
+    TABS = (("about", N_("About")), ("shots", N_("Screenshots")), ("ach", N_("Achievements")), ("notes", N_("Notes")))
+    WIDE = (N_("Update & DLC"), N_("Soundtrack"), N_("On this box"), N_("In RomM"), N_("Developer"))
 
     def __init__(self, app, rom, why=None, source=None, then=None):
         super().__init__(app)
         self.source, self.then = source, then
         self.me = None
+        self.tab = "about"
         app.bg(lambda: app.api.me(), lambda me: setattr(self, "me", me or {}), lambda e: setattr(self, "me", {}))
         self.show(rom, why)
 
@@ -83,6 +398,11 @@ class GameScreen(Screen):
         self.menu_music = None          # its soundtrack is one of the menu music's sources (read once)
         self.extras_for = None          # (rom id, status) extras_here was read for
         self.extras_got = None          # (RomM's update and DLC files, the ones on the box)
+        self.shown = 0                  # the screenshot in the art
+        self.about_off = 0              # About scrolled by this much
+        self.about_max = 0
+        self.conv = (None, 0.0, None)   # (job, when read, its conversion's words)
+        self.thumbs, self.door = [], None
 
     # ---- data
     def record(self):
@@ -90,11 +410,28 @@ class GameScreen(Screen):
         d = self.app.detail(self.rom)
         return dict(self.rom, **d) if d else self.rom
 
+    def known(self):
+        """The record as far as it's here now, without asking RomM for more (hints, buttons)."""
+        d = self.app.details.get(self.rom["id"])
+        return dict(self.rom, **d) if d else self.rom
+
     def detail_loaded(self):
         return bool(self.app.details.get(self.rom["id"]))
 
+    def settled(self):
+        """RomM's detail record came, or couldn't be had: what's not there now won't come."""
+        return self.rom["id"] in self.app.details
+
     def status(self):
         return self.app.rom_status(self.rom)
+
+    def free(self):
+        """Bytes free for downloads here, read at most every few seconds (drawn every frame)."""
+        got = self.__dict__.get("_free")
+        now = time.time()
+        if got is None or now - got[0] > 3:
+            got = self.__dict__["_free"] = (now, rommlib.free_bytes())
+        return got[1]
 
     def box_facts(self):
         """The box's copy and its plays here, asked off the UI thread whenever the game is found on
@@ -115,6 +452,26 @@ class GameScreen(Screen):
                         self.box = res
                 app.bg(ask, got, lambda e: None)
         return self.box or {}
+
+    def converting(self):
+        """What's being done to the game after its download (it waits to be compressed, it's being
+        compressed), as the state line says it; None. Read at most every 2 s."""
+        j = self.app.downloader.job_for(self.rom["id"])
+        task = getattr(j, "chd_task", None) if j is not None and j.state == rommlib.Job.DONE else None
+        if not task:
+            return None
+        was, when, words = self.conv
+        if was is not j or time.time() - when > 2:
+            st = rommlib.chd_status(task, self.app.library, self.rom["id"], getattr(j, "chd_mode", None))
+            said = rommlib.convert_words(getattr(j, "chd_mode", None))
+            words = {"queued": said[0], "compressing": said[1]}.get(st)
+            self.conv = (j, time.time(), words)
+        return words
+
+    def state(self):
+        """page_state for this game now: (key, verb, mark, words, frac)."""
+        play = self.box_facts().get("play") if self.status()[0] == "installed" else None
+        return page_state(self.app, self.rom, self.free(), play, self.converting())
 
     def soundtrack(self, rec):
         """(tracks, seconds) of the game's soundtrack in RomM's jukebox, asked once off the UI
@@ -198,6 +555,8 @@ class GameScreen(Screen):
             # i18n: where the update and DLC are installed: in the emulator Eden, or in a folder
             out += " · " + (_("in Eden") if system not in rommlib.PKG_SYSTEMS and self.app.eden_state() == "ready" else
                             _("in %s") % self.app.extras_where(system))      # i18n: %s is a folder ("saves/ps4/dlc")
+        elif self.status()[0] == "installed":
+            out += " · " + _("not on this box yet: Actions gets them")
         return out
 
     def notes(self, rec):
@@ -207,8 +566,8 @@ class GameScreen(Screen):
         return rommlib.my_notes(rec, uid if type(uid) is int else None)
 
     def ra(self, rec):
-        """(earned, total, hardcore) for the RetroAchievements bar, or None to hide it: nothing
-        while your RomM user loads, when it couldn't be read, or when it has no RA account linked."""
+        """(earned, total, hardcore) for the Achievements tab, or None to hide it: nothing while
+        your RomM user loads, when it couldn't be read, or when it has no RA account linked."""
         if not rommlib.ra_linked(self.me):
             return None
         prog = rommlib.ra_progress(self.me, rec)
@@ -227,51 +586,59 @@ class GameScreen(Screen):
         return rommlib.ra_achievements(self.me, rec)
 
     def show_achievements(self, items):
-        self.app.push(AchievementsScreen(self.app, items))
+        self.app.push(AchievementsScreen(self.app, items, self.rom))
 
     def shot_count(self, rec):
-        """Screenshots to show (at most 3); None while the detail record that lists them loads."""
+        """Screenshots to show (at most SHOTS_MAX); None while the detail record that lists them loads."""
         n = len(rommlib.screenshot_paths(rec))
         if not n and self.rom["id"] not in self.app.details:
             return None
-        return [i for i in range(min(3, n)) if not self.app.art_missing(("shot", self.rom["id"], i))]
+        return [i for i in range(min(SHOTS_MAX, n)) if not self.app.art_missing(("shot", self.rom["id"], i))]
 
-    def platform_in_crumbs(self):
-        plat = self.app.platform_by_id.get(self.rom.get("platform_id"))
-        name = plat and (plat.get("display_name") or plat.get("name"))
-        return bool(name) and name in self.trail()
-
-    def meta_line(self, rec):
-        return meta_line(self.app, rec, platform=not self.platform_in_crumbs())
+    def your_romm(self, rec):
+        """What you keep about it in RomM: (status word, stars 0-5, newest note, the box's plays)
+        and the RA (earned, total, hardcore); each None when there's nothing to say."""
+        st = rommlib.user_status(rec)
+        word = status_word(st) or None
+        rating = round(st["rating"] / 2) if st["rating"] else None       # RomM rates out of 10
+        notes = self.notes(rec)
+        note = plain_note(notes[0]["content"]) if notes else None
+        p = self.box_facts().get("play") if self.status()[0] == "installed" else None
+        return (word, rating, note, p if p and p.get("playcount") else None), self.ra(rec)
 
     def facts(self, rec):
+        """About's facts, [(label, value)] (an empty value: not shown): the box's copy against
+        RomM's when it's here, else its size and format; its folder, region, manual, a second
+        developer, update and DLC, achievements (without an Achievements tab), soundtrack."""
         app = self.app
         md = rec.get("metadatum") or {}
         lay = app.layout(self.rom)
         size = human_size(self.game_bytes(rec))
         name = rec.get("fs_name") or ""
         ext = (rec.get("fs_extension") or (name.rpartition(".")[2] if "." in name else "")).upper()
+        system = app.system_for(self.rom)
         copy = self.box_facts().get("copy") if self.status()[0] == "installed" else None
         if copy:
             romm_fmt = lay["label"] if lay else ext
             if lay and ext in ("ZIP", "7Z", "RAR"):
                 romm_fmt = _("{format} in a {archive}").format(format=romm_fmt, archive=ext.lower())
-            out = [(_("On this box"), " · ".join(b for b in (_v(copy["format"]), human_size(copy["size"]),
-                                                          "roms/%s" % app.system_for(self.rom)) if b)),
+            out = [(_("On this box"), " · ".join(b for b in (_v(copy["format"]), human_size(copy["size"])) if b)),
                    (_("In RomM"), " · ".join(b for b in (romm_fmt, size) if b))]
         else:
             fmt = ext
             if lay:
                 size, fmt = layout_facts(size, lay)
             out = [(_("Size"), size), (_("Format"), fmt)]
+        devs = [d for d in (md.get("developers") or []) if isinstance(d, str)]
         ra = rommlib.ra_summary(rec)
         return out + [
             (_("Region"), "/".join(rec.get("regions") or [])),
-            (_("Developer"), ", ".join((md.get("developers") or [])[:2])),
+            (_("Manual"), _("Included") if rommlib.manual_path(rec) else ""),    # i18n: the game's manual comes with it
+            (_("Folder"), "roms/%s" % system if system else ""),
+            (_("Developer"), ", ".join(devs[:2]) if len(devs) > 1 else ""),
+            (_("Achievements"), (_("%(n)d · %(points)d points") % dict(zip(("n", "points"), ra)))
+             if ra and ra[0] and self.ra(rec) is None else ""),
             (_("Update & DLC"), self.extras_fact(rec)),
-            (_("Achievements"), (_("%(n)d · %(points)d points") % dict(zip(("n", "points"), ra))) if ra and ra[0] else ""),
-            (_("Manual"),
-             _("Included") if rommlib.manual_path(rec) else ""),    # i18n: the game's manual comes with it
             (_("Soundtrack"), self.soundtrack_fact(rec)),
         ]
 
@@ -283,16 +650,50 @@ class GameScreen(Screen):
             return _("{tracks} · {time} · in the menu music").format(tracks=plural_tracks(ost[0]), time=minutes(ost[1]))
         return "%s · %s" % (plural_tracks(ost[0]), minutes(ost[1]))
 
+    def versions_fact(self, font, room):
+        """The Versions row's value: the other versions' names, as many as fit room, the rest counted."""
+        names, n = also(self.app, self.rom)
+        for k in range(len(names), 0, -1):
+            shown = ", ".join(names[:k])
+            s = _n("{names} and {n:,} more", "{names} and {n:,} more", n - k).format(names=shown, n=n - k) \
+                if n > k else shown
+            if measure(font, s) <= room:
+                return s
+        return _n("{:,} other version", "{:,} other versions", n).format(n) if n else ""
+
+    def tabs(self, rec):
+        """The tabs that have something: [(key, label)]; About always."""
+        have = {"about": True, "shots": bool(self.shot_count(rec)), "ach": self.ra(rec) is not None,
+                "notes": bool(self.notes(rec))}
+        return [(k, _v(label)) for k, label in self.TABS if have[k]]
+
+    def current_tab(self, rec=None):
+        keys = [k for k, _l in self.tabs(rec or self.known())]
+        return self.tab if self.tab in keys else "about"
+
     # ---- controls
     def verb(self):
-        return game_verb(self.app, self.rom, play_detail="roms/%s" % self.app.system_for(self.rom))
+        """The verb's words for A, None when A does nothing here."""
+        return self.state()[1]
+
+    def y_hint(self, rec, tab):
+        if tab == "shots" and len(self.shot_count(rec) or []) > 1:
+            return _("Next screenshot")
+        if tab == "ach" and self.achievements(rec):
+            return _("All achievements")
+        if tab in ("about", "notes") and also(self.app, self.rom)[1]:
+            return _("Versions")
+        return None
 
     def hints(self):
-        v = self.verb()
-        out = [] if v["kind"] in ("busy", "off") else [("A", v["label"])]
+        rec = self.known()
+        tab = self.current_tab(rec)
+        verb = self.verb()
+        out = [("A", verb)] if verb else []
         out.append(("X", pads.ACTIONS))
-        if also(self.app, self.rom)[1]:
-            out.append(("Y", _("Versions")))
+        y = self.y_hint(rec, tab)
+        if y:
+            out.append(("Y", y))
         if self.source is not None:
             out.append(("LEFT RIGHT", _("Next game")))
         return out + [("B", _("Back"))]
@@ -309,15 +710,57 @@ class GameScreen(Screen):
         elif a == "x":
             self.open_menu()
         elif a == "y":
-            self.versions()
+            self.press_y()
+        elif a in ("l1", "r1"):
+            self.step_tab(1 if a == "r1" else -1)
+        elif a in ("up", "down"):
+            self.scroll_about(1 if a == "down" else -1)
         elif a in ("left", "right"):
             self.step(1 if a == "right" else -1)
         else:
             super().action(a)
 
     def go(self):
-        """The verb: Play now when it's here (the game menu's own Play now), else the download prompt."""
-        press_verb(self.app, self.rom, self.status())
+        """The verb: Play now when it's here (the game menu's own Play now), Pause or Resume its
+        download, else the download prompt."""
+        key = self.state()[0]
+        st, j = self.status()
+        d = self.app.downloader
+        if key == "pause" and j is not None:
+            d.pause_job(j)
+        elif key == "resume":
+            j = j or d.job_for(self.rom["id"])
+            if j is not None:
+                d.resume_job(j)
+        else:
+            press_verb(self.app, self.rom, (st, j))
+
+    def press_y(self):
+        rec = self.known()
+        tab = self.current_tab(rec)
+        if tab == "shots":
+            n = len(self.shot_count(rec) or [])
+            if n > 1:
+                self.shown = (self.shown + 1) % n
+        elif tab == "ach":
+            items = self.achievements(rec)
+            if items:
+                self.show_achievements(items)
+        else:
+            self.versions()
+
+    def step_tab(self, d):
+        keys = [k for k, _l in self.tabs(self.known())]
+        cur = self.current_tab(self.known())
+        i = keys.index(cur) if cur in keys else 0
+        self.tab = keys[max(0, min(len(keys) - 1, i + d))]
+
+    def tap_tab(self, key):
+        self.tab = key
+
+    def scroll_about(self, d):
+        if self.current_tab(self.known()) == "about":
+            self.about_off = max(0, min(self.about_max, self.about_off + d * T(ROW)))
 
     def open_menu(self):
         """The game's Actions: what its menu in a list offers (delete, download again when it's
@@ -406,184 +849,307 @@ class GameScreen(Screen):
 
     # ---- drawing
     def draw(self, c):
-        """With screenshots: cover and text above (the Your RomM strip right under the summary,
-        at the lowest level with the cover's foot), the shots and the verb/QR column below (the
-        mockup). Without: the text runs down the right column, the QR goes under the cover and the
-        Your RomM strip and the verb share the column's foot."""
         app, f, rom = self.app, self.f, self.rom
         rec = self.record()
-        backdrop(c, app, rom, (0, 64, W, 340))
-        cover(c, app, rom, COVER, fit=True)
-        y = self.draw_head(c, rec)
+        hero, ty, top = page_layout()
         shots = self.shot_count(rec)
-        strip_h = self.strip_height(rec)
-        if shots == []:
-            verb = pygame.Rect(SIDE.left, SIDE.bottom - 32 - VERB_H, SIDE.width, VERB_H)
-            strip = pygame.Rect(TX, verb.top, verb.left - 16 - TX, strip_h)
-            bottom = verb.top - 16
-            qr = pygame.Rect(X0, SIDE.bottom - 120, 120, 120)
-            cap = pygame.Rect(X0, COVER.bottom + 18, COVER.width, qr.top - 12 - COVER.bottom - 18)
+        self.shown = min(self.shown, max(0, len(shots or []) - 1))
+        page_art(c, app, rom, hero, len(shots) if shots is not None else None, shots[self.shown] if shots else 0)
+        (word, rating, _note, _play), ra = self.your_romm(rec)
+        facts, progress = game_facts(rec, self.me)
+        key, verb, mark, words, frac = self.state()
+        lead = (_("Why"), self.why) if self.why else None
+        _y, rest = page_words(c, f, hero, rom_title(rec), game_meta(app, rec), lead=lead, body=rec.get("summary") or "",
+                              chip=word, facts=facts, progress=progress, rating=rating or 0,
+                              state=(mark, words, frac), pending=not self.settled())
+        tabs = self.tabs(rec)
+        tab = self.current_tab(rec)
+        note = ""
+        if tab == "shots" and shots and len(shots) > 1:
+            note = _("{shown} of {total}").format(shown=self.shown + 1, total=len(shots))
+        tab_row(c, f, ty, [(k, label, "") for k, label in tabs], tab, note, app=app, on_tap=self.tap_tab,
+                glyphs=len(tabs) > 1)
+        self.thumbs, self.door = [], None
+        if tab == "shots":
+            self.draw_shots(c, shots or [], top)
+        elif tab == "ach":
+            self.draw_achievements(c, rec, ra, top)
+        elif tab == "notes":
+            self.draw_notes(c, rec, top)
         else:
-            verb = pygame.Rect(SIDE.left, SIDE.top, SIDE.width, VERB_H)
-            strip = pygame.Rect(TX, COVER.bottom - strip_h, TW, strip_h)
-            bottom = (strip.top if strip_h else COVER.bottom) - 10
-            qr = pygame.Rect(SIDE.left, SIDE.bottom - 80, 80, 80)
-            cap = pygame.Rect(qr.right + 14, qr.top, SIDE.right - qr.right - 14, qr.height)
-        pairs = [p for p in self.facts(rec) if p[1]]
-        row_h = fact_row_h(f, pairs)
-        y = facts(c, f, pairs, (TX, y, TW, max(row_h, min(2 * row_h, bottom - y - 40))), cols=3 if len(pairs) > 4 else 2,
-                  key=rom["id"], slot="game-facts", bg=theme.BG,
-                  strong=(_("On this box"), _("In RomM"))).bottom + 6
-        summ = rec.get("summary") or ""
-        fits = True
-        if summ and bottom - y >= 40:
-            fits = scroll_fits(f.small, summ, TW, bottom - y, 20)
-            y = scroll_text(c, f.small, summ, (TX, y, TW, bottom - y), theme.DIM, key=rom["id"], line_h=20,
-                            bg=theme.BG, slot="game-summary").bottom
-        if strip_h and shots != [] and fits:          # the strip follows a short summary, not a gap
-            strip.top = min(strip.top, y + 14)
-        if strip_h:
-            self.draw_strip(c, rec, strip)
-        if shots:
-            self.draw_shots(c, rec, shots)
-        elif shots is None:             # the record that lists them is on its way
-            self.draw_shots(c, rec, [0, 1, 2], loading=True)
-        app.hit(verb, lambda: self.action("ok"))
-        verb_button(c, f, verb, **self.verb())
-        verb_note(c, f, verb, game_note(app, rom))
-        self.draw_qr(c, qr, cap)
+            self.draw_about(c, rec, rest, top)
 
-    def draw_head(self, c, rec):
-        """Title (one big line, or two smaller), the meta line, RomM's reason. Returns the y below."""
+    def about_blocks(self, rec, rest, width):
+        """About's parts top down: the rest of the summary ("text", lines), then the facts, paired
+        two to a row where both columns fit ("pair", a, b) or one to a row ("one", fact). A fact is
+        (label, value, tap or None). Also returns (column 1's label width, column 2's x offset,
+        column 2's label width)."""
         f = self.f
-        title = rom_title(rec)
-        y = TOP
-        if measure(f.h1, title) <= TW:
-            text(c, f.h1, title, (TX, y - 4), theme.TEXT)
-            y += 44
+        out = []
+        if rest:
+            out.append(("text", wrap(f.body, rest, width, whole_words=True)))
+        facts = [(k, v, None) for k, v in self.facts(rec) if v]
+        wide = {_v(w) for w in self.WIDE}
+        if also(self.app, self.rom)[1]:
+            facts.append((_("Versions"), self.versions_fact(f.body, width - 160), self.versions))
+            wide.add(_("Versions"))
+        small = [x for x in facts if x[0] not in wide]
+        big = [x for x in facts if x[0] in wide]
+        a, b = small[0::2], small[1::2]
+        lw_a = max([measure(f.small, x[0]) for x in a + big] or [0])
+        vw_a = max([measure(f.body, x[1]) for x in a] or [0])
+        col2 = max(COL, lw_a + 16 + vw_a + 40)
+        lw_b = max([measure(f.small, x[0]) for x in b] or [0])
+        vw_b = max([measure(f.body, x[1]) for x in b] or [0])
+        if b and col2 + lw_b + 16 + vw_b <= width:
+            for k in range(len(a)):
+                out.append(("pair", a[k], b[k] if k < len(b) else None))
         else:
-            y = scroll_text(c, f.h2, title, (TX, y, TW, 2 * 30), theme.TEXT, key=rec["id"], line_h=30,
-                            bg=theme.BG, slot="game-title").bottom + 6
-        meta = self.meta_line(rec)
-        names, n = also(self.app, self.rom)
-        room = TW
-        if n:                           # the other versions, at the end of the same line
-            g = glyph_width(f, "Y") + 8
-            line = also_line(f.body, names, n, TW - (measure(f.body, meta) + 32 if meta else 0) - g)
-            x = X1 - measure(f.body, line)
-            text(c, f.body, line, (x, y), theme.ACCENT_HI)
-            button_glyph(c, f, "Y", x - g, y)
-            self.app.hit((x - g - 8, y - 6, X1 - x + g + 16, 34), self.versions)
-            room = x - g - 24 - TX
-        if meta:
-            marquee(c, f.body, meta, (TX, y), theme.DIM, maxw=room, bg=theme.BG, slot="game-meta")
-        if meta or n:
-            y += 28
-        if self.why:
-            marquee(c, f.small, self.why, (TX, y), theme.ACCENT_HI, maxw=TW, bg=theme.BG, slot="game-why")
-            y += 24
-        return y + 6
+            out += [("one", x) for x in small]
+        out += [("one", x) for x in big]
+        return out, (lw_a, col2, lw_b)
 
-    def strip_rows(self, rec):
-        """What the Your RomM strip holds: (status word, stars 0-5, note, played here) and the RA
-        bar's (earned, total, hardcore); each None when there's nothing to say."""
-        st = rommlib.user_status(rec)
-        word = status_word(st) or None
-        rating = round(st["rating"] / 2) if st["rating"] else None       # RomM rates out of 10
-        notes = self.notes(rec)
-        note = plain_note(notes[0]["content"]) if notes else None
-        play = None
-        p = self.box_facts().get("play") if self.status()[0] == "installed" else None
-        if p and p.get("playcount"):
-            n = p["playcount"]
-            play = _n("Played here {when} · {n} play", "Played here {when} · {n} plays", n).format(
-                when=time_ago(p["last_played"]), n=n) if p.get("last_played") else \
-                _n("Played %d time here", "Played %d times here", n) % n
-        return (word, rating, note, play), self.ra(rec)
+    def draw_about(self, c, rec, rest, top):
+        """The summary's rest (larger text, a long summary), the facts table, and the QR to the
+        game in RomM at the right; the left part scrolls (up/down) with a fade where it goes on."""
+        app, f = self.app, self.f
+        right = W - M
+        qr = self.draw_qr(c, top)
+        if qr:
+            right = qr - 32
+        width = right - M
+        blocks, (lw_a, col2, lw_b) = self.about_blocks(rec, rest, width)
+        bh = f.body.get_height() / theme.K
+        L = leading(f.body, 28)
+        row = T(ROW)
+        base = (f.body.get_ascent() - f.small.get_ascent()) / theme.K
+        heights = [(L * (len(b[1]) - 1) + bh + T(14)) if b[0] == "text" else row for b in blocks]
+        area = pygame.Rect(M, top, width, PAGE_END - top)
+        self.about_max = max(0, int(sum(heights) - area.height + 0.999))
+        self.about_off = min(self.about_off, self.about_max)
+        pa = SR(area)
+        old = _clip_to(c, pa)
+        try:
+            y = top - self.about_off
+            for blk, h in zip(blocks, heights):
+                if y + h >= top and y <= area.bottom:
+                    if blk[0] == "text":
+                        for k, ln in enumerate(blk[1]):
+                            text(c, f.body, ln, (M, y + k * L), theme.DIM)
+                    elif blk[0] == "pair":
+                        self.fact_cell(c, blk[1], M, lw_a, col2 - 32, y, base)
+                        if blk[2]:
+                            self.fact_cell(c, blk[2], M + col2, lw_b, width - col2, y, base)
+                    else:
+                        self.fact_cell(c, blk[1], M, lw_a, width, y, base)
+                        if blk[1][2] and top <= y and y + row <= area.bottom:
+                            app.hit((M - 8, y - 6, width + 16, row), blk[1][2])
+                y += h
+        finally:
+            c.set_clip(old)
+        fw = S(FADE)
+        if self.about_off < self.about_max:
+            _fade(c, theme.BG, pygame.Rect(pa.left, pa.bottom - fw, pa.width, fw), "bottom")
+        if self.about_off > 0:
+            _fade(c, theme.BG, pygame.Rect(pa.left, pa.top, pa.width, fw), "top")
 
-    def strip_height(self, rec):
-        first, ra = self.strip_rows(rec)
-        n = any(first) + bool(ra)
-        return 10 + ROW_PITCH * n if n else 0
-
-    def draw_strip(self, c, rec, r):
+    def fact_cell(self, c, fact, x, lw, width, y, base):
+        """A fact: its label in small DIM, its value in body TEXT 16 after the widest label, on one baseline."""
         f = self.f
-        (word, rating, note, play), ra = self.strip_rows(rec)
-        card(c, r)
-        cy = r.top + 19
-        if any((word, rating, note, play)):
-            x, right = r.left + 16, r.right - 16
-            if play:
-                right = text(c, f.small, play, (right, cy), theme.DIM, "midright", maxw=r.width // 2).left - 16
-            if word:
-                x = status_chip(c, f.small, word, (x, cy), anchor="midleft").right + 12
-            if rating:
-                x = stars(c, rating, (x, cy)) + 12
-            if note and right - x > 40:
-                marquee(c, f.small, _("“%s”") % note, (x, cy), theme.DIM, maxw=right - x, anchor="midleft",
-                        bg=theme.PANEL, slot="game-note", key=rec["id"])
-            cy += ROW_PITCH
-        if ra:
-            earned, total, hard = ra
-            progress_bar(c, (r.left + 16, cy - 3, 180, 6), earned / total, theme.GREEN)
-            lab = text(c, f.small, "RetroAchievements", (r.right - 16, cy), theme.FAINT, "midright")
-            s = _n("{earned} of {total} achievements · {hard} hardcore", "{earned} of {total} achievements · {hard} hardcore",
-                   total) if hard else _n("{earned} of {total} achievements", "{earned} of {total} achievements", total)
-            s = s.format(earned=earned, total=total, hard=hard)
-            text(c, f.small, s, (r.left + 210, cy), theme.DIM, "midleft", maxw=lab.left - 16 - (r.left + 210))
+        label, value, _tap = fact
+        text(c, f.small, label, (x, y + base), theme.DIM)
+        vx = x + lw + 16
+        fit_line(c, value, (vx, y), theme.TEXT, max(40, x + width - vx), (f.body, f.small), bg=theme.BG,
+                 slot=("about", label))
 
-    def draw_shots(self, c, rec, shots, loading=False):
-        f = self.f
-        text(c, f.small, _("Screenshots"), (X0, SHOTS_Y - 24), theme.FAINT)
-        n = len(shots)
-        span = SIDE.left - SHOT_GAP - X0
-        w = min(int(SHOT_H * 16 / 9), (span - SHOT_GAP * (n - 1)) // n)
-        for k, i in enumerate(shots):
-            r = pygame.Rect(X0 + k * (w + SHOT_GAP), SHOTS_Y, w, SHOT_H)
-            if loading:
-                placeholder(c, f, "", r)
-            else:
-                shot(c, self.app, rec, i, r)
-
-    def draw_qr(self, c, qr, cap):
-        """The QR to the game's page in RomM, its caption and address in cap."""
+    def draw_qr(self, c, top):
+        """The QR to the game's page in RomM at the right of About, its caption right-aligned
+        beside it. Returns the caption's left (what's left of it is About's), or None without it."""
         app, f, rom = self.app, self.f, self.rom
         url = rommlib.display_url(app.cfg.get("url") or "", mask="").rstrip("/")
         rid = rom["id"]
         if rid < 0:                     # a version in a game's folder: that game's page has it
             rid = rom.get("_of") or (app.details.get(rid) or {}).get("_of")
         if not url or not rid:
-            return
+            return None
         if self.qr is None:
             self.qr = rommlib.qr_matrix("%s/rom/%d" % (url, rid))
-        draw_qr(c, self.qr, qr)
-        scroll_text(c, f.small, _("Open it in RomM on your phone."), (cap.left, cap.top + 2, cap.width, cap.height - 24),
-                    theme.DIM, line_h=20, bg=theme.BG, slot="game-qr")
-        host = url.split("://")[-1]
-        text(c, f.tiny, "%s/rom/%d" % (host, rid), (cap.left, cap.bottom - 2), theme.FAINT, "bottomleft",
-             maxw=cap.width)
+        box = pygame.Rect(W - M - QR, top, QR, QR)
+        draw_qr(c, self.qr, box)
+        x = box.left - 20
+        host = "%s/rom/%d" % (url.split("://")[-1], rid)
+        # i18n: beside a game's QR code on its page; \n is where the line breaks
+        lines = [s for s in _("Open it in RomM\non your phone").split("\n") if s]
+        L = leading(f.body, 30)
+        left = x - max([measure(f.body, s) for s in lines] + [measure(f.small, host)])
+        if left < M + 420:                          # (a long language, larger text): the address alone
+            lines, left = [], x - min(measure(f.small, host), 320)
+        y = top + 4
+        for s in lines:
+            text(c, f.body, s, (x, y), theme.TEXT, "topright")
+            y += L
+        fit_line(c, host, (x, y + (6 if lines else 0)), theme.DIM, x - left, (f.small, f.tiny), "topright",
+                 bg=theme.BG, slot="game-qr")
+        return left
+
+    def draw_shots(self, c, shots, top):
+        """The screenshots as thumbnails; the one shown in the art has a dot under it. A tap shows one."""
+        app, rom = self.app, self.rom
+        for k, i in enumerate(shots):
+            r = pygame.Rect(M + k * (SHOT_W + SHOT_GAP), top, SHOT_W, SHOT_H)
+            shot(c, app, rom, i, r, radius=8)
+            rrect(c, theme.LINE, r.inflate(2, 2), 9, 1)
+            if k == self.shown:
+                rrect(c, theme.TEXT, (r.centerx - 3, r.bottom + 9, 6, 6), 3)
+            app.hit(r, lambda k=k: setattr(self, "shown", k))
+            self.thumbs.append((k, r))
+
+    def draw_achievements(self, c, rec, ra, top):
+        """Left: how many you earned, the points and a meter; right: the newest earned (or the
+        first to earn), then the door to the whole list."""
+        app, f = self.app, self.f
+        if not ra:
+            return
+        earned, total, hard = ra
+        items = self.achievements(rec)
+        h1 = f.h1.get_height() / theme.K
+        r = text(c, f.h1, _("{earned} of {total}").format(earned=earned, total=total), (M, top - 6), theme.TEXT)
+        asc = (f.h1.get_ascent() - f.body.get_ascent()) / theme.K
+        # i18n: after "3 of 8" in big type on a game's Achievements tab
+        fit_line(c, _("earned"), (r.right + 12, top - 6 + asc), theme.DIM, max(40, SECOND - 36 - r.right - 12),
+                 (f.body, f.small), bg=theme.BG, slot="ach-earned")
+        y = top - 6 + h1 + 6
+        bh = f.body.get_height() / theme.K
+        if items:
+            pts = sum(a["points"] for a in items if a["earned"] is not None)
+            every = sum(a["points"] for a in items)
+            line = _("{points} of {all} points, {hard} in hardcore").format(points=pts, all=every, hard=hard) if hard \
+                else _("{points} of {all} points").format(points=pts, all=every)
+        else:
+            line = _n("{:,} in hardcore", "{:,} in hardcore", hard).format(hard) if hard else ""
+        if line:
+            fit_line(c, line, (M, y), theme.DIM, SECOND - 36 - M, (f.body, f.small), bg=theme.BG, slot="ach-points")
+            y += bh + 10
+        meter(c, (M, y, 320, 4), [(earned / total if total else 0.0, theme.GREEN)])
+        y += 4 + T(12)
+        fit_line(c, _("From RetroAchievements, through RomM"), (M, y), theme.DIM, SECOND - 36 - M, (f.small, f.tiny),
+                 bg=theme.BG, slot="ach-source")
+        if not items:
+            return
+        x0, x1 = SECOND, W - M
+        pitch = T(ACH_ROW)
+        got = [a for a in items if a["earned"] is not None]
+        rows = (got or [a for a in items if a["earned"] is None])[:ACH_ROWS]
+        rows = rows[:max(0, int((PAGE_END - top - pitch - 9) // pitch))]
+        date_w = max([measure(f.small, day(a["earned"])) for a in rows if a["earned"] is not None] or [0])
+        y = top
+        for a in rows:
+            cy = y + bh / 2
+            state_mark(c, "here" if a["earned"] is not None else "absent", (x0 + 8, cy))
+            right = x1
+            if a["earned"] is not None:
+                text(c, f.small, day(a["earned"]), (x1, cy), theme.DIM, "midright")
+            if date_w:
+                right = x1 - date_w - 24
+            pr = text(c, f.small, _n("%d point", "%d points", a["points"]) % a["points"], (right, cy), theme.DIM,
+                      "midright")
+            fit_line(c, a["title"], (x0 + 26, y), theme.TEXT, max(40, pr.left - 20 - (x0 + 26)), (f.body, f.small),
+                     bg=theme.BG, slot=("ach-row", a["title"]))
+            y += pitch
+        rrect(c, theme.LINE, (x0, y - 4, x1 - x0, 1), 0)
+        y += 5
+        left = total - earned
+        if not left:
+            door = _n("All {total:,}, every one earned", "All {total:,}, every one earned", total).format(total=total)
+        elif not earned:
+            door = _n("All {total:,}, and how to earn them", "All {total:,}, and how to earn them", total).format(total=total)
+        else:
+            door = _n("All {total:,}, and how to earn the {left:,} to go", "All {total:,}, and how to earn the {left:,} to go",
+                      left).format(total=total, left=left)
+        fit_line(c, door, (x0, y), theme.TEXT, x1 - x0 - 30, (f.body, f.small), bg=theme.BG, slot="ach-door")
+        chevron(c, theme.DIM, (x1 - 6, y + bh / 2), "right")
+        self.door = pygame.Rect(x0 - 8, y - 6, x1 - x0 + 16, bh + 12)
+        app.hit(self.door, lambda: self.show_achievements(items))
+
+    def draw_notes(self, c, rec, top):
+        """Your newest note in RomM behind the lead's rule, then where it's from."""
+        f = self.f
+        notes = self.notes(rec)
+        if not notes:
+            return
+        words = plain(notes[0]["content"] or notes[0]["title"])
+        sh = f.small.get_height() / theme.K
+        bh = f.body.get_height() / theme.K
+        L = leading(f.body, 28)
+        width = min(800, W - 2 * M - 16)
+        room = PAGE_END - top - sh - T(10)
+        n = max(1, int((room - bh) // L) + 1)
+        lines = wrap(f.body, words, width, whole_words=True)
+        x = M + 16
+        if len(lines) <= n:
+            for k, ln in enumerate(lines):
+                text(c, f.body, ln, (x, top + k * L), theme.TEXT)
+            h = L * (len(lines) - 1) + bh
+        else:
+            h = L * (n - 1) + bh
+            scroll_text(c, f.body, words, (x, top, width, h), theme.TEXT, line_h=28, bg=theme.BG, slot="game-note")
+        y = top + h + T(10)
+        cap = _("Your note, written in RomM") if len(notes) == 1 else \
+            _n("Your newest of {:,} notes, written in RomM", "Your newest of {:,} notes, written in RomM",
+               len(notes)).format(len(notes))
+        fit_line(c, cap, (x, y), theme.DIM, width, (f.small, f.tiny), bg=theme.BG, slot="game-note-cap")
+        rrect(c, theme.ACCENT, (M, top + 3, 3, y + sh - top - 6), 1)
 
 
 class AchievementsScreen(ListScreen):
-    """A game's RetroAchievements as RomM lists them, the ones you earned first (ticked, with
-    the day, newest first), then the rest in RA's order; the focused one in full in the panel.
-    items: rommlib.ra_achievements(). Read-only: B goes back to the game's page."""
-    ROWS, ROW_H = 9, 56
+    """A game's RetroAchievements as RomM lists them, in the List look under the game's compact
+    hero, which shows the focused one in full (its description, points, when you earned it). Tabs
+    (LB/RB): All, Earned, To earn. The ones you earned come first (newest first), then the rest in
+    RA's order. items: rommlib.ra_achievements(). Read-only: B goes back to the game's page."""
+    TABS = (("all", N_("All")), ("earned", N_("Earned")), ("left", N_("To earn")))
+    ROWS = 7
 
-    def __init__(self, app, items):
+    def __init__(self, app, items, rom=None):
         super().__init__(app)
         self.items = list(items)
+        self.rom = rom
+        self.tab = "all"
         self.sel = self.scroll = 0
+        self.rects = []
+
+    def listed(self):
+        if self.tab == "earned":
+            return [a for a in self.items if a["earned"] is not None]
+        if self.tab == "left":
+            return [a for a in self.items if a["earned"] is None]
+        return self.items
+
+    def tabs(self):
+        """[(key, label, count)]: the tabs with something in them (All always)."""
+        n = {"all": len(self.items), "earned": sum(1 for a in self.items if a["earned"] is not None)}
+        n["left"] = n["all"] - n["earned"]
+        return [(k, _v(label), "{:,}".format(n[k])) for k, label in self.TABS if k == "all" or n[k]]
 
     def crumbs(self):
         return self.trail(_("Achievements"))
 
     def hints(self):
-        return self.list_hints()
+        out = []                                        # (LB/RB: the tab row shows them, as Home's)
+        if len(self.listed()) > self.ROWS:
+            out.append(("LEFT RIGHT", _("Page")))
+        return out + [("B", _("Back"))]
 
     def action(self, a):
-        if not self.nav(a):
+        if a in ("l1", "r1"):
+            keys = [k for k, _l, _c in self.tabs()]
+            i = keys.index(self.tab) if self.tab in keys else 0
+            self.tab_to(keys[max(0, min(len(keys) - 1, i + (1 if a == "r1" else -1)))])
+        elif not self.nav(a):
             super().action(a)
+
+    def tab_to(self, key):
+        if key != self.tab:
+            self.tab, self.sel, self.scroll = key, 0, 0
 
     def counts(self):
         """(earned, total, points earned, points in all)."""
@@ -591,41 +1157,78 @@ class AchievementsScreen(ListScreen):
         return len(got), len(self.items), sum(a["points"] for a in got), sum(a["points"] for a in self.items)
 
     def row(self, a):
-        """(label, sub, status, colour, tick, tag) for a row."""
+        """(title, points, when earned or "", earned): what a row shows."""
         pts = _n("%d point", "%d points", a["points"]) % a["points"]
         if a["earned"] is None:
-            return a["title"], a["description"], pts, theme.DIM, False, None
-        return a["title"], a["description"], day(a["earned"]) or _("Earned"), theme.GREEN, True, pts
+            return a["title"], pts, "", False
+        when = day(a["earned"]) or _("Earned")
+        return a["title"], pts, _("%s, hardcore") % when if a["hardcore"] else when, True
+
+    def focused(self):
+        rows = self.listed()
+        return rows[max(0, min(self.sel, len(rows) - 1))] if rows else None
 
     def draw(self, c):
-        f = self.f
-        rows = [self.row(a) for a in self.items]
-        lst, pan = split(need_width(f, [r[:3] for r in rows]) + 120)
-        earned, total, _p, _a = self.counts()
-        list_head(c, f, lst, _("Achievements"), _("{earned} of {total} earned").format(earned=earned, total=total))
-        for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width):
-            label, sub, status, col, tick, tag = rows[i]
-            list_row(c, f, r, on, label, sub, status, col, slot="ach", status_tick=tick, tag=tag)
-        self.draw_scrollbar(c, lst.right + 6, ROWS_TOP)
-        self.draw_panel(c, pan)
-
-    def draw_panel(self, c, pan):
-        earned, total, pts, all_pts = self.counts()
-        pn = Panel(c, self.f, pan, app=self.app, key=self.sel, slot="ach-panel")
-        pn.figure(_("{earned} of {total}").format(earned=earned, total=total),
-                  _("{points} of {all} points").format(points=pts, all=all_pts))
-        pn.bar(earned / total if total else 0.0, theme.GREEN)
-        if not self.items or pn.room() < 90:
-            return
-        a = self.items[max(0, min(self.sel, len(self.items) - 1))]
-        pn.space(4)
-        pn.rule()
-        pn.title(a["title"], small=True)
-        pn.pair(_("Points"), "%d" % a["points"])
-        if a["earned"] is None:
-            pn.pair(_("Earned"), _("Not yet"))
+        app, f = self.app, self.f
+        hero = hero_rect("compact")
+        rom = self.rom
+        if rom is not None:
+            rec = dict(rom, **(app.details.get(rom["id"]) or {}))
+            paths = rommlib.screenshot_paths(rec)
+            game_art(c, app, rom, hero, len(paths) if rom["id"] in app.details or paths else None, 0)
+        a = self.focused()
+        earned, total, pts, every = self.counts()
+        if a is not None:
+            title, points, when, got = self.row(a)
+            meta = ", ".join(s for s in (rom_title(rom) if rom else "", points) if s)
+            st = ("here", _("Earned %s") % when) if got else ("absent", _("Not earned yet"))
+            page_words(c, f, hero, title, meta, body=a["description"] or "", state=(st[0], st[1], None),
+                       size="compact", max_body=3, body_slides=True, slot="ach-hero")
         else:
-            when = day(a["earned"]) or _("Yes")
-            pn.pair(_("Earned"), _("%s · hardcore") % when if a["hardcore"] else when, theme.GREEN)
-        pn.space(6)
-        pn.prose(a["description"])
+            page_words(c, f, hero, _("Achievements"), rom_title(rom) if rom else "", size="compact", slot="ach-hero")
+        ty = hero.bottom + 18
+        tabs = self.tabs()
+        tab_row(c, f, ty, tabs, self.tab, _("{points} of {all} points").format(points=pts, all=every), app=app,
+                on_tap=self.tab_to, glyphs=len(tabs) > 1)
+        self.draw_rows(c, ty + T(PAGE_STEP))
+
+    def draw_rows(self, c, top):
+        """The List look: rows T(38) high, 5 apart, as many as fit to the content's foot; the
+        focused one lifted with the focus ring, drawn last."""
+        app, f = self.app, self.f
+        rows = self.listed()
+        rh, gap = T(38), 5
+        self.ROWS = max(1, int((PAGE_END - top + gap) // (rh + gap)))
+        n = len(rows)
+        self.sel = max(0, min(self.sel, n - 1)) if n else 0
+        if self.sel < self.scroll:
+            self.scroll = self.sel
+        elif self.sel >= self.scroll + self.ROWS:
+            self.scroll = self.sel - self.ROWS + 1
+        self.scroll = max(0, min(self.scroll, max(0, n - self.ROWS)))
+        x0, x1 = M, W - M - (16 if n > self.ROWS else 0)
+        shown = list(range(self.scroll, min(n, self.scroll + self.ROWS)))
+        pts_w = max([measure(f.small, self.row(rows[i])[1]) for i in shown] or [0])
+        when_w = max([measure(f.small, self.row(rows[i])[2]) for i in shown] or [0])
+        self.rects = [(i, pygame.Rect(x0, top + k * (rh + gap), x1 - x0, rh)) for k, i in enumerate(shown)]
+        order = [p for p in self.rects if p[0] != self.sel] + [p for p in self.rects if p[0] == self.sel]
+        for i, r in order:
+            app.hit(r, lambda i=i: self.tap_row(i))
+            on = i == self.sel
+            title, pts, when, got = self.row(rows[i])
+            bg = theme.PANEL_HI if on else theme.PANEL
+            rrect(c, bg, r, 8)
+            if on:
+                focus_ring(c, r, 8)
+            cy = r.centery
+            state_mark(c, "here" if got else "absent", (r.left + 18, cy))
+            right = r.right - 16
+            if when_w:
+                text(c, f.small, when, (right, cy), theme.DIM, "midright")
+                right -= when_w + 24
+            text(c, f.small, pts, (right, cy), theme.DIM, "midright")
+            right -= pts_w + 24
+            fit_line(c, title, (r.left + 40, cy), theme.TEXT, right - (r.left + 40), (f.body, f.small), "midleft",
+                     bg=bg, slot=("ach-list", i))
+        if n > self.ROWS:
+            scrollbar(c, (x1 + 6, top, 4, self.ROWS * (rh + gap) - gap), self.ROWS / n, self.sel / max(1, n - 1))

@@ -133,8 +133,10 @@ def _draw(app, scr):
 
 def test_progress_shows_and_actions_open_the_list(rb, app):
     page = _page(rb, app, _ra_rom())
-    assert page.strip_rows(page.record())[1] == (2, 4, 1)
+    assert page.your_romm(page.record())[1] == (2, 4, 1)
+    page.tab = "ach"
     _draw(app, page)
+    assert page.door is not None and ("Y", "All achievements") in page.hints()
     page.action("x")
     e = next(e for e in app.modal.entries if e and e[0] == "Achievements")
     assert e[1] == "2 of 4 earned"
@@ -143,14 +145,19 @@ def test_progress_shows_and_actions_open_the_list(rb, app):
     scr = app.stack[-1]
     assert isinstance(scr, rb.AchievementsScreen) and scr.crumbs()[-1] == "Achievements"
     assert scr.counts() == (2, 4, 15, 90)
-    label, sub, status, col, tick, tag = scr.row(scr.items[0])
-    assert (label, sub, status, tick, tag) == ("Lorem start", "Begin the first stage.", "5 Oct 2026", True, "5 points")
-    assert scr.row(scr.items[3])[2:5] == ("50 points", rb.theme.DIM, False)
+    assert scr.row(scr.items[0]) == ("Lorem start", "5 points", "5 Oct 2026, hardcore", True)
+    assert scr.row(scr.items[3]) == (scr.items[3]["title"], "50 points", "", False)
     for k in range(4):
         scr.sel = k
         _draw(app, scr)
     scr.action("down")
     assert scr.sel == 3
+    assert [k for k, _l, _n in scr.tabs()] == ["all", "earned", "left"]
+    scr.action("r1")
+    assert scr.tab == "earned" and scr.sel == 0 and len(scr.listed()) == 2
+    scr.action("r1")
+    assert scr.tab == "left" and all(a["earned"] is None for a in scr.listed())
+    _draw(app, scr)
     scr.action("back")
     assert app.stack[-1] is page
 
@@ -158,7 +165,7 @@ def test_progress_shows_and_actions_open_the_list(rb, app):
 def test_no_ra_account_shows_nothing(rb, app):
     app.api.me = lambda max_age=300: dict(NO_RA)
     page = _page(rb, app, _ra_rom())
-    assert page.strip_rows(page.record())[1] is None and page.strip_height(page.record()) == 0
+    assert page.your_romm(page.record())[1] is None and "ach" not in dict(page.tabs(page.record()))
     assert "Achievements" not in _entries(app, page)
     _draw(app, page)
 
