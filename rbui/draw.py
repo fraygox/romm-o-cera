@@ -3,6 +3,7 @@ prose with inline controller glyphs.
 
 TEXT_BUDGET / COVER_BUDGET are set at start-up (startup.fit_memory_budgets): read them
 as draw.TEXT_BUDGET from other modules."""
+import math
 import os
 import re
 import sys
@@ -35,6 +36,7 @@ HANGUL = ((0x1100, 0x11FF), (0x3130, 0x318F), (0xA960, 0xA97F), (0xAC00, 0xD7FF)
 FALLBACK = {}   # Font -> [same-size Fonts tried in turn for characters it doesn't have]
 FONT_PATH = {}  # Font -> the file it was made from (coverage is per file, at any size)
 FONT_CACHE = {}  # (file, size) -> Font: one open file each, however often Fonts() is made
+FONT_PT = {}     # Font -> its size in logical units (the point size at this text size), for leading()
 
 
 def find_font(name):
@@ -69,9 +71,11 @@ class Fonts:
             return FONT_CACHE[(path, size)]
 
         def mk(path, size):
-            size = max(6, int(round(size * theme.TEXT_SCALE * theme.K)))
+            pt = size * theme.TEXT_SCALE
+            size = max(6, int(round(pt * theme.K)))
             f = font(path, size)
             FALLBACK[f] = [font(p, size) for p in chain]
+            FONT_PT[f] = pt
             return f
         self.h1 = mk(bold, 36)
         self.h2 = mk(bold, 25)
@@ -472,6 +476,28 @@ def fitting_font(s, width, *fonts):
         if measure(f, s) <= width:
             return f
     return fonts[-1]
+
+
+LEADING = 1.3          # wrapped lines are at least this many times the font's size apart
+
+
+def leading(font, at_least=0):
+    """The step from one wrapped line to the next in font (logical px): at least LEADING times
+    its size at the current text size, and at least T(at_least) (a layout's own pitch, given at
+    Default). Every block of wrapped prose steps by this, so larger text keeps air between lines."""
+    pt = FONT_PT.get(font) or font.get_height() / theme.K / 1.2
+    return max(theme.T(at_least) if at_least else 0, int(math.ceil(LEADING * pt - 1e-6)))
+
+
+def text_lines(surf, font, lines, pos, color=None, pitch=None):
+    """Lines (already wrapped) from pos (topleft) down, pitch apart (default: leading(font)).
+    Returns the y under the last line's step."""
+    x, y = pos
+    step = leading(font, pitch or 0)
+    for ln in lines:
+        text(surf, font, ln, (x, y), color)
+        y += step
+    return y
 
 
 def fit_line(surf, s, pos, color, maxw, fonts, anchor="topleft", bg=None, slot=None):
@@ -1061,6 +1087,14 @@ def scroll_box(surf, rect, total, paint, sig, slot=None, bg=None, t=None, edge=1
     return pygame.Rect(rect.left, rect.top, rect.width, int(min(total, rect.height) + 0.999))
 
 
+def prose_pitch(font, line_h=None):
+    """The line step scroll_text uses: line_h (a Default-size pitch, grown with the text size) or
+    the font's height and 4, never closer than leading(font)."""
+    if line_h:
+        return leading(font, line_h)
+    return max(leading(font), font.get_height() / theme.K + 4)
+
+
 def scroll_text(surf, font, s, rect, color=None, key=None, line_h=None, bg=None, slot=None, t=None):
     """Prose wrapped into rect (logical), never drawn outside it: scroll_box's scroller, so when
     it's taller than rect it scrolls up by itself; when it fits it stays still.
@@ -1074,7 +1108,7 @@ def scroll_text(surf, font, s, rect, color=None, key=None, line_h=None, bg=None,
     color = theme.TEXT if color is None else color
     rect = pygame.Rect(rect)
     s = "\n".join(s) if isinstance(s, (list, tuple)) else (s or "")
-    lh = line_h or (font.get_height() / theme.K + 4)
+    lh = prose_pitch(font, line_h)
     lines = wrapped(font, s, rect.width)
     if len(lines) * lh - rect.height > 0.5:            # room for the position bar
         lines = wrapped(font, s, rect.width - SCROLL_BAR)
@@ -1150,7 +1184,7 @@ def scroll_nudge(slot, seconds):
 def scroll_fits(font, s, width, height, line_h=None):
     """Whether scroll_text would draw s still (it fits width x height)."""
     s = "\n".join(s) if isinstance(s, (list, tuple)) else (s or "")
-    lh = line_h or (font.get_height() / theme.K + 4)
+    lh = prose_pitch(font, line_h)
     return len(wrapped(font, s, width)) * lh <= height + 0.5
 
 

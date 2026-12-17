@@ -6,7 +6,10 @@ round compares RomM's list of collections (each comes with its game ids) with th
 seen before is a game added in RomM, and is queued unless it's here. A game is only ever queued
 by this the round it first shows up, so one deleted on the box, or whose download was cancelled,
 stays away. A collection RomM no longer has stops being kept. Regular and smart collections
-only: RomM's virtual ones (by genre, by company) aren't kept."""
+only: RomM's virtual ones (by genre, by company) aren't kept.
+
+Also here: the collections opened lately on this box (Home's Collections tab lists them first),
+per RomM server, newest first."""
 import json
 import os
 import time
@@ -81,3 +84,44 @@ def tracked_seen(rec, ids, now=None):
     rec["seen"] = sorted(set(rec["seen"]) | set(ids))
     rec["checked"] = time.time() if now is None else now
     return rec
+
+
+# ------------------------------------------------------------------ opened lately
+
+RECENT_KEEP = 60              # collections remembered as opened, per server
+
+
+def recent_path():
+    return os.path.join(_core.DATA_DIR, "recent-collections.json")
+
+
+def _recent_all():
+    try:
+        with open(recent_path(), encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+def recent_collections(server):
+    """The collections opened on this box from server, newest first: [(param, id)]."""
+    out = []
+    for e in _recent_all().get(server or "") or []:
+        if isinstance(e, list) and len(e) >= 2 and isinstance(e[0], str) and isinstance(e[1], (int, str)):
+            out.append((e[0], e[1]))
+    return out
+
+
+def note_collection_opened(param, cid, server, now=None):
+    """Remember that a collection of server's was opened: it goes first in recent_collections.
+    False when it couldn't be saved (nothing else depends on it)."""
+    d = _recent_all()
+    keep = [e for e in d.get(server or "") or [] if isinstance(e, list) and e[:2] != [param, cid]]
+    d[server or ""] = [[param, cid, int(now if now is not None else time.time())]] + keep[:RECENT_KEEP - 1]
+    try:
+        os.makedirs(_core.DATA_DIR, exist_ok=True)
+        _core.atomic_write_json(recent_path(), d, sync=False)
+    except OSError:
+        return False
+    return True

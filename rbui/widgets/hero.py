@@ -192,6 +192,17 @@ def time_ago(ts, now=None, minutes=False):
     return _n("%d year ago", "%d years ago", days // 365) % (days // 365)
 
 
+def time_left(secs, about=True):
+    """A duration as said on screen: "40 s", "about 7 min", "about 1 h 20 min" ("7 min" without
+    about, where the line already says it's a guess and the word coming and going would move it)."""
+    secs = max(0, int(round(secs)))
+    if secs < 60:
+        return _("%d s") % max(1, secs)
+    mins = max(1, round(secs / 60))
+    said = _("%d min") % mins if mins < 60 else _("%(hours)d h %(minutes)d min") % dict(zip(("hours", "minutes"), divmod(mins, 60)))
+    return _("about %s") % said if about else said
+
+
 def already_queued(j):
     """What asking for a game that's in the download queue already says: where it stands."""
     J = rommlib.Job

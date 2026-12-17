@@ -126,7 +126,7 @@ A question shows its buttons: **A** for what it offers ("Download",
 
 | Screen | A | X | Y | L2/R2 |
 |---|---|---|---|---|
-| Home | A game: its page; a pill or collection: Open | A game's Actions: more like this, the whole shelf | Game night | |
+| Home | A game on the box: Play now; another game: its page; a collection, See all or place: Open | A game's Actions: more like this, the whole shelf | Game night | |
 | Platforms | Open (picking: pick) | Actions: Game night from this platform, pick several platforms (picking: download the selected platforms) | Search this platform (picking: pick all) | |
 | Collections | Open the collection (or a Browse by door) | A collection's Actions: open, Compare with RomM, Game night, download the rest | The kind as a wall, and back | |
 | Game lists | The game's page | Actions: more like this, Game night, download all, filters, sort, show (a collection's All / On this box / Not here pills), pick several | Search this platform or collection | A–Z |
@@ -177,6 +177,9 @@ A few screens use more buttons:
   download again), and B or left/right go back to the keyboard.
 - **Text fields** (server address, API token): Y is Shift, **Start** saves
   and B cancels. The pairing code has no Shift, and **Start** pairs.
+- **Home**: **L** and **R** switch the tabs (Playing, For you, New in RomM,
+  Backlog, Collections) from anywhere on the screen; left/right move along the
+  shelf, and down goes to the places row (Search, Platforms, Game night...).
 - **Music**: **L** and **R** change how the shelves are grouped (Browse by)
   from anywhere on the screen; on the Browse by row, left and right do. On a
   wall, **L** and **R** go a screenful.

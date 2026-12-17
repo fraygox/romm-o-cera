@@ -67,12 +67,14 @@ def test_placeholder_names_wrap_by_word(rb, fonts, monkeypatch):
 
 def test_scroll_text_shows_whole_lines_at_rest(rb, fonts):
     import pygame
-    rect = pygame.Rect(100, 100, 300, 125)                               # not a multiple of the line height
+    pitch = rb.prose_pitch(fonts.small, 20)                              # 20 asked; the leading makes it 24
+    assert pitch == rb.leading(fonts.small) == 24
+    rect = pygame.Rect(100, 100, 300, 5 * pitch + 5)                     # not a multiple of the line height
     long = ("Lorem ipsum dolor sit amet consectetur. " * 12).strip()
     used = rb.scroll_text(_canvas(rb), fonts.small, long, rect, rb.DIM, line_h=20, bg=rb.BG, t=0.0)
-    assert used.height == 120 and used.topleft == rect.topleft           # six lines, never a cut seventh
+    assert used.height == 5 * pitch and used.topleft == rect.topleft     # five lines, never a cut sixth
     used = rb.scroll_text(_canvas(rb), fonts.small, "Fits.", rect, rb.DIM, line_h=20, bg=rb.BG, t=0.0)
-    assert used.height == 20                                             # one that fits is as tall as it is
+    assert used.height == pitch                                          # one that fits is as tall as it is
 
 
 def test_a_centred_panel_line_stays_centred(rb, fonts, monkeypatch):

@@ -94,29 +94,39 @@ def test_cancel_then_resume(isolated, mock_url):
     assert not os.path.exists(part)
 
 
-RAIL = "act:up," * 6                 # Home: up to the rail of destinations, whatever shelf has the focus
-STEPS = ("wait:3," + RAIL +
-         # Platforms (rail 1), a platform's list, letter jumps, a download prompt
-         "act:right,act:ok,wait:2,act:right,act:down,act:ok,wait:2,act:r2,act:r2,act:l2,"
+RAIL = "act:down," * 2               # Home: down to the places row, whatever tab has the focus
+
+
+def place(i):
+    """Home's place i opened (0 Search, 1 Platforms, 2 Game night, 3 Activity, 4 On this box, 5 Settings)."""
+    return RAIL + "act:left," * 7 + "act:right," * i + "act:ok,"
+
+
+TAB = RAIL + "act:up," + "act:l1," * 5      # Home's first tab; r1 steps along them
+
+
+STEPS = ("wait:3," +
+         # Platforms, a platform's list, letter jumps, a download prompt
+         place(1) + "wait:2,act:right,act:down,act:ok,wait:2,act:r2,act:r2,act:l2,"
          "act:down,act:ok,wait:0.3,act:back,act:back,act:back,"
-         # Collections (rail 2) and a group's list
-         "act:right,act:ok,wait:2,act:right,act:right,act:right,act:right,act:right,act:ok,wait:2,"
+         # Collections (the Collections tab's last card) and a group's list
+         + TAB + "act:r1," * 4 + "act:right," * 3 + "act:ok,wait:2,act:right,act:right,act:right,act:right,act:right,act:ok,wait:2,"
          "act:r2,act:ok,wait:2,act:back,act:back,act:back,"
-         # Search (rail 0), Home, the quit prompt and out of it, Downloads
-         "act:left,act:left,act:ok,type:magna,wait:2,act:start,wait:2,act:back,act:back,"
+         # Search, Home, the quit prompt and out of it, Downloads
+         + place(0) + "type:magna,wait:2,act:start,wait:2,act:back,act:back,"
          "act:select,wait:0.5,act:back,"
-         # On this box (rail 4), then New in RomM's Actions: the whole shelf (Recently added) + its menu
-         "act:right,act:right,act:right,act:right,act:ok,wait:0.5,act:down,act:down,act:down,act:ok,wait:2,"
-         "act:back,act:start,act:down,act:down,act:down,act:x,act:down,act:down,act:ok,wait:2,"
+         # On this box, then New in RomM's Actions: the whole shelf (Recently added) + its menu
+         + place(4) + "wait:0.5,act:down,act:down,act:down,act:ok,wait:2,"
+         "act:back,act:start," + TAB + "act:r1,act:r1," + "act:left," * 12 + "act:x,act:down,act:down,act:ok,wait:2,"
          "act:x,act:down,act:ok,wait:2,"
          # list menu: picks + download picked, filters, then On this box
-         "act:start," + RAIL + "act:left,act:left,act:left,act:ok,wait:2,act:ok,wait:2,act:x,wait:0.3,act:down,"
+         "act:start," + place(1) + "wait:2,act:ok,wait:2,act:x,wait:0.3,act:down,"
          "act:ok,wait:2,"
          "act:x,act:down,act:down,act:down,act:ok,act:ok,act:down,act:ok,act:x,wait:0.3,"
          "act:down,act:down,act:down,act:down,act:ok,wait:0.3,act:ok,wait:2,"
-         "act:start," + RAIL + "act:right,act:right,act:right,act:ok,wait:2,act:ok,wait:0.3,act:back,"
+         "act:start," + place(4) + "wait:2,act:ok,wait:0.3,act:back,"
          # list menu: more like this, junk + verified filters
-         "act:start," + RAIL + "act:left,act:left,act:left,act:ok,wait:2,act:ok,wait:2,act:x,wait:0.3,act:ok,"
+         "act:start," + place(1) + "wait:2,act:ok,wait:2,act:x,wait:0.3,act:ok,"
          "wait:2,act:back,"
          "act:x,act:down,act:down,act:down,act:down,act:down,act:ok,wait:2,act:x,act:down,act:down,act:down,act:down,act:down,act:ok,wait:2,"
          "shot:end")

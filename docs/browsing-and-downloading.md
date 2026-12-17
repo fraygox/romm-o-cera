@@ -16,28 +16,51 @@
   (Top lists, Themes, Series, your own kinds, Smart, Browse by), each tile
   with a green line for how much of it is already on the box. See
   [Collections](#collections).
-- **Home** is a rail of destinations (Search, Platforms, Collections,
-  Activity, On this box, Settings) over shelves of covers: **Playing** and
-  **Backlog** (your RomM statuses, RomM 5 and newer), **Recommended for you**,
-  **New in RomM** and **Collections**. A shelf with nothing in it, or one
-  your RomM can't list, doesn't show. Up/down moves between the rail and the
-  shelves, left/right along one (L/R a page). The panel on the right shows
-  what has the focus: a game's cover, your status ("Playing · played here
-  today") and where it stands (On this box, Not on this box, downloading; a
-  tap on it opens the game's page, where Play now or Download is); on a rail
-  pill, what's behind it. **A** on a game opens [its page](#the-game-page), where
-  left/right step along the shelf; **A** on a collection opens it. **X** on
-  a game: more like this, or the whole shelf as a list (New in RomM is the
-  full **Recently added** list, Playing opens [Now playing](#your-romm-lists) and Backlog
-  opens [Backlog](#backlog)). On a
-  touch screen a tap focuses a cover and a second tap opens it; a tap on a
-  pill opens it.
+- **Home** has a large spotlight at the top that shows whatever has the focus. Under it
+  are five tabs, each with one shelf of covers: **Playing** and **Backlog** (your RomM
+  statuses, RomM 5 and newer), **For you** (Recommended for you), **New in RomM** and
+  **Collections**. Under the shelf is a row of places: Search, Platforms, Game night,
+  Activity, On this box, Settings, and Music once your RomM has soundtracks.
+  - **Moving around**: **L/R** switch tabs, left/right move along the shelf, and down
+    goes to the places row (up comes back).
+  - **The first tab**: Home opens on the first tab that has something in it.
+  - **Long shelves**: a shelf with more games than fit ends in a **See all** tile that
+    opens the whole list.
+  - **Short Playing shelf**: when only a few games are marked Playing, the shelf goes on
+    into your backlog after a thin divider ("3 playing, then your backlog").
+  - **Empty tabs**: a tab with nothing in it says why and what to do (for example,
+    mark a game Now Playing in RomM). A tab that failed to load says so; it is asked
+    again when you come back to Home.
+  - **On a game**, the spotlight shows its screenshot (or its cover) and its
+    platform, year and developer. Under those come your newest RomM note (or why RomM
+    recommends it) and its description, cut only after a whole sentence. Last come
+    your status, its genres, how many play, your RetroAchievements and how far you've
+    got, then where it stands: on this box (and when it was last played here), not on
+    this box (with its size and the free space), or downloading (with a bar). Its
+    other screenshots sit at the corner, and a tap shows one.
+  - **On a place**, the spotlight shows what's behind it.
+  - **On a collection**, it shows the collection's description and how much of it
+    is here ("4 of 12 on this box, the rest is 4.1 GB, it fits").
+  - **A** plays a game that's on the box and opens [the page](#the-game-page) of one
+    that isn't (left/right there step along the shelf). On a collection, a See all
+    tile or a place, A opens it.
+  - **X** on a game opens its Actions, including more like this and the whole shelf
+    as a list. New in RomM is the full **Recently added** list, Playing opens
+    [Now playing](#your-romm-lists) and Backlog opens [Backlog](#backlog).
+  - **The Collections tab** shows three collections and a card that opens all of
+    them. By default the ones you opened lately on this box come first; with
+    [Home collections](settings.md) set to Favourites first, your RomM favourites
+    come first instead.
+  - **Offline**: when RomM can't be reached, Home says so and the places still
+    work.
+  - **Touch**: a tap on a tab shows it, a tap on a cover focuses it and a second tap
+    acts on it, and a tap on a place opens it.
 - **Recommended for you** (RomM 5.4 and newer): games RomM picks from what
   you play, ranked from its similarity graph and your play history. Its
   list says why for each game ("Because you played …", a series, genre or
   decade, "Highly rated"). Until you've played a few, RomM suggests the
   library's best-rated games. When RomM has nothing to suggest yet (or is
-  older than 5.4), the shelf doesn't show.
+  older than 5.4), the For you tab says so.
 
   ![Recommended for you on the home screen](../screenshots/recommended.png)
 
@@ -201,7 +224,7 @@ another region or revision of the game is already on the box.
 ## The game page
 
 **A** on a game anywhere (a list, a Home shelf, Game night, Backlog, Games
-from RomM) opens its page: the cover
+from RomM) opens its page (on Home, A on a game that's already on the box plays it): the cover
 over a soft backdrop, its facts and description, and your side of RomM in
 one strip: your status (Playing, On your backlog, Finished…), your rating,
 your newest note, and your RetroAchievements progress ("12 of 40

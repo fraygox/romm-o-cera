@@ -8,7 +8,7 @@ import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import theme
 from rbui.draw import hatch, measure, meter, rrect, text
-from rbui.widgets.hero import day
+from rbui.widgets.hero import day, time_left
 
 
 # ---- On this box: shared data and the space bar
@@ -163,17 +163,6 @@ def conversion_left(r):
         return None
     el = time.time() - (cu.get("since") or time.time())
     return el * (100 - pct) / pct
-
-
-def time_left(secs, about=True):
-    """A duration as said on screen: "40 s", "about 7 min", "about 1 h 20 min" ("7 min" without
-    about, where the line already says it's a guess and the word coming and going would move it)."""
-    secs = max(0, int(round(secs)))
-    if secs < 60:
-        return _("%d s") % max(1, secs)
-    mins = max(1, round(secs / 60))
-    said = _("%d min") % mins if mins < 60 else _("%(hours)d h %(minutes)d min") % dict(zip(("hours", "minutes"), divmod(mins, 60)))
-    return _("about %s") % said if about else said
 
 
 def conversion_status(r):

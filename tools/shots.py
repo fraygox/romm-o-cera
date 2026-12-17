@@ -1002,6 +1002,117 @@ def big_run():
     app.push(rb.DownloadsScreen(app))
 
 
+class SpotlightGallery(rb.Screen):
+    """The spotlight widgets Home is built on, on one frame (the "spotlight-gallery" scene): a
+    compact game hero (lead, whole-sentence body, chip, facts with progress, state line, art,
+    screenshot thumbnails), a tab row with counts, a note and a door, a shelf that runs on after
+    a divider and ends in See all, collection cards and the door card, every state mark, and the
+    places row."""
+
+    def __init__(self, app_):
+        super().__init__(app_)
+        install_some()
+        self.roms = app_.api.roms(platform_ids=[first_platform()["id"]], limit=14)["items"]
+        self.colls = rb.collection_items(app_.api.collections())[:2]
+        self.art = rb.CollectionArt(app_)
+        self.shelf = rb.spotlight.SpotShelf()
+        hit = app_.api.roms(search="Super Tilt Bro.", limit=5)["items"]      # the mock's FEATURED homebrew
+        self.rom = app_.api.rom(hit[0]["id"])                                  # screenshots, a summary
+
+    def crumbs(self):
+        return [T("Widgets")]
+
+    def draw(self, c):
+        sp, f, a = rb.spotlight, self.f, self.app
+        rom = self.rom
+        hero = sp.hero_rect("compact")
+        shots = len(rommlib.screenshot_paths(rom))
+        sp.game_art(c, a, rom, hero, shots, 0)
+        sp.shot_strip(c, a, rom, shots, 0, hero)
+        sp.hero_words(c, f, hero, rb.rom_title(rom), sp.game_meta(a, rom), size="compact",
+                      lead=(T("Your note"), T("Beat the first world; the second one waits.")),
+                      body=rom.get("summary") or "", chip=T("Playing"),
+                      facts=sp.game_facts(rom)[0], progress=(0.4, T("%d%% done") % 40),
+                      state=("busy", T("Downloading %d%%") % 42, 0.42))
+        y = hero.bottom + 12
+        sp.tab_row(c, f, y, [("a", T("Playing"), "3"), ("b", T("For you"), ""), ("c", T("Backlog"), "12")], "a",
+                   T("3 playing, then your backlog"), door=(T("Collections"), "161"))
+        y += 40
+        roms = self.roms
+
+        def tile(c_, slot, r, on):
+            if slot[0] == "all":
+                sp.see_all_tile(c_, f, r, slot[1], TN("game", "games", slot[1]), on)
+            else:
+                rb.cover_tile(c_, a, roms[slot[1] + (3 if slot[0] == "run" else 0)], r, on)
+        slots = [("item", 0), ("item", 1), ("item", 2), ("run", 0), ("run", 1), ("run", 2), ("run", 3),
+                 ("run", 4), ("run", 5), ("run", 6), ("all", 1240)]
+        self.shelf.draw(c, a, slots, y, sel=1, tile=tile, div=3)
+        y += sp.TILE[1] + 14
+        cards = sp.card_rects(3, y, per=4)
+        for i, (it, r) in enumerate(zip(self.colls, cards)):
+            sp.spot_card(c, a, r, it["name"], self.art.cells(it), rb.shown(it["group"]),
+                         sp.here_count(i * 3, it["count"]), rb.GREEN if i else rb.DIM, i == 0, slot=("g", i))
+        sp.door_card(c, f, cards[2], TN("All {:,} collection", "All {:,} collections", 161).format(161),
+                     T("By series, theme and list, and by RomM's genres"))
+        x = sp.card_rects(4, y, per=4)[3].left                   # the fourth card's place: every state mark
+        lh = (sp.CARD_H - 4) // 4
+        marks = (("here", T("On this box")), ("absent", T("Not on this box")), ("some", sp.here_count(4, 12)),
+                 ("failed", T("Download failed")))
+        for k, (mark, words) in enumerate(marks):
+            sp.state_line(c, f, x, y + 2 + k * lh, mark, words, width=rb.W - sp.M - x)
+        y += sp.CARD_H + 14
+        sp.places_row(c, f, [(T("Search"), ""), (T("Platforms"), "15"), (T("Game night"), ""), (T("Activity"), "2"),
+                             (T("On this box"), "8"), (T("Settings"), "")], y, focus=2)
+
+
+HOME = {}                   # what home_as() changed: reset() puts it back
+
+
+def home_as(state, tab=None, col=None):
+    """Home in one of its states, a fresh HomeScreen in the stack's place: "empty" (RomM has
+    nothing on any tab: a first run), "failed" (Playing's fetch failed), "offline" (RomM can't
+    be reached), "loading" (nothing in yet), "downloading" (a For you game on its way)."""
+    HOME.setdefault("home", app.stack[0])
+    HOME.setdefault("app", (app.recs, getattr(app, "recs_state", "done"), app.platforms, app.platform_by_id,
+                            app.error, app.status))
+    h = rb.HomeScreen(app)
+    if state == "empty":
+        app.recs, app.recs_state = [], "done"
+        h.lists = {k: {"items": [], "total": 0, "filtered": False} for k in ("playing", "backlog")}
+        h.recent, h.colls = [], []
+    elif state == "failed":
+        h.lists["playing"] = {"items": [], "total": 0, "filtered": False}
+        h.failed["playing"] = T("Couldn't reach the server: timed out")
+        tab = "playing"
+    elif state == "offline":
+        app.platforms, app.platform_by_id, app.status = [], {}, "Offline"
+        app.error = T("Couldn't reach the server: connection refused")
+    elif state == "loading":
+        app.recs, app.recs_state = [], "loading"
+        h._busy.update(("playing", "backlog", "new", "colls", "me"))
+    elif state == "downloading":
+        rom = app.recs[1][0]
+        j = J(rom, app.system_for(rom))
+        j.state, j.done_bytes, j.total_bytes, j.speed = J.DOWNLOADING, 40 * 1024, 128 * 1024, 2 * MB
+        HOME["job"] = j
+        app.downloader.jobs.append(j)
+        tab, col = "recommended", 1
+    app.stack[0] = h
+    h.enter()
+    if tab:
+        h.focus_shelf(tab, col)
+
+
+def home_restore():
+    if "home" in HOME:
+        app.stack[0] = HOME.pop("home")
+        app.recs, app.recs_state, app.platforms, app.platform_by_id, app.error, app.status = HOME.pop("app")
+    j = HOME.pop("job", None)
+    if j in app.downloader.jobs:
+        app.downloader.jobs.remove(j)
+
+
 # (name, setup) — setup pushes a screen / opens a modal; returns an optional
 # "ready" predicate (default: no background work pending)
 def fixed_pairing(pairing, error=None):
@@ -1023,7 +1134,7 @@ def device_pair(error=None):
 
 
 SCENES = [
-    ("home", lambda: None),
+    ("home", lambda: (install_some(), app.stack[0].enter())),          # a few games the app put here: On this box has a count
     ("platforms", lambda: app.push(rb.PlatformScreen(app))),
     ("music", lambda: music_screen()),
     ("music-on", lambda: music_screen(on=True, sel=3)),
@@ -1082,9 +1193,19 @@ SCENES = [
     ("backlog-tight", lambda: (install_backlog(), app.cfg.update(keep_free_gb=636),
                                app.push(rb.BacklogScreen(app)))),
     ("home-recommended", lambda: setattr(app, "_after", lambda: app.stack[0].focus_shelf("recommended", 1))),
-    ("home-rail", lambda: setattr(app, "_after", lambda: app.stack[0].focus_shelf("rail", 2))),
+    ("home-rail", lambda: setattr(app, "_after", lambda: app.stack[0].focus_shelf("rail", 1))),
+    ("home-gamenight", lambda: setattr(app, "_after", lambda: app.stack[0].focus_shelf("rail", 2))),
     ("home-collections", lambda: setattr(app, "_after", lambda: app.stack[0].focus_shelf("collections", 1))),
+    ("home-collections-all", lambda: setattr(app, "_after", lambda: app.stack[0].focus_shelf("collections", 3))),
     ("home-backlog", lambda: setattr(app, "_after", lambda: app.stack[0].focus_shelf("backlog", 0))),
+    ("home-new", lambda: setattr(app, "_after", lambda: app.stack[0].focus_shelf("new", 0))),
+    ("home-see-all", lambda: setattr(app, "_after", lambda: app.stack[0].focus_shelf("recommended", 10))),
+    ("home-here", lambda: setattr(app, "_after", lambda: app.stack[0].focus_shelf("playing", 1))),
+    ("home-empty", lambda: home_as("empty")),
+    ("home-error", lambda: home_as("failed")),
+    ("home-offline", lambda: home_as("offline")),
+    ("home-loading", lambda: home_as("loading")),
+    ("home-downloading", lambda: home_as("downloading")),
     ("home-actions", lambda: setattr(app, "_after", lambda: app.dispatch("x"))),
     ("recommended", lambda: setattr(app, "_after", lambda: app.stack[0].open_recs())),
     ("search", search_ready),
@@ -1248,6 +1369,7 @@ SCENES = [
     ("whats-new-full", lambda: (whats_new(), app.stack[-1].full_notes())),
     ("settings-whatsnew", lambda: app.push(settings_at("whatsnew"))),
     ("widgets-gallery", lambda: app.push(WidgetsGallery(app))),
+    ("spotlight-gallery", lambda: app.push(SpotlightGallery(app))),
     ("game-page", lambda: game_page()),
     ("game-page-here", lambda: game_page(here=True)),
     ("game-page-versions", lambda: game_versions()),
@@ -1308,6 +1430,7 @@ def reset():
     if os.path.exists(ENC3DS):
         os.remove(ENC3DS)
     del app.stack[1:]
+    home_restore()
     app.api.__dict__.pop("user_list", None)      # my_list's stand-in
     app.stack[0].focus = None
     rb.apply_theme(app.theme_key())          # a theme a picker scene previewed

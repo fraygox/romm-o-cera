@@ -50,6 +50,7 @@ class Setting:
 SOUND_STYLES = ("classic", "arcade", "wood", "glass", "deep", "laser")
 # Text size's choices (rbui/theme.py has each one's factor)
 TEXT_SIZES = ("default", "large", "xlarge")
+HOME_COLLECTIONS = ("recent", "favourites")     # Home's Collections tab order (home_collections)
 
 SETTINGS = (
     Setting("url", "",                  # your RomM, e.g. https://romm.example.com
@@ -316,6 +317,13 @@ SETTINGS = (
             valid=lambda v: v in ("small", "medium", "large"),
             help=_i18n.N_("The size of the collection mosaics on the Collections screen: Small shows six a shelf, Medium "
                           "five, Large four; the wall follows with seven, six or four a row.")),
+    Setting("home_collections", "recent",   # Home's Collections tab: recent (opened lately first) | favourites
+            row="homecolls", label=_i18n.N_("Home collections"), sub=_i18n.N_("Which collections Home shows first"),
+            kind="choice", choices=HOME_COLLECTIONS,
+            valid=lambda v: v in HOME_COLLECTIONS,
+            help=_i18n.N_("The order of the collections on Home's Collections tab. Recently opened puts the ones you "
+                          "opened lately on this box first; Favourites first puts the ones you marked as favourites "
+                          "in RomM first. The rest follow from A to Z.")),
     Setting("text_size", "default",     # the app's text: default | large | xlarge (rbui/theme.py's TEXT_SCALES)
             row="textsize", label=_i18n.N_("Text size"), sub=_i18n.N_("Larger text for reading from the couch"),
             kind="choice", choices=TEXT_SIZES, effects=("text_size",),

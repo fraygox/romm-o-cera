@@ -10,23 +10,25 @@ from test_pointer import make_app, click, phys  # noqa: F401
 
 
 def test_home_shelf_covers_past_the_edge_reachable_by_touch(home, rb):
-    """Backlog has 12 games; only `per` fit. Tapping the rightmost visible tile (twice
-    or more) never brings the next one into view, and a sideways drag does nothing."""
+    """Backlog has 12 games; 10 and a See all tile fit. Tapping the See all tile (twice: focus,
+    then act) opens the whole list with every one of them, and a sideways drag does nothing."""
     app = home.app
     home.focus_shelf("backlog", 0)
     app.draw()
     sh = home.shelf_of["backlog"]
     per = len(sh.rects)
     assert per < 12
-    seen = set()
-    for _ in range(30):                       # keep tapping the rightmost tile shown
-        i, rect = sh.rects[-1]
-        seen.update(j for j, _ in sh.rects)
-        app.tap(rect.center)
-        app.draw()
-        if len(app.stack) > 1:                # it opened that game's page: back
-            app.pop()
-            app.draw()
+    i, rect = sh.rects[-1]
+    assert home.slots("backlog")[0][i] == ("all", 12)
+    app.tap(rect.center)
+    app.draw()
+    app.tap(rect.center)
+    app.draw()
+    whole = app.stack[-1]
+    assert isinstance(whole, rb.BacklogScreen)
+    app.pop()
+    app.draw()
+    col = home.cols["backlog"]
     # a horizontal drag with a finger, right to left across the shelf
     import pygame
     acts = []
@@ -35,8 +37,7 @@ def test_home_shelf_covers_past_the_edge_reachable_by_touch(home, rb):
     for x in range(900, 100, -20):
         app.pointer(pygame.event.Event(pygame.MOUSEMOTION, pos=(x, y), buttons=(1, 0, 0), touch=True), acts)
     app.pointer(pygame.event.Event(pygame.MOUSEBUTTONUP, pos=(100, y), button=1, touch=True), acts)
-    print("per", per, "seen", sorted(seen), "drag actions", acts)
-    assert max(seen) == 11, "covers %d..11 of Backlog never shown by touch" % (max(seen) + 1)
+    assert home.cols["backlog"] == col and len(app.stack) == 1     # a drag moves nothing
 
 
 def _app(rb, monkeypatch):

@@ -109,6 +109,8 @@ class GameListScreen(ListScreen):
         self.title = title
         self.platform = platform
         self.collection = collection
+        if collection and collection.get("id") is not None:      # Home's Collections tab: opened lately first
+            rommlib.note_collection_opened(collection.get("param"), collection["id"], app.cfg.get("url") or "")
         self.search = search
         self.order_by = order_by
         self.region_i = 0
@@ -666,7 +668,7 @@ class GameListScreen(ListScreen):
             lines = wrap(self.f.small, title, room)[:2]
             tw = max(measure(self.f.small, ln) for ln in lines)
             for k, ln in enumerate(lines):
-                text(c, self.f.small, ln, (lx + 8, ly - 2 + k * 18), theme.TEXT)
+                text(c, self.f.small, ln, (lx + 8, ly - 2 + k * theme.T(18)), theme.TEXT)
         text(c, self.f.small, cnt, (lx + lw - 8, ly + 8), theme.RED if failed else theme.DIM, "topright",
              maxw=300 if failed else lw - 40 - int(tw))
         ly += 40

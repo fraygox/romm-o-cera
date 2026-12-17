@@ -334,8 +334,7 @@ def test_recommended_for_you_on_home(live, rb, monkeypatch):
     home.focus_shelf("rail", 5)                  # Settings: focus stays on it when the shelf appears
     app.draw()
     _pump(app, lambda: app.recs)
-    keys = [s[0] for s in home.shelves()]
-    assert "recommended" in keys and home.focused()[2][0] == "settings"
+    assert home.tab_state("recommended") == "ready" and home.focused()[2][0] == "settings"
     assert all(app.system_for(rom) for rom, _, _ in app.recs)
     home.focus_shelf("recommended", 0)
     app.draw()                                   # the shelf shows them, the first one in the panel
@@ -361,7 +360,7 @@ def test_recommended_for_you_on_home(live, rb, monkeypatch):
 
 
 @pytest.mark.parametrize("mode", ["empty", "404", "error"])
-def test_no_recommendations_hides_the_row_quietly(isolated, rb, mock_url, recs_mode, mode, monkeypatch):
+def test_no_recommendations_say_why_on_the_tab_quietly(isolated, rb, mock_url, recs_mode, mode, monkeypatch):
     import pygame
     recs_mode("empty" if mode == "error" else mode)
     os.makedirs(rommlib.DATA_DIR, exist_ok=True)
@@ -385,7 +384,9 @@ def test_no_recommendations_hides_the_row_quietly(isolated, rb, mock_url, recs_m
         _pump(app, lambda: app.recs is not asking)
     app.draw()
     assert app.recs == []
-    assert "recommended" not in [s[0] for s in app.stack[0].shelves()]
+    home = app.stack[0]                          # none yet, a RomM without them, or a failed ask (an error)
+    assert home.tab_state("recommended") == {"empty": "empty", "404": "missing", "error": "failed"}[mode]
+    assert home.current_tab() == "playing"
     assert not [t for t in app.toasts if t[1] == rb.theme.RED]
 
 

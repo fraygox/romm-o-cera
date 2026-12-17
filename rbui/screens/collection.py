@@ -103,7 +103,8 @@ def item(c, param, kind="", name=None, group=""):
     the shelf's label, RomM's count and game ids, its own covers."""
     return {"full": c["name"], "name": name or c["name"], "kind": kind, "group": group,
             "count": c.get("rom_count") or 0, "param": param, "id": c["id"],
-            "rom_ids": c.get("rom_ids") or [], "path_covers_small": c.get("path_covers_small") or []}
+            "rom_ids": c.get("rom_ids") or [], "path_covers_small": c.get("path_covers_small") or [],
+            "fav": c.get("is_favorite") is True, "about": c.get("description") if isinstance(c.get("description"), str) else ""}
 
 
 def collection_items(regular):

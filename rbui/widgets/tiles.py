@@ -100,14 +100,23 @@ def placeholder(c, f, name, rect, radius=8):
     rrect(c, theme.BG2, rect, radius)
     if not name or rect.width < 60:
         return
-    lines = wrap(f.tiny, name, rect.width - 12, max(1, (rect.height - 12) // 17), whole_words=True)
+    step = T(17)                # the line step grows with the text
+    lines = wrap(f.tiny, name, rect.width - 12, max(1, (rect.height - 12) // step), whole_words=True)
     for j, ln in enumerate(lines):
-        text(c, f.tiny, ln, (rect.left + 6, rect.top + 8 + j * 17), theme.FAINT)
+        text(c, f.tiny, ln, (rect.left + 6, rect.top + 8 + j * step), theme.FAINT)
+
+
+RING_W, RING_GAP = 4, 1     # the focus ring's width, and the BG line between it and the art
 
 
 def focus_ring(c, rect, radius=8):
-    """The focus outline around art (covers, mosaics): the focus colour, just outside rect."""
-    rrect(c, theme.ACCENT, pygame.Rect(rect).inflate(6, 6), radius + 2, 3)
+    """The focus outline around art (covers, mosaics, screenshots): a RING_W ring in the focus
+    colour just outside rect, with a RING_GAP line of BG between it and the art, so it stays
+    seen on busy or violet art. It reaches RING_W + RING_GAP past rect each way."""
+    r = pygame.Rect(rect)
+    g = RING_GAP
+    rrect(c, theme.BG, r.inflate(2 * g, 2 * g), radius + g, g)
+    rrect(c, theme.ACCENT, r.inflate(2 * (g + RING_W), 2 * (g + RING_W)), radius + g + RING_W, RING_W)
 
 
 def plus_badge(c, f, n, rect, corner="top"):

@@ -163,6 +163,12 @@ the cover mosaics on the [Collections](browsing-and-downloading.md#collections)
 screen are, so a shelf shows six, five or four of them and a wall row
 seven, six or four. It takes effect at once.
 
+**Home collections** (in Appearance) is Recently opened (the default) or
+Favourites first: which collections the Collections tab on Home shows. Recently
+opened puts the ones you opened lately on this box first; Favourites first puts
+the ones marked as favourites in RomM first. The rest follow from A to Z, and
+the last card opens all of them.
+
 **Draw with the GPU** (in Performance, on by default) has the graphics card draw
 the app, as often as the screen refreshes. Without one the app can use, the
 processor draws it, at 60 frames a second, or 30 on a 4K screen. The change
@@ -259,6 +265,7 @@ file is saved in `/userdata/system/romm-browser/profiles/`.
 | `max_fps` | `0` | the most frames a second the app draws: `120`, `60` or `30`; `0`: no limit of its own |
 | `frame_counter` | `off` | a counter in the corner: `off`, `fps` (frames a second) or `profiler` (and what each frame's time goes on) |
 | `collection_tiles` | `medium` | the Collections screen's mosaic size: `small` (six a shelf, seven a wall row), `medium` (five and six) or `large` (four and four) |
+| `home_collections` | `recent` | the order of Home's Collections tab: `recent` (the ones opened lately on this box first) or `favourites` (your RomM favourites first); the rest follow from A to Z |
 | `cache_limit_mb` | `1024` | cover cache cap in MB; least recently used covers are removed first (`0` = no cap) |
 | `platform_map` | `{}` | override the target system per RomM platform slug, e.g. `{"arcade": "mame", "msx": null}` (`null` hides it) |
 | `notes_seen` | — | written by the app: the version whose notes What's new last showed, so they show once per update |

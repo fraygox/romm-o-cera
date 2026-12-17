@@ -446,7 +446,14 @@ def build_collections(roms, seed=11):
             ("Top 100: PlayStation", ids([r for r in ps1 if is_real(r)] + [r for r in ps1 if not is_real(r)])[:100]),
             ("Tonight: Weekend Picks", ids(rng.sample(real, 7))),     # one-off colon: not a tag
             ("Weekend Favourites", ids(rng.sample(real, 11)))]
-    return [{"id": i + 1, "name": n, "rom_count": len(ids_), "rom_ids": ids_}
+    about = {"Top 25: Homebrew Heroes": "The best-rated homebrew here, by the average of its ratings. "
+                                        "Every one of them is free to share.",
+             "Theme: Open Source Gems": "Games whose source is open: read it, build it, change it. Most "
+                                        "of them are small enough to try in a minute.",
+             "Theme: Couch Co-op & Party": "Two or more on one screen. Hand a pad to whoever is on the sofa."}
+    favs = {"Theme: Couch Co-op & Party", "Weekend Favourites"}        # marked favourite in RomM
+    return [{"id": i + 1, "name": n, "rom_count": len(ids_), "rom_ids": ids_, "is_favorite": n in favs,
+             "description": about.get(n, "")}
             for i, (n, ids_) in enumerate(cols)]
 
 

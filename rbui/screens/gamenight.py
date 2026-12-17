@@ -365,16 +365,19 @@ class GameNightScreen(Screen):
             on = k == self.sel
             cover_tile(c, app, rom, r, focused=on)
             tx = r.right + 14
-            for j, ln in enumerate(wrap(f.small, rom_title(rom), side.right - tx, 2)):
-                text(c, f.small, ln, (tx, r.top + 4 + j * 21), theme.TEXT if on else theme.DIM)
+            step = theme.T(21)          # the line step grows with the text
+            names = wrap(f.small, rom_title(rom), side.right - tx, 2)
+            for j, ln in enumerate(names):
+                text(c, f.small, ln, (tx, r.top + 4 + j * step), theme.TEXT if on else theme.DIM)
             pl = app.platform_by_id.get(rom.get("platform_id")) or {}
-            text(c, f.tiny, pl.get("display_name") or pl.get("name") or "", (tx, r.top + 52), theme.FAINT,
+            under = r.top + 4 + (len(names) - 1) * step + f.small.get_height() / theme.K + 4
+            text(c, f.tiny, pl.get("display_name") or pl.get("name") or "", (tx, max(r.top + 52, under)), theme.FAINT,
                  maxw=side.right - tx)
         line = self.rolling_from()
         if line:
-            lines = wrap(f.small, line, side.width, 3)
+            lines, step = wrap(f.small, line, side.width, 3), theme.T(21)
             for j, ln in enumerate(lines):
-                text(c, f.small, ln, (side.left, side.bottom - len(lines) * 21 + j * 21), theme.FAINT)
+                text(c, f.small, ln, (side.left, side.bottom - len(lines) * step + j * step), theme.FAINT)
 
     def draw_pick(self, c):
         app, f, p = self.app, self.f, self.PANEL
