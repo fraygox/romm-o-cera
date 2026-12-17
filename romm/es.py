@@ -514,12 +514,20 @@ def es_messagebox(msg):
 # /proc/locks, never taken: a finalize starting then would think another
 # runs and skip). A listed game then starts, or ES asks the player first
 # (its "missing BIOS" warning waits for an answer), so nothing is checked
-# after the launch.
+# after a game's launch.
+#
+# The launch is never posted the moment the app is gone. ES is then taking the screen back, and on
+# some boxes (Batocera 44, labwc, NVIDIA: 2026-12-16) a launch landing in that hand-back left ES
+# stalled in the driver with its window dropped: a black screen until ES was restarted. So ES
+# must first have been idle for a few seconds, answering each time. It eases that race; it can't
+# fix ES or the driver. Without `system` (the app reopening itself after an update) the waiter
+# also checks that something did start, and says so in ES when nothing did.
 _LAUNCHER = r"""
 import json, os, sys, time, urllib.parse, urllib.request
 es, path, system, name, wait = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], float(sys.argv[5])
 lock, queue = (sys.argv[6], sys.argv[7]) if len(sys.argv) > 7 else ("", "")
 pace = float(os.environ.get("ROMM_BROWSER_LAUNCH_PACE") or 1)   # tests: the same waits, shorter
+SETTLE = 4
 def get(p, timeout=10):
     with urllib.request.urlopen(es + p, timeout=timeout) as r:
         return r.read()
@@ -562,12 +570,16 @@ def locked():
         return True                   # can't tell: the batch files say
 def finalizing():
     return bool(queue) and pending() and locked()
-end = time.time() + 60
+end = time.time() + 90
 while time.time() < end and running() != "":
     time.sleep(0.3 * pace)
-time.sleep(1.5 * pace)                # ES back in its menus
-if time.time() >= end or running() != "":
-    sys.exit()
+calm = 0                              # ES back in its menus, and settled there: idle on SETTLE looks
+while calm < SETTLE:                  # a second apart, each answered at once
+    if time.time() >= end:
+        sys.exit()
+    time.sleep(1 * pace)
+    t = time.time()
+    calm = calm + 1 if running() == "" and time.time() - t < 1 else 0
 if system:
     end = time.time() + wait
     while not listed():
@@ -587,6 +599,13 @@ if system:
     if running():
         sys.exit()
 post("/launch", path)
+if not system:                        # the app itself (after an update): ES answers 200 to a launch it then drops
+    end = time.time() + 20 * pace
+    while time.time() < end:
+        if running():                 # it started (or the player started something)
+            sys.exit()
+        time.sleep(1 * pace)
+    say("RomM-o-Cera didn't start again by itself: open it from Pygame.")
 """
 
 

@@ -210,3 +210,37 @@ def test_a_version_label_splits_into_its_version_and_build():
     assert rommlib.version_parts("0.10.0+5433a7c-dirty") == ("0.10.0", "build 5433a7c-dirty")
     assert rommlib.short_version("0.10.0+n20261012.1502.16147fb") == "v0.10.0 nightly"
     assert rommlib.short_version("0.9.0") == "v0.9.0"
+
+
+def test_the_app_is_not_reopened_the_moment_it_quits(es, tmp_path, monkeypatch):
+    """ES is taking the screen back then: the launch waits until ES has been idle a few seconds."""
+    monkeypatch.setenv("ROMM_BROWSER_LAUNCH_PACE", "0.5")
+    app = str(tmp_path / "app")
+    t0 = time.time()
+    assert rommlib.relaunch_when_closed(app)
+    time.sleep(1.5)
+    assert es.launched == []                                      # 4 looks, 0.5 s apart here: not yet
+    for _ in range(40):
+        if es.launched:
+            break
+        time.sleep(0.1)
+    assert es.launched and time.time() - t0 >= 2.0
+
+
+def test_a_relaunch_es_drops_is_said_in_es(es, tmp_path, monkeypatch):
+    """ES answers 200 to a launch it never makes: the player is told to open the app, once."""
+    monkeypatch.setenv("ROMM_BROWSER_LAUNCH_PACE", "0.1")
+    es.launch_any = False                                         # this ES lists no such path: the launch is dropped
+    assert rommlib.relaunch_when_closed(str(tmp_path / "app"))
+    for _ in range(60):
+        if es.notes:
+            break
+        time.sleep(0.1)
+    assert len(es.notes) == 1 and "Pygame" in es.notes[0]
+
+
+def test_a_relaunch_that_took_says_nothing(es, tmp_path, monkeypatch):
+    monkeypatch.setenv("ROMM_BROWSER_LAUNCH_PACE", "0.1")
+    assert rommlib.relaunch_when_closed(str(tmp_path / "app"))
+    time.sleep(4)
+    assert es.launched and es.notes == []

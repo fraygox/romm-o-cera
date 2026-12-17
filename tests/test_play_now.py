@@ -59,7 +59,7 @@ def test_a_game_es_lists_already_starts_right_after_the_app_quits(es):
     t0 = time.time()
     assert rommlib.launch_when_closed(game, "gba", "Lorem Quest", wait=30)
     assert _until(lambda: es.running == game)
-    assert time.time() - t0 < 4 * PACE + 1             # the 1.5 s pause, then at once
+    assert 4 * PACE <= time.time() - t0 < 6 * PACE + 1.5  # ES idle on four looks a second apart, then at once
 
 
 def test_nothing_starts_over_a_game_the_player_started(es):
