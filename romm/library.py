@@ -1704,11 +1704,15 @@ def rom_is_folder(detail, files=None):
 # anywhere in a name ("(Rev 1)", "(v1.1)", "(2M)", "(Unl)", "(Demo)", "(En,Fr)"), or it names the disc
 # ("(Disc 2) (Summer)", "(Disc 1) (Game Disc)", "(Disc 2) (Bonus Disc) (Limited Edition)"). The first
 # kind is a short known list; anything else there is the disc's own name and no part of the set's.
+# An edition's name there ("(Disc 1) (Limited Edition)", "(Disc 2) (Limited Edition)") can't be told
+# from a disc's by the name alone: pick_disc_set tells it by RomM having a disc number twice.
 _REV_TAG = r"Rev\s*\w+|v\d[\w.]*|\d{1,2}[A-Z](?:\s*,\s*\d{1,2}[A-Z])*|Alt(?:\s*\d+)?"
 _LANG = (r"(?:En|Ja|Fr|De|Es|It|Nl|Pt|Sv|No|Da|Fi|Zh|Ko|Pl|Ru|El|Cs|Hu|Tr|Ar|He|Ca)(?:-[A-Za-z]+)?")
 _REV_TAG_RE = re.compile(r"\((?:%s)\)$" % _REV_TAG, re.I)
 _RELEASE_TAG_RE = re.compile(
-    r"\((?:(?i:%s|Unl|Demo|Beta(?:\s*\d+)?|Proto(?:\s*\d+)?|Sample|Pirate|Aftermarket|\d{4}-\d\d-\d\d)"
+    r"\((?:(?i:%s|Unl|Demo|Beta(?:\s*\d+)?|Proto(?:type)?(?:\s*\d+)?|Possible Proto|Alpha(?:\s*\d+)?|Sample|Pirate"
+    r"|Aftermarket|Kiosk[^()]*|Debug[^()]*|Promo[^()]*|Pre-?Production|Preview|Review[^()]*|Not for Resale"
+    r"|Trial[^()]*|Taikenban[^()]*|\d{4}-\d\d-\d\d)"
     r"|%s(?:\s*[,+]\s*%s)*)\)$" % (_REV_TAG, _LANG, _LANG))
 _PAREN_RE = re.compile(r"\s*\([^()]*\)")
 
@@ -1830,8 +1834,9 @@ def pick_disc_set(rom, cands):
 
     Its discs are those of its platform with its base name (disc_info: the same title, region and
     release, whatever each disc is itself called). Where RomM has a number twice, the copy named
-    most like the one picked wins: the same tags after the disc tag ("(Limited Edition)" discs stay
-    together), then the same way of writing the number ("Disc 01" and "Disc 1" never mix). A
+    most like the one picked wins, and the discs of another edition are left out (the tags after the
+    disc tag that several numbers carry: "(Limited Edition)" discs are one set, the plain ones
+    another), then the same way of writing the number ("Disc 01" and "Disc 1" never mix). A
     number still missing is filled by a disc only a revision tells apart ("(Disc 1) (Rev 1)" plays
     with the one "(Disc 2)" RomM has), never by a demo or a prototype."""
     mine = rom.get("fs_name_no_ext") or ""
@@ -1853,7 +1858,7 @@ def pick_disc_set(rom, cands):
         name = r.get("fs_name_no_ext") or ""
         theirs = tags(name)
         return (-len(theirs & my_tags), len(theirs - my_tags), tag_style(name) != style, r["id"])
-    exact, near = {}, {}
+    exact, near, family = {}, {}, []
     for r in cands:
         name = r.get("fs_name_no_ext") or ""
         d = disc_info(name)
@@ -1862,7 +1867,25 @@ def pick_disc_set(rom, cands):
         if r.get("missing_from_fs") is True:
             continue                     # RomM has no file for that disc any more: told as one it lacks
         into = exact if d[0].lower() == base else near if _disc_loose(name) == loose else None
-        if into is not None and (d[1] not in into or rank(r) < rank(into[d[1]])):
+        if into is not None:
+            family.append((r, name, d, into))
+    # Two editions of the game ("(Disc 1)", "(Disc 2)" and "(Disc 1) (Limited Edition)", "(Disc 2)
+    # (Limited Edition)", "(Disc 3) (Limited Edition)") share a base. They show by a disc number
+    # being there twice; then a tag that more than one number carries is an edition's, not a disc's
+    # own name, and only the discs with the picked one's are its set.
+    numbers = [me[1]] + [d[1] for _, _, d, into in family if into is exact]
+    edition = set()
+    if len(set(numbers)) < len(numbers):
+        on = {}
+        for name, n in [(mine, me[1])] + [(name, d[1]) for _, name, d, _ in family]:
+            for t in disc_labels(name):
+                on.setdefault(t.lower(), set()).add(n)
+        edition = {t for t, ns in on.items() if len(ns) > 1}
+    of = lambda name: {t.lower() for t in disc_labels(name)} & edition        # noqa: E731
+    for r, name, d, into in family:
+        if of(name) != of(mine):
+            continue
+        if d[1] not in into or rank(r) < rank(into[d[1]]):
             into[d[1]] = r
     discs = dict(near)
     discs.update(exact)

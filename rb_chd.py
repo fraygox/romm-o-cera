@@ -386,7 +386,9 @@ _REGION = (r"(?i:usa|europe|japan|world|australia|brazil|canada|china|france|ger
            r"|ch|cn|fr|de|es|it|kr|ue|ju|jue)")
 RELEASE_TAG = re.compile(
     r"\((?:(?i:Rev\s*\w+|v\d[\w.]*|\d{1,2}[A-Z](?:\s*,\s*\d{1,2}[A-Z])*|Alt(?:\s*\d+)?|Unl|Demo|Beta(?:\s*\d+)?"
-    r"|Proto(?:\s*\d+)?|Sample|Pirate|Aftermarket|\d{4}-\d\d-\d\d)"
+    r"|Proto(?:type)?(?:\s*\d+)?|Possible Proto|Alpha(?:\s*\d+)?|Sample|Pirate"
+    r"|Aftermarket|Kiosk[^()]*|Debug[^()]*|Promo[^()]*|Pre-?Production|Preview|Review[^()]*|Not for Resale"
+    r"|Trial[^()]*|Taikenban[^()]*|\d{4}-\d\d-\d\d)"
     r"|%s(?:\s*[,+]\s*%s)*|%s(?:\s*,\s*%s)*)\)$" % (_LANG, _LANG, _REGION, _REGION))
 
 
@@ -400,6 +402,29 @@ def disc_title(name):
     rest = re.sub(r"\s*\([^()]*\)", lambda t: t.group(0) if RELEASE_TAG.match(t.group(0).strip()) else "",
                   name[m.end():])
     return re.sub(r"\s{2,}", " ", (name[:m.start()] + rest).strip())
+
+
+def disc_editions(names):
+    """The disc names of one title as its sets, {tags: [names]}: one set under "", unless a disc
+    number is there twice. Then two editions share the title ("(Disc 1)", "(Disc 2)" beside "(Disc
+    1) (Limited Edition)", "(Disc 2) (Limited Edition)"): a tag after the disc tag that more than
+    one number carries is an edition's, and the discs with the same ones are a set, under them."""
+    def parts(name):
+        m = DISC_TAG.search(name)
+        tags = [t.strip() for t in re.findall(r"\s*\([^()]*\)", name[m.end():]) if not RELEASE_TAG.match(t.strip())]
+        return m.group(1).lower().lstrip("0") or "0", tags
+    info = {n: parts(n) for n in names}
+    numbers = [v[0] for v in info.values()]
+    if len(set(numbers)) == len(numbers):
+        return {"": list(names)}
+    on = {}
+    for num, tags in info.values():
+        for t in tags:
+            on.setdefault(t.lower(), set()).add(num)
+    out = {}
+    for n in names:
+        out.setdefault(" ".join(t for t in info[n][1] if len(on[t.lower()]) > 1), []).append(n)
+    return out
 
 
 _downloaded = [None, frozenset()]                # (installed.json's stat, the paths it records)

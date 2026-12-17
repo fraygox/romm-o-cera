@@ -108,6 +108,16 @@ def test_a_bulk_download_puts_named_discs_in_one_set(rb):
         ("Ipsum Almanac (Japan)", [1, 2]), ("Dolor Tactics (USA)", [3, 5]), (None, [4]), (None, [6])]
 
 
+def test_a_bulk_download_keeps_two_editions_apart(rb):
+    """A plain and a limited edition in one listing: a set each, whichever disc comes first."""
+    names = ["Lorem Saga (Japan) (Disc 1)", "Lorem Saga (Japan) (Disc 1) (Genteiban)", "Lorem Saga (Japan) (Disc 2)",
+             "Lorem Saga (Japan) (Disc 2) (Genteiban)", "Lorem Saga (Japan) (Disc 3) (Genteiban)"]
+    pool = [({"id": i + 1, "platform_id": 6, "fs_name_no_ext": n, "name": "Lorem Saga"}, "psx") for i, n in enumerate(names)]
+    groups = rb.App.expand_sets(_App(rb), pool, pool)
+    assert [(g and g["base"], [r["id"] for r, _ in members]) for g, members in groups] == [
+        ("Lorem Saga (Japan)", [1, 3]), ("Lorem Saga (Japan) (Genteiban)", [2, 4, 5])]
+
+
 def test_a_list_of_any_size_can_be_downloaded(isolated, rb, monkeypatch):
     import pygame
     monkeypatch.setenv("ROMM_URL", "http://127.0.0.1:9")

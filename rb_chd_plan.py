@@ -101,14 +101,23 @@ def _flat(root, files, named):
             singles.append(f)
         else:
             titles.setdefault(t.lower(), []).append(f)
-    if not singles and len(titles) == 1 and not named:
+    sets = []                                  # (title, sheets): two editions of a title are a set each,
+    for fs in titles.values():                 # named with what tells them apart
+        by = {_stem(f): f for f in fs}
+        title = rb_chd.disc_title(_stem(fs[0]))
+        if len(by) < len(fs):                  # (the same name twice, as .cue and .gdi: as it was)
+            sets.append((title, sorted(fs)))
+            continue
+        for tags, names in rb_chd.disc_editions(sorted(by)).items():
+            sets.append(((title + " " + tags).strip(), sorted(by[n] for n in names)))
+    if not singles and len(sets) == 1 and not named:
         return [(root, files, None)]          # the folder is the game: its playlist takes the folder's name
     out = [(f, [f], None) for f in singles]
-    for fs in titles.values():
+    for title, fs in sets:
         if len(fs) == 1:
             out.append((fs[0], fs, None))     # one disc of a set: on its own, under its own name
         else:
-            out.append((root, sorted(fs), rb_chd.disc_title(_stem(fs[0]))))
+            out.append((root, fs, title))
     return out
 
 

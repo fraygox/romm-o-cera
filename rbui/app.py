@@ -1278,24 +1278,23 @@ class App:
             if it[0] != "set":
                 groups.append(it)
                 continue
-            mine = [m for m in asked[it[1]] if m[0]["id"] not in grouped]    # (in a set made already: two
-            if not mine:                                                     # revisions sharing a disc)
-                continue
-            first = mine[0][0]
-            if pool:
-                found = rommlib.pick_disc_set(first, known.get(title_of(first)) or [])[0]
-            else:
-                found = rommlib.find_disc_set(self.api, first)[0]
-            sy = mine[0][1]
-            # a disc is in one set only: one a set made already holds isn't lent to a second
-            found = [x for x in found or [] if x[1]["id"] not in grouped]
-            if len(found) < 2:
-                groups += [(None, [m]) for m in mine]
-                continue
-            grouped |= {x["id"] for _, x in found}
-            groups.append((self.make_group(first, found), [(x, sy) for _, x in found]))
-            # a second copy of a disc that was asked for too (another revision of it): by itself
-            groups += [(None, [m]) for m in mine if m[0]["id"] not in grouped]
+            # each disc asked for that no set made so far holds starts its own: the discs under one
+            # name can be two editions' (plain and "(Limited Edition)"), a set each
+            for first, sy in asked[it[1]]:
+                if first["id"] in grouped:       # (in a set made already)
+                    continue
+                if pool:
+                    found = rommlib.pick_disc_set(first, known.get(title_of(first)) or [])[0]
+                else:
+                    found = rommlib.find_disc_set(self.api, first)[0]
+                # a disc is in one set only: one a set made already holds isn't lent to a second
+                found = [x for x in found or [] if x[1]["id"] not in grouped]
+                grouped.add(first["id"])
+                if len(found) < 2:
+                    groups.append((None, [(first, sy)]))     # a second copy of a disc, a set RomM has one disc of
+                    continue
+                grouped |= {x["id"] for _, x in found}
+                groups.append((self.make_group(first, found), [(x, sy) for _, x in found]))
         return groups
 
     def queue_bulk(self, chosen, pool=None):

@@ -887,3 +887,38 @@ def test_a_set_is_found_when_romms_search_misses_its_discs():
     found, missing = rommlib.find_disc_set(Api(), discs[1])
     assert [(n, r["id"]) for n, r in found] == [(1, 1), (2, 2), (3, 3)] and missing == []
     assert asked[1:] == [(None, 0, 1), (None, 1, 250)]        # the letter index, then one page from "i"
+
+
+def _named(i, name):
+    return {"id": i, "platform_id": 1, "fs_name_no_ext": name}
+
+
+def test_two_editions_under_one_name_are_a_set_each():
+    """A plain and a limited edition of a game, each with its discs: neither takes a disc of the
+    other, the limited one's third disc stays with it, and each has a playlist of its own."""
+    roms = [_named(1, "Lorem Saga (Japan) (Disc 1)"), _named(2, "Lorem Saga (Japan) (Disc 2)"),
+            _named(3, "Lorem Saga (Japan) (Disc 1) (Genteiban)"), _named(4, "Lorem Saga (Japan) (Disc 2) (Genteiban)"),
+            _named(5, "Lorem Saga (Japan) (Disc 3) (Genteiban)")]
+    plain, limited = (rommlib.pick_disc_set(roms[k], roms) for k in (0, 4))
+    assert ([r["id"] for _, r in plain[0]], plain[1]) == ([1, 2], [])
+    assert ([r["id"] for _, r in limited[0]], limited[1]) == ([3, 4, 5], [])
+    assert rommlib.disc_group("psx", plain[0])["id"] != rommlib.disc_group("psx", limited[0])["id"]
+    assert rb_chd_editions([r["fs_name_no_ext"] for r in roms]) == {
+        "": [r["fs_name_no_ext"] for r in roms[:2]], "(Genteiban)": [r["fs_name_no_ext"] for r in roms[2:]]}
+
+
+def rb_chd_editions(names):
+    import rb_chd
+    return rb_chd.disc_editions(names)
+
+
+@pytest.mark.parametrize("tag", ["Prototype", "Proto 2", "Alpha", "Kiosk Demo", "Debug", "Promo", "Pre-Production",
+                                 "Not for Resale", "Taikenban"])
+def test_a_prototype_or_promo_disc_is_no_disc_of_the_released_game(tag):
+    import rb_chd
+    roms = [_named(1, "Dolor Tactics (USA) (Disc 1)"), _named(2, "Dolor Tactics (USA) (Disc 2)"),
+            _named(3, "Dolor Tactics (USA) (Disc 3) (%s)" % tag), _named(4, "Dolor Tactics (USA) (Disc 1) (%s)" % tag)]
+    assert [r["id"] for _, r in rommlib.pick_disc_set(roms[0], roms)[0]] == [1, 2]
+    assert [r["id"] for _, r in rommlib.pick_disc_set(roms[3], roms)[0]] == [4, 3]
+    for r in roms:
+        assert rb_chd.disc_title(r["fs_name_no_ext"]) == rommlib.disc_info(r["fs_name_no_ext"])[0]

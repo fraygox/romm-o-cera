@@ -1267,3 +1267,18 @@ def test_a_folder_games_discs_named_one_by_one_are_one_playlist():
     rev = root + "/Ipsum Almanac (Japan) (Disc 1) (Rev 1).cue"
     assert sorted(rb_chd_plan._flat(root, files + [rev], False), key=lambda x: x[0]) == [
         (root, files, "Ipsum Almanac (Japan)"), (rev, [rev], None)]
+
+
+def test_two_editions_in_one_folder_are_a_playlist_each():
+    """A plain and a limited edition's discs in one folder: never one playlist with every disc number
+    twice. Each edition is a set, the limited one's named with its tag."""
+    import rb_chd_plan
+    root = "/roms/psx/Lorem Saga (Japan)"
+    plain = [root + "/Lorem Saga (Japan) (Disc %d).cue" % n for n in (1, 2)]
+    limited = [root + "/Lorem Saga (Japan) (Disc %d) (Genteiban).cue" % n for n in (1, 2)]
+    for named in (False, True):
+        assert sorted(rb_chd_plan._flat(root, plain + limited, named), key=lambda x: x[2]) == [
+            (root, plain, "Lorem Saga (Japan)"), (root, limited, "Lorem Saga (Japan) (Genteiban)")]
+    proto = root + "/Lorem Saga (Japan) (Disc 1) (Prototype).cue"
+    assert sorted(rb_chd_plan._flat(root, plain + [proto], False), key=lambda x: x[0]) == [
+        (root, plain, "Lorem Saga (Japan)"), (proto, [proto], None)]
