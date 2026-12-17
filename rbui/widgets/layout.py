@@ -11,10 +11,10 @@ across the whole screen.
 """
 import pygame
 from rbui import theme
-from rbui.theme import H, mix, W
-from rbui.draw import (card, chevron as draw_chevron, circle, doc_layout, focus_box, hline, installed_mark,
-                       marquee, measure, meter, progress_bar, rich_text, rich_width, rrect, scroll_doc, scroll_text, text,
-                       wrap)
+from rbui.theme import H, mix, T, W
+from rbui.draw import (card, chevron as draw_chevron, circle, doc_layout, fit_line, fitting_font, focus_box, hline,
+                       installed_mark, marquee, measure, meter, progress_bar, rich_text, rich_width, rrect, scroll_doc,
+                       scroll_text, text, wrap)
 from rbui.widgets.chips import button_chip, button_chip_width, status_chip, tag as draw_tag
 from rbui.widgets.factsheet import fact_row_h, facts
 from rbui.widgets.hero import verb_button, VERB_H
@@ -53,13 +53,20 @@ def need_width(f, rows, mark=False, limit=200):
     return (48 if mark else ROW_PAD) + max(lab, sub) + (32 + st if st else 0) + 20
 
 
-def list_head(c, f, lst, title, note="", note_color=None, color=None):
-    """The line above the rows: what the list is on the left, a count or total on the right."""
-    room = max(lst.width // 2, lst.width - 36 - measure(f.h3, title))     # a short title leaves the note more
-    nw = min(measure(f.small, note), room) if note else 0
-    text(c, f.h3, title, (lst.left + 8, lst.top + 6), color or theme.TEXT, maxw=lst.width - 16 - (nw + 20 if nw else 0))
+def list_head(c, f, lst, title, note="", note_color=None, color=None, bg=None):
+    """The line above the rows: what the list is on the left, a count or total on the right
+    (bg: what's behind it, default BG, for a note that slides)."""
+    room = max(lst.width // 3, lst.width - 36 - measure(f.h3, title))     # a short title leaves the note more
+    # a note too long for its room (larger text, a long language) a size smaller; then, as a title
+    # too long for what's left, it slides to show its end
+    font = fitting_font(note, room, f.small, f.tiny) if note else f.small
+    nw = min(measure(font, note), room) if note else 0
+    bg = theme.BG if bg is None else bg
+    marquee(c, f.h3, title, (lst.left + 8, lst.top + 6), color or theme.TEXT, maxw=lst.width - 16 - (nw + 20 if nw else 0),
+            bg=bg, slot=("head-title", lst.left, lst.top))
     if note:
-        text(c, f.small, note, (lst.right - 8, lst.top + 10), note_color or theme.FAINT, "topright", maxw=room)
+        marquee(c, font, note, (lst.right - 8 - nw, lst.top + 10), note_color or theme.FAINT, maxw=nw, bg=bg,
+                slot=("head-note", lst.left, lst.top))
 
 
 def list_row(c, f, r, on, label, sub="", status="", status_color=None, label_color=None, sub_color=None,
@@ -96,8 +103,10 @@ def list_row(c, f, r, on, label, sub="", status="", status_color=None, label_col
     sub_right = None                      # the sub's own right edge, when it differs from the label's
     if aside is not None:
         aw = min(300, r.width * 2 // 5)
-        if status:
-            text(c, f.small, status, (right, top + (lh - sh) / 2), status_color or theme.DIM, "topright", maxw=aw)
+        if status:                        # (too long: it slides while the row is focused)
+            sw = min(measure(f.small, status), aw)
+            marquee(c, f.small, status, (right - sw, top + (lh - sh) / 2), status_color or theme.DIM, maxw=sw,
+                    focused=on, slot=slot + "-status")
         low = pygame.Rect(right - aw, int(top + lh), aw, int(sh))
         if callable(aside):
             aside(low)
@@ -107,8 +116,9 @@ def list_row(c, f, r, on, label, sub="", status="", status_color=None, label_col
             sub_right = right             # nothing under the status: the sub runs the row's width
         right = low.left - 24
     elif status:
-        sr = text(c, f.small, status, (right, r.centery), status_color or theme.DIM, "midright",
-                  maxw=r.width * 2 // 5)
+        sw = min(measure(f.small, status), r.width * 2 // 5)      # (too long: it slides while the row is focused)
+        sr = marquee(c, f.small, status, (right - sw, r.centery), status_color or theme.DIM, maxw=sw, focused=on,
+                     anchor="midleft", slot=slot + "-status")
         right = sr.left - 24
         if status_tick:
             installed_mark(c, (sr.left - 14, r.centery), 7)
@@ -136,7 +146,9 @@ def list_row(c, f, r, on, label, sub="", status="", status_color=None, label_col
 
 def heading(c, font, s, pos, width, color=None, line_h=30):
     """A side panel's heading at pos (topleft): on two lines when it's too long for one (cut at
-    the second). Returns how much taller than one line it came out, for what goes under it."""
+    the second). Returns how much taller than one line it came out, for what goes under it.
+    line_h: its line step at Default."""
+    line_h = T(line_h)
     lines = [s] if measure(font, s) <= width else wrap(font, s, width, 2)
     for k, ln in enumerate(lines):
         text(c, font, ln, (pos[0], pos[1] + line_h * k), theme.TEXT if color is None else color, maxw=width)
@@ -150,10 +162,10 @@ def pair_line(c, f, x0, x1, y, label, value, color, label_color, line_h):
     if lw + 16 + vw <= x1 - x0:
         text(c, f.small, value, (x1, y), color, "topright")
         text(c, f.small, label, (x0, y), label_color)
-        return line_h
+        return T(line_h)
     text(c, f.small, label, (x0, y), label_color, maxw=x1 - x0)
-    text(c, f.small, value, (x1, y + line_h - 4), color, "topright", maxw=x1 - x0)
-    return 2 * line_h - 4
+    text(c, f.small, value, (x1, y + T(line_h) - 4), color, "topright", maxw=x1 - x0)
+    return 2 * T(line_h) - 4
 
 
 def notice(c, f, rect, title, body, color=None, slot="notice"):
@@ -164,9 +176,9 @@ def notice(c, f, rect, title, body, color=None, slot="notice"):
     bg = mix(theme.BG2, color, 0.12)
     rrect(c, bg, rect, 14)
     rrect(c, color, rect, 14, 2)
-    text(c, f.h3, title, (rect.left + 20, rect.top + 16), color, maxw=rect.width - 40)
-    scroll_text(c, f.small, body, (rect.left + 20, rect.top + 46, rect.width - 40, rect.height - 60), theme.DIM,
-                line_h=21, bg=bg, slot=slot)
+    fit_line(c, title, (rect.left + 20, rect.top + 16), color, rect.width - 40, (f.h3, f.body), bg=bg, slot=slot + "-title")
+    scroll_text(c, f.small, body, (rect.left + 20, rect.top + T(46), rect.width - 40, rect.height - T(46) - 14),
+                theme.DIM, line_h=T(21), bg=bg, slot=slot)
     return rect
 
 
@@ -197,7 +209,7 @@ class Panel:
         """The heading (wraps, up to `lines`, then scrolls) and a line under it. note: a quiet
         word at the top right ("a minute's read"); small: the h3 heading (beside cover art);
         center: heading and line centred in the panel (under a cover) while the heading fits."""
-        font, lh = (self.f.h3, 25) if small else (self.f.h2, 32)
+        font, lh = (self.f.h3, T(25)) if small else (self.f.h2, T(32))
         w = self.w
         rows = wrap(font, s, w) if center and not note else ()
         if rows and len(rows) <= lines:
@@ -217,11 +229,12 @@ class Panel:
             self.line(sub, sub_color or theme.DIM, self.f.body, center, 30)
         self.y += 12
 
-    def line(self, s, color=None, font=None, center=False, h=24):
+    def line(self, s, color=None, font=None, center=False, h=None):
         """One line (default f.small, DIM). Left: one too long slides. Centred (under a cover):
         one too long steps down a size or two, then ends in "…", still centred (a sliding line
         would sit left-aligned under centred ones)."""
         font = font or self.f.small
+        h = T(24 if h is None else h)          # (h: at Default)
         if center:
             if measure(font, s) > self.w:
                 font = next((alt for alt in (self.f.small, self.f.tiny) if measure(alt, s) <= self.w), font)
@@ -276,13 +289,14 @@ class Panel:
 
     def head(self, title, note="", note_color=None, color=None):
         """A list_head line at the top: what the panel holds left, a short state right."""
-        list_head(self.c, self.f, pygame.Rect(self.x - 8, self.y - 6, self.w + 16, 0), title, note, note_color, color)
-        self.y += 40
+        list_head(self.c, self.f, pygame.Rect(self.x - 8, self.y - 6, self.w + 16, 0), title, note, note_color, color,
+                  bg=theme.PANEL)
+        self.y += T(40)
 
     def label(self, s, color=None):
         """A small grey caption over what follows ("Lately")."""
         text(self.c, self.f.small, s, (self.x, self.y), color or theme.FAINT, maxw=self.w)
-        self.y += 24
+        self.y += T(24)
 
     def card(self, label, sub="", status="", on=False, h=58, more=0, bottom=False, tap=None, chevron=False,
              **row):
@@ -290,6 +304,7 @@ class Panel:
         one down, or with bottom the lowest one (draw those first, as footers). more: room under
         the row for a bar or chips; chevron: a › at the right (it opens something). tap is
         registered for the whole box. Returns (box, the room under the row)."""
+        h = T(h)
         w, hh = self.w + 24, h + more
         if bottom:
             r = pygame.Rect(self.x - 12, self.bottom - hh, w, hh)
@@ -306,7 +321,7 @@ class Panel:
 
     def fact(self, label, value, color=None):
         """A grey label with its value under it (skipped when there's no value)."""
-        if value in (None, "") or self.room() < 40:
+        if value in (None, "") or self.room() < T(40):
             return
         self.facts([(label, value)], cols=1, colors={label: color} if color else None)
 
@@ -314,7 +329,7 @@ class Panel:
         """factsheet.facts in the panel's width: label-over-value cells in cols columns, scrolling
         when they're taller than `lines` fact rows (default: all the room left)."""
         h = self.room() if lines is None else min(self.room(), lines * fact_row_h(self.f, pairs))
-        if h < 40:
+        if h < T(40):
             return
         used = facts(self.c, self.f, pairs, (self.x, self.y, self.w, h), cols, key=self.key, slot=self._slot(),
                      strong=strong, colors=colors)
@@ -322,7 +337,11 @@ class Panel:
 
     def pair(self, label, value, color=None, label_color=None):
         """Label on the left, value on the right of one line; when both don't fit there, the
-        value goes right-aligned on a line of its own under the label."""
+        value goes right-aligned on a line of its own under the label. Skipped when there's no room
+        left for it (larger text)."""
+        one = measure(self.f.small, label) + 16 + measure(self.f.small, value) <= self.w
+        if self.room() < (T(24) if one else 2 * T(24) - 4):
+            return
         self.y += pair_line(self.c, self.f, self.x, self.x + self.w, self.y, label, value, color or theme.DIM,
                             label_color or theme.FAINT, 24)
 
@@ -334,12 +353,13 @@ class Panel:
 
     def prose(self, s, label=None, color=None, lines=None, line_h=22):
         """A sentence or a few (label above it, if given), scrolling when it's longer than its
-        room: `lines` lines at most, else all the room left."""
+        room: `lines` lines at most, else all the room left. line_h: the line step at Default."""
+        line_h = T(line_h)
         if label:
-            if self.room() < 44:
+            if self.room() < 2 * line_h:
                 return
             text(self.c, self.f.small, label, (self.x, self.y), theme.FAINT)
-            self.y += 22
+            self.y += line_h
         h = self.room() if lines is None else min(self.room(), lines * line_h)
         if not s or h < line_h:
             return
@@ -360,11 +380,13 @@ class Panel:
 
     def figure(self, value, sub=None, color=None):
         """A big number (a total, a size) and a line under it."""
-        text(self.c, self.f.h1, value, (self.x, self.y), color or theme.TEXT, maxw=self.w)
-        self.y += 46
-        if sub:
-            text(self.c, self.f.body, sub, (self.x, self.y), theme.DIM, maxw=self.w)
-            self.y += 30
+        fit_line(self.c, value, (self.x, self.y), color or theme.TEXT, self.w, (self.f.h1, self.f.h2), bg=theme.PANEL,
+                 slot=(self.slot, "figure"))
+        self.y += T(46)
+        if sub:                                     # (too long for the line: a size smaller, or it slides)
+            fit_line(self.c, sub, (self.x, self.y), theme.DIM, self.w, (self.f.body, self.f.small), bg=theme.PANEL,
+                     slot=(self.slot, "figure-sub"))
+            self.y += T(30)
         self.y += 6
 
     def legend(self, items):
@@ -372,14 +394,14 @@ class Panel:
         for color, label in items:
             x = self.x
             if color is not None:
-                circle(self.c, color, (x + 6, self.y + 10), 6)
+                circle(self.c, color, (x + 6, self.y + T(10)), 6)
                 x += 20
             col = theme.DIM if color is not None else theme.FAINT
             room = self.x + self.w - x
             lines = [label] if measure(self.f.small, label) <= room else wrap(self.f.small, label, room, 2)
             for ln in lines:                        # a long one on two lines
-                text(self.c, self.f.small, ln, (x, self.y + 10), col, "midleft", maxw=room)
-                self.y += 24 if ln is lines[-1] else 21
+                text(self.c, self.f.small, ln, (x, self.y + T(10)), col, "midleft", maxw=room)
+                self.y += T(24) if ln is lines[-1] else T(21)
         self.y += 6
 
     def rule(self):
@@ -399,7 +421,7 @@ class Panel:
             cw += (8 if cw else 0) + w
         if cur:
             lines.append(cur)
-        y = self.bottom - 36
+        y = self.bottom - T(36)
         for line in reversed(lines):
             x = self.x
             for tok, lab, fn in line:
@@ -407,32 +429,32 @@ class Panel:
                 if fn and self.app:
                     self.app.hit(r, fn)
                 x = r.right + 8
-            y -= 44
-        self.bottom = y + 44 - 16
+            y -= T(36) + 8
+        self.bottom = y + T(36) + 8 - 16
 
     def foot(self, s, color=None, right="", right_color=None):
         """A rule and one line ({TOKEN} glyphs work) at the bottom; right: a second, shorter one
         at its right end (a server address), or on a line of its own under it when both don't fit."""
-        y = self.bottom - 22
+        y = self.bottom - T(22)
         left = self.x + self.w
         if right and rich_width(self.f, self.f.small, s) + 16 + measure(self.f.small, right) > self.w:
             # both don't fit on one line: the second goes on a line of its own under the first
             text(self.c, self.f.small, right, (self.x + self.w, y), right_color or theme.FAINT, "midright",
                  maxw=self.w)
-            right, y = "", y - 24
+            right, y = "", y - T(24)
         if not right and rich_width(self.f, self.f.small, s) > self.w:      # a long one: two lines (more scroll)
-            scroll_text(self.c, self.f.small, s, (self.x, y - 33, self.w, 44), color or theme.DIM, line_h=22,
+            scroll_text(self.c, self.f.small, s, (self.x, y - T(33), self.w, T(44)), color or theme.DIM, line_h=T(22),
                         slot=self.slot + "-foot")
-            y -= 22
+            y -= T(22)
             s = ""
-        hline(self.c, theme.LINE, (self.x, y - 20), (self.x + self.w, y - 20))
+        hline(self.c, theme.LINE, (self.x, y - T(20)), (self.x + self.w, y - T(20)))
         if right:
             room = max(self.w * 2 // 5, self.w - 16 - measure(self.f.small, s))
             left = text(self.c, self.f.small, right, (self.x + self.w, y), right_color or theme.FAINT, "midright",
                         maxw=room).left - 16
         if s:
             rich_text(self.c, self.f, self.f.small, s, (self.x, y), color or theme.DIM, "midleft", maxw=left - self.x)
-        self.bottom = y - 36
+        self.bottom = y - T(36)
 
 
 def bubble_at(lst):

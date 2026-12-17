@@ -151,6 +151,13 @@ Xbox or Kyoto theme for the controller you're holding instead, and the Theme
 row then says what's on screen ("Default (now PlayStation)"). Both are
 described in [Themes](themes.md).
 
+**Text size** (in Appearance) is Default, Large or Extra large: how big the
+app's own text is, for reading from across the room. Large makes it about 15%
+bigger and Extra large about 30%. The rows of a list grow with the text, so a
+list shows fewer of them at once; covers, tiles and the screen's layout keep
+their size, and a line too long for its place slides to show the rest. It
+takes effect at once, and Welcome doesn't ask for it.
+
 **Collections tile size** (in Appearance) is Small, Medium or Large: how big
 the cover mosaics on the [Collections](browsing-and-downloading.md#collections)
 screen are, so a shelf shows six, five or four of them and a wall row
@@ -247,6 +254,7 @@ file is saved in `/userdata/system/romm-browser/profiles/`.
 | `sound_style` | `classic` | how the clicks and chimes sound: `classic` (the sounds the app always had), `arcade`, `wood`, `glass`, `deep` or `laser`; anything else is `classic` |
 | `sounds` | `normal` | the clicks as you browse: `normal`, `quiet` or `off` (v0.15.4's `clicks` loads as `normal`, with `popup_sounds` `off`) |
 | `popup_sounds` | `normal` | the chime a popup makes when a download is ready, queued or failed: `normal`, `quiet` or `off` (the popups still show) |
+| `text_size` | `default` | how big the app's text is: `default`, `large` (about 1.15×) or `xlarge` (Extra large, about 1.3×); list rows grow with it, covers and tiles keep their size |
 | `gpu` | `true` | draw the app with the graphics card, as often as the screen refreshes; `false`: on the processor (from the next start) |
 | `max_fps` | `0` | the most frames a second the app draws: `120`, `60` or `30`; `0`: no limit of its own |
 | `frame_counter` | `off` | a counter in the corner: `off`, `fps` (frames a second) or `profiler` (and what each frame's time goes on) |

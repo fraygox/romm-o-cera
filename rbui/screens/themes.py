@@ -3,10 +3,10 @@ import time
 
 import pygame
 from rbui import theme
-from rbui.theme import (apply_theme, CUSTOM_MODES, H, custom_from, custom_palette, hue_name, palette_of, set_custom, SR,
+from rbui.theme import (apply_theme, CUSTOM_MODES, H, custom_from, custom_palette, hue_name, palette_of, set_custom, SR, T,
                         THEME_DESC, THEME_GROUPS, theme_base, theme_oled, THEMES)
-from rbui.draw import (card, chevron, circle, fitting_font, focus_box, marquee, polyline, rich_text, rich_width, rrect, scroll_text,
-                       scrollbar, text)
+from rbui.draw import (card, chevron, circle, fit_line, fitting_font, focus_box, marquee, measure, polyline, rich_text,
+                       rich_width, rrect, scroll_text, scrollbar, text)
 from rbui.pads import theme_for
 from rommlib import tr as _, trv as _v, N_
 from rbui.screens.base import Screen
@@ -74,7 +74,8 @@ def draw_meanings(c, f, x, y, w):
                                     (_("Problem"), theme.RED), (_("Info"), theme.BLUE))):
         cx, cy = x + (w // 2) * (n // 3), y + 31 * (n % 3)
         circle(c, col, (cx + 10, cy + 12), 9)
-        text(c, f.body, lab, (cx + 30, cy + 1), theme.TEXT)
+        room = w // 2 - 32 if n < 3 else w - w // 2 - 30         # (the first column ends short of the second)
+        fit_line(c, lab, (cx + 30, cy + 1), theme.TEXT, room, (f.body, f.small), bg=theme.PANEL, slot=("meaning", n))
     return y + 3 * 31
 
 
@@ -356,9 +357,10 @@ class ThemePickerScreen(Screen):
         group, name, desc = self.describe()
         x, w = p.left + 24, p.width - 48
         text(c, self.f.small, group, (x, p.top + 22), theme.ACCENT_HI)
-        text(c, self.f.h2, name, (x, p.top + 44), theme.TEXT, maxw=w)
-        y = scroll_text(c, self.f.body, desc, (x, p.top + 84, w, 3 * 25), theme.DIM, key=self.key(), line_h=25,
-                        slot="theme-desc").bottom + 14
+        fit_line(c, name, (x, p.top + 22 + T(22)), theme.TEXT, w, (self.f.h2, self.f.h3), bg=theme.PANEL, slot="theme-name")
+        lines = 3 if theme.TEXT_SCALE == 1 else 2                   # larger text: two lines, the rest scrolls
+        y = scroll_text(c, self.f.body, desc, (x, p.top + 44 + T(40), w, lines * T(25)), theme.DIM, key=self.key(),
+                        line_h=T(25), slot="theme-desc").bottom + 14
         y = draw_meanings(c, self.f, x, y, w) + 10
         k, app = self.key(), self.app
         shown = theme_for(k, app.cfg["theme_auto"], app.cfg["button_style"], app.input.names())
@@ -373,11 +375,12 @@ class ThemePickerScreen(Screen):
         else:
             note, col = _("The whole app shows it now. {A} keeps it, {B} goes back to %s.") % _v(THEMES[self.was][0]), \
                 theme.FAINT
-        rows_top = p.bottom - 176                                   # the sample rows below
+        rh, step = T(52), T(58)                                     # the sample rows below, as tall as the lists'
+        rows_top = p.bottom - 176 - (step - 58) - (rh - 52)
         copy = self.items[self.sel] != "custom"
         room = (rows_top - 6 - 40 - 8 if copy else rows_top - 6) - y   # whatever the fonts wrap to, nothing overlaps
-        if room >= 23:                                              # up to three lines; a longer note scrolls
-            y = scroll_text(c, self.f.small, note, (x, y, w, min(3 * 23, room)), col, key=self.key(), line_h=23,
+        if room >= T(23):                                           # up to three lines; a longer note scrolls
+            y = scroll_text(c, self.f.small, note, (x, y, w, min(3 * T(23), room)), col, key=self.key(), line_h=T(23),
                             slot="theme-note").bottom
         if copy:                                                    # touch: X's "Edit a copy" as a button
             self.copy_button = pygame.Rect(x, min(max(y + 8, p.bottom - 228), rows_top - 46), w, 40)
@@ -389,20 +392,26 @@ class ThemePickerScreen(Screen):
                       theme.DIM, "midleft", maxw=w - 20)
             self.app.hit(self.copy_button, self.edit_copy)
         # a row as the lists draw it, focused and not: the text at its real size
-        row = pygame.Rect(x, p.bottom - 176, w, 52)
+        row = pygame.Rect(x, rows_top, w, rh)
         focus_box(c, row, 12)
-        text(c, self.f.h3, _("A focused row"), (row.left + 16, row.top + 4), theme.TEXT, maxw=w - 32)
-        text(c, self.f.small, _("Its grey line"), (row.left + 16, row.top + 28), theme.FAINT, maxw=w - 32)
-        row = row.move(0, 58)
+        fit_line(c, _("A focused row"), (row.left + 16, row.top + 4), theme.TEXT, w - 32, (self.f.h3, self.f.body),
+                 bg=theme.PANEL_HI, slot="theme-row-on")
+        text(c, self.f.small, _("Its grey line"), (row.left + 16, row.top + T(28)), theme.FAINT, maxw=w - 32)
+        row = row.move(0, step)
         rrect(c, theme.BG2, row, 12)
-        text(c, self.f.h3, _("Another row"), (row.left + 16, row.top + 4), theme.DIM, maxw=w - 32)
-        text(c, self.f.small, _("Its grey line"), (row.left + 16, row.top + 28), theme.FAINT, maxw=w - 32)
+        fit_line(c, _("Another row"), (row.left + 16, row.top + 4), theme.DIM, w - 32, (self.f.h3, self.f.body),
+                 bg=theme.BG2, slot="theme-row")
+        text(c, self.f.small, _("Its grey line"), (row.left + 16, row.top + T(28)), theme.FAINT, maxw=w - 32)
         badge = pygame.Rect(x, p.bottom - 52, w, 32)
         rrect(c, theme.BG2, badge, 16)
         ratio = text_contrast({n: getattr(theme, n) for n in theme.PALETTE})
         badge_s = _("Easy to read · text %.0f:1") % ratio
-        text(c, fitting_font(badge_s, w - 20, self.f.small, self.f.tiny), badge_s, badge.center, theme.GREEN, "center",
-             maxw=w - 20)
+        if measure(self.f.tiny, badge_s) > w - 20:          # (larger text, a long language: it slides)
+            marquee(c, self.f.tiny, badge_s, (badge.left + 10, badge.centery), theme.GREEN, maxw=w - 20, anchor="midleft",
+                    bg=theme.BG2, slot="theme-badge")
+        else:
+            text(c, fitting_font(badge_s, w - 20, self.f.small, self.f.tiny), badge_s, badge.center, theme.GREEN,
+                 "center", maxw=w - 20)
 
 
 class CustomThemeScreen(Screen):
@@ -524,8 +533,8 @@ class CustomThemeScreen(Screen):
             self.app.hit(r, lambda n=n: setattr(self, "sel", n))
             card(c, r, on)
             text(c, self.f.h3, _v(label), (r.left + 22, r.top + 8), theme.TEXT if on else theme.DIM)
-            vr = text(c, self.f.body, self.value_text(row), (r.right - 22, r.top + 20), theme.TEXT if on else theme.DIM,
-                      "midright", maxw=240)
+            vr = fit_line(c, self.value_text(row), (r.right - 22, r.top + 20), theme.TEXT if on else theme.DIM, 240,
+                          (self.f.body, self.f.small), "midright", bg=theme.PANEL_HI if on else theme.PANEL, slot=("value", row))
             if on:                                                  # ‹ › around the value
                 for x0, side in ((vr.left - 12, "left"), (r.right - 12, "right")):
                     chevron(c, theme.ACCENT_HI, (x0, r.top + 20), side)
@@ -583,12 +592,13 @@ class CustomThemeScreen(Screen):
         x, w = p.left + 24, p.width - 48
         text(c, self.f.small, _("Preview") if not self.source else _("From %s") % self.source, (x, p.top + 22),
              theme.ACCENT_HI, maxw=w)
-        text(c, self.f.h2, _("Custom"), (x, p.top + 44), theme.TEXT)
-        scroll_text(c, self.f.body, custom_summary(*self.values()), (x, p.top + 84, w, 2 * 25), theme.DIM,
-                    line_h=25, slot="custom-summary")
+        text(c, self.f.h2, _("Custom"), (x, p.top + 22 + T(22)), theme.TEXT)
+        scroll_text(c, self.f.body, custom_summary(*self.values()), (x, p.top + 44 + T(40), w, 2 * T(25)), theme.DIM,
+                    line_h=T(25), slot="custom-summary")
         pal = {k: getattr(theme, k) for k in theme.PALETTE}
-        h = min(220, p.bottom - 60 - 3 * 31 - 18 - (p.top + 130))      # the colour key fits above the badge
-        mini = pygame.Rect(0, p.top + 130, round(h * 176 / 118), h)
+        top = p.top + 130 + T(22) + T(40) + 2 * T(25) - 112             # below the summary, however big the text
+        h = min(220, p.bottom - 60 - 3 * 31 - 18 - top)                # the colour key fits above the badge
+        mini = pygame.Rect(0, top, round(h * 176 / 118), h)
         mini.centerx = p.centerx
         draw_mini(c, mini, pal)
         draw_meanings(c, self.f, x, mini.bottom + 18, w)

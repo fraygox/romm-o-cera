@@ -4,7 +4,7 @@ import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import theme
 from rbui.draw import card, hline, measure, meter, rrect, scroll_text, scrollbar, state_stripe, text
-from rbui.theme import W
+from rbui.theme import T, W
 from rbui.widgets.chips import switch
 from rbui.widgets.layout import heading, list_head, list_row, split, ROWS_TOP
 from rbui.screens.base import ListScreen, Screen
@@ -707,8 +707,16 @@ class MixScreen(Screen):
              theme.FAINT, maxw=hr.width - 40)
         rows = self.rows()
         self.sel = min(self.sel, len(rows) - 1)
+        rh = T(self.ROW_H)                       # larger text: taller rows, and they scroll when they don't all fit
+        fit = max(1, (self.LIST.height + 6) // rh)
+        top = getattr(self, "top", 0)            # the first row shown: moves only to keep the picked one in view
+        top = self.top = min(max(min(top, self.sel), self.sel - fit + 1), max(0, len(rows) - fit))
+        if len(rows) > fit:
+            scrollbar(c, (self.LIST.right + 6, self.LIST.top, 4, fit * rh - 6), fit / len(rows), top / (len(rows) - fit))
         for i, (key, label, value) in enumerate(rows):
-            r = pygame.Rect(self.LIST.left, self.LIST.top + i * self.ROW_H, self.LIST.width, self.ROW_H - 6)
+            if not top <= i < top + fit:
+                continue
+            r = pygame.Rect(self.LIST.left, self.LIST.top + (i - top) * rh, self.LIST.width, rh - 6)
             app.hit(r, lambda i=i: self.tap_now(i))
             list_row(c, f, r, i == self.sel, label, value, slot="mix-row", box=theme.PANEL,
                      label_color=theme.RED if key == "delete" else None, chevron=key not in ("save", "delete", "length"))

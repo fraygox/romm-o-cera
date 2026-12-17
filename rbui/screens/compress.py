@@ -4,7 +4,7 @@ import os
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import pads, theme
-from rbui.theme import H, W
+from rbui.theme import H, T, W
 from rbui.draw import scroll_text, text
 from rbui.screens.base import letter_of, ListScreen
 from rbui.modals import Confirm
@@ -366,13 +366,13 @@ class CompressScreen(ListScreen):
         panel_estimate(p, games, self.ratios)
         p.prose(converter_note(row["labels"][0], row["labels"]), lines=4)
         p.rule()
-        if p.room() >= 48:
+        if p.room() >= T(48):
             text(c, self.f.small, _("Biggest"), (p.x, p.y), theme.FAINT)
             p.space(24)
         games.sort(key=lambda cd: -cd["size"])
         shown = 0
         for cd in games:
-            if p.room() < (24 if shown == len(games) - 1 else 48):      # room for "and N more" under it
+            if p.room() < T(24 if shown == len(games) - 1 else 48):      # room for "and N more" under it
                 break
             p.pair(cand_title(cd), human_size(cd["size"]),
                    theme.FAINT, theme.DIM)

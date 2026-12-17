@@ -6,7 +6,7 @@ import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import pads, theme
-from rbui.theme import SR, W
+from rbui.theme import SR, T, W
 from rbui.draw import _fade, card, COVER_BOX, installed_mark, measure, rom_title, rrect, scrollbar, text, tick_box, wrap
 from rbui.screens.base import Screen
 from rbui.screens.collection import collection_items, CollectionArt, CollectionScreen
@@ -20,7 +20,7 @@ from rbui.screens.game import GameScreen
 from rbui.screens.settings import SettingsScreen
 from rbui.screens.box import OnThisBoxScreen
 from rbui.screens.music import plural_tracks
-from rbui.widgets.chips import pill_row, tag
+from rbui.widgets.chips import pill_row, PILL_H, tag
 from rbui.widgets.hero import game_state, game_verb, meta_line, state_line, time_ago
 from rbui.widgets.layout import list_head, Panel, split
 from rbui.widgets.tiles import collection_card, cover, cover_capacity, mosaic, Shelf, tile_size
@@ -210,8 +210,12 @@ class HomeScreen(Screen):
     def tile(self):
         return tile_size(HOME_COLUMN.width, self.per_shelf(), self.GAP)
 
+    def y0(self):
+        """The shelves' top: under the rail, whose pills grow with the text."""
+        return self.Y0 + T(PILL_H) - PILL_H
+
     def pitch(self):
-        return self.HEAD + self.tile()[1] + 14
+        return T(self.HEAD) + self.tile()[1] + 14
 
     def shelves(self):
         """The shelves that have something: [(key, heading, note, items)]; Collections' items
@@ -423,31 +427,31 @@ class HomeScreen(Screen):
         if not shelves:
             msg = ("" if app.error else _("Loading…")) if not app.platforms else \
                 _("Loading…") if self.recent is None else _("Nothing new in RomM yet.")
-            text(c, self.f.body, msg, (col.left, self.Y0 + 4), theme.DIM)
+            text(c, self.f.body, msg, (col.left, self.y0() + 4), theme.DIM)
             return
-        pitch = self.pitch()
-        vis = max(1, (self.Y1 - self.Y0) // pitch)            # whole shelves on screen; the next peeks
+        pitch, y0 = self.pitch(), self.y0()
+        vis = max(1, (self.Y1 - y0) // pitch)                  # whole shelves on screen; the next peeks
         keys = [s[0] for s in shelves]
         if key in keys:
             row = keys.index(key)
             self.top = max(row - vis + 1, min(self.top, row))
         self.top = max(0, min(self.top, len(shelves) - 1))
-        area = pygame.Rect(col.left - 8, self.Y0, col.width + 16, self.Y1 - self.Y0)
+        area = pygame.Rect(col.left - 8, y0, col.width + 16, self.Y1 - y0)
         old = c.get_clip()
         c.set_clip(SR(area).clip(old))
         tw, th = self.tile()
-        y = self.Y0
+        y = y0
         for k in range(self.top, len(shelves)):
             if y >= self.Y1:
                 break
             skey, heading, note, items = shelves[k]
             on = skey == key
             cards = skey == "collections"
-            list_head(c, self.f, pygame.Rect(col.left - 8, y - 6, col.width + 16, self.HEAD), heading, note,
+            list_head(c, self.f, pygame.Rect(col.left - 8, y - 6, col.width + 16, T(self.HEAD)), heading, note,
                       color=theme.TEXT if on else theme.DIM)
             sh = self.shelf_of.setdefault(skey, Shelf((tw, th), self.GAP, "bottom" if cards else "top"))
             sh.tile = ((col.width - self.GAP) // 2, th) if cards else (tw, th)
-            sh.draw(c, app, items, col.left, col.right, y + self.HEAD, self.cols.get(skey, 0) if on else None,
+            sh.draw(c, app, items, col.left, col.right, y + T(self.HEAD), self.cols.get(skey, 0) if on else None,
                     tile=self.draw_card if cards else None,
                     on_tap=lambda i, k=skey: self.tap_tile(k, i), clip=area)
             y += pitch
@@ -518,14 +522,14 @@ class HomeScreen(Screen):
         key, label, sub = it
         p.title(_v(label), sub=_v(sub))
         for name, value in self.rail_rows(key):
-            if p.room() < 38:
+            if p.room() < T(38):
                 break
             p.pair(name, value, theme.FAINT, theme.DIM)
             p.rule()
 
     def panel_collection(self, p, coll):
         p.verb(_("Open the collection"), "go", fn=lambda: self.action("ok"))
-        mh = max(100, min(300, p.room() - 110))
+        mh = max(100, min(300, p.room() - T(110)))
         mw = mh * 232 // 300
         mosaic(p.c, self.app, self.art.cells(coll), (p.x + (p.w - mw) // 2, p.y, mw, mh))
         p.space(mh + 16)
@@ -550,7 +554,7 @@ class HomeScreen(Screen):
         self.want_played(rom)
         vr = p.reserve(lambda: self.open_page(rom, key))           # where the game stands; A (or a tap): its page
         state_line(p.c, self.f, vr, *game_state(app, rom))
-        ch = max(120, min(COVER_BOX[1], p.room() - 162))        # leaves a line of title, meta, status, 2 of summary
+        ch = max(120, min(COVER_BOX[1], p.room() - T(162)))     # leaves a line of title, meta, status, 2 of summary
         cw = ch * 3 // 4
         cover(p.c, app, rom, (p.x + (p.w - cw) // 2, p.y, cw, ch), fit=True)
         p.space(ch + 14)
@@ -560,7 +564,7 @@ class HomeScreen(Screen):
         if status:
             p.line(status, theme.ACCENT_HI, self.f.cond, center=True)
         summary = rom.get("summary") or ""
-        if summary and p.room() >= 22:
+        if summary and p.room() >= T(22):
             p.space(4)
             p.prose(summary, color=theme.FAINT, line_h=20)
 

@@ -6,7 +6,7 @@ import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
 from rbui import theme
-from rbui.theme import H, W
+from rbui.theme import H, T, W
 from rbui.draw import (chevron, focus_box, glyph_width, hline, marquee, measure, meter, progress_bar, rom_title, rrect,
                        scroll_text, text, veil)
 from rbui.widgets.chips import switch
@@ -70,8 +70,8 @@ class ActionMenu:
         if e is None:
             return self.GAP
         if self.kind(e) != "action":
-            return self.CTRL
-        return self.ROW_SUB if e[1] else self.ROW
+            return T(self.CTRL)
+        return T(self.ROW_SUB if e[1] else self.ROW)
 
     def draw(self, c):
         f = self.app.fonts
@@ -80,7 +80,8 @@ class ActionMenu:
         for e in self.entries:
             tops.append(body)
             body += self._height(e)
-        r = pygame.Rect(0, 0, 680, min(78 + body + 18, H - 40))    # a long menu scrolls
+        top = 72 + T(30) - 30                    # the rows' top: under the title
+        r = pygame.Rect(0, 0, 680, min(top + 6 + body + 18, H - 40))    # a long menu scrolls
         r.center = (W // 2, H // 2)
         self.app.hit(r, None)                    # taps on the dialog itself don't close it
         rrect(c, theme.PANEL, r, 18)
@@ -88,7 +89,7 @@ class ActionMenu:
         tf = f.h2 if measure(f.h2, self.title) <= r.width - 56 else f.h3     # as Confirm's title
         marquee(c, tf, self.title, (r.left + 28, r.top + 24 + (f.h2.get_height() - tf.get_height()) / theme.K / 2),
                 theme.TEXT, maxw=r.width - 56, bg=theme.PANEL, slot=("menu-title", id(self)))
-        view = r.height - 96                     # what the rows get
+        view = r.height - top - 24               # what the rows get
         off = getattr(self, "off", 0)
         if self.entries:                         # keep the selected row in view
             st, sh = tops[self.sel], self._height(self.entries[self.sel])
@@ -96,12 +97,12 @@ class ActionMenu:
         self.off = off = max(0, min(off, body - view))
         for up, show in ((True, off > 0), (False, off + view < body)):
             if show:                             # more rows above / below
-                chevron(c, theme.FAINT, (r.centerx, r.top + 62 if up else r.bottom - 10), "up" if up else "down",
+                chevron(c, theme.FAINT, (r.centerx, r.top + top - 10 if up else r.bottom - 10), "up" if up else "down",
                         16, 10)
         for i, e in enumerate(self.entries):
             h = self._height(e)
-            y = r.top + 72 + tops[i] - off
-            if y < r.top + 72 or y + h > r.top + 72 + view:
+            y = r.top + top + tops[i] - off
+            if y < r.top + top or y + h > r.top + top + view:
                 continue                                # scrolled out of the dialog
             if e is None:                               # divider between actions and view controls
                 hline(c, theme.LINE, (r.left + 28, y + h // 2), (r.right - 28, y + h // 2))
@@ -137,7 +138,7 @@ class ActionMenu:
             if sub:
                 marquee(c, f.body, label, (row.left + 18, row.top + 6), col, maxw=row.width - 36 - vw,
                         focused=on, bg=theme.PANEL_HI, slot="menu-label")
-                marquee(c, f.small, sub, (row.left + 18, row.top + 30), theme.FAINT, maxw=row.width - 36 - vw,
+                marquee(c, f.small, sub, (row.left + 18, row.top + T(30)), theme.FAINT, maxw=row.width - 36 - vw,
                         focused=on, bg=theme.PANEL_HI, slot="menu-sub")
             else:
                 marquee(c, f.body, label, (row.left + 18, row.centery), col, anchor="midleft", maxw=row.width - 36 - vw,
@@ -310,15 +311,16 @@ class Confirm:
 
     def draw(self, c):
         f = self.app.fonts
-        r = dialog_frame(self.app, c, (640, 260))
+        grow = T(30) - 30 + 4 * (T(26) - 26)     # larger text: the title's and the four lines' growth
+        r = dialog_frame(self.app, c, (640, 260 + grow))
         # a long title (a game's full name) takes the smaller heading before it slides: a sliding
         # title reads as cut off at its edge
         tf = f.h2 if measure(f.h2, self.title) <= r.width - 64 else f.h3
         marquee(c, tf, self.title, (r.left + 32, r.top + 28 + (f.h2.get_height() - tf.get_height()) / theme.K / 2),
                 theme.TEXT, maxw=r.width - 64, bg=theme.PANEL, slot=("confirm-title", id(self)))
         # a body longer than its four lines scrolls by itself (never cut)
-        scroll_text(c, f.body, self.body, (r.left + 32, r.top + 74, r.width - 64, 4 * 26 + 2), theme.DIM,
-                    key=self.title, line_h=26, slot=("confirm", id(self)))
+        scroll_text(c, f.body, self.body, (r.left + 32, r.top + 74 + T(30) - 30, r.width - 64, 4 * T(26) + 2),
+                    theme.DIM, key=self.title, line_h=T(26), slot=("confirm", id(self)))
         dialog_buttons(self.app, c, r, self.ok_label, lambda: self.action("ok"), "danger" if self.danger else "go",
                        _("Keep") if self.danger else _("Back"), lambda: self.action("back"))     # deleting: B keeps it
 
@@ -585,31 +587,31 @@ class BulkDownload:
         app, f = self.app, self.app.fonts
         listing = self.state in ("listing", "failed")
         list_opts = self.state == "confirm" and not self.space["fits"] and not self.whole
-        r = dialog_frame(app, c, (self.WIDTH, min(self.height(list_opts), H - 120)))
+        r = dialog_frame(app, c, (self.WIDTH, min(self.height(list_opts), H - 120 if theme.TEXT_SCALE == 1 else H - 40)))
         x, y, w = r.left + 32, r.top + 26, r.width - 64
         title = _("Listing every game") if listing else (_("Nothing to download") if self.state == "empty" else self.title)
         marquee(c, f.h2, title, (x, y), theme.TEXT, maxw=w, bg=theme.PANEL, slot=("bulk-title", id(self)))
-        y += 42
+        y += T(42)
         if self.state == "failed":
-            scroll_text(c, f.body, _("RomM couldn't list them: %s") % self.error, (x, y, w, 3 * 26), theme.RED,
-                        line_h=26, slot=("bulk-err", id(self)))
+            scroll_text(c, f.body, _("RomM couldn't list them: %s") % self.error, (x, y, w, 3 * T(26)), theme.RED,
+                        line_h=T(26), slot=("bulk-err", id(self)))
             return self._buttons(c, r, [(_("OK"), "", None)], back=False)
         if self.state == "listing":
-            scroll_text(c, f.body, self.what + " " + _("Games already on this box are left out."), (x, y, w, 2 * 26),
-                        theme.DIM, line_h=26, slot=("bulk-what", id(self)))
-            y += 66
+            scroll_text(c, f.body, self.what + " " + _("Games already on this box are left out."), (x, y, w, 2 * T(26)),
+                        theme.DIM, line_h=T(26), slot=("bulk-what", id(self)))
+            y += 2 * T(26) + 14
             tot = max(self.total, self.listed)
             text(c, f.body, _("{shown:,} of {total:,} listed").format(shown=self.listed, total=tot) if tot else _("Asking RomM…"), (x, y),
                  theme.TEXT)
-            progress_bar(c, (x, y + 34, w, 10), self.listed / tot if tot else 0)
+            progress_bar(c, (x, y + T(34), w, 10), self.listed / tot if tot else 0)
             return self._buttons(c, r, [(_("Stop"), "", None)], glyph="B", kind="quiet")
         if self.state == "empty":
-            scroll_text(c, f.body, _("Every game here is on this box or already queued."), (x, y, w, 2 * 26),
-                        theme.DIM, line_h=26, slot=("bulk-empty", id(self)))
+            scroll_text(c, f.body, _("Every game here is on this box or already queued."), (x, y, w, 2 * T(26)),
+                        theme.DIM, line_h=T(26), slot=("bulk-empty", id(self)))
             return self._buttons(c, r, [(_("OK"), "", None)], back=False)
         sp, n = self.space, len(self.items)
-        scroll_text(c, f.body, self.what, (x, y, w, 26), theme.DIM, line_h=26, slot=("bulk-what", id(self)))
-        y += 40
+        scroll_text(c, f.body, self.what, (x, y, w, T(26)), theme.DIM, line_h=T(26), slot=("bulk-what", id(self)))
+        y += T(26) + 14
         if self.rows:
             y = self._table(c, f, x, y, w)
         else:
@@ -626,7 +628,7 @@ class BulkDownload:
                 why = (_("Whole platforms download only when every game fits: free up %s first, or pick fewer.")
                        if self.rows else _("Whole platforms download only when every game fits: free up %s first.")
                        ) % human_size(sp["short"])
-            scroll_text(c, f.small, why, (x, y + 4, w, 44), theme.AMBER, line_h=22, slot=("bulk-short", id(self)))
+            scroll_text(c, f.small, why, (x, y + 4, w, 2 * T(22)), theme.AMBER, line_h=T(22), slot=("bulk-short", id(self)))
         opts = self.options()
         self._buttons(c, r, [(o[0], o[1], o[2]) for o in opts] or [(_("Back"), "", None)],
                       glyph="B" if not opts else "A", kind="quiet" if not opts else "go")
@@ -648,23 +650,24 @@ class BulkDownload:
         cells = self.facts()
         cw = (w - 16 * (len(cells) - 1)) // len(cells)
         for k, (big, small, col) in enumerate(cells):
-            box = pygame.Rect(x + k * (cw + 16), y, cw, 74)
+            box = pygame.Rect(x + k * (cw + 16), y, cw, T(74))
             rrect(c, theme.BG2, box, 12)
             marquee(c, f.h2, big, (box.left + 16, box.top + 10), col, maxw=box.width - 32, bg=theme.BG2,
                     slot=("bulk-big", k, id(self)))
-            marquee(c, f.small, small, (box.left + 16, box.top + 46), theme.DIM, maxw=box.width - 32,
+            marquee(c, f.small, small, (box.left + 16, box.top + T(46)), theme.DIM, maxw=box.width - 32,
                     bg=theme.BG2, slot=("bulk-fact", k, id(self)))
-        return y + 86
+        return y + T(74) + 12
 
     def height(self, list_opts):
         """The dialog's height for what it shows (the layout draw() lays down)."""
         if self.state != "confirm":
-            return 26 + 42 + 66 + 48 + 20 + 62
-        h = 26 + 42 + 40 + (28 + (len(self.rows) + 1) * 30 + 6 if self.rows else 86) + 8 + (30 if self.unknown else 84)
-        h += 26 if self.hours is not None else 0
+            return 26 + T(42) + 2 * T(26) + 14 + T(48) + 20 + 62
+        h = 26 + T(42) + T(26) + 14 + (T(28) + (len(self.rows) + 1) * T(30) + 6 if self.rows else T(74) + 12) + 8 + \
+            (T(30) if self.unknown else 2 * T(28) + 28)
+        h += T(26) if self.hours is not None else 0
         if list_opts:
-            return h + 10 + len(self.options()) * 66 + 16
-        return h + (52 if not self.space["fits"] else 0) + 82
+            return h + 10 + len(self.options()) * (T(60) + 6) + 16
+        return h + (2 * T(22) + 8 if not self.space["fits"] else 0) + 82
 
     def _table(self, c, f, x, y, w):
         games, dl = _("Games"), _c("table heading: the size to download", "Download")
@@ -674,26 +677,26 @@ class BulkDownload:
         text(c, f.small, _("Platform"), (x, y), theme.FAINT)
         text(c, f.small, games, (x + w - sw - 16, y), theme.FAINT, "topright")
         text(c, f.small, dl, (x + w, y), theme.FAINT, "topright")
-        y += 28
+        y += T(28)
         total = (_("All {:,}").format(len(self.rows)), len(self.items), self.size)
         for k, (label, n, b) in enumerate(self.rows + [total]):
             col = theme.TEXT if k == len(self.rows) else theme.DIM
             text(c, f.body, label, (x, y), theme.TEXT, maxw=w - nw - sw - 32)
             text(c, f.body, "{:,}".format(n), (x + w - sw - 16, y), col, "topright")
             text(c, f.body, human_size(b), (x + w, y), col, "topright")
-            y += 30
+            y += T(30)
         return y + 6
 
     def _bar(self, c, f, x, y, w):
         sp = self.space
         if self.unknown:
             text(c, f.small, _("The free space on this box can't be read right now"), (x, y), theme.AMBER)
-            return y + 30
+            return y + T(30)
         free, queue, need, keep = sp["free"], sp["queue"], sp["need"], sp["keep"]
         whole = max(free, queue + need + keep, 1)
         text(c, f.small, _("Space on this box"), (x, y), theme.DIM)
         text(c, f.small, _("%s free") % human_size(free), (x + w, y), theme.FAINT, "topright")
-        y += 28
+        y += T(28)
         over = max(0, queue + need + keep - free)
         parts = [(queue / whole, theme.FAINT), (min(need, max(0, free - queue - keep)) / whole, theme.ACCENT)]
         if over:
@@ -706,7 +709,7 @@ class BulkDownload:
             key.append((_("%s more than the box has") % human_size(over), theme.AMBER))
         kx = x
         for label, col in key:
-            rrect(c, col, (kx, y + 4, 12, 12), 3)
+            rrect(c, col, (kx, y + T(10) - 6, 12, 12), 3)
             kx = text(c, f.small, label, (kx + 18, y), theme.DIM).right + 22
             if kx > x + w:
                 break
@@ -721,21 +724,21 @@ class BulkDownload:
             else:
                 d = round(self.hours / 24)
                 t = _n("about %(days)d days at %(speed)s/s", "about %(days)d days at %(speed)s/s", d) % {"days": d, "speed": speed}
-            text(c, f.small, t, (x, y + 26), theme.FAINT)
-            return y + 56
-        return y + 30
+            text(c, f.small, t, (x, y + T(26)), theme.FAINT)
+            return y + T(28) + T(26) + 2
+        return y + T(28) + 2
 
     def _list_opts(self, c, f, r, y):
         for i, (label, sub, _fn) in enumerate(self.options()):
-            row = pygame.Rect(r.left + 20, y, r.width - 40, 60)
+            row = pygame.Rect(r.left + 20, y, r.width - 40, T(60))
             if i == self.sel:
                 focus_box(c, row, 12)
             marquee(c, f.h3, label, (row.left + 14, row.top + 8), theme.TEXT, maxw=row.width - 28,
                     focused=i == self.sel, slot=("bulk-opt", i, id(self)))
-            marquee(c, f.small, sub, (row.left + 14, row.top + 34), theme.DIM, maxw=row.width - 28,
+            marquee(c, f.small, sub, (row.left + 14, row.top + T(34)), theme.DIM, maxw=row.width - 28,
                     focused=i == self.sel, slot=("bulk-sub", i, id(self)))
             self.app.hit(row, lambda i=i: (setattr(self, "sel", i), self.action("ok")))
-            y += 66
+            y += T(60) + 6
 
     def _buttons(self, c, r, opts, glyph="A", kind="go", back=True):
         """back: a Back button beside the first option (OK alone says it all)."""

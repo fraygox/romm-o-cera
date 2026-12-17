@@ -2,17 +2,18 @@
 box or scrolling in it."""
 import pygame
 from rbui import theme
+from rbui.theme import T
 from rbui.draw import line_extra, scroll_box, SCROLL_BAR, text, wrapped
 
 LABEL_H, LINE_H, CELL_GAP, COL_GAP = 17, 20, 10, 16
-FACT_ROW = LABEL_H + LINE_H + CELL_GAP           # a row of one-line facts
+FACT_ROW = LABEL_H + LINE_H + CELL_GAP           # a row of one-line facts (at Default: fact_row_h has the text size's)
 
 
 def fact_row_h(f, pairs):
     """A row of one-line facts as tall as these pairs make it: FACT_ROW, more for labels or values
     in taller letters (CJK)."""
     pairs = [(k, str(v)) for k, v in pairs if v not in (None, "")]
-    return FACT_ROW + max([line_extra(f.small, k) for k, _v in pairs] or [0]) + \
+    return T(LABEL_H) + T(LINE_H) + CELL_GAP + max([line_extra(f.small, k) for k, _v in pairs] or [0]) + \
         max([line_extra(f.cond, v) for _k, v in pairs] or [0])
 
 
@@ -27,13 +28,13 @@ def facts_layout(f, pairs, width, cols=2):
         row = [(label, wrapped(f.cond, value, int(colw)) or [""]) for label, value in pairs[r:r + cols]]
         # a label in taller letters (CJK) pushes the row's values down by what it adds, a value
         # line in them the lines under it: their tops stay level across the row
-        label_h = LABEL_H + max(line_extra(f.small, label) for label, _lines in row)
+        label_h = T(LABEL_H) + max(line_extra(f.small, label) for label, _lines in row)
         row_h = 0
         for k, (label, lines) in enumerate(row):
             ys, ly = [], label_h
             for ln in lines:
                 ys.append(ly)
-                ly += LINE_H + line_extra(f.cond, ln)
+                ly += T(LINE_H) + line_extra(f.cond, ln)
             cells.append((label, list(zip(lines, ys)), int(round(k * (colw + COL_GAP))), y))
             row_h = max(row_h, ly + CELL_GAP)
         y += row_h

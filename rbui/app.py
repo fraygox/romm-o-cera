@@ -8,7 +8,7 @@ import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v
 from rbui import APP_NAME, draw, gpu, pads, theme
-from rbui.theme import apply_theme, FPS, H, ink_on, S, set_custom, W
+from rbui.theme import apply_theme, FPS, H, ink_on, S, set_custom, T, W
 from rbui.draw import (as_rgba, button_glyph, circle, COVER_DECODES, COVER_ENTRIES, cover_fit, Fonts, glyph_width,
                        hline, marquee, measure, play_mark, rich_width, rom_title, rrect, shot_fit, surface_bytes, text)
 from rbui.pads import FACE, style_from_names, theme_for, TOKEN_ACTION, TOKEN_BACK
@@ -174,9 +174,10 @@ class App:
         self.scaled_covers = {}
         self.details, self.detail_busy = {}, False     # RomM's full record per rom id (files, archive members)
         self.here_count = {}                           # {platform id: its games on the box}, refreshed by Platforms
+        self.cfg = rommlib.load_config()
+        theme.set_text_size(rommlib.text_size(self.cfg))
         self.fonts = Fonts()
         draw.FONTS["f"] = self.fonts
-        self.cfg = rommlib.load_config()
         self.targets, self.modal_from, self.ptr = [], 0, None
         self.last_tap = (0.0, None, (0, 0))     # the last tap that acted: when, on what, where
         self.tapped, self.ptr_later = False, []    # a tap acted since the last frame; events held back
@@ -662,6 +663,12 @@ class App:
         pads.PAD_STYLE["style"] = want if want in FACE else style_from_names(self.input.names())
         return pads.PAD_STYLE["style"]
 
+    def apply_text_size(self):
+        """Settings → Text size, from the next frame: the fonts made again at it (in place: every
+        screen holds them)."""
+        if theme.set_text_size(rommlib.text_size(self.cfg)):
+            self.fonts.remake()
+
     def apply_config(self, reconnect=False):
         """Called by Settings after a change: persist, re-wire live objects."""
         try:
@@ -675,6 +682,7 @@ class App:
         self.input.set_swap(self.cfg["swap_ab"])
         self.make_custom_theme()
         apply_theme(self.theme_key())
+        self.apply_text_size()
         self.resolve_style()
         if reconnect:
             self.conn_gen += 1
@@ -2087,7 +2095,7 @@ class App:
         crumbs = list(top.crumbs())
 
         def width(cs):
-            return sum(18 + min(380, int(measure(self.fonts.h3, cr))) + 12 for cr in cs)
+            return sum(18 + min(T(380), int(measure(self.fonts.h3, cr))) + 12 for cr in cs)
         for i in range(len(crumbs) - 1):          # too long: the earliest crumbs give way first
             if x + width(crumbs) <= rx - 24:
                 break
@@ -2095,7 +2103,7 @@ class App:
         for crumb in crumbs:
             text(c, self.fonts.h3, "›", (x, 32), theme.FAINT, "midleft")
             x += 18
-            r = text(c, self.fonts.h3, crumb, (x, 33), theme.DIM, "midleft", maxw=max(0, min(380, rx - 24 - x)))
+            r = text(c, self.fonts.h3, crumb, (x, 33), theme.DIM, "midleft", maxw=max(0, min(T(380), rx - 24 - x)))
             x = r.right + 12
         top.draw(c)
         if isinstance(top, ListScreen):
@@ -2133,6 +2141,10 @@ class App:
                      lambda a=TOKEN_ACTION[btn]: self.dispatch(a))
             rx = r.left - 8 - gw - 22
         gap = 22 if 24 + width(hints) - 22 <= rx else 12
+        if 24 + width(hints, gap) - gap > rx:          # still too long (larger text): the hints a size smaller,
+            small = self.fonts.tiny                     # then L2/R2's goes (it still works) before any is dropped
+            if 24 + width(hints, gap) - gap > rx:
+                hints = [h for h in hints if h[0] != "L2 R2"]
         fx = 24
         for k, (btn, label) in enumerate(hints):
             if fx + glyph_width(self.fonts, btn) + 8 + measure(small, label) > rx:

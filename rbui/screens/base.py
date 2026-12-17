@@ -12,6 +12,32 @@ from rbui.modals import ActionMenu
 
 # ------------------------------------------------------------------ screens
 
+class RowHeight:
+    """A list's ROW_H: its height at Default, grown with the text size (theme.T). Set by
+    ListScreen.__init_subclass__ for a whole number written as ROW_H in a class body."""
+    def __init__(self, h):
+        self.h = h
+
+    def __get__(self, obj, cls=None):
+        return theme.T(self.h)
+
+
+class RowCount:
+    """A list's ROWS: as many of its rows as fit, at the text size, where ROWS rows fit at
+    Default (rows grow with the text, the room they're drawn in doesn't). An instance's own
+    self.ROWS = n still wins (a non-data descriptor)."""
+    def __init__(self, n):
+        self.n = n
+
+    def __get__(self, obj, cls=None):
+        if theme.TEXT_SCALE == 1.0:
+            return self.n
+        h0 = next((getattr(k.__dict__["ROW_H"], "h", None) for k in (cls or type(obj)).__mro__ if "ROW_H" in k.__dict__), None)
+        if h0 is None or not isinstance(h0, int):
+            return self.n                   # (a ROW_H of its own making: the screen sizes its rows)
+        return max(1, self.n * h0 // theme.T(h0))
+
+
 class Screen:
     def __init__(self, app):
         self.app = app
@@ -86,6 +112,15 @@ class ListScreen(Screen):
     `base`: tiles above the list, which sel counts first. All state here is
     class attributes: no __init__ or action/draw of its own, so a screen
     that skips its parents' __init__ or action still works."""
+    def __init_subclass__(cls, **kw):
+        """ROW_H and ROWS written as whole numbers grow and shrink with the text size: the rows
+        get taller and fewer of them fit (a list scrolls)."""
+        super().__init_subclass__(**kw)
+        for name, kind in (("ROW_H", RowHeight), ("ROWS", RowCount)):
+            v = cls.__dict__.get(name)
+            if type(v) is int:
+                setattr(cls, name, kind(v))
+
     ROWS, ROW_H = 9, 56
     STEP = None                  # L/R page step when it isn't ROWS (not PAGE: GameList's is its fetch size)
     base = 0
@@ -364,6 +399,9 @@ class ListScreen(Screen):
             r = pygame.Rect(x, y + (i - self.scroll) * self.ROW_H, w or W - 96, self.ROW_H - gap)
             self.app.hit(r, lambda i=i: (tap or self.tap_row)(i + self.base))
             yield i, r, i + self.base == self.sel
+
+
+ListScreen.ROW_H, ListScreen.ROWS = RowHeight(56), RowCount(9)
 
 
 def letter_of(name):

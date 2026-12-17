@@ -6,6 +6,7 @@ import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import pads, theme
+from rbui.theme import T
 from rbui.draw import card, circle, installed_mark, marquee, measure, progress_bar, state_stripe, text, wrapped
 from rbui.screens.base import ListScreen
 from rbui.screens.box_data import (RESULT_LABELS, conversion_left, conversion_rows, conversion_status,
@@ -907,20 +908,20 @@ class DownloadsScreen(ListScreen):
 
     def draw_lately(self, c, p):
         done = [r for r in self.convs if r["kind"] in RESULT_COLOURS]
-        if not done or p.room() < 24 + 48:
+        if not done or p.room() < T(24) + T(48):
             return
         p.space(4)
         p.label(_("Lately"))
         for r in done:
-            if p.room() < 48:
+            if p.room() < T(48):
                 break
             word, col = _v(RESULT_LABELS[r["kind"]]), getattr(theme, RESULT_COLOURS[r["kind"]])
             sub = result_line(r, self.mode(r))
-            box = pygame.Rect(p.x - 12, p.y, p.w + 24, 46)
+            box = pygame.Rect(p.x - 12, p.y, p.w + 24, T(48) - 2)
             list_row(c, self.f, box, False, self.conv_title(r), sub, word, col, mark_w=40,
-                     mark=lambda ctr, col=col: circle(c, col, (ctr[0] + 2, ctr[1] - 10), 5) or True,
+                     mark=lambda ctr, col=col: circle(c, col, (ctr[0] + 2, ctr[1] - T(10)), 5) or True,
                      slot="act-lately")
-            p.space(48)
+            p.space(T(48))
 
     @staticmethod
     def conv_title(r):

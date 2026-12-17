@@ -6,7 +6,7 @@ import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import pads, theme
-from rbui.draw import (_wide, arc, circle, COVER_BOX, focus_box, installed_mark, marquee, measure, rich_text,
+from rbui.draw import (_wide, arc, circle, COVER_BOX, fit_line, focus_box, installed_mark, marquee, measure, rich_text,
                        rom_title, rrect, scroll_text, text, wrap)
 from rbui.screens.base import letter_of, ListScreen
 from rbui.screens.compare import compare_entry
@@ -78,8 +78,12 @@ def more_like(app, rom):
 
 class GameListScreen(ListScreen):
     PAGE = 60
-    ROWS = 12
     ROW_H = 44
+    rows_h = 12 * 44                # the room the rows have (12 at Default)
+
+    @property
+    def ROWS(self):
+        return max(1, self.rows_h // self.ROW_H)
 
     REGION_CHOICES = [(None, N_("All regions")), (["USA", "World"], N_("USA + World")),
                       (["Europe", "World"], N_("Europe + World")), (["Japan"], N_("Japan"))]
@@ -118,7 +122,7 @@ class GameListScreen(ListScreen):
         if self.whole:
             self.lst, self.pan = split(676, content=PILLS_AREA)
             self.BUBBLE_AT = bubble_at(self.lst)
-            self.ROWS = (PILLS_AREA.height - 40) // self.ROW_H     # under the pills: fewer rows fit
+            self.rows_h = PILLS_AREA.height - 40       # under the pills: fewer rows fit
         self.fetching_whole = self.whole and static is None
         self.reset()
         if self.fetching_whole:
@@ -955,10 +959,12 @@ class SearchScreen(KeyboardScreen):
         p = self.draw_keyboard(c, _("Search %s") % where, focused=self.pick is None, font=f.h2,
                                note=_("{L} symbols · {R} or {START} searches"))
         x, w = p.left + 24, p.width - 48
-        text(c, f.h3, _("Top matches"), (x, p.top + 20), theme.DIM)
+        tw = 0
         if self.preview_total is not None:
-            text(c, f.small, _("{:,} total").format(self.preview_total), (p.right - 24, p.top + 22), theme.FAINT,
-                 "topright")
+            tw = text(c, f.small, _("{:,} total").format(self.preview_total), (p.right - 24, p.top + 22), theme.FAINT,
+                      "topright").width + 12
+        fit_line(c, _("Top matches"), (x, p.top + 20), theme.DIM, w - tw, (f.h3, f.body), bg=theme.PANEL,
+                 slot="search-top")             # (larger text: a size smaller beside the total)
         if not self.preview:
             failed = self.preview_error if len(self.query.strip()) >= 2 and not self.pending_at else None
             msg = _("Start typing and matches show up here.") if len(self.query.strip()) < 2 else \

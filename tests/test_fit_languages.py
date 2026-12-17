@@ -47,6 +47,28 @@ def test_the_main_screens_hold_their_text_in_long_languages(tmp_path, lang):
     assert not slid, slid
 
 
+LARGER = SCENES + ",theme-picker,collections-browse,collections-kept,music-shelves,music-mix,bulk-list-too-big,url-edit"
+
+
+@pytest.mark.parametrize("size", ["large", "xlarge"])
+@pytest.mark.parametrize("lang", ["en", "de", "ru"])
+def test_the_main_screens_hold_their_text_at_larger_text_sizes(tmp_path, size, lang):
+    """Settings, Appearance, Text size: at Large and Extra large the same screens show none of
+    the app's text cut, pushed off the hint bar, past its edge or over other text. What's too
+    long for its place slides (or steps down a size) instead."""
+    pytest.importorskip("pygame")
+    from conftest import APP
+    env = dict(os.environ, ROMM_BROWSER_FIT="1", ROMM_BROWSER_LANG=lang, ROMM_BROWSER_TEXT_SIZE=size)
+    r = subprocess.run([sys.executable, os.path.join(APP, "tools", "shots.py"), str(tmp_path), "--styles", "xbox",
+                        "--scenes", LARGER], capture_output=True, text=True, timeout=300, env=env)
+    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+    with open(tmp_path / "fit.json", encoding="utf-8") as f:
+        found = json.load(f)["found"]
+    bad = sorted({(n["scene"], n["kind"], n["text"], n.get("other") or n["where"]) for n in found
+                  if n["kind"] != "slides" and (lang, n["text"]) not in TOO_LONG})
+    assert not bad, "\n".join(map(repr, bad))
+
+
 def test_the_fit_check_finds_cut_and_overlapping_text(isolated, rb, monkeypatch):
     """The check itself: a label cut with "…", one drawn over another, and RomM's text left alone."""
     import pygame

@@ -7,7 +7,7 @@ import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import APP_NAME, pads, server, theme
-from rbui.theme import S, THEMES
+from rbui.theme import S, T, THEMES
 from rbui.draw import card, chevron, hline, marquee, measure, rich_text, rich_width, rrect, scroll_text, scrollbar, text
 from rbui.pads import style_from_names, STYLE_NAMES
 from rbui.sfx import STYLES as SOUND_STYLES
@@ -69,7 +69,7 @@ class SettingsScreen(Screen):
         "Downloads": (N_("When, how fast and how much room"), "hours"),
         "Metadata": (N_("What EmulationStation gets for a game"), "esimage"),
         "Disc compression": (N_("CHD, RVZ, 3DS, Xbox, Wii U, PS3 and PS4"), None),
-        "Appearance": (N_("Theme and the size of the tiles"), "theme"),
+        "Appearance": (N_("Theme, and the size of the text and tiles"), "theme"),
         "Sounds": (N_("Their style, and how loud they are"), "soundstyle"),
         "Performance": (N_("GPU, frame rate and the cover cache"), ""),
         "Help": (N_("BIOS check, documentation, credits, reset"), ""),
@@ -191,6 +191,7 @@ class SettingsScreen(Screen):
             table("language"),
             row("theme", self._theme_value()),
             table("themeauto"),
+            table("textsize"),
             table("colltiles"),
             sec(N_("Sounds")),
             table("soundstyle"),
@@ -257,6 +258,7 @@ class SettingsScreen(Screen):
                                                                                    switch_value("on")),
         "popupsounds": lambda cfg: {"quiet": _("Quiet"), "off": switch_value("off")}.get(cfg["popup_sounds"],
                                                                                         switch_value("on")),
+        "textsize": lambda cfg: {"large": _("Large"), "xlarge": _("Extra large")}.get(cfg["text_size"], _("Default")),
         "colltiles": lambda cfg: {"small": _("Small"), "large": _("Large")}.get(cfg["collection_tiles"], _("Medium")),
         "maxfps": lambda cfg: "%d fps" % cfg["max_fps"] if cfg["max_fps"] else _("No limit"),
         "framecounter": lambda cfg: {"fps": _("Frames"), "profiler": _("Details")}.get(cfg["frame_counter"],
@@ -325,6 +327,7 @@ class SettingsScreen(Screen):
         # off: what was seen is forgotten now, so turning it on again sends nothing from before
         "play_sync": lambda screen, app: app.play_sync_now() if app.cfg["play_sync"] else rommlib.play_forget(),
         "language": lambda screen, app: rommlib.set_language(app.cfg["language"]),
+        "text_size": lambda screen, app: app.apply_text_size(),
         "gpu": lambda screen, app: gpu_works(),      # on again after it failed: try it again
     }
 
@@ -831,14 +834,15 @@ class SettingsScreen(Screen):
         sec = self.current()
         hub = sec is None
         shown = [h for h, _, _ in self.sections()] if hub else [sec[0]] + sec[2]
-        row_h = self.HUB_ROW_H if hub else self.ROW_H
+        row_h = T(self.HUB_ROW_H if hub else self.ROW_H)
+        head_h, box_h = T(self.HEAD_H), T(52)
         ys, y = {}, 0                      # layout in list space
         for i in shown:
             ys[i] = y
-            y += self.HEAD_H if items[i][0] == "§" and not hub else row_h
+            y += head_h if items[i][0] == "§" and not hub else row_h
         total, view = y, self.BOTTOM - self.TOP
-        top_of = ys[self.sel] - (self.HEAD_H if not hub and self.sel == sec[2][0] else 0)   # the header stays with its first row
-        if self.tapped == self.sel and -2 <= ys[self.sel] - self.scroll <= view - 52:
+        top_of = ys[self.sel] - (head_h if not hub and self.sel == sec[2][0] else 0)   # the header stays with its first row
+        if self.tapped == self.sel and -2 <= ys[self.sel] - self.scroll <= view - box_h:
             pass                               # a tapped row stays under the finger
         elif top_of < self.scroll:
             self.scroll = top_of
@@ -851,16 +855,17 @@ class SettingsScreen(Screen):
         for i in shown:
             key, label, value, sub = items[i]
             y = self.TOP + ys[i] - self.scroll
-            h = self.HEAD_H if key == "§" and not hub else 52
+            h = head_h if key == "§" and not hub else box_h
             if y < self.TOP - 2 or y + h > self.BOTTOM:
                 continue                              # whole rows only
             if key == "§" and not hub:
-                text(c, self.f.small, _v(label), (52, y + 16), theme.ACCENT_HI)
-                hline(c, theme.LINE, (60 + measure(self.f.small, _v(label)), y + 26), (748, y + 26))
+                text(c, self.f.small, _v(label), (52, y + h - 24), theme.ACCENT_HI)
+                hline(c, theme.LINE, (60 + measure(self.f.small, _v(label)), y + h - 14 + T(11) - 11),
+                      (748, y + h - 14 + T(11) - 11))
                 continue
             if hub:
                 sub, value = _v(self.SECTIONS[label][0]), self.headline(label, sec_rows(self.sections(), i))
-            r = pygame.Rect(48, y, 700, 52)
+            r = pygame.Rect(48, y, 700, box_h)
             self.app.hit(r, lambda i=i: self.tap_now(i))
             on = i == self.sel
             card(c, r, on)
@@ -875,8 +880,8 @@ class SettingsScreen(Screen):
             marquee(c, self.f.h3, _v(label), (r.left + 22, r.top + 4), theme.TEXT if on else theme.DIM, maxw=lw,
                     focused=on, slot="settings-label")
             warn = key == "url" and plain_http(self.app.cfg)       # its grey line warns
-            marquee(c, self.f.small, sub, (r.left + 22, r.top + 28), theme.AMBER if warn else theme.FAINT,
-                    maxw=min(self.SUB_W, lw) if value else lw, focused=on, slot="settings-sub")
+            marquee(c, self.f.small, sub, (r.left + 22, r.top + T(28)), theme.AMBER if warn else theme.FAINT,
+                    maxw=min(T(self.SUB_W), lw) if value else lw, focused=on, slot="settings-sub")
             if hub:                                   # the section's state, and › : it opens
                 chevron(c, theme.DIM if on else theme.FAINT, (r.right - 18, r.centery), "right")
                 self.draw_value(c, value, right, r.centery, vw, theme.TEXT if on else theme.DIM, on)
@@ -885,7 +890,7 @@ class SettingsScreen(Screen):
             vr = self.draw_value(c, value, right, r.centery, vw, vcol, on)
             if key not in self.STEPLESS:          # a tap left of the value's middle steps back
                 bx = min(vr.left - 28, vr.centerx - 60)
-                self.app.hit((bx, y, vr.centerx - bx, 52), lambda i=i: self.tap_now(i, "left"))
+                self.app.hit((bx, y, vr.centerx - bx, box_h), lambda i=i: self.tap_now(i, "left"))
                 if on:                                # ‹ › around the value: back and on
                     for x0, side in ((vr.left - 12, "left"), (r.right - 12, "right")):
                         chevron(c, theme.ACCENT_HI, (x0, r.centery), side)
@@ -895,7 +900,8 @@ class SettingsScreen(Screen):
         # right panel: the section's values (hub), or what the selected setting does; then About
         p = self.PANEL
         rrect(c, theme.PANEL, p, 16)
-        a = p.bottom - 150
+        step = T(24)                            # the About block's lines
+        a = p.bottom - (24 + T(30) + 4 * step)
         if hub:
             self.draw_hub_panel(c, p, a)
         else:
@@ -906,27 +912,27 @@ class SettingsScreen(Screen):
         ver = _("v%(version)s · %(date)s · by %(author)s") % {"version": rommlib.VERSION_LABEL, "date": made, "author": rommlib.AUTHOR}
         if measure(self.f.small, ver) > p.width - 56:          # a nightly's long label: the author gives way
             ver = "v%s · %s" % (rommlib.VERSION_LABEL, made)
-        text(c, self.f.small, ver, (p.left + 28, a + 44), theme.ACCENT_HI, maxw=p.width - 56)
+        text(c, self.f.small, ver, (p.left + 28, a + 14 + T(30)), theme.ACCENT_HI, maxw=p.width - 56)
         upd = (_("%s is out: Updates installs it.") % self.app.update_tag) if self.app.update_tag else \
             rommlib.PROJECT_URL.replace("https://", "")
-        text(c, self.f.small, upd, (p.left + 28, a + 68), theme.BLUE if self.app.update_tag else theme.FAINT,
+        text(c, self.f.small, upd, (p.left + 28, a + 14 + T(30) + step), theme.BLUE if self.app.update_tag else theme.FAINT,
              maxw=p.width - 56)
         n = len(self.app.platforms)
         text(c, self.f.small, _n("%(status)s · %(n)d platform", "%(status)s · %(n)d platforms", n) % {"status": self.app.error or self.app.status_label(), "n": n},
-             (p.left + 28, a + 92), theme.FAINT, maxw=p.width - 56)
+             (p.left + 28, a + 14 + T(30) + 2 * step), theme.FAINT, maxw=p.width - 56)
         rich_text(c, self.f, self.f.small, _("Alt+F4 exits") if pads.INPUT_MODE["kb"] else _("Hotkey + {START} exits"),
-                  (p.left + 28, a + 116), theme.FAINT)
+                  (p.left + 28, a + 14 + T(30) + 3 * step), theme.FAINT)
 
     def draw_help_panel(self, c, p, a):
         """A row's section, name, help and current value."""
         items = self.items()
         key, label, value, sub = items[self.sel]
         text(c, self.f.small, _v(self.current()[1]), (p.left + 28, p.top + 24), theme.ACCENT_HI)
-        yy = p.top + 92 + self.title(c, p, _v(label))
-        room = 4 * 26 if key == "docs" else a - 40 - yy            # the QR code needs the room; else up to "Now:"
+        yy = p.top + 92 + T(30) - 30 + self.title(c, p, _v(label))
+        room = 4 * T(26) if key == "docs" else a - 16 - T(24) - yy      # the QR code needs the room; else up to "Now:"
         yy = scroll_text(c, self.f.body, _v(SETTING_HELP[key]) if key in SETTING_HELP else sub,
                          (p.left + 28, yy, p.width - 56, room),
-                         theme.DIM, key=key, line_h=26, slot="settings-help").bottom
+                         theme.DIM, key=key, line_h=T(26), slot="settings-help").bottom
         if key == "docs":
             draw_qr(c, docs_qr(), pygame.Rect(p.left + 28, yy + 10, p.width - 56, a - yy - 22))
         elif value and key not in self.ACTIONS:
@@ -944,14 +950,14 @@ class SettingsScreen(Screen):
         items = self.items()
         head, title, rows = next(sec for sec in self.sections() if sec[0] == self.sel)
         text(c, self.f.small, _("SETTINGS"), (p.left + 28, p.top + 24), theme.ACCENT_HI)
-        x0, x1, yy = p.left + 28, p.right - 28, p.top + 92 + self.title(c, p, _v(title))
+        x0, x1, yy = p.left + 28, p.right - 28, p.top + 92 + T(30) - 30 + self.title(c, p, _v(title))
         end = a - 24                            # the pairs stop here, the last line saying how many more
         for k, i in enumerate(rows):
             key, label, value, sub = items[i]
-            h = self.PAIR_H if measure(self.f.small, _v(label)) + 16 + measure(self.f.small, value) <= x1 - x0 \
-                else 2 * self.PAIR_H - 4
+            ph = T(self.PAIR_H)
+            h = ph if measure(self.f.small, _v(label)) + 16 + measure(self.f.small, value) <= x1 - x0 else 2 * ph - 4
             left = len(rows) - k
-            if yy + h > end or (left > 1 and yy + h + self.PAIR_H > end):
+            if yy + h > end or (left > 1 and yy + h + ph > end):
                 text(c, self.f.small, _n("and %d more…", "and %d more…", left) % left, (x0, yy), theme.FAINT)
                 break
             yy += pair_line(c, self.f, x0, x1, yy, _v(label), value, theme.DIM, theme.FAINT, self.PAIR_H)

@@ -6,8 +6,8 @@ import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
 from rbui import theme
-from rbui.draw import (card, circle, focus_box, hline, measure, meter, progress_bar, rich_text, rich_width, rrect,
-                       scroll_text, state_stripe, text)
+from rbui.draw import (card, circle, fit_line, fitting_font, focus_box, hline, marquee, measure, meter, progress_bar, rich_text,
+                       rich_width, rrect, scroll_text, state_stripe, text)
 from rbui.theme import W
 from rbui.widgets.layout import list_row
 from rbui.widgets.chips import status_chip, tag
@@ -253,9 +253,11 @@ class OnThisBoxScreen(Screen):
         title leaves it room."""
         w = p.width - 56
         nw = min(measure(self.f.small, right), max(280, w - 24 - measure(self.f.h2, title))) if right else 0
-        text(c, self.f.h2, title, (p.left + 28, p.top + 22), theme.TEXT, maxw=min(w - 204, w - 24 - nw))
-        if right:
-            text(c, self.f.small, right, (p.right - 28, p.top + 28), theme.FAINT, "topright", maxw=nw)
+        tw = min(w - 204, w - 24 - nw)
+        text(c, fitting_font(title, tw, self.f.h2, self.f.h3), title, (p.left + 28, p.top + 22), theme.TEXT, maxw=tw)
+        if right:                               # (too long: it slides)
+            marquee(c, self.f.small, right, (p.right - 28 - nw, p.top + 28), theme.FAINT, maxw=nw, bg=theme.PANEL,
+                    slot="box-head-note")
 
     def waiting(self, c, p, s):
         self.prose(c, p, s, p.top + 72)
@@ -359,9 +361,10 @@ class OnThisBoxScreen(Screen):
                 rrect(c, theme.BG2, r, 10)
                 state_stripe(c, r, col)
                 name = (f.get("rom") or {}).get("name") or os.path.basename(f["path"])
-                text(c, self.f.row, name, (r.left + 20, r.top + 10), theme.TEXT, maxw=r.width - 120)
+                sr = text(c, self.f.tiny, self.app.system_name(f["system"]), (r.right - 16, r.top + 14), theme.DIM, "topright")
+                text(c, self.f.row, name, (r.left + 20, r.top + 10), theme.TEXT,
+                     maxw=min(r.width - 120, sr.left - 12 - r.left - 20))
                 text(c, self.f.small, f["problem"], (r.left + 20, r.top + 40), col, maxw=r.width - 40)
-                text(c, self.f.tiny, self.app.system_name(f["system"]), (r.right - 16, r.top + 14), theme.DIM, "topright")
                 yy += 82
             st = a.get("stats") or {}
             more = len(a["findings"]) - 3
@@ -436,7 +439,8 @@ class OnThisBoxScreen(Screen):
                 # the state gets at least 220 px, more when the game's name leaves it room
                 sw = min(measure(self.f.small, s), max(220, p.width - 56 - 16 - measure(self.f.body, r["title"])))
                 text(c, self.f.body, r["title"], (x, yy), theme.DIM, maxw=min(p.width - 300, p.width - 56 - 16 - sw))
-                text(c, self.f.small, s, (p.right - 28, yy + 2), col, "topright", maxw=sw)
+                fit_line(c, s, (p.right - 28, yy + 2), col, sw, (self.f.small, self.f.tiny), "topright", bg=theme.PANEL,
+                         slot=("box-conv", r["title"]))
                 yy += 32
             yy += 18
         self.foot(c, p, _("Activity shows them too, beside the downloads."))

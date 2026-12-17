@@ -204,7 +204,8 @@ def fake_es(monkeypatch):
         es.close()
 
 
-SLOW_FIRST = ("test_screenshot_harness_every_screen_every_style", "test_settings_screen_matches_the_golden_record")
+SLOW_FIRST = ("test_screenshot_harness_every_screen_every_style", "test_settings_screen_matches_the_golden_record",
+              "test_the_main_screens_hold_their_text_at_larger_text_sizes")
 
 
 def pytest_collection_modifyitems(config, items):

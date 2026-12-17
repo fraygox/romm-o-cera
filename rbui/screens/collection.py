@@ -8,8 +8,8 @@ import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import draw, pads, theme
-from rbui.theme import SR, W
-from rbui.draw import _fade, card, measure, scrollbar, text, wrap
+from rbui.theme import SR, T, W
+from rbui.draw import _fade, card, drawable, marquee, measure, scrollbar, text, wrap
 from rbui.modals import ActionMenu
 from rbui.screens.base import Screen
 from rbui.screens.compare import compare_entry
@@ -528,7 +528,7 @@ class CollectionScreen(Screen):
         per = self.per_shelf()
         side = (COLUMN.width - TILE_GAP * (per - 1)) // per
         th = collection_tile_h(side)
-        return per, side, th, SHELF_HEAD + th + SHELF_GAP
+        return per, side, th, T(SHELF_HEAD) + th + SHELF_GAP
 
     def wall_metrics(self):
         """(tiles a row, a tile's side, its height, rows in view, the rows' pitch): as many rows as
@@ -537,7 +537,7 @@ class CollectionScreen(Screen):
         per = self.per_wall()
         side = (COLUMN.width - TILE_GAP * (per - 1)) // per
         th = collection_tile_h(side)
-        avail = COLUMN.height - WALL_HEAD
+        avail = COLUMN.height - T(WALL_HEAD)
         rows = max(1, (avail + WALL_GAP) // (th + WALL_GAP))
         pitch = th + ((avail - rows * th) // (rows - 1) if rows > 1 else 0)
         return per, side, th, rows, pitch
@@ -583,12 +583,21 @@ class CollectionScreen(Screen):
         if door(it):                    # Browse by: a quiet door, not a collection
             dr = r.inflate(8, 8) if on else r
             card(c, dr, on, 8, bg=theme.BG2)
-            lines = wrap(self.f.h3, shown(it["name"]), dr.width - 16, 2)
-            y = dr.centery - 12 * len(lines)
-            for i, ln in enumerate(lines):
-                text(c, self.f.h3, ln, (dr.centerx, y + i * 24), theme.TEXT if on else theme.DIM, "center")
+            name = shown(it["name"])            # in letters small enough that no word breaks (larger text)
+            words = drawable(name).split()     # (as wrap() measures them)
+            fnt = next((ft for ft in (self.f.h3, self.f.body, self.f.small, self.f.tiny)
+                        if all(measure(ft, w) <= dr.width - 16 for w in words)), None)
+            lines = wrap(fnt, name, dr.width - 16, 2, whole_words=True) if fnt else [name]
+            lh = T(24)
+            y = dr.centery - lh // 2 * len(lines)
+            col = theme.TEXT if on else theme.DIM
+            if not fnt:                         # a word too long even in the smallest letters: it slides
+                marquee(c, self.f.tiny, name, (dr.left + 8, dr.centery), col, maxw=dr.width - 16, focused=on,
+                        anchor="midleft", bg=theme.PANEL_HI if on else theme.BG2, slot=slot + ("door",))
+            for i, ln in enumerate(lines if fnt else ()):
+                text(c, fnt, ln, (dr.centerx, y + i * lh), col, "center")
             if it.get("screen"):
-                text(c, self.f.tiny, _("your RomM lists") if it["screen"] == "statuses" else _("your RomM list"), (dr.centerx, y + len(lines) * 24 + 4), theme.FAINT, "center",
+                text(c, self.f.tiny, _("your RomM lists") if it["screen"] == "statuses" else _("your RomM list"), (dr.centerx, y + len(lines) * lh + 4), theme.FAINT, "center",
                      maxw=dr.width - 16)
             return dr
         st = self.state(it)
@@ -615,11 +624,11 @@ class CollectionScreen(Screen):
             on = r_i == self.row
             n = len(k["items"])
             note = "{:,} / {:,}".format(self.col + 1, n) if on and n > per else "{:,}".format(n)   # where you are: not "N of M here"
-            list_head(c, self.f, pygame.Rect(COLUMN.left - 8, y - 6, COLUMN.width + 16, SHELF_HEAD), shown(k["label"]), note,
+            list_head(c, self.f, pygame.Rect(COLUMN.left - 8, y - 6, COLUMN.width + 16, T(SHELF_HEAD)), shown(k["label"]), note,
                       color=theme.TEXT if on else theme.DIM)
             sh = self.shelf_of.setdefault(k["key"], Shelf((side, th), TILE_GAP))
             sh.tile = (side, th)
-            sh.draw(c, self.app, k["items"], COLUMN.left, COLUMN.right, y + SHELF_HEAD, self.col if on else None,
+            sh.draw(c, self.app, k["items"], COLUMN.left, COLUMN.right, y + T(SHELF_HEAD), self.col if on else None,
                     tile=lambda c_, it, r, o, key=k["key"]: self.tile(c_, it, r, o, ("coll-tile", key)),
                     on_tap=lambda i, r_i=r_i: self.tap(r_i, i), clip=area)
         c.set_clip(old)
@@ -638,9 +647,9 @@ class CollectionScreen(Screen):
         n = len(items)
         note = (_n("{n:,} collections · {here:,} with games here", "{n:,} collections · {here:,} with games here", n)
                 if here else _n("{n:,} collections", "{n:,} collections", n)).format(n=n, here=here)
-        list_head(c, self.f, pygame.Rect(COLUMN.left - 8, COLUMN.top - 6, COLUMN.width + 16, SHELF_HEAD),
+        list_head(c, self.f, pygame.Rect(COLUMN.left - 8, COLUMN.top - 6, COLUMN.width + 16, T(SHELF_HEAD)),
                   shown(k["label"]), note)
-        y0 = COLUMN.top + WALL_HEAD
+        y0 = COLUMN.top + T(WALL_HEAD)
         for i, it in enumerate(items):
             r_i, c_i = divmod(i, per)
             if not (self.wall_top <= r_i < self.wall_top + vis):
@@ -678,7 +687,7 @@ class CollectionScreen(Screen):
         here, rest = st["here"], it["count"] - st["here"]
         p.verb(_("Open"), "go", _n("{:,} game", "{:,} games", it["count"]).format(it["count"]),
                fn=lambda: self.action("ok"))
-        mh = max(120, min(224, p.room() - 230))
+        mh = max(120, min(224, p.room() - T(230)))
         mosaic(c, app, self.art.cells(it), (p.x + (p.w - mh) // 2, p.y, mh, mh))
         p.space(mh + 14)
         p.title(it["name"], sub=shown(it["kind"]) or shown(it["group"]), sub_color=theme.FAINT, center=True)

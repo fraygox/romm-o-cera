@@ -2,8 +2,8 @@
 import pygame
 from rommlib import tr as _
 from rbui import theme
-from rbui.theme import W
-from rbui.draw import hline, marquee, rich_text, rrect, scroll_text, text
+from rbui.theme import T, W
+from rbui.draw import fit_line, hline, marquee, rrect, scroll_text, text
 from rbui.screens.base import Screen
 from rbui.widgets.keyboard import Keyboard, mask, text_field, CONTEXT_SPAN, UNIT_GAP
 
@@ -39,7 +39,8 @@ class KeyboardScreen(Screen):
         self.kb.draw(c, self.f, self.kb_rect(), focused, self.app.hit)
         if note:
             kr = self.kb_rect()
-            rich_text(c, self.f, self.f.small, note, (kr.left, kr.bottom + 32), theme.FAINT, "midleft", maxw=kr.width)
+            fit_line(c, note, (kr.left, kr.bottom + 32), theme.FAINT, kr.width, (self.f.small, self.f.tiny), "midleft",
+                     bg=theme.BG, slot="kb-note")              # (long: smaller, or it slides)
         rrect(c, theme.PANEL, self.PANEL, 16)
         return self.PANEL
 
@@ -90,12 +91,13 @@ class TextInputScreen(KeyboardScreen):
         text(c, f.h3, self.title, (x, p.top + 20), theme.TEXT, maxw=w)
         bottom = p.bottom - 24
         if self.saved and self.kb.mode != "code":
-            marquee(c, f.small, mask(self.saved) if self.secret else self.saved, (x, bottom - 22), theme.DIM, maxw=w,
+            marquee(c, f.small, mask(self.saved) if self.secret else self.saved, (x, bottom - T(22)), theme.DIM, maxw=w,
                     bg=theme.PANEL, slot="text-input-saved")
-            text(c, f.small, _("Saved now"), (x, bottom - 44), theme.FAINT)
-            bottom -= 62
+            text(c, f.small, _("Saved now"), (x, bottom - 2 * T(22)), theme.FAINT)
+            bottom -= 2 * T(22) + 18
             hline(c, theme.LINE, (x, bottom), (p.right - 24, bottom))
             bottom -= 16
         if self.help:
-            scroll_text(c, f.small, self.help, (x, p.top + 56, w, bottom - p.top - 56), theme.DIM, line_h=22,
+            top = p.top + 56 + T(25) - 25           # under the title
+            scroll_text(c, f.small, self.help, (x, top, w, bottom - top), theme.DIM, line_h=T(22),
                         bg=theme.PANEL, slot="text-input-help")

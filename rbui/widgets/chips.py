@@ -5,9 +5,9 @@ import math
 
 import pygame
 from rbui import theme
-from rbui.theme import ink_on, mix, S, SR
-from rbui.draw import (_clip_to, _fade, button_glyph, circle, glyph_width, focus_box, installed_mark, marquee, measure,
-                       polygon, rrect, text)
+from rbui.theme import ink_on, mix, S, SR, T
+from rbui.draw import (_clip_to, _fade, button_glyph, circle, fit_line, glyph_width, focus_box, installed_mark, marquee,
+                       measure, polygon, rrect, text)
 
 PILL_H, PILL_GAP, PILL_PAD = 38, 10, 16
 MIN_PAD = 6                 # a tight row still keeps this much padding each side of a label
@@ -48,10 +48,11 @@ def fill_widths(naturals, width, gap=PILL_GAP, least=None):
     return out
 
 
-def pill_rects(font, labels, x0, x1, y, h=PILL_H, gap=PILL_GAP, lead=None):
+def pill_rects(font, labels, x0, x1, y, h=None, gap=PILL_GAP, lead=None):
     """Rects for pills holding labels, from x0 ending flush at x1. lead: extra room before each
     label (a dot), per pill or one for all. When even tight pills (MIN_PAD each side) are wider
     than x1 - x0 together, each is its tight width and the row runs on past x1 (pill_row slides it)."""
+    h = T(PILL_H) if h is None else h
     leads = lead if isinstance(lead, (list, tuple)) else [lead or 0] * len(labels)
     nat = [measure(font, lab) + 2 * PILL_PAD + leads[i] for i, lab in enumerate(labels)]
     # the narrowest each can be with its whole label: MIN_PAD each side (and a dot's 4 px more)
@@ -85,11 +86,12 @@ def _slide(slot, rects, x0, x1, keep):
     return off
 
 
-def pill_row(c, font, labels, x0, x1, y, focus=None, active=None, dots=None, h=PILL_H, gap=PILL_GAP,
+def pill_row(c, font, labels, x0, x1, y, focus=None, active=None, dots=None, h=None, gap=PILL_GAP,
              app=None, on_tap=None, bg=None):
     """A row of pills from x0 ending flush at x1. focus: the focused one (the focus box); active:
     the chosen one when focus is elsewhere (a lifted fill: the current filter). dots: a colour per
     pill (None for none) drawn before its label. on_tap(i) with app: tap targets. Returns the rects."""
+    h = T(PILL_H) if h is None else h
     dots = dots or [None] * len(labels)
     rects = pill_rects(font, labels, x0, x1, y, h, gap, [16 if d else 0 for d in dots])
     if rects and rects[-1].right > x1:
@@ -156,21 +158,24 @@ def button_chip_width(f, token, label, maxw=None):
 
 
 def button_chip(c, f, pos, token, label, hot=False, maxw=None):
-    """A small button with its pad glyph ([X] Compress all), 36 tall from pos (topleft); hot:
-    lifted with the accent outline. Returns its rect."""
-    r = pygame.Rect(pos[0], pos[1], button_chip_width(f, token, label, maxw), 36)
-    rrect(c, theme.PANEL_HI if hot else theme.BG2, r, 18)
+    """A small button with its pad glyph ([X] Compress all), 36 tall (at Default) from pos
+    (topleft); hot: lifted with the accent outline. Returns its rect."""
+    r = pygame.Rect(pos[0], pos[1], button_chip_width(f, token, label, maxw), T(36))
+    rrect(c, theme.PANEL_HI if hot else theme.BG2, r, r.height // 2)
     if hot:
-        rrect(c, theme.ACCENT, r, 18, 2)
+        rrect(c, theme.ACCENT, r, r.height // 2, 2)
     g = button_glyph(c, f, token, r.left + 12, r.centery - 11)
-    text(c, f.small, label, (r.left + 12 + g + 8, r.centery), theme.TEXT if hot else theme.DIM, "midleft",
-         maxw=r.right - 16 - (r.left + 12 + g + 8) + 1)
+    room = r.right - 16 - (r.left + 12 + g + 8) + 1
+    fit_line(c, label, (r.left + 12 + g + 8, r.centery), theme.TEXT if hot else theme.DIM, room, (f.small, f.tiny),
+             "midleft", bg=theme.PANEL_HI if hot else theme.BG2, slot=("chip", label))      # (long: smaller, or it slides)
     return r
 
 
 def status_chip(c, font, label, pos, color=None, anchor="topleft", h=24):
     """A small rounded chip: label in color on a tint of it (default the accent): "Playing",
-    "On your backlog". anchor: topleft, topright, midleft or midright of pos. Returns its rect."""
+    "On your backlog". anchor: topleft, topright, midleft or midright of pos. h: its height at
+    Default. Returns its rect."""
+    h = T(h)
     color = theme.ACCENT_HI if color is None else color
     w = int(measure(font, label)) + 20
     r = pygame.Rect(0, 0, w, h)
@@ -195,7 +200,7 @@ def tag(c, font, label, pos, anchor="topleft", warn=False, color=None):
     """A quiet tag on a row or tile (roms/psx, a system name): recessed, square-ish, its label in
     color (default FAINT); warn tints it red (a platform with no Batocera system). Returns its rect."""
     w = int(measure(font, label)) + 12
-    r = pygame.Rect(0, 0, w, 20)
+    r = pygame.Rect(0, 0, w, T(20))
     setattr(r, anchor, pos)
     rrect(c, mix(theme.BG, theme.RED, 0.22) if warn else theme.BG2, r, 6)
     text(c, font, label, r.center, theme.FAINT if color is None else color, "center")

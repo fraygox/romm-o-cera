@@ -11,7 +11,8 @@ import pygame
 import rommlib
 from rbui import server, theme
 from rommlib import tr as _, trn as _n, trv as _v, N_
-from rbui.draw import button_glyph, card, hline, installed_mark, measure, scroll_text, text, wrap
+from rbui.theme import T
+from rbui.draw import button_glyph, card, fit_line, fitting_font, hline, installed_mark, measure, scroll_text, text, wrap
 from rbui.screens.about import draw_qr
 from rbui.screens.base import Screen
 from rbui.screens.devicepair import DevicePairFlow
@@ -377,9 +378,11 @@ class WelcomeScreen(Screen):
 
     def draw_steps(self, c):
         f = self.f
-        text(c, f.h1, _("Welcome"), (LEFT.left, LEFT.top + 2), theme.TEXT)
-        scroll_text(c, f.body, _("Four steps and your library's here."), (LEFT.left, LEFT.top + 48, LEFT.width, 48),
-                    theme.DIM, line_h=23, bg=theme.BG, slot="welcome-lead")
+        text(c, fitting_font(_("Welcome"), LEFT.width, f.h1, f.h2), _("Welcome"), (LEFT.left, LEFT.top + 2), theme.TEXT,
+             maxw=LEFT.width)
+        scroll_text(c, f.body, _("Four steps and your library's here."),
+                    (LEFT.left, LEFT.top + 2 + T(46), LEFT.width, 94 - T(46)),
+                    theme.DIM, line_h=T(23), bg=theme.BG, slot="welcome-lead")
         y = LEFT.top + 100
         for i, (label, sub) in enumerate(STEPS):
             n = i - 1                                   # the step it is (LANGUAGE_STEP first)
@@ -533,8 +536,8 @@ class WelcomeScreen(Screen):
         fresh = _("In RomM: Profile › Client API Tokens › Pair device. It's good for a minute.")
         p.title(_("Type the code RomM shows"), rejected if self.rejected else fresh, lines=1)
         slots = code_slots(c, f, p.rect.centerx, p.y, self.code_kb.value)
-        text(c, f.small, _("Letters and digits; the dash goes in by itself."), (p.rect.centerx, slots.bottom + 10),
-             theme.FAINT, "midtop", maxw=p.w)
+        fit_line(c, _("Letters and digits; the dash goes in by itself."), (p.rect.centerx, slots.bottom + 10),
+                 theme.FAINT, p.w, (f.small, f.tiny), "midtop", bg=theme.PANEL, slot="pair-said")
         top = slots.bottom + 46
         kh = (p.bottom - top - 4 * 8) / 5
         kw = min(p.w / self.code_kb.units - 8, kh * 1.2)

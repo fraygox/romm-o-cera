@@ -5,7 +5,7 @@ the status lists."""
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v
 from rbui import pads, theme
-from rbui.theme import H, W
+from rbui.theme import H, T, W
 from rbui.draw import rom_title, scroll_text, text
 from rbui.screens.base import ListScreen
 from rbui.screens.game import GameScreen
@@ -293,13 +293,13 @@ class MyListScreen(ListScreen):
         else:
             note = w["order"]
         pn.prose(note, color=theme.FAINT, lines=2, line_h=21)
-        room = int((pn.room() - 96) // 24)
+        room = int((pn.room() - T(96)) // 24)
         for name, n, b in p["platforms"][:max(0, room)]:
             pn.pair(name, "%d · %s" % (n, human_size(b)))
         self.draw_game(pn, rom)
 
     def draw_game(self, pn, rom):
-        if rom is None or pn.room() < 70:
+        if rom is None or pn.room() < T(70):
             return
         pn.space(4)
         pn.rule()
@@ -317,7 +317,7 @@ class MyListScreen(ListScreen):
             s = _("Waits for space: it starts once there's room.")
         else:
             s = _("Fits now: %s to download.") % human_size(rom.get("fs_size_bytes"))
-        scroll_text(pn.c, self.f.small, s, (pn.x, pn.y, pn.w, min(pn.room(), 42)), theme.DIM, key=rom["id"],
+        scroll_text(pn.c, self.f.small, s, (pn.x, pn.y, pn.w, min(pn.room(), 2 * T(21))), theme.DIM, key=rom["id"],
                     line_h=21, slot="backlog-game")
 
 

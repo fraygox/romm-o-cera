@@ -6,7 +6,7 @@ cover leaving memory (App.trim_covers / forget_covers) takes its copies with it;
 they stay under SCALED_SHARE of draw.COVER_BUDGET."""
 import pygame
 from rbui import draw, theme
-from rbui.theme import mix, SR
+from rbui.theme import mix, SR, T
 from rbui.draw import (card, installed_mark, kept_mark, marquee, measure, meter, rrect, scroll_text, smooth_scale, surface_bytes,
                        text, wrap)
 
@@ -208,17 +208,17 @@ def collection_tile(c, app, name, cells, rect, focused=False, sub="", frac=None,
                 slot=slot or ("tile",) + tuple(rect))
     else:
         for i, ln in enumerate(lines):
-            text(c, f.small, ln, (rect.left, y + i * TILE_LINE), theme.TEXT if focused else theme.DIM,
+            text(c, f.small, ln, (rect.left, y + i * T(TILE_LINE)), theme.TEXT if focused else theme.DIM,
                  maxw=rect.width)
     if sub:
-        marquee(c, f.tiny, sub, (rect.left, rect.bottom - 18), theme.GREEN if frac and frac >= 1 else theme.FAINT,
+        marquee(c, f.tiny, sub, (rect.left, rect.bottom - T(18)), theme.GREEN if frac and frac >= 1 else theme.FAINT,
                 maxw=rect.width, focused=focused, bg=theme.BG, slot=("tile-sub", slot or tuple(rect)))
     return m
 
 
 def collection_tile_h(side):
     """How tall collection_tile needs to be for a side-wide mosaic: art, two lines, a sub."""
-    return side + 6 + 2 * TILE_LINE + TILE_FOOT
+    return side + 6 + 2 * T(TILE_LINE) + T(TILE_FOOT)
 
 
 def collection_card(c, app, name, roms, rect, focused=False, sub=""):
@@ -231,11 +231,11 @@ def collection_card(c, app, name, roms, rect, focused=False, sub=""):
     tx = rect.left + side + 18
     tw = rect.right - tx - 12
     if focused:                         # all of it, scrolling when it's longer than two lines
-        scroll_text(c, f.body, name, (tx, rect.top + 12, tw, 48), theme.TEXT, line_h=24, bg=theme.PANEL_HI,
+        scroll_text(c, f.body, name, (tx, rect.top + 12, tw, 2 * T(24)), theme.TEXT, line_h=T(24), bg=theme.PANEL_HI,
                     slot=("card",) + tuple(rect))
     else:
         for i, ln in enumerate(wrap(f.body, name, tw, 2)):
-            text(c, f.body, ln, (tx, rect.top + 12 + i * 24), theme.DIM)
+            text(c, f.body, ln, (tx, rect.top + 12 + i * T(24)), theme.DIM)
     if sub:
         marquee(c, f.small, sub, (tx, rect.bottom - 30), theme.FAINT, maxw=tw, focused=focused, bg=theme.PANEL_HI,
                 slot=("card-sub",) + tuple(rect))

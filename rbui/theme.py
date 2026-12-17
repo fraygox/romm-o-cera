@@ -14,6 +14,30 @@ FPS = 60
 K = 1.0               # physical px per logical unit (3.0 on a 4K TV), set at startup
 
 
+# Settings → Text size: every font is drawn TEXT_SCALE times its size, and what holds a line of
+# text (a list's row, a pill, a line's step) grows with it through T(); covers, tiles, the grid
+# and the bars at the top and bottom keep their size. Default is 1.0: exactly the layout without it.
+TEXT_SCALES = {"default": 1.0, "large": 1.15, "xlarge": 1.3}
+TEXT_SCALE = 1.0
+
+
+def set_text_size(key):
+    """Text size from here on (an unknown key: Default). Fonts are made again by the caller
+    (draw.Fonts.remake). Returns whether it changed."""
+    global TEXT_SCALE
+    new = TEXT_SCALES.get(key, 1.0)
+    changed, TEXT_SCALE = new != TEXT_SCALE, new
+    return changed
+
+
+def T(v):
+    """A logical length that holds text (a row's height, a line's step), at the text size: v
+    itself at Default, so the Default layout is the one made without text sizes."""
+    if TEXT_SCALE == 1.0:
+        return v
+    return int(round(v * TEXT_SCALE))
+
+
 def S(v):
     return int(round(v * K))
 

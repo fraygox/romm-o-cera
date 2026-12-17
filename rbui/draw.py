@@ -47,6 +47,11 @@ def find_font(name):
 
 class Fonts:
     def __init__(self):
+        self.remake()
+
+    def remake(self):
+        """Make the fonts again at theme.K and theme.TEXT_SCALE, in place: every screen holds this
+        object, so a new text size shows on the next frame."""
         fdir = os.path.join(APP_DIR, "fonts")
         bundled = lambda n: os.path.join(fdir, n) if os.path.exists(os.path.join(fdir, n)) else None  # noqa: E731
         dv = find_font("DejaVuSans.ttf")
@@ -64,7 +69,7 @@ class Fonts:
             return FONT_CACHE[(path, size)]
 
         def mk(path, size):
-            size = max(6, int(round(size * theme.K)))
+            size = max(6, int(round(size * theme.TEXT_SCALE * theme.K)))
             f = font(path, size)
             FALLBACK[f] = [font(p, size) for p in chain]
             return f
@@ -467,6 +472,26 @@ def fitting_font(s, width, *fonts):
         if measure(f, s) <= width:
             return f
     return fonts[-1]
+
+
+def fit_line(surf, s, pos, color, maxw, fonts, anchor="topleft", bg=None, slot=None):
+    """One line in maxw: in the first of fonts (largest first) it fits in, drawn as text() would;
+    when it fits in none (larger text, a long language) it slides in the last, as marquee() does.
+    anchor: topleft, midleft, midtop, center, topright or midright. Returns the rect drawn."""
+    s = s or ""
+    rich = bool(FONTS.get("f") and "{" in s and GLYPH_RE.search(s))
+    width = (lambda f: rich_width(FONTS["f"], f, s)) if rich else (lambda f: measure(f, s))
+    font = next((f for f in fonts if width(f) <= maxw), None)
+    if font is not None:
+        return (rich_text(surf, FONTS["f"], font, s, pos, color, anchor, maxw=maxw) if rich else
+                text(surf, font, s, pos, color, anchor, maxw=maxw))
+    x, y = pos
+    if anchor in ("midtop", "center"):
+        x -= maxw / 2
+    elif anchor in ("topright", "midright"):
+        x -= maxw
+    mid = "midleft" if anchor in ("midleft", "midright", "center") else "topleft"
+    return marquee(surf, fonts[-1], s, (x, y), color, maxw=maxw, anchor=mid, bg=bg, slot=slot or ("fit-line", s))
 
 
 def measure(font, s):

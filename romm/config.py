@@ -48,6 +48,8 @@ class Setting:
 
 # Sound style's choices, Classic (the sounds the app always had) first; rbui/sfx.py has each one's sounds
 SOUND_STYLES = ("classic", "arcade", "wood", "glass", "deep", "laser")
+# Text size's choices (rbui/theme.py has each one's factor)
+TEXT_SIZES = ("default", "large", "xlarge")
 
 SETTINGS = (
     Setting("url", "",                  # your RomM, e.g. https://romm.example.com
@@ -314,6 +316,12 @@ SETTINGS = (
             valid=lambda v: v in ("small", "medium", "large"),
             help=_i18n.N_("The size of the collection mosaics on the Collections screen: Small shows six a shelf, Medium "
                           "five, Large four; the wall follows with seven, six or four a row.")),
+    Setting("text_size", "default",     # the app's text: default | large | xlarge (rbui/theme.py's TEXT_SCALES)
+            row="textsize", label=_i18n.N_("Text size"), sub=_i18n.N_("Larger text for reading from the couch"),
+            kind="choice", choices=TEXT_SIZES, effects=("text_size",),
+            valid=lambda v: v in TEXT_SIZES,
+            help=_i18n.N_("How big the app's text is. Large and Extra large are easier to read from across the room; "
+                          "lists then show fewer rows at once. Covers keep their size.")),
     Setting("gpu", True,                # draw on the GPU when there is one (from the next start)
             row="gpu", label=_i18n.N_("Draw with the GPU"),
             sub=_i18n.N_("Smoother, above all at 4K; from the next start"),
@@ -390,6 +398,13 @@ def log_once(key, msg):
     if key not in _logged_once:
         _logged_once.add(key)
         _core.log(msg)
+
+
+def text_size(cfg):
+    """The text size the app draws at: ROMM_BROWSER_TEXT_SIZE (the screenshot harness), else
+    the setting."""
+    forced = os.environ.get("ROMM_BROWSER_TEXT_SIZE")
+    return forced if forced in TEXT_SIZES else config_value(cfg, "text_size")
 
 
 def config_value(cfg, key):
