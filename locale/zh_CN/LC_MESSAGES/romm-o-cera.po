@@ -157,7 +157,7 @@ msgstr "重写中"
 msgid "Starting"
 msgstr "正在开始"
 
-#: rb_chd.py romm/ps4.py rbui/screens/downloads.py
+#: rb_chd.py romm/ps4.py rbui/screens/downloads.py rbui/screens/game.py
 msgid "Unpacking"
 msgstr "解包中"
 
@@ -535,6 +535,10 @@ msgstr[0] "已在 RomM 中添加到 {n:,} 个保留的合集：已排队 {games}
 msgid "All discs are already on this box"
 msgstr "所有光盘都已在本机上"
 
+#: rbui/app.py rbui/modals.py rbui/screens/about.py rbui/screens/base.py rbui/screens/box.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/devicepair.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/gamebrowse.py rbui/screens/gamenight.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/platforms.py rbui/screens/search.py rbui/screens/settings.py rbui/screens/space.py rbui/screens/themes.py rbui/screens/unseen.py rbui/screens/welcome.py
+msgid "Back"
+msgstr "返回"
+
 #: rbui/app.py
 msgid "Cancelled in RomM: %s"
 msgstr "已在 RomM 中取消：%s"
@@ -542,6 +546,10 @@ msgstr "已在 RomM 中取消：%s"
 #: rbui/app.py
 msgid "Changes one setting in %s and keeps a copy of it"
 msgstr "更改 %s 的一项设置，并保留一份备份"
+
+#: rbui/app.py rbui/modals.py rbui/screens/music.py rbui/screens/settings.py rbui/screens/welcome.py
+msgid "Choose"
+msgstr "选择"
 
 #: rbui/app.py
 msgid "Connecting…"
@@ -647,7 +655,7 @@ msgstr "让 Eden 加载更新和 DLC？"
 msgid "Menu music's playlists and single games were another RomM's: they're switched off here"
 msgstr "菜单音乐的播放列表和单款游戏来自另一个 RomM：已在这里关闭"
 
-#: rbui/app.py rbui/screens/games.py rbui/widgets/hero.py
+#: rbui/app.py rbui/screens/game.py rbui/screens/games.py rbui/widgets/hero.py rbui/widgets/spotlight.py
 msgid "No Batocera system for this platform"
 msgstr "此平台没有对应的 Batocera 系统"
 
@@ -675,7 +683,7 @@ msgstr "现在玩 %s？"
 msgid "Play anyway"
 msgstr "仍然游玩"
 
-#: rbui/app.py rbui/screens/backlog.py rbui/widgets/hero.py
+#: rbui/app.py rbui/screens/backlog.py rbui/screens/game.py rbui/screens/gamenight.py rbui/widgets/hero.py rbui/widgets/spotlight.py
 msgid "Play now"
 msgstr "立即游玩"
 
@@ -779,7 +787,7 @@ msgstr "将保存到 roms/%(folder)s；之后还剩 %(free)s。"
 msgid "Saves to roms/%(folder)s; it waits for space (keeping %(keep)s free)."
 msgstr "将保存到 roms/%(folder)s；等待空间（需保留 %(keep)s 可用）。"
 
-#: rbui/app.py rbui/widgets/hero.py
+#: rbui/app.py
 msgid "Saves to roms/%s."
 msgstr "将保存到 roms/%s。"
 
@@ -806,6 +814,11 @@ msgstr "设置已重置为默认值；旧文件已保留"
 #: rbui/app.py
 msgid "Starting %s…"
 msgstr "正在启动 %s…"
+
+#. the safe choice when quitting: stay in the app
+#: rbui/app.py
+msgid "Stay"
+msgstr "留下"
 
 #: rbui/app.py
 msgid "Stopping after the file it's on…"
@@ -921,7 +934,7 @@ msgid "{:,} download waiting — paused (Activity, {{X}} Actions resumes)"
 msgid_plural "{:,} downloads waiting — paused (Activity, {{X}} Actions resumes)"
 msgstr[0] "{:,} 个下载在等待 — 已暂停（在“任务”按 {{X}} 操作可继续）"
 
-#: rbui/app.py rbui/screens/collection.py rbui/screens/games.py rbui/screens/home.py
+#: rbui/app.py rbui/screens/collection.py rbui/screens/gamebrowse.py rbui/screens/home.py rbui/screens/platforms.py rbui/widgets/grid.py
 msgid "{:,} game"
 msgid_plural "{:,} games"
 msgstr[0] "{:,} 款游戏"
@@ -960,7 +973,7 @@ msgid "%(playlist)s and %(more)d more playlists still point at it: they are kept
 msgid_plural "%(playlist)s and %(more)d more playlists still point at it: they are kept."
 msgstr[0] "%(playlist)s 及另外 %(more)d 个播放列表仍指向它：它们会保留。"
 
-#: rbui/modals.py rbui/screens/box.py rbui/screens/downloads.py rbui/screens/home.py rbui/screens/space.py
+#: rbui/modals.py rbui/screens/box.py rbui/screens/platforms.py rbui/screens/space.py
 msgid "%s free"
 msgstr "可用 %s"
 
@@ -992,11 +1005,11 @@ msgstr "（无法查询它的更新和 DLC：%s）"
 msgid "(Couldn't look up the other discs: %s)"
 msgstr "（无法查询其他光盘：%s）"
 
-#: rbui/modals.py rbui/screens/collection.py
+#: rbui/modals.py
 msgid "All {:,}"
 msgstr "全部 {:,}"
 
-#: rbui/modals.py rbui/screens/games.py
+#: rbui/modals.py rbui/screens/installed.py
 msgid "Already here: %s"
 msgstr "已在本机：%s"
 
@@ -1012,9 +1025,9 @@ msgstr "其他版本"
 msgid "Asking RomM…"
 msgstr "正在询问 RomM…"
 
-#: rbui/modals.py rbui/screens/about.py rbui/screens/base.py rbui/screens/box.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/devicepair.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/settings.py rbui/screens/space.py rbui/screens/themes.py rbui/screens/unseen.py rbui/screens/welcome.py
-msgid "Back"
-msgstr "返回"
+#: rbui/modals.py rbui/screens/music.py rbui/screens/settings.py rbui/screens/themes.py
+msgid "Change"
+msgstr "更改"
 
 #: rbui/modals.py
 msgid "Couldn't ask RomM: %s"
@@ -1043,11 +1056,15 @@ msgid "Delete from this box"
 msgstr "从本机删除"
 
 #: rbui/modals.py
+msgid "Deletes %s."
+msgstr "删除 %s。"
+
+#: rbui/modals.py
 msgid "Disc %s not in RomM"
 msgid_plural "Disc %s not in RomM"
 msgstr[0] "RomM 中没有光盘 %s"
 
-#: rbui/modals.py rbui/screens/backlog.py rbui/screens/compare.py rbui/screens/settings.py rbui/widgets/hero.py
+#: rbui/modals.py rbui/screens/backlog.py rbui/screens/compare.py rbui/screens/game.py rbui/screens/settings.py rbui/widgets/hero.py
 msgid "Download"
 msgstr "下载"
 
@@ -1083,7 +1100,7 @@ msgstr "重新下载这张光盘"
 msgid "Download with its %s"
 msgstr "连同 %s 一起下载"
 
-#: rbui/modals.py rbui/screens/backlog.py
+#: rbui/modals.py
 msgid "Download {:,}"
 msgstr "下载 {:,} 个"
 
@@ -1091,7 +1108,7 @@ msgstr "下载 {:,} 个"
 msgid "Every game here is on this box or already queued."
 msgstr "这里的游戏都已在本机上或已排队。"
 
-#: rbui/modals.py
+#: rbui/modals.py rbui/screens/box.py
 msgid "Fill in"
 msgstr "补全"
 
@@ -1108,25 +1125,25 @@ msgstr[0] "补全 {:,} 款游戏的信息？"
 msgid "Fill in {:,}"
 msgstr "补全 {:,} 款"
 
-#: rbui/modals.py rbui/screens/backlog.py rbui/screens/space.py
+#: rbui/modals.py rbui/screens/backlog.py rbui/screens/box.py rbui/screens/space.py
 msgid "Free up space"
 msgstr "释放空间"
 
 #: rbui/modals.py
-msgid "Frees %(size)s (%(n)d file)"
-msgid_plural "Frees %(size)s (%(n)d files)"
-msgstr[0] "释放 %(size)s（%(n)d 个文件）"
+msgid "Frees %(size)s (%(n)d file). Saves are kept; download it again any time"
+msgid_plural "Frees %(size)s (%(n)d files). Saves are kept; download it again any time"
+msgstr[0] "释放 %(size)s（%(n)d 个文件）。存档会保留，随时可以重新下载"
 
-#: rbui/modals.py rbui/screens/installed.py
-msgid "Frees %s"
-msgstr "释放 %s"
+#: rbui/modals.py
+msgid "Frees %s. Saves are kept; download them again any time"
+msgstr "释放 %s。存档会保留，随时可以重新下载"
 
 #: rbui/modals.py
 msgid "Game info queued for {:,} games — saved when you leave RomM-o-Cera"
 msgid_plural "Game info queued for {:,} games — saved when you leave RomM-o-Cera"
 msgstr[0] "已排队补全 {:,} 款游戏的信息 — 退出 RomM-o-Cera 时保存"
 
-#: rbui/modals.py rbui/screens/compress.py
+#: rbui/modals.py rbui/screens/box.py rbui/screens/compress.py
 msgid "Games"
 msgstr "游戏"
 
@@ -1210,7 +1227,7 @@ msgstr "仅游戏本体"
 msgid "Pick games on this box to delete; back here after"
 msgstr "选择要删除的本机游戏；之后回到这里"
 
-#: rbui/modals.py rbui/screens/games.py rbui/screens/jukebox.py rbui/screens/music.py
+#: rbui/modals.py rbui/screens/jukebox.py rbui/screens/music.py
 msgid "Platform"
 msgstr "平台"
 
@@ -1246,7 +1263,7 @@ msgstr "RomM 里已没有这款游戏的文件：它在 RomM 游戏库中被标�
 msgid "Space on this box"
 msgstr "本机空间"
 
-#: rbui/modals.py rbui/screens/check.py rbui/screens/home.py
+#: rbui/modals.py rbui/screens/check.py rbui/screens/home.py rbui/screens/platforms.py
 msgid "Still loading platforms…"
 msgstr "平台仍在加载…"
 
@@ -1286,6 +1303,11 @@ msgstr "这块磁盘总共有 %s：这个平台无法完整放进本机。"
 #: rbui/modals.py
 msgid "This platform has no Batocera system to put it in."
 msgstr "此平台没有可放置它的 Batocera 系统。"
+
+#. the A button's hint on a music source: turns it on or off
+#: rbui/modals.py rbui/screens/music.py
+msgid "Turn on/off"
+msgstr "开/关"
 
 #: rbui/modals.py
 msgid "Whole platforms download only when every game fits: free up %s first, or pick fewer."
@@ -1332,7 +1354,7 @@ msgstr "每张光盘单独列出"
 msgid "free afterwards"
 msgstr "之后剩余"
 
-#: rbui/modals.py
+#: rbui/modals.py rbui/screens/home.py
 msgid "game"
 msgid_plural "games"
 msgstr[0] "款游戏"
@@ -1585,14 +1607,6 @@ msgstr "可选下载，用于将 Wii U 转为 .wux 和解密 Wii U 光盘，使�
 msgid "Optional download for Xbox 360 to .zar, and inside wuatool for Wii U's .wua (commit {wiiu_zarchive_commit}). Licenses and source are on the xbox360-tools and wiiu-tools releases."
 msgstr "可选下载，用于将 Xbox 360 转为 .zar，也包含在 wuatool 里用于 Wii U 的 .wua（提交 {wiiu_zarchive_commit}）。许可证和源码在 xbox360-tools 和 wiiu-tools 发布版本里。"
 
-#: rbui/screens/about.py rbui/screens/base.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py
-msgid "Page down"
-msgstr "下一页"
-
-#: rbui/screens/about.py rbui/screens/base.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py
-msgid "Page up"
-msgstr "上一页"
-
 #: rbui/screens/about.py
 msgid "Part of Batocera."
 msgstr "Batocera 的一部分。"
@@ -1691,30 +1705,17 @@ msgid_plural "{:,} projects"
 msgstr[0] "{:,} 个项目"
 
 #: rbui/screens/backlog.py
-msgid "%(n)d fits now · %(size)s"
-msgid_plural "%(n)d fit now · %(size)s"
-msgstr[0] "%(n)d 款现在放得下 · %(size)s"
-
-#: rbui/screens/backlog.py
 msgid "%(n)d waits for space · %(size)s"
 msgid_plural "%(n)d wait for space · %(size)s"
 msgstr[0] "%(n)d 款等待空间 · %(size)s"
 
 #: rbui/screens/backlog.py
-msgid "%s free after the queue"
-msgstr "队列完成后剩余 %s"
+msgid "Download all"
+msgstr "全部下载"
 
 #: rbui/screens/backlog.py
-msgid "All of them wait for room."
-msgstr "全部都在等待空间。"
-
-#: rbui/screens/backlog.py
-msgid "Already on this box. Playing it is a press away."
-msgstr "已在本机上。按一下就能玩。"
-
-#: rbui/screens/backlog.py rbui/screens/collection.py rbui/screens/home.py
-msgid "Backlog"
-msgstr "待玩清单"
+msgid "Download every game on this list?"
+msgstr "下载这个列表里的所有游戏？"
 
 #: rbui/screens/backlog.py
 msgid "Download my backlog"
@@ -1725,6 +1726,14 @@ msgid "Download my backlog?"
 msgstr "下载我的待玩清单？"
 
 #: rbui/screens/backlog.py
+msgid "Every game on this list is on this box already, or on its way."
+msgstr "这个列表里的游戏都已在本机上，或正在下载。"
+
+#: rbui/screens/backlog.py
+msgid "Every game on this list is on this box or queued"
+msgstr "这个列表里的游戏都已在本机上或已排队"
+
+#: rbui/screens/backlog.py
 msgid "Every game on your backlog is on this box already, or on its way."
 msgstr "待玩清单里的游戏都已在本机上，或正在下载。"
 
@@ -1732,29 +1741,25 @@ msgstr "待玩清单里的游戏都已在本机上，或正在下载。"
 msgid "Every game on your backlog is on this box or queued"
 msgstr "待玩清单里的游戏都已在本机上或已排队"
 
-#: rbui/screens/backlog.py
-msgid "Fits now: %s to download."
-msgstr "现在放得下：需下载 %s。"
-
-#: rbui/screens/backlog.py
-msgid "In the download queue."
-msgstr "在下载队列中。"
+#: rbui/screens/backlog.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py
+msgid "Facts, screenshots and your RomM notes"
+msgstr "资料、截图和你的 RomM 笔记"
 
 #: rbui/screens/backlog.py
 msgid "In the queue"
 msgstr "在队列中"
 
 #: rbui/screens/backlog.py
-msgid "Its platform has no Batocera system, so it can't come to this box."
-msgstr "它所在的平台没有 Batocera 系统，因此无法放到本机。"
-
-#: rbui/screens/backlog.py
-msgid "Keeping %s free (Settings)"
-msgstr "保留 %s 可用（设置）"
-
-#: rbui/screens/backlog.py
 msgid "Loading your backlog…"
 msgstr "正在加载你的待玩清单…"
+
+#: rbui/screens/backlog.py
+msgid "Loading your games…"
+msgstr "正在加载你的游戏…"
+
+#: rbui/screens/backlog.py
+msgid "Mark games as %s in RomM and they show up here."
+msgstr "在 RomM 里把游戏标为“%s”，它们就会显示在这里。"
 
 #. Backlogged is RomM's own name for the status: write it as RomM's web page shows it in your language
 #: rbui/screens/backlog.py
@@ -1765,21 +1770,34 @@ msgstr "在 RomM 里把游戏标为“待办”，它们就会出现在这里。
 msgid "No Batocera system"
 msgstr "没有 Batocera 系统"
 
+#. %s is RomM's own name for a status or mark (Finished, Now Playing)
+#: rbui/screens/backlog.py
+msgid "No games marked %s"
+msgstr "没有标为“%s”的游戏"
+
+#: rbui/screens/backlog.py rbui/screens/games.py
+msgid "None of these games is on this box yet"
+msgstr "这些游戏都还不在本机上"
+
 #: rbui/screens/backlog.py
 msgid "Nothing on your backlog"
 msgstr "待玩清单里没有游戏"
 
-#: rbui/screens/backlog.py rbui/screens/box.py rbui/screens/check.py rbui/screens/collection.py rbui/screens/game.py rbui/screens/games.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/versions.py rbui/widgets/hero.py
+#: rbui/screens/backlog.py rbui/screens/box.py rbui/screens/check.py rbui/screens/game.py rbui/screens/gamebrowse.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/versions.py rbui/widgets/spotlight.py
 msgid "On this box"
 msgstr "本机"
 
-#: rbui/screens/backlog.py rbui/screens/collection.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/settings.py
-msgid "Open"
-msgstr "打开"
+#: rbui/screens/backlog.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py
+msgid "Open the game page"
+msgstr "打开游戏页面"
 
 #: rbui/screens/backlog.py
 msgid "Pick games on this box to delete"
 msgstr "选择要删除的本机游戏"
+
+#: rbui/screens/backlog.py
+msgid "Queued in the list's order."
+msgstr "按列表顺序排队。"
 
 #: rbui/screens/backlog.py
 msgid "Queued in your backlog's order."
@@ -1789,53 +1807,68 @@ msgstr "按待玩清单的顺序排队。"
 msgid "Reload from RomM"
 msgstr "从 RomM 重新加载"
 
-#: rbui/screens/backlog.py
-msgid "Starting now: {fit:,}. Waiting for room: {wait:,}."
-msgstr "现在开始：{fit:,}。等待空间：{wait:,}。"
+#: rbui/screens/backlog.py rbui/screens/games.py
+msgid "Results for \"%s\""
+msgstr "“%s”的搜索结果"
+
+#: rbui/screens/backlog.py rbui/screens/collection.py rbui/screens/gamebrowse.py rbui/screens/games.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/platforms.py rbui/screens/search.py
+msgid "Search"
+msgstr "搜索"
+
+#: rbui/screens/backlog.py rbui/screens/compare.py rbui/screens/games.py
+msgid "Show"
+msgstr "显示"
 
 #: rbui/screens/backlog.py
 msgid "Still listing your backlog…"
 msgstr "仍在列出你的待玩清单…"
 
 #: rbui/screens/backlog.py
-msgid "Waits for space · %s"
-msgstr "等待空间 · %s"
+msgid "Still listing your games…"
+msgstr "仍在列出你的游戏…"
 
 #: rbui/screens/backlog.py
-msgid "Waits for space: it starts once there's room."
-msgstr "等待空间：有空间后就会开始。"
+msgid "The games you marked %s in RomM"
+msgstr "你在 RomM 里标为“%s”的游戏"
+
+#: rbui/screens/backlog.py rbui/screens/search.py
+msgid "Type at least 2 characters"
+msgstr "至少输入 2 个字符"
+
+#: rbui/screens/backlog.py
+msgid "Waits for space"
+msgstr "等待空间"
+
+#: rbui/screens/backlog.py
+msgid "Waits for space · %s"
+msgstr "等待空间 · %s"
 
 #: rbui/screens/backlog.py
 msgid "Working out what fits…"
 msgstr "正在计算放得下多少…"
 
 #: rbui/screens/backlog.py
-msgid "{:,} game not on this box yet"
-msgid_plural "{:,} games not on this box yet"
-msgstr[0] "{:,} 款游戏尚未在本机上"
+msgid "Your list in RomM"
+msgstr "你在 RomM 里的列表"
 
-#: rbui/screens/backlog.py rbui/screens/home.py
-msgid "{:,} in RomM"
-msgstr "RomM 中 {:,} 款"
-
-#: rbui/screens/backlog.py
-msgid "{X} %s has Free up space."
-msgstr "{X} %s 里有“释放空间”。"
+#: rbui/screens/backlog.py rbui/screens/collection.py
+msgid "Your status"
+msgstr "你的状态"
 
 #: rbui/screens/backlog.py
-msgid "{listed:,} in RomM · {here:,} on this box"
-msgstr "RomM 中 {listed:,} 款 · 本机 {here:,} 款"
+msgid "{X} Actions downloads the whole list."
+msgstr "{X} 操作可下载整个列表。"
 
 #: rbui/screens/backlog.py
 msgid "{n:,} games, {size}"
 msgid_plural "{n:,} games, {size}"
 msgstr[0] "{n:,} 款游戏，{size}"
 
-#: rbui/screens/base.py rbui/screens/games.py
+#: rbui/screens/base.py rbui/screens/bios.py rbui/screens/check.py rbui/screens/collection.py rbui/screens/compare.py rbui/screens/gamebrowse.py rbui/screens/installed.py rbui/screens/unseen.py
 msgid "%s. Go back and open it again to try once more."
 msgstr "%s。返回后再打开一次即可重试。"
 
-#: rbui/screens/base.py
+#: rbui/screens/base.py rbui/screens/gamebrowse.py
 msgid "Act on {:,}"
 msgid_plural "Act on {:,}"
 msgstr[0] "处理 {:,} 项"
@@ -1849,7 +1882,7 @@ msgid "Couldn't load this list"
 msgstr "无法加载此列表"
 
 #. Pick: the A button's hint that ticks the focused item, to act on several at once
-#: rbui/screens/base.py rbui/screens/games.py rbui/screens/home.py rbui/screens/music.py
+#: rbui/screens/base.py rbui/screens/gamebrowse.py rbui/screens/music.py rbui/screens/platforms.py
 msgid "Pick"
 msgstr "选择"
 
@@ -1887,7 +1920,7 @@ msgstr "多选项目"
 msgid "Select"
 msgstr "选择"
 
-#: rbui/screens/base.py rbui/screens/home.py
+#: rbui/screens/base.py rbui/screens/gamebrowse.py rbui/screens/platforms.py
 msgid "Stop picking"
 msgstr "停止多选"
 
@@ -1923,7 +1956,7 @@ msgid "%d missing everywhere"
 msgid_plural "%d missing everywhere"
 msgstr[0] "%d 个哪里都没有"
 
-#: rbui/screens/bios.py rbui/screens/compare.py rbui/screens/compress.py rbui/screens/games.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/space.py
+#: rbui/screens/bios.py rbui/screens/collection.py rbui/screens/compare.py rbui/screens/compress.py rbui/screens/gamebrowse.py rbui/screens/games.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/space.py
 msgid "A–Z"
 msgstr "A–Z"
 
@@ -1936,7 +1969,7 @@ msgid "BIOS installed: %d file"
 msgid_plural "BIOS installed: %d files"
 msgstr[0] "已安装 BIOS：%d 个文件"
 
-#: rbui/screens/bios.py rbui/screens/box.py
+#: rbui/screens/bios.py
 msgid "Checking BIOS files…"
 msgstr "正在检查 BIOS 文件…"
 
@@ -2009,17 +2042,13 @@ msgstr "RomM 有"
 msgid "shadPS4 loads parts of a PS4's own firmware for some games: decrypted modules from your own console, as a zip in your RomM's PS4 firmware. None come with the app."
 msgstr "shadPS4 在运行部分游戏时会加载 PS4 自带固件的一部分：来自你自己主机的已解密模块，以 zip 形式放在你 RomM 的 PS4 固件里。应用不附带。"
 
-#: rbui/screens/box.py rbui/screens/check.py
-msgid "%(checked)d checked, %(matched)d matched to RomM."
-msgstr "已检查 %(checked)d 款，%(matched)d 款与 RomM 匹配。"
-
-#: rbui/screens/box.py
-msgid "%(free)s free of %(total)s"
-msgstr "可用 %(free)s，共 %(total)s"
-
 #: rbui/screens/box.py
 msgid "%(free)s free: under the %(keep)s kept free"
 msgstr "可用 %(free)s：低于需保留的 %(keep)s"
+
+#: rbui/screens/box.py
+msgid "%(head)s: %(what)s. Checks says what to do."
+msgstr "%(head)s：%(what)s。“检查”会告诉你该怎么做。"
 
 #: rbui/screens/box.py rbui/screens/compress.py
 msgid "%(n)s game, %(size)s"
@@ -2045,12 +2074,7 @@ msgid "%s conversion failed: retry from here"
 msgid_plural "%s conversions failed: retry from here"
 msgstr[0] "%s 款转换失败：在这里重试"
 
-#: rbui/screens/box.py
-msgid "%s converting"
-msgid_plural "%s converting"
-msgstr[0] "%s 款转换中"
-
-#: rbui/screens/box.py
+#: rbui/screens/box.py rbui/screens/downloads.py
 msgid "%s could be smaller"
 msgstr "%s 可以更小"
 
@@ -2065,9 +2089,9 @@ msgid_plural "%s differ"
 msgstr[0] "%s 款有差异"
 
 #: rbui/screens/box.py
-msgid "%s differ from RomM"
+msgid "%s differs from RomM"
 msgid_plural "%s differ from RomM"
-msgstr[0] "%s 款与 RomM 不同"
+msgstr[0] "%s 与 RomM 不同"
 
 #: rbui/screens/box.py
 msgid "%s empty leftover to clean up"
@@ -2103,31 +2127,17 @@ msgid_plural "%s systems missing files, not in RomM"
 msgstr[0] "%s 个系统缺少文件，RomM 里也没有"
 
 #: rbui/screens/box.py
-msgid "%s system more"
-msgid_plural "%s systems more"
-msgstr[0] "还有 %s 个系统"
-
-#: rbui/screens/box.py
 msgid "%s waiting for a quiet moment"
 msgid_plural "%s waiting for a quiet moment"
 msgstr[0] "%s 款等待空闲时机"
 
 #: rbui/screens/box.py
-msgid "%s without games here"
-msgid_plural "%s without games here"
-msgstr[0] "%s 个系统这里没有游戏"
-
-#: rbui/screens/box.py
-msgid "A few things to look at"
-msgstr "有几处需要看看"
-
-#: rbui/screens/box.py
 msgid "A quick check looks for missing tracks, damaged zips and cut-short discs, and compares sizes with RomM. It takes a few minutes."
 msgstr "快速检查会查找缺失的音轨、损坏的 zip 和不完整的光盘，并与 RomM 比对大小。需要几分钟。"
 
-#: rbui/screens/box.py
-msgid "Activity shows them too, beside the downloads."
-msgstr "“任务”里也会显示，和下载项放在一起。"
+#: rbui/screens/box.py rbui/screens/check.py
+msgid "A quick check takes a few minutes"
+msgstr "快速检查需要几分钟"
 
 #: rbui/screens/box.py
 msgid "All %s system complete"
@@ -2138,13 +2148,21 @@ msgstr[0] "全部 %s 个系统都已齐全"
 msgid "All good on %s"
 msgstr "%s 一切正常"
 
-#: rbui/screens/box.py
-msgid "Also: %s"
-msgstr "另外：%s"
+#: rbui/screens/box.py rbui/screens/check.py
+msgid "Archives a system doesn't take, games in the wrong folder"
+msgstr "系统不接受的压缩包、放错文件夹的游戏"
 
 #: rbui/screens/box.py
 msgid "Art, videos, descriptions from RomM"
 msgstr "来自 RomM 的封面、视频和简介"
+
+#: rbui/screens/box.py
+msgid "BIOS"
+msgstr "BIOS"
+
+#: rbui/screens/box.py rbui/screens/installed.py rbui/screens/space.py
+msgid "Biggest first"
+msgstr "从大到小"
 
 #: rbui/screens/box.py
 msgid "Biggest systems"
@@ -2158,15 +2176,27 @@ msgstr "无法读取磁盘"
 msgid "Check games"
 msgstr "检查游戏"
 
+#: rbui/screens/box.py rbui/screens/check.py
+msgid "Check now"
+msgstr "立即检查"
+
 #: rbui/screens/box.py
 msgid "Checking…"
 msgstr "检查中…"
+
+#: rbui/screens/box.py
+msgid "Checks"
+msgstr "检查"
+
+#: rbui/screens/box.py rbui/screens/space.py
+msgid "Clean up leftovers"
+msgstr "清理残留文件"
 
 #: rbui/screens/box.py rbui/screens/compress.py
 msgid "Compress"
 msgstr "压缩"
 
-#: rbui/screens/box.py
+#: rbui/screens/box.py rbui/screens/downloads.py
 msgid "Compress games already here"
 msgstr "压缩本机已有的游戏"
 
@@ -2184,14 +2214,6 @@ msgid_plural "Converting, %s waiting"
 msgstr[0] "转换中，%s 款等待"
 
 #: rbui/screens/box.py
-msgid "Damaged games can be downloaded again; saves follow."
-msgstr "损坏的游戏可以重新下载；存档会一并保留。"
-
-#: rbui/screens/box.py
-msgid "Delete any of them; saves and states are kept."
-msgstr "可以删除其中任何一个；存档和即时存档会保留。"
-
-#: rbui/screens/box.py
 msgid "Descriptions, screenshots, box art, logos, videos and manuals from RomM, matched by file name. Only what's empty is filled: your own scrapes and edits are never replaced."
 msgstr "来自 RomM 的简介、截图、封面、标志、视频和说明书，按文件名匹配。只填补空缺：你自己抓取和编辑的内容绝不会被替换。"
 
@@ -2200,8 +2222,24 @@ msgid "Disc games are compressed in the background after they download, while no
 msgstr "光盘游戏下载后，会在没有游戏运行时于后台压缩。"
 
 #: rbui/screens/box.py
+msgid "Downloads wait rather than fill it: %s stays free."
+msgstr "下载会等待，不会占满：保持 %s 可用。"
+
+#: rbui/screens/box.py
+msgid "Downloads wait until there's room: %s is kept free."
+msgstr "有足够空间前，下载会等待：保持 %s 可用。"
+
+#: rbui/screens/box.py
 msgid "Every disc game here that a converter supports is compressed already (or queued)."
 msgstr "这里转换器支持的光盘游戏都已压缩（或已排队）。"
+
+#: rbui/screens/box.py rbui/screens/space.py
+msgid "Every game on the box, least played first"
+msgstr "本机的每款游戏，最少玩的排前面"
+
+#: rbui/screens/box.py
+msgid "Every system RomM has, in one go"
+msgstr "RomM 里所有系统，一次搞定"
 
 #: rbui/screens/box.py
 msgid "Everything here looks fine"
@@ -2211,17 +2249,38 @@ msgstr "一切看起来正常"
 msgid "Fetch %s"
 msgstr "获取 %s"
 
+#: rbui/screens/box.py rbui/screens/box_data.py
+msgid "Free for downloads"
+msgstr "可用于下载"
+
+#: rbui/screens/box.py rbui/screens/space.py
+msgid "Free up space here"
+msgstr "在这里释放空间"
+
+#: rbui/screens/box.py rbui/screens/check.py
+msgid "Full check, %(date)s · %(n)s checked"
+msgid_plural "Full check, %(date)s · %(n)s checked"
+msgstr[0] "完整检查，%(date)s · 已检查 %(n)s 款"
+
 #: rbui/screens/box.py
-msgid "Files RomM has: get one, or all at once."
-msgstr "RomM 里有的文件：可逐个获取，也可一次全部获取。"
+msgid "Game info"
+msgstr "游戏信息"
+
+#: rbui/screens/box.py rbui/screens/check.py rbui/screens/unseen.py
+msgid "Games ES can't see"
+msgstr "ES 看不到的游戏"
+
+#: rbui/screens/box.py
+msgid "Games copied over another way are in Space, under Free up space."
+msgstr "用其他方式复制过来的游戏在“空间”的“释放空间”里。"
 
 #: rbui/screens/box.py rbui/screens/home.py rbui/screens/installed.py
 msgid "Games from RomM"
 msgstr "来自 RomM 的游戏"
 
-#: rbui/screens/box.py rbui/screens/compress.py
-msgid "Looking through every system…"
-msgstr "正在查看每个系统…"
+#: rbui/screens/box.py rbui/screens/box_data.py
+msgid "Kept free"
+msgstr "保留的空间"
 
 #: rbui/screens/box.py rbui/screens/check.py rbui/screens/compress.py rbui/screens/space.py
 msgid "Looking…"
@@ -2236,8 +2295,20 @@ msgid "Measuring…"
 msgstr "测量中…"
 
 #: rbui/screens/box.py
+msgid "No games here"
+msgstr "这里没有游戏"
+
+#: rbui/screens/box.py rbui/screens/space.py
+msgid "No games on this box yet."
+msgstr "本机上还没有游戏。"
+
+#: rbui/screens/box.py
 msgid "No leftovers to clean up."
 msgstr "没有需要清理的残留文件。"
+
+#: rbui/screens/box.py
+msgid "None of the systems with games here is in RomM."
+msgstr "这里有游戏的系统都不在 RomM 里。"
 
 #: rbui/screens/box.py
 msgid "None yet"
@@ -2247,13 +2318,21 @@ msgstr "暂无"
 msgid "Not checked yet"
 msgstr "尚未检查"
 
+#: rbui/screens/box.py rbui/screens/check.py
+msgid "Not fully checked"
+msgstr "未完整检查"
+
 #: rbui/screens/box.py
-msgid "Nothing downloaded with RomM-o-Cera yet. Games copied over another way are in Space, under Free up space."
-msgstr "还没有用 RomM-o-Cera 下载过任何内容。用其他方式复制过来的游戏在“空间”的“释放空间”里。"
+msgid "Nothing downloaded with RomM-o-Cera yet"
+msgstr "还没有用 RomM-o-Cera 下载的内容"
 
 #: rbui/screens/box.py rbui/screens/compress.py
 msgid "Nothing left to compress"
 msgstr "没有需要压缩的了"
+
+#: rbui/screens/box.py rbui/screens/installed.py
+msgid "Nothing to convert"
+msgstr "没有需要转换的"
 
 #: rbui/screens/box.py
 msgid "Nothing waiting"
@@ -2268,22 +2347,23 @@ msgstr[0] "%(date)s 未发现问题 · %(n)s 款未完整检查"
 msgid "Nothing wrong found on %s (quick check)"
 msgstr "%s 未发现问题（快速检查）"
 
-#: rbui/screens/box.py
-msgid "One game, or a whole system (that can take hours)."
-msgstr "单款游戏，或整个系统（可能需要数小时）。"
-
 #: rbui/screens/box.py rbui/screens/check.py rbui/screens/installed.py rbui/screens/space.py
 msgctxt "verb"
 msgid "Open"
 msgstr "打开"
 
-#: rbui/screens/box.py
-msgid "Recent"
-msgstr "最近"
+#: rbui/screens/box.py rbui/screens/check.py
+msgid "Quick check"
+msgstr "快速检查"
+
+#: rbui/screens/box.py rbui/screens/check.py
+msgid "Quick check, %(date)s · %(n)s checked"
+msgid_plural "Quick check, %(date)s · %(n)s checked"
+msgstr[0] "快速检查，%(date)s · %(n)s 款"
 
 #: rbui/screens/box.py
-msgid "RomM offline"
-msgstr "RomM 离线"
+msgid "Runs while nothing is playing"
+msgstr "在没有游戏运行时进行"
 
 #. a screen's name: the drive's space, and freeing some
 #: rbui/screens/box.py rbui/screens/music.py rbui/screens/space.py
@@ -2291,77 +2371,47 @@ msgid "Space"
 msgstr "空间"
 
 #: rbui/screens/box.py
-msgid "To do one system: its game list, then {X}"
-msgstr "只处理某个系统：进入它的游戏列表，再按 {X}"
+msgid "Space unknown"
+msgstr "空间未知"
 
-#: rbui/screens/box.py rbui/screens/box_data.py
-msgid "Waiting"
-msgstr "等待中"
+#: rbui/screens/box.py
+msgid "Systems RomM can fill in"
+msgstr "RomM 可补全的系统"
+
+#: rbui/screens/box.py
+msgid "The games folder's drive didn't answer. Check that it's plugged in, then come back here."
+msgstr "游戏文件夹所在的磁盘没有响应。请检查是否已接好，然后回到这里。"
+
+#: rbui/screens/box.py
+msgid "To clean up"
+msgstr "待清理"
 
 #: rbui/screens/box.py rbui/screens/installed.py
 msgid "Waiting for %s"
 msgstr "等待 %s"
 
+#: rbui/screens/box.py rbui/screens/installed.py
+msgid "Waiting for space"
+msgstr "等待空间"
+
 #: rbui/screens/box.py rbui/screens/compress.py
-msgid "and %s more"
-msgid_plural "and %s more"
-msgstr[0] "另外 %s 个"
-
-#: rbui/screens/box.py
-msgid "and %s system more"
-msgid_plural "and %s systems more"
-msgstr[0] "另外 %s 个系统"
-
-#: rbui/screens/box.py
-msgid "biggest first"
-msgstr "从大到小"
-
-#: rbui/screens/box.py
-msgid "can't read the drive"
-msgstr "无法读取磁盘"
-
-#: rbui/screens/box.py
-msgid "full check, %s"
-msgstr "完整检查，%s"
+msgid "can't convert"
+msgstr "无法转换"
 
 #: rbui/screens/box.py rbui/screens/compress.py
 msgid "needs a setting"
 msgstr "需要设置"
 
-#: rbui/screens/box.py
-msgid "not checked yet"
-msgstr "尚未检查"
+#: rbui/screens/box.py rbui/screens/compress.py
+msgid "needs its tool"
+msgstr "需要对应工具"
 
 #: rbui/screens/box.py
-msgid "not compressed yet, by system"
-msgstr "尚未压缩，按系统"
-
-#: rbui/screens/box.py
-msgid "nothing to convert"
-msgstr "没有需要转换的"
-
-#: rbui/screens/box.py
-msgid "of %s"
-msgstr "共 %s"
-
-#: rbui/screens/box.py
-msgid "quick check, %s"
-msgstr "快速检查，%s"
-
-#: rbui/screens/box.py rbui/screens/installed.py
-msgid "runs while nothing is playing"
-msgstr "没有游戏运行时才会进行"
-
-#: rbui/screens/box.py
-msgid "systems RomM can fill in"
-msgstr "RomM 可补全的系统"
-
-#: rbui/screens/box.py
-msgid "systems with games here"
-msgstr "有游戏的系统"
+msgid "of %s on this box"
+msgstr "本机共 %s"
 
 #. a conversion's target: %s is a file format ("to CHD")
-#: rbui/screens/box.py rbui/screens/box_data.py rbui/screens/compress.py
+#: rbui/screens/box.py rbui/screens/box_data.py rbui/screens/compress.py rbui/screens/downloads.py
 msgid "to %s"
 msgstr "转为 %s"
 
@@ -2373,10 +2423,6 @@ msgstr "%(before)s，现在 %(after)s"
 msgid "%(game)s (%(n)d disc)"
 msgid_plural "%(game)s (%(n)d discs)"
 msgstr[0] "%(game)s（%(n)d 张光盘）"
-
-#: rbui/screens/box_data.py
-msgid "%(hours)d h %(minutes)d min"
-msgstr "%(hours)d 小时 %(minutes)d 分钟"
 
 #: rbui/screens/box_data.py
 msgid "%(n)d fetched by RomM-o-Cera, last %(date)s"
@@ -2393,18 +2439,10 @@ msgid "%d file"
 msgid_plural "%d files"
 msgstr[0] "%d 个文件"
 
-#: rbui/screens/box_data.py rbui/screens/music.py
-msgid "%d min"
-msgstr "%d 分钟"
-
 #: rbui/screens/box_data.py
 msgid "%d missing, not in RomM"
 msgid_plural "%d missing, not in RomM"
 msgstr[0] "缺少 %d 个，RomM 里也没有"
-
-#: rbui/screens/box_data.py
-msgid "%d s"
-msgstr "%d 秒"
 
 #: rbui/screens/box_data.py
 msgid "%s file"
@@ -2455,11 +2493,7 @@ msgstr "删除文件的进度显示在上方卡片中。下载显示在这里。
 msgid "Deleting games shows in the card above. Downloads show here."
 msgstr "删除游戏的进度显示在上方卡片中。下载显示在这里。"
 
-#: rbui/screens/box_data.py
-msgid "Free for downloads"
-msgstr "可用于下载"
-
-#: rbui/screens/box_data.py rbui/screens/compare.py
+#: rbui/screens/box_data.py rbui/screens/compare.py rbui/widgets/spotlight.py
 msgid "Here"
 msgstr "本机"
 
@@ -2470,10 +2504,6 @@ msgstr "你的 RomM"
 #: rbui/screens/box_data.py
 msgid "Installed"
 msgstr "已安装"
-
-#: rbui/screens/box_data.py
-msgid "Kept free"
-msgstr "保留的空间"
 
 #: rbui/screens/box_data.py
 msgid "None here, not in RomM"
@@ -2544,6 +2574,10 @@ msgid "Unpacking files shows in the card above. Downloads show here."
 msgstr "解包文件的进度显示在上方卡片中。下载显示在这里。"
 
 #: rbui/screens/box_data.py
+msgid "Waiting"
+msgstr "等待中"
+
+#: rbui/screens/box_data.py
 msgid "Waiting for space. It needs about %(need)s beside the original until the copy checks out (%(free)s free, keeping %(keep)s free). It starts by itself as soon as there's room."
 msgstr "等待空间。副本核对无误前，原文件旁需要约 %(need)s（可用 %(free)s，需保留 %(keep)s）。有空间后会自动开始。"
 
@@ -2551,9 +2585,9 @@ msgstr "等待空间。副本核对无误前，原文件旁需要约 %(need)s（
 msgid "Waiting for space. The copy sits beside the original until it checks out. It starts by itself as soon as there's room."
 msgstr "等待空间。副本核对无误前会与原文件并存。有空间后会自动开始。"
 
-#: rbui/screens/box_data.py
-msgid "about %s"
-msgstr "约 %s"
+#: rbui/screens/check.py
+msgid "%(checked)d checked, %(matched)d matched to RomM."
+msgstr "已检查 %(checked)d 款，%(matched)d 款与 RomM 匹配。"
 
 #: rbui/screens/check.py
 msgid "%(minutes)d:%(seconds)02d elapsed"
@@ -2590,9 +2624,9 @@ msgid_plural "%d damaged"
 msgstr[0] "%d 款已损坏"
 
 #: rbui/screens/check.py
-msgid "%d differ from RomM"
+msgid "%d differs from RomM"
 msgid_plural "%d differ from RomM"
-msgstr[0] "%d 款与 RomM 不同"
+msgstr[0] "%d 个与 RomM 不同"
 
 #: rbui/screens/check.py
 msgid "%s game needs a look"
@@ -2622,20 +2656,12 @@ msgid "%s: only their tracks and disc images were looked at."
 msgstr "%s：只检查了它们的音轨和光盘镜像。"
 
 #: rbui/screens/check.py
-msgid "A quick check takes a few minutes"
-msgstr "快速检查需要几分钟"
-
-#: rbui/screens/check.py
 msgid "Already queued"
 msgstr "已排队"
 
 #: rbui/screens/check.py
 msgid "Also checksums every file and verifies CHDs: hours for a big library"
 msgstr "还会对每个文件算校验值并验证 CHD：大型游戏库要几个小时"
-
-#: rbui/screens/check.py
-msgid "Archives a system doesn't take, games in the wrong folder"
-msgstr "系统不接受的压缩包、放错文件夹的游戏"
 
 #: rbui/screens/check.py
 msgid "Archives in a system that doesn't take them, and games in another system's folder. Unpack them, move them where they belong, or delete them."
@@ -2657,10 +2683,6 @@ msgstr "无法重新下载"
 msgctxt "noun"
 msgid "Check"
 msgstr "检查"
-
-#: rbui/screens/check.py
-msgid "Check now"
-msgstr "立即检查"
 
 #: rbui/screens/check.py
 msgid "Check stopped; nothing was saved"
@@ -2722,7 +2744,7 @@ msgstr[0] "重新下载所选的 %s 款游戏？"
 msgid "Download all damaged again"
 msgstr "重新下载所有损坏的"
 
-#: rbui/screens/check.py rbui/widgets/hero.py
+#: rbui/screens/check.py rbui/screens/downloads.py rbui/screens/game.py rbui/widgets/spotlight.py
 msgid "Download failed"
 msgstr "下载失败"
 
@@ -2759,17 +2781,8 @@ msgid "Full check"
 msgstr "完整检查"
 
 #: rbui/screens/check.py
-msgid "Full check, %(date)s · %(n)s checked"
-msgid_plural "Full check, %(date)s · %(n)s checked"
-msgstr[0] "完整检查，%(date)s · 已检查 %(n)s 款"
-
-#: rbui/screens/check.py
 msgid "Full check, %s"
 msgstr "完整检查，%s"
-
-#: rbui/screens/check.py rbui/screens/unseen.py
-msgid "Games ES can't see"
-msgstr "ES 看不到的游戏"
 
 #. "Games ES can't see" is the name of a row in this list
 #: rbui/screens/check.py
@@ -2818,10 +2831,6 @@ msgid_plural "Not as RomM-o-Cera downloaded them (%(n)s games: put here another 
 msgstr[0] "它们和 RomM-o-Cera 下载时不一样了（%(n)s 款游戏：用其他方式放入，或之后被改动），所以这些文件会被替换：%(files)s。旁边的笔记、存档和其他文件会保留。"
 
 #: rbui/screens/check.py
-msgid "Not fully checked"
-msgstr "未完整检查"
-
-#: rbui/screens/check.py
 msgid "Not in RomM under this name — can't download it again"
 msgstr "RomM 里没有这个名字 — 无法重新下载"
 
@@ -2851,17 +2860,8 @@ msgid "Queued to download again"
 msgstr "已排队重新下载"
 
 #: rbui/screens/check.py
-msgid "Quick check"
-msgstr "快速检查"
-
-#: rbui/screens/check.py
 msgid "Quick check looks for missing tracks, damaged zips and cut-short discs, and compares sizes with RomM: a few minutes. Full check (in Actions) also checksums every file: hours for a big library."
 msgstr "快速检查会查找缺失的音轨、损坏的 zip 和不完整的光盘，并与 RomM 比对大小：需要几分钟。完整检查（在“操作”里）还会对每个文件算校验值：大型游戏库要几个小时。"
-
-#: rbui/screens/check.py
-msgid "Quick check, %(date)s · %(n)s checked"
-msgid_plural "Quick check, %(date)s · %(n)s checked"
-msgstr[0] "快速检查，%(date)s · %(n)s 款"
 
 #: rbui/screens/check.py
 msgid "Quick check, %s"
@@ -2984,42 +2984,35 @@ msgstr "已排队"
 msgid "the check itself went wrong (in the log)"
 msgstr "检查本身出错了（见日志）"
 
+#: rbui/screens/collection.py rbui/screens/home.py rbui/screens/music.py rbui/screens/platforms.py
+msgid "%d platform"
+msgid_plural "%d platforms"
+msgstr[0] "%d 个平台"
+
 #: rbui/screens/collection.py
 msgid "%s is no longer kept on this box"
 msgstr "%s 不再保留在本机"
 
-#: rbui/screens/collection.py
-msgid "All kept"
-msgstr "全部保留的"
+#: rbui/screens/collection.py rbui/screens/games.py rbui/screens/platforms.py
+msgid "A to Z"
+msgstr "A 到 Z"
 
-#: rbui/screens/collection.py
-msgid "All series"
-msgstr "全部系列"
-
-#: rbui/screens/collection.py
-msgid "All smart"
-msgstr "全部智能合集"
-
-#: rbui/screens/collection.py rbui/screens/settings.py
-msgid "All themes"
-msgstr "全部主题"
-
-#: rbui/screens/collection.py
-msgid "All top lists"
-msgstr "全部排行榜"
-
-#: rbui/screens/collection.py
-msgid "All your collections"
-msgstr "你的全部合集"
-
-#: rbui/screens/collection.py
-msgid "All {:,} here"
-msgid_plural "All {:,} here"
-msgstr[0] "这里全部 {:,} 款"
+#. the short form of "See all" on a shelf's last tile, over its count
+#: rbui/screens/collection.py rbui/screens/compare.py rbui/screens/game.py rbui/screens/gamebrowse.py rbui/widgets/spotlight.py
+msgid "All"
+msgstr "全部"
 
 #: rbui/screens/collection.py rbui/screens/jukebox.py
 msgid "Browse by"
 msgstr "浏览方式"
+
+#: rbui/screens/collection.py
+msgid "Browse by RomM"
+msgstr "按 RomM 分类浏览"
+
+#: rbui/screens/collection.py rbui/screens/settings.py
+msgid "Cards"
+msgstr "卡片"
 
 #: rbui/screens/collection.py rbui/screens/compare.py rbui/screens/games.py rbui/screens/home.py
 msgid "Collections"
@@ -3029,13 +3022,21 @@ msgstr "合集"
 msgid "Company"
 msgstr "厂商"
 
+#: rbui/screens/collection.py rbui/screens/home.py
+msgid "Couldn't load %s"
+msgstr "无法加载 %s"
+
+#: rbui/screens/collection.py rbui/screens/settings.py rbui/widgets/gamegrid.py
+msgid "Covers"
+msgstr "封面"
+
+#: rbui/screens/collection.py
+msgid "Covers, cards or a list, for every collection"
+msgstr "每个合集用封面、卡片或列表显示"
+
 #: rbui/screens/collection.py rbui/screens/games.py
 msgid "Download %s?"
 msgstr "下载 %s？"
-
-#: rbui/screens/collection.py
-msgid "Download by themselves"
-msgstr "自动下载"
 
 #: rbui/screens/collection.py rbui/screens/games.py
 msgid "Download the rest"
@@ -3054,6 +3055,10 @@ msgid "Every game in RomM, grouped by game mode. A group opens like any collecti
 msgstr "RomM 里的所有游戏，按游戏模式分组。分组可以像合集一样打开：看哪些在本机、哪些不在，以及获取其余部分所需的大小。"
 
 #: rbui/screens/collection.py
+msgid "Every game in RomM, grouped by genre, franchise, series, company and game mode. Your Backlog, Now playing and statuses are there too."
+msgstr "RomM 里的所有游戏，按类型、系列、厂商和游戏模式分组。你的待玩清单、正在玩和各种状态也在这里。"
+
+#: rbui/screens/collection.py
 msgid "Every game in RomM, grouped by genre. A group opens like any collection: what's here, what isn't, and the size to get the rest."
 msgstr "RomM 里的所有游戏，按类型分组。分组可以像合集一样打开：看哪些在本机、哪些不在，以及获取其余部分所需的大小。"
 
@@ -3069,6 +3074,14 @@ msgstr "所有游戏都已在本机上"
 msgid "Every game of the collection."
 msgstr "合集里的全部游戏。"
 
+#: rbui/screens/collection.py rbui/screens/home.py
+msgid "Favourite"
+msgstr "收藏"
+
+#: rbui/screens/collection.py rbui/screens/home.py
+msgid "Favourites first, then A to Z"
+msgstr "收藏优先，然后按 A 到 Z"
+
 #: rbui/screens/collection.py
 msgid "Franchise"
 msgstr "品牌"
@@ -3077,7 +3090,7 @@ msgstr "品牌"
 msgid "Game mode"
 msgstr "游戏模式"
 
-#: rbui/screens/collection.py rbui/screens/game.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py
+#: rbui/screens/collection.py rbui/screens/game.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py rbui/screens/platforms.py
 msgid "Game night"
 msgstr "游戏之夜"
 
@@ -3085,7 +3098,7 @@ msgstr "游戏之夜"
 msgid "Games added to it in RomM download by themselves"
 msgstr "在 RomM 里加入它的游戏会自动下载"
 
-#: rbui/screens/collection.py rbui/screens/games.py rbui/screens/jukebox.py
+#: rbui/screens/collection.py rbui/screens/game.py rbui/screens/installed.py rbui/screens/jukebox.py
 msgid "Genre"
 msgstr "类型"
 
@@ -3102,8 +3115,20 @@ msgid "Keeping %s on this box"
 msgstr "将 %s 保留在本机"
 
 #: rbui/screens/collection.py
+msgid "Kept"
+msgstr "保留"
+
+#: rbui/screens/collection.py
 msgid "Kept on this box"
 msgstr "已保留在本机"
+
+#: rbui/screens/collection.py
+msgid "Kept on this box: new games download by themselves"
+msgstr "保留在本机：新游戏自动下载"
+
+#: rbui/screens/collection.py rbui/screens/settings.py rbui/widgets/gamegrid.py
+msgid "List"
+msgstr "列表"
 
 #: rbui/screens/collection.py
 msgid "List ready — press {X} on the collection again to download it"
@@ -3113,37 +3138,37 @@ msgstr "列表已就绪 — 在合集上再按一次 {X} 即可下载"
 msgid "Listing %s…"
 msgstr "正在列出 %s…"
 
-#: rbui/screens/collection.py rbui/screens/games.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py
+#: rbui/screens/collection.py rbui/screens/gamebrowse.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py
 msgid "Loading…"
 msgstr "加载中…"
+
+#: rbui/screens/collection.py
+msgid "Make collections in RomM's web page: they show up here, grouped by their names, with how much of each is on this box."
+msgstr "在 RomM 网页里创建合集：它们会按名称分组显示在这里，并标出每个合集有多少在本机上。"
 
 #: rbui/screens/collection.py
 msgid "Make some in RomM and they show up here, grouped by their names."
 msgstr "在 RomM 里创建一些，它们就会按名称分组显示在这里。"
 
 #: rbui/screens/collection.py
-msgid "New games"
-msgstr "新游戏"
-
-#: rbui/screens/collection.py
 msgid "No collections"
 msgstr "没有合集"
 
-#: rbui/screens/collection.py
-msgid "No: %s free"
-msgstr "不行：可用 %s"
+#: rbui/screens/collection.py rbui/screens/home.py
+msgid "Not loaded"
+msgstr "未加载"
 
 #: rbui/screens/collection.py
 msgid "Nothing under %s"
 msgstr "%s 下没有内容"
 
-#: rbui/screens/collection.py
-msgid "Nothing: all of it is here"
-msgstr "无：全部都在本机"
+#: rbui/screens/collection.py rbui/screens/gamenight.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/platforms.py rbui/screens/search.py rbui/screens/settings.py rbui/widgets/spotlight.py
+msgid "Open"
+msgstr "打开"
 
-#: rbui/screens/collection.py rbui/screens/compare.py rbui/screens/games.py rbui/screens/home.py
-msgid "Platforms"
-msgstr "平台"
+#: rbui/screens/collection.py
+msgid "Others"
+msgstr "其他"
 
 #: rbui/screens/collection.py
 msgid "Roll its only game for tonight"
@@ -3171,29 +3196,32 @@ msgid "RomM has no series for its games yet: it fills them in from game metadata
 msgstr "RomM 里这些游戏还没有系列：它会根据游戏元数据补全。"
 
 #: rbui/screens/collection.py
+msgid "RomM's lists"
+msgstr "RomM 的列表"
+
+#: rbui/screens/collection.py
+msgid "RomM's own collections, and your RomM lists"
+msgstr "RomM 自带的合集，以及你的 RomM 列表"
+
+#: rbui/screens/collection.py
 msgid "RomM's own grouping"
 msgstr "RomM 自带的分组"
 
 #: rbui/screens/collection.py
-msgid "Room for it"
-msgstr "放得下"
-
-#. %s is the name of a row of shelves ("Genres")
-#: rbui/screens/collection.py
-msgid "See all: %s"
-msgstr "查看全部：%s"
+msgid "RomM's own groupings, by genre, series and more, are on the last tab, RomM's lists."
+msgstr "RomM 自带的分组（按类型、系列等）在最后一个标签“RomM 的列表”里。"
 
 #: rbui/screens/collection.py
 msgid "Series"
 msgstr "系列"
 
-#: rbui/screens/collection.py rbui/screens/jukebox.py
-msgid "Shelves"
-msgstr "书架"
-
 #: rbui/screens/collection.py
 msgid "Smart"
 msgstr "智能"
+
+#: rbui/screens/collection.py
+msgid "Smart collection"
+msgstr "智能合集"
 
 #: rbui/screens/collection.py
 msgid "Stop keeping it on this box"
@@ -3204,70 +3232,56 @@ msgstr "不再保留在本机"
 msgid "The games you marked as Backlogged in RomM, with what fits on this box now."
 msgstr "你在 RomM 里标为“待办”的游戏，以及本机现在放得下的部分。"
 
+#. Now Playing is RomM's own name for the mark: write it as RomM's web page shows it in your language
+#: rbui/screens/collection.py
+msgid "The games you marked as Now Playing in RomM, with what fits on this box now."
+msgstr "你在 RomM 里标为“正在玩”的游戏，以及现在本机放得下的部分。"
+
 #: rbui/screens/collection.py
 msgid "Themes"
 msgstr "主题"
 
 #: rbui/screens/collection.py
-msgid "To get"
-msgstr "待获取"
-
-#: rbui/screens/collection.py
-msgid "To get the rest"
-msgstr "获取其余部分"
+msgid "Top list"
+msgstr "热门列表"
 
 #: rbui/screens/collection.py
 msgid "Top lists"
 msgstr "排行榜"
 
-#: rbui/screens/collection.py
-msgid "Yes, %s free"
-msgstr "可以：可用 %s"
+#: rbui/screens/collection.py rbui/screens/gamebrowse.py
+msgid "View"
+msgstr "视图"
 
 #: rbui/screens/collection.py
 msgid "Your RomM list"
 msgstr "你的 RomM 清单"
 
 #: rbui/screens/collection.py
-msgid "Your collections"
+msgid "Your RomM lists"
+msgstr "你的 RomM 列表"
+
+#: rbui/screens/collection.py rbui/screens/home.py
+msgid "Your collection"
 msgstr "你的合集"
 
 #: rbui/screens/collection.py
-msgid "your RomM list"
-msgstr "你的 RomM 清单"
+msgid "Your collections"
+msgstr "你的合集"
+
+#. %s lists RomM's own names for its statuses: "Incomplete, Finished, Retired..."
+#: rbui/screens/collection.py
+msgid "Your games by the status you gave them in RomM: %s."
+msgstr "按你在 RomM 里设定的状态分组：%s。"
+
+#: rbui/screens/collection.py rbui/screens/jukebox.py
+msgid "Your lists"
+msgstr "你的列表"
 
 #: rbui/screens/collection.py
 msgid "{:,} games, skipping any already on this box"
 msgid_plural "{:,} games, skipping any already on this box"
 msgstr[0] "{:,} 款游戏，已在本机上的会跳过"
-
-#: rbui/screens/collection.py
-msgid "{:,} platforms"
-msgid_plural "{:,} platforms"
-msgstr[0] "{:,} 个平台"
-
-#: rbui/screens/collection.py
-msgid "{here:,} of {total:,}"
-msgstr "{here:,} / {total:,}"
-
-#: rbui/screens/collection.py
-msgid "{here:,} of {total:,} here"
-msgstr "本机 {here:,} / {total:,}"
-
-#: rbui/screens/collection.py
-msgid "{n:,} collections"
-msgid_plural "{n:,} collections"
-msgstr[0] "{n:,} 个合集"
-
-#: rbui/screens/collection.py
-msgid "{n:,} collections · {here:,} with games here"
-msgid_plural "{n:,} collections · {here:,} with games here"
-msgstr[0] "{n:,} 个合集 · 其中 {here:,} 个在本机有游戏"
-
-#: rbui/screens/collection.py rbui/screens/games.py
-msgid "{n:,} game · {size}"
-msgid_plural "{n:,} games · {size}"
-msgstr[0] "{n:,} 款游戏 · {size}"
 
 #: rbui/screens/collection.py
 msgid "{what}, skipping the {n:,} already here"
@@ -3281,10 +3295,6 @@ msgstr "一个与 RomM 游戏同名的 %s：从名字看，是由它压缩来的
 #: rbui/screens/compare.py
 msgid "Added here"
 msgstr "本机新增"
-
-#: rbui/screens/compare.py rbui/screens/games.py
-msgid "All"
-msgstr "全部"
 
 #: rbui/screens/compare.py
 msgid "Asking RomM for %s…"
@@ -3404,6 +3414,10 @@ msgstr[0] "只有 %d 个在本机有自己的文件：获取它们会替换那�
 msgid "Only one has files of its own here: getting it replaces that disc; saves are kept."
 msgstr "只有一个在本机有自己的文件：获取它会替换那张光盘；存档会保留。"
 
+#: rbui/screens/compare.py rbui/screens/games.py rbui/screens/home.py rbui/screens/platforms.py
+msgid "Platforms"
+msgstr "平台"
+
 #: rbui/screens/compare.py
 msgid "Read RomM's list for %s again"
 msgstr "重新读取 RomM 的 %s 列表"
@@ -3448,10 +3462,6 @@ msgstr "RomM 的文件，在本机压缩为 %s 以节省空间。是同一款游
 #: rbui/screens/compare.py
 msgid "RomM's {format}, compressed here to {target} to save space. The same game: nothing to do."
 msgstr "RomM 的 {format}，在本机压缩为 {target} 以节省空间。是同一款游戏：无需处理。"
-
-#: rbui/screens/compare.py rbui/screens/games.py
-msgid "Show"
-msgstr "显示"
 
 #: rbui/screens/compare.py
 msgid "The same file RomM has, here under another name. Nothing to do."
@@ -3692,6 +3702,10 @@ msgid "It's left as it is."
 msgstr "保持原样。"
 
 #: rbui/screens/compress.py
+msgid "Looking through every system…"
+msgstr "正在查看每个系统…"
+
+#: rbui/screens/compress.py
 msgid "Made %s Xbox game bootable"
 msgid_plural "Made %s Xbox games bootable"
 msgstr[0] "已让 %s 款 Xbox 游戏可启动"
@@ -3765,13 +3779,14 @@ msgstr "该怎么办"
 msgid "Where"
 msgstr "位置"
 
-#: rbui/screens/compress.py rbui/screens/games.py
+#: rbui/screens/compress.py rbui/screens/game.py rbui/widgets/spotlight.py
 msgid "Why"
 msgstr "原因"
 
 #: rbui/screens/compress.py
-msgid "can't convert"
-msgstr "无法转换"
+msgid "and %s more"
+msgid_plural "and %s more"
+msgstr[0] "另外 %s 个"
 
 #. follows "Queued 3 games: they compress in the background; "
 #: rbui/screens/compress.py
@@ -3780,18 +3795,14 @@ msgid_plural "made %d Xbox games bootable"
 msgstr[0] "已让 %d 款 Xbox 游戏可启动"
 
 #: rbui/screens/compress.py
-msgid "needs its tool"
-msgstr "需要对应工具"
-
-#: rbui/screens/compress.py
 msgid "turn on %s in Settings"
 msgstr "请在设置里开启 %s"
 
-#: rbui/screens/devicepair.py rbui/screens/welcome.py
+#: rbui/screens/devicepair.py
 msgid "Asking RomM for a code…"
 msgstr "正在向 RomM 申请配对码…"
 
-#: rbui/screens/devicepair.py rbui/screens/welcome.py
+#: rbui/screens/devicepair.py
 msgid "Good for %d more minute. This screen moves on by itself once you approve."
 msgid_plural "Good for %d more minutes. This screen moves on by itself once you approve."
 msgstr[0] "还有 %d 分钟有效。你批准后，此界面会自动跳转。"
@@ -3800,7 +3811,7 @@ msgstr[0] "还有 %d 分钟有效。你批准后，此界面会自动跳转。"
 msgid "New code"
 msgstr "新的配对码"
 
-#: rbui/screens/devicepair.py rbui/screens/welcome.py
+#: rbui/screens/devicepair.py
 msgid "Or open RomM, go to /pair/device and type this code:"
 msgstr "或者打开 RomM，进入 /pair/device 并输入这个配对码："
 
@@ -3808,11 +3819,11 @@ msgstr "或者打开 RomM，进入 /pair/device 并输入这个配对码："
 msgid "Pair by scanning a code"
 msgstr "扫码配对"
 
-#: rbui/screens/devicepair.py rbui/screens/welcome.py
+#: rbui/screens/devicepair.py
 msgid "Point your phone's camera at the code, sign in to RomM and approve this box."
 msgstr "用手机摄像头对准二维码，登录 RomM 并批准这台机器。"
 
-#: rbui/screens/devicepair.py rbui/screens/welcome.py
+#: rbui/screens/devicepair.py
 msgid "Press {A} for a new code."
 msgstr "按 {A} 获取新的配对码。"
 
@@ -3843,6 +3854,11 @@ msgid "%(game)s: the %(got)s downloaded so far is deleted."
 msgstr "%(game)s：已下载的 %(got)s 会被删除。"
 
 #: rbui/screens/downloads.py
+msgid "%d disc"
+msgid_plural "%d discs"
+msgstr[0] "%d 张光盘"
+
+#: rbui/screens/downloads.py
 msgid "%s (slowed)"
 msgstr "%s（已降速）"
 
@@ -3855,6 +3871,15 @@ msgstr[0] "%s 款压缩中"
 msgid "%s download failed"
 msgid_plural "%s downloads failed"
 msgstr[0] "%s 个下载失败"
+
+#: rbui/screens/downloads.py
+msgid "%s free for downloads"
+msgstr "%s 可用于下载"
+
+#: rbui/screens/downloads.py
+msgid "%s game waiting"
+msgid_plural "%s games waiting"
+msgstr[0] "%s 个游戏等待中"
 
 #: rbui/screens/downloads.py
 msgid "%s game waiting · {A} resumes"
@@ -3882,17 +3907,16 @@ msgid_plural "%s to compress"
 msgstr[0] "%s 款待压缩"
 
 #: rbui/screens/downloads.py
+msgid "%s to go"
+msgstr "还剩 %s"
+
+#: rbui/screens/downloads.py
 msgid "%s: nothing is downloaded yet."
 msgstr "%s：还没有下载任何内容。"
 
 #: rbui/screens/downloads.py
 msgid "%s: what's compressed so far is dropped; the original stays as it is. Conversions can queue it again."
 msgstr "%s：已压缩的部分会丢弃；原文件保持原样。可在“转换”里重新排队。"
-
-#: rbui/screens/downloads.py
-msgid "+%s more waiting · {L2 R2} Conversions"
-msgid_plural "+%s more waiting · {L2 R2} Conversions"
-msgstr[0] "另有 %s 款等待 · {L2 R2} 转换"
 
 #: rbui/screens/downloads.py
 msgid "A file that stopped partway picks up where it was"
@@ -3929,6 +3953,10 @@ msgid_plural "Cancelled %s downloads"
 msgstr[0] "已取消 %s 个下载"
 
 #: rbui/screens/downloads.py
+msgid "Cancels %s."
+msgstr "取消 %s。"
+
+#: rbui/screens/downloads.py
 msgid "Check the games on %s"
 msgstr "检查 %s 上的游戏"
 
@@ -3941,7 +3969,7 @@ msgstr[0] "检查这 %s 个平台上的游戏"
 msgid "Checking downloads"
 msgstr "正在检查下载项"
 
-#: rbui/screens/downloads.py
+#: rbui/screens/downloads.py rbui/screens/game.py
 msgid "Checking the file…"
 msgstr "正在检查文件…"
 
@@ -3957,10 +3985,6 @@ msgstr[0] "已清除 %s 个已完成项"
 #: rbui/screens/downloads.py
 msgid "Compress games"
 msgstr "压缩游戏"
-
-#: rbui/screens/downloads.py
-msgid "Compress games…"
-msgstr "压缩游戏…"
 
 #: rbui/screens/downloads.py
 msgid "Compressing is paused"
@@ -3991,6 +4015,10 @@ msgid "Deletes the part downloaded so far"
 msgstr "删除已下载的部分"
 
 #: rbui/screens/downloads.py
+msgid "Disc games are compressed here after they download, while nothing is playing."
+msgstr "光盘游戏下载后会在没有游戏运行时在这里压缩。"
+
+#: rbui/screens/downloads.py
 msgid "Done in %s"
 msgstr "用时 %s 完成"
 
@@ -3999,8 +4027,20 @@ msgid "Done, failed and cancelled ones leave the list"
 msgstr "已完成、失败和已取消的会从列表中移除"
 
 #: rbui/screens/downloads.py
+msgid "Done, in roms/%s"
+msgstr "完成，在 roms/%s"
+
+#: rbui/screens/downloads.py
+msgid "Download again or remove…"
+msgstr "重新下载或移除…"
+
+#: rbui/screens/downloads.py
 msgid "Download now"
 msgstr "立即下载"
+
+#: rbui/screens/downloads.py rbui/screens/settings.py rbui/widgets/spotlight.py
+msgid "Downloading %d%%"
+msgstr "下载中 %d%%"
 
 #: rbui/screens/downloads.py rbui/screens/settings.py
 msgid "Downloads"
@@ -4039,8 +4079,16 @@ msgid "Failed and cancelled ones download again"
 msgstr "失败和已取消的会重新下载"
 
 #: rbui/screens/downloads.py
+msgid "Failed: %s"
+msgstr "失败：%s"
+
+#: rbui/screens/downloads.py
 msgid "Finished games stay on the box"
 msgstr "已完成的游戏会留在本机"
+
+#: rbui/screens/downloads.py
+msgid "Games you download from RomM line up here"
+msgstr "你从 RomM 下载的游戏会在这里排队"
 
 #: rbui/screens/downloads.py
 msgid "Getting it ready"
@@ -4079,20 +4127,20 @@ msgid "Move up"
 msgstr "上移"
 
 #: rbui/screens/downloads.py
-msgid "No downloads yet"
-msgstr "还没有下载"
-
-#: rbui/screens/downloads.py
 msgid "Not playable"
 msgstr "无法游玩"
 
 #: rbui/screens/downloads.py
-msgid "Nothing compressing. Disc games are compressed here after they download, while nothing is playing."
-msgstr "没有压缩中的任务。光盘游戏下载后，会在没有游戏运行时在这里压缩。"
+msgid "Nothing compressing."
+msgstr "没有正在压缩的内容。"
 
 #: rbui/screens/downloads.py
 msgid "Nothing downloading"
 msgstr "没有正在下载的"
+
+#: rbui/screens/downloads.py
+msgid "Nothing failed or finished lately."
+msgstr "最近没有失败或完成的内容。"
 
 #: rbui/screens/downloads.py
 msgid "Nothing running"
@@ -4102,7 +4150,11 @@ msgstr "没有运行中的"
 msgid "On hold"
 msgstr "搁置中"
 
-#: rbui/screens/downloads.py rbui/screens/jukebox.py
+#: rbui/screens/downloads.py rbui/widgets/spotlight.py
+msgid "On this box, in roms/%s"
+msgstr "在本机，roms/%s"
+
+#: rbui/screens/downloads.py rbui/screens/game.py rbui/screens/jukebox.py
 msgid "Pause"
 msgstr "暂停"
 
@@ -4115,21 +4167,25 @@ msgid "Pause all"
 msgstr "全部暂停"
 
 #: rbui/screens/downloads.py
+msgid "Pause or cancel…"
+msgstr "暂停或取消…"
+
+#: rbui/screens/downloads.py
 msgid "Paused %s download"
 msgid_plural "Paused %s downloads"
 msgstr[0] "已暂停 %s 个下载"
 
-#: rbui/screens/downloads.py
+#: rbui/screens/downloads.py rbui/screens/game.py rbui/widgets/spotlight.py
 msgid "Paused at %d%%"
 msgstr "已暂停于 %d%%"
 
 #: rbui/screens/downloads.py
-msgid "Pick a game and press {A} to download it here."
-msgstr "选一款游戏，按 {A} 下载到这里。"
-
-#: rbui/screens/downloads.py
 msgid "Pick games already here to make smaller"
 msgstr "选择本机已有的游戏来缩小体积"
+
+#: rbui/screens/downloads.py
+msgid "Play or remove…"
+msgstr "游玩或移除…"
 
 #: rbui/screens/downloads.py
 msgid "Queued %s download again"
@@ -4150,7 +4206,7 @@ msgid "Removed %s download from the list"
 msgid_plural "Removed %s downloads from the list"
 msgstr[0] "已从列表中移除 %s 个下载"
 
-#: rbui/screens/downloads.py rbui/screens/jukebox.py
+#: rbui/screens/downloads.py rbui/screens/game.py rbui/screens/jukebox.py
 msgid "Resume"
 msgstr "继续"
 
@@ -4161,6 +4217,10 @@ msgstr "继续 %s"
 #: rbui/screens/downloads.py
 msgid "Resume all"
 msgstr "全部继续"
+
+#: rbui/screens/downloads.py
+msgid "Resume or cancel…"
+msgstr "继续或取消…"
 
 #: rbui/screens/downloads.py
 msgid "Resumed %s download"
@@ -4178,6 +4238,10 @@ msgstr "第 %(attempt)d/%(tries)d 次重试，%(seconds)d 秒后"
 #: rbui/screens/downloads.py
 msgid "Retry %s"
 msgstr "重试 %s"
+
+#: rbui/screens/downloads.py
+msgid "Retry or remove…"
+msgstr "重试或移除…"
 
 #: rbui/screens/downloads.py
 msgid "Retry the %s that failed"
@@ -4225,12 +4289,20 @@ msgid "The partial files are kept"
 msgstr "未下完的文件会保留"
 
 #: rbui/screens/downloads.py
+msgid "The queue needs %s more space than this box has free"
+msgstr "队列需要的空间比本机可用空间多 %s"
+
+#: rbui/screens/downloads.py
 msgid "Their partial files are deleted"
 msgstr "它们未下完的文件会被删除"
 
 #: rbui/screens/downloads.py
 msgid "Their partial files are deleted; finished downloads in the pick stay as they are."
 msgstr "它们未下完的文件会被删除；所选项中已完成的下载保持原样。"
+
+#: rbui/screens/downloads.py
+msgid "They keep going while you play, and wait when the drive is short of room."
+msgstr "它们在你游玩时继续下载，磁盘空间不足时会等待。"
 
 #: rbui/screens/downloads.py
 msgid "Waiting for %s of space"
@@ -4269,20 +4341,8 @@ msgid "pauses while you play"
 msgstr "你玩游戏时会暂停"
 
 #: rbui/screens/downloads.py
-msgid "the queue needs %s more space"
-msgstr "队列还需要 %s 空间"
-
-#: rbui/screens/downloads.py
-msgid "to %(format)s · %(size)s · %(state)s"
-msgstr "转为 %(format)s · %(size)s · %(state)s"
-
-#: rbui/screens/downloads.py
-msgid "to %(format)s · %(state)s"
-msgstr "转为 %(format)s · %(state)s"
-
-#: rbui/screens/downloads.py
-msgid "waiting for %s of space"
-msgstr "等待 %s 空间"
+msgid "to roms/%s"
+msgstr "到 roms/%s"
 
 #: rbui/screens/downloads.py
 msgid "waits for %s"
@@ -4296,9 +4356,18 @@ msgstr "等待空间"
 msgid "waits its turn"
 msgstr "排队等待"
 
-#: rbui/screens/game.py rbui/screens/games.py
+#: rbui/screens/game.py rbui/screens/installed.py
 msgid "%(n)d · %(points)d points"
 msgstr "%(n)d · %(points)d 分"
+
+#: rbui/screens/game.py
+msgid "%d point"
+msgid_plural "%d points"
+msgstr[0] "%d 分"
+
+#: rbui/screens/game.py
+msgid "%s, hardcore"
+msgstr "%s，硬核"
 
 #: rbui/screens/game.py
 msgid "%s, here in the app"
@@ -4308,7 +4377,11 @@ msgstr "%s，在本应用中播放"
 msgid "%s, played in EmulationStation's menus"
 msgstr "%s，在 EmulationStation 菜单中播放"
 
-#: rbui/screens/game.py rbui/screens/games.py
+#: rbui/screens/game.py
+msgid "About"
+msgstr "简介"
+
+#: rbui/screens/game.py rbui/screens/installed.py
 msgid "Achievements"
 msgstr "成就"
 
@@ -4317,12 +4390,47 @@ msgid "Add soundtrack to menu music"
 msgstr "将原声加入菜单音乐"
 
 #: rbui/screens/game.py
+msgid "All achievements"
+msgstr "全部成就"
+
+#: rbui/screens/game.py
+msgid "All {total:,}, and how to earn the {left:,} to go"
+msgid_plural "All {total:,}, and how to earn the {left:,} to go"
+msgstr[0] "全部 {total:,} 个，以及如何获得剩下的 {left:,} 个"
+
+#: rbui/screens/game.py
+msgid "All {total:,}, and how to earn them"
+msgid_plural "All {total:,}, and how to earn them"
+msgstr[0] "全部 {total:,} 个，以及如何获得"
+
+#: rbui/screens/game.py
+msgid "All {total:,}, every one earned"
+msgid_plural "All {total:,}, every one earned"
+msgstr[0] "全部 {total:,} 个，已全部获得"
+
+#: rbui/screens/game.py
 msgid "Developer"
 msgstr "开发商"
 
-#: rbui/screens/game.py rbui/screens/games.py
+#: rbui/screens/game.py
+msgid "Download failed: %s"
+msgstr "下载失败：%s"
+
+#: rbui/screens/game.py
+msgid "Earned"
+msgstr "已获得"
+
+#: rbui/screens/game.py
+msgid "Earned %s"
+msgstr "已获得 %s"
+
+#: rbui/screens/game.py rbui/screens/installed.py
 msgid "Format"
 msgstr "格式"
+
+#: rbui/screens/game.py
+msgid "From RetroAchievements, through RomM"
+msgstr "来自 RetroAchievements，经由 RomM"
 
 #: rbui/screens/game.py rbui/screens/installed.py
 msgid "Games RomM says are like it"
@@ -4336,8 +4444,32 @@ msgstr "获取它的 DLC"
 msgid "Get its update and DLC"
 msgstr "获取它的更新和 DLC"
 
-#. the game's manual comes with it
-#: rbui/screens/game.py rbui/screens/games.py
+#: rbui/screens/game.py
+msgid "In the download queue until the download hours, %s"
+msgstr "在下载队列中，等到下载时段 %s"
+
+#: rbui/screens/game.py
+msgid "In the download queue, next to start"
+msgstr "在下载队列中，下一个开始"
+
+#: rbui/screens/game.py
+msgid "In the download queue, on hold in Activity"
+msgstr "在下载队列中，已在“任务”里搁置"
+
+#: rbui/screens/game.py
+msgid "In the download queue, trying again in %d s"
+msgstr "在下载队列中，%d 秒后重试"
+
+#: rbui/screens/game.py
+msgid "In the download queue, waiting for %s of space"
+msgstr "在下载队列中，等待 %s 的空间"
+
+#: rbui/screens/game.py
+msgid "In the download queue, {n:,} ahead of it"
+msgid_plural "In the download queue, {n:,} ahead of it"
+msgstr[0] "在下载队列中，前面还有 {n:,} 个"
+
+#: rbui/screens/game.py rbui/screens/installed.py
 msgid "Included"
 msgstr "已包含"
 
@@ -4369,7 +4501,8 @@ msgstr "它的更新和 DLC 文件会从 %s 删除；游戏本体保留。"
 msgid "Keeps the game · %s"
 msgstr "保留游戏 · %s"
 
-#: rbui/screens/game.py rbui/screens/games.py
+#. the game's manual comes with it
+#: rbui/screens/game.py rbui/screens/installed.py
 msgid "Manual"
 msgstr "说明书"
 
@@ -4378,35 +4511,50 @@ msgid "More like this"
 msgstr "更多类似的"
 
 #: rbui/screens/game.py
-msgid "Next game"
-msgstr "下一款游戏"
+msgid "Next screenshot"
+msgstr "下一张截图"
+
+#: rbui/screens/game.py
+msgid "Not earned yet"
+msgstr "尚未获得"
+
+#: rbui/screens/game.py
+msgid "Notes"
+msgstr "笔记"
 
 #: rbui/screens/game.py rbui/screens/home.py
 msgid "On your backlog"
 msgstr "在你的待玩清单里"
 
+#. beside a game's QR code on its page; \n is where the line breaks
 #: rbui/screens/game.py
-msgid "Open it in RomM on your phone."
-msgstr "用手机在 RomM 里打开它。"
+msgid ""
+"Open it in RomM\n"
+"on your phone"
+msgstr ""
+"用手机\n"
+"在 RomM 里打开"
+
+#: rbui/screens/game.py
+msgid "Page"
+msgstr "页面"
 
 #: rbui/screens/game.py
 msgid "Play soundtrack"
 msgstr "播放原声"
 
-#: rbui/screens/game.py
-msgid "Played %d time here"
-msgid_plural "Played %d times here"
-msgstr[0] "在本机玩过 %d 次"
-
-#: rbui/screens/game.py
-msgid "Played here {when} · {n} play"
-msgid_plural "Played here {when} · {n} plays"
-msgstr[0] "{when}在本机玩过 · {n} 次"
+#: rbui/screens/game.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/installed.py
+msgid "Players"
+msgstr "玩家"
 
 #. your status for a game in RomM: Playing is RomM's Now Playing, On your backlog its Backlogged
 #: rbui/screens/game.py rbui/screens/home.py
 msgid "Playing"
 msgstr "游玩中"
+
+#: rbui/screens/game.py
+msgid "Previous / next game"
+msgstr "上一个 / 下一个游戏"
 
 #: rbui/screens/game.py rbui/screens/games.py
 msgid "Region"
@@ -4436,6 +4584,10 @@ msgstr "移除它的更新和 DLC？"
 msgid "Remove soundtrack from menu music"
 msgstr "从菜单音乐中移除原声"
 
+#: rbui/screens/game.py rbui/widgets/hero.py
+msgid "Retry download"
+msgstr "重试下载"
+
 #: rbui/screens/game.py
 msgid "Roll a game from the list this one is in"
 msgstr "从这款游戏所在的列表里抽一款"
@@ -4448,7 +4600,7 @@ msgstr "已保存。菜单音乐已关闭：请在主页的“音乐”里打开
 msgid "Screenshots"
 msgstr "截图"
 
-#: rbui/screens/game.py rbui/screens/games.py rbui/screens/installed.py rbui/screens/space.py
+#: rbui/screens/game.py rbui/screens/installed.py rbui/screens/space.py
 msgid "Size"
 msgstr "大小"
 
@@ -4461,12 +4613,42 @@ msgid "That couldn't be saved (%s)"
 msgstr "无法保存（%s）"
 
 #: rbui/screens/game.py
+msgid "To earn"
+msgstr "待获得"
+
+#: rbui/screens/game.py
 msgid "Update & DLC"
 msgstr "更新和 DLC"
 
 #: rbui/screens/game.py
 msgid "Versions"
 msgstr "版本"
+
+#: rbui/screens/game.py
+msgid "Your newest of {:,} notes, written in RomM"
+msgid_plural "Your newest of {:,} notes, written in RomM"
+msgstr[0] "你在 RomM 里写的 {:,} 条笔记中最新的一条"
+
+#: rbui/screens/game.py
+msgid "Your note, written in RomM"
+msgstr "你在 RomM 里写的笔记"
+
+#: rbui/screens/game.py
+msgid "downloading %(percent)d%%, %(left)s left"
+msgstr "正在下载 %(percent)d%%，还剩 %(left)s"
+
+#: rbui/screens/game.py
+msgid "downloading %(percent)d%%, stalled: nothing from RomM for %(seconds)s s"
+msgstr "正在下载 %(percent)d%%，已停滞：%(seconds)s 秒没有收到 RomM 的数据"
+
+#: rbui/screens/game.py
+msgid "downloading %d%%"
+msgstr "正在下载 %d%%"
+
+#. after "3 of 8" in big type on a game's Achievements tab
+#: rbui/screens/game.py
+msgid "earned"
+msgstr "已获得"
 
 #. %s is a folder ("saves/ps4/dlc")
 #: rbui/screens/game.py
@@ -4479,14 +4661,34 @@ msgid "in Eden"
 msgstr "在 Eden 中"
 
 #: rbui/screens/game.py
-msgid "{earned} of {total} achievements"
-msgid_plural "{earned} of {total} achievements"
-msgstr[0] "{earned} / {total} 个成就"
+msgid "not on this box yet: Actions gets them"
+msgstr "还不在本机上：用“操作”下载"
 
 #: rbui/screens/game.py
-msgid "{earned} of {total} achievements · {hard} hardcore"
-msgid_plural "{earned} of {total} achievements · {hard} hardcore"
-msgstr[0] "{earned} / {total} 个成就 · {hard} 个硬核"
+msgid "on this box, in roms/%s"
+msgstr "在本机，roms/%s"
+
+#: rbui/screens/game.py
+msgid "on this box, in roms/{folder}, played {when}"
+msgstr "在本机，roms/{folder}，{when}玩过"
+
+#: rbui/screens/game.py
+msgid "{:,} in hardcore"
+msgid_plural "{:,} in hardcore"
+msgstr[0] "硬核 {:,}"
+
+#: rbui/screens/game.py rbui/screens/versions.py
+msgid "{:,} other version"
+msgid_plural "{:,} other versions"
+msgstr[0] "{:,} 个其他版本"
+
+#: rbui/screens/game.py
+msgid "{earned} of {total}"
+msgstr "{earned}/{total}"
+
+#: rbui/screens/game.py
+msgid "{earned} of {total} earned"
+msgstr "已获得 {earned}/{total}"
 
 #: rbui/screens/game.py
 msgid "{format} (becomes {target})"
@@ -4497,26 +4699,66 @@ msgid "{format} in a {archive}"
 msgstr "{archive} 中的 {format}"
 
 #: rbui/screens/game.py
+msgid "{names} and {n:,} more"
+msgid_plural "{names} and {n:,} more"
+msgstr[0] "{names} 等另外 {n:,} 个"
+
+#: rbui/screens/game.py
 msgid "{n} disc, {format}"
 msgid_plural "{n} discs, {format}"
 msgstr[0] "{n} 张光盘，{format}"
+
+#: rbui/screens/game.py
+msgid "{points} of {all} points"
+msgstr "{points}/{all} 分"
+
+#: rbui/screens/game.py
+msgid "{points} of {all} points, {hard} in hardcore"
+msgstr "{points}/{all} 分，其中硬核 {hard} 分"
+
+#: rbui/screens/game.py
+msgid "{shown} of {total}"
+msgstr "{shown}/{total}"
+
+#: rbui/screens/game.py
+msgid "{size} into roms/{folder}"
+msgstr "{size}，进入 roms/{folder}"
 
 #: rbui/screens/game.py
 msgid "{size} · {unpacked} unpacked"
 msgstr "{size} · 解包后 {unpacked}"
 
 #: rbui/screens/game.py
+msgid "{size}, fits ({free} free)"
+msgstr "{size}，放得下（可用 {free}）"
+
+#: rbui/screens/game.py
+msgid "{size}, fits ({free} free), becomes {format}"
+msgstr "{size}，放得下（可用 {free}），将转为 {format}"
+
+#: rbui/screens/game.py rbui/screens/home.py
+msgid "{size}, more than the {free} free here"
+msgstr "{size}，超过这里的可用空间 {free}"
+
+#: rbui/screens/game.py
 msgid "{tracks} · {time} · in the menu music"
 msgstr "{tracks} · {time} · 在菜单音乐中"
 
-#: rbui/screens/game.py
-msgid "“%s”"
-msgstr "“%s”"
+#: rbui/screens/gamebrowse.py
+msgid "Already here"
+msgstr "已在本机"
 
-#: rbui/screens/gamenight.py
-msgid "%d can play"
-msgid_plural "%d can play"
-msgstr[0] "%d 款能玩"
+#: rbui/screens/gamebrowse.py rbui/screens/games.py
+msgid "No games found"
+msgstr "没有找到游戏"
+
+#: rbui/screens/gamebrowse.py
+msgid "Not here"
+msgstr "本机没有"
+
+#: rbui/screens/gamebrowse.py
+msgid "{name} +{n} more"
+msgstr "{name} 等另外 {n} 个"
 
 #: rbui/screens/gamenight.py
 msgid "%s. {Y} tries again."
@@ -4549,10 +4791,6 @@ msgstr "无法抽取"
 #: rbui/screens/gamenight.py
 msgid "Couldn't roll: %s"
 msgstr "无法抽取：%s"
-
-#: rbui/screens/gamenight.py rbui/screens/home.py
-msgid "Facts, screenshots and your RomM notes"
-msgstr "资料、截图和你的 RomM 笔记"
 
 #: rbui/screens/gamenight.py
 msgid "Fewer players widen it."
@@ -4587,24 +4825,8 @@ msgid "Nothing turned up"
 msgstr "什么也没抽到"
 
 #: rbui/screens/gamenight.py
-msgid "One player"
-msgstr "1 人"
-
-#: rbui/screens/gamenight.py
 msgid "Only what's on this box"
 msgstr "只限本机已有的"
-
-#: rbui/screens/gamenight.py rbui/screens/home.py
-msgid "Open the game page"
-msgstr "打开游戏页面"
-
-#: rbui/screens/gamenight.py
-msgid "Passed on"
-msgstr "已跳过"
-
-#: rbui/screens/gamenight.py rbui/screens/games.py
-msgid "Players"
-msgstr "玩家"
 
 #: rbui/screens/gamenight.py
 msgid "Roll %(n)d of %(total)d"
@@ -4657,10 +4879,6 @@ msgid "Rolling…"
 msgstr "抽取中…"
 
 #: rbui/screens/gamenight.py
-msgid "Tonight"
-msgstr "今晚"
-
-#: rbui/screens/gamenight.py
 msgid "Turn off %s in {X} Actions, or download a few first."
 msgstr "在 {X} 操作里关闭 %s，或先下载几款。"
 
@@ -4668,7 +4886,7 @@ msgstr "在 {X} 操作里关闭 %s，或先下载几款。"
 msgid "for %d+ players"
 msgstr "适合 %d 人以上"
 
-#: rbui/screens/gamenight.py rbui/screens/games.py
+#: rbui/screens/gamenight.py rbui/screens/search.py
 msgid "this collection"
 msgstr "这个合集"
 
@@ -4706,16 +4924,8 @@ msgid "%s, with this list's filters."
 msgstr "%s，按这个列表的筛选条件。"
 
 #: rbui/screens/games.py
-msgid "A to Z"
-msgstr "A 到 Z"
-
-#: rbui/screens/games.py
 msgid "All regions"
 msgstr "所有地区"
-
-#: rbui/screens/games.py
-msgid "Already here: {name} +{n} more"
-msgstr "已在本机：{name} 及另外 {n} 款"
 
 #: rbui/screens/games.py
 msgid "Already on this box"
@@ -4738,20 +4948,16 @@ msgid "BIOS installed: %s"
 msgstr "已安装 BIOS：%s"
 
 #: rbui/screens/games.py
-msgid "Couldn't load"
-msgstr "无法加载"
-
-#: rbui/screens/games.py
-msgid "Couldn't search: %s"
-msgstr "无法搜索：%s"
-
-#: rbui/screens/games.py
 msgid "Counting games…"
 msgstr "正在统计游戏…"
 
 #: rbui/screens/games.py
 msgid "Download every game in this list"
 msgstr "下载这个列表中的所有游戏"
+
+#: rbui/screens/games.py
+msgid "Download one from its page, or the whole list from {X} Actions."
+msgstr "可在游戏页面下载单个游戏，或用 {X} 操作下载整个列表。"
 
 #: rbui/screens/games.py
 msgid "Download picked games?"
@@ -4783,10 +4989,6 @@ msgid "Get BIOS for %s"
 msgstr "获取 %s 的 BIOS"
 
 #: rbui/screens/games.py
-msgid "Hide games on this box"
-msgstr "隐藏本机已有的游戏"
-
-#: rbui/screens/games.py
 msgid "Hide prototypes, demos and hacks"
 msgstr "隐藏原型版、试玩版和魔改版"
 
@@ -4794,37 +4996,29 @@ msgstr "隐藏原型版、试玩版和魔改版"
 msgid "Install PS4 system modules"
 msgstr "安装 PS4 系统模块"
 
+#: rbui/screens/games.py rbui/screens/platforms.py
+msgid "Its games go to roms/%s"
+msgstr "它的游戏会放进 roms/%s"
+
 #: rbui/screens/games.py
 msgid "Japan"
 msgstr "日本"
 
-#: rbui/screens/games.py
-msgid "Keyboard"
-msgstr "键盘"
-
-#: rbui/screens/games.py rbui/screens/installed.py
+#: rbui/screens/games.py rbui/screens/home.py rbui/screens/installed.py
 msgid "Newest first"
 msgstr "最新优先"
 
-#: rbui/screens/games.py
-msgid "No games found"
-msgstr "没有找到游戏"
+#: rbui/screens/games.py rbui/screens/search.py
+msgid "No game in RomM has “%s” in its name."
+msgstr "RomM 里没有名称含“%s”的游戏。"
 
 #: rbui/screens/games.py
-msgid "No matches"
-msgstr "没有匹配项"
-
-#: rbui/screens/games.py
-msgid "Not here"
-msgstr "本机没有"
+msgid "Nothing matches the filters: {X} Actions changes them."
+msgstr "没有符合筛选条件的游戏：用 {X} 操作更改筛选。"
 
 #: rbui/screens/games.py
 msgid "Only checksum-verified dumps"
 msgstr "仅限已校验的转储"
-
-#: rbui/screens/games.py
-msgid "Results for \"%s\""
-msgstr "“%s”的搜索结果"
 
 #: rbui/screens/games.py
 msgid "Roll a game from this list for tonight"
@@ -4843,57 +5037,21 @@ msgstr "抽取这个列表里唯一的游戏"
 msgid "RomM has no similar games for %s"
 msgstr "RomM 里没有与 %s 相似的游戏"
 
-#: rbui/screens/games.py rbui/screens/home.py rbui/screens/jukebox.py
-msgid "Search"
-msgstr "搜索"
-
-#: rbui/screens/games.py
+#: rbui/screens/games.py rbui/screens/platforms.py
 msgid "Search %s"
 msgstr "搜索 %s"
-
-#: rbui/screens/games.py
-msgid "Searching…"
-msgstr "搜索中…"
 
 #: rbui/screens/games.py rbui/screens/installed.py rbui/screens/space.py
 msgid "Sort"
 msgstr "排序"
 
 #: rbui/screens/games.py
-msgid "Start typing and matches show up here."
-msgstr "开始输入，匹配项会显示在这里。"
-
-#: rbui/screens/games.py
-msgid "Top matches"
-msgstr "最佳匹配"
-
-#: rbui/screens/games.py
-msgid "Type at least 2 characters"
-msgstr "至少输入 2 个字符"
-
-#: rbui/screens/games.py
 msgid "USA + World"
 msgstr "美国 + 世界"
 
 #: rbui/screens/games.py
-msgid "Unpick"
-msgstr "取消选择"
-
-#: rbui/screens/games.py
 msgid "Your own, from RomM, for shadPS4"
 msgstr "你自己的，来自 RomM，用于 shadPS4"
-
-#: rbui/screens/games.py
-msgid "all games"
-msgstr "所有游戏"
-
-#: rbui/screens/games.py
-msgid "no cover"
-msgstr "无封面"
-
-#: rbui/screens/games.py
-msgid "to roms/%s"
-msgstr "到 roms/%s"
 
 #: rbui/screens/games.py
 msgid "{:,} game, skipped if it's already on this box"
@@ -4901,48 +5059,34 @@ msgid_plural "{:,} games, skipping any already on this box"
 msgstr[0] "{:,} 款游戏，已在本机上的会跳过"
 
 #: rbui/screens/games.py
-msgid "{:,} not on this box"
-msgid_plural "{:,} not on this box"
-msgstr[0] "本机没有 {:,} 款"
-
-#: rbui/screens/games.py
-msgid "{:,} total"
-msgstr "共 {:,} 款"
-
-#: rbui/screens/games.py
-msgid "{:,}+ not on this box"
-msgid_plural "{:,}+ not on this box"
-msgstr[0] "本机没有 {:,}+ 款"
-
-#: rbui/screens/games.py
-msgid "{L} symbols · {R} or {START} searches"
-msgstr "{L} 符号 · {R} 或 {START} 搜索"
-
-#: rbui/screens/games.py
-msgid "{START} shows all of them"
-msgstr "{START} 显示全部"
+msgid "{n:,} game · {size}"
+msgid_plural "{n:,} games · {size}"
+msgstr[0] "{n:,} 款游戏 · {size}"
 
 #: rbui/screens/home.py
-msgid "%d game"
-msgid_plural "%d games"
-msgstr[0] "%d 款游戏"
+msgid "%(tab)s has %(what)s"
+msgstr "%(tab)s有%(what)s"
 
 #: rbui/screens/home.py
-msgid "%d on this box"
-msgstr "本机 %d 款"
-
-#: rbui/screens/home.py rbui/screens/music.py
-msgid "%d platform"
-msgid_plural "%d platforms"
-msgstr[0] "%d 个平台"
+msgid "%(where)s, played here %(when)s"
+msgstr "%(where)s，%(when)s在本机玩过"
 
 #: rbui/screens/home.py
-msgid "%s free on this box"
-msgstr "本机可用 %s"
+msgid "A to Z, until you open some"
+msgstr "按 A 到 Z，直到你打开过一些"
+
+#: rbui/screens/home.py
+msgid "A to Z: none is a favourite in RomM"
+msgstr "按 A 到 Z：RomM 里没有收藏"
 
 #: rbui/screens/home.py
 msgid "Across every platform"
 msgstr "所有平台"
+
+#: rbui/screens/home.py
+msgid "All {:,} collection"
+msgid_plural "All {:,} collections"
+msgstr[0] "全部 {:,} 个合集"
 
 #: rbui/screens/home.py
 msgid "Because you played {a} and {b}"
@@ -4957,6 +5101,10 @@ msgid "Browse by console"
 msgstr "按主机浏览"
 
 #: rbui/screens/home.py
+msgid "By series, theme and list, and by RomM's genres"
+msgstr "按系列、主题和列表，以及 RomM 的类型"
+
+#: rbui/screens/home.py rbui/screens/search.py
 msgid "Can't reach RomM"
 msgstr "无法连接 RomM"
 
@@ -4965,33 +5113,36 @@ msgid "Check Settings, then select any item to retry."
 msgstr "请检查“设置”，然后选择任意项目重试。"
 
 #: rbui/screens/home.py
-msgid "Download selected platforms"
-msgstr "下载所选平台"
-
-#: rbui/screens/home.py
-msgid "Download {:,} platform?"
-msgid_plural "Download {:,} platforms?"
-msgstr[0] "下载 {:,} 个平台？"
-
-#: rbui/screens/home.py
 msgid "Downloads and compressing, as they run"
 msgstr "正在进行的下载和压缩"
 
 #: rbui/screens/home.py
-msgid "Every game not on this box yet, one platform after another."
-msgstr "本机还没有的每一款游戏，一个平台接一个平台。"
+msgid "Every platform, the newest first"
+msgstr "所有平台，最新的在前"
 
 #: rbui/screens/home.py
 msgid "Exit"
 msgstr "退出"
 
 #: rbui/screens/home.py
+msgid "Favourites first, until you open some"
+msgstr "收藏优先，直到你打开过一些"
+
+#: rbui/screens/home.py
 msgid "Find any game across every platform"
 msgstr "在所有平台中查找任意游戏"
 
 #: rbui/screens/home.py
+msgid "For you"
+msgstr "为你推荐"
+
+#: rbui/screens/home.py
 msgid "Free space"
 msgstr "可用空间"
+
+#: rbui/screens/home.py
+msgid "Games RomM adds show here, the newest first."
+msgstr "RomM 新增的游戏显示在这里，最新的在前。"
 
 #: rbui/screens/home.py
 msgid "Highly rated in your library"
@@ -5000,6 +5151,26 @@ msgstr "你的游戏库中的高分游戏"
 #: rbui/screens/home.py rbui/screens/jukebox.py
 msgid "In the menus"
 msgstr "菜单中"
+
+#: rbui/screens/home.py
+msgid "It's asked again when you come back to Home."
+msgstr "回到主页时会重新询问。"
+
+#: rbui/screens/home.py
+msgid "Its RomM server section connects this box to your RomM."
+msgstr "它的 RomM 服务器部分会把本机连接到你的 RomM。"
+
+#: rbui/screens/home.py
+msgid "Make collections in RomM's web page: they show here, with how much of each is on this box."
+msgstr "在 RomM 网页里创建合集：它们会显示在这里，并标出每个合集有多少在本机上。"
+
+#: rbui/screens/home.py
+msgid "Mark a game Now Playing on its page in RomM and it shows here, with your notes and how far you've got."
+msgstr "在 RomM 里的游戏页面把游戏标为“正在玩”，它就会显示在这里，附带你的笔记和进度。"
+
+#: rbui/screens/home.py
+msgid "Mark games Backlogged on their pages in RomM: they show here, and Backlog downloads what fits."
+msgstr "在 RomM 里的游戏页面把游戏标为“待玩”：它们会显示在这里，“待玩清单”会下载放得下的部分。"
 
 #: rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py
 msgid "Menu music"
@@ -5013,7 +5184,7 @@ msgstr "音乐"
 msgid "New in RomM"
 msgstr "RomM 新增"
 
-#: rbui/screens/home.py
+#: rbui/screens/home.py rbui/screens/platforms.py
 msgid "No RomM platform maps to a Batocera system"
 msgstr "没有任何 RomM 平台对应 Batocera 系统"
 
@@ -5030,64 +5201,72 @@ msgid "Nothing downloading right now"
 msgstr "目前没有正在下载的"
 
 #: rbui/screens/home.py
+msgid "Nothing marked Playing in RomM yet"
+msgstr "RomM 里还没有标为“正在玩”的游戏"
+
+#: rbui/screens/home.py
 msgid "Nothing new in RomM yet."
 msgstr "RomM 里还没有新内容。"
 
 #: rbui/screens/home.py
-msgid "Open the collection"
-msgstr "打开合集"
+msgid "Nothing on these tabs yet"
+msgstr "这些标签里还没有内容"
 
 #: rbui/screens/home.py
-msgid "Pick all"
-msgstr "全选"
+msgid "Nothing recommended yet"
+msgstr "还没有推荐"
 
 #: rbui/screens/home.py
-msgid "Pick none"
-msgstr "全不选"
+msgid "Nothing yet"
+msgstr "暂无内容"
 
 #: rbui/screens/home.py
-msgid "Pick platforms with {A} first"
-msgstr "请先用 {A} 选择平台"
+msgid "On this box, below, lists them, and plays them without RomM."
+msgstr "下方的“本机”会列出它们，无需 RomM 也能游玩。"
 
 #: rbui/screens/home.py
-msgid "Pick platforms with {A}: every game of each comes down"
-msgstr "用 {A} 选择平台：每个平台的所有游戏都会下载"
-
-#: rbui/screens/home.py
-msgid "Pick several platforms"
-msgstr "多选平台"
-
-#: rbui/screens/home.py
-msgid "Picking"
-msgstr "选择中"
+msgid "Open Settings and pair this box with your RomM: your games show here once it's connected."
+msgstr "打开“设置”，把本机与你的 RomM 配对：连接后，你的游戏就会显示在这里。"
 
 #: rbui/screens/home.py rbui/screens/jukebox.py
 msgid "Recently added"
 msgstr "最近添加"
 
 #: rbui/screens/home.py
+msgid "Recently opened first"
+msgstr "最近打开的在前"
+
+#: rbui/screens/home.py
+msgid "Recommendations came in RomM 5.4: update RomM to see them here."
+msgstr "推荐功能从 RomM 5.4 开始提供：请更新 RomM 后在这里查看。"
+
+#: rbui/screens/home.py
 msgid "Recommended for you"
 msgstr "为你推荐"
 
 #: rbui/screens/home.py
-msgid "Roll a game from this platform for tonight"
-msgstr "从这个平台抽一款今晚玩"
+msgid "Roll a game for tonight from the whole library"
+msgstr "从整个游戏库里为今晚随机选一个游戏"
+
+#: rbui/screens/home.py
+msgid "RomM recommends games once you've played or rated a few. Until then, New in RomM and Game night are good places to start."
+msgstr "玩过或评分几个游戏后，RomM 就会推荐游戏。在此之前，可以从“RomM 新增”和“游戏之夜”开始。"
 
 #: rbui/screens/home.py
 msgid "RomM's soundtracks, played here or as your menu music"
 msgstr "RomM 的原声，在这里播放，或作为你的菜单音乐"
 
 #: rbui/screens/home.py
-msgid "Search platform"
-msgstr "搜索平台"
+msgid "Search, Platforms and Game night, below, browse everything in RomM."
+msgstr "下方的“搜索”“平台”和“游戏之夜”可以浏览 RomM 里的所有内容。"
+
+#: rbui/screens/home.py rbui/screens/jukebox.py rbui/widgets/spotlight.py
+msgid "See all"
+msgstr "查看全部"
 
 #: rbui/screens/home.py
 msgid "See the whole shelf"
 msgstr "查看整个书架"
-
-#: rbui/screens/home.py
-msgid "Series, Top-N lists and themes"
-msgstr "系列、Top-N 榜单和主题"
 
 #: rbui/screens/home.py
 msgid "Server"
@@ -5098,32 +5277,63 @@ msgid "Server, controller, downloads, compression"
 msgstr "服务器、手柄、下载、压缩"
 
 #: rbui/screens/home.py
-msgid "Then {A} picks, {X} downloads them whole, {B} stops"
-msgstr "然后 {A} 选取，{X} 整个下载，{B} 停止"
+msgid "Show it"
+msgstr "显示"
+
+#: rbui/screens/home.py
+msgid "Start in Settings"
+msgstr "前往设置"
+
+#: rbui/screens/home.py
+msgid "This RomM can't list them"
+msgstr "这个 RomM 无法列出它们"
+
+#: rbui/screens/home.py
+msgid "Your Playing and Backlog lists need RomM 5 or newer."
+msgstr "你的“正在玩”和“待玩清单”列表需要 RomM 5 或更高版本。"
+
+#: rbui/screens/home.py
+msgid "Your backlog in RomM is empty"
+msgstr "你在 RomM 里的待玩清单是空的"
+
+#: rbui/screens/home.py
+msgid "Your collections in RomM by series, theme and list, and RomM's own by genre, company and game mode. Each one shows how much of it is on this box."
+msgstr "你在 RomM 里按系列、主题和列表建立的合集，以及 RomM 自带的按类型、厂商和游戏模式分组的合集。每个都会标出有多少在本机上。"
+
+#: rbui/screens/home.py
+msgid "Your games on this box still play"
+msgstr "本机上的游戏仍可游玩"
 
 #: rbui/screens/home.py
 msgid "Your games, space, BIOS files and checks"
 msgstr "你的游戏、空间、BIOS 文件和检查"
 
 #: rbui/screens/home.py
+msgid "Your list in RomM, from A to Z"
+msgstr "你在 RomM 里的列表，按 A 到 Z"
+
+#: rbui/screens/home.py
+msgid "Your list in RomM, the latest played first"
+msgstr "你在 RomM 里的列表，最近玩过的在前"
+
+#: rbui/screens/home.py
 msgid "played here %s"
 msgstr "%s在本机玩过"
+
+#: rbui/screens/home.py
+msgid "{:,} collection"
+msgid_plural "{:,} collections"
+msgstr[0] "{:,} 个合集"
 
 #: rbui/screens/home.py
 msgid "{:,} games"
 msgid_plural "{:,} games"
 msgstr[0] "{:,} 款游戏"
 
-#. how many games you marked Now Playing in RomM
 #: rbui/screens/home.py
-msgid "{:,} marked in RomM"
-msgid_plural "{:,} marked in RomM"
-msgstr[0] "在 RomM 中标记了 {:,} 款"
-
-#: rbui/screens/home.py
-msgid "{n:,} game, {size} from RomM"
-msgid_plural "{n:,} games, {size} from RomM"
-msgstr[0] "{n:,} 款游戏，来自 RomM，{size}"
+msgid "{:,} playing, then your backlog"
+msgid_plural "{:,} playing, then your backlog"
+msgstr[0] "{:,} 个正在玩，然后是待玩清单"
 
 #: rbui/screens/installed.py
 msgid "%(n)s game · %(size)s · %(free)s free"
@@ -5148,6 +5358,10 @@ msgstr[0] "（另外 %s 个）"
 msgid "Added"
 msgstr "添加时间"
 
+#: rbui/screens/installed.py
+msgid "Already here: {name} +{n} more"
+msgstr "已在本机：{name} 及另外 {n} 款"
+
 #: rbui/screens/installed.py rbui/screens/space.py
 msgid "A–Z jump works when sorted by name ({Y})"
 msgstr "按名称排序时可用 A–Z 跳转（{Y}）"
@@ -5155,10 +5369,6 @@ msgstr "按名称排序时可用 A–Z 跳转（{Y}）"
 #: rbui/screens/installed.py
 msgid "Becomes"
 msgstr "将变成"
-
-#: rbui/screens/installed.py rbui/screens/space.py
-msgid "Biggest first"
-msgstr "从大到小"
 
 #: rbui/screens/installed.py
 msgid "Compressed to %(format)s (%(before)s, now %(after)s). The original went once the copy checked out."
@@ -5216,6 +5426,10 @@ msgid "Finished"
 msgstr "已完成"
 
 #: rbui/screens/installed.py
+msgid "Frees %s"
+msgstr "释放 %s"
+
+#: rbui/screens/installed.py
 msgid "Frees %s, after you confirm"
 msgstr "确认后释放 %s"
 
@@ -5254,10 +5468,6 @@ msgstr "这里没有来自 RomM 的游戏。可用 %s。"
 #: rbui/screens/installed.py
 msgid "Nothing installed by RomM-o-Cera yet. Games copied over another way can be deleted from their game list."
 msgstr "还没有用 RomM-o-Cera 安装过任何内容。用其他方式复制过来的游戏可以在它们的游戏列表里删除。"
-
-#: rbui/screens/installed.py
-msgid "Nothing to convert"
-msgstr "没有需要转换的"
 
 #: rbui/screens/installed.py
 msgid "Queue empty"
@@ -5308,10 +5518,6 @@ msgid "Try again"
 msgstr "重试"
 
 #: rbui/screens/installed.py
-msgid "Waiting for space"
-msgstr "等待空间"
-
-#: rbui/screens/installed.py
 msgid "What happened"
 msgstr "发生了什么"
 
@@ -5330,6 +5536,10 @@ msgstr "从未玩过"
 #: rbui/screens/installed.py
 msgid "played %s"
 msgstr "%s玩过"
+
+#: rbui/screens/installed.py
+msgid "runs while nothing is playing"
+msgstr "没有游戏运行时才会进行"
 
 #: rbui/screens/jukebox.py
 msgid "\"%s\" is in a format the app can't play"
@@ -5529,8 +5739,8 @@ msgid "Search: %s"
 msgstr "搜索：%s"
 
 #: rbui/screens/jukebox.py
-msgid "See all"
-msgstr "查看全部"
+msgid "Shelves"
+msgstr "书架"
 
 #: rbui/screens/jukebox.py
 msgid "Shuffle"
@@ -5573,10 +5783,6 @@ msgid "The last track of this list"
 msgstr "这个列表的最后一首"
 
 #: rbui/screens/jukebox.py
-msgid "Track %(n)d of %(total)d"
-msgstr "第 %(n)d / %(total)d 首"
-
-#: rbui/screens/jukebox.py
 msgid "Type part of a game's name, a composer or a track title. Soundtracks and composers are found on the box at once; tracks are asked of RomM."
 msgstr "输入游戏名、作曲家或曲目标题的一部分。原声和作曲家会立即在本机找到；曲目则向 RomM 查询。"
 
@@ -5593,24 +5799,12 @@ msgid "Years"
 msgstr "年份"
 
 #: rbui/screens/jukebox.py
-msgid "Your lists"
-msgstr "你的列表"
-
-#: rbui/screens/jukebox.py
 msgid "Your playlist"
 msgstr "你的播放列表"
 
 #: rbui/screens/jukebox.py rbui/screens/music.py
 msgid "every track"
 msgstr "所有曲目"
-
-#: rbui/screens/jukebox.py
-msgid "from the top"
-msgstr "从头开始"
-
-#: rbui/screens/jukebox.py
-msgid "from track %(n)d: %(track)s"
-msgstr "从第 %(n)d 首起：%(track)s"
 
 #: rbui/screens/jukebox.py rbui/screens/music.py
 msgid "someone"
@@ -5655,6 +5849,10 @@ msgstr "菜单中 %(tracks)s · %(size)s / %(limit)s"
 msgid "%d game in RomM has one"
 msgid_plural "%d games in RomM have one"
 msgstr[0] "RomM 里有 %d 款游戏有原声"
+
+#: rbui/screens/music.py rbui/widgets/hero.py
+msgid "%d min"
+msgstr "%d 分钟"
 
 #: rbui/screens/music.py
 msgid "%d of your games here has a soundtrack"
@@ -5753,10 +5951,6 @@ msgstr "艺人"
 #: rbui/screens/music.py
 msgid "By game genre, music genre, artist, platform or decade"
 msgstr "按游戏类型、音乐风格、艺人、平台或年代"
-
-#: rbui/screens/music.py rbui/screens/settings.py rbui/screens/themes.py
-msgid "Change"
-msgstr "更改"
 
 #: rbui/screens/music.py
 msgid "Change mix"
@@ -5963,8 +6157,8 @@ msgid "The game's whole soundtrack joins the menu music, whether or not the game
 msgstr "这款游戏的全部原声会加入菜单音乐，不论游戏是否在本机。在“音乐”界面关闭它即可撤下。"
 
 #: rbui/screens/music.py
-msgid "The most room these tracks take. When what you've chosen is bigger, every album keeps some of its tracks and the card above says how many were left out. Downloads also stop before the space to keep free on the drive (Settings, Downloads) is touched."
-msgstr "这些曲目最多占用的空间。你选的内容超出时，每张专辑会保留一部分曲目，上方卡片会说明舍弃了多少。下载也会在占用磁盘需保留的可用空间（设置，下载）之前停止。"
+msgid "The most room these tracks take. When what you've chosen is bigger, every album keeps some of its tracks and this screen says how many were left out. Downloads also stop before the space to keep free on the drive (Settings, Downloads) is touched."
+msgstr "这些曲目占用空间的上限。选中的内容超出时，每张专辑会保留部分曲目，本屏幕会说明少了多少。下载也会在动用磁盘上要保留的可用空间（设置，下载）之前停止。"
 
 #: rbui/screens/music.py
 msgid "The most these tracks may take on the box"
@@ -6006,11 +6200,6 @@ msgstr "关闭菜单音乐？"
 msgid "Turn off"
 msgstr "关闭"
 
-#. the A button's hint on a music source: turns it on or off
-#: rbui/screens/music.py
-msgid "Turn on/off"
-msgstr "开/关"
-
 #: rbui/screens/music.py
 msgid "Up to date"
 msgstr "已是最新"
@@ -6036,6 +6225,139 @@ msgstr[0] "{:,} 首曲目"
 msgid "{n:,} track fits · {time} · about {size}"
 msgid_plural "{n:,} tracks fit · {time} · about {size}"
 msgstr[0] "{n:,} 首曲目符合 · {time} · 约 {size}"
+
+#: rbui/screens/platforms.py
+msgid "%s in RomM"
+msgstr "RomM 里的 %s"
+
+#: rbui/screens/platforms.py
+msgid "Download selected platforms"
+msgstr "下载所选平台"
+
+#: rbui/screens/platforms.py
+msgid "Download {:,} platform?"
+msgid_plural "Download {:,} platforms?"
+msgstr[0] "下载 {:,} 个平台？"
+
+#: rbui/screens/platforms.py
+msgid "Every game not on this box yet, one platform after another."
+msgstr "本机还没有的每一款游戏，一个平台接一个平台。"
+
+#: rbui/screens/platforms.py
+msgid "Pick all"
+msgstr "全选"
+
+#: rbui/screens/platforms.py
+msgid "Pick none"
+msgstr "全不选"
+
+#: rbui/screens/platforms.py
+msgid "Pick platforms with {A} first"
+msgstr "请先用 {A} 选择平台"
+
+#: rbui/screens/platforms.py
+msgid "Pick platforms with {A}: every game of each comes down"
+msgstr "用 {A} 选择平台：每个平台的所有游戏都会下载"
+
+#: rbui/screens/platforms.py
+msgid "Pick several platforms"
+msgstr "多选平台"
+
+#: rbui/screens/platforms.py
+msgid "Picking"
+msgstr "选择中"
+
+#: rbui/screens/platforms.py
+msgid "Roll a game from this platform for tonight"
+msgstr "从这个平台抽一款今晚玩"
+
+#: rbui/screens/platforms.py
+msgid "Then {A} picks, {X} downloads them whole, {B} stops"
+msgstr "然后 {A} 选取，{X} 整个下载，{B} 停止"
+
+#: rbui/screens/platforms.py rbui/widgets/spotlight.py
+msgid "{here:,} of {total:,} on this box"
+msgid_plural "{here:,} of {total:,} on this box"
+msgstr[0] "本机有 {here:,}/{total:,}"
+
+#: rbui/screens/platforms.py
+msgid "{here:,} of {total:,} on this box, {free} free"
+msgid_plural "{here:,} of {total:,} on this box, {free} free"
+msgstr[0] "本机有 {here:,}/{total:,}，可用 {free}"
+
+#: rbui/screens/platforms.py
+msgid "{n:,} game in RomM, {free} free here"
+msgid_plural "{n:,} games in RomM, {free} free here"
+msgstr[0] "RomM 里有 {n:,} 个游戏，这里可用 {free}"
+
+#: rbui/screens/platforms.py
+msgid "{n:,} game, {size} from RomM"
+msgid_plural "{n:,} games, {size} from RomM"
+msgstr[0] "{n:,} 款游戏，来自 RomM，{size}"
+
+#: rbui/screens/search.py
+msgid "Couldn't search: %s"
+msgstr "无法搜索：%s"
+
+#: rbui/screens/search.py
+msgid "Fewer letters find more, or search all games from Home."
+msgstr "字母少一些能找到更多，也可以在主页搜索所有游戏。"
+
+#: rbui/screens/search.py
+msgid "Fewer letters find more; a platform's own search looks in one place."
+msgstr "字母少一些能找到更多；平台自己的搜索只在一个地方查找。"
+
+#: rbui/screens/search.py
+msgid "It's asked again as you type."
+msgstr "输入时会重新询问。"
+
+#: rbui/screens/search.py
+msgid "Keyboard"
+msgstr "键盘"
+
+#: rbui/screens/search.py
+msgid "No game in %(where)s has “%(query)s” in its name."
+msgstr "%(where)s 里没有名称含“%(query)s”的游戏。"
+
+#: rbui/screens/search.py
+msgid "Searching %s"
+msgstr "正在搜索 %s"
+
+#: rbui/screens/search.py
+msgid "Searching all games in RomM"
+msgstr "正在搜索 RomM 里的所有游戏"
+
+#: rbui/screens/search.py
+msgid "Searching…"
+msgstr "搜索中…"
+
+#: rbui/screens/search.py
+msgid "Start typing and matches show up here."
+msgstr "开始输入，匹配项会显示在这里。"
+
+#: rbui/screens/search.py
+msgid "Symbols"
+msgstr "符号"
+
+#: rbui/screens/search.py
+msgid "Top matches"
+msgstr "最佳匹配"
+
+#: rbui/screens/search.py
+msgid "Two letters are enough; the Search key lists every match."
+msgstr "两个字母就够了；按搜索键可列出所有匹配项。"
+
+#: rbui/screens/search.py
+msgid "Type a name"
+msgstr "输入名称"
+
+#: rbui/screens/search.py
+msgid "all games"
+msgstr "所有游戏"
+
+#: rbui/screens/search.py
+msgid "{:,} found"
+msgstr "找到 {:,} 个"
 
 #: rbui/screens/settings.py
 msgid "%(app)s is now v%(version)s. Open it again from Pygame."
@@ -6090,6 +6412,10 @@ msgstr "为本机已有的游戏补上 RomM 里有的内容"
 #: rbui/screens/settings.py
 msgid "Address, token and pairing"
 msgstr "地址、令牌和配对"
+
+#: rbui/screens/settings.py
+msgid "All themes"
+msgstr "全部主题"
 
 #: rbui/screens/settings.py
 msgid "Alt+F4 exits"
@@ -6163,10 +6489,6 @@ msgstr "正在检查 GitHub…"
 msgid "Checks GitHub for a newer version, then downloads it, checks it and restarts to install it. Downloads pause meanwhile, and the current version is kept so you can go back."
 msgstr "到 GitHub 查找新版本，然后下载、校验并重启安装。期间下载会暂停，当前版本会保留，方便你回退。"
 
-#: rbui/screens/settings.py rbui/screens/welcome.py
-msgid "Choose"
-msgstr "选择"
-
 #: rbui/screens/settings.py
 msgid "Clear cover cache"
 msgstr "清除封面缓存"
@@ -6217,6 +6539,10 @@ msgid "Decrypting needs wuatool {version}{size}: Cemu's disc code and ZArchive (
 msgstr "解密需要 wuatool {version}{size}：Cemu 的光盘代码和 ZArchive（MPL-2.0），使用前会用 SHA-256 校验。每张光盘都需要它的密钥（你自己拥有的游戏）；.wua 保存的是游戏，而不是整张光盘。"
 
 #: rbui/screens/settings.py
+msgid "Default: %s"
+msgstr "默认：%s"
+
+#: rbui/screens/settings.py
 msgid "Deletes every cached cover; they download again as you browse."
 msgstr "删除所有缓存的封面；浏览时会重新下载。"
 
@@ -6247,10 +6573,6 @@ msgstr "下载 wuatool？"
 #: rbui/screens/settings.py
 msgid "Download, check and install %s"
 msgstr "下载、校验并安装 %s"
-
-#: rbui/screens/settings.py rbui/widgets/hero.py
-msgid "Downloading %d%%"
-msgstr "下载中 %d%%"
 
 #: rbui/screens/settings.py
 msgid "Downloading Orbis…"
@@ -6291,6 +6613,14 @@ msgstr "输入配对码"
 #: rbui/screens/settings.py
 msgid "Every setting goes back to its default, including the server address and token. The current settings file is kept beside it."
 msgstr "所有设置都会恢复为默认值，包括服务器地址和令牌。当前的设置文件会保留在旁边。"
+
+#: rbui/screens/settings.py
+msgid "Extra large"
+msgstr "特大"
+
+#: rbui/screens/settings.py
+msgid "Favourites first"
+msgstr "收藏优先"
 
 #: rbui/screens/settings.py
 msgid "Fetch the platform list now"
@@ -6337,10 +6667,6 @@ msgid "Large"
 msgstr "大"
 
 #: rbui/screens/settings.py
-msgid "Medium"
-msgstr "中"
-
-#: rbui/screens/settings.py
 msgid "Metadata"
 msgstr "元数据"
 
@@ -6359,10 +6685,6 @@ msgstr "还没有光盘密钥：请把你自己游戏的密钥放进 bios/ps3key
 #: rbui/screens/settings.py
 msgid "Nothing (fill the disk)"
 msgstr "不保留（用满磁盘）"
-
-#: rbui/screens/settings.py
-msgid "Now: %s"
-msgstr "当前：%s"
 
 #: rbui/screens/settings.py
 msgid "Open it on your phone"
@@ -6403,6 +6725,10 @@ msgstr "PS4 安装包会解包成游戏文件夹"
 #: rbui/screens/settings.py
 msgid "Pair"
 msgstr "配对"
+
+#: rbui/screens/settings.py
+msgid "Pair again by scanning a code to turn this on"
+msgstr "扫码重新配对后才能开启"
 
 #: rbui/screens/settings.py rbui/screens/welcome.py
 msgid "Pair with RomM"
@@ -6449,6 +6775,10 @@ msgid "RVZ needs Dolphin's dolphin-tool {version}{size}, built from the Dolphin 
 msgstr "RVZ 需要 Dolphin 的 dolphin-tool {version}{size}，由 Batocera 使用的 Dolphin 构建（GPL-2.0-or-later），使用前会用 SHA-256 校验。"
 
 #: rbui/screens/settings.py
+msgid "Recently opened"
+msgstr "最近打开"
+
+#: rbui/screens/settings.py
 msgid "Record a profile"
 msgstr "录制性能记录"
 
@@ -6469,20 +6799,12 @@ msgid "Reset all settings?"
 msgstr "重置所有设置？"
 
 #: rbui/screens/settings.py
-msgid "SETTINGS"
-msgstr "设置"
-
-#: rbui/screens/settings.py
 msgid "Scan it, then approve this box in RomM"
 msgstr "扫码后，在 RomM 里批准这台机器"
 
 #: rbui/screens/settings.py
 msgid "Screenshot"
 msgstr "截图"
-
-#: rbui/screens/settings.py
-msgid "Section"
-msgstr "分类"
 
 #: rbui/screens/settings.py
 msgid "Set the server address first, then pair"
@@ -6500,10 +6822,6 @@ msgstr "无需输入就能登录：本机显示一个配对码，你用手机扫
 #: rbui/screens/settings.py
 msgid "Sign in without typing the token: in RomM open Profile, Client API Tokens, press Pair device, and type the 8-character code here within a minute. Give each box its own token."
 msgstr "无需输入令牌就能登录：在 RomM 里打开“简介”→“客户端 API 令牌”，点“配对设备”，一分钟内在这里输入 8 位配对码。每台机器请使用各自的令牌。"
-
-#: rbui/screens/settings.py
-msgid "Small"
-msgstr "小"
 
 #: rbui/screens/settings.py
 msgid "Sounds"
@@ -6558,8 +6876,8 @@ msgid "Their style, and how loud they are"
 msgstr "它们的风格和音量"
 
 #: rbui/screens/settings.py
-msgid "Theme and the size of the tiles"
-msgstr "主题和图块大小"
+msgid "Theme, and the size of the text and tiles"
+msgstr "主题，以及文字和方块的大小"
 
 #: rbui/screens/settings.py
 msgid "This version's release notes from GitHub: what changed, in a minute's read."
@@ -6810,10 +7128,6 @@ msgid "A temporary file a download or an unpack left behind."
 msgstr "下载或解包留下的临时文件。"
 
 #: rbui/screens/space.py
-msgid "Clean up leftovers"
-msgstr "清理残留文件"
-
-#: rbui/screens/space.py
 msgid "Cleaned up %(n)s — %(size)s freed"
 msgid_plural "Cleaned up %(n)s — %(size)s freed"
 msgstr[0] "已清理 %(n)s — 释放了 %(size)s"
@@ -6897,18 +7211,10 @@ msgstr "你退出 RomM-o-Cera 时，EmulationStation 会把它们从列表中去
 msgid "EmulationStation lists no games in roms/%(folder)s, and only games it lists can be deleted here. A folder that isn't a Batocera system, and files it doesn't show (BIOS files, a copy's leftovers), are yours to move or delete from a PC: %(path)s."
 msgstr "EmulationStation 在 roms/%(folder)s 里没有列出任何游戏，而这里只能删除它列出的游戏。不是 Batocera 系统的文件夹，以及它不显示的文件（BIOS 文件、副本的残留文件），请你在电脑上移动或删除：%(path)s。"
 
-#: rbui/screens/space.py
-msgid "Every game on the box, least played first"
-msgstr "本机的每款游戏，最少玩的排前面"
-
 #. size is everything the games here take (e.g. "12.5 GB"); need is how many GB that download needs freed
 #: rbui/screens/space.py
 msgid "Everything here adds up to only %(size)s, less than the %(need)d GB to free for that download"
 msgstr "这里所有游戏加起来只有 %(size)s，不到该下载需要腾出的 %(need)d GB"
-
-#: rbui/screens/space.py
-msgid "Free up space here"
-msgstr "在这里释放空间"
 
 #: rbui/screens/space.py
 msgid "Frees %s."
@@ -6986,10 +7292,6 @@ msgstr "从未"
 #: rbui/screens/space.py
 msgid "No games found."
 msgstr "没有找到游戏。"
-
-#: rbui/screens/space.py
-msgid "No games on this box yet."
-msgstr "本机上还没有游戏。"
 
 #: rbui/screens/space.py
 msgid "No partial files, empty game folders or copies of converted games. Partial downloads still in the queue are kept so they can resume."
@@ -7255,10 +7557,6 @@ msgstr "浅色"
 msgid "{A} opens it: pick your own colours there. {B} goes back to %s."
 msgstr "按 {A} 打开：在那里选你自己的颜色。{B} 回到 %s。"
 
-#: rbui/screens/themes.py
-msgid "{X} Edit a copy"
-msgstr "{X} 编辑副本"
-
 #: rbui/screens/unseen.py
 msgid "%s is empty or can't be read"
 msgstr "%s 为空或无法读取"
@@ -7507,11 +7805,6 @@ msgstr "在此页"
 msgid "{:,} more in RomM: regions, hacks, translations"
 msgid_plural "{:,} more in RomM: regions, hacks, translations"
 msgstr[0] "RomM 里另有 {:,} 个：地区版、魔改版、翻译版"
-
-#: rbui/screens/versions.py
-msgid "{:,} other version"
-msgid_plural "{:,} other versions"
-msgstr[0] "{:,} 个其他版本"
 
 #: rbui/screens/welcome.py
 msgid "%(says)s Now: %(file)s"
@@ -7767,10 +8060,6 @@ msgid "Full notes"
 msgstr "完整说明"
 
 #: rbui/screens/whatsnew.py
-msgid "Full notes on your phone"
-msgstr "在手机上看完整说明"
-
-#: rbui/screens/whatsnew.py
 msgid "GitHub couldn't be reached for this version's notes. {X} shows where to read them."
 msgstr "无法连接 GitHub 获取此版本的说明。按 {X} 查看在哪里阅读。"
 
@@ -7781,14 +8070,6 @@ msgstr "正在从 GitHub 读取说明…"
 #: rbui/screens/whatsnew.py
 msgid "Release notes"
 msgstr "发行说明"
-
-#: rbui/screens/whatsnew.py
-msgid "Scroll down"
-msgstr "向下滚动"
-
-#: rbui/screens/whatsnew.py
-msgid "Scroll up"
-msgstr "向上滚动"
 
 #: rbui/screens/whatsnew.py
 msgid "Updated from"
@@ -7958,7 +8239,7 @@ msgstr "青色"
 msgid "Deep blue, with cyan for work in progress"
 msgstr "深蓝，进行中的内容用青色"
 
-#: rbui/theme.py rbui/screens/home.py
+#: rbui/theme.py rbui/screens/home.py rbui/screens/settings.py rbui/screens/themes.py
 msgid "Default"
 msgstr "默认"
 
@@ -8138,6 +8419,14 @@ msgstr "你自己的：强调色、背景色调，以及深色、OLED 或浅色"
 msgid "Yours"
 msgstr "你的"
 
+#: rbui/widgets/gamegrid.py
+msgid "Compact"
+msgstr "紧凑"
+
+#: rbui/widgets/hero.py
+msgid "%(hours)d h %(minutes)d min"
+msgstr "%(hours)d 小时 %(minutes)d 分钟"
+
 #: rbui/widgets/hero.py
 msgid "%d day ago"
 msgid_plural "%d days ago"
@@ -8152,6 +8441,10 @@ msgstr[0] "%d 分钟前"
 msgid "%d month ago"
 msgid_plural "%d months ago"
 msgstr[0] "%d 个月前"
+
+#: rbui/widgets/hero.py
+msgid "%d s"
+msgstr "%d 秒"
 
 #: rbui/widgets/hero.py
 msgid "%d week ago"
@@ -8184,21 +8477,8 @@ msgid "Downloading %(percent)d%%, %(speed)s/s"
 msgstr "下载中 %(percent)d%%，%(speed)s/s"
 
 #: rbui/widgets/hero.py
-msgid "Not on this box"
-msgstr "不在本机"
-
-#: rbui/widgets/hero.py
-msgid "Retry download"
-msgstr "重试下载"
-
-#. folder is a system's folder ("psx"); format the file format it's converted to after the download ("CHD")
-#: rbui/widgets/hero.py
-msgid "Saves to roms/%(folder)s as %(format)s."
-msgstr "将保存到 roms/%(folder)s，格式为 %(format)s。"
-
-#: rbui/widgets/hero.py
-msgid "Starts it in EmulationStation."
-msgstr "在 EmulationStation 中启动它。"
+msgid "about %s"
+msgstr "约 %s"
 
 #: rbui/widgets/hero.py
 msgid "on this box"
@@ -8249,6 +8529,75 @@ msgstr "空格"
 msgctxt "verb"
 msgid "Type"
 msgstr "输入"
+
+#: rbui/widgets/spotlight.py
+msgid "%d%% done"
+msgstr "已完成 %d%%"
+
+#: rbui/widgets/spotlight.py
+msgid "1 or 2 players"
+msgstr "1 至 2 人"
+
+#: rbui/widgets/spotlight.py
+msgid "1 player"
+msgstr "1 人"
+
+#: rbui/widgets/spotlight.py
+msgid "All {:,} here"
+msgstr "本机全部 {:,} 个"
+
+#: rbui/widgets/spotlight.py
+msgid "All {:,} on this box"
+msgstr "本机全部 {:,} 个"
+
+#: rbui/widgets/spotlight.py
+msgid "Downloading %(percent)d%%, %(left)s left"
+msgstr "正在下载 %(percent)d%%，还剩 %(left)s"
+
+#: rbui/widgets/spotlight.py
+msgid "Not on this box: {size} to download"
+msgstr "不在本机：需下载 {size}"
+
+#: rbui/widgets/spotlight.py
+msgid "Not on this box: {size} to download, more than the {free} free here"
+msgstr "不在本机：需下载 {size}，超过这里的可用空间 {free}"
+
+#: rbui/widgets/spotlight.py
+msgid "Not on this box: {size} to download, {free} free"
+msgstr "不在本机：需下载 {size}，可用 {free}"
+
+#: rbui/widgets/spotlight.py
+msgid "Open to download"
+msgstr "打开后下载"
+
+#: rbui/widgets/spotlight.py
+msgid "Up to %d player"
+msgid_plural "Up to %d players"
+msgstr[0] "最多 %d 人"
+
+#: rbui/widgets/spotlight.py
+msgid "Your note"
+msgstr "你的笔记"
+
+#: rbui/widgets/spotlight.py
+msgid "{earned:,} of {total:,} achievement"
+msgid_plural "{earned:,} of {total:,} achievements"
+msgstr[0] "{earned:,}/{total:,} 个成就"
+
+#: rbui/widgets/spotlight.py
+msgid "{here:,} of {total:,} here"
+msgid_plural "{here:,} of {total:,} here"
+msgstr[0] "本机有 {here:,}/{total:,}"
+
+#: rbui/widgets/spotlight.py
+msgid "{here:,} of {total:,} on this box, the rest is {size}, it fits"
+msgid_plural "{here:,} of {total:,} on this box, the rest is {size}, it fits"
+msgstr[0] "本机有 {here:,}/{total:,}，其余 {size}，放得下"
+
+#: rbui/widgets/spotlight.py
+msgid "{here:,} of {total:,} on this box, the rest is {size}, more than is free"
+msgid_plural "{here:,} of {total:,} on this box, the rest is {size}, more than is free"
+msgstr[0] "本机有 {here:,}/{total:,}，其余 {size}，超过可用空间"
 
 #: romm/api.py
 msgid "%(file)s download failed (%(error)s)"
@@ -8306,7 +8655,7 @@ msgstr "未设置 RomM 服务器 — 请打开“设置”"
 msgid "Not a RomM API response — check the URL (auth proxy in front?)"
 msgstr "不是 RomM 的 API 响应 — 请检查网址（前面有认证代理吗？）"
 
-#: romm/api.py rbui/app.py
+#: romm/api.py rbui/app.py rbui/screens/home.py
 msgid "Offline"
 msgstr "离线"
 
@@ -8604,7 +8953,7 @@ msgstr "BIOS 下载超过 %s，已拒绝。"
 msgid "Differs from RomM's"
 msgstr "与 RomM 的不同"
 
-#: romm/compare.py rbui/screens/compare.py
+#: romm/compare.py rbui/screens/compare.py rbui/screens/game.py
 msgid "Folder"
 msgstr "文件夹"
 
@@ -8685,6 +9034,10 @@ msgid "API token"
 msgstr "API 令牌"
 
 #: romm/config.py
+msgid "After you play a game this app downloaded, the box tells your RomM which game, when and for how long: RomM's last played and play sessions show it. Nothing else is sent, and only to your own RomM. It needs a token that may write game data: pairing by scanning a code gives one."
+msgstr "玩过本应用下载的游戏后，本机会告诉你的 RomM 是哪个游戏、何时玩的、玩了多久：RomM 的上次游玩和游玩记录会显示出来。不会发送其他内容，也只发给你自己的 RomM。这需要可写入游戏数据的令牌：扫码配对会获得这样的令牌。"
+
+#: romm/config.py
 msgid "Any time"
 msgstr "任何时间"
 
@@ -8741,8 +9094,8 @@ msgid "Clicks as you move and press"
 msgstr "移动和按键时发出点击声"
 
 #: romm/config.py
-msgid "Collections tile size"
-msgstr "合集图块大小"
+msgid "Collections look"
+msgstr "合集外观"
 
 #: romm/config.py
 msgid "Colours for the whole app, previewed live"
@@ -8783,6 +9136,10 @@ msgstr "把 prod.keys 和 title.keys 从你 RomM 的 Switch 固件复制到 Eden
 #: romm/config.py
 msgid "Cover cache limit"
 msgstr "封面缓存上限"
+
+#: romm/config.py
+msgid "Covers, cards or a list"
+msgstr "封面、卡片或列表"
 
 #: romm/config.py
 msgid "Decrypt PS3 discs"
@@ -8881,6 +9238,10 @@ msgid "Game image in ES"
 msgstr "ES 里的游戏图片"
 
 #: romm/config.py
+msgid "Game lists look"
+msgstr "游戏列表外观"
+
+#: romm/config.py
 msgid "Game partition only; .xiso renamed to .iso"
 msgstr "仅游戏分区；.xiso 改名为 .iso"
 
@@ -8898,16 +9259,28 @@ msgid "Hear from RomM at once"
 msgstr "立即收到 RomM 的消息"
 
 #: romm/config.py
+msgid "Home collections"
+msgstr "主页合集"
+
+#: romm/config.py
+msgid "How big the app's text is. Large and Extra large are easier to read from across the room; lists then show fewer rows at once. Covers keep their size."
+msgstr "应用文字的大小。“大”和“特大”更适合隔着房间阅读；列表一次显示的行数会减少。封面大小不变。"
+
+#: romm/config.py
 msgid "How fast the app draws, in the corner"
 msgstr "在角落显示应用绘制的速度"
 
 #: romm/config.py
-msgid "How many mosaics a shelf shows"
-msgstr "每个书架显示多少个拼贴"
+msgid "How lists of games show them. List: six rows under the focused game's description. Compact: the same rows, twelve at a time, under its name alone. Covers: twenty covers. Actions › View in a list switches it too."
+msgstr "游戏列表的显示方式。列表：在选中游戏的简介下方显示六行。紧凑：同样的行，一次十二行，只在下方显示名称。封面：二十个封面。在列表里用 操作 › 视图也可切换。"
 
 #: romm/config.py
 msgid "How much space game covers may take. The least recently seen go first."
 msgstr "游戏封面最多可占用多少空间。最久没看的最先清除。"
+
+#: romm/config.py
+msgid "How the Collections screen shows your collections. Covers shows three of each one's covers, ten to a screen; Cards a mosaic beside the whole name, nine to a screen; List a row each, the most at once. Actions on the Collections screen switches it too."
+msgstr "“合集”屏幕显示合集的方式。封面：每个合集显示三张封面，一屏十个；卡片：名称旁带拼图，一屏九个；列表：每个一行，一次显示最多。在“合集”屏幕用“操作”也可切换。"
 
 #: romm/config.py
 msgid "How the clicks and chimes sound"
@@ -8940,6 +9313,10 @@ msgstr "让联机游玩和串流保持流畅"
 #: romm/config.py rbui/screens/welcome.py
 msgid "Language"
 msgstr "语言"
+
+#: romm/config.py
+msgid "Larger text for reading from the couch"
+msgstr "更大的文字，坐在沙发上也能看清"
 
 #: romm/config.py
 msgid "Least recently seen covers are removed first"
@@ -9042,6 +9419,10 @@ msgstr "应用关闭时也接收游戏"
 msgid "Region, language and series"
 msgstr "地区、语言和系列"
 
+#: romm/config.py
+msgid "Rows, compact rows or covers"
+msgstr "行、紧凑行或封面"
+
 #: romm/config.py rbui/screens/settings.py rbui/screens/welcome.py
 msgid "Server address"
 msgstr "服务器地址"
@@ -9083,8 +9464,16 @@ msgid "Switch keys from your RomM"
 msgstr "来自你 RomM 的 Switch 密钥"
 
 #: romm/config.py
+msgid "Tell RomM what I play"
+msgstr "告诉 RomM 我在玩什么"
+
+#: romm/config.py
 msgid "Tells EmulationStation the game's region (its flag), languages and series, from RomM's file-name tags and metadata."
 msgstr "根据 RomM 的文件名标签和元数据，告诉 EmulationStation 游戏的地区（旗帜）、语言和系列。"
+
+#: romm/config.py
+msgid "Text size"
+msgstr "文字大小"
 
 #: romm/config.py
 msgid "The app's menus and messages in your language. Game names, descriptions and platform names come from RomM as they are. Spotted a wrong translation? The Translating page of the documentation says how to fix it."
@@ -9131,14 +9520,14 @@ msgid "The next game downloads while one unpacks. Turn it off on slow storage (S
 msgstr "一个游戏解包时，下一个游戏开始下载。在慢速存储（SD 卡、U 盘）上请关闭。"
 
 #: romm/config.py
+msgid "The order of the collections on Home's Collections tab. Recently opened puts the ones you opened lately on this box first; Favourites first puts the ones you marked as favourites in RomM first. The rest follow from A to Z."
+msgstr "主页“合集”标签里合集的排列顺序。“最近打开”把你最近在本机打开的排在前面；“收藏优先”把你在 RomM 里收藏的排在前面。其余按 A 到 Z。"
+
+#: romm/config.py
 msgid "The set of sounds the app makes: the clicks as you browse and the chimes of a popup. Classic is how it always sounded. Each step plays the new style. Browsing sounds and Popup sounds, below, set how loud they are."
 msgstr "应用发出的声音：浏览时的点击声和弹出提示的提示音。“经典”是它一直以来的声音。每切换一档都会播放新风格。下方的“浏览音效”和“提示音”设置音量。"
 
-#: romm/config.py
-msgid "The size of the collection mosaics on the Collections screen: Small shows six a shelf, Medium five, Large four; the wall follows with seven, six or four a row."
-msgstr "“合集”界面里合集拼贴的大小：“小”每个书架六个，“中”五个，“大”四个；墙面每行相应是七、六或四个。"
-
-#: romm/config.py rbui/screens/home.py rbui/screens/themes.py
+#: romm/config.py rbui/screens/collection.py rbui/screens/home.py rbui/screens/themes.py
 msgid "Theme"
 msgstr "主题"
 
@@ -9199,6 +9588,10 @@ msgid "When you leave RomM-o-Cera, the queue keeps going in the background, also
 msgstr "你退出 RomM-o-Cera 后，队列会在后台继续，你玩游戏时也一样。"
 
 #: romm/config.py
+msgid "Which collections Home shows first"
+msgstr "主页优先显示哪些合集"
+
+#: romm/config.py
 msgid "Which face button confirms. Batocera's default is the bottom one."
 msgstr "哪个主按键用于确认。Batocera 默认是下方的那个。"
 
@@ -9233,6 +9626,10 @@ msgstr "你的 RomM 地址，如 https://romm.example.com。按 {A} 编辑。普
 #: romm/config.py
 msgid "Your own prod.keys and title.keys, for Eden"
 msgstr "你自己的 prod.keys 和 title.keys，供 Eden 使用"
+
+#: romm/config.py
+msgid "Your plays here show in RomM"
+msgstr "你在这里的游玩会显示在 RomM 里"
 
 #. the hour 0:00, where download hours start or end ("midnight – 6 am")
 #: romm/config.py
@@ -9738,11 +10135,11 @@ msgstr "下载中"
 msgid "Error (%s)"
 msgstr "错误（%s）"
 
-#: romm/downloader.py rbui/screens/box_data.py rbui/screens/downloads.py
+#: romm/downloader.py rbui/screens/box_data.py rbui/screens/downloads.py rbui/screens/gamebrowse.py
 msgid "Failed"
 msgstr "失败"
 
-#: romm/downloader.py rbui/screens/downloads.py rbui/screens/jukebox.py
+#: romm/downloader.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/jukebox.py rbui/widgets/spotlight.py
 msgid "Paused"
 msgstr "已暂停"
 
@@ -9850,7 +10247,7 @@ msgstr "更新和 DLC 已就绪，但 %s"
 msgid "Waiting for download hours"
 msgstr "等待下载时段"
 
-#: romm/downloader.py rbui/screens/downloads.py
+#: romm/downloader.py rbui/screens/downloads.py rbui/screens/game.py
 msgid "Waiting to unpack"
 msgstr "等待解包"
 
@@ -10062,6 +10459,15 @@ msgstr "现在无法读取 installed.json，所以没有记录任何内容；请
 msgid "installed.json is damaged and couldn't be copied aside, so nothing was recorded"
 msgstr "installed.json 已损坏，也无法复制备份，所以没有记录任何内容"
 
+#: romm/mine.py rbui/screens/collection.py rbui/screens/home.py
+msgid "Backlog"
+msgstr "待玩清单"
+
+#. RomM's own name for this mark: write it as RomM's web page shows it in your language
+#: romm/mine.py
+msgid "Backlogged"
+msgstr "待玩"
+
 #. RomM's own name for this status: write it as RomM's web page shows it in your language
 #: romm/mine.py
 msgid "Completed 100%"
@@ -10081,6 +10487,11 @@ msgstr "未完成"
 #: romm/mine.py
 msgid "Never Playing"
 msgstr "不打算玩"
+
+#. RomM's own name for this mark: write it as RomM's web page shows it in your language
+#: romm/mine.py rbui/screens/collection.py rbui/screens/home.py
+msgid "Now Playing"
+msgstr "正在玩"
 
 #. RomM's own name for this status: write it as RomM's web page shows it in your language
 #: romm/mine.py
@@ -10576,11 +10987,11 @@ msgstr "不可用"
 msgid "Not on this CPU"
 msgstr "此 CPU 不支持"
 
-#: romm/tools.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/settings.py rbui/screens/welcome.py
+#: romm/tools.py rbui/modals.py rbui/screens/home.py rbui/screens/music.py rbui/screens/settings.py rbui/screens/welcome.py rbui/widgets/chips.py
 msgid "Off"
 msgstr "关"
 
-#: romm/tools.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/settings.py rbui/screens/welcome.py
+#: romm/tools.py rbui/modals.py rbui/screens/home.py rbui/screens/music.py rbui/screens/settings.py rbui/screens/welcome.py rbui/widgets/chips.py
 msgid "On"
 msgstr "开"
 
@@ -10903,7 +11314,7 @@ msgstr "发布版缺少 %s"
 msgid "Release zip is unexpectedly large"
 msgstr "发布版 zip 异常地大"
 
-#: romm/update.py rbui/screens/games.py rbui/screens/jukebox.py
+#: romm/update.py rbui/screens/game.py rbui/screens/jukebox.py
 msgid "Released"
 msgstr "发布于"
 

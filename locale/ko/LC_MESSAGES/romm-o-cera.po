@@ -157,7 +157,7 @@ msgstr "다시 쓰는 중"
 msgid "Starting"
 msgstr "시작 중"
 
-#: rb_chd.py romm/ps4.py rbui/screens/downloads.py
+#: rb_chd.py romm/ps4.py rbui/screens/downloads.py rbui/screens/game.py
 msgid "Unpacking"
 msgstr "압축 해제 중"
 
@@ -535,6 +535,10 @@ msgstr[0] "RomM에서 유지 중인 컬렉션 {n:,}개에 추가됨: {games} 대
 msgid "All discs are already on this box"
 msgstr "모든 디스크가 이미 이 기기에 있습니다"
 
+#: rbui/app.py rbui/modals.py rbui/screens/about.py rbui/screens/base.py rbui/screens/box.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/devicepair.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/gamebrowse.py rbui/screens/gamenight.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/platforms.py rbui/screens/search.py rbui/screens/settings.py rbui/screens/space.py rbui/screens/themes.py rbui/screens/unseen.py rbui/screens/welcome.py
+msgid "Back"
+msgstr "뒤로"
+
 #: rbui/app.py
 msgid "Cancelled in RomM: %s"
 msgstr "RomM에서 취소됨: %s"
@@ -542,6 +546,10 @@ msgstr "RomM에서 취소됨: %s"
 #: rbui/app.py
 msgid "Changes one setting in %s and keeps a copy of it"
 msgstr "%s의 설정 하나를 바꾸고 사본을 보관합니다"
+
+#: rbui/app.py rbui/modals.py rbui/screens/music.py rbui/screens/settings.py rbui/screens/welcome.py
+msgid "Choose"
+msgstr "선택"
 
 #: rbui/app.py
 msgid "Connecting…"
@@ -647,7 +655,7 @@ msgstr "Eden이 업데이트와 DLC를 불러오게 하시겠습니까?"
 msgid "Menu music's playlists and single games were another RomM's: they're switched off here"
 msgstr "메뉴 음악의 플레이리스트와 단일 게임은 다른 RomM의 것이어서 여기서는 꺼졌습니다"
 
-#: rbui/app.py rbui/screens/games.py rbui/widgets/hero.py
+#: rbui/app.py rbui/screens/game.py rbui/screens/games.py rbui/widgets/hero.py rbui/widgets/spotlight.py
 msgid "No Batocera system for this platform"
 msgstr "이 플랫폼에 맞는 Batocera 시스템이 없습니다"
 
@@ -675,7 +683,7 @@ msgstr "%s: 지금 플레이하시겠습니까?"
 msgid "Play anyway"
 msgstr "그래도 플레이"
 
-#: rbui/app.py rbui/screens/backlog.py rbui/widgets/hero.py
+#: rbui/app.py rbui/screens/backlog.py rbui/screens/game.py rbui/screens/gamenight.py rbui/widgets/hero.py rbui/widgets/spotlight.py
 msgid "Play now"
 msgstr "지금 플레이"
 
@@ -779,7 +787,7 @@ msgstr "roms/%(folder)s에 저장됩니다. 이후 여유 공간 %(free)s."
 msgid "Saves to roms/%(folder)s; it waits for space (keeping %(keep)s free)."
 msgstr "roms/%(folder)s에 저장됩니다. 공간을 기다립니다(%(keep)s 여유 유지)."
 
-#: rbui/app.py rbui/widgets/hero.py
+#: rbui/app.py
 msgid "Saves to roms/%s."
 msgstr "roms/%s에 저장됩니다."
 
@@ -806,6 +814,11 @@ msgstr "설정을 기본값으로 초기화했습니다; 이전 파일은 보관
 #: rbui/app.py
 msgid "Starting %s…"
 msgstr "%s 시작 중…"
+
+#. the safe choice when quitting: stay in the app
+#: rbui/app.py
+msgid "Stay"
+msgstr "머물기"
 
 #: rbui/app.py
 msgid "Stopping after the file it's on…"
@@ -921,7 +934,7 @@ msgid "{:,} download waiting — paused (Activity, {{X}} Actions resumes)"
 msgid_plural "{:,} downloads waiting — paused (Activity, {{X}} Actions resumes)"
 msgstr[0] "다운로드 {:,}개 대기 중 - 일시정지됨 (활동, {{X}} 작업에서 재개)"
 
-#: rbui/app.py rbui/screens/collection.py rbui/screens/games.py rbui/screens/home.py
+#: rbui/app.py rbui/screens/collection.py rbui/screens/gamebrowse.py rbui/screens/home.py rbui/screens/platforms.py rbui/widgets/grid.py
 msgid "{:,} game"
 msgid_plural "{:,} games"
 msgstr[0] "게임 {:,}개"
@@ -960,7 +973,7 @@ msgid "%(playlist)s and %(more)d more playlists still point at it: they are kept
 msgid_plural "%(playlist)s and %(more)d more playlists still point at it: they are kept."
 msgstr[0] "%(playlist)s 외 플레이리스트 %(more)d개가 아직 이 파일을 가리킵니다: 유지됩니다."
 
-#: rbui/modals.py rbui/screens/box.py rbui/screens/downloads.py rbui/screens/home.py rbui/screens/space.py
+#: rbui/modals.py rbui/screens/box.py rbui/screens/platforms.py rbui/screens/space.py
 msgid "%s free"
 msgstr "%s 여유"
 
@@ -992,11 +1005,11 @@ msgstr "(업데이트와 DLC를 찾지 못했습니다: %s)"
 msgid "(Couldn't look up the other discs: %s)"
 msgstr "(다른 디스크를 찾지 못했습니다: %s)"
 
-#: rbui/modals.py rbui/screens/collection.py
+#: rbui/modals.py
 msgid "All {:,}"
 msgstr "전체 {:,}"
 
-#: rbui/modals.py rbui/screens/games.py
+#: rbui/modals.py rbui/screens/installed.py
 msgid "Already here: %s"
 msgstr "이미 있음: %s"
 
@@ -1012,9 +1025,9 @@ msgstr "다른 버전"
 msgid "Asking RomM…"
 msgstr "RomM에 묻는 중…"
 
-#: rbui/modals.py rbui/screens/about.py rbui/screens/base.py rbui/screens/box.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/devicepair.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/settings.py rbui/screens/space.py rbui/screens/themes.py rbui/screens/unseen.py rbui/screens/welcome.py
-msgid "Back"
-msgstr "뒤로"
+#: rbui/modals.py rbui/screens/music.py rbui/screens/settings.py rbui/screens/themes.py
+msgid "Change"
+msgstr "변경"
 
 #: rbui/modals.py
 msgid "Couldn't ask RomM: %s"
@@ -1043,11 +1056,15 @@ msgid "Delete from this box"
 msgstr "이 기기에서 삭제"
 
 #: rbui/modals.py
+msgid "Deletes %s."
+msgstr "%s을(를) 삭제합니다."
+
+#: rbui/modals.py
 msgid "Disc %s not in RomM"
 msgid_plural "Disc %s not in RomM"
 msgstr[0] "RomM에 없는 디스크: %s"
 
-#: rbui/modals.py rbui/screens/backlog.py rbui/screens/compare.py rbui/screens/settings.py rbui/widgets/hero.py
+#: rbui/modals.py rbui/screens/backlog.py rbui/screens/compare.py rbui/screens/game.py rbui/screens/settings.py rbui/widgets/hero.py
 msgid "Download"
 msgstr "다운로드"
 
@@ -1083,7 +1100,7 @@ msgstr "이 디스크 다시 다운로드"
 msgid "Download with its %s"
 msgstr "%s 포함 다운로드"
 
-#: rbui/modals.py rbui/screens/backlog.py
+#: rbui/modals.py
 msgid "Download {:,}"
 msgstr "{:,}개 다운로드"
 
@@ -1091,7 +1108,7 @@ msgstr "{:,}개 다운로드"
 msgid "Every game here is on this box or already queued."
 msgstr "여기 있는 게임은 모두 이 기기에 있거나 이미 대기열에 있습니다."
 
-#: rbui/modals.py
+#: rbui/modals.py rbui/screens/box.py
 msgid "Fill in"
 msgstr "채우기"
 
@@ -1108,25 +1125,25 @@ msgstr[0] "게임 {:,}개의 정보를 채우시겠습니까?"
 msgid "Fill in {:,}"
 msgstr "{:,}개 채우기"
 
-#: rbui/modals.py rbui/screens/backlog.py rbui/screens/space.py
+#: rbui/modals.py rbui/screens/backlog.py rbui/screens/box.py rbui/screens/space.py
 msgid "Free up space"
 msgstr "공간 확보"
 
 #: rbui/modals.py
-msgid "Frees %(size)s (%(n)d file)"
-msgid_plural "Frees %(size)s (%(n)d files)"
-msgstr[0] "%(size)s 확보 (파일 %(n)d개)"
+msgid "Frees %(size)s (%(n)d file). Saves are kept; download it again any time"
+msgid_plural "Frees %(size)s (%(n)d files). Saves are kept; download it again any time"
+msgstr[0] "%(size)s 확보(파일 %(n)d개). 세이브는 유지되며 언제든 다시 다운로드할 수 있습니다"
 
-#: rbui/modals.py rbui/screens/installed.py
-msgid "Frees %s"
-msgstr "%s 확보"
+#: rbui/modals.py
+msgid "Frees %s. Saves are kept; download them again any time"
+msgstr "%s 확보. 세이브는 유지되며 언제든 다시 다운로드할 수 있습니다"
 
 #: rbui/modals.py
 msgid "Game info queued for {:,} games — saved when you leave RomM-o-Cera"
 msgid_plural "Game info queued for {:,} games — saved when you leave RomM-o-Cera"
 msgstr[0] "게임 {:,}개의 정보를 대기열에 추가함 - RomM-o-Cera를 나갈 때 저장됩니다"
 
-#: rbui/modals.py rbui/screens/compress.py
+#: rbui/modals.py rbui/screens/box.py rbui/screens/compress.py
 msgid "Games"
 msgstr "게임"
 
@@ -1210,7 +1227,7 @@ msgstr "게임만"
 msgid "Pick games on this box to delete; back here after"
 msgstr "이 기기에서 삭제할 게임 고르기 (끝나면 여기로 돌아옴)"
 
-#: rbui/modals.py rbui/screens/games.py rbui/screens/jukebox.py rbui/screens/music.py
+#: rbui/modals.py rbui/screens/jukebox.py rbui/screens/music.py
 msgid "Platform"
 msgstr "플랫폼"
 
@@ -1246,7 +1263,7 @@ msgstr "RomM에 이 게임의 파일이 더 이상 없습니다: RomM 라이브�
 msgid "Space on this box"
 msgstr "이 기기의 저장 공간"
 
-#: rbui/modals.py rbui/screens/check.py rbui/screens/home.py
+#: rbui/modals.py rbui/screens/check.py rbui/screens/home.py rbui/screens/platforms.py
 msgid "Still loading platforms…"
 msgstr "플랫폼 불러오는 중…"
 
@@ -1286,6 +1303,11 @@ msgstr "이 드라이브의 총 용량은 %s입니다: 이 플랫폼은 통째�
 #: rbui/modals.py
 msgid "This platform has no Batocera system to put it in."
 msgstr "이 플랫폼을 넣을 Batocera 시스템이 없습니다."
+
+#. the A button's hint on a music source: turns it on or off
+#: rbui/modals.py rbui/screens/music.py
+msgid "Turn on/off"
+msgstr "켜기/끄기"
 
 #: rbui/modals.py
 msgid "Whole platforms download only when every game fits: free up %s first, or pick fewer."
@@ -1332,7 +1354,7 @@ msgstr "디스크를 각각 따로 표시"
 msgid "free afterwards"
 msgstr "이후 여유 공간"
 
-#: rbui/modals.py
+#: rbui/modals.py rbui/screens/home.py
 msgid "game"
 msgid_plural "games"
 msgstr[0] "게임"
@@ -1585,14 +1607,6 @@ msgstr "Wii U를 .wux로 변환하고 Wii U 디스크를 복호화하는 선택 
 msgid "Optional download for Xbox 360 to .zar, and inside wuatool for Wii U's .wua (commit {wiiu_zarchive_commit}). Licenses and source are on the xbox360-tools and wiiu-tools releases."
 msgstr "Xbox 360을 .zar로 변환하는 선택 다운로드이며, Wii U의 .wua용 wuatool에도 들어 있습니다 (커밋 {wiiu_zarchive_commit}). 라이선스와 소스는 xbox360-tools와 wiiu-tools 릴리스에 있습니다."
 
-#: rbui/screens/about.py rbui/screens/base.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py
-msgid "Page down"
-msgstr "페이지 아래로"
-
-#: rbui/screens/about.py rbui/screens/base.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py
-msgid "Page up"
-msgstr "페이지 위로"
-
 #: rbui/screens/about.py
 msgid "Part of Batocera."
 msgstr "Batocera의 일부입니다."
@@ -1691,30 +1705,17 @@ msgid_plural "{:,} projects"
 msgstr[0] "프로젝트 {:,}개"
 
 #: rbui/screens/backlog.py
-msgid "%(n)d fits now · %(size)s"
-msgid_plural "%(n)d fit now · %(size)s"
-msgstr[0] "지금 가능 %(n)d개 · %(size)s"
-
-#: rbui/screens/backlog.py
 msgid "%(n)d waits for space · %(size)s"
 msgid_plural "%(n)d wait for space · %(size)s"
 msgstr[0] "%(n)d개 공간 대기 · %(size)s"
 
 #: rbui/screens/backlog.py
-msgid "%s free after the queue"
-msgstr "대기열 이후 여유 %s"
+msgid "Download all"
+msgstr "모두 다운로드"
 
 #: rbui/screens/backlog.py
-msgid "All of them wait for room."
-msgstr "모두 공간이 생기기를 기다립니다."
-
-#: rbui/screens/backlog.py
-msgid "Already on this box. Playing it is a press away."
-msgstr "이미 이 기기에 있습니다. 바로 플레이할 수 있습니다."
-
-#: rbui/screens/backlog.py rbui/screens/collection.py rbui/screens/home.py
-msgid "Backlog"
-msgstr "나중에 플레이"
+msgid "Download every game on this list?"
+msgstr "이 목록의 모든 게임을 다운로드하시겠습니까?"
 
 #: rbui/screens/backlog.py
 msgid "Download my backlog"
@@ -1725,6 +1726,14 @@ msgid "Download my backlog?"
 msgstr "나중에 플레이 목록을 다운로드하시겠습니까?"
 
 #: rbui/screens/backlog.py
+msgid "Every game on this list is on this box already, or on its way."
+msgstr "이 목록의 모든 게임이 이미 이 기기에 있거나 받는 중입니다."
+
+#: rbui/screens/backlog.py
+msgid "Every game on this list is on this box or queued"
+msgstr "이 목록의 모든 게임이 이 기기에 있거나 대기열에 있습니다"
+
+#: rbui/screens/backlog.py
 msgid "Every game on your backlog is on this box already, or on its way."
 msgstr "나중에 플레이 목록의 모든 게임이 이미 이 기기에 있거나 오는 중입니다."
 
@@ -1732,29 +1741,25 @@ msgstr "나중에 플레이 목록의 모든 게임이 이미 이 기기에 있�
 msgid "Every game on your backlog is on this box or queued"
 msgstr "나중에 플레이 목록의 모든 게임이 이 기기에 있거나 대기열에 있습니다"
 
-#: rbui/screens/backlog.py
-msgid "Fits now: %s to download."
-msgstr "지금 가능: 다운로드 %s."
-
-#: rbui/screens/backlog.py
-msgid "In the download queue."
-msgstr "다운로드 대기열에 있습니다."
+#: rbui/screens/backlog.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py
+msgid "Facts, screenshots and your RomM notes"
+msgstr "정보, 스크린샷, RomM 메모"
 
 #: rbui/screens/backlog.py
 msgid "In the queue"
 msgstr "대기열에 있음"
 
 #: rbui/screens/backlog.py
-msgid "Its platform has no Batocera system, so it can't come to this box."
-msgstr "이 플랫폼에는 Batocera 시스템이 없어 이 기기로 가져올 수 없습니다."
-
-#: rbui/screens/backlog.py
-msgid "Keeping %s free (Settings)"
-msgstr "%s 여유 유지 (설정)"
-
-#: rbui/screens/backlog.py
 msgid "Loading your backlog…"
 msgstr "나중에 플레이 목록 불러오는 중…"
+
+#: rbui/screens/backlog.py
+msgid "Loading your games…"
+msgstr "게임 불러오는 중…"
+
+#: rbui/screens/backlog.py
+msgid "Mark games as %s in RomM and they show up here."
+msgstr "RomM에서 게임을 %s(으)로 표시하면 여기에 나타납니다."
 
 #. Backlogged is RomM's own name for the status: write it as RomM's web page shows it in your language
 #: rbui/screens/backlog.py
@@ -1765,21 +1770,34 @@ msgstr "RomM에서 게임을 나중에 플레이로 표시하면 여기에 나�
 msgid "No Batocera system"
 msgstr "Batocera 시스템 없음"
 
+#. %s is RomM's own name for a status or mark (Finished, Now Playing)
+#: rbui/screens/backlog.py
+msgid "No games marked %s"
+msgstr "%s(으)로 표시한 게임 없음"
+
+#: rbui/screens/backlog.py rbui/screens/games.py
+msgid "None of these games is on this box yet"
+msgstr "이 기기에 있는 게임이 아직 없습니다"
+
 #: rbui/screens/backlog.py
 msgid "Nothing on your backlog"
 msgstr "나중에 플레이 목록이 비어 있습니다"
 
-#: rbui/screens/backlog.py rbui/screens/box.py rbui/screens/check.py rbui/screens/collection.py rbui/screens/game.py rbui/screens/games.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/versions.py rbui/widgets/hero.py
+#: rbui/screens/backlog.py rbui/screens/box.py rbui/screens/check.py rbui/screens/game.py rbui/screens/gamebrowse.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/versions.py rbui/widgets/spotlight.py
 msgid "On this box"
 msgstr "이 기기"
 
-#: rbui/screens/backlog.py rbui/screens/collection.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/settings.py
-msgid "Open"
-msgstr "열기"
+#: rbui/screens/backlog.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py
+msgid "Open the game page"
+msgstr "게임 페이지 열기"
 
 #: rbui/screens/backlog.py
 msgid "Pick games on this box to delete"
 msgstr "삭제할 게임을 이 기기에서 고르세요"
+
+#: rbui/screens/backlog.py
+msgid "Queued in the list's order."
+msgstr "목록 순서대로 대기열에 추가됩니다."
 
 #: rbui/screens/backlog.py
 msgid "Queued in your backlog's order."
@@ -1789,53 +1807,68 @@ msgstr "나중에 플레이 목록 순서대로 대기열에 추가되었습니�
 msgid "Reload from RomM"
 msgstr "RomM에서 다시 불러오기"
 
-#: rbui/screens/backlog.py
-msgid "Starting now: {fit:,}. Waiting for room: {wait:,}."
-msgstr "지금 시작: {fit:,}개. 공간 대기 중: {wait:,}개."
+#: rbui/screens/backlog.py rbui/screens/games.py
+msgid "Results for \"%s\""
+msgstr "“%s” 검색 결과"
+
+#: rbui/screens/backlog.py rbui/screens/collection.py rbui/screens/gamebrowse.py rbui/screens/games.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/platforms.py rbui/screens/search.py
+msgid "Search"
+msgstr "검색"
+
+#: rbui/screens/backlog.py rbui/screens/compare.py rbui/screens/games.py
+msgid "Show"
+msgstr "표시"
 
 #: rbui/screens/backlog.py
 msgid "Still listing your backlog…"
 msgstr "나중에 플레이 목록 읽는 중…"
 
 #: rbui/screens/backlog.py
-msgid "Waits for space · %s"
-msgstr "공간 대기 · %s"
+msgid "Still listing your games…"
+msgstr "게임 목록을 아직 만드는 중…"
 
 #: rbui/screens/backlog.py
-msgid "Waits for space: it starts once there's room."
-msgstr "공간 대기: 공간이 생기면 시작됩니다."
+msgid "The games you marked %s in RomM"
+msgstr "RomM에서 %s(으)로 표시한 게임"
+
+#: rbui/screens/backlog.py rbui/screens/search.py
+msgid "Type at least 2 characters"
+msgstr "2자 이상 입력하세요"
+
+#: rbui/screens/backlog.py
+msgid "Waits for space"
+msgstr "공간을 기다리는 중"
+
+#: rbui/screens/backlog.py
+msgid "Waits for space · %s"
+msgstr "공간 대기 · %s"
 
 #: rbui/screens/backlog.py
 msgid "Working out what fits…"
 msgstr "들어가는 양 계산 중…"
 
 #: rbui/screens/backlog.py
-msgid "{:,} game not on this box yet"
-msgid_plural "{:,} games not on this box yet"
-msgstr[0] "아직 이 기기에 없는 게임 {:,}개"
+msgid "Your list in RomM"
+msgstr "RomM의 내 목록"
 
-#: rbui/screens/backlog.py rbui/screens/home.py
-msgid "{:,} in RomM"
-msgstr "RomM {:,}개"
-
-#: rbui/screens/backlog.py
-msgid "{X} %s has Free up space."
-msgstr "{X} %s에 공간 확보가 있습니다."
+#: rbui/screens/backlog.py rbui/screens/collection.py
+msgid "Your status"
+msgstr "내 상태"
 
 #: rbui/screens/backlog.py
-msgid "{listed:,} in RomM · {here:,} on this box"
-msgstr "RomM {listed:,}개 · 이 기기 {here:,}개"
+msgid "{X} Actions downloads the whole list."
+msgstr "{X} 작업에서 목록 전체를 다운로드합니다."
 
 #: rbui/screens/backlog.py
 msgid "{n:,} games, {size}"
 msgid_plural "{n:,} games, {size}"
 msgstr[0] "게임 {n:,}개, {size}"
 
-#: rbui/screens/base.py rbui/screens/games.py
+#: rbui/screens/base.py rbui/screens/bios.py rbui/screens/check.py rbui/screens/collection.py rbui/screens/compare.py rbui/screens/gamebrowse.py rbui/screens/installed.py rbui/screens/unseen.py
 msgid "%s. Go back and open it again to try once more."
 msgstr "%s. 뒤로 갔다가 다시 열어 한 번 더 시도하세요."
 
-#: rbui/screens/base.py
+#: rbui/screens/base.py rbui/screens/gamebrowse.py
 msgid "Act on {:,}"
 msgid_plural "Act on {:,}"
 msgstr[0] "{:,}개에 실행"
@@ -1849,7 +1882,7 @@ msgid "Couldn't load this list"
 msgstr "이 목록을 불러오지 못했습니다"
 
 #. Pick: the A button's hint that ticks the focused item, to act on several at once
-#: rbui/screens/base.py rbui/screens/games.py rbui/screens/home.py rbui/screens/music.py
+#: rbui/screens/base.py rbui/screens/gamebrowse.py rbui/screens/music.py rbui/screens/platforms.py
 msgid "Pick"
 msgstr "선택"
 
@@ -1887,7 +1920,7 @@ msgstr "항목 여러 개 선택"
 msgid "Select"
 msgstr "선택"
 
-#: rbui/screens/base.py rbui/screens/home.py
+#: rbui/screens/base.py rbui/screens/gamebrowse.py rbui/screens/platforms.py
 msgid "Stop picking"
 msgstr "선택 중지"
 
@@ -1923,7 +1956,7 @@ msgid "%d missing everywhere"
 msgid_plural "%d missing everywhere"
 msgstr[0] "어디에도 없음 %d개"
 
-#: rbui/screens/bios.py rbui/screens/compare.py rbui/screens/compress.py rbui/screens/games.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/space.py
+#: rbui/screens/bios.py rbui/screens/collection.py rbui/screens/compare.py rbui/screens/compress.py rbui/screens/gamebrowse.py rbui/screens/games.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/space.py
 msgid "A–Z"
 msgstr "A–Z"
 
@@ -1936,7 +1969,7 @@ msgid "BIOS installed: %d file"
 msgid_plural "BIOS installed: %d files"
 msgstr[0] "설치된 BIOS: 파일 %d개"
 
-#: rbui/screens/bios.py rbui/screens/box.py
+#: rbui/screens/bios.py
 msgid "Checking BIOS files…"
 msgstr "BIOS 파일 확인 중…"
 
@@ -2009,17 +2042,13 @@ msgstr "RomM에 있음"
 msgid "shadPS4 loads parts of a PS4's own firmware for some games: decrypted modules from your own console, as a zip in your RomM's PS4 firmware. None come with the app."
 msgstr "shadPS4는 일부 게임을 위해 PS4 자체 펌웨어의 일부를 불러옵니다: 본인 콘솔에서 복호화한 모듈이며, RomM의 PS4 펌웨어에 zip으로 들어 있어야 합니다. 앱에는 포함되어 있지 않습니다."
 
-#: rbui/screens/box.py rbui/screens/check.py
-msgid "%(checked)d checked, %(matched)d matched to RomM."
-msgstr "%(checked)d개 확인, RomM과 %(matched)d개 일치."
-
-#: rbui/screens/box.py
-msgid "%(free)s free of %(total)s"
-msgstr "%(free)s 여유 / 전체 %(total)s"
-
 #: rbui/screens/box.py
 msgid "%(free)s free: under the %(keep)s kept free"
 msgstr "%(free)s 여유: 유지할 여유 공간 %(keep)s보다 적음"
+
+#: rbui/screens/box.py
+msgid "%(head)s: %(what)s. Checks says what to do."
+msgstr "%(head)s: %(what)s. 검사에서 할 일을 안내합니다."
 
 #: rbui/screens/box.py rbui/screens/compress.py
 msgid "%(n)s game, %(size)s"
@@ -2045,12 +2074,7 @@ msgid "%s conversion failed: retry from here"
 msgid_plural "%s conversions failed: retry from here"
 msgstr[0] "변환 %s개 실패: 여기서 다시 시도"
 
-#: rbui/screens/box.py
-msgid "%s converting"
-msgid_plural "%s converting"
-msgstr[0] "%s개 변환 중"
-
-#: rbui/screens/box.py
+#: rbui/screens/box.py rbui/screens/downloads.py
 msgid "%s could be smaller"
 msgstr "%s개 더 작게 만들 수 있음"
 
@@ -2065,9 +2089,9 @@ msgid_plural "%s differ"
 msgstr[0] "다름 %s개"
 
 #: rbui/screens/box.py
-msgid "%s differ from RomM"
+msgid "%s differs from RomM"
 msgid_plural "%s differ from RomM"
-msgstr[0] "RomM과 다름 %s개"
+msgstr[0] "%s개가 RomM과 다릅니다"
 
 #: rbui/screens/box.py
 msgid "%s empty leftover to clean up"
@@ -2103,31 +2127,17 @@ msgid_plural "%s systems missing files, not in RomM"
 msgstr[0] "RomM에도 없는 파일이 빠진 시스템 %s개"
 
 #: rbui/screens/box.py
-msgid "%s system more"
-msgid_plural "%s systems more"
-msgstr[0] "시스템 %s개 더"
-
-#: rbui/screens/box.py
 msgid "%s waiting for a quiet moment"
 msgid_plural "%s waiting for a quiet moment"
 msgstr[0] "한가할 때를 기다리는 %s개"
 
 #: rbui/screens/box.py
-msgid "%s without games here"
-msgid_plural "%s without games here"
-msgstr[0] "게임이 없는 %s개"
-
-#: rbui/screens/box.py
-msgid "A few things to look at"
-msgstr "확인할 항목 몇 가지"
-
-#: rbui/screens/box.py
 msgid "A quick check looks for missing tracks, damaged zips and cut-short discs, and compares sizes with RomM. It takes a few minutes."
 msgstr "빠른 검사는 빠진 트랙, 손상된 zip, 중간에 끊긴 디스크를 찾고 RomM과 크기를 비교합니다. 몇 분 걸립니다."
 
-#: rbui/screens/box.py
-msgid "Activity shows them too, beside the downloads."
-msgstr "활동에서도 다운로드 옆에 표시됩니다."
+#: rbui/screens/box.py rbui/screens/check.py
+msgid "A quick check takes a few minutes"
+msgstr "빠른 검사는 몇 분 걸립니다"
 
 #: rbui/screens/box.py
 msgid "All %s system complete"
@@ -2138,13 +2148,21 @@ msgstr[0] "시스템 %s개 모두 완료"
 msgid "All good on %s"
 msgstr "%s 이상 없음"
 
-#: rbui/screens/box.py
-msgid "Also: %s"
-msgstr "그 밖에: %s"
+#: rbui/screens/box.py rbui/screens/check.py
+msgid "Archives a system doesn't take, games in the wrong folder"
+msgstr "시스템이 받지 않는 압축 파일, 잘못된 폴더의 게임"
 
 #: rbui/screens/box.py
 msgid "Art, videos, descriptions from RomM"
 msgstr "RomM의 아트워크, 영상, 설명"
+
+#: rbui/screens/box.py
+msgid "BIOS"
+msgstr "BIOS"
+
+#: rbui/screens/box.py rbui/screens/installed.py rbui/screens/space.py
+msgid "Biggest first"
+msgstr "큰 순"
 
 #: rbui/screens/box.py
 msgid "Biggest systems"
@@ -2158,15 +2176,27 @@ msgstr "드라이브를 읽을 수 없음"
 msgid "Check games"
 msgstr "게임 검사"
 
+#: rbui/screens/box.py rbui/screens/check.py
+msgid "Check now"
+msgstr "지금 검사"
+
 #: rbui/screens/box.py
 msgid "Checking…"
 msgstr "확인 중…"
+
+#: rbui/screens/box.py
+msgid "Checks"
+msgstr "검사"
+
+#: rbui/screens/box.py rbui/screens/space.py
+msgid "Clean up leftovers"
+msgstr "잔여 파일 정리"
 
 #: rbui/screens/box.py rbui/screens/compress.py
 msgid "Compress"
 msgstr "압축"
 
-#: rbui/screens/box.py
+#: rbui/screens/box.py rbui/screens/downloads.py
 msgid "Compress games already here"
 msgstr "이미 있는 게임 압축"
 
@@ -2184,14 +2214,6 @@ msgid_plural "Converting, %s waiting"
 msgstr[0] "변환 중, %s개 대기"
 
 #: rbui/screens/box.py
-msgid "Damaged games can be downloaded again; saves follow."
-msgstr "손상된 게임은 다시 다운로드할 수 있으며 세이브도 따라옵니다."
-
-#: rbui/screens/box.py
-msgid "Delete any of them; saves and states are kept."
-msgstr "어느 것이든 삭제할 수 있으며 세이브와 스테이트는 유지됩니다."
-
-#: rbui/screens/box.py
 msgid "Descriptions, screenshots, box art, logos, videos and manuals from RomM, matched by file name. Only what's empty is filled: your own scrapes and edits are never replaced."
 msgstr "RomM의 설명, 스크린샷, 박스 아트, 로고, 영상, 매뉴얼을 파일 이름으로 맞춰 가져옵니다. 비어 있는 항목만 채우며 직접 스크랩하거나 수정한 내용은 바꾸지 않습니다."
 
@@ -2200,8 +2222,24 @@ msgid "Disc games are compressed in the background after they download, while no
 msgstr "디스크 게임은 다운로드 후 플레이 중이 아닐 때 백그라운드에서 압축됩니다."
 
 #: rbui/screens/box.py
+msgid "Downloads wait rather than fill it: %s stays free."
+msgstr "다운로드는 가득 채우지 않고 기다립니다. %s는 비워 둡니다."
+
+#: rbui/screens/box.py
+msgid "Downloads wait until there's room: %s is kept free."
+msgstr "다운로드는 공간이 생길 때까지 기다립니다. %s는 비워 둡니다."
+
+#: rbui/screens/box.py
 msgid "Every disc game here that a converter supports is compressed already (or queued)."
 msgstr "변환기가 지원하는 이곳의 디스크 게임은 모두 압축되었거나 대기열에 있습니다."
+
+#: rbui/screens/box.py rbui/screens/space.py
+msgid "Every game on the box, least played first"
+msgstr "기기의 모든 게임, 적게 플레이한 순"
+
+#: rbui/screens/box.py
+msgid "Every system RomM has, in one go"
+msgstr "RomM의 모든 시스템을 한 번에"
 
 #: rbui/screens/box.py
 msgid "Everything here looks fine"
@@ -2211,17 +2249,38 @@ msgstr "모두 이상 없어 보입니다"
 msgid "Fetch %s"
 msgstr "%s 가져오기"
 
+#: rbui/screens/box.py rbui/screens/box_data.py
+msgid "Free for downloads"
+msgstr "다운로드용 여유"
+
+#: rbui/screens/box.py rbui/screens/space.py
+msgid "Free up space here"
+msgstr "여기서 공간 확보"
+
+#: rbui/screens/box.py rbui/screens/check.py
+msgid "Full check, %(date)s · %(n)s checked"
+msgid_plural "Full check, %(date)s · %(n)s checked"
+msgstr[0] "전체 검사, %(date)s · %(n)s개 검사 완료"
+
 #: rbui/screens/box.py
-msgid "Files RomM has: get one, or all at once."
-msgstr "RomM에 있는 파일: 하나씩 또는 한꺼번에 가져옵니다."
+msgid "Game info"
+msgstr "게임 정보"
+
+#: rbui/screens/box.py rbui/screens/check.py rbui/screens/unseen.py
+msgid "Games ES can't see"
+msgstr "ES가 인식하지 못하는 게임"
+
+#: rbui/screens/box.py
+msgid "Games copied over another way are in Space, under Free up space."
+msgstr "다른 방법으로 복사한 게임은 저장 공간의 공간 확보에 있습니다."
 
 #: rbui/screens/box.py rbui/screens/home.py rbui/screens/installed.py
 msgid "Games from RomM"
 msgstr "RomM의 게임"
 
-#: rbui/screens/box.py rbui/screens/compress.py
-msgid "Looking through every system…"
-msgstr "모든 시스템 살펴보는 중…"
+#: rbui/screens/box.py rbui/screens/box_data.py
+msgid "Kept free"
+msgstr "유지할 여유"
 
 #: rbui/screens/box.py rbui/screens/check.py rbui/screens/compress.py rbui/screens/space.py
 msgid "Looking…"
@@ -2236,8 +2295,20 @@ msgid "Measuring…"
 msgstr "용량 재는 중…"
 
 #: rbui/screens/box.py
+msgid "No games here"
+msgstr "여기에 게임 없음"
+
+#: rbui/screens/box.py rbui/screens/space.py
+msgid "No games on this box yet."
+msgstr "아직 이 기기에 게임이 없습니다."
+
+#: rbui/screens/box.py
 msgid "No leftovers to clean up."
 msgstr "정리할 잔여 파일이 없습니다."
+
+#: rbui/screens/box.py
+msgid "None of the systems with games here is in RomM."
+msgstr "여기에 게임이 있는 시스템 중 RomM에 있는 것이 없습니다."
 
 #: rbui/screens/box.py
 msgid "None yet"
@@ -2247,13 +2318,21 @@ msgstr "아직 없음"
 msgid "Not checked yet"
 msgstr "아직 검사하지 않음"
 
+#: rbui/screens/box.py rbui/screens/check.py
+msgid "Not fully checked"
+msgstr "완전히 검사하지 못함"
+
 #: rbui/screens/box.py
-msgid "Nothing downloaded with RomM-o-Cera yet. Games copied over another way are in Space, under Free up space."
-msgstr "아직 RomM-o-Cera로 다운로드한 게임이 없습니다. 다른 방법으로 복사한 게임은 저장 공간 › 공간 확보에 있습니다."
+msgid "Nothing downloaded with RomM-o-Cera yet"
+msgstr "RomM-o-Cera로 받은 게임이 아직 없습니다"
 
 #: rbui/screens/box.py rbui/screens/compress.py
 msgid "Nothing left to compress"
 msgstr "압축할 항목 없음"
+
+#: rbui/screens/box.py rbui/screens/installed.py
+msgid "Nothing to convert"
+msgstr "변환할 항목 없음"
 
 #: rbui/screens/box.py
 msgid "Nothing waiting"
@@ -2268,22 +2347,23 @@ msgstr[0] "%(date)s 이상 없음 · %(n)s개는 완전히 검사하지 못함"
 msgid "Nothing wrong found on %s (quick check)"
 msgstr "%s 이상 없음 (빠른 검사)"
 
-#: rbui/screens/box.py
-msgid "One game, or a whole system (that can take hours)."
-msgstr "게임 하나 또는 시스템 전체 (몇 시간 걸릴 수 있음)."
-
 #: rbui/screens/box.py rbui/screens/check.py rbui/screens/installed.py rbui/screens/space.py
 msgctxt "verb"
 msgid "Open"
 msgstr "열기"
 
-#: rbui/screens/box.py
-msgid "Recent"
-msgstr "최근"
+#: rbui/screens/box.py rbui/screens/check.py
+msgid "Quick check"
+msgstr "빠른 검사"
+
+#: rbui/screens/box.py rbui/screens/check.py
+msgid "Quick check, %(date)s · %(n)s checked"
+msgid_plural "Quick check, %(date)s · %(n)s checked"
+msgstr[0] "빠른 검사, %(date)s · %(n)s개"
 
 #: rbui/screens/box.py
-msgid "RomM offline"
-msgstr "RomM 오프라인"
+msgid "Runs while nothing is playing"
+msgstr "플레이 중이 아닐 때 실행됩니다"
 
 #. a screen's name: the drive's space, and freeing some
 #: rbui/screens/box.py rbui/screens/music.py rbui/screens/space.py
@@ -2291,77 +2371,47 @@ msgid "Space"
 msgstr "저장 공간"
 
 #: rbui/screens/box.py
-msgid "To do one system: its game list, then {X}"
-msgstr "시스템 하나만 하려면: 게임 목록에서 {X}"
+msgid "Space unknown"
+msgstr "공간 알 수 없음"
 
-#: rbui/screens/box.py rbui/screens/box_data.py
-msgid "Waiting"
-msgstr "대기"
+#: rbui/screens/box.py
+msgid "Systems RomM can fill in"
+msgstr "RomM이 채울 수 있는 시스템"
+
+#: rbui/screens/box.py
+msgid "The games folder's drive didn't answer. Check that it's plugged in, then come back here."
+msgstr "게임 폴더의 드라이브가 응답하지 않습니다. 연결되어 있는지 확인한 뒤 다시 오세요."
+
+#: rbui/screens/box.py
+msgid "To clean up"
+msgstr "정리할 항목"
 
 #: rbui/screens/box.py rbui/screens/installed.py
 msgid "Waiting for %s"
 msgstr "%s 대기 중"
 
+#: rbui/screens/box.py rbui/screens/installed.py
+msgid "Waiting for space"
+msgstr "공간 대기 중"
+
 #: rbui/screens/box.py rbui/screens/compress.py
-msgid "and %s more"
-msgid_plural "and %s more"
-msgstr[0] "외 %s개"
-
-#: rbui/screens/box.py
-msgid "and %s system more"
-msgid_plural "and %s systems more"
-msgstr[0] "외 시스템 %s개"
-
-#: rbui/screens/box.py
-msgid "biggest first"
-msgstr "용량 큰 순"
-
-#: rbui/screens/box.py
-msgid "can't read the drive"
-msgstr "드라이브를 읽을 수 없음"
-
-#: rbui/screens/box.py
-msgid "full check, %s"
-msgstr "전체 검사, %s"
+msgid "can't convert"
+msgstr "변환할 수 없음"
 
 #: rbui/screens/box.py rbui/screens/compress.py
 msgid "needs a setting"
 msgstr "설정 필요"
 
-#: rbui/screens/box.py
-msgid "not checked yet"
-msgstr "아직 검사하지 않음"
+#: rbui/screens/box.py rbui/screens/compress.py
+msgid "needs its tool"
+msgstr "도구 필요"
 
 #: rbui/screens/box.py
-msgid "not compressed yet, by system"
-msgstr "아직 압축하지 않음, 시스템별"
-
-#: rbui/screens/box.py
-msgid "nothing to convert"
-msgstr "변환할 항목 없음"
-
-#: rbui/screens/box.py
-msgid "of %s"
-msgstr "/ %s"
-
-#: rbui/screens/box.py
-msgid "quick check, %s"
-msgstr "빠른 검사, %s"
-
-#: rbui/screens/box.py rbui/screens/installed.py
-msgid "runs while nothing is playing"
-msgstr "플레이 중이 아닐 때 실행"
-
-#: rbui/screens/box.py
-msgid "systems RomM can fill in"
-msgstr "RomM으로 채울 수 있는 시스템"
-
-#: rbui/screens/box.py
-msgid "systems with games here"
-msgstr "게임이 있는 시스템"
+msgid "of %s on this box"
+msgstr "이 기기의 %s 중"
 
 #. a conversion's target: %s is a file format ("to CHD")
-#: rbui/screens/box.py rbui/screens/box_data.py rbui/screens/compress.py
+#: rbui/screens/box.py rbui/screens/box_data.py rbui/screens/compress.py rbui/screens/downloads.py
 msgid "to %s"
 msgstr "→ %s"
 
@@ -2373,10 +2423,6 @@ msgstr "%(before)s, 현재 %(after)s"
 msgid "%(game)s (%(n)d disc)"
 msgid_plural "%(game)s (%(n)d discs)"
 msgstr[0] "%(game)s (디스크 %(n)d장)"
-
-#: rbui/screens/box_data.py
-msgid "%(hours)d h %(minutes)d min"
-msgstr "%(hours)d시간 %(minutes)d분"
 
 #: rbui/screens/box_data.py
 msgid "%(n)d fetched by RomM-o-Cera, last %(date)s"
@@ -2393,18 +2439,10 @@ msgid "%d file"
 msgid_plural "%d files"
 msgstr[0] "파일 %d개"
 
-#: rbui/screens/box_data.py rbui/screens/music.py
-msgid "%d min"
-msgstr "%d분"
-
 #: rbui/screens/box_data.py
 msgid "%d missing, not in RomM"
 msgid_plural "%d missing, not in RomM"
 msgstr[0] "누락 %d개, RomM에도 없음"
-
-#: rbui/screens/box_data.py
-msgid "%d s"
-msgstr "%d초"
 
 #: rbui/screens/box_data.py
 msgid "%s file"
@@ -2455,11 +2493,7 @@ msgstr "파일 삭제는 위쪽 카드에 표시됩니다. 다운로드는 여�
 msgid "Deleting games shows in the card above. Downloads show here."
 msgstr "게임 삭제는 위쪽 카드에 표시됩니다. 다운로드는 여기에 표시됩니다."
 
-#: rbui/screens/box_data.py
-msgid "Free for downloads"
-msgstr "다운로드용 여유"
-
-#: rbui/screens/box_data.py rbui/screens/compare.py
+#: rbui/screens/box_data.py rbui/screens/compare.py rbui/widgets/spotlight.py
 msgid "Here"
 msgstr "이 기기"
 
@@ -2470,10 +2504,6 @@ msgstr "내 RomM"
 #: rbui/screens/box_data.py
 msgid "Installed"
 msgstr "설치됨"
-
-#: rbui/screens/box_data.py
-msgid "Kept free"
-msgstr "유지할 여유"
 
 #: rbui/screens/box_data.py
 msgid "None here, not in RomM"
@@ -2544,6 +2574,10 @@ msgid "Unpacking files shows in the card above. Downloads show here."
 msgstr "압축 해제는 위쪽 카드에 표시됩니다. 다운로드는 여기에 표시됩니다."
 
 #: rbui/screens/box_data.py
+msgid "Waiting"
+msgstr "대기"
+
+#: rbui/screens/box_data.py
 msgid "Waiting for space. It needs about %(need)s beside the original until the copy checks out (%(free)s free, keeping %(keep)s free). It starts by itself as soon as there's room."
 msgstr "공간 대기 중. 사본이 확인될 때까지 원본 옆에 약 %(need)s의 공간이 필요합니다 (여유 %(free)s, 유지할 여유 %(keep)s). 공간이 생기면 자동으로 시작됩니다."
 
@@ -2551,9 +2585,9 @@ msgstr "공간 대기 중. 사본이 확인될 때까지 원본 옆에 약 %(nee
 msgid "Waiting for space. The copy sits beside the original until it checks out. It starts by itself as soon as there's room."
 msgstr "공간 대기 중. 사본은 확인될 때까지 원본 옆에 있습니다. 공간이 생기면 자동으로 시작됩니다."
 
-#: rbui/screens/box_data.py
-msgid "about %s"
-msgstr "약 %s"
+#: rbui/screens/check.py
+msgid "%(checked)d checked, %(matched)d matched to RomM."
+msgstr "%(checked)d개 확인, RomM과 %(matched)d개 일치."
 
 #: rbui/screens/check.py
 msgid "%(minutes)d:%(seconds)02d elapsed"
@@ -2590,9 +2624,9 @@ msgid_plural "%d damaged"
 msgstr[0] "손상 %d개"
 
 #: rbui/screens/check.py
-msgid "%d differ from RomM"
+msgid "%d differs from RomM"
 msgid_plural "%d differ from RomM"
-msgstr[0] "RomM과 다름 %d개"
+msgstr[0] "%d개가 RomM과 다릅니다"
 
 #: rbui/screens/check.py
 msgid "%s game needs a look"
@@ -2622,20 +2656,12 @@ msgid "%s: only their tracks and disc images were looked at."
 msgstr "%s: 트랙과 디스크 이미지만 살펴봤습니다."
 
 #: rbui/screens/check.py
-msgid "A quick check takes a few minutes"
-msgstr "빠른 검사는 몇 분 걸립니다"
-
-#: rbui/screens/check.py
 msgid "Already queued"
 msgstr "이미 대기열에 있음"
 
 #: rbui/screens/check.py
 msgid "Also checksums every file and verifies CHDs: hours for a big library"
 msgstr "모든 파일의 체크섬도 계산하고 CHD를 검증합니다: 큰 라이브러리는 몇 시간"
-
-#: rbui/screens/check.py
-msgid "Archives a system doesn't take, games in the wrong folder"
-msgstr "시스템이 받지 않는 압축 파일, 잘못된 폴더의 게임"
 
 #: rbui/screens/check.py
 msgid "Archives in a system that doesn't take them, and games in another system's folder. Unpack them, move them where they belong, or delete them."
@@ -2657,10 +2683,6 @@ msgstr "다시 다운로드할 수 없음"
 msgctxt "noun"
 msgid "Check"
 msgstr "검사"
-
-#: rbui/screens/check.py
-msgid "Check now"
-msgstr "지금 검사"
 
 #: rbui/screens/check.py
 msgid "Check stopped; nothing was saved"
@@ -2722,7 +2744,7 @@ msgstr[0] "선택한 게임 %s개를 다시 다운로드하시겠습니까?"
 msgid "Download all damaged again"
 msgstr "손상된 항목 모두 다시 다운로드"
 
-#: rbui/screens/check.py rbui/widgets/hero.py
+#: rbui/screens/check.py rbui/screens/downloads.py rbui/screens/game.py rbui/widgets/spotlight.py
 msgid "Download failed"
 msgstr "다운로드 실패"
 
@@ -2759,17 +2781,8 @@ msgid "Full check"
 msgstr "전체 검사"
 
 #: rbui/screens/check.py
-msgid "Full check, %(date)s · %(n)s checked"
-msgid_plural "Full check, %(date)s · %(n)s checked"
-msgstr[0] "전체 검사, %(date)s · %(n)s개 검사 완료"
-
-#: rbui/screens/check.py
 msgid "Full check, %s"
 msgstr "전체 검사, %s"
-
-#: rbui/screens/check.py rbui/screens/unseen.py
-msgid "Games ES can't see"
-msgstr "ES가 인식하지 못하는 게임"
 
 #. "Games ES can't see" is the name of a row in this list
 #: rbui/screens/check.py
@@ -2818,10 +2831,6 @@ msgid_plural "Not as RomM-o-Cera downloaded them (%(n)s games: put here another 
 msgstr[0] "RomM-o-Cera가 다운로드한 상태가 아니어서 (게임 %(n)s개: 다른 방법으로 넣었거나 이후 바뀜) 다음 파일이 교체됩니다: %(files)s. 옆에 있는 메모, 세이브, 다른 파일은 남습니다."
 
 #: rbui/screens/check.py
-msgid "Not fully checked"
-msgstr "완전히 검사하지 못함"
-
-#: rbui/screens/check.py
 msgid "Not in RomM under this name — can't download it again"
 msgstr "이 이름으로 RomM에 없음 - 다시 다운로드할 수 없음"
 
@@ -2851,17 +2860,8 @@ msgid "Queued to download again"
 msgstr "다시 다운로드하도록 대기열에 추가됨"
 
 #: rbui/screens/check.py
-msgid "Quick check"
-msgstr "빠른 검사"
-
-#: rbui/screens/check.py
 msgid "Quick check looks for missing tracks, damaged zips and cut-short discs, and compares sizes with RomM: a few minutes. Full check (in Actions) also checksums every file: hours for a big library."
 msgstr "빠른 검사는 빠진 트랙, 손상된 zip, 중간에 끊긴 디스크를 찾고 RomM과 크기를 비교합니다: 몇 분. 전체 검사(작업 메뉴)는 모든 파일의 체크섬도 계산합니다: 큰 라이브러리는 몇 시간."
-
-#: rbui/screens/check.py
-msgid "Quick check, %(date)s · %(n)s checked"
-msgid_plural "Quick check, %(date)s · %(n)s checked"
-msgstr[0] "빠른 검사, %(date)s · %(n)s개"
 
 #: rbui/screens/check.py
 msgid "Quick check, %s"
@@ -2984,42 +2984,35 @@ msgstr "대기열에 추가됨"
 msgid "the check itself went wrong (in the log)"
 msgstr "검사 자체에 문제가 생김 (로그 참조)"
 
+#: rbui/screens/collection.py rbui/screens/home.py rbui/screens/music.py rbui/screens/platforms.py
+msgid "%d platform"
+msgid_plural "%d platforms"
+msgstr[0] "플랫폼 %d개"
+
 #: rbui/screens/collection.py
 msgid "%s is no longer kept on this box"
 msgstr "더 이상 이 기기에 유지하지 않음: %s"
 
-#: rbui/screens/collection.py
-msgid "All kept"
-msgstr "유지 중인 항목 전체"
+#: rbui/screens/collection.py rbui/screens/games.py rbui/screens/platforms.py
+msgid "A to Z"
+msgstr "이름순"
 
-#: rbui/screens/collection.py
-msgid "All series"
-msgstr "모든 시리즈"
-
-#: rbui/screens/collection.py
-msgid "All smart"
-msgstr "스마트 컬렉션 전체"
-
-#: rbui/screens/collection.py rbui/screens/settings.py
-msgid "All themes"
-msgstr "모든 테마"
-
-#: rbui/screens/collection.py
-msgid "All top lists"
-msgstr "모든 인기 목록"
-
-#: rbui/screens/collection.py
-msgid "All your collections"
-msgstr "내 컬렉션 전체"
-
-#: rbui/screens/collection.py
-msgid "All {:,} here"
-msgid_plural "All {:,} here"
-msgstr[0] "여기 {:,}개 전체"
+#. the short form of "See all" on a shelf's last tile, over its count
+#: rbui/screens/collection.py rbui/screens/compare.py rbui/screens/game.py rbui/screens/gamebrowse.py rbui/widgets/spotlight.py
+msgid "All"
+msgstr "전체"
 
 #: rbui/screens/collection.py rbui/screens/jukebox.py
 msgid "Browse by"
 msgstr "분류별 보기"
+
+#: rbui/screens/collection.py
+msgid "Browse by RomM"
+msgstr "RomM 기준으로 보기"
+
+#: rbui/screens/collection.py rbui/screens/settings.py
+msgid "Cards"
+msgstr "카드"
 
 #: rbui/screens/collection.py rbui/screens/compare.py rbui/screens/games.py rbui/screens/home.py
 msgid "Collections"
@@ -3029,13 +3022,21 @@ msgstr "컬렉션"
 msgid "Company"
 msgstr "회사"
 
+#: rbui/screens/collection.py rbui/screens/home.py
+msgid "Couldn't load %s"
+msgstr "%s을(를) 불러오지 못했습니다"
+
+#: rbui/screens/collection.py rbui/screens/settings.py rbui/widgets/gamegrid.py
+msgid "Covers"
+msgstr "커버"
+
+#: rbui/screens/collection.py
+msgid "Covers, cards or a list, for every collection"
+msgstr "모든 컬렉션을 커버, 카드, 목록으로"
+
 #: rbui/screens/collection.py rbui/screens/games.py
 msgid "Download %s?"
 msgstr "%s: 다운로드하시겠습니까?"
-
-#: rbui/screens/collection.py
-msgid "Download by themselves"
-msgstr "자동 다운로드"
 
 #: rbui/screens/collection.py rbui/screens/games.py
 msgid "Download the rest"
@@ -3054,6 +3055,10 @@ msgid "Every game in RomM, grouped by game mode. A group opens like any collecti
 msgstr "RomM의 모든 게임을 게임 모드별로 묶었습니다. 그룹은 다른 컬렉션처럼 열리며, 여기 있는 것과 없는 것, 나머지를 받을 용량을 보여 줍니다."
 
 #: rbui/screens/collection.py
+msgid "Every game in RomM, grouped by genre, franchise, series, company and game mode. Your Backlog, Now playing and statuses are there too."
+msgstr "RomM의 모든 게임을 장르, 프랜차이즈, 시리즈, 회사, 게임 모드별로 묶었습니다. 나중에 플레이, 플레이 중, 상태도 여기 있습니다."
+
+#: rbui/screens/collection.py
 msgid "Every game in RomM, grouped by genre. A group opens like any collection: what's here, what isn't, and the size to get the rest."
 msgstr "RomM의 모든 게임을 장르별로 묶었습니다. 그룹은 다른 컬렉션처럼 열리며, 여기 있는 것과 없는 것, 나머지를 받을 용량을 보여 줍니다."
 
@@ -3069,6 +3074,14 @@ msgstr "모든 게임이 이미 이 기기에 있습니다"
 msgid "Every game of the collection."
 msgstr "컬렉션의 모든 게임."
 
+#: rbui/screens/collection.py rbui/screens/home.py
+msgid "Favourite"
+msgstr "즐겨찾기"
+
+#: rbui/screens/collection.py rbui/screens/home.py
+msgid "Favourites first, then A to Z"
+msgstr "즐겨찾기 먼저, 그다음 가나다순"
+
 #: rbui/screens/collection.py
 msgid "Franchise"
 msgstr "프랜차이즈"
@@ -3077,7 +3090,7 @@ msgstr "프랜차이즈"
 msgid "Game mode"
 msgstr "게임 모드"
 
-#: rbui/screens/collection.py rbui/screens/game.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py
+#: rbui/screens/collection.py rbui/screens/game.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py rbui/screens/platforms.py
 msgid "Game night"
 msgstr "오늘의 게임"
 
@@ -3085,7 +3098,7 @@ msgstr "오늘의 게임"
 msgid "Games added to it in RomM download by themselves"
 msgstr "RomM에서 추가된 게임은 자동으로 다운로드됩니다"
 
-#: rbui/screens/collection.py rbui/screens/games.py rbui/screens/jukebox.py
+#: rbui/screens/collection.py rbui/screens/game.py rbui/screens/installed.py rbui/screens/jukebox.py
 msgid "Genre"
 msgstr "장르"
 
@@ -3102,8 +3115,20 @@ msgid "Keeping %s on this box"
 msgstr "이 기기에 유지 중: %s"
 
 #: rbui/screens/collection.py
+msgid "Kept"
+msgstr "유지"
+
+#: rbui/screens/collection.py
 msgid "Kept on this box"
 msgstr "이 기기에 유지 중"
+
+#: rbui/screens/collection.py
+msgid "Kept on this box: new games download by themselves"
+msgstr "이 기기에 유지: 새 게임은 자동으로 다운로드됩니다"
+
+#: rbui/screens/collection.py rbui/screens/settings.py rbui/widgets/gamegrid.py
+msgid "List"
+msgstr "목록"
 
 #: rbui/screens/collection.py
 msgid "List ready — press {X} on the collection again to download it"
@@ -3113,37 +3138,37 @@ msgstr "목록 준비됨 - 컬렉션에서 {X}를 다시 눌러 다운로드하�
 msgid "Listing %s…"
 msgstr "%s 목록 만드는 중…"
 
-#: rbui/screens/collection.py rbui/screens/games.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py
+#: rbui/screens/collection.py rbui/screens/gamebrowse.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py
 msgid "Loading…"
 msgstr "불러오는 중…"
+
+#: rbui/screens/collection.py
+msgid "Make collections in RomM's web page: they show up here, grouped by their names, with how much of each is on this box."
+msgstr "RomM 웹페이지에서 컬렉션을 만들면 여기에 이름별로 묶여 나타나고, 각각 이 기기에 얼마나 있는지도 보입니다."
 
 #: rbui/screens/collection.py
 msgid "Make some in RomM and they show up here, grouped by their names."
 msgstr "RomM에서 만들면 이름별로 묶여 여기에 나타납니다."
 
 #: rbui/screens/collection.py
-msgid "New games"
-msgstr "새 게임"
-
-#: rbui/screens/collection.py
 msgid "No collections"
 msgstr "컬렉션 없음"
 
-#: rbui/screens/collection.py
-msgid "No: %s free"
-msgstr "아니요: %s 여유"
+#: rbui/screens/collection.py rbui/screens/home.py
+msgid "Not loaded"
+msgstr "불러오지 않음"
 
 #: rbui/screens/collection.py
 msgid "Nothing under %s"
 msgstr "%s에 항목 없음"
 
-#: rbui/screens/collection.py
-msgid "Nothing: all of it is here"
-msgstr "없음: 모두 여기 있습니다"
+#: rbui/screens/collection.py rbui/screens/gamenight.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/platforms.py rbui/screens/search.py rbui/screens/settings.py rbui/widgets/spotlight.py
+msgid "Open"
+msgstr "열기"
 
-#: rbui/screens/collection.py rbui/screens/compare.py rbui/screens/games.py rbui/screens/home.py
-msgid "Platforms"
-msgstr "플랫폼"
+#: rbui/screens/collection.py
+msgid "Others"
+msgstr "기타"
 
 #: rbui/screens/collection.py
 msgid "Roll its only game for tonight"
@@ -3171,29 +3196,32 @@ msgid "RomM has no series for its games yet: it fills them in from game metadata
 msgstr "RomM에 아직 게임의 시리즈 정보가 없습니다: 게임 메타데이터에서 채워집니다."
 
 #: rbui/screens/collection.py
+msgid "RomM's lists"
+msgstr "RomM 목록"
+
+#: rbui/screens/collection.py
+msgid "RomM's own collections, and your RomM lists"
+msgstr "RomM 자체 컬렉션과 내 RomM 목록"
+
+#: rbui/screens/collection.py
 msgid "RomM's own grouping"
 msgstr "RomM 자체 분류"
 
 #: rbui/screens/collection.py
-msgid "Room for it"
-msgstr "공간 충분"
-
-#. %s is the name of a row of shelves ("Genres")
-#: rbui/screens/collection.py
-msgid "See all: %s"
-msgstr "전체 보기: %s"
+msgid "RomM's own groupings, by genre, series and more, are on the last tab, RomM's lists."
+msgstr "RomM이 장르, 시리즈 등으로 묶은 컬렉션은 마지막 탭인 RomM 목록에 있습니다."
 
 #: rbui/screens/collection.py
 msgid "Series"
 msgstr "시리즈"
 
-#: rbui/screens/collection.py rbui/screens/jukebox.py
-msgid "Shelves"
-msgstr "선반"
-
 #: rbui/screens/collection.py
 msgid "Smart"
 msgstr "스마트"
+
+#: rbui/screens/collection.py
+msgid "Smart collection"
+msgstr "스마트 컬렉션"
 
 #: rbui/screens/collection.py
 msgid "Stop keeping it on this box"
@@ -3204,70 +3232,56 @@ msgstr "이 기기에 유지 해제"
 msgid "The games you marked as Backlogged in RomM, with what fits on this box now."
 msgstr "RomM에서 나중에 플레이로 표시한 게임과 지금 이 기기에 들어가는 양입니다."
 
+#. Now Playing is RomM's own name for the mark: write it as RomM's web page shows it in your language
+#: rbui/screens/collection.py
+msgid "The games you marked as Now Playing in RomM, with what fits on this box now."
+msgstr "RomM에서 플레이 중으로 표시한 게임과, 지금 이 기기에 들어가는 것"
+
 #: rbui/screens/collection.py
 msgid "Themes"
 msgstr "테마"
 
 #: rbui/screens/collection.py
-msgid "To get"
-msgstr "받을 용량"
-
-#: rbui/screens/collection.py
-msgid "To get the rest"
-msgstr "나머지 용량"
+msgid "Top list"
+msgstr "인기 목록"
 
 #: rbui/screens/collection.py
 msgid "Top lists"
 msgstr "인기 목록"
 
-#: rbui/screens/collection.py
-msgid "Yes, %s free"
-msgstr "예, %s 여유"
+#: rbui/screens/collection.py rbui/screens/gamebrowse.py
+msgid "View"
+msgstr "보기"
 
 #: rbui/screens/collection.py
 msgid "Your RomM list"
 msgstr "내 RomM 목록"
 
 #: rbui/screens/collection.py
-msgid "Your collections"
+msgid "Your RomM lists"
+msgstr "내 RomM 목록"
+
+#: rbui/screens/collection.py rbui/screens/home.py
+msgid "Your collection"
 msgstr "내 컬렉션"
 
 #: rbui/screens/collection.py
-msgid "your RomM list"
-msgstr "내 RomM 목록"
+msgid "Your collections"
+msgstr "내 컬렉션"
+
+#. %s lists RomM's own names for its statuses: "Incomplete, Finished, Retired..."
+#: rbui/screens/collection.py
+msgid "Your games by the status you gave them in RomM: %s."
+msgstr "RomM에서 지정한 상태별 내 게임: %s."
+
+#: rbui/screens/collection.py rbui/screens/jukebox.py
+msgid "Your lists"
+msgstr "내 목록"
 
 #: rbui/screens/collection.py
 msgid "{:,} games, skipping any already on this box"
 msgid_plural "{:,} games, skipping any already on this box"
 msgstr[0] "게임 {:,}개, 이미 이 기기에 있는 것은 제외"
-
-#: rbui/screens/collection.py
-msgid "{:,} platforms"
-msgid_plural "{:,} platforms"
-msgstr[0] "플랫폼 {:,}개"
-
-#: rbui/screens/collection.py
-msgid "{here:,} of {total:,}"
-msgstr "{total:,}개 중 {here:,}개"
-
-#: rbui/screens/collection.py
-msgid "{here:,} of {total:,} here"
-msgstr "{total:,}개 중 {here:,}개 보유"
-
-#: rbui/screens/collection.py
-msgid "{n:,} collections"
-msgid_plural "{n:,} collections"
-msgstr[0] "컬렉션 {n:,}개"
-
-#: rbui/screens/collection.py
-msgid "{n:,} collections · {here:,} with games here"
-msgid_plural "{n:,} collections · {here:,} with games here"
-msgstr[0] "컬렉션 {n:,}개 · 이 기기에 게임이 있는 {here:,}개"
-
-#: rbui/screens/collection.py rbui/screens/games.py
-msgid "{n:,} game · {size}"
-msgid_plural "{n:,} games · {size}"
-msgstr[0] "게임 {n:,}개 · {size}"
 
 #: rbui/screens/collection.py
 msgid "{what}, skipping the {n:,} already here"
@@ -3281,10 +3295,6 @@ msgstr "RomM의 게임과 이름이 같은 %s: 이름으로 보아 그 게임을
 #: rbui/screens/compare.py
 msgid "Added here"
 msgstr "여기에 추가됨"
-
-#: rbui/screens/compare.py rbui/screens/games.py
-msgid "All"
-msgstr "전체"
 
 #: rbui/screens/compare.py
 msgid "Asking RomM for %s…"
@@ -3404,6 +3414,10 @@ msgstr[0] "%d장만 여기에 고유 파일이 있습니다: 가져오면 해당
 msgid "Only one has files of its own here: getting it replaces that disc; saves are kept."
 msgstr "하나만 여기에 고유 파일이 있습니다: 가져오면 해당 디스크가 교체됩니다. 세이브는 유지됩니다."
 
+#: rbui/screens/compare.py rbui/screens/games.py rbui/screens/home.py rbui/screens/platforms.py
+msgid "Platforms"
+msgstr "플랫폼"
+
 #: rbui/screens/compare.py
 msgid "Read RomM's list for %s again"
 msgstr "%s의 RomM 목록 다시 읽기"
@@ -3448,10 +3462,6 @@ msgstr "RomM의 파일을 공간 절약을 위해 여기서 %s 형식으로 압�
 #: rbui/screens/compare.py
 msgid "RomM's {format}, compressed here to {target} to save space. The same game: nothing to do."
 msgstr "RomM의 {format} 파일을 공간 절약을 위해 여기서 {target} 형식으로 압축했습니다. 같은 게임이며 할 일은 없습니다."
-
-#: rbui/screens/compare.py rbui/screens/games.py
-msgid "Show"
-msgstr "표시"
 
 #: rbui/screens/compare.py
 msgid "The same file RomM has, here under another name. Nothing to do."
@@ -3692,6 +3702,10 @@ msgid "It's left as it is."
 msgstr "그대로 둡니다."
 
 #: rbui/screens/compress.py
+msgid "Looking through every system…"
+msgstr "모든 시스템 살펴보는 중…"
+
+#: rbui/screens/compress.py
 msgid "Made %s Xbox game bootable"
 msgid_plural "Made %s Xbox games bootable"
 msgstr[0] "Xbox 게임 %s개를 부팅 가능으로 변환함"
@@ -3765,13 +3779,14 @@ msgstr "해결 방법"
 msgid "Where"
 msgstr "위치"
 
-#: rbui/screens/compress.py rbui/screens/games.py
+#: rbui/screens/compress.py rbui/screens/game.py rbui/widgets/spotlight.py
 msgid "Why"
 msgstr "이유"
 
 #: rbui/screens/compress.py
-msgid "can't convert"
-msgstr "변환할 수 없음"
+msgid "and %s more"
+msgid_plural "and %s more"
+msgstr[0] "외 %s개"
 
 #. follows "Queued 3 games: they compress in the background; "
 #: rbui/screens/compress.py
@@ -3780,18 +3795,14 @@ msgid_plural "made %d Xbox games bootable"
 msgstr[0] "Xbox 게임 %d개를 부팅 가능하게 만듦"
 
 #: rbui/screens/compress.py
-msgid "needs its tool"
-msgstr "도구 필요"
-
-#: rbui/screens/compress.py
 msgid "turn on %s in Settings"
 msgstr "설정에서 %s 켜기"
 
-#: rbui/screens/devicepair.py rbui/screens/welcome.py
+#: rbui/screens/devicepair.py
 msgid "Asking RomM for a code…"
 msgstr "RomM에 코드 요청 중…"
 
-#: rbui/screens/devicepair.py rbui/screens/welcome.py
+#: rbui/screens/devicepair.py
 msgid "Good for %d more minute. This screen moves on by itself once you approve."
 msgid_plural "Good for %d more minutes. This screen moves on by itself once you approve."
 msgstr[0] "%d분 더 유효합니다. 승인하면 이 화면이 자동으로 넘어갑니다."
@@ -3800,7 +3811,7 @@ msgstr[0] "%d분 더 유효합니다. 승인하면 이 화면이 자동으로 �
 msgid "New code"
 msgstr "새 코드"
 
-#: rbui/screens/devicepair.py rbui/screens/welcome.py
+#: rbui/screens/devicepair.py
 msgid "Or open RomM, go to /pair/device and type this code:"
 msgstr "또는 RomM에서 /pair/device를 열어 다음 코드를 입력하세요:"
 
@@ -3808,11 +3819,11 @@ msgstr "또는 RomM에서 /pair/device를 열어 다음 코드를 입력하세�
 msgid "Pair by scanning a code"
 msgstr "코드 스캔으로 페어링"
 
-#: rbui/screens/devicepair.py rbui/screens/welcome.py
+#: rbui/screens/devicepair.py
 msgid "Point your phone's camera at the code, sign in to RomM and approve this box."
 msgstr "휴대폰 카메라로 코드를 비추고 RomM에 로그인한 뒤 이 기기를 승인하세요."
 
-#: rbui/screens/devicepair.py rbui/screens/welcome.py
+#: rbui/screens/devicepair.py
 msgid "Press {A} for a new code."
 msgstr "{A}로 새 코드 받기."
 
@@ -3843,6 +3854,11 @@ msgid "%(game)s: the %(got)s downloaded so far is deleted."
 msgstr "%(game)s: 지금까지 다운로드한 %(got)s가 삭제됩니다."
 
 #: rbui/screens/downloads.py
+msgid "%d disc"
+msgid_plural "%d discs"
+msgstr[0] "디스크 %d장"
+
+#: rbui/screens/downloads.py
 msgid "%s (slowed)"
 msgstr "%s (느려짐)"
 
@@ -3855,6 +3871,15 @@ msgstr[0] "압축 중 %s개"
 msgid "%s download failed"
 msgid_plural "%s downloads failed"
 msgstr[0] "다운로드 %s개 실패"
+
+#: rbui/screens/downloads.py
+msgid "%s free for downloads"
+msgstr "다운로드용 여유 %s"
+
+#: rbui/screens/downloads.py
+msgid "%s game waiting"
+msgid_plural "%s games waiting"
+msgstr[0] "대기 중인 게임 %s개"
 
 #: rbui/screens/downloads.py
 msgid "%s game waiting · {A} resumes"
@@ -3882,17 +3907,16 @@ msgid_plural "%s to compress"
 msgstr[0] "압축 대기 %s개"
 
 #: rbui/screens/downloads.py
+msgid "%s to go"
+msgstr "%s 남음"
+
+#: rbui/screens/downloads.py
 msgid "%s: nothing is downloaded yet."
 msgstr "%s: 아직 다운로드된 것이 없습니다."
 
 #: rbui/screens/downloads.py
 msgid "%s: what's compressed so far is dropped; the original stays as it is. Conversions can queue it again."
 msgstr "%s: 지금까지 압축한 부분은 버려지며 원본은 그대로 둡니다. 변환에서 다시 대기열에 추가할 수 있습니다."
-
-#: rbui/screens/downloads.py
-msgid "+%s more waiting · {L2 R2} Conversions"
-msgid_plural "+%s more waiting · {L2 R2} Conversions"
-msgstr[0] "+%s개 더 대기 중 · {L2 R2} 변환"
 
 #: rbui/screens/downloads.py
 msgid "A file that stopped partway picks up where it was"
@@ -3929,6 +3953,10 @@ msgid_plural "Cancelled %s downloads"
 msgstr[0] "다운로드 %s개 취소됨"
 
 #: rbui/screens/downloads.py
+msgid "Cancels %s."
+msgstr "%s을(를) 취소합니다."
+
+#: rbui/screens/downloads.py
 msgid "Check the games on %s"
 msgstr "%s의 게임 검사"
 
@@ -3941,7 +3969,7 @@ msgstr[0] "이 플랫폼 %s개의 게임 검사"
 msgid "Checking downloads"
 msgstr "다운로드 확인 중"
 
-#: rbui/screens/downloads.py
+#: rbui/screens/downloads.py rbui/screens/game.py
 msgid "Checking the file…"
 msgstr "파일 확인 중…"
 
@@ -3957,10 +3985,6 @@ msgstr[0] "완료 항목 %s개 지움"
 #: rbui/screens/downloads.py
 msgid "Compress games"
 msgstr "게임 압축"
-
-#: rbui/screens/downloads.py
-msgid "Compress games…"
-msgstr "게임 압축…"
 
 #: rbui/screens/downloads.py
 msgid "Compressing is paused"
@@ -3991,6 +4015,10 @@ msgid "Deletes the part downloaded so far"
 msgstr "지금까지 받은 부분을 삭제합니다"
 
 #: rbui/screens/downloads.py
+msgid "Disc games are compressed here after they download, while nothing is playing."
+msgstr "디스크 게임은 다운로드 후 플레이 중이 아닐 때 여기서 압축됩니다."
+
+#: rbui/screens/downloads.py
 msgid "Done in %s"
 msgstr "%s 만에 완료"
 
@@ -3999,8 +4027,20 @@ msgid "Done, failed and cancelled ones leave the list"
 msgstr "완료, 실패, 취소된 항목은 목록에서 사라집니다"
 
 #: rbui/screens/downloads.py
+msgid "Done, in roms/%s"
+msgstr "완료, roms/%s"
+
+#: rbui/screens/downloads.py
+msgid "Download again or remove…"
+msgstr "다시 다운로드 또는 삭제…"
+
+#: rbui/screens/downloads.py
 msgid "Download now"
 msgstr "지금 다운로드"
+
+#: rbui/screens/downloads.py rbui/screens/settings.py rbui/widgets/spotlight.py
+msgid "Downloading %d%%"
+msgstr "다운로드 중 %d%%"
 
 #: rbui/screens/downloads.py rbui/screens/settings.py
 msgid "Downloads"
@@ -4039,8 +4079,16 @@ msgid "Failed and cancelled ones download again"
 msgstr "실패하거나 취소된 항목을 다시 다운로드합니다"
 
 #: rbui/screens/downloads.py
+msgid "Failed: %s"
+msgstr "실패: %s"
+
+#: rbui/screens/downloads.py
 msgid "Finished games stay on the box"
 msgstr "완료된 게임은 이 기기에 남습니다"
+
+#: rbui/screens/downloads.py
+msgid "Games you download from RomM line up here"
+msgstr "RomM에서 받는 게임이 여기에 줄지어 나타납니다"
 
 #: rbui/screens/downloads.py
 msgid "Getting it ready"
@@ -4079,20 +4127,20 @@ msgid "Move up"
 msgstr "위로 이동"
 
 #: rbui/screens/downloads.py
-msgid "No downloads yet"
-msgstr "아직 다운로드 없음"
-
-#: rbui/screens/downloads.py
 msgid "Not playable"
 msgstr "플레이할 수 없음"
 
 #: rbui/screens/downloads.py
-msgid "Nothing compressing. Disc games are compressed here after they download, while nothing is playing."
-msgstr "압축 중인 항목이 없습니다. 디스크 게임은 다운로드 후 플레이 중이 아닐 때 여기서 압축됩니다."
+msgid "Nothing compressing."
+msgstr "압축 중인 항목 없음."
 
 #: rbui/screens/downloads.py
 msgid "Nothing downloading"
 msgstr "다운로드 중인 항목 없음"
+
+#: rbui/screens/downloads.py
+msgid "Nothing failed or finished lately."
+msgstr "최근 실패하거나 완료된 항목 없음."
 
 #: rbui/screens/downloads.py
 msgid "Nothing running"
@@ -4102,7 +4150,11 @@ msgstr "실행 중인 항목 없음"
 msgid "On hold"
 msgstr "보류"
 
-#: rbui/screens/downloads.py rbui/screens/jukebox.py
+#: rbui/screens/downloads.py rbui/widgets/spotlight.py
+msgid "On this box, in roms/%s"
+msgstr "이 기기의 roms/%s"
+
+#: rbui/screens/downloads.py rbui/screens/game.py rbui/screens/jukebox.py
 msgid "Pause"
 msgstr "일시정지"
 
@@ -4115,21 +4167,25 @@ msgid "Pause all"
 msgstr "모두 일시정지"
 
 #: rbui/screens/downloads.py
+msgid "Pause or cancel…"
+msgstr "일시정지 또는 취소…"
+
+#: rbui/screens/downloads.py
 msgid "Paused %s download"
 msgid_plural "Paused %s downloads"
 msgstr[0] "다운로드 %s개 일시정지됨"
 
-#: rbui/screens/downloads.py
+#: rbui/screens/downloads.py rbui/screens/game.py rbui/widgets/spotlight.py
 msgid "Paused at %d%%"
 msgstr "%d%%에서 일시정지됨"
 
 #: rbui/screens/downloads.py
-msgid "Pick a game and press {A} to download it here."
-msgstr "게임을 고르고 {A}를 누르면 여기에 다운로드됩니다."
-
-#: rbui/screens/downloads.py
 msgid "Pick games already here to make smaller"
 msgstr "이미 있는 게임을 골라 용량 줄이기"
+
+#: rbui/screens/downloads.py
+msgid "Play or remove…"
+msgstr "플레이 또는 삭제…"
 
 #: rbui/screens/downloads.py
 msgid "Queued %s download again"
@@ -4150,7 +4206,7 @@ msgid "Removed %s download from the list"
 msgid_plural "Removed %s downloads from the list"
 msgstr[0] "다운로드 %s개를 목록에서 제거함"
 
-#: rbui/screens/downloads.py rbui/screens/jukebox.py
+#: rbui/screens/downloads.py rbui/screens/game.py rbui/screens/jukebox.py
 msgid "Resume"
 msgstr "재개"
 
@@ -4161,6 +4217,10 @@ msgstr "%s 재개"
 #: rbui/screens/downloads.py
 msgid "Resume all"
 msgstr "모두 재개"
+
+#: rbui/screens/downloads.py
+msgid "Resume or cancel…"
+msgstr "재개 또는 취소…"
 
 #: rbui/screens/downloads.py
 msgid "Resumed %s download"
@@ -4178,6 +4238,10 @@ msgstr "다시 시도 %(attempt)d/%(tries)d, %(seconds)d초 후"
 #: rbui/screens/downloads.py
 msgid "Retry %s"
 msgstr "%s 다시 시도"
+
+#: rbui/screens/downloads.py
+msgid "Retry or remove…"
+msgstr "다시 시도 또는 삭제…"
 
 #: rbui/screens/downloads.py
 msgid "Retry the %s that failed"
@@ -4225,12 +4289,20 @@ msgid "The partial files are kept"
 msgstr "받은 부분은 유지됩니다"
 
 #: rbui/screens/downloads.py
+msgid "The queue needs %s more space than this box has free"
+msgstr "대기열에 이 기기의 여유 공간보다 %s 더 필요합니다"
+
+#: rbui/screens/downloads.py
 msgid "Their partial files are deleted"
 msgstr "받은 부분이 삭제됩니다"
 
 #: rbui/screens/downloads.py
 msgid "Their partial files are deleted; finished downloads in the pick stay as they are."
 msgstr "받은 부분이 삭제됩니다. 선택에 포함된 완료된 다운로드는 그대로 남습니다."
+
+#: rbui/screens/downloads.py
+msgid "They keep going while you play, and wait when the drive is short of room."
+msgstr "플레이 중에도 계속되며, 드라이브 공간이 부족하면 기다립니다."
 
 #: rbui/screens/downloads.py
 msgid "Waiting for %s of space"
@@ -4269,20 +4341,8 @@ msgid "pauses while you play"
 msgstr "플레이 중에는 일시정지됩니다"
 
 #: rbui/screens/downloads.py
-msgid "the queue needs %s more space"
-msgstr "대기열에 공간이 %s 더 필요합니다"
-
-#: rbui/screens/downloads.py
-msgid "to %(format)s · %(size)s · %(state)s"
-msgstr "→ %(format)s · %(size)s · %(state)s"
-
-#: rbui/screens/downloads.py
-msgid "to %(format)s · %(state)s"
-msgstr "→ %(format)s · %(state)s"
-
-#: rbui/screens/downloads.py
-msgid "waiting for %s of space"
-msgstr "공간 %s 대기 중"
+msgid "to roms/%s"
+msgstr "→ roms/%s"
 
 #: rbui/screens/downloads.py
 msgid "waits for %s"
@@ -4296,9 +4356,18 @@ msgstr "공간 대기"
 msgid "waits its turn"
 msgstr "차례 대기"
 
-#: rbui/screens/game.py rbui/screens/games.py
+#: rbui/screens/game.py rbui/screens/installed.py
 msgid "%(n)d · %(points)d points"
 msgstr "%(n)d · %(points)d점"
+
+#: rbui/screens/game.py
+msgid "%d point"
+msgid_plural "%d points"
+msgstr[0] "%d점"
+
+#: rbui/screens/game.py
+msgid "%s, hardcore"
+msgstr "%s, 하드코어"
 
 #: rbui/screens/game.py
 msgid "%s, here in the app"
@@ -4308,7 +4377,11 @@ msgstr "%s, 이 앱에서"
 msgid "%s, played in EmulationStation's menus"
 msgstr "%s, EmulationStation 메뉴에서 플레이"
 
-#: rbui/screens/game.py rbui/screens/games.py
+#: rbui/screens/game.py
+msgid "About"
+msgstr "정보"
+
+#: rbui/screens/game.py rbui/screens/installed.py
 msgid "Achievements"
 msgstr "업적"
 
@@ -4317,12 +4390,47 @@ msgid "Add soundtrack to menu music"
 msgstr "사운드트랙을 메뉴 음악에 추가"
 
 #: rbui/screens/game.py
+msgid "All achievements"
+msgstr "모든 도전 과제"
+
+#: rbui/screens/game.py
+msgid "All {total:,}, and how to earn the {left:,} to go"
+msgid_plural "All {total:,}, and how to earn the {left:,} to go"
+msgstr[0] "전체 {total:,}개, 남은 {left:,}개 얻는 방법"
+
+#: rbui/screens/game.py
+msgid "All {total:,}, and how to earn them"
+msgid_plural "All {total:,}, and how to earn them"
+msgstr[0] "전체 {total:,}개, 얻는 방법"
+
+#: rbui/screens/game.py
+msgid "All {total:,}, every one earned"
+msgid_plural "All {total:,}, every one earned"
+msgstr[0] "전체 {total:,}개, 모두 달성"
+
+#: rbui/screens/game.py
 msgid "Developer"
 msgstr "개발사"
 
-#: rbui/screens/game.py rbui/screens/games.py
+#: rbui/screens/game.py
+msgid "Download failed: %s"
+msgstr "다운로드 실패: %s"
+
+#: rbui/screens/game.py
+msgid "Earned"
+msgstr "달성함"
+
+#: rbui/screens/game.py
+msgid "Earned %s"
+msgstr "%s 달성"
+
+#: rbui/screens/game.py rbui/screens/installed.py
 msgid "Format"
 msgstr "형식"
+
+#: rbui/screens/game.py
+msgid "From RetroAchievements, through RomM"
+msgstr "RetroAchievements 제공, RomM 경유"
 
 #: rbui/screens/game.py rbui/screens/installed.py
 msgid "Games RomM says are like it"
@@ -4336,8 +4444,32 @@ msgstr "DLC 받기"
 msgid "Get its update and DLC"
 msgstr "업데이트와 DLC 받기"
 
-#. the game's manual comes with it
-#: rbui/screens/game.py rbui/screens/games.py
+#: rbui/screens/game.py
+msgid "In the download queue until the download hours, %s"
+msgstr "다운로드 시간인 %s까지 다운로드 대기열에 있음"
+
+#: rbui/screens/game.py
+msgid "In the download queue, next to start"
+msgstr "다운로드 대기열, 다음 차례"
+
+#: rbui/screens/game.py
+msgid "In the download queue, on hold in Activity"
+msgstr "다운로드 대기열, 활동에서 보류 중"
+
+#: rbui/screens/game.py
+msgid "In the download queue, trying again in %d s"
+msgstr "다운로드 대기열, %d초 뒤 다시 시도"
+
+#: rbui/screens/game.py
+msgid "In the download queue, waiting for %s of space"
+msgstr "다운로드 대기열, %s의 공간을 기다리는 중"
+
+#: rbui/screens/game.py
+msgid "In the download queue, {n:,} ahead of it"
+msgid_plural "In the download queue, {n:,} ahead of it"
+msgstr[0] "다운로드 대기열, 앞에 {n:,}개"
+
+#: rbui/screens/game.py rbui/screens/installed.py
 msgid "Included"
 msgstr "포함됨"
 
@@ -4369,7 +4501,8 @@ msgstr "업데이트와 DLC 파일이 %s에서 삭제되며 게임은 남습니�
 msgid "Keeps the game · %s"
 msgstr "게임 유지 · %s"
 
-#: rbui/screens/game.py rbui/screens/games.py
+#. the game's manual comes with it
+#: rbui/screens/game.py rbui/screens/installed.py
 msgid "Manual"
 msgstr "매뉴얼"
 
@@ -4378,35 +4511,50 @@ msgid "More like this"
 msgstr "비슷한 게임"
 
 #: rbui/screens/game.py
-msgid "Next game"
-msgstr "다음 게임"
+msgid "Next screenshot"
+msgstr "다음 스크린샷"
+
+#: rbui/screens/game.py
+msgid "Not earned yet"
+msgstr "아직 달성 못함"
+
+#: rbui/screens/game.py
+msgid "Notes"
+msgstr "메모"
 
 #: rbui/screens/game.py rbui/screens/home.py
 msgid "On your backlog"
 msgstr "나중에 플레이 목록에 있음"
 
+#. beside a game's QR code on its page; \n is where the line breaks
 #: rbui/screens/game.py
-msgid "Open it in RomM on your phone."
-msgstr "휴대폰의 RomM에서 열기."
+msgid ""
+"Open it in RomM\n"
+"on your phone"
+msgstr ""
+"휴대폰에서\n"
+"RomM으로 열기"
+
+#: rbui/screens/game.py
+msgid "Page"
+msgstr "페이지"
 
 #: rbui/screens/game.py
 msgid "Play soundtrack"
 msgstr "사운드트랙 재생"
 
-#: rbui/screens/game.py
-msgid "Played %d time here"
-msgid_plural "Played %d times here"
-msgstr[0] "여기서 %d회 플레이"
-
-#: rbui/screens/game.py
-msgid "Played here {when} · {n} play"
-msgid_plural "Played here {when} · {n} plays"
-msgstr[0] "여기서 플레이 {when} · {n}회"
+#: rbui/screens/game.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/installed.py
+msgid "Players"
+msgstr "인원"
 
 #. your status for a game in RomM: Playing is RomM's Now Playing, On your backlog its Backlogged
 #: rbui/screens/game.py rbui/screens/home.py
 msgid "Playing"
 msgstr "플레이 중"
+
+#: rbui/screens/game.py
+msgid "Previous / next game"
+msgstr "이전 / 다음 게임"
 
 #: rbui/screens/game.py rbui/screens/games.py
 msgid "Region"
@@ -4436,6 +4584,10 @@ msgstr "업데이트와 DLC를 삭제하시겠습니까?"
 msgid "Remove soundtrack from menu music"
 msgstr "메뉴 음악에서 사운드트랙 빼기"
 
+#: rbui/screens/game.py rbui/widgets/hero.py
+msgid "Retry download"
+msgstr "다운로드 다시 시도"
+
 #: rbui/screens/game.py
 msgid "Roll a game from the list this one is in"
 msgstr "이 게임이 속한 목록에서 뽑기"
@@ -4448,7 +4600,7 @@ msgstr "저장됨. 메뉴 음악이 꺼져 있습니다: 홈의 음악에서 켜
 msgid "Screenshots"
 msgstr "스크린샷"
 
-#: rbui/screens/game.py rbui/screens/games.py rbui/screens/installed.py rbui/screens/space.py
+#: rbui/screens/game.py rbui/screens/installed.py rbui/screens/space.py
 msgid "Size"
 msgstr "크기"
 
@@ -4461,12 +4613,42 @@ msgid "That couldn't be saved (%s)"
 msgstr "저장하지 못했습니다 (%s)"
 
 #: rbui/screens/game.py
+msgid "To earn"
+msgstr "달성할 것"
+
+#: rbui/screens/game.py
 msgid "Update & DLC"
 msgstr "업데이트 및 DLC"
 
 #: rbui/screens/game.py
 msgid "Versions"
 msgstr "버전"
+
+#: rbui/screens/game.py
+msgid "Your newest of {:,} notes, written in RomM"
+msgid_plural "Your newest of {:,} notes, written in RomM"
+msgstr[0] "RomM에 쓴 메모 {:,}개 중 최신"
+
+#: rbui/screens/game.py
+msgid "Your note, written in RomM"
+msgstr "RomM에 쓴 내 메모"
+
+#: rbui/screens/game.py
+msgid "downloading %(percent)d%%, %(left)s left"
+msgstr "다운로드 중 %(percent)d%%, %(left)s 남음"
+
+#: rbui/screens/game.py
+msgid "downloading %(percent)d%%, stalled: nothing from RomM for %(seconds)s s"
+msgstr "다운로드 중 %(percent)d%%, 멈춤: RomM에서 %(seconds)s초째 응답 없음"
+
+#: rbui/screens/game.py
+msgid "downloading %d%%"
+msgstr "다운로드 중 %d%%"
+
+#. after "3 of 8" in big type on a game's Achievements tab
+#: rbui/screens/game.py
+msgid "earned"
+msgstr "달성"
 
 #. %s is a folder ("saves/ps4/dlc")
 #: rbui/screens/game.py
@@ -4479,14 +4661,34 @@ msgid "in Eden"
 msgstr "Eden에서"
 
 #: rbui/screens/game.py
-msgid "{earned} of {total} achievements"
-msgid_plural "{earned} of {total} achievements"
-msgstr[0] "업적 {total}개 중 {earned}개"
+msgid "not on this box yet: Actions gets them"
+msgstr "아직 이 기기에 없음: 작업에서 받을 수 있습니다"
 
 #: rbui/screens/game.py
-msgid "{earned} of {total} achievements · {hard} hardcore"
-msgid_plural "{earned} of {total} achievements · {hard} hardcore"
-msgstr[0] "업적 {total}개 중 {earned}개 · 하드코어 {hard}개"
+msgid "on this box, in roms/%s"
+msgstr "이 기기의 roms/%s"
+
+#: rbui/screens/game.py
+msgid "on this box, in roms/{folder}, played {when}"
+msgstr "이 기기의 roms/{folder}, {when} 플레이"
+
+#: rbui/screens/game.py
+msgid "{:,} in hardcore"
+msgid_plural "{:,} in hardcore"
+msgstr[0] "하드코어 {:,}"
+
+#: rbui/screens/game.py rbui/screens/versions.py
+msgid "{:,} other version"
+msgid_plural "{:,} other versions"
+msgstr[0] "다른 버전 {:,}개"
+
+#: rbui/screens/game.py
+msgid "{earned} of {total}"
+msgstr "{earned}/{total}"
+
+#: rbui/screens/game.py
+msgid "{earned} of {total} earned"
+msgstr "{earned}/{total} 달성"
 
 #: rbui/screens/game.py
 msgid "{format} (becomes {target})"
@@ -4497,26 +4699,66 @@ msgid "{format} in a {archive}"
 msgstr "{archive} 안의 {format}"
 
 #: rbui/screens/game.py
+msgid "{names} and {n:,} more"
+msgid_plural "{names} and {n:,} more"
+msgstr[0] "{names} 외 {n:,}개"
+
+#: rbui/screens/game.py
 msgid "{n} disc, {format}"
 msgid_plural "{n} discs, {format}"
 msgstr[0] "디스크 {n}장, {format}"
+
+#: rbui/screens/game.py
+msgid "{points} of {all} points"
+msgstr "{points}/{all}점"
+
+#: rbui/screens/game.py
+msgid "{points} of {all} points, {hard} in hardcore"
+msgstr "{points}/{all}점, 하드코어 {hard}"
+
+#: rbui/screens/game.py
+msgid "{shown} of {total}"
+msgstr "{shown}/{total}"
+
+#: rbui/screens/game.py
+msgid "{size} into roms/{folder}"
+msgstr "{size}, roms/{folder}로"
 
 #: rbui/screens/game.py
 msgid "{size} · {unpacked} unpacked"
 msgstr "{size} · 압축 해제 시 {unpacked}"
 
 #: rbui/screens/game.py
+msgid "{size}, fits ({free} free)"
+msgstr "{size}, 들어감 (여유 {free})"
+
+#: rbui/screens/game.py
+msgid "{size}, fits ({free} free), becomes {format}"
+msgstr "{size}, 들어감 (여유 {free}), {format}(으)로 변환"
+
+#: rbui/screens/game.py rbui/screens/home.py
+msgid "{size}, more than the {free} free here"
+msgstr "{size}, 여기 여유 {free}보다 큼"
+
+#: rbui/screens/game.py
 msgid "{tracks} · {time} · in the menu music"
 msgstr "{tracks} · {time} · 메뉴 음악에 포함됨"
 
-#: rbui/screens/game.py
-msgid "“%s”"
-msgstr "“%s”"
+#: rbui/screens/gamebrowse.py
+msgid "Already here"
+msgstr "이미 있음"
 
-#: rbui/screens/gamenight.py
-msgid "%d can play"
-msgid_plural "%d can play"
-msgstr[0] "%d개 플레이 가능"
+#: rbui/screens/gamebrowse.py rbui/screens/games.py
+msgid "No games found"
+msgstr "게임을 찾지 못했습니다"
+
+#: rbui/screens/gamebrowse.py
+msgid "Not here"
+msgstr "이 기기에 없음"
+
+#: rbui/screens/gamebrowse.py
+msgid "{name} +{n} more"
+msgstr "{name} 외 {n}개"
 
 #: rbui/screens/gamenight.py
 msgid "%s. {Y} tries again."
@@ -4549,10 +4791,6 @@ msgstr "뽑지 못했습니다"
 #: rbui/screens/gamenight.py
 msgid "Couldn't roll: %s"
 msgstr "뽑지 못했습니다: %s"
-
-#: rbui/screens/gamenight.py rbui/screens/home.py
-msgid "Facts, screenshots and your RomM notes"
-msgstr "정보, 스크린샷, RomM 메모"
 
 #: rbui/screens/gamenight.py
 msgid "Fewer players widen it."
@@ -4587,24 +4825,8 @@ msgid "Nothing turned up"
 msgstr "나온 것이 없음"
 
 #: rbui/screens/gamenight.py
-msgid "One player"
-msgstr "1인"
-
-#: rbui/screens/gamenight.py
 msgid "Only what's on this box"
 msgstr "이 기기에 있는 것만"
-
-#: rbui/screens/gamenight.py rbui/screens/home.py
-msgid "Open the game page"
-msgstr "게임 페이지 열기"
-
-#: rbui/screens/gamenight.py
-msgid "Passed on"
-msgstr "건너뜀"
-
-#: rbui/screens/gamenight.py rbui/screens/games.py
-msgid "Players"
-msgstr "인원"
 
 #: rbui/screens/gamenight.py
 msgid "Roll %(n)d of %(total)d"
@@ -4657,10 +4879,6 @@ msgid "Rolling…"
 msgstr "뽑는 중…"
 
 #: rbui/screens/gamenight.py
-msgid "Tonight"
-msgstr "오늘 밤"
-
-#: rbui/screens/gamenight.py
 msgid "Turn off %s in {X} Actions, or download a few first."
 msgstr "{X} 작업에서 “%s” 설정을 끄거나 먼저 게임을 몇 개 다운로드하세요."
 
@@ -4668,7 +4886,7 @@ msgstr "{X} 작업에서 “%s” 설정을 끄거나 먼저 게임을 몇 개 �
 msgid "for %d+ players"
 msgstr "%d인 이상"
 
-#: rbui/screens/gamenight.py rbui/screens/games.py
+#: rbui/screens/gamenight.py rbui/screens/search.py
 msgid "this collection"
 msgstr "이 컬렉션"
 
@@ -4706,16 +4924,8 @@ msgid "%s, with this list's filters."
 msgstr "%s, 이 목록의 필터 적용."
 
 #: rbui/screens/games.py
-msgid "A to Z"
-msgstr "이름순"
-
-#: rbui/screens/games.py
 msgid "All regions"
 msgstr "모든 지역"
-
-#: rbui/screens/games.py
-msgid "Already here: {name} +{n} more"
-msgstr "이미 있음: {name} 외 {n}개"
 
 #: rbui/screens/games.py
 msgid "Already on this box"
@@ -4738,20 +4948,16 @@ msgid "BIOS installed: %s"
 msgstr "설치된 BIOS: %s"
 
 #: rbui/screens/games.py
-msgid "Couldn't load"
-msgstr "불러오지 못했습니다"
-
-#: rbui/screens/games.py
-msgid "Couldn't search: %s"
-msgstr "검색하지 못했습니다: %s"
-
-#: rbui/screens/games.py
 msgid "Counting games…"
 msgstr "게임 수 세는 중…"
 
 #: rbui/screens/games.py
 msgid "Download every game in this list"
 msgstr "이 목록의 모든 게임 다운로드"
+
+#: rbui/screens/games.py
+msgid "Download one from its page, or the whole list from {X} Actions."
+msgstr "게임 페이지에서 하나씩, 또는 {X} 작업에서 목록 전체를 다운로드하세요."
 
 #: rbui/screens/games.py
 msgid "Download picked games?"
@@ -4783,10 +4989,6 @@ msgid "Get BIOS for %s"
 msgstr "%s용 BIOS 받기"
 
 #: rbui/screens/games.py
-msgid "Hide games on this box"
-msgstr "이 기기에 있는 게임 숨기기"
-
-#: rbui/screens/games.py
 msgid "Hide prototypes, demos and hacks"
 msgstr "프로토타입, 데모, 핵 숨기기"
 
@@ -4794,37 +4996,29 @@ msgstr "프로토타입, 데모, 핵 숨기기"
 msgid "Install PS4 system modules"
 msgstr "PS4 시스템 모듈 설치"
 
+#: rbui/screens/games.py rbui/screens/platforms.py
+msgid "Its games go to roms/%s"
+msgstr "이 게임들은 roms/%s로 갑니다"
+
 #: rbui/screens/games.py
 msgid "Japan"
 msgstr "일본"
 
-#: rbui/screens/games.py
-msgid "Keyboard"
-msgstr "키보드"
-
-#: rbui/screens/games.py rbui/screens/installed.py
+#: rbui/screens/games.py rbui/screens/home.py rbui/screens/installed.py
 msgid "Newest first"
 msgstr "최신순"
 
-#: rbui/screens/games.py
-msgid "No games found"
-msgstr "게임을 찾지 못했습니다"
+#: rbui/screens/games.py rbui/screens/search.py
+msgid "No game in RomM has “%s” in its name."
+msgstr "RomM에 이름에 “%s”이(가) 들어간 게임이 없습니다."
 
 #: rbui/screens/games.py
-msgid "No matches"
-msgstr "일치 항목 없음"
-
-#: rbui/screens/games.py
-msgid "Not here"
-msgstr "이 기기에 없음"
+msgid "Nothing matches the filters: {X} Actions changes them."
+msgstr "필터에 맞는 게임이 없습니다. {X} 작업에서 바꿀 수 있습니다."
 
 #: rbui/screens/games.py
 msgid "Only checksum-verified dumps"
 msgstr "체크섬 확인된 덤프만"
-
-#: rbui/screens/games.py
-msgid "Results for \"%s\""
-msgstr "“%s” 검색 결과"
 
 #: rbui/screens/games.py
 msgid "Roll a game from this list for tonight"
@@ -4843,57 +5037,21 @@ msgstr "이 목록의 유일한 게임 뽑기"
 msgid "RomM has no similar games for %s"
 msgstr "RomM에 비슷한 게임이 없습니다: %s"
 
-#: rbui/screens/games.py rbui/screens/home.py rbui/screens/jukebox.py
-msgid "Search"
-msgstr "검색"
-
-#: rbui/screens/games.py
+#: rbui/screens/games.py rbui/screens/platforms.py
 msgid "Search %s"
 msgstr "%s 검색"
-
-#: rbui/screens/games.py
-msgid "Searching…"
-msgstr "검색 중…"
 
 #: rbui/screens/games.py rbui/screens/installed.py rbui/screens/space.py
 msgid "Sort"
 msgstr "정렬"
 
 #: rbui/screens/games.py
-msgid "Start typing and matches show up here."
-msgstr "입력을 시작하면 일치하는 항목이 여기에 나타납니다."
-
-#: rbui/screens/games.py
-msgid "Top matches"
-msgstr "가장 일치하는 항목"
-
-#: rbui/screens/games.py
-msgid "Type at least 2 characters"
-msgstr "2자 이상 입력하세요"
-
-#: rbui/screens/games.py
 msgid "USA + World"
 msgstr "미국 + 월드"
 
 #: rbui/screens/games.py
-msgid "Unpick"
-msgstr "선택 해제"
-
-#: rbui/screens/games.py
 msgid "Your own, from RomM, for shadPS4"
 msgstr "본인 콘솔의 파일을 RomM에서 가져와 shadPS4용으로"
-
-#: rbui/screens/games.py
-msgid "all games"
-msgstr "모든 게임"
-
-#: rbui/screens/games.py
-msgid "no cover"
-msgstr "커버 없음"
-
-#: rbui/screens/games.py
-msgid "to roms/%s"
-msgstr "→ roms/%s"
 
 #: rbui/screens/games.py
 msgid "{:,} game, skipped if it's already on this box"
@@ -4901,48 +5059,34 @@ msgid_plural "{:,} games, skipping any already on this box"
 msgstr[0] "게임 {:,}개, 이미 이 기기에 있는 것은 제외"
 
 #: rbui/screens/games.py
-msgid "{:,} not on this box"
-msgid_plural "{:,} not on this box"
-msgstr[0] "이 기기에 없는 {:,}개"
-
-#: rbui/screens/games.py
-msgid "{:,} total"
-msgstr "총 {:,}개"
-
-#: rbui/screens/games.py
-msgid "{:,}+ not on this box"
-msgid_plural "{:,}+ not on this box"
-msgstr[0] "이 기기에 없는 {:,}개 이상"
-
-#: rbui/screens/games.py
-msgid "{L} symbols · {R} or {START} searches"
-msgstr "{L} 기호 · {R} 또는 {START}로 검색"
-
-#: rbui/screens/games.py
-msgid "{START} shows all of them"
-msgstr "{START}로 모두 보기"
+msgid "{n:,} game · {size}"
+msgid_plural "{n:,} games · {size}"
+msgstr[0] "게임 {n:,}개 · {size}"
 
 #: rbui/screens/home.py
-msgid "%d game"
-msgid_plural "%d games"
-msgstr[0] "게임 %d개"
+msgid "%(tab)s has %(what)s"
+msgstr "%(tab)s에 %(what)s 있음"
 
 #: rbui/screens/home.py
-msgid "%d on this box"
-msgstr "이 기기에 %d개"
-
-#: rbui/screens/home.py rbui/screens/music.py
-msgid "%d platform"
-msgid_plural "%d platforms"
-msgstr[0] "플랫폼 %d개"
+msgid "%(where)s, played here %(when)s"
+msgstr "%(where)s, 여기서 %(when)s 플레이"
 
 #: rbui/screens/home.py
-msgid "%s free on this box"
-msgstr "이 기기의 여유 %s"
+msgid "A to Z, until you open some"
+msgstr "가나다순, 열어 본 게임이 생길 때까지"
+
+#: rbui/screens/home.py
+msgid "A to Z: none is a favourite in RomM"
+msgstr "가나다순: RomM에 즐겨찾기가 없음"
 
 #: rbui/screens/home.py
 msgid "Across every platform"
 msgstr "모든 플랫폼"
+
+#: rbui/screens/home.py
+msgid "All {:,} collection"
+msgid_plural "All {:,} collections"
+msgstr[0] "컬렉션 전체 {:,}개"
 
 #: rbui/screens/home.py
 msgid "Because you played {a} and {b}"
@@ -4957,6 +5101,10 @@ msgid "Browse by console"
 msgstr "콘솔별로 둘러보기"
 
 #: rbui/screens/home.py
+msgid "By series, theme and list, and by RomM's genres"
+msgstr "시리즈, 테마, 목록별, 그리고 RomM의 장르별"
+
+#: rbui/screens/home.py rbui/screens/search.py
 msgid "Can't reach RomM"
 msgstr "RomM에 연결할 수 없음"
 
@@ -4965,33 +5113,36 @@ msgid "Check Settings, then select any item to retry."
 msgstr "설정을 확인한 뒤 아무 항목이나 선택해 다시 시도하세요."
 
 #: rbui/screens/home.py
-msgid "Download selected platforms"
-msgstr "선택한 플랫폼 다운로드"
-
-#: rbui/screens/home.py
-msgid "Download {:,} platform?"
-msgid_plural "Download {:,} platforms?"
-msgstr[0] "플랫폼 {:,}개를 다운로드하시겠습니까?"
-
-#: rbui/screens/home.py
 msgid "Downloads and compressing, as they run"
 msgstr "실행 중인 다운로드와 압축"
 
 #: rbui/screens/home.py
-msgid "Every game not on this box yet, one platform after another."
-msgstr "아직 이 기기에 없는 모든 게임을 플랫폼별로 차례로 받습니다."
+msgid "Every platform, the newest first"
+msgstr "모든 플랫폼, 최신순"
 
 #: rbui/screens/home.py
 msgid "Exit"
 msgstr "종료"
 
 #: rbui/screens/home.py
+msgid "Favourites first, until you open some"
+msgstr "즐겨찾기 먼저, 열어 본 게임이 생길 때까지"
+
+#: rbui/screens/home.py
 msgid "Find any game across every platform"
 msgstr "모든 플랫폼에서 게임 찾기"
 
 #: rbui/screens/home.py
+msgid "For you"
+msgstr "추천"
+
+#: rbui/screens/home.py
 msgid "Free space"
 msgstr "여유 공간"
+
+#: rbui/screens/home.py
+msgid "Games RomM adds show here, the newest first."
+msgstr "RomM에 추가된 게임이 최신순으로 여기 나타납니다."
 
 #: rbui/screens/home.py
 msgid "Highly rated in your library"
@@ -5000,6 +5151,26 @@ msgstr "내 라이브러리에서 평점이 높은 게임"
 #: rbui/screens/home.py rbui/screens/jukebox.py
 msgid "In the menus"
 msgstr "메뉴에서"
+
+#: rbui/screens/home.py
+msgid "It's asked again when you come back to Home."
+msgstr "홈으로 돌아오면 다시 물어봅니다."
+
+#: rbui/screens/home.py
+msgid "Its RomM server section connects this box to your RomM."
+msgstr "설정의 RomM 서버 항목에서 이 기기를 RomM에 연결합니다."
+
+#: rbui/screens/home.py
+msgid "Make collections in RomM's web page: they show here, with how much of each is on this box."
+msgstr "RomM 웹페이지에서 컬렉션을 만들면 여기에 나타나고, 각각 이 기기에 얼마나 있는지도 보입니다."
+
+#: rbui/screens/home.py
+msgid "Mark a game Now Playing on its page in RomM and it shows here, with your notes and how far you've got."
+msgstr "RomM의 게임 페이지에서 플레이 중으로 표시하면 메모와 진행 상황과 함께 여기 나타납니다."
+
+#: rbui/screens/home.py
+msgid "Mark games Backlogged on their pages in RomM: they show here, and Backlog downloads what fits."
+msgstr "RomM의 게임 페이지에서 나중에 플레이로 표시하면 여기 나타나고, 나중에 플레이에서 들어가는 만큼 다운로드합니다."
 
 #: rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py
 msgid "Menu music"
@@ -5013,7 +5184,7 @@ msgstr "음악"
 msgid "New in RomM"
 msgstr "RomM 신규"
 
-#: rbui/screens/home.py
+#: rbui/screens/home.py rbui/screens/platforms.py
 msgid "No RomM platform maps to a Batocera system"
 msgstr "Batocera 시스템에 대응하는 RomM 플랫폼이 없습니다"
 
@@ -5030,64 +5201,72 @@ msgid "Nothing downloading right now"
 msgstr "지금 다운로드 중인 항목 없음"
 
 #: rbui/screens/home.py
+msgid "Nothing marked Playing in RomM yet"
+msgstr "RomM에서 플레이 중으로 표시한 게임이 아직 없습니다"
+
+#: rbui/screens/home.py
 msgid "Nothing new in RomM yet."
 msgstr "RomM에 아직 새 항목이 없습니다."
 
 #: rbui/screens/home.py
-msgid "Open the collection"
-msgstr "컬렉션 열기"
+msgid "Nothing on these tabs yet"
+msgstr "이 탭들에는 아직 아무것도 없습니다"
 
 #: rbui/screens/home.py
-msgid "Pick all"
-msgstr "모두 선택"
+msgid "Nothing recommended yet"
+msgstr "추천할 게임이 아직 없습니다"
 
 #: rbui/screens/home.py
-msgid "Pick none"
-msgstr "모두 해제"
+msgid "Nothing yet"
+msgstr "아직 없음"
 
 #: rbui/screens/home.py
-msgid "Pick platforms with {A} first"
-msgstr "먼저 {A}로 플랫폼을 선택하세요"
+msgid "On this box, below, lists them, and plays them without RomM."
+msgstr "아래의 이 기기에서 목록을 보고 RomM 없이 플레이할 수 있습니다."
 
 #: rbui/screens/home.py
-msgid "Pick platforms with {A}: every game of each comes down"
-msgstr "{A}로 플랫폼 선택: 각 플랫폼의 모든 게임을 받습니다"
-
-#: rbui/screens/home.py
-msgid "Pick several platforms"
-msgstr "플랫폼 여러 개 선택"
-
-#: rbui/screens/home.py
-msgid "Picking"
-msgstr "선택 중"
+msgid "Open Settings and pair this box with your RomM: your games show here once it's connected."
+msgstr "설정을 열어 이 기기를 RomM과 페어링하세요. 연결되면 게임이 여기 나타납니다."
 
 #: rbui/screens/home.py rbui/screens/jukebox.py
 msgid "Recently added"
 msgstr "최근 추가"
 
 #: rbui/screens/home.py
+msgid "Recently opened first"
+msgstr "최근에 연 순"
+
+#: rbui/screens/home.py
+msgid "Recommendations came in RomM 5.4: update RomM to see them here."
+msgstr "추천은 RomM 5.4에서 생겼습니다. 여기서 보려면 RomM을 업데이트하세요."
+
+#: rbui/screens/home.py
 msgid "Recommended for you"
 msgstr "추천"
 
 #: rbui/screens/home.py
-msgid "Roll a game from this platform for tonight"
-msgstr "이 플랫폼에서 오늘 밤 게임 뽑기"
+msgid "Roll a game for tonight from the whole library"
+msgstr "전체 라이브러리에서 오늘 밤 게임 뽑기"
+
+#: rbui/screens/home.py
+msgid "RomM recommends games once you've played or rated a few. Until then, New in RomM and Game night are good places to start."
+msgstr "RomM은 몇 개 플레이하거나 평가하면 게임을 추천합니다. 그 전에는 RomM 신규와 오늘의 게임부터 시작해 보세요."
 
 #: rbui/screens/home.py
 msgid "RomM's soundtracks, played here or as your menu music"
 msgstr "RomM의 사운드트랙을 여기서 재생하거나 메뉴 음악으로 사용"
 
 #: rbui/screens/home.py
-msgid "Search platform"
-msgstr "플랫폼 검색"
+msgid "Search, Platforms and Game night, below, browse everything in RomM."
+msgstr "아래의 검색, 플랫폼, 오늘의 게임에서 RomM의 모든 것을 둘러볼 수 있습니다."
+
+#: rbui/screens/home.py rbui/screens/jukebox.py rbui/widgets/spotlight.py
+msgid "See all"
+msgstr "모두 보기"
 
 #: rbui/screens/home.py
 msgid "See the whole shelf"
 msgstr "선반 전체 보기"
-
-#: rbui/screens/home.py
-msgid "Series, Top-N lists and themes"
-msgstr "시리즈, 인기 목록, 테마"
 
 #: rbui/screens/home.py
 msgid "Server"
@@ -5098,32 +5277,63 @@ msgid "Server, controller, downloads, compression"
 msgstr "서버, 컨트롤러, 다운로드, 압축"
 
 #: rbui/screens/home.py
-msgid "Then {A} picks, {X} downloads them whole, {B} stops"
-msgstr "이후 {A} 선택, {X} 통째로 다운로드, {B} 중지"
+msgid "Show it"
+msgstr "표시하기"
+
+#: rbui/screens/home.py
+msgid "Start in Settings"
+msgstr "설정에서 시작"
+
+#: rbui/screens/home.py
+msgid "This RomM can't list them"
+msgstr "이 RomM은 목록을 만들 수 없습니다"
+
+#: rbui/screens/home.py
+msgid "Your Playing and Backlog lists need RomM 5 or newer."
+msgstr "플레이 중과 나중에 플레이 목록은 RomM 5 이상이 필요합니다."
+
+#: rbui/screens/home.py
+msgid "Your backlog in RomM is empty"
+msgstr "RomM의 나중에 플레이 목록이 비어 있습니다"
+
+#: rbui/screens/home.py
+msgid "Your collections in RomM by series, theme and list, and RomM's own by genre, company and game mode. Each one shows how much of it is on this box."
+msgstr "RomM에서 만든 시리즈, 테마, 목록별 컬렉션과 RomM 자체의 장르, 회사, 게임 모드별 컬렉션입니다. 각각 이 기기에 얼마나 있는지 보입니다."
+
+#: rbui/screens/home.py
+msgid "Your games on this box still play"
+msgstr "이 기기의 게임은 계속 플레이할 수 있습니다"
 
 #: rbui/screens/home.py
 msgid "Your games, space, BIOS files and checks"
 msgstr "내 게임, 저장 공간, BIOS 파일, 검사"
 
 #: rbui/screens/home.py
+msgid "Your list in RomM, from A to Z"
+msgstr "RomM의 내 목록, 가나다순"
+
+#: rbui/screens/home.py
+msgid "Your list in RomM, the latest played first"
+msgstr "RomM의 내 목록, 최근 플레이 순"
+
+#: rbui/screens/home.py
 msgid "played here %s"
 msgstr "여기서 플레이: %s"
+
+#: rbui/screens/home.py
+msgid "{:,} collection"
+msgid_plural "{:,} collections"
+msgstr[0] "컬렉션 {:,}개"
 
 #: rbui/screens/home.py
 msgid "{:,} games"
 msgid_plural "{:,} games"
 msgstr[0] "게임 {:,}개"
 
-#. how many games you marked Now Playing in RomM
 #: rbui/screens/home.py
-msgid "{:,} marked in RomM"
-msgid_plural "{:,} marked in RomM"
-msgstr[0] "RomM에서 표시한 {:,}개"
-
-#: rbui/screens/home.py
-msgid "{n:,} game, {size} from RomM"
-msgid_plural "{n:,} games, {size} from RomM"
-msgstr[0] "게임 {n:,}개, RomM에서 {size}"
+msgid "{:,} playing, then your backlog"
+msgid_plural "{:,} playing, then your backlog"
+msgstr[0] "플레이 중 {:,}개, 그다음 나중에 플레이"
 
 #: rbui/screens/installed.py
 msgid "%(n)s game · %(size)s · %(free)s free"
@@ -5148,6 +5358,10 @@ msgstr[0] "(외 %s개)"
 msgid "Added"
 msgstr "추가일"
 
+#: rbui/screens/installed.py
+msgid "Already here: {name} +{n} more"
+msgstr "이미 있음: {name} 외 {n}개"
+
 #: rbui/screens/installed.py rbui/screens/space.py
 msgid "A–Z jump works when sorted by name ({Y})"
 msgstr "A–Z 이동은 이름순일 때 작동합니다 ({Y})"
@@ -5155,10 +5369,6 @@ msgstr "A–Z 이동은 이름순일 때 작동합니다 ({Y})"
 #: rbui/screens/installed.py
 msgid "Becomes"
 msgstr "변환 결과"
-
-#: rbui/screens/installed.py rbui/screens/space.py
-msgid "Biggest first"
-msgstr "큰 순"
 
 #: rbui/screens/installed.py
 msgid "Compressed to %(format)s (%(before)s, now %(after)s). The original went once the copy checked out."
@@ -5216,6 +5426,10 @@ msgid "Finished"
 msgstr "완료"
 
 #: rbui/screens/installed.py
+msgid "Frees %s"
+msgstr "%s 확보"
+
+#: rbui/screens/installed.py
 msgid "Frees %s, after you confirm"
 msgstr "확인하면 %s 확보"
 
@@ -5254,10 +5468,6 @@ msgstr "RomM의 게임이 없습니다. %s 여유."
 #: rbui/screens/installed.py
 msgid "Nothing installed by RomM-o-Cera yet. Games copied over another way can be deleted from their game list."
 msgstr "아직 RomM-o-Cera로 설치한 게임이 없습니다. 다른 방법으로 복사한 게임은 해당 게임 목록에서 삭제할 수 있습니다."
-
-#: rbui/screens/installed.py
-msgid "Nothing to convert"
-msgstr "변환할 항목 없음"
 
 #: rbui/screens/installed.py
 msgid "Queue empty"
@@ -5308,10 +5518,6 @@ msgid "Try again"
 msgstr "다시 시도"
 
 #: rbui/screens/installed.py
-msgid "Waiting for space"
-msgstr "공간 대기 중"
-
-#: rbui/screens/installed.py
 msgid "What happened"
 msgstr "진행 내용"
 
@@ -5330,6 +5536,10 @@ msgstr "플레이한 적 없음"
 #: rbui/screens/installed.py
 msgid "played %s"
 msgstr "플레이: %s"
+
+#: rbui/screens/installed.py
+msgid "runs while nothing is playing"
+msgstr "플레이 중이 아닐 때 실행"
 
 #: rbui/screens/jukebox.py
 msgid "\"%s\" is in a format the app can't play"
@@ -5529,8 +5739,8 @@ msgid "Search: %s"
 msgstr "검색: %s"
 
 #: rbui/screens/jukebox.py
-msgid "See all"
-msgstr "모두 보기"
+msgid "Shelves"
+msgstr "선반"
 
 #: rbui/screens/jukebox.py
 msgid "Shuffle"
@@ -5573,10 +5783,6 @@ msgid "The last track of this list"
 msgstr "이 목록의 마지막 트랙"
 
 #: rbui/screens/jukebox.py
-msgid "Track %(n)d of %(total)d"
-msgstr "트랙 %(n)d/%(total)d"
-
-#: rbui/screens/jukebox.py
 msgid "Type part of a game's name, a composer or a track title. Soundtracks and composers are found on the box at once; tracks are asked of RomM."
 msgstr "게임 이름의 일부, 작곡가, 트랙 제목을 입력하세요. 사운드트랙과 작곡가는 이 기기에서 바로 찾고, 트랙은 RomM에 묻습니다."
 
@@ -5593,24 +5799,12 @@ msgid "Years"
 msgstr "연도"
 
 #: rbui/screens/jukebox.py
-msgid "Your lists"
-msgstr "내 목록"
-
-#: rbui/screens/jukebox.py
 msgid "Your playlist"
 msgstr "내 플레이리스트"
 
 #: rbui/screens/jukebox.py rbui/screens/music.py
 msgid "every track"
 msgstr "모든 트랙"
-
-#: rbui/screens/jukebox.py
-msgid "from the top"
-msgstr "처음부터"
-
-#: rbui/screens/jukebox.py
-msgid "from track %(n)d: %(track)s"
-msgstr "%(n)d번 트랙부터: %(track)s"
 
 #: rbui/screens/jukebox.py rbui/screens/music.py
 msgid "someone"
@@ -5655,6 +5849,10 @@ msgstr "메뉴에서 %(tracks)s · %(size)s / %(limit)s"
 msgid "%d game in RomM has one"
 msgid_plural "%d games in RomM have one"
 msgstr[0] "RomM에 사운드트랙이 있는 게임 %d개"
+
+#: rbui/screens/music.py rbui/widgets/hero.py
+msgid "%d min"
+msgstr "%d분"
 
 #: rbui/screens/music.py
 msgid "%d of your games here has a soundtrack"
@@ -5753,10 +5951,6 @@ msgstr "아티스트"
 #: rbui/screens/music.py
 msgid "By game genre, music genre, artist, platform or decade"
 msgstr "게임 장르, 음악 장르, 아티스트, 플랫폼, 연대별"
-
-#: rbui/screens/music.py rbui/screens/settings.py rbui/screens/themes.py
-msgid "Change"
-msgstr "변경"
 
 #: rbui/screens/music.py
 msgid "Change mix"
@@ -5963,8 +6157,8 @@ msgid "The game's whole soundtrack joins the menu music, whether or not the game
 msgstr "게임이 이 기기에 있든 없든 게임의 사운드트랙 전체가 메뉴 음악에 포함됩니다. 다시 빼려면 음악 화면에서 끄세요."
 
 #: rbui/screens/music.py
-msgid "The most room these tracks take. When what you've chosen is bigger, every album keeps some of its tracks and the card above says how many were left out. Downloads also stop before the space to keep free on the drive (Settings, Downloads) is touched."
-msgstr "이 트랙들이 차지할 수 있는 최대 공간입니다. 고른 항목이 더 크면 앨범마다 일부 트랙만 남기고, 위의 카드에 제외된 개수가 표시됩니다. 다운로드도 드라이브에 유지할 여유 공간(설정, 다운로드)을 침범하기 전에 멈춥니다."
+msgid "The most room these tracks take. When what you've chosen is bigger, every album keeps some of its tracks and this screen says how many were left out. Downloads also stop before the space to keep free on the drive (Settings, Downloads) is touched."
+msgstr "이 트랙들이 차지하는 최대 공간입니다. 선택한 것이 이보다 크면 앨범마다 일부 트랙만 남기고, 몇 곡이 빠졌는지 이 화면에 표시됩니다. 드라이브에 비워 둘 공간(설정, 다운로드)도 건드리기 전에 다운로드가 멈춥니다."
 
 #: rbui/screens/music.py
 msgid "The most these tracks may take on the box"
@@ -6006,11 +6200,6 @@ msgstr "메뉴 음악을 끄시겠습니까?"
 msgid "Turn off"
 msgstr "끄기"
 
-#. the A button's hint on a music source: turns it on or off
-#: rbui/screens/music.py
-msgid "Turn on/off"
-msgstr "켜기/끄기"
-
 #: rbui/screens/music.py
 msgid "Up to date"
 msgstr "최신 상태"
@@ -6036,6 +6225,139 @@ msgstr[0] "트랙 {:,}개"
 msgid "{n:,} track fits · {time} · about {size}"
 msgid_plural "{n:,} tracks fit · {time} · about {size}"
 msgstr[0] "맞는 트랙 {n:,}개 · {time} · 약 {size}"
+
+#: rbui/screens/platforms.py
+msgid "%s in RomM"
+msgstr "RomM의 %s"
+
+#: rbui/screens/platforms.py
+msgid "Download selected platforms"
+msgstr "선택한 플랫폼 다운로드"
+
+#: rbui/screens/platforms.py
+msgid "Download {:,} platform?"
+msgid_plural "Download {:,} platforms?"
+msgstr[0] "플랫폼 {:,}개를 다운로드하시겠습니까?"
+
+#: rbui/screens/platforms.py
+msgid "Every game not on this box yet, one platform after another."
+msgstr "아직 이 기기에 없는 모든 게임을 플랫폼별로 차례로 받습니다."
+
+#: rbui/screens/platforms.py
+msgid "Pick all"
+msgstr "모두 선택"
+
+#: rbui/screens/platforms.py
+msgid "Pick none"
+msgstr "모두 해제"
+
+#: rbui/screens/platforms.py
+msgid "Pick platforms with {A} first"
+msgstr "먼저 {A}로 플랫폼을 선택하세요"
+
+#: rbui/screens/platforms.py
+msgid "Pick platforms with {A}: every game of each comes down"
+msgstr "{A}로 플랫폼 선택: 각 플랫폼의 모든 게임을 받습니다"
+
+#: rbui/screens/platforms.py
+msgid "Pick several platforms"
+msgstr "플랫폼 여러 개 선택"
+
+#: rbui/screens/platforms.py
+msgid "Picking"
+msgstr "선택 중"
+
+#: rbui/screens/platforms.py
+msgid "Roll a game from this platform for tonight"
+msgstr "이 플랫폼에서 오늘 밤 게임 뽑기"
+
+#: rbui/screens/platforms.py
+msgid "Then {A} picks, {X} downloads them whole, {B} stops"
+msgstr "이후 {A} 선택, {X} 통째로 다운로드, {B} 중지"
+
+#: rbui/screens/platforms.py rbui/widgets/spotlight.py
+msgid "{here:,} of {total:,} on this box"
+msgid_plural "{here:,} of {total:,} on this box"
+msgstr[0] "이 기기에 {here:,}/{total:,}개"
+
+#: rbui/screens/platforms.py
+msgid "{here:,} of {total:,} on this box, {free} free"
+msgid_plural "{here:,} of {total:,} on this box, {free} free"
+msgstr[0] "이 기기에 {here:,}/{total:,}개, 여유 {free}"
+
+#: rbui/screens/platforms.py
+msgid "{n:,} game in RomM, {free} free here"
+msgid_plural "{n:,} games in RomM, {free} free here"
+msgstr[0] "RomM에 게임 {n:,}개, 여기 여유 {free}"
+
+#: rbui/screens/platforms.py
+msgid "{n:,} game, {size} from RomM"
+msgid_plural "{n:,} games, {size} from RomM"
+msgstr[0] "게임 {n:,}개, RomM에서 {size}"
+
+#: rbui/screens/search.py
+msgid "Couldn't search: %s"
+msgstr "검색하지 못했습니다: %s"
+
+#: rbui/screens/search.py
+msgid "Fewer letters find more, or search all games from Home."
+msgstr "글자 수가 적을수록 더 많이 찾습니다. 또는 홈에서 모든 게임을 검색하세요."
+
+#: rbui/screens/search.py
+msgid "Fewer letters find more; a platform's own search looks in one place."
+msgstr "글자 수가 적을수록 더 많이 찾습니다. 플랫폼 자체 검색은 한 곳에서만 찾습니다."
+
+#: rbui/screens/search.py
+msgid "It's asked again as you type."
+msgstr "입력하는 동안 다시 물어봅니다."
+
+#: rbui/screens/search.py
+msgid "Keyboard"
+msgstr "키보드"
+
+#: rbui/screens/search.py
+msgid "No game in %(where)s has “%(query)s” in its name."
+msgstr "%(where)s에 이름에 “%(query)s”이(가) 들어간 게임이 없습니다."
+
+#: rbui/screens/search.py
+msgid "Searching %s"
+msgstr "%s 검색 중"
+
+#: rbui/screens/search.py
+msgid "Searching all games in RomM"
+msgstr "RomM의 모든 게임 검색 중"
+
+#: rbui/screens/search.py
+msgid "Searching…"
+msgstr "검색 중…"
+
+#: rbui/screens/search.py
+msgid "Start typing and matches show up here."
+msgstr "입력을 시작하면 일치하는 항목이 여기에 나타납니다."
+
+#: rbui/screens/search.py
+msgid "Symbols"
+msgstr "기호"
+
+#: rbui/screens/search.py
+msgid "Top matches"
+msgstr "가장 일치하는 항목"
+
+#: rbui/screens/search.py
+msgid "Two letters are enough; the Search key lists every match."
+msgstr "두 글자면 충분합니다. 검색 키를 누르면 일치하는 항목이 모두 나옵니다."
+
+#: rbui/screens/search.py
+msgid "Type a name"
+msgstr "이름 입력"
+
+#: rbui/screens/search.py
+msgid "all games"
+msgstr "모든 게임"
+
+#: rbui/screens/search.py
+msgid "{:,} found"
+msgstr "{:,}개 찾음"
 
 #: rbui/screens/settings.py
 msgid "%(app)s is now v%(version)s. Open it again from Pygame."
@@ -6090,6 +6412,10 @@ msgstr "이미 있는 게임에 RomM 정보 추가"
 #: rbui/screens/settings.py
 msgid "Address, token and pairing"
 msgstr "주소, 토큰, 페어링"
+
+#: rbui/screens/settings.py
+msgid "All themes"
+msgstr "모든 테마"
 
 #: rbui/screens/settings.py
 msgid "Alt+F4 exits"
@@ -6163,10 +6489,6 @@ msgstr "GitHub 확인 중…"
 msgid "Checks GitHub for a newer version, then downloads it, checks it and restarts to install it. Downloads pause meanwhile, and the current version is kept so you can go back."
 msgstr "GitHub에서 새 버전을 확인하고 다운로드해 검증한 뒤 다시 시작해 설치합니다. 그동안 다운로드는 일시정지되며, 되돌릴 수 있도록 현재 버전은 보관됩니다."
 
-#: rbui/screens/settings.py rbui/screens/welcome.py
-msgid "Choose"
-msgstr "선택"
-
 #: rbui/screens/settings.py
 msgid "Clear cover cache"
 msgstr "커버 캐시 지우기"
@@ -6217,6 +6539,10 @@ msgid "Decrypting needs wuatool {version}{size}: Cemu's disc code and ZArchive (
 msgstr "복호화하려면 wuatool {version}{size} 필요: Cemu의 디스크 코드와 ZArchive(MPL-2.0)이며 사용 전에 SHA-256으로 확인합니다. 디스크마다 본인 소유 게임의 키가 필요하며, .wua는 디스크 전체가 아니라 게임을 담습니다."
 
 #: rbui/screens/settings.py
+msgid "Default: %s"
+msgstr "기본값: %s"
+
+#: rbui/screens/settings.py
 msgid "Deletes every cached cover; they download again as you browse."
 msgstr "캐시된 커버를 모두 삭제합니다. 둘러볼 때 다시 다운로드됩니다."
 
@@ -6247,10 +6573,6 @@ msgstr "wuatool을 다운로드하시겠습니까?"
 #: rbui/screens/settings.py
 msgid "Download, check and install %s"
 msgstr "%s 다운로드, 확인, 설치"
-
-#: rbui/screens/settings.py rbui/widgets/hero.py
-msgid "Downloading %d%%"
-msgstr "다운로드 중 %d%%"
 
 #: rbui/screens/settings.py
 msgid "Downloading Orbis…"
@@ -6291,6 +6613,14 @@ msgstr "코드 입력"
 #: rbui/screens/settings.py
 msgid "Every setting goes back to its default, including the server address and token. The current settings file is kept beside it."
 msgstr "서버 주소와 토큰을 포함한 모든 설정이 기본값으로 돌아갑니다. 현재 설정 파일은 옆에 보관됩니다."
+
+#: rbui/screens/settings.py
+msgid "Extra large"
+msgstr "매우 크게"
+
+#: rbui/screens/settings.py
+msgid "Favourites first"
+msgstr "즐겨찾기 먼저"
 
 #: rbui/screens/settings.py
 msgid "Fetch the platform list now"
@@ -6337,10 +6667,6 @@ msgid "Large"
 msgstr "크게"
 
 #: rbui/screens/settings.py
-msgid "Medium"
-msgstr "보통"
-
-#: rbui/screens/settings.py
 msgid "Metadata"
 msgstr "메타데이터"
 
@@ -6359,10 +6685,6 @@ msgstr "디스크 키가 아직 없습니다: 본인 소유 게임의 키를 bio
 #: rbui/screens/settings.py
 msgid "Nothing (fill the disk)"
 msgstr "없음 (디스크 가득 채움)"
-
-#: rbui/screens/settings.py
-msgid "Now: %s"
-msgstr "현재: %s"
 
 #: rbui/screens/settings.py
 msgid "Open it on your phone"
@@ -6403,6 +6725,10 @@ msgstr "PS4 패키지를 게임 폴더로 압축 해제합니다"
 #: rbui/screens/settings.py
 msgid "Pair"
 msgstr "페어링"
+
+#: rbui/screens/settings.py
+msgid "Pair again by scanning a code to turn this on"
+msgstr "코드를 스캔해 다시 페어링하면 켤 수 있습니다"
 
 #: rbui/screens/settings.py rbui/screens/welcome.py
 msgid "Pair with RomM"
@@ -6449,6 +6775,10 @@ msgid "RVZ needs Dolphin's dolphin-tool {version}{size}, built from the Dolphin 
 msgstr "RVZ 변환에는 Dolphin의 dolphin-tool {version}{size} 필요: Batocera가 쓰는 Dolphin(GPL-2.0-or-later)으로 빌드했으며 사용 전에 SHA-256으로 확인합니다."
 
 #: rbui/screens/settings.py
+msgid "Recently opened"
+msgstr "최근에 연 순"
+
+#: rbui/screens/settings.py
 msgid "Record a profile"
 msgstr "프로파일 기록"
 
@@ -6469,20 +6799,12 @@ msgid "Reset all settings?"
 msgstr "모든 설정을 초기화하시겠습니까?"
 
 #: rbui/screens/settings.py
-msgid "SETTINGS"
-msgstr "설정"
-
-#: rbui/screens/settings.py
 msgid "Scan it, then approve this box in RomM"
 msgstr "스캔한 뒤 RomM에서 이 기기를 승인하세요"
 
 #: rbui/screens/settings.py
 msgid "Screenshot"
 msgstr "스크린샷"
-
-#: rbui/screens/settings.py
-msgid "Section"
-msgstr "섹션"
 
 #: rbui/screens/settings.py
 msgid "Set the server address first, then pair"
@@ -6500,10 +6822,6 @@ msgstr "입력 없이 로그인합니다: 기기에 코드가 표시되면 휴�
 #: rbui/screens/settings.py
 msgid "Sign in without typing the token: in RomM open Profile, Client API Tokens, press Pair device, and type the 8-character code here within a minute. Give each box its own token."
 msgstr "토큰을 입력하지 않고 로그인합니다: RomM의 프로필, Client API Tokens에서 장치 페어링을 누르고 1분 안에 8자리 코드를 여기에 입력하세요. 기기마다 토큰을 따로 쓰세요."
-
-#: rbui/screens/settings.py
-msgid "Small"
-msgstr "작게"
 
 #: rbui/screens/settings.py
 msgid "Sounds"
@@ -6558,8 +6876,8 @@ msgid "Their style, and how loud they are"
 msgstr "스타일과 음량"
 
 #: rbui/screens/settings.py
-msgid "Theme and the size of the tiles"
-msgstr "테마와 타일 크기"
+msgid "Theme, and the size of the text and tiles"
+msgstr "테마, 글자와 타일 크기"
 
 #: rbui/screens/settings.py
 msgid "This version's release notes from GitHub: what changed, in a minute's read."
@@ -6810,10 +7128,6 @@ msgid "A temporary file a download or an unpack left behind."
 msgstr "다운로드나 압축 해제가 남긴 임시 파일입니다."
 
 #: rbui/screens/space.py
-msgid "Clean up leftovers"
-msgstr "잔여 파일 정리"
-
-#: rbui/screens/space.py
 msgid "Cleaned up %(n)s — %(size)s freed"
 msgid_plural "Cleaned up %(n)s — %(size)s freed"
 msgstr[0] "%(n)s개 정리됨 - %(size)s 확보"
@@ -6897,18 +7211,10 @@ msgstr "RomM-o-Cera를 나가면 EmulationStation이 목록에서 뺍니다."
 msgid "EmulationStation lists no games in roms/%(folder)s, and only games it lists can be deleted here. A folder that isn't a Batocera system, and files it doesn't show (BIOS files, a copy's leftovers), are yours to move or delete from a PC: %(path)s."
 msgstr "EmulationStation이 roms/%(folder)s에 표시하는 게임이 없으며, 여기서는 표시된 게임만 삭제할 수 있습니다. Batocera 시스템이 아닌 폴더와 표시되지 않는 파일(BIOS 파일, 사본의 잔여 파일)은 PC에서 직접 옮기거나 삭제하세요: %(path)s."
 
-#: rbui/screens/space.py
-msgid "Every game on the box, least played first"
-msgstr "기기의 모든 게임, 적게 플레이한 순"
-
 #. size is everything the games here take (e.g. "12.5 GB"); need is how many GB that download needs freed
 #: rbui/screens/space.py
 msgid "Everything here adds up to only %(size)s, less than the %(need)d GB to free for that download"
 msgstr "여기 있는 게임을 모두 합쳐도 %(size)s: 확보해야 할 %(need)d GB에 못 미칩니다"
-
-#: rbui/screens/space.py
-msgid "Free up space here"
-msgstr "여기서 공간 확보"
 
 #: rbui/screens/space.py
 msgid "Frees %s."
@@ -6986,10 +7292,6 @@ msgstr "없음"
 #: rbui/screens/space.py
 msgid "No games found."
 msgstr "게임을 찾지 못했습니다."
-
-#: rbui/screens/space.py
-msgid "No games on this box yet."
-msgstr "아직 이 기기에 게임이 없습니다."
 
 #: rbui/screens/space.py
 msgid "No partial files, empty game folders or copies of converted games. Partial downloads still in the queue are kept so they can resume."
@@ -7255,10 +7557,6 @@ msgstr "밝게"
 msgid "{A} opens it: pick your own colours there. {B} goes back to %s."
 msgstr "{A}로 열어 직접 색을 고르세요. {B}로 %s 테마로 되돌립니다."
 
-#: rbui/screens/themes.py
-msgid "{X} Edit a copy"
-msgstr "{X} 사본 편집"
-
 #: rbui/screens/unseen.py
 msgid "%s is empty or can't be read"
 msgstr "비어 있거나 읽을 수 없음: %s"
@@ -7507,11 +7805,6 @@ msgstr "이 페이지에"
 msgid "{:,} more in RomM: regions, hacks, translations"
 msgid_plural "{:,} more in RomM: regions, hacks, translations"
 msgstr[0] "RomM에 {:,}개 더: 지역, 핵, 번역"
-
-#: rbui/screens/versions.py
-msgid "{:,} other version"
-msgid_plural "{:,} other versions"
-msgstr[0] "다른 버전 {:,}개"
 
 #: rbui/screens/welcome.py
 msgid "%(says)s Now: %(file)s"
@@ -7767,10 +8060,6 @@ msgid "Full notes"
 msgstr "전체 노트"
 
 #: rbui/screens/whatsnew.py
-msgid "Full notes on your phone"
-msgstr "휴대폰에서 전체 노트 보기"
-
-#: rbui/screens/whatsnew.py
 msgid "GitHub couldn't be reached for this version's notes. {X} shows where to read them."
 msgstr "이 버전의 노트를 보려고 GitHub에 연결하지 못했습니다. {X}로 읽을 수 있는 곳을 확인하세요."
 
@@ -7781,14 +8070,6 @@ msgstr "GitHub에서 노트 읽는 중…"
 #: rbui/screens/whatsnew.py
 msgid "Release notes"
 msgstr "릴리스 노트"
-
-#: rbui/screens/whatsnew.py
-msgid "Scroll down"
-msgstr "아래로 스크롤"
-
-#: rbui/screens/whatsnew.py
-msgid "Scroll up"
-msgstr "위로 스크롤"
 
 #: rbui/screens/whatsnew.py
 msgid "Updated from"
@@ -7958,7 +8239,7 @@ msgstr "청록"
 msgid "Deep blue, with cyan for work in progress"
 msgstr "짙은 파랑, 진행 중인 작업은 청록"
 
-#: rbui/theme.py rbui/screens/home.py
+#: rbui/theme.py rbui/screens/home.py rbui/screens/settings.py rbui/screens/themes.py
 msgid "Default"
 msgstr "기본"
 
@@ -8138,6 +8419,14 @@ msgstr "직접 만들기: 강조색, 배경 색조, 어둡게/OLED/밝게"
 msgid "Yours"
 msgstr "내 테마"
 
+#: rbui/widgets/gamegrid.py
+msgid "Compact"
+msgstr "간략히"
+
+#: rbui/widgets/hero.py
+msgid "%(hours)d h %(minutes)d min"
+msgstr "%(hours)d시간 %(minutes)d분"
+
 #: rbui/widgets/hero.py
 msgid "%d day ago"
 msgid_plural "%d days ago"
@@ -8152,6 +8441,10 @@ msgstr[0] "%d분 전"
 msgid "%d month ago"
 msgid_plural "%d months ago"
 msgstr[0] "%d개월 전"
+
+#: rbui/widgets/hero.py
+msgid "%d s"
+msgstr "%d초"
 
 #: rbui/widgets/hero.py
 msgid "%d week ago"
@@ -8184,21 +8477,8 @@ msgid "Downloading %(percent)d%%, %(speed)s/s"
 msgstr "다운로드 중 %(percent)d%%, %(speed)s/s"
 
 #: rbui/widgets/hero.py
-msgid "Not on this box"
-msgstr "이 기기에 없음"
-
-#: rbui/widgets/hero.py
-msgid "Retry download"
-msgstr "다운로드 다시 시도"
-
-#. folder is a system's folder ("psx"); format the file format it's converted to after the download ("CHD")
-#: rbui/widgets/hero.py
-msgid "Saves to roms/%(folder)s as %(format)s."
-msgstr "roms/%(folder)s에 %(format)s 형식으로 저장됩니다."
-
-#: rbui/widgets/hero.py
-msgid "Starts it in EmulationStation."
-msgstr "EmulationStation에서 시작합니다."
+msgid "about %s"
+msgstr "약 %s"
 
 #: rbui/widgets/hero.py
 msgid "on this box"
@@ -8249,6 +8529,75 @@ msgstr "스페이스"
 msgctxt "verb"
 msgid "Type"
 msgstr "입력"
+
+#: rbui/widgets/spotlight.py
+msgid "%d%% done"
+msgstr "%d%% 완료"
+
+#: rbui/widgets/spotlight.py
+msgid "1 or 2 players"
+msgstr "1~2명"
+
+#: rbui/widgets/spotlight.py
+msgid "1 player"
+msgstr "1명"
+
+#: rbui/widgets/spotlight.py
+msgid "All {:,} here"
+msgstr "여기 전체 {:,}개"
+
+#: rbui/widgets/spotlight.py
+msgid "All {:,} on this box"
+msgstr "이 기기에 전체 {:,}개"
+
+#: rbui/widgets/spotlight.py
+msgid "Downloading %(percent)d%%, %(left)s left"
+msgstr "다운로드 중 %(percent)d%%, %(left)s 남음"
+
+#: rbui/widgets/spotlight.py
+msgid "Not on this box: {size} to download"
+msgstr "이 기기에 없음: 다운로드 {size}"
+
+#: rbui/widgets/spotlight.py
+msgid "Not on this box: {size} to download, more than the {free} free here"
+msgstr "이 기기에 없음: 다운로드 {size}, 여기 여유 {free}보다 큼"
+
+#: rbui/widgets/spotlight.py
+msgid "Not on this box: {size} to download, {free} free"
+msgstr "이 기기에 없음: 다운로드 {size}, 여유 {free}"
+
+#: rbui/widgets/spotlight.py
+msgid "Open to download"
+msgstr "열어서 다운로드"
+
+#: rbui/widgets/spotlight.py
+msgid "Up to %d player"
+msgid_plural "Up to %d players"
+msgstr[0] "최대 %d명"
+
+#: rbui/widgets/spotlight.py
+msgid "Your note"
+msgstr "내 메모"
+
+#: rbui/widgets/spotlight.py
+msgid "{earned:,} of {total:,} achievement"
+msgid_plural "{earned:,} of {total:,} achievements"
+msgstr[0] "도전 과제 {earned:,}/{total:,}개"
+
+#: rbui/widgets/spotlight.py
+msgid "{here:,} of {total:,} here"
+msgid_plural "{here:,} of {total:,} here"
+msgstr[0] "여기 {here:,}/{total:,}개"
+
+#: rbui/widgets/spotlight.py
+msgid "{here:,} of {total:,} on this box, the rest is {size}, it fits"
+msgid_plural "{here:,} of {total:,} on this box, the rest is {size}, it fits"
+msgstr[0] "이 기기에 {here:,}/{total:,}개, 나머지는 {size}, 들어감"
+
+#: rbui/widgets/spotlight.py
+msgid "{here:,} of {total:,} on this box, the rest is {size}, more than is free"
+msgid_plural "{here:,} of {total:,} on this box, the rest is {size}, more than is free"
+msgstr[0] "이 기기에 {here:,}/{total:,}개, 나머지는 {size}, 여유보다 큼"
 
 #: romm/api.py
 msgid "%(file)s download failed (%(error)s)"
@@ -8306,7 +8655,7 @@ msgstr "RomM 서버가 설정되지 않음 - 설정을 여세요"
 msgid "Not a RomM API response — check the URL (auth proxy in front?)"
 msgstr "RomM API 응답이 아닙니다 - URL을 확인하세요 (앞에 인증 프록시가 있나요?)"
 
-#: romm/api.py rbui/app.py
+#: romm/api.py rbui/app.py rbui/screens/home.py
 msgid "Offline"
 msgstr "오프라인"
 
@@ -8604,7 +8953,7 @@ msgstr "BIOS 다운로드가 %s보다 커서 거부했습니다."
 msgid "Differs from RomM's"
 msgstr "RomM과 다름"
 
-#: romm/compare.py rbui/screens/compare.py
+#: romm/compare.py rbui/screens/compare.py rbui/screens/game.py
 msgid "Folder"
 msgstr "폴더"
 
@@ -8685,6 +9034,10 @@ msgid "API token"
 msgstr "API 토큰"
 
 #: romm/config.py
+msgid "After you play a game this app downloaded, the box tells your RomM which game, when and for how long: RomM's last played and play sessions show it. Nothing else is sent, and only to your own RomM. It needs a token that may write game data: pairing by scanning a code gives one."
+msgstr "이 앱으로 받은 게임을 플레이하고 나면 기기가 RomM에 어떤 게임을 언제, 얼마나 했는지 알립니다. RomM의 마지막 플레이와 플레이 세션에 표시됩니다. 다른 정보는 보내지 않으며, 보내는 곳은 내 RomM뿐입니다. 게임 데이터를 쓸 수 있는 토큰이 필요하며, 코드 스캔으로 페어링하면 받습니다."
+
+#: romm/config.py
 msgid "Any time"
 msgstr "항상"
 
@@ -8741,8 +9094,8 @@ msgid "Clicks as you move and press"
 msgstr "이동하고 누를 때 클릭음"
 
 #: romm/config.py
-msgid "Collections tile size"
-msgstr "컬렉션 타일 크기"
+msgid "Collections look"
+msgstr "컬렉션 보기 방식"
 
 #: romm/config.py
 msgid "Colours for the whole app, previewed live"
@@ -8783,6 +9136,10 @@ msgstr "RomM의 Switch 펌웨어에서 prod.keys와 title.keys를 Eden으로 복
 #: romm/config.py
 msgid "Cover cache limit"
 msgstr "커버 캐시 한도"
+
+#: romm/config.py
+msgid "Covers, cards or a list"
+msgstr "커버, 카드 또는 목록"
 
 #: romm/config.py
 msgid "Decrypt PS3 discs"
@@ -8881,6 +9238,10 @@ msgid "Game image in ES"
 msgstr "ES의 게임 이미지"
 
 #: romm/config.py
+msgid "Game lists look"
+msgstr "게임 목록 보기 방식"
+
+#: romm/config.py
 msgid "Game partition only; .xiso renamed to .iso"
 msgstr "게임 파티션만; .xiso는 .iso로 이름 변경"
 
@@ -8898,16 +9259,28 @@ msgid "Hear from RomM at once"
 msgstr "RomM 알림 즉시 받기"
 
 #: romm/config.py
+msgid "Home collections"
+msgstr "홈 컬렉션"
+
+#: romm/config.py
+msgid "How big the app's text is. Large and Extra large are easier to read from across the room; lists then show fewer rows at once. Covers keep their size."
+msgstr "앱 글자 크기입니다. 크게와 매우 크게는 멀리서 읽기 쉽지만 목록에 한 번에 보이는 줄이 줄어듭니다. 커버 크기는 그대로입니다."
+
+#: romm/config.py
 msgid "How fast the app draws, in the corner"
 msgstr "앱이 그리는 속도를 모서리에 표시"
 
 #: romm/config.py
-msgid "How many mosaics a shelf shows"
-msgstr "선반에 표시되는 모자이크 수"
+msgid "How lists of games show them. List: six rows under the focused game's description. Compact: the same rows, twelve at a time, under its name alone. Covers: twenty covers. Actions › View in a list switches it too."
+msgstr "게임 목록을 보여 주는 방식입니다. 목록: 선택한 게임의 설명 아래에 여섯 줄. 간략히: 같은 줄을 한 번에 열두 개, 이름만 아래에. 커버: 커버 스무 개. 목록에서 작업 › 보기로도 바꿀 수 있습니다."
 
 #: romm/config.py
 msgid "How much space game covers may take. The least recently seen go first."
 msgstr "게임 커버가 차지할 수 있는 공간. 가장 오래 안 본 것부터 지워집니다."
+
+#: romm/config.py
+msgid "How the Collections screen shows your collections. Covers shows three of each one's covers, ten to a screen; Cards a mosaic beside the whole name, nine to a screen; List a row each, the most at once. Actions on the Collections screen switches it too."
+msgstr "컬렉션 화면에서 컬렉션을 보여 주는 방식입니다. 커버는 컬렉션마다 커버 세 개씩, 한 화면에 열 개. 카드는 전체 이름 옆에 모자이크, 한 화면에 아홉 개. 목록은 한 줄에 하나, 가장 많이 보입니다. 컬렉션 화면의 작업에서도 바꿀 수 있습니다."
 
 #: romm/config.py
 msgid "How the clicks and chimes sound"
@@ -8940,6 +9313,10 @@ msgstr "온라인 플레이와 스트리밍을 원활하게 유지"
 #: romm/config.py rbui/screens/welcome.py
 msgid "Language"
 msgstr "언어"
+
+#: romm/config.py
+msgid "Larger text for reading from the couch"
+msgstr "소파에서 읽기 좋은 큰 글자"
 
 #: romm/config.py
 msgid "Least recently seen covers are removed first"
@@ -9042,6 +9419,10 @@ msgstr "앱이 닫혀 있어도 게임 받기"
 msgid "Region, language and series"
 msgstr "지역, 언어, 시리즈"
 
+#: romm/config.py
+msgid "Rows, compact rows or covers"
+msgstr "줄, 간략한 줄 또는 커버"
+
 #: romm/config.py rbui/screens/settings.py rbui/screens/welcome.py
 msgid "Server address"
 msgstr "서버 주소"
@@ -9083,8 +9464,16 @@ msgid "Switch keys from your RomM"
 msgstr "내 RomM의 Switch 키"
 
 #: romm/config.py
+msgid "Tell RomM what I play"
+msgstr "내 플레이를 RomM에 알리기"
+
+#: romm/config.py
 msgid "Tells EmulationStation the game's region (its flag), languages and series, from RomM's file-name tags and metadata."
 msgstr "RomM의 파일 이름 태그와 메타데이터로 EmulationStation에 게임의 지역(국기), 언어, 시리즈를 알려 줍니다."
+
+#: romm/config.py
+msgid "Text size"
+msgstr "글자 크기"
 
 #: romm/config.py
 msgid "The app's menus and messages in your language. Game names, descriptions and platform names come from RomM as they are. Spotted a wrong translation? The Translating page of the documentation says how to fix it."
@@ -9131,14 +9520,14 @@ msgid "The next game downloads while one unpacks. Turn it off on slow storage (S
 msgstr "하나의 압축을 푸는 동안 다음 게임을 다운로드합니다. 느린 저장 장치(SD 카드, USB 메모리)에서는 끄세요."
 
 #: romm/config.py
+msgid "The order of the collections on Home's Collections tab. Recently opened puts the ones you opened lately on this box first; Favourites first puts the ones you marked as favourites in RomM first. The rest follow from A to Z."
+msgstr "홈의 컬렉션 탭에서 컬렉션 순서입니다. 최근에 연 순은 이 기기에서 최근 연 컬렉션이 먼저, 즐겨찾기 먼저는 RomM에서 즐겨찾기로 표시한 컬렉션이 먼저 나옵니다. 나머지는 가나다순입니다."
+
+#: romm/config.py
 msgid "The set of sounds the app makes: the clicks as you browse and the chimes of a popup. Classic is how it always sounded. Each step plays the new style. Browsing sounds and Popup sounds, below, set how loud they are."
 msgstr "앱이 내는 소리 모음: 탐색할 때의 클릭음과 팝업의 알림음. 클래식은 예전 그대로의 소리입니다. 단계마다 새 스타일로 재생됩니다. 음량은 아래의 탐색 사운드와 팝업 사운드에서 정합니다."
 
-#: romm/config.py
-msgid "The size of the collection mosaics on the Collections screen: Small shows six a shelf, Medium five, Large four; the wall follows with seven, six or four a row."
-msgstr "컬렉션 화면의 모자이크 크기: 작게는 선반마다 6개, 보통은 5개, 크게는 4개를 표시하며 벽 형태 보기에서는 줄마다 7개, 6개, 4개입니다."
-
-#: romm/config.py rbui/screens/home.py rbui/screens/themes.py
+#: romm/config.py rbui/screens/collection.py rbui/screens/home.py rbui/screens/themes.py
 msgid "Theme"
 msgstr "테마"
 
@@ -9199,6 +9588,10 @@ msgid "When you leave RomM-o-Cera, the queue keeps going in the background, also
 msgstr "RomM-o-Cera를 나가도 대기열이 백그라운드에서 계속되며 플레이하는 동안에도 이어집니다."
 
 #: romm/config.py
+msgid "Which collections Home shows first"
+msgstr "홈에서 먼저 보여 줄 컬렉션"
+
+#: romm/config.py
 msgid "Which face button confirms. Batocera's default is the bottom one."
 msgstr "확인에 쓸 페이스 버튼을 정합니다. Batocera 기본값은 아래쪽 버튼입니다."
 
@@ -9233,6 +9626,10 @@ msgstr "내 RomM의 주소 (예: https://romm.example.com). {A}로 편집합니�
 #: romm/config.py
 msgid "Your own prod.keys and title.keys, for Eden"
 msgstr "Eden용 내 prod.keys와 title.keys"
+
+#: romm/config.py
+msgid "Your plays here show in RomM"
+msgstr "여기서 한 플레이가 RomM에 표시됩니다"
 
 #. the hour 0:00, where download hours start or end ("midnight – 6 am")
 #: romm/config.py
@@ -9738,11 +10135,11 @@ msgstr "다운로드 중"
 msgid "Error (%s)"
 msgstr "오류 (%s)"
 
-#: romm/downloader.py rbui/screens/box_data.py rbui/screens/downloads.py
+#: romm/downloader.py rbui/screens/box_data.py rbui/screens/downloads.py rbui/screens/gamebrowse.py
 msgid "Failed"
 msgstr "실패"
 
-#: romm/downloader.py rbui/screens/downloads.py rbui/screens/jukebox.py
+#: romm/downloader.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/jukebox.py rbui/widgets/spotlight.py
 msgid "Paused"
 msgstr "일시정지"
 
@@ -9850,7 +10247,7 @@ msgstr "업데이트와 DLC 준비됨, 단 %s"
 msgid "Waiting for download hours"
 msgstr "다운로드 시간 대기 중"
 
-#: romm/downloader.py rbui/screens/downloads.py
+#: romm/downloader.py rbui/screens/downloads.py rbui/screens/game.py
 msgid "Waiting to unpack"
 msgstr "압축 해제 대기 중"
 
@@ -10062,6 +10459,15 @@ msgstr "지금은 installed.json을 읽을 수 없어 아무것도 기록하지 
 msgid "installed.json is damaged and couldn't be copied aside, so nothing was recorded"
 msgstr "installed.json이 손상되었고 따로 복사할 수도 없어 아무것도 기록하지 않았습니다"
 
+#: romm/mine.py rbui/screens/collection.py rbui/screens/home.py
+msgid "Backlog"
+msgstr "나중에 플레이"
+
+#. RomM's own name for this mark: write it as RomM's web page shows it in your language
+#: romm/mine.py
+msgid "Backlogged"
+msgstr "나중에 플레이"
+
 #. RomM's own name for this status: write it as RomM's web page shows it in your language
 #: romm/mine.py
 msgid "Completed 100%"
@@ -10081,6 +10487,11 @@ msgstr "미완료"
 #: romm/mine.py
 msgid "Never Playing"
 msgstr "플레이 안 함"
+
+#. RomM's own name for this mark: write it as RomM's web page shows it in your language
+#: romm/mine.py rbui/screens/collection.py rbui/screens/home.py
+msgid "Now Playing"
+msgstr "플레이 중"
 
 #. RomM's own name for this status: write it as RomM's web page shows it in your language
 #: romm/mine.py
@@ -10576,11 +10987,11 @@ msgstr "사용할 수 없음"
 msgid "Not on this CPU"
 msgstr "이 CPU에서는 불가"
 
-#: romm/tools.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/settings.py rbui/screens/welcome.py
+#: romm/tools.py rbui/modals.py rbui/screens/home.py rbui/screens/music.py rbui/screens/settings.py rbui/screens/welcome.py rbui/widgets/chips.py
 msgid "Off"
 msgstr "끔"
 
-#: romm/tools.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/settings.py rbui/screens/welcome.py
+#: romm/tools.py rbui/modals.py rbui/screens/home.py rbui/screens/music.py rbui/screens/settings.py rbui/screens/welcome.py rbui/widgets/chips.py
 msgid "On"
 msgstr "켬"
 
@@ -10903,7 +11314,7 @@ msgstr "릴리스에 없음: %s"
 msgid "Release zip is unexpectedly large"
 msgstr "릴리스 zip이 예상보다 큽니다"
 
-#: romm/update.py rbui/screens/games.py rbui/screens/jukebox.py
+#: romm/update.py rbui/screens/game.py rbui/screens/jukebox.py
 msgid "Released"
 msgstr "출시"
 

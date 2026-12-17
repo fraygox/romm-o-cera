@@ -27,7 +27,7 @@ USER_LISTS = {
 }
 # each list's name as the screens show it, and RomM's own name for the mark that puts a game on
 # it (its web page's words); STATUS_LISTS: the ones behind Your status, in RomM's order
-LIST_LABELS = {"playing": _i18n.N_("Now playing"), "backlog": _i18n.N_("Backlog"), **STATUS_LABELS}
+LIST_LABELS = {"playing": _i18n.N_("Now Playing"), "backlog": _i18n.N_("Backlog"), **STATUS_LABELS}
 # i18n: RomM's own name for this mark: write it as RomM's web page shows it in your language
 LIST_MARKS = {"playing": _i18n.N_("Now Playing"),
               "backlog": _i18n.N_("Backlogged"),     # i18n: RomM's own name for this mark: write it as RomM's web page shows it in your language

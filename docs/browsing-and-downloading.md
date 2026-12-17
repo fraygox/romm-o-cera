@@ -51,7 +51,7 @@
     tile or a place, A opens it.
   - **X** on a game opens its Actions, including more like this and the whole shelf
     as a list. New in RomM is the full **Recently added** list, Playing opens
-    [Now playing](#your-romm-lists) and Backlog opens [Backlog](#backlog).
+    [Now Playing](#your-romm-lists) and Backlog opens [Backlog](#backlog).
   - **The Collections tab** shows three collections and a card that opens all of
     them. By default the ones you opened lately on this box come first; with
     [Home collections](settings.md) set to Favourites first, your RomM favourites
@@ -163,7 +163,7 @@ its name.
 
 ### Your RomM lists
 
-Beside Backlog, **Your lists** has **Now playing** (the games
+Beside Backlog, **Your lists** has **Now Playing** (the games
 you marked Now Playing in RomM, last played first) and **Your status**,
 which offers RomM's statuses: Incomplete, Finished, Completed 100%, Retired
 and Never Playing. Each opens a list that works like Backlog: the same rows,
@@ -205,7 +205,7 @@ collection gets the focus, once its games have been read).
   [Keeping a collection on this box](#keeping-a-collection-on-this-box)) and **View**.
 - **RomM's lists**, the last tab (**R** to it like any tab), holds RomM's own groupings,
   **Genre**, **Franchise**, **Series**, **Company** and **Game mode**, and your RomM lists,
-  **Backlog**, **Now playing** and **Your status**. A grouping opens **Browse by RomM**, the
+  **Backlog**, **Now Playing** and **Your status**. A grouping opens **Browse by RomM**, the
   groupings in the same layout, a tab each, then **Your lists**. Each group opens like any collection; a grouping RomM has
   nothing under says so, and one RomM couldn't send says why.
 

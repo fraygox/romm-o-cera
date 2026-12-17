@@ -158,7 +158,7 @@ msgstr ""
 msgid "Starting"
 msgstr ""
 
-#: rb_chd.py romm/ps4.py rbui/screens/downloads.py
+#: rb_chd.py romm/ps4.py rbui/screens/downloads.py rbui/screens/game.py
 msgid "Unpacking"
 msgstr ""
 
@@ -545,12 +545,20 @@ msgstr[1] ""
 msgid "All discs are already on this box"
 msgstr ""
 
+#: rbui/app.py rbui/modals.py rbui/screens/about.py rbui/screens/base.py rbui/screens/box.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/devicepair.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/gamebrowse.py rbui/screens/gamenight.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/platforms.py rbui/screens/search.py rbui/screens/settings.py rbui/screens/space.py rbui/screens/themes.py rbui/screens/unseen.py rbui/screens/welcome.py
+msgid "Back"
+msgstr ""
+
 #: rbui/app.py
 msgid "Cancelled in RomM: %s"
 msgstr ""
 
 #: rbui/app.py
 msgid "Changes one setting in %s and keeps a copy of it"
+msgstr ""
+
+#: rbui/app.py rbui/modals.py rbui/screens/music.py rbui/screens/settings.py rbui/screens/welcome.py
+msgid "Choose"
 msgstr ""
 
 #: rbui/app.py
@@ -657,7 +665,7 @@ msgstr ""
 msgid "Menu music's playlists and single games were another RomM's: they're switched off here"
 msgstr ""
 
-#: rbui/app.py rbui/screens/games.py rbui/widgets/hero.py
+#: rbui/app.py rbui/screens/game.py rbui/screens/games.py rbui/widgets/hero.py rbui/widgets/spotlight.py
 msgid "No Batocera system for this platform"
 msgstr ""
 
@@ -685,7 +693,7 @@ msgstr ""
 msgid "Play anyway"
 msgstr ""
 
-#: rbui/app.py rbui/screens/backlog.py rbui/widgets/hero.py
+#: rbui/app.py rbui/screens/backlog.py rbui/screens/game.py rbui/screens/gamenight.py rbui/widgets/hero.py rbui/widgets/spotlight.py
 msgid "Play now"
 msgstr ""
 
@@ -797,7 +805,7 @@ msgstr ""
 msgid "Saves to roms/%(folder)s; it waits for space (keeping %(keep)s free)."
 msgstr ""
 
-#: rbui/app.py rbui/widgets/hero.py
+#: rbui/app.py
 msgid "Saves to roms/%s."
 msgstr ""
 
@@ -823,6 +831,11 @@ msgstr ""
 
 #: rbui/app.py
 msgid "Starting %s…"
+msgstr ""
+
+#. the safe choice when quitting: stay in the app
+#: rbui/app.py
+msgid "Stay"
 msgstr ""
 
 #: rbui/app.py
@@ -944,7 +957,7 @@ msgid_plural "{:,} downloads waiting — paused (Activity, {{X}} Actions resumes
 msgstr[0] ""
 msgstr[1] ""
 
-#: rbui/app.py rbui/screens/collection.py rbui/screens/games.py rbui/screens/home.py
+#: rbui/app.py rbui/screens/collection.py rbui/screens/gamebrowse.py rbui/screens/home.py rbui/screens/platforms.py rbui/widgets/grid.py
 msgid "{:,} game"
 msgid_plural "{:,} games"
 msgstr[0] ""
@@ -989,7 +1002,7 @@ msgid_plural "%(playlist)s and %(more)d more playlists still point at it: they a
 msgstr[0] ""
 msgstr[1] ""
 
-#: rbui/modals.py rbui/screens/box.py rbui/screens/downloads.py rbui/screens/home.py rbui/screens/space.py
+#: rbui/modals.py rbui/screens/box.py rbui/screens/platforms.py rbui/screens/space.py
 msgid "%s free"
 msgstr ""
 
@@ -1021,11 +1034,11 @@ msgstr ""
 msgid "(Couldn't look up the other discs: %s)"
 msgstr ""
 
-#: rbui/modals.py rbui/screens/collection.py
+#: rbui/modals.py
 msgid "All {:,}"
 msgstr ""
 
-#: rbui/modals.py rbui/screens/games.py
+#: rbui/modals.py rbui/screens/installed.py
 msgid "Already here: %s"
 msgstr ""
 
@@ -1041,8 +1054,8 @@ msgstr ""
 msgid "Asking RomM…"
 msgstr ""
 
-#: rbui/modals.py rbui/screens/about.py rbui/screens/base.py rbui/screens/box.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/devicepair.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/settings.py rbui/screens/space.py rbui/screens/themes.py rbui/screens/unseen.py rbui/screens/welcome.py
-msgid "Back"
+#: rbui/modals.py rbui/screens/music.py rbui/screens/settings.py rbui/screens/themes.py
+msgid "Change"
 msgstr ""
 
 #: rbui/modals.py
@@ -1074,12 +1087,16 @@ msgid "Delete from this box"
 msgstr ""
 
 #: rbui/modals.py
+msgid "Deletes %s."
+msgstr ""
+
+#: rbui/modals.py
 msgid "Disc %s not in RomM"
 msgid_plural "Disc %s not in RomM"
 msgstr[0] ""
 msgstr[1] ""
 
-#: rbui/modals.py rbui/screens/backlog.py rbui/screens/compare.py rbui/screens/settings.py rbui/widgets/hero.py
+#: rbui/modals.py rbui/screens/backlog.py rbui/screens/compare.py rbui/screens/game.py rbui/screens/settings.py rbui/widgets/hero.py
 msgid "Download"
 msgstr ""
 
@@ -1118,7 +1135,7 @@ msgstr ""
 msgid "Download with its %s"
 msgstr ""
 
-#: rbui/modals.py rbui/screens/backlog.py
+#: rbui/modals.py
 msgid "Download {:,}"
 msgstr ""
 
@@ -1126,7 +1143,7 @@ msgstr ""
 msgid "Every game here is on this box or already queued."
 msgstr ""
 
-#: rbui/modals.py
+#: rbui/modals.py rbui/screens/box.py
 msgid "Fill in"
 msgstr ""
 
@@ -1144,18 +1161,18 @@ msgstr[1] ""
 msgid "Fill in {:,}"
 msgstr ""
 
-#: rbui/modals.py rbui/screens/backlog.py rbui/screens/space.py
+#: rbui/modals.py rbui/screens/backlog.py rbui/screens/box.py rbui/screens/space.py
 msgid "Free up space"
 msgstr ""
 
 #: rbui/modals.py
-msgid "Frees %(size)s (%(n)d file)"
-msgid_plural "Frees %(size)s (%(n)d files)"
+msgid "Frees %(size)s (%(n)d file). Saves are kept; download it again any time"
+msgid_plural "Frees %(size)s (%(n)d files). Saves are kept; download it again any time"
 msgstr[0] ""
 msgstr[1] ""
 
-#: rbui/modals.py rbui/screens/installed.py
-msgid "Frees %s"
+#: rbui/modals.py
+msgid "Frees %s. Saves are kept; download them again any time"
 msgstr ""
 
 #: rbui/modals.py
@@ -1164,7 +1181,7 @@ msgid_plural "Game info queued for {:,} games — saved when you leave RomM-o-Ce
 msgstr[0] ""
 msgstr[1] ""
 
-#: rbui/modals.py rbui/screens/compress.py
+#: rbui/modals.py rbui/screens/box.py rbui/screens/compress.py
 msgid "Games"
 msgstr ""
 
@@ -1248,7 +1265,7 @@ msgstr ""
 msgid "Pick games on this box to delete; back here after"
 msgstr ""
 
-#: rbui/modals.py rbui/screens/games.py rbui/screens/jukebox.py rbui/screens/music.py
+#: rbui/modals.py rbui/screens/jukebox.py rbui/screens/music.py
 msgid "Platform"
 msgstr ""
 
@@ -1284,7 +1301,7 @@ msgstr ""
 msgid "Space on this box"
 msgstr ""
 
-#: rbui/modals.py rbui/screens/check.py rbui/screens/home.py
+#: rbui/modals.py rbui/screens/check.py rbui/screens/home.py rbui/screens/platforms.py
 msgid "Still loading platforms…"
 msgstr ""
 
@@ -1324,6 +1341,11 @@ msgstr ""
 
 #: rbui/modals.py
 msgid "This platform has no Batocera system to put it in."
+msgstr ""
+
+#. the A button's hint on a music source: turns it on or off
+#: rbui/modals.py rbui/screens/music.py
+msgid "Turn on/off"
 msgstr ""
 
 #: rbui/modals.py
@@ -1375,7 +1397,7 @@ msgstr ""
 msgid "free afterwards"
 msgstr ""
 
-#: rbui/modals.py
+#: rbui/modals.py rbui/screens/home.py
 msgid "game"
 msgid_plural "games"
 msgstr[0] ""
@@ -1633,14 +1655,6 @@ msgstr ""
 msgid "Optional download for Xbox 360 to .zar, and inside wuatool for Wii U's .wua (commit {wiiu_zarchive_commit}). Licenses and source are on the xbox360-tools and wiiu-tools releases."
 msgstr ""
 
-#: rbui/screens/about.py rbui/screens/base.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py
-msgid "Page down"
-msgstr ""
-
-#: rbui/screens/about.py rbui/screens/base.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py
-msgid "Page up"
-msgstr ""
-
 #: rbui/screens/about.py
 msgid "Part of Batocera."
 msgstr ""
@@ -1740,31 +1754,17 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: rbui/screens/backlog.py
-msgid "%(n)d fits now · %(size)s"
-msgid_plural "%(n)d fit now · %(size)s"
-msgstr[0] ""
-msgstr[1] ""
-
-#: rbui/screens/backlog.py
 msgid "%(n)d waits for space · %(size)s"
 msgid_plural "%(n)d wait for space · %(size)s"
 msgstr[0] ""
 msgstr[1] ""
 
 #: rbui/screens/backlog.py
-msgid "%s free after the queue"
+msgid "Download all"
 msgstr ""
 
 #: rbui/screens/backlog.py
-msgid "All of them wait for room."
-msgstr ""
-
-#: rbui/screens/backlog.py
-msgid "Already on this box. Playing it is a press away."
-msgstr ""
-
-#: rbui/screens/backlog.py rbui/screens/collection.py rbui/screens/home.py
-msgid "Backlog"
+msgid "Download every game on this list?"
 msgstr ""
 
 #: rbui/screens/backlog.py
@@ -1776,6 +1776,14 @@ msgid "Download my backlog?"
 msgstr ""
 
 #: rbui/screens/backlog.py
+msgid "Every game on this list is on this box already, or on its way."
+msgstr ""
+
+#: rbui/screens/backlog.py
+msgid "Every game on this list is on this box or queued"
+msgstr ""
+
+#: rbui/screens/backlog.py
 msgid "Every game on your backlog is on this box already, or on its way."
 msgstr ""
 
@@ -1783,12 +1791,8 @@ msgstr ""
 msgid "Every game on your backlog is on this box or queued"
 msgstr ""
 
-#: rbui/screens/backlog.py
-msgid "Fits now: %s to download."
-msgstr ""
-
-#: rbui/screens/backlog.py
-msgid "In the download queue."
+#: rbui/screens/backlog.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py
+msgid "Facts, screenshots and your RomM notes"
 msgstr ""
 
 #: rbui/screens/backlog.py
@@ -1796,15 +1800,15 @@ msgid "In the queue"
 msgstr ""
 
 #: rbui/screens/backlog.py
-msgid "Its platform has no Batocera system, so it can't come to this box."
-msgstr ""
-
-#: rbui/screens/backlog.py
-msgid "Keeping %s free (Settings)"
-msgstr ""
-
-#: rbui/screens/backlog.py
 msgid "Loading your backlog…"
+msgstr ""
+
+#: rbui/screens/backlog.py
+msgid "Loading your games…"
+msgstr ""
+
+#: rbui/screens/backlog.py
+msgid "Mark games as %s in RomM and they show up here."
 msgstr ""
 
 #. Backlogged is RomM's own name for the status: write it as RomM's web page shows it in your language
@@ -1816,20 +1820,33 @@ msgstr ""
 msgid "No Batocera system"
 msgstr ""
 
+#. %s is RomM's own name for a status or mark (Finished, Now Playing)
+#: rbui/screens/backlog.py
+msgid "No games marked %s"
+msgstr ""
+
+#: rbui/screens/backlog.py rbui/screens/games.py
+msgid "None of these games is on this box yet"
+msgstr ""
+
 #: rbui/screens/backlog.py
 msgid "Nothing on your backlog"
 msgstr ""
 
-#: rbui/screens/backlog.py rbui/screens/box.py rbui/screens/check.py rbui/screens/collection.py rbui/screens/game.py rbui/screens/games.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/versions.py rbui/widgets/hero.py
+#: rbui/screens/backlog.py rbui/screens/box.py rbui/screens/check.py rbui/screens/game.py rbui/screens/gamebrowse.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/versions.py rbui/widgets/spotlight.py
 msgid "On this box"
 msgstr ""
 
-#: rbui/screens/backlog.py rbui/screens/collection.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/settings.py
-msgid "Open"
+#: rbui/screens/backlog.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py
+msgid "Open the game page"
 msgstr ""
 
 #: rbui/screens/backlog.py
 msgid "Pick games on this box to delete"
+msgstr ""
+
+#: rbui/screens/backlog.py
+msgid "Queued in the list's order."
 msgstr ""
 
 #: rbui/screens/backlog.py
@@ -1840,8 +1857,16 @@ msgstr ""
 msgid "Reload from RomM"
 msgstr ""
 
-#: rbui/screens/backlog.py
-msgid "Starting now: {fit:,}. Waiting for room: {wait:,}."
+#: rbui/screens/backlog.py rbui/screens/games.py
+msgid "Results for \"%s\""
+msgstr ""
+
+#: rbui/screens/backlog.py rbui/screens/collection.py rbui/screens/gamebrowse.py rbui/screens/games.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/platforms.py rbui/screens/search.py
+msgid "Search"
+msgstr ""
+
+#: rbui/screens/backlog.py rbui/screens/compare.py rbui/screens/games.py
+msgid "Show"
 msgstr ""
 
 #: rbui/screens/backlog.py
@@ -1849,11 +1874,23 @@ msgid "Still listing your backlog…"
 msgstr ""
 
 #: rbui/screens/backlog.py
-msgid "Waits for space · %s"
+msgid "Still listing your games…"
 msgstr ""
 
 #: rbui/screens/backlog.py
-msgid "Waits for space: it starts once there's room."
+msgid "The games you marked %s in RomM"
+msgstr ""
+
+#: rbui/screens/backlog.py rbui/screens/search.py
+msgid "Type at least 2 characters"
+msgstr ""
+
+#: rbui/screens/backlog.py
+msgid "Waits for space"
+msgstr ""
+
+#: rbui/screens/backlog.py
+msgid "Waits for space · %s"
 msgstr ""
 
 #: rbui/screens/backlog.py
@@ -1861,21 +1898,15 @@ msgid "Working out what fits…"
 msgstr ""
 
 #: rbui/screens/backlog.py
-msgid "{:,} game not on this box yet"
-msgid_plural "{:,} games not on this box yet"
-msgstr[0] ""
-msgstr[1] ""
+msgid "Your list in RomM"
+msgstr ""
 
-#: rbui/screens/backlog.py rbui/screens/home.py
-msgid "{:,} in RomM"
+#: rbui/screens/backlog.py rbui/screens/collection.py
+msgid "Your status"
 msgstr ""
 
 #: rbui/screens/backlog.py
-msgid "{X} %s has Free up space."
-msgstr ""
-
-#: rbui/screens/backlog.py
-msgid "{listed:,} in RomM · {here:,} on this box"
+msgid "{X} Actions downloads the whole list."
 msgstr ""
 
 #: rbui/screens/backlog.py
@@ -1884,11 +1915,11 @@ msgid_plural "{n:,} games, {size}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: rbui/screens/base.py rbui/screens/games.py
+#: rbui/screens/base.py rbui/screens/bios.py rbui/screens/check.py rbui/screens/collection.py rbui/screens/compare.py rbui/screens/gamebrowse.py rbui/screens/installed.py rbui/screens/unseen.py
 msgid "%s. Go back and open it again to try once more."
 msgstr ""
 
-#: rbui/screens/base.py
+#: rbui/screens/base.py rbui/screens/gamebrowse.py
 msgid "Act on {:,}"
 msgid_plural "Act on {:,}"
 msgstr[0] ""
@@ -1903,7 +1934,7 @@ msgid "Couldn't load this list"
 msgstr ""
 
 #. Pick: the A button's hint that ticks the focused item, to act on several at once
-#: rbui/screens/base.py rbui/screens/games.py rbui/screens/home.py rbui/screens/music.py
+#: rbui/screens/base.py rbui/screens/gamebrowse.py rbui/screens/music.py rbui/screens/platforms.py
 msgid "Pick"
 msgstr ""
 
@@ -1942,7 +1973,7 @@ msgstr ""
 msgid "Select"
 msgstr ""
 
-#: rbui/screens/base.py rbui/screens/home.py
+#: rbui/screens/base.py rbui/screens/gamebrowse.py rbui/screens/platforms.py
 msgid "Stop picking"
 msgstr ""
 
@@ -1982,7 +2013,7 @@ msgid_plural "%d missing everywhere"
 msgstr[0] ""
 msgstr[1] ""
 
-#: rbui/screens/bios.py rbui/screens/compare.py rbui/screens/compress.py rbui/screens/games.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/space.py
+#: rbui/screens/bios.py rbui/screens/collection.py rbui/screens/compare.py rbui/screens/compress.py rbui/screens/gamebrowse.py rbui/screens/games.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/space.py
 msgid "A–Z"
 msgstr ""
 
@@ -1996,7 +2027,7 @@ msgid_plural "BIOS installed: %d files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: rbui/screens/bios.py rbui/screens/box.py
+#: rbui/screens/bios.py
 msgid "Checking BIOS files…"
 msgstr ""
 
@@ -2070,16 +2101,12 @@ msgstr ""
 msgid "shadPS4 loads parts of a PS4's own firmware for some games: decrypted modules from your own console, as a zip in your RomM's PS4 firmware. None come with the app."
 msgstr ""
 
-#: rbui/screens/box.py rbui/screens/check.py
-msgid "%(checked)d checked, %(matched)d matched to RomM."
-msgstr ""
-
-#: rbui/screens/box.py
-msgid "%(free)s free of %(total)s"
-msgstr ""
-
 #: rbui/screens/box.py
 msgid "%(free)s free: under the %(keep)s kept free"
+msgstr ""
+
+#: rbui/screens/box.py
+msgid "%(head)s: %(what)s. Checks says what to do."
 msgstr ""
 
 #: rbui/screens/box.py rbui/screens/compress.py
@@ -2110,13 +2137,7 @@ msgid_plural "%s conversions failed: retry from here"
 msgstr[0] ""
 msgstr[1] ""
 
-#: rbui/screens/box.py
-msgid "%s converting"
-msgid_plural "%s converting"
-msgstr[0] ""
-msgstr[1] ""
-
-#: rbui/screens/box.py
+#: rbui/screens/box.py rbui/screens/downloads.py
 msgid "%s could be smaller"
 msgstr ""
 
@@ -2133,7 +2154,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: rbui/screens/box.py
-msgid "%s differ from RomM"
+msgid "%s differs from RomM"
 msgid_plural "%s differ from RomM"
 msgstr[0] ""
 msgstr[1] ""
@@ -2177,33 +2198,17 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: rbui/screens/box.py
-msgid "%s system more"
-msgid_plural "%s systems more"
-msgstr[0] ""
-msgstr[1] ""
-
-#: rbui/screens/box.py
 msgid "%s waiting for a quiet moment"
 msgid_plural "%s waiting for a quiet moment"
 msgstr[0] ""
 msgstr[1] ""
 
 #: rbui/screens/box.py
-msgid "%s without games here"
-msgid_plural "%s without games here"
-msgstr[0] ""
-msgstr[1] ""
-
-#: rbui/screens/box.py
-msgid "A few things to look at"
-msgstr ""
-
-#: rbui/screens/box.py
 msgid "A quick check looks for missing tracks, damaged zips and cut-short discs, and compares sizes with RomM. It takes a few minutes."
 msgstr ""
 
-#: rbui/screens/box.py
-msgid "Activity shows them too, beside the downloads."
+#: rbui/screens/box.py rbui/screens/check.py
+msgid "A quick check takes a few minutes"
 msgstr ""
 
 #: rbui/screens/box.py
@@ -2216,12 +2221,20 @@ msgstr[1] ""
 msgid "All good on %s"
 msgstr ""
 
-#: rbui/screens/box.py
-msgid "Also: %s"
+#: rbui/screens/box.py rbui/screens/check.py
+msgid "Archives a system doesn't take, games in the wrong folder"
 msgstr ""
 
 #: rbui/screens/box.py
 msgid "Art, videos, descriptions from RomM"
+msgstr ""
+
+#: rbui/screens/box.py
+msgid "BIOS"
+msgstr ""
+
+#: rbui/screens/box.py rbui/screens/installed.py rbui/screens/space.py
+msgid "Biggest first"
 msgstr ""
 
 #: rbui/screens/box.py
@@ -2236,15 +2249,27 @@ msgstr ""
 msgid "Check games"
 msgstr ""
 
+#: rbui/screens/box.py rbui/screens/check.py
+msgid "Check now"
+msgstr ""
+
 #: rbui/screens/box.py
 msgid "Checking…"
+msgstr ""
+
+#: rbui/screens/box.py
+msgid "Checks"
+msgstr ""
+
+#: rbui/screens/box.py rbui/screens/space.py
+msgid "Clean up leftovers"
 msgstr ""
 
 #: rbui/screens/box.py rbui/screens/compress.py
 msgid "Compress"
 msgstr ""
 
-#: rbui/screens/box.py
+#: rbui/screens/box.py rbui/screens/downloads.py
 msgid "Compress games already here"
 msgstr ""
 
@@ -2263,14 +2288,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: rbui/screens/box.py
-msgid "Damaged games can be downloaded again; saves follow."
-msgstr ""
-
-#: rbui/screens/box.py
-msgid "Delete any of them; saves and states are kept."
-msgstr ""
-
-#: rbui/screens/box.py
 msgid "Descriptions, screenshots, box art, logos, videos and manuals from RomM, matched by file name. Only what's empty is filled: your own scrapes and edits are never replaced."
 msgstr ""
 
@@ -2279,7 +2296,23 @@ msgid "Disc games are compressed in the background after they download, while no
 msgstr ""
 
 #: rbui/screens/box.py
+msgid "Downloads wait rather than fill it: %s stays free."
+msgstr ""
+
+#: rbui/screens/box.py
+msgid "Downloads wait until there's room: %s is kept free."
+msgstr ""
+
+#: rbui/screens/box.py
 msgid "Every disc game here that a converter supports is compressed already (or queued)."
+msgstr ""
+
+#: rbui/screens/box.py rbui/screens/space.py
+msgid "Every game on the box, least played first"
+msgstr ""
+
+#: rbui/screens/box.py
+msgid "Every system RomM has, in one go"
 msgstr ""
 
 #: rbui/screens/box.py
@@ -2290,16 +2323,38 @@ msgstr ""
 msgid "Fetch %s"
 msgstr ""
 
+#: rbui/screens/box.py rbui/screens/box_data.py
+msgid "Free for downloads"
+msgstr ""
+
+#: rbui/screens/box.py rbui/screens/space.py
+msgid "Free up space here"
+msgstr ""
+
+#: rbui/screens/box.py rbui/screens/check.py
+msgid "Full check, %(date)s · %(n)s checked"
+msgid_plural "Full check, %(date)s · %(n)s checked"
+msgstr[0] ""
+msgstr[1] ""
+
 #: rbui/screens/box.py
-msgid "Files RomM has: get one, or all at once."
+msgid "Game info"
+msgstr ""
+
+#: rbui/screens/box.py rbui/screens/check.py rbui/screens/unseen.py
+msgid "Games ES can't see"
+msgstr ""
+
+#: rbui/screens/box.py
+msgid "Games copied over another way are in Space, under Free up space."
 msgstr ""
 
 #: rbui/screens/box.py rbui/screens/home.py rbui/screens/installed.py
 msgid "Games from RomM"
 msgstr ""
 
-#: rbui/screens/box.py rbui/screens/compress.py
-msgid "Looking through every system…"
+#: rbui/screens/box.py rbui/screens/box_data.py
+msgid "Kept free"
 msgstr ""
 
 #: rbui/screens/box.py rbui/screens/check.py rbui/screens/compress.py rbui/screens/space.py
@@ -2315,7 +2370,19 @@ msgid "Measuring…"
 msgstr ""
 
 #: rbui/screens/box.py
+msgid "No games here"
+msgstr ""
+
+#: rbui/screens/box.py rbui/screens/space.py
+msgid "No games on this box yet."
+msgstr ""
+
+#: rbui/screens/box.py
 msgid "No leftovers to clean up."
+msgstr ""
+
+#: rbui/screens/box.py
+msgid "None of the systems with games here is in RomM."
 msgstr ""
 
 #: rbui/screens/box.py
@@ -2326,12 +2393,20 @@ msgstr ""
 msgid "Not checked yet"
 msgstr ""
 
+#: rbui/screens/box.py rbui/screens/check.py
+msgid "Not fully checked"
+msgstr ""
+
 #: rbui/screens/box.py
-msgid "Nothing downloaded with RomM-o-Cera yet. Games copied over another way are in Space, under Free up space."
+msgid "Nothing downloaded with RomM-o-Cera yet"
 msgstr ""
 
 #: rbui/screens/box.py rbui/screens/compress.py
 msgid "Nothing left to compress"
+msgstr ""
+
+#: rbui/screens/box.py rbui/screens/installed.py
+msgid "Nothing to convert"
 msgstr ""
 
 #: rbui/screens/box.py
@@ -2348,21 +2423,23 @@ msgstr[1] ""
 msgid "Nothing wrong found on %s (quick check)"
 msgstr ""
 
-#: rbui/screens/box.py
-msgid "One game, or a whole system (that can take hours)."
-msgstr ""
-
 #: rbui/screens/box.py rbui/screens/check.py rbui/screens/installed.py rbui/screens/space.py
 msgctxt "verb"
 msgid "Open"
 msgstr ""
 
-#: rbui/screens/box.py
-msgid "Recent"
+#: rbui/screens/box.py rbui/screens/check.py
+msgid "Quick check"
 msgstr ""
 
+#: rbui/screens/box.py rbui/screens/check.py
+msgid "Quick check, %(date)s · %(n)s checked"
+msgid_plural "Quick check, %(date)s · %(n)s checked"
+msgstr[0] ""
+msgstr[1] ""
+
 #: rbui/screens/box.py
-msgid "RomM offline"
+msgid "Runs while nothing is playing"
 msgstr ""
 
 #. a screen's name: the drive's space, and freeing some
@@ -2371,79 +2448,47 @@ msgid "Space"
 msgstr ""
 
 #: rbui/screens/box.py
-msgid "To do one system: its game list, then {X}"
+msgid "Space unknown"
 msgstr ""
 
-#: rbui/screens/box.py rbui/screens/box_data.py
-msgid "Waiting"
+#: rbui/screens/box.py
+msgid "Systems RomM can fill in"
+msgstr ""
+
+#: rbui/screens/box.py
+msgid "The games folder's drive didn't answer. Check that it's plugged in, then come back here."
+msgstr ""
+
+#: rbui/screens/box.py
+msgid "To clean up"
 msgstr ""
 
 #: rbui/screens/box.py rbui/screens/installed.py
 msgid "Waiting for %s"
 msgstr ""
 
+#: rbui/screens/box.py rbui/screens/installed.py
+msgid "Waiting for space"
+msgstr ""
+
 #: rbui/screens/box.py rbui/screens/compress.py
-msgid "and %s more"
-msgid_plural "and %s more"
-msgstr[0] ""
-msgstr[1] ""
-
-#: rbui/screens/box.py
-msgid "and %s system more"
-msgid_plural "and %s systems more"
-msgstr[0] ""
-msgstr[1] ""
-
-#: rbui/screens/box.py
-msgid "biggest first"
-msgstr ""
-
-#: rbui/screens/box.py
-msgid "can't read the drive"
-msgstr ""
-
-#: rbui/screens/box.py
-msgid "full check, %s"
+msgid "can't convert"
 msgstr ""
 
 #: rbui/screens/box.py rbui/screens/compress.py
 msgid "needs a setting"
 msgstr ""
 
-#: rbui/screens/box.py
-msgid "not checked yet"
+#: rbui/screens/box.py rbui/screens/compress.py
+msgid "needs its tool"
 msgstr ""
 
 #: rbui/screens/box.py
-msgid "not compressed yet, by system"
-msgstr ""
-
-#: rbui/screens/box.py
-msgid "nothing to convert"
-msgstr ""
-
-#: rbui/screens/box.py
-msgid "of %s"
-msgstr ""
-
-#: rbui/screens/box.py
-msgid "quick check, %s"
-msgstr ""
-
-#: rbui/screens/box.py rbui/screens/installed.py
-msgid "runs while nothing is playing"
-msgstr ""
-
-#: rbui/screens/box.py
-msgid "systems RomM can fill in"
-msgstr ""
-
-#: rbui/screens/box.py
-msgid "systems with games here"
+msgid "of %s on this box"
 msgstr ""
 
 #. a conversion's target: %s is a file format ("to CHD")
-#: rbui/screens/box.py rbui/screens/box_data.py rbui/screens/compress.py
+#: rbui/screens/box.py rbui/screens/box_data.py rbui/screens/compress.py rbui/screens/downloads.py
 msgid "to %s"
 msgstr ""
 
@@ -2456,10 +2501,6 @@ msgid "%(game)s (%(n)d disc)"
 msgid_plural "%(game)s (%(n)d discs)"
 msgstr[0] ""
 msgstr[1] ""
-
-#: rbui/screens/box_data.py
-msgid "%(hours)d h %(minutes)d min"
-msgstr ""
 
 #: rbui/screens/box_data.py
 msgid "%(n)d fetched by RomM-o-Cera, last %(date)s"
@@ -2479,19 +2520,11 @@ msgid_plural "%d files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: rbui/screens/box_data.py rbui/screens/music.py
-msgid "%d min"
-msgstr ""
-
 #: rbui/screens/box_data.py
 msgid "%d missing, not in RomM"
 msgid_plural "%d missing, not in RomM"
 msgstr[0] ""
 msgstr[1] ""
-
-#: rbui/screens/box_data.py
-msgid "%d s"
-msgstr ""
 
 #: rbui/screens/box_data.py
 msgid "%s file"
@@ -2547,11 +2580,7 @@ msgstr ""
 msgid "Deleting games shows in the card above. Downloads show here."
 msgstr ""
 
-#: rbui/screens/box_data.py
-msgid "Free for downloads"
-msgstr ""
-
-#: rbui/screens/box_data.py rbui/screens/compare.py
+#: rbui/screens/box_data.py rbui/screens/compare.py rbui/widgets/spotlight.py
 msgid "Here"
 msgstr ""
 
@@ -2561,10 +2590,6 @@ msgstr ""
 
 #: rbui/screens/box_data.py
 msgid "Installed"
-msgstr ""
-
-#: rbui/screens/box_data.py
-msgid "Kept free"
 msgstr ""
 
 #: rbui/screens/box_data.py
@@ -2644,6 +2669,10 @@ msgid "Unpacking files shows in the card above. Downloads show here."
 msgstr ""
 
 #: rbui/screens/box_data.py
+msgid "Waiting"
+msgstr ""
+
+#: rbui/screens/box_data.py
 msgid "Waiting for space. It needs about %(need)s beside the original until the copy checks out (%(free)s free, keeping %(keep)s free). It starts by itself as soon as there's room."
 msgstr ""
 
@@ -2651,8 +2680,8 @@ msgstr ""
 msgid "Waiting for space. The copy sits beside the original until it checks out. It starts by itself as soon as there's room."
 msgstr ""
 
-#: rbui/screens/box_data.py
-msgid "about %s"
+#: rbui/screens/check.py
+msgid "%(checked)d checked, %(matched)d matched to RomM."
 msgstr ""
 
 #: rbui/screens/check.py
@@ -2696,7 +2725,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: rbui/screens/check.py
-msgid "%d differ from RomM"
+msgid "%d differs from RomM"
 msgid_plural "%d differ from RomM"
 msgstr[0] ""
 msgstr[1] ""
@@ -2732,19 +2761,11 @@ msgid "%s: only their tracks and disc images were looked at."
 msgstr ""
 
 #: rbui/screens/check.py
-msgid "A quick check takes a few minutes"
-msgstr ""
-
-#: rbui/screens/check.py
 msgid "Already queued"
 msgstr ""
 
 #: rbui/screens/check.py
 msgid "Also checksums every file and verifies CHDs: hours for a big library"
-msgstr ""
-
-#: rbui/screens/check.py
-msgid "Archives a system doesn't take, games in the wrong folder"
 msgstr ""
 
 #: rbui/screens/check.py
@@ -2766,10 +2787,6 @@ msgstr ""
 #: rbui/screens/check.py
 msgctxt "noun"
 msgid "Check"
-msgstr ""
-
-#: rbui/screens/check.py
-msgid "Check now"
 msgstr ""
 
 #: rbui/screens/check.py
@@ -2836,7 +2853,7 @@ msgstr[1] ""
 msgid "Download all damaged again"
 msgstr ""
 
-#: rbui/screens/check.py rbui/widgets/hero.py
+#: rbui/screens/check.py rbui/screens/downloads.py rbui/screens/game.py rbui/widgets/spotlight.py
 msgid "Download failed"
 msgstr ""
 
@@ -2873,17 +2890,7 @@ msgid "Full check"
 msgstr ""
 
 #: rbui/screens/check.py
-msgid "Full check, %(date)s · %(n)s checked"
-msgid_plural "Full check, %(date)s · %(n)s checked"
-msgstr[0] ""
-msgstr[1] ""
-
-#: rbui/screens/check.py
 msgid "Full check, %s"
-msgstr ""
-
-#: rbui/screens/check.py rbui/screens/unseen.py
-msgid "Games ES can't see"
 msgstr ""
 
 #. "Games ES can't see" is the name of a row in this list
@@ -2934,10 +2941,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: rbui/screens/check.py
-msgid "Not fully checked"
-msgstr ""
-
-#: rbui/screens/check.py
 msgid "Not in RomM under this name — can't download it again"
 msgstr ""
 
@@ -2968,18 +2971,8 @@ msgid "Queued to download again"
 msgstr ""
 
 #: rbui/screens/check.py
-msgid "Quick check"
-msgstr ""
-
-#: rbui/screens/check.py
 msgid "Quick check looks for missing tracks, damaged zips and cut-short discs, and compares sizes with RomM: a few minutes. Full check (in Actions) also checksums every file: hours for a big library."
 msgstr ""
-
-#: rbui/screens/check.py
-msgid "Quick check, %(date)s · %(n)s checked"
-msgid_plural "Quick check, %(date)s · %(n)s checked"
-msgstr[0] ""
-msgstr[1] ""
 
 #: rbui/screens/check.py
 msgid "Quick check, %s"
@@ -3103,42 +3096,35 @@ msgstr ""
 msgid "the check itself went wrong (in the log)"
 msgstr ""
 
+#: rbui/screens/collection.py rbui/screens/home.py rbui/screens/music.py rbui/screens/platforms.py
+msgid "%d platform"
+msgid_plural "%d platforms"
+msgstr[0] ""
+msgstr[1] ""
+
 #: rbui/screens/collection.py
 msgid "%s is no longer kept on this box"
 msgstr ""
 
-#: rbui/screens/collection.py
-msgid "All kept"
+#: rbui/screens/collection.py rbui/screens/games.py rbui/screens/platforms.py
+msgid "A to Z"
 msgstr ""
 
-#: rbui/screens/collection.py
-msgid "All series"
+#. the short form of "See all" on a shelf's last tile, over its count
+#: rbui/screens/collection.py rbui/screens/compare.py rbui/screens/game.py rbui/screens/gamebrowse.py rbui/widgets/spotlight.py
+msgid "All"
 msgstr ""
-
-#: rbui/screens/collection.py
-msgid "All smart"
-msgstr ""
-
-#: rbui/screens/collection.py rbui/screens/settings.py
-msgid "All themes"
-msgstr ""
-
-#: rbui/screens/collection.py
-msgid "All top lists"
-msgstr ""
-
-#: rbui/screens/collection.py
-msgid "All your collections"
-msgstr ""
-
-#: rbui/screens/collection.py
-msgid "All {:,} here"
-msgid_plural "All {:,} here"
-msgstr[0] ""
-msgstr[1] ""
 
 #: rbui/screens/collection.py rbui/screens/jukebox.py
 msgid "Browse by"
+msgstr ""
+
+#: rbui/screens/collection.py
+msgid "Browse by RomM"
+msgstr ""
+
+#: rbui/screens/collection.py rbui/screens/settings.py
+msgid "Cards"
 msgstr ""
 
 #: rbui/screens/collection.py rbui/screens/compare.py rbui/screens/games.py rbui/screens/home.py
@@ -3149,12 +3135,20 @@ msgstr ""
 msgid "Company"
 msgstr ""
 
-#: rbui/screens/collection.py rbui/screens/games.py
-msgid "Download %s?"
+#: rbui/screens/collection.py rbui/screens/home.py
+msgid "Couldn't load %s"
+msgstr ""
+
+#: rbui/screens/collection.py rbui/screens/settings.py rbui/widgets/gamegrid.py
+msgid "Covers"
 msgstr ""
 
 #: rbui/screens/collection.py
-msgid "Download by themselves"
+msgid "Covers, cards or a list, for every collection"
+msgstr ""
+
+#: rbui/screens/collection.py rbui/screens/games.py
+msgid "Download %s?"
 msgstr ""
 
 #: rbui/screens/collection.py rbui/screens/games.py
@@ -3174,6 +3168,10 @@ msgid "Every game in RomM, grouped by game mode. A group opens like any collecti
 msgstr ""
 
 #: rbui/screens/collection.py
+msgid "Every game in RomM, grouped by genre, franchise, series, company and game mode. Your Backlog, Now playing and statuses are there too."
+msgstr ""
+
+#: rbui/screens/collection.py
 msgid "Every game in RomM, grouped by genre. A group opens like any collection: what's here, what isn't, and the size to get the rest."
 msgstr ""
 
@@ -3189,6 +3187,14 @@ msgstr ""
 msgid "Every game of the collection."
 msgstr ""
 
+#: rbui/screens/collection.py rbui/screens/home.py
+msgid "Favourite"
+msgstr ""
+
+#: rbui/screens/collection.py rbui/screens/home.py
+msgid "Favourites first, then A to Z"
+msgstr ""
+
 #: rbui/screens/collection.py
 msgid "Franchise"
 msgstr ""
@@ -3197,7 +3203,7 @@ msgstr ""
 msgid "Game mode"
 msgstr ""
 
-#: rbui/screens/collection.py rbui/screens/game.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py
+#: rbui/screens/collection.py rbui/screens/game.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py rbui/screens/platforms.py
 msgid "Game night"
 msgstr ""
 
@@ -3205,7 +3211,7 @@ msgstr ""
 msgid "Games added to it in RomM download by themselves"
 msgstr ""
 
-#: rbui/screens/collection.py rbui/screens/games.py rbui/screens/jukebox.py
+#: rbui/screens/collection.py rbui/screens/game.py rbui/screens/installed.py rbui/screens/jukebox.py
 msgid "Genre"
 msgstr ""
 
@@ -3222,7 +3228,19 @@ msgid "Keeping %s on this box"
 msgstr ""
 
 #: rbui/screens/collection.py
+msgid "Kept"
+msgstr ""
+
+#: rbui/screens/collection.py
 msgid "Kept on this box"
+msgstr ""
+
+#: rbui/screens/collection.py
+msgid "Kept on this box: new games download by themselves"
+msgstr ""
+
+#: rbui/screens/collection.py rbui/screens/settings.py rbui/widgets/gamegrid.py
+msgid "List"
 msgstr ""
 
 #: rbui/screens/collection.py
@@ -3233,8 +3251,12 @@ msgstr ""
 msgid "Listing %s…"
 msgstr ""
 
-#: rbui/screens/collection.py rbui/screens/games.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py
+#: rbui/screens/collection.py rbui/screens/gamebrowse.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py
 msgid "Loading…"
+msgstr ""
+
+#: rbui/screens/collection.py
+msgid "Make collections in RomM's web page: they show up here, grouped by their names, with how much of each is on this box."
 msgstr ""
 
 #: rbui/screens/collection.py
@@ -3242,27 +3264,23 @@ msgid "Make some in RomM and they show up here, grouped by their names."
 msgstr ""
 
 #: rbui/screens/collection.py
-msgid "New games"
-msgstr ""
-
-#: rbui/screens/collection.py
 msgid "No collections"
 msgstr ""
 
-#: rbui/screens/collection.py
-msgid "No: %s free"
+#: rbui/screens/collection.py rbui/screens/home.py
+msgid "Not loaded"
 msgstr ""
 
 #: rbui/screens/collection.py
 msgid "Nothing under %s"
 msgstr ""
 
-#: rbui/screens/collection.py
-msgid "Nothing: all of it is here"
+#: rbui/screens/collection.py rbui/screens/gamenight.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/platforms.py rbui/screens/search.py rbui/screens/settings.py rbui/widgets/spotlight.py
+msgid "Open"
 msgstr ""
 
-#: rbui/screens/collection.py rbui/screens/compare.py rbui/screens/games.py rbui/screens/home.py
-msgid "Platforms"
+#: rbui/screens/collection.py
+msgid "Others"
 msgstr ""
 
 #: rbui/screens/collection.py
@@ -3292,28 +3310,31 @@ msgid "RomM has no series for its games yet: it fills them in from game metadata
 msgstr ""
 
 #: rbui/screens/collection.py
+msgid "RomM's lists"
+msgstr ""
+
+#: rbui/screens/collection.py
+msgid "RomM's own collections, and your RomM lists"
+msgstr ""
+
+#: rbui/screens/collection.py
 msgid "RomM's own grouping"
 msgstr ""
 
 #: rbui/screens/collection.py
-msgid "Room for it"
-msgstr ""
-
-#. %s is the name of a row of shelves ("Genres")
-#: rbui/screens/collection.py
-msgid "See all: %s"
+msgid "RomM's own groupings, by genre, series and more, are on the last tab, RomM's lists."
 msgstr ""
 
 #: rbui/screens/collection.py
 msgid "Series"
 msgstr ""
 
-#: rbui/screens/collection.py rbui/screens/jukebox.py
-msgid "Shelves"
+#: rbui/screens/collection.py
+msgid "Smart"
 msgstr ""
 
 #: rbui/screens/collection.py
-msgid "Smart"
+msgid "Smart collection"
 msgstr ""
 
 #: rbui/screens/collection.py
@@ -3325,24 +3346,25 @@ msgstr ""
 msgid "The games you marked as Backlogged in RomM, with what fits on this box now."
 msgstr ""
 
+#. Now Playing is RomM's own name for the mark: write it as RomM's web page shows it in your language
+#: rbui/screens/collection.py
+msgid "The games you marked as Now Playing in RomM, with what fits on this box now."
+msgstr ""
+
 #: rbui/screens/collection.py
 msgid "Themes"
 msgstr ""
 
 #: rbui/screens/collection.py
-msgid "To get"
-msgstr ""
-
-#: rbui/screens/collection.py
-msgid "To get the rest"
+msgid "Top list"
 msgstr ""
 
 #: rbui/screens/collection.py
 msgid "Top lists"
 msgstr ""
 
-#: rbui/screens/collection.py
-msgid "Yes, %s free"
+#: rbui/screens/collection.py rbui/screens/gamebrowse.py
+msgid "View"
 msgstr ""
 
 #: rbui/screens/collection.py
@@ -3350,48 +3372,29 @@ msgid "Your RomM list"
 msgstr ""
 
 #: rbui/screens/collection.py
-msgid "Your collections"
+msgid "Your RomM lists"
+msgstr ""
+
+#: rbui/screens/collection.py rbui/screens/home.py
+msgid "Your collection"
 msgstr ""
 
 #: rbui/screens/collection.py
-msgid "your RomM list"
+msgid "Your collections"
+msgstr ""
+
+#. %s lists RomM's own names for its statuses: "Incomplete, Finished, Retired..."
+#: rbui/screens/collection.py
+msgid "Your games by the status you gave them in RomM: %s."
+msgstr ""
+
+#: rbui/screens/collection.py rbui/screens/jukebox.py
+msgid "Your lists"
 msgstr ""
 
 #: rbui/screens/collection.py
 msgid "{:,} games, skipping any already on this box"
 msgid_plural "{:,} games, skipping any already on this box"
-msgstr[0] ""
-msgstr[1] ""
-
-#: rbui/screens/collection.py
-msgid "{:,} platforms"
-msgid_plural "{:,} platforms"
-msgstr[0] ""
-msgstr[1] ""
-
-#: rbui/screens/collection.py
-msgid "{here:,} of {total:,}"
-msgstr ""
-
-#: rbui/screens/collection.py
-msgid "{here:,} of {total:,} here"
-msgstr ""
-
-#: rbui/screens/collection.py
-msgid "{n:,} collections"
-msgid_plural "{n:,} collections"
-msgstr[0] ""
-msgstr[1] ""
-
-#: rbui/screens/collection.py
-msgid "{n:,} collections · {here:,} with games here"
-msgid_plural "{n:,} collections · {here:,} with games here"
-msgstr[0] ""
-msgstr[1] ""
-
-#: rbui/screens/collection.py rbui/screens/games.py
-msgid "{n:,} game · {size}"
-msgid_plural "{n:,} games · {size}"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -3407,10 +3410,6 @@ msgstr ""
 
 #: rbui/screens/compare.py
 msgid "Added here"
-msgstr ""
-
-#: rbui/screens/compare.py rbui/screens/games.py
-msgid "All"
 msgstr ""
 
 #: rbui/screens/compare.py
@@ -3533,6 +3532,10 @@ msgstr[1] ""
 msgid "Only one has files of its own here: getting it replaces that disc; saves are kept."
 msgstr ""
 
+#: rbui/screens/compare.py rbui/screens/games.py rbui/screens/home.py rbui/screens/platforms.py
+msgid "Platforms"
+msgstr ""
+
 #: rbui/screens/compare.py
 msgid "Read RomM's list for %s again"
 msgstr ""
@@ -3577,10 +3580,6 @@ msgstr ""
 
 #: rbui/screens/compare.py
 msgid "RomM's {format}, compressed here to {target} to save space. The same game: nothing to do."
-msgstr ""
-
-#: rbui/screens/compare.py rbui/screens/games.py
-msgid "Show"
 msgstr ""
 
 #: rbui/screens/compare.py
@@ -3832,6 +3831,10 @@ msgid "It's left as it is."
 msgstr ""
 
 #: rbui/screens/compress.py
+msgid "Looking through every system…"
+msgstr ""
+
+#: rbui/screens/compress.py
 msgid "Made %s Xbox game bootable"
 msgid_plural "Made %s Xbox games bootable"
 msgstr[0] ""
@@ -3907,13 +3910,15 @@ msgstr ""
 msgid "Where"
 msgstr ""
 
-#: rbui/screens/compress.py rbui/screens/games.py
+#: rbui/screens/compress.py rbui/screens/game.py rbui/widgets/spotlight.py
 msgid "Why"
 msgstr ""
 
 #: rbui/screens/compress.py
-msgid "can't convert"
-msgstr ""
+msgid "and %s more"
+msgid_plural "and %s more"
+msgstr[0] ""
+msgstr[1] ""
 
 #. follows "Queued 3 games: they compress in the background; "
 #: rbui/screens/compress.py
@@ -3923,18 +3928,14 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: rbui/screens/compress.py
-msgid "needs its tool"
-msgstr ""
-
-#: rbui/screens/compress.py
 msgid "turn on %s in Settings"
 msgstr ""
 
-#: rbui/screens/devicepair.py rbui/screens/welcome.py
+#: rbui/screens/devicepair.py
 msgid "Asking RomM for a code…"
 msgstr ""
 
-#: rbui/screens/devicepair.py rbui/screens/welcome.py
+#: rbui/screens/devicepair.py
 msgid "Good for %d more minute. This screen moves on by itself once you approve."
 msgid_plural "Good for %d more minutes. This screen moves on by itself once you approve."
 msgstr[0] ""
@@ -3944,7 +3945,7 @@ msgstr[1] ""
 msgid "New code"
 msgstr ""
 
-#: rbui/screens/devicepair.py rbui/screens/welcome.py
+#: rbui/screens/devicepair.py
 msgid "Or open RomM, go to /pair/device and type this code:"
 msgstr ""
 
@@ -3952,11 +3953,11 @@ msgstr ""
 msgid "Pair by scanning a code"
 msgstr ""
 
-#: rbui/screens/devicepair.py rbui/screens/welcome.py
+#: rbui/screens/devicepair.py
 msgid "Point your phone's camera at the code, sign in to RomM and approve this box."
 msgstr ""
 
-#: rbui/screens/devicepair.py rbui/screens/welcome.py
+#: rbui/screens/devicepair.py
 msgid "Press {A} for a new code."
 msgstr ""
 
@@ -3989,6 +3990,12 @@ msgid "%(game)s: the %(got)s downloaded so far is deleted."
 msgstr ""
 
 #: rbui/screens/downloads.py
+msgid "%d disc"
+msgid_plural "%d discs"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rbui/screens/downloads.py
 msgid "%s (slowed)"
 msgstr ""
 
@@ -4001,6 +4008,16 @@ msgstr[1] ""
 #: rbui/screens/downloads.py
 msgid "%s download failed"
 msgid_plural "%s downloads failed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rbui/screens/downloads.py
+msgid "%s free for downloads"
+msgstr ""
+
+#: rbui/screens/downloads.py
+msgid "%s game waiting"
+msgid_plural "%s games waiting"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -4035,18 +4052,16 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: rbui/screens/downloads.py
+msgid "%s to go"
+msgstr ""
+
+#: rbui/screens/downloads.py
 msgid "%s: nothing is downloaded yet."
 msgstr ""
 
 #: rbui/screens/downloads.py
 msgid "%s: what's compressed so far is dropped; the original stays as it is. Conversions can queue it again."
 msgstr ""
-
-#: rbui/screens/downloads.py
-msgid "+%s more waiting · {L2 R2} Conversions"
-msgid_plural "+%s more waiting · {L2 R2} Conversions"
-msgstr[0] ""
-msgstr[1] ""
 
 #: rbui/screens/downloads.py
 msgid "A file that stopped partway picks up where it was"
@@ -4085,6 +4100,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: rbui/screens/downloads.py
+msgid "Cancels %s."
+msgstr ""
+
+#: rbui/screens/downloads.py
 msgid "Check the games on %s"
 msgstr ""
 
@@ -4098,7 +4117,7 @@ msgstr[1] ""
 msgid "Checking downloads"
 msgstr ""
 
-#: rbui/screens/downloads.py
+#: rbui/screens/downloads.py rbui/screens/game.py
 msgid "Checking the file…"
 msgstr ""
 
@@ -4114,10 +4133,6 @@ msgstr[1] ""
 
 #: rbui/screens/downloads.py
 msgid "Compress games"
-msgstr ""
-
-#: rbui/screens/downloads.py
-msgid "Compress games…"
 msgstr ""
 
 #: rbui/screens/downloads.py
@@ -4149,6 +4164,10 @@ msgid "Deletes the part downloaded so far"
 msgstr ""
 
 #: rbui/screens/downloads.py
+msgid "Disc games are compressed here after they download, while nothing is playing."
+msgstr ""
+
+#: rbui/screens/downloads.py
 msgid "Done in %s"
 msgstr ""
 
@@ -4157,7 +4176,19 @@ msgid "Done, failed and cancelled ones leave the list"
 msgstr ""
 
 #: rbui/screens/downloads.py
+msgid "Done, in roms/%s"
+msgstr ""
+
+#: rbui/screens/downloads.py
+msgid "Download again or remove…"
+msgstr ""
+
+#: rbui/screens/downloads.py
 msgid "Download now"
+msgstr ""
+
+#: rbui/screens/downloads.py rbui/screens/settings.py rbui/widgets/spotlight.py
+msgid "Downloading %d%%"
 msgstr ""
 
 #: rbui/screens/downloads.py rbui/screens/settings.py
@@ -4197,7 +4228,15 @@ msgid "Failed and cancelled ones download again"
 msgstr ""
 
 #: rbui/screens/downloads.py
+msgid "Failed: %s"
+msgstr ""
+
+#: rbui/screens/downloads.py
 msgid "Finished games stay on the box"
+msgstr ""
+
+#: rbui/screens/downloads.py
+msgid "Games you download from RomM line up here"
 msgstr ""
 
 #: rbui/screens/downloads.py
@@ -4237,19 +4276,19 @@ msgid "Move up"
 msgstr ""
 
 #: rbui/screens/downloads.py
-msgid "No downloads yet"
-msgstr ""
-
-#: rbui/screens/downloads.py
 msgid "Not playable"
 msgstr ""
 
 #: rbui/screens/downloads.py
-msgid "Nothing compressing. Disc games are compressed here after they download, while nothing is playing."
+msgid "Nothing compressing."
 msgstr ""
 
 #: rbui/screens/downloads.py
 msgid "Nothing downloading"
+msgstr ""
+
+#: rbui/screens/downloads.py
+msgid "Nothing failed or finished lately."
 msgstr ""
 
 #: rbui/screens/downloads.py
@@ -4260,7 +4299,11 @@ msgstr ""
 msgid "On hold"
 msgstr ""
 
-#: rbui/screens/downloads.py rbui/screens/jukebox.py
+#: rbui/screens/downloads.py rbui/widgets/spotlight.py
+msgid "On this box, in roms/%s"
+msgstr ""
+
+#: rbui/screens/downloads.py rbui/screens/game.py rbui/screens/jukebox.py
 msgid "Pause"
 msgstr ""
 
@@ -4273,21 +4316,25 @@ msgid "Pause all"
 msgstr ""
 
 #: rbui/screens/downloads.py
+msgid "Pause or cancel…"
+msgstr ""
+
+#: rbui/screens/downloads.py
 msgid "Paused %s download"
 msgid_plural "Paused %s downloads"
 msgstr[0] ""
 msgstr[1] ""
 
-#: rbui/screens/downloads.py
+#: rbui/screens/downloads.py rbui/screens/game.py rbui/widgets/spotlight.py
 msgid "Paused at %d%%"
 msgstr ""
 
 #: rbui/screens/downloads.py
-msgid "Pick a game and press {A} to download it here."
+msgid "Pick games already here to make smaller"
 msgstr ""
 
 #: rbui/screens/downloads.py
-msgid "Pick games already here to make smaller"
+msgid "Play or remove…"
 msgstr ""
 
 #: rbui/screens/downloads.py
@@ -4312,7 +4359,7 @@ msgid_plural "Removed %s downloads from the list"
 msgstr[0] ""
 msgstr[1] ""
 
-#: rbui/screens/downloads.py rbui/screens/jukebox.py
+#: rbui/screens/downloads.py rbui/screens/game.py rbui/screens/jukebox.py
 msgid "Resume"
 msgstr ""
 
@@ -4322,6 +4369,10 @@ msgstr ""
 
 #: rbui/screens/downloads.py
 msgid "Resume all"
+msgstr ""
+
+#: rbui/screens/downloads.py
+msgid "Resume or cancel…"
 msgstr ""
 
 #: rbui/screens/downloads.py
@@ -4340,6 +4391,10 @@ msgstr ""
 
 #: rbui/screens/downloads.py
 msgid "Retry %s"
+msgstr ""
+
+#: rbui/screens/downloads.py
+msgid "Retry or remove…"
 msgstr ""
 
 #: rbui/screens/downloads.py
@@ -4389,11 +4444,19 @@ msgid "The partial files are kept"
 msgstr ""
 
 #: rbui/screens/downloads.py
+msgid "The queue needs %s more space than this box has free"
+msgstr ""
+
+#: rbui/screens/downloads.py
 msgid "Their partial files are deleted"
 msgstr ""
 
 #: rbui/screens/downloads.py
 msgid "Their partial files are deleted; finished downloads in the pick stay as they are."
+msgstr ""
+
+#: rbui/screens/downloads.py
+msgid "They keep going while you play, and wait when the drive is short of room."
 msgstr ""
 
 #: rbui/screens/downloads.py
@@ -4433,19 +4496,7 @@ msgid "pauses while you play"
 msgstr ""
 
 #: rbui/screens/downloads.py
-msgid "the queue needs %s more space"
-msgstr ""
-
-#: rbui/screens/downloads.py
-msgid "to %(format)s · %(size)s · %(state)s"
-msgstr ""
-
-#: rbui/screens/downloads.py
-msgid "to %(format)s · %(state)s"
-msgstr ""
-
-#: rbui/screens/downloads.py
-msgid "waiting for %s of space"
+msgid "to roms/%s"
 msgstr ""
 
 #: rbui/screens/downloads.py
@@ -4460,8 +4511,18 @@ msgstr ""
 msgid "waits its turn"
 msgstr ""
 
-#: rbui/screens/game.py rbui/screens/games.py
+#: rbui/screens/game.py rbui/screens/installed.py
 msgid "%(n)d · %(points)d points"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "%d point"
+msgid_plural "%d points"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rbui/screens/game.py
+msgid "%s, hardcore"
 msgstr ""
 
 #: rbui/screens/game.py
@@ -4472,7 +4533,11 @@ msgstr ""
 msgid "%s, played in EmulationStation's menus"
 msgstr ""
 
-#: rbui/screens/game.py rbui/screens/games.py
+#: rbui/screens/game.py
+msgid "About"
+msgstr ""
+
+#: rbui/screens/game.py rbui/screens/installed.py
 msgid "Achievements"
 msgstr ""
 
@@ -4481,11 +4546,49 @@ msgid "Add soundtrack to menu music"
 msgstr ""
 
 #: rbui/screens/game.py
+msgid "All achievements"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "All {total:,}, and how to earn the {left:,} to go"
+msgid_plural "All {total:,}, and how to earn the {left:,} to go"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rbui/screens/game.py
+msgid "All {total:,}, and how to earn them"
+msgid_plural "All {total:,}, and how to earn them"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rbui/screens/game.py
+msgid "All {total:,}, every one earned"
+msgid_plural "All {total:,}, every one earned"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rbui/screens/game.py
 msgid "Developer"
 msgstr ""
 
-#: rbui/screens/game.py rbui/screens/games.py
+#: rbui/screens/game.py
+msgid "Download failed: %s"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "Earned"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "Earned %s"
+msgstr ""
+
+#: rbui/screens/game.py rbui/screens/installed.py
 msgid "Format"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "From RetroAchievements, through RomM"
 msgstr ""
 
 #: rbui/screens/game.py rbui/screens/installed.py
@@ -4500,8 +4603,33 @@ msgstr ""
 msgid "Get its update and DLC"
 msgstr ""
 
-#. the game's manual comes with it
-#: rbui/screens/game.py rbui/screens/games.py
+#: rbui/screens/game.py
+msgid "In the download queue until the download hours, %s"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "In the download queue, next to start"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "In the download queue, on hold in Activity"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "In the download queue, trying again in %d s"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "In the download queue, waiting for %s of space"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "In the download queue, {n:,} ahead of it"
+msgid_plural "In the download queue, {n:,} ahead of it"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rbui/screens/game.py rbui/screens/installed.py
 msgid "Included"
 msgstr ""
 
@@ -4533,7 +4661,8 @@ msgstr ""
 msgid "Keeps the game · %s"
 msgstr ""
 
-#: rbui/screens/game.py rbui/screens/games.py
+#. the game's manual comes with it
+#: rbui/screens/game.py rbui/screens/installed.py
 msgid "Manual"
 msgstr ""
 
@@ -4542,36 +4671,47 @@ msgid "More like this"
 msgstr ""
 
 #: rbui/screens/game.py
-msgid "Next game"
+msgid "Next screenshot"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "Not earned yet"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "Notes"
 msgstr ""
 
 #: rbui/screens/game.py rbui/screens/home.py
 msgid "On your backlog"
 msgstr ""
 
+#. beside a game's QR code on its page; \n is where the line breaks
 #: rbui/screens/game.py
-msgid "Open it in RomM on your phone."
+msgid ""
+"Open it in RomM\n"
+"on your phone"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "Page"
 msgstr ""
 
 #: rbui/screens/game.py
 msgid "Play soundtrack"
 msgstr ""
 
-#: rbui/screens/game.py
-msgid "Played %d time here"
-msgid_plural "Played %d times here"
-msgstr[0] ""
-msgstr[1] ""
-
-#: rbui/screens/game.py
-msgid "Played here {when} · {n} play"
-msgid_plural "Played here {when} · {n} plays"
-msgstr[0] ""
-msgstr[1] ""
+#: rbui/screens/game.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/installed.py
+msgid "Players"
+msgstr ""
 
 #. your status for a game in RomM: Playing is RomM's Now Playing, On your backlog its Backlogged
 #: rbui/screens/game.py rbui/screens/home.py
 msgid "Playing"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "Previous / next game"
 msgstr ""
 
 #: rbui/screens/game.py rbui/screens/games.py
@@ -4602,6 +4742,10 @@ msgstr ""
 msgid "Remove soundtrack from menu music"
 msgstr ""
 
+#: rbui/screens/game.py rbui/widgets/hero.py
+msgid "Retry download"
+msgstr ""
+
 #: rbui/screens/game.py
 msgid "Roll a game from the list this one is in"
 msgstr ""
@@ -4614,7 +4758,7 @@ msgstr ""
 msgid "Screenshots"
 msgstr ""
 
-#: rbui/screens/game.py rbui/screens/games.py rbui/screens/installed.py rbui/screens/space.py
+#: rbui/screens/game.py rbui/screens/installed.py rbui/screens/space.py
 msgid "Size"
 msgstr ""
 
@@ -4627,11 +4771,42 @@ msgid "That couldn't be saved (%s)"
 msgstr ""
 
 #: rbui/screens/game.py
+msgid "To earn"
+msgstr ""
+
+#: rbui/screens/game.py
 msgid "Update & DLC"
 msgstr ""
 
 #: rbui/screens/game.py
 msgid "Versions"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "Your newest of {:,} notes, written in RomM"
+msgid_plural "Your newest of {:,} notes, written in RomM"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rbui/screens/game.py
+msgid "Your note, written in RomM"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "downloading %(percent)d%%, %(left)s left"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "downloading %(percent)d%%, stalled: nothing from RomM for %(seconds)s s"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "downloading %d%%"
+msgstr ""
+
+#. after "3 of 8" in big type on a game's Achievements tab
+#: rbui/screens/game.py
+msgid "earned"
 msgstr ""
 
 #. %s is a folder ("saves/ps4/dlc")
@@ -4645,16 +4820,36 @@ msgid "in Eden"
 msgstr ""
 
 #: rbui/screens/game.py
-msgid "{earned} of {total} achievements"
-msgid_plural "{earned} of {total} achievements"
+msgid "not on this box yet: Actions gets them"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "on this box, in roms/%s"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "on this box, in roms/{folder}, played {when}"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "{:,} in hardcore"
+msgid_plural "{:,} in hardcore"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rbui/screens/game.py rbui/screens/versions.py
+msgid "{:,} other version"
+msgid_plural "{:,} other versions"
 msgstr[0] ""
 msgstr[1] ""
 
 #: rbui/screens/game.py
-msgid "{earned} of {total} achievements · {hard} hardcore"
-msgid_plural "{earned} of {total} achievements · {hard} hardcore"
-msgstr[0] ""
-msgstr[1] ""
+msgid "{earned} of {total}"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "{earned} of {total} earned"
+msgstr ""
 
 #: rbui/screens/game.py
 msgid "{format} (becomes {target})"
@@ -4665,28 +4860,68 @@ msgid "{format} in a {archive}"
 msgstr ""
 
 #: rbui/screens/game.py
+msgid "{names} and {n:,} more"
+msgid_plural "{names} and {n:,} more"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rbui/screens/game.py
 msgid "{n} disc, {format}"
 msgid_plural "{n} discs, {format}"
 msgstr[0] ""
 msgstr[1] ""
 
 #: rbui/screens/game.py
+msgid "{points} of {all} points"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "{points} of {all} points, {hard} in hardcore"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "{shown} of {total}"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "{size} into roms/{folder}"
+msgstr ""
+
+#: rbui/screens/game.py
 msgid "{size} · {unpacked} unpacked"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "{size}, fits ({free} free)"
+msgstr ""
+
+#: rbui/screens/game.py
+msgid "{size}, fits ({free} free), becomes {format}"
+msgstr ""
+
+#: rbui/screens/game.py rbui/screens/home.py
+msgid "{size}, more than the {free} free here"
 msgstr ""
 
 #: rbui/screens/game.py
 msgid "{tracks} · {time} · in the menu music"
 msgstr ""
 
-#: rbui/screens/game.py
-msgid "“%s”"
+#: rbui/screens/gamebrowse.py
+msgid "Already here"
 msgstr ""
 
-#: rbui/screens/gamenight.py
-msgid "%d can play"
-msgid_plural "%d can play"
-msgstr[0] ""
-msgstr[1] ""
+#: rbui/screens/gamebrowse.py rbui/screens/games.py
+msgid "No games found"
+msgstr ""
+
+#: rbui/screens/gamebrowse.py
+msgid "Not here"
+msgstr ""
+
+#: rbui/screens/gamebrowse.py
+msgid "{name} +{n} more"
+msgstr ""
 
 #: rbui/screens/gamenight.py
 msgid "%s. {Y} tries again."
@@ -4718,10 +4953,6 @@ msgstr ""
 
 #: rbui/screens/gamenight.py
 msgid "Couldn't roll: %s"
-msgstr ""
-
-#: rbui/screens/gamenight.py rbui/screens/home.py
-msgid "Facts, screenshots and your RomM notes"
 msgstr ""
 
 #: rbui/screens/gamenight.py
@@ -4757,23 +4988,7 @@ msgid "Nothing turned up"
 msgstr ""
 
 #: rbui/screens/gamenight.py
-msgid "One player"
-msgstr ""
-
-#: rbui/screens/gamenight.py
 msgid "Only what's on this box"
-msgstr ""
-
-#: rbui/screens/gamenight.py rbui/screens/home.py
-msgid "Open the game page"
-msgstr ""
-
-#: rbui/screens/gamenight.py
-msgid "Passed on"
-msgstr ""
-
-#: rbui/screens/gamenight.py rbui/screens/games.py
-msgid "Players"
 msgstr ""
 
 #: rbui/screens/gamenight.py
@@ -4833,10 +5048,6 @@ msgid "Rolling…"
 msgstr ""
 
 #: rbui/screens/gamenight.py
-msgid "Tonight"
-msgstr ""
-
-#: rbui/screens/gamenight.py
 msgid "Turn off %s in {X} Actions, or download a few first."
 msgstr ""
 
@@ -4844,7 +5055,7 @@ msgstr ""
 msgid "for %d+ players"
 msgstr ""
 
-#: rbui/screens/gamenight.py rbui/screens/games.py
+#: rbui/screens/gamenight.py rbui/screens/search.py
 msgid "this collection"
 msgstr ""
 
@@ -4883,15 +5094,7 @@ msgid "%s, with this list's filters."
 msgstr ""
 
 #: rbui/screens/games.py
-msgid "A to Z"
-msgstr ""
-
-#: rbui/screens/games.py
 msgid "All regions"
-msgstr ""
-
-#: rbui/screens/games.py
-msgid "Already here: {name} +{n} more"
 msgstr ""
 
 #: rbui/screens/games.py
@@ -4915,19 +5118,15 @@ msgid "BIOS installed: %s"
 msgstr ""
 
 #: rbui/screens/games.py
-msgid "Couldn't load"
-msgstr ""
-
-#: rbui/screens/games.py
-msgid "Couldn't search: %s"
-msgstr ""
-
-#: rbui/screens/games.py
 msgid "Counting games…"
 msgstr ""
 
 #: rbui/screens/games.py
 msgid "Download every game in this list"
+msgstr ""
+
+#: rbui/screens/games.py
+msgid "Download one from its page, or the whole list from {X} Actions."
 msgstr ""
 
 #: rbui/screens/games.py
@@ -4961,10 +5160,6 @@ msgid "Get BIOS for %s"
 msgstr ""
 
 #: rbui/screens/games.py
-msgid "Hide games on this box"
-msgstr ""
-
-#: rbui/screens/games.py
 msgid "Hide prototypes, demos and hacks"
 msgstr ""
 
@@ -4972,36 +5167,28 @@ msgstr ""
 msgid "Install PS4 system modules"
 msgstr ""
 
+#: rbui/screens/games.py rbui/screens/platforms.py
+msgid "Its games go to roms/%s"
+msgstr ""
+
 #: rbui/screens/games.py
 msgid "Japan"
 msgstr ""
 
-#: rbui/screens/games.py
-msgid "Keyboard"
-msgstr ""
-
-#: rbui/screens/games.py rbui/screens/installed.py
+#: rbui/screens/games.py rbui/screens/home.py rbui/screens/installed.py
 msgid "Newest first"
 msgstr ""
 
-#: rbui/screens/games.py
-msgid "No games found"
+#: rbui/screens/games.py rbui/screens/search.py
+msgid "No game in RomM has “%s” in its name."
 msgstr ""
 
 #: rbui/screens/games.py
-msgid "No matches"
-msgstr ""
-
-#: rbui/screens/games.py
-msgid "Not here"
+msgid "Nothing matches the filters: {X} Actions changes them."
 msgstr ""
 
 #: rbui/screens/games.py
 msgid "Only checksum-verified dumps"
-msgstr ""
-
-#: rbui/screens/games.py
-msgid "Results for \"%s\""
 msgstr ""
 
 #: rbui/screens/games.py
@@ -5022,16 +5209,8 @@ msgstr ""
 msgid "RomM has no similar games for %s"
 msgstr ""
 
-#: rbui/screens/games.py rbui/screens/home.py rbui/screens/jukebox.py
-msgid "Search"
-msgstr ""
-
-#: rbui/screens/games.py
+#: rbui/screens/games.py rbui/screens/platforms.py
 msgid "Search %s"
-msgstr ""
-
-#: rbui/screens/games.py
-msgid "Searching…"
 msgstr ""
 
 #: rbui/screens/games.py rbui/screens/installed.py rbui/screens/space.py
@@ -5039,39 +5218,11 @@ msgid "Sort"
 msgstr ""
 
 #: rbui/screens/games.py
-msgid "Start typing and matches show up here."
-msgstr ""
-
-#: rbui/screens/games.py
-msgid "Top matches"
-msgstr ""
-
-#: rbui/screens/games.py
-msgid "Type at least 2 characters"
-msgstr ""
-
-#: rbui/screens/games.py
 msgid "USA + World"
 msgstr ""
 
 #: rbui/screens/games.py
-msgid "Unpick"
-msgstr ""
-
-#: rbui/screens/games.py
 msgid "Your own, from RomM, for shadPS4"
-msgstr ""
-
-#: rbui/screens/games.py
-msgid "all games"
-msgstr ""
-
-#: rbui/screens/games.py
-msgid "no cover"
-msgstr ""
-
-#: rbui/screens/games.py
-msgid "to roms/%s"
 msgstr ""
 
 #: rbui/screens/games.py
@@ -5081,52 +5232,36 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: rbui/screens/games.py
-msgid "{:,} not on this box"
-msgid_plural "{:,} not on this box"
-msgstr[0] ""
-msgstr[1] ""
-
-#: rbui/screens/games.py
-msgid "{:,} total"
-msgstr ""
-
-#: rbui/screens/games.py
-msgid "{:,}+ not on this box"
-msgid_plural "{:,}+ not on this box"
-msgstr[0] ""
-msgstr[1] ""
-
-#: rbui/screens/games.py
-msgid "{L} symbols · {R} or {START} searches"
-msgstr ""
-
-#: rbui/screens/games.py
-msgid "{START} shows all of them"
-msgstr ""
-
-#: rbui/screens/home.py
-msgid "%d game"
-msgid_plural "%d games"
+msgid "{n:,} game · {size}"
+msgid_plural "{n:,} games · {size}"
 msgstr[0] ""
 msgstr[1] ""
 
 #: rbui/screens/home.py
-msgid "%d on this box"
+msgid "%(tab)s has %(what)s"
 msgstr ""
 
-#: rbui/screens/home.py rbui/screens/music.py
-msgid "%d platform"
-msgid_plural "%d platforms"
-msgstr[0] ""
-msgstr[1] ""
+#: rbui/screens/home.py
+msgid "%(where)s, played here %(when)s"
+msgstr ""
 
 #: rbui/screens/home.py
-msgid "%s free on this box"
+msgid "A to Z, until you open some"
+msgstr ""
+
+#: rbui/screens/home.py
+msgid "A to Z: none is a favourite in RomM"
 msgstr ""
 
 #: rbui/screens/home.py
 msgid "Across every platform"
 msgstr ""
+
+#: rbui/screens/home.py
+msgid "All {:,} collection"
+msgid_plural "All {:,} collections"
+msgstr[0] ""
+msgstr[1] ""
 
 #: rbui/screens/home.py
 msgid "Because you played {a} and {b}"
@@ -5141,6 +5276,10 @@ msgid "Browse by console"
 msgstr ""
 
 #: rbui/screens/home.py
+msgid "By series, theme and list, and by RomM's genres"
+msgstr ""
+
+#: rbui/screens/home.py rbui/screens/search.py
 msgid "Can't reach RomM"
 msgstr ""
 
@@ -5149,21 +5288,11 @@ msgid "Check Settings, then select any item to retry."
 msgstr ""
 
 #: rbui/screens/home.py
-msgid "Download selected platforms"
-msgstr ""
-
-#: rbui/screens/home.py
-msgid "Download {:,} platform?"
-msgid_plural "Download {:,} platforms?"
-msgstr[0] ""
-msgstr[1] ""
-
-#: rbui/screens/home.py
 msgid "Downloads and compressing, as they run"
 msgstr ""
 
 #: rbui/screens/home.py
-msgid "Every game not on this box yet, one platform after another."
+msgid "Every platform, the newest first"
 msgstr ""
 
 #: rbui/screens/home.py
@@ -5171,11 +5300,23 @@ msgid "Exit"
 msgstr ""
 
 #: rbui/screens/home.py
+msgid "Favourites first, until you open some"
+msgstr ""
+
+#: rbui/screens/home.py
 msgid "Find any game across every platform"
 msgstr ""
 
 #: rbui/screens/home.py
+msgid "For you"
+msgstr ""
+
+#: rbui/screens/home.py
 msgid "Free space"
+msgstr ""
+
+#: rbui/screens/home.py
+msgid "Games RomM adds show here, the newest first."
 msgstr ""
 
 #: rbui/screens/home.py
@@ -5184,6 +5325,26 @@ msgstr ""
 
 #: rbui/screens/home.py rbui/screens/jukebox.py
 msgid "In the menus"
+msgstr ""
+
+#: rbui/screens/home.py
+msgid "It's asked again when you come back to Home."
+msgstr ""
+
+#: rbui/screens/home.py
+msgid "Its RomM server section connects this box to your RomM."
+msgstr ""
+
+#: rbui/screens/home.py
+msgid "Make collections in RomM's web page: they show here, with how much of each is on this box."
+msgstr ""
+
+#: rbui/screens/home.py
+msgid "Mark a game Now Playing on its page in RomM and it shows here, with your notes and how far you've got."
+msgstr ""
+
+#: rbui/screens/home.py
+msgid "Mark games Backlogged on their pages in RomM: they show here, and Backlog downloads what fits."
 msgstr ""
 
 #: rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py
@@ -5198,7 +5359,7 @@ msgstr ""
 msgid "New in RomM"
 msgstr ""
 
-#: rbui/screens/home.py
+#: rbui/screens/home.py rbui/screens/platforms.py
 msgid "No RomM platform maps to a Batocera system"
 msgstr ""
 
@@ -5215,35 +5376,31 @@ msgid "Nothing downloading right now"
 msgstr ""
 
 #: rbui/screens/home.py
+msgid "Nothing marked Playing in RomM yet"
+msgstr ""
+
+#: rbui/screens/home.py
 msgid "Nothing new in RomM yet."
 msgstr ""
 
 #: rbui/screens/home.py
-msgid "Open the collection"
+msgid "Nothing on these tabs yet"
 msgstr ""
 
 #: rbui/screens/home.py
-msgid "Pick all"
+msgid "Nothing recommended yet"
 msgstr ""
 
 #: rbui/screens/home.py
-msgid "Pick none"
+msgid "Nothing yet"
 msgstr ""
 
 #: rbui/screens/home.py
-msgid "Pick platforms with {A} first"
+msgid "On this box, below, lists them, and plays them without RomM."
 msgstr ""
 
 #: rbui/screens/home.py
-msgid "Pick platforms with {A}: every game of each comes down"
-msgstr ""
-
-#: rbui/screens/home.py
-msgid "Pick several platforms"
-msgstr ""
-
-#: rbui/screens/home.py
-msgid "Picking"
+msgid "Open Settings and pair this box with your RomM: your games show here once it's connected."
 msgstr ""
 
 #: rbui/screens/home.py rbui/screens/jukebox.py
@@ -5251,11 +5408,23 @@ msgid "Recently added"
 msgstr ""
 
 #: rbui/screens/home.py
+msgid "Recently opened first"
+msgstr ""
+
+#: rbui/screens/home.py
+msgid "Recommendations came in RomM 5.4: update RomM to see them here."
+msgstr ""
+
+#: rbui/screens/home.py
 msgid "Recommended for you"
 msgstr ""
 
 #: rbui/screens/home.py
-msgid "Roll a game from this platform for tonight"
+msgid "Roll a game for tonight from the whole library"
+msgstr ""
+
+#: rbui/screens/home.py
+msgid "RomM recommends games once you've played or rated a few. Until then, New in RomM and Game night are good places to start."
 msgstr ""
 
 #: rbui/screens/home.py
@@ -5263,15 +5432,15 @@ msgid "RomM's soundtracks, played here or as your menu music"
 msgstr ""
 
 #: rbui/screens/home.py
-msgid "Search platform"
+msgid "Search, Platforms and Game night, below, browse everything in RomM."
+msgstr ""
+
+#: rbui/screens/home.py rbui/screens/jukebox.py rbui/widgets/spotlight.py
+msgid "See all"
 msgstr ""
 
 #: rbui/screens/home.py
 msgid "See the whole shelf"
-msgstr ""
-
-#: rbui/screens/home.py
-msgid "Series, Top-N lists and themes"
 msgstr ""
 
 #: rbui/screens/home.py
@@ -5283,7 +5452,31 @@ msgid "Server, controller, downloads, compression"
 msgstr ""
 
 #: rbui/screens/home.py
-msgid "Then {A} picks, {X} downloads them whole, {B} stops"
+msgid "Show it"
+msgstr ""
+
+#: rbui/screens/home.py
+msgid "Start in Settings"
+msgstr ""
+
+#: rbui/screens/home.py
+msgid "This RomM can't list them"
+msgstr ""
+
+#: rbui/screens/home.py
+msgid "Your Playing and Backlog lists need RomM 5 or newer."
+msgstr ""
+
+#: rbui/screens/home.py
+msgid "Your backlog in RomM is empty"
+msgstr ""
+
+#: rbui/screens/home.py
+msgid "Your collections in RomM by series, theme and list, and RomM's own by genre, company and game mode. Each one shows how much of it is on this box."
+msgstr ""
+
+#: rbui/screens/home.py
+msgid "Your games on this box still play"
 msgstr ""
 
 #: rbui/screens/home.py
@@ -5291,8 +5484,22 @@ msgid "Your games, space, BIOS files and checks"
 msgstr ""
 
 #: rbui/screens/home.py
+msgid "Your list in RomM, from A to Z"
+msgstr ""
+
+#: rbui/screens/home.py
+msgid "Your list in RomM, the latest played first"
+msgstr ""
+
+#: rbui/screens/home.py
 msgid "played here %s"
 msgstr ""
+
+#: rbui/screens/home.py
+msgid "{:,} collection"
+msgid_plural "{:,} collections"
+msgstr[0] ""
+msgstr[1] ""
 
 #: rbui/screens/home.py
 msgid "{:,} games"
@@ -5300,16 +5507,9 @@ msgid_plural "{:,} games"
 msgstr[0] ""
 msgstr[1] ""
 
-#. how many games you marked Now Playing in RomM
 #: rbui/screens/home.py
-msgid "{:,} marked in RomM"
-msgid_plural "{:,} marked in RomM"
-msgstr[0] ""
-msgstr[1] ""
-
-#: rbui/screens/home.py
-msgid "{n:,} game, {size} from RomM"
-msgid_plural "{n:,} games, {size} from RomM"
+msgid "{:,} playing, then your backlog"
+msgid_plural "{:,} playing, then your backlog"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -5339,16 +5539,16 @@ msgstr[1] ""
 msgid "Added"
 msgstr ""
 
+#: rbui/screens/installed.py
+msgid "Already here: {name} +{n} more"
+msgstr ""
+
 #: rbui/screens/installed.py rbui/screens/space.py
 msgid "A–Z jump works when sorted by name ({Y})"
 msgstr ""
 
 #: rbui/screens/installed.py
 msgid "Becomes"
-msgstr ""
-
-#: rbui/screens/installed.py rbui/screens/space.py
-msgid "Biggest first"
 msgstr ""
 
 #: rbui/screens/installed.py
@@ -5412,6 +5612,10 @@ msgid "Finished"
 msgstr ""
 
 #: rbui/screens/installed.py
+msgid "Frees %s"
+msgstr ""
+
+#: rbui/screens/installed.py
 msgid "Frees %s, after you confirm"
 msgstr ""
 
@@ -5449,10 +5653,6 @@ msgstr ""
 
 #: rbui/screens/installed.py
 msgid "Nothing installed by RomM-o-Cera yet. Games copied over another way can be deleted from their game list."
-msgstr ""
-
-#: rbui/screens/installed.py
-msgid "Nothing to convert"
 msgstr ""
 
 #: rbui/screens/installed.py
@@ -5504,10 +5704,6 @@ msgid "Try again"
 msgstr ""
 
 #: rbui/screens/installed.py
-msgid "Waiting for space"
-msgstr ""
-
-#: rbui/screens/installed.py
 msgid "What happened"
 msgstr ""
 
@@ -5525,6 +5721,10 @@ msgstr ""
 
 #: rbui/screens/installed.py
 msgid "played %s"
+msgstr ""
+
+#: rbui/screens/installed.py
+msgid "runs while nothing is playing"
 msgstr ""
 
 #: rbui/screens/jukebox.py
@@ -5726,7 +5926,7 @@ msgid "Search: %s"
 msgstr ""
 
 #: rbui/screens/jukebox.py
-msgid "See all"
+msgid "Shelves"
 msgstr ""
 
 #: rbui/screens/jukebox.py
@@ -5770,10 +5970,6 @@ msgid "The last track of this list"
 msgstr ""
 
 #: rbui/screens/jukebox.py
-msgid "Track %(n)d of %(total)d"
-msgstr ""
-
-#: rbui/screens/jukebox.py
 msgid "Type part of a game's name, a composer or a track title. Soundtracks and composers are found on the box at once; tracks are asked of RomM."
 msgstr ""
 
@@ -5790,23 +5986,11 @@ msgid "Years"
 msgstr ""
 
 #: rbui/screens/jukebox.py
-msgid "Your lists"
-msgstr ""
-
-#: rbui/screens/jukebox.py
 msgid "Your playlist"
 msgstr ""
 
 #: rbui/screens/jukebox.py rbui/screens/music.py
 msgid "every track"
-msgstr ""
-
-#: rbui/screens/jukebox.py
-msgid "from the top"
-msgstr ""
-
-#: rbui/screens/jukebox.py
-msgid "from track %(n)d: %(track)s"
 msgstr ""
 
 #: rbui/screens/jukebox.py rbui/screens/music.py
@@ -5856,6 +6040,10 @@ msgid "%d game in RomM has one"
 msgid_plural "%d games in RomM have one"
 msgstr[0] ""
 msgstr[1] ""
+
+#: rbui/screens/music.py rbui/widgets/hero.py
+msgid "%d min"
+msgstr ""
 
 #: rbui/screens/music.py
 msgid "%d of your games here has a soundtrack"
@@ -5955,10 +6143,6 @@ msgstr ""
 
 #: rbui/screens/music.py
 msgid "By game genre, music genre, artist, platform or decade"
-msgstr ""
-
-#: rbui/screens/music.py rbui/screens/settings.py rbui/screens/themes.py
-msgid "Change"
 msgstr ""
 
 #: rbui/screens/music.py
@@ -6166,7 +6350,7 @@ msgid "The game's whole soundtrack joins the menu music, whether or not the game
 msgstr ""
 
 #: rbui/screens/music.py
-msgid "The most room these tracks take. When what you've chosen is bigger, every album keeps some of its tracks and the card above says how many were left out. Downloads also stop before the space to keep free on the drive (Settings, Downloads) is touched."
+msgid "The most room these tracks take. When what you've chosen is bigger, every album keeps some of its tracks and this screen says how many were left out. Downloads also stop before the space to keep free on the drive (Settings, Downloads) is touched."
 msgstr ""
 
 #: rbui/screens/music.py
@@ -6209,11 +6393,6 @@ msgstr ""
 msgid "Turn off"
 msgstr ""
 
-#. the A button's hint on a music source: turns it on or off
-#: rbui/screens/music.py
-msgid "Turn on/off"
-msgstr ""
-
 #: rbui/screens/music.py
 msgid "Up to date"
 msgstr ""
@@ -6241,6 +6420,144 @@ msgid "{n:,} track fits · {time} · about {size}"
 msgid_plural "{n:,} tracks fit · {time} · about {size}"
 msgstr[0] ""
 msgstr[1] ""
+
+#: rbui/screens/platforms.py
+msgid "%s in RomM"
+msgstr ""
+
+#: rbui/screens/platforms.py
+msgid "Download selected platforms"
+msgstr ""
+
+#: rbui/screens/platforms.py
+msgid "Download {:,} platform?"
+msgid_plural "Download {:,} platforms?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rbui/screens/platforms.py
+msgid "Every game not on this box yet, one platform after another."
+msgstr ""
+
+#: rbui/screens/platforms.py
+msgid "Pick all"
+msgstr ""
+
+#: rbui/screens/platforms.py
+msgid "Pick none"
+msgstr ""
+
+#: rbui/screens/platforms.py
+msgid "Pick platforms with {A} first"
+msgstr ""
+
+#: rbui/screens/platforms.py
+msgid "Pick platforms with {A}: every game of each comes down"
+msgstr ""
+
+#: rbui/screens/platforms.py
+msgid "Pick several platforms"
+msgstr ""
+
+#: rbui/screens/platforms.py
+msgid "Picking"
+msgstr ""
+
+#: rbui/screens/platforms.py
+msgid "Roll a game from this platform for tonight"
+msgstr ""
+
+#: rbui/screens/platforms.py
+msgid "Then {A} picks, {X} downloads them whole, {B} stops"
+msgstr ""
+
+#: rbui/screens/platforms.py rbui/widgets/spotlight.py
+msgid "{here:,} of {total:,} on this box"
+msgid_plural "{here:,} of {total:,} on this box"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rbui/screens/platforms.py
+msgid "{here:,} of {total:,} on this box, {free} free"
+msgid_plural "{here:,} of {total:,} on this box, {free} free"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rbui/screens/platforms.py
+msgid "{n:,} game in RomM, {free} free here"
+msgid_plural "{n:,} games in RomM, {free} free here"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rbui/screens/platforms.py
+msgid "{n:,} game, {size} from RomM"
+msgid_plural "{n:,} games, {size} from RomM"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rbui/screens/search.py
+msgid "Couldn't search: %s"
+msgstr ""
+
+#: rbui/screens/search.py
+msgid "Fewer letters find more, or search all games from Home."
+msgstr ""
+
+#: rbui/screens/search.py
+msgid "Fewer letters find more; a platform's own search looks in one place."
+msgstr ""
+
+#: rbui/screens/search.py
+msgid "It's asked again as you type."
+msgstr ""
+
+#: rbui/screens/search.py
+msgid "Keyboard"
+msgstr ""
+
+#: rbui/screens/search.py
+msgid "No game in %(where)s has “%(query)s” in its name."
+msgstr ""
+
+#: rbui/screens/search.py
+msgid "Searching %s"
+msgstr ""
+
+#: rbui/screens/search.py
+msgid "Searching all games in RomM"
+msgstr ""
+
+#: rbui/screens/search.py
+msgid "Searching…"
+msgstr ""
+
+#: rbui/screens/search.py
+msgid "Start typing and matches show up here."
+msgstr ""
+
+#: rbui/screens/search.py
+msgid "Symbols"
+msgstr ""
+
+#: rbui/screens/search.py
+msgid "Top matches"
+msgstr ""
+
+#: rbui/screens/search.py
+msgid "Two letters are enough; the Search key lists every match."
+msgstr ""
+
+#: rbui/screens/search.py
+msgid "Type a name"
+msgstr ""
+
+#: rbui/screens/search.py
+msgid "all games"
+msgstr ""
+
+#: rbui/screens/search.py
+msgid "{:,} found"
+msgstr ""
 
 #: rbui/screens/settings.py
 msgid "%(app)s is now v%(version)s. Open it again from Pygame."
@@ -6295,6 +6612,10 @@ msgstr ""
 
 #: rbui/screens/settings.py
 msgid "Address, token and pairing"
+msgstr ""
+
+#: rbui/screens/settings.py
+msgid "All themes"
 msgstr ""
 
 #: rbui/screens/settings.py
@@ -6369,10 +6690,6 @@ msgstr ""
 msgid "Checks GitHub for a newer version, then downloads it, checks it and restarts to install it. Downloads pause meanwhile, and the current version is kept so you can go back."
 msgstr ""
 
-#: rbui/screens/settings.py rbui/screens/welcome.py
-msgid "Choose"
-msgstr ""
-
 #: rbui/screens/settings.py
 msgid "Clear cover cache"
 msgstr ""
@@ -6424,6 +6741,10 @@ msgid "Decrypting needs wuatool {version}{size}: Cemu's disc code and ZArchive (
 msgstr ""
 
 #: rbui/screens/settings.py
+msgid "Default: %s"
+msgstr ""
+
+#: rbui/screens/settings.py
 msgid "Deletes every cached cover; they download again as you browse."
 msgstr ""
 
@@ -6453,10 +6774,6 @@ msgstr ""
 
 #: rbui/screens/settings.py
 msgid "Download, check and install %s"
-msgstr ""
-
-#: rbui/screens/settings.py rbui/widgets/hero.py
-msgid "Downloading %d%%"
 msgstr ""
 
 #: rbui/screens/settings.py
@@ -6497,6 +6814,14 @@ msgstr ""
 
 #: rbui/screens/settings.py
 msgid "Every setting goes back to its default, including the server address and token. The current settings file is kept beside it."
+msgstr ""
+
+#: rbui/screens/settings.py
+msgid "Extra large"
+msgstr ""
+
+#: rbui/screens/settings.py
+msgid "Favourites first"
 msgstr ""
 
 #: rbui/screens/settings.py
@@ -6544,10 +6869,6 @@ msgid "Large"
 msgstr ""
 
 #: rbui/screens/settings.py
-msgid "Medium"
-msgstr ""
-
-#: rbui/screens/settings.py
 msgid "Metadata"
 msgstr ""
 
@@ -6565,10 +6886,6 @@ msgstr ""
 
 #: rbui/screens/settings.py
 msgid "Nothing (fill the disk)"
-msgstr ""
-
-#: rbui/screens/settings.py
-msgid "Now: %s"
 msgstr ""
 
 #: rbui/screens/settings.py
@@ -6609,6 +6926,10 @@ msgstr ""
 
 #: rbui/screens/settings.py
 msgid "Pair"
+msgstr ""
+
+#: rbui/screens/settings.py
+msgid "Pair again by scanning a code to turn this on"
 msgstr ""
 
 #: rbui/screens/settings.py rbui/screens/welcome.py
@@ -6656,6 +6977,10 @@ msgid "RVZ needs Dolphin's dolphin-tool {version}{size}, built from the Dolphin 
 msgstr ""
 
 #: rbui/screens/settings.py
+msgid "Recently opened"
+msgstr ""
+
+#: rbui/screens/settings.py
 msgid "Record a profile"
 msgstr ""
 
@@ -6676,19 +7001,11 @@ msgid "Reset all settings?"
 msgstr ""
 
 #: rbui/screens/settings.py
-msgid "SETTINGS"
-msgstr ""
-
-#: rbui/screens/settings.py
 msgid "Scan it, then approve this box in RomM"
 msgstr ""
 
 #: rbui/screens/settings.py
 msgid "Screenshot"
-msgstr ""
-
-#: rbui/screens/settings.py
-msgid "Section"
 msgstr ""
 
 #: rbui/screens/settings.py
@@ -6706,10 +7023,6 @@ msgstr ""
 #. Profile, Client API Tokens and Pair device are RomM's own names: write them as RomM's web page shows them in your language
 #: rbui/screens/settings.py
 msgid "Sign in without typing the token: in RomM open Profile, Client API Tokens, press Pair device, and type the 8-character code here within a minute. Give each box its own token."
-msgstr ""
-
-#: rbui/screens/settings.py
-msgid "Small"
 msgstr ""
 
 #: rbui/screens/settings.py
@@ -6765,7 +7078,7 @@ msgid "Their style, and how loud they are"
 msgstr ""
 
 #: rbui/screens/settings.py
-msgid "Theme and the size of the tiles"
+msgid "Theme, and the size of the text and tiles"
 msgstr ""
 
 #: rbui/screens/settings.py
@@ -7025,10 +7338,6 @@ msgid "A temporary file a download or an unpack left behind."
 msgstr ""
 
 #: rbui/screens/space.py
-msgid "Clean up leftovers"
-msgstr ""
-
-#: rbui/screens/space.py
 msgid "Cleaned up %(n)s — %(size)s freed"
 msgid_plural "Cleaned up %(n)s — %(size)s freed"
 msgstr[0] ""
@@ -7116,17 +7425,9 @@ msgstr ""
 msgid "EmulationStation lists no games in roms/%(folder)s, and only games it lists can be deleted here. A folder that isn't a Batocera system, and files it doesn't show (BIOS files, a copy's leftovers), are yours to move or delete from a PC: %(path)s."
 msgstr ""
 
-#: rbui/screens/space.py
-msgid "Every game on the box, least played first"
-msgstr ""
-
 #. size is everything the games here take (e.g. "12.5 GB"); need is how many GB that download needs freed
 #: rbui/screens/space.py
 msgid "Everything here adds up to only %(size)s, less than the %(need)d GB to free for that download"
-msgstr ""
-
-#: rbui/screens/space.py
-msgid "Free up space here"
 msgstr ""
 
 #: rbui/screens/space.py
@@ -7205,10 +7506,6 @@ msgstr ""
 
 #: rbui/screens/space.py
 msgid "No games found."
-msgstr ""
-
-#: rbui/screens/space.py
-msgid "No games on this box yet."
 msgstr ""
 
 #: rbui/screens/space.py
@@ -7476,10 +7773,6 @@ msgstr ""
 msgid "{A} opens it: pick your own colours there. {B} goes back to %s."
 msgstr ""
 
-#: rbui/screens/themes.py
-msgid "{X} Edit a copy"
-msgstr ""
-
 #: rbui/screens/unseen.py
 msgid "%s is empty or can't be read"
 msgstr ""
@@ -7742,12 +8035,6 @@ msgid_plural "{:,} more in RomM: regions, hacks, translations"
 msgstr[0] ""
 msgstr[1] ""
 
-#: rbui/screens/versions.py
-msgid "{:,} other version"
-msgid_plural "{:,} other versions"
-msgstr[0] ""
-msgstr[1] ""
-
 #: rbui/screens/welcome.py
 msgid "%(says)s Now: %(file)s"
 msgstr ""
@@ -8003,10 +8290,6 @@ msgid "Full notes"
 msgstr ""
 
 #: rbui/screens/whatsnew.py
-msgid "Full notes on your phone"
-msgstr ""
-
-#: rbui/screens/whatsnew.py
 msgid "GitHub couldn't be reached for this version's notes. {X} shows where to read them."
 msgstr ""
 
@@ -8016,14 +8299,6 @@ msgstr ""
 
 #: rbui/screens/whatsnew.py
 msgid "Release notes"
-msgstr ""
-
-#: rbui/screens/whatsnew.py
-msgid "Scroll down"
-msgstr ""
-
-#: rbui/screens/whatsnew.py
-msgid "Scroll up"
 msgstr ""
 
 #: rbui/screens/whatsnew.py
@@ -8194,7 +8469,7 @@ msgstr ""
 msgid "Deep blue, with cyan for work in progress"
 msgstr ""
 
-#: rbui/theme.py rbui/screens/home.py
+#: rbui/theme.py rbui/screens/home.py rbui/screens/settings.py rbui/screens/themes.py
 msgid "Default"
 msgstr ""
 
@@ -8374,6 +8649,14 @@ msgstr ""
 msgid "Yours"
 msgstr ""
 
+#: rbui/widgets/gamegrid.py
+msgid "Compact"
+msgstr ""
+
+#: rbui/widgets/hero.py
+msgid "%(hours)d h %(minutes)d min"
+msgstr ""
+
 #: rbui/widgets/hero.py
 msgid "%d day ago"
 msgid_plural "%d days ago"
@@ -8391,6 +8674,10 @@ msgid "%d month ago"
 msgid_plural "%d months ago"
 msgstr[0] ""
 msgstr[1] ""
+
+#: rbui/widgets/hero.py
+msgid "%d s"
+msgstr ""
 
 #: rbui/widgets/hero.py
 msgid "%d week ago"
@@ -8425,20 +8712,7 @@ msgid "Downloading %(percent)d%%, %(speed)s/s"
 msgstr ""
 
 #: rbui/widgets/hero.py
-msgid "Not on this box"
-msgstr ""
-
-#: rbui/widgets/hero.py
-msgid "Retry download"
-msgstr ""
-
-#. folder is a system's folder ("psx"); format the file format it's converted to after the download ("CHD")
-#: rbui/widgets/hero.py
-msgid "Saves to roms/%(folder)s as %(format)s."
-msgstr ""
-
-#: rbui/widgets/hero.py
-msgid "Starts it in EmulationStation."
+msgid "about %s"
 msgstr ""
 
 #: rbui/widgets/hero.py
@@ -8491,6 +8765,80 @@ msgstr ""
 msgctxt "verb"
 msgid "Type"
 msgstr ""
+
+#: rbui/widgets/spotlight.py
+msgid "%d%% done"
+msgstr ""
+
+#: rbui/widgets/spotlight.py
+msgid "1 or 2 players"
+msgstr ""
+
+#: rbui/widgets/spotlight.py
+msgid "1 player"
+msgstr ""
+
+#: rbui/widgets/spotlight.py
+msgid "All {:,} here"
+msgstr ""
+
+#: rbui/widgets/spotlight.py
+msgid "All {:,} on this box"
+msgstr ""
+
+#: rbui/widgets/spotlight.py
+msgid "Downloading %(percent)d%%, %(left)s left"
+msgstr ""
+
+#: rbui/widgets/spotlight.py
+msgid "Not on this box: {size} to download"
+msgstr ""
+
+#: rbui/widgets/spotlight.py
+msgid "Not on this box: {size} to download, more than the {free} free here"
+msgstr ""
+
+#: rbui/widgets/spotlight.py
+msgid "Not on this box: {size} to download, {free} free"
+msgstr ""
+
+#: rbui/widgets/spotlight.py
+msgid "Open to download"
+msgstr ""
+
+#: rbui/widgets/spotlight.py
+msgid "Up to %d player"
+msgid_plural "Up to %d players"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rbui/widgets/spotlight.py
+msgid "Your note"
+msgstr ""
+
+#: rbui/widgets/spotlight.py
+msgid "{earned:,} of {total:,} achievement"
+msgid_plural "{earned:,} of {total:,} achievements"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rbui/widgets/spotlight.py
+msgid "{here:,} of {total:,} here"
+msgid_plural "{here:,} of {total:,} here"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rbui/widgets/spotlight.py
+msgid "{here:,} of {total:,} on this box, the rest is {size}, it fits"
+msgid_plural "{here:,} of {total:,} on this box, the rest is {size}, it fits"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rbui/widgets/spotlight.py
+msgid "{here:,} of {total:,} on this box, the rest is {size}, more than is free"
+msgid_plural "{here:,} of {total:,} on this box, the rest is {size}, more than is free"
+msgstr[0] ""
+msgstr[1] ""
 
 #: romm/api.py
 msgid "%(file)s download failed (%(error)s)"
@@ -8548,7 +8896,7 @@ msgstr ""
 msgid "Not a RomM API response — check the URL (auth proxy in front?)"
 msgstr ""
 
-#: romm/api.py rbui/app.py
+#: romm/api.py rbui/app.py rbui/screens/home.py
 msgid "Offline"
 msgstr ""
 
@@ -8848,7 +9196,7 @@ msgstr ""
 msgid "Differs from RomM's"
 msgstr ""
 
-#: romm/compare.py rbui/screens/compare.py
+#: romm/compare.py rbui/screens/compare.py rbui/screens/game.py
 msgid "Folder"
 msgstr ""
 
@@ -8929,6 +9277,10 @@ msgid "API token"
 msgstr ""
 
 #: romm/config.py
+msgid "After you play a game this app downloaded, the box tells your RomM which game, when and for how long: RomM's last played and play sessions show it. Nothing else is sent, and only to your own RomM. It needs a token that may write game data: pairing by scanning a code gives one."
+msgstr ""
+
+#: romm/config.py
 msgid "Any time"
 msgstr ""
 
@@ -8985,7 +9337,7 @@ msgid "Clicks as you move and press"
 msgstr ""
 
 #: romm/config.py
-msgid "Collections tile size"
+msgid "Collections look"
 msgstr ""
 
 #: romm/config.py
@@ -9026,6 +9378,10 @@ msgstr ""
 
 #: romm/config.py
 msgid "Cover cache limit"
+msgstr ""
+
+#: romm/config.py
+msgid "Covers, cards or a list"
 msgstr ""
 
 #: romm/config.py
@@ -9125,6 +9481,10 @@ msgid "Game image in ES"
 msgstr ""
 
 #: romm/config.py
+msgid "Game lists look"
+msgstr ""
+
+#: romm/config.py
 msgid "Game partition only; .xiso renamed to .iso"
 msgstr ""
 
@@ -9142,15 +9502,27 @@ msgid "Hear from RomM at once"
 msgstr ""
 
 #: romm/config.py
+msgid "Home collections"
+msgstr ""
+
+#: romm/config.py
+msgid "How big the app's text is. Large and Extra large are easier to read from across the room; lists then show fewer rows at once. Covers keep their size."
+msgstr ""
+
+#: romm/config.py
 msgid "How fast the app draws, in the corner"
 msgstr ""
 
 #: romm/config.py
-msgid "How many mosaics a shelf shows"
+msgid "How lists of games show them. List: six rows under the focused game's description. Compact: the same rows, twelve at a time, under its name alone. Covers: twenty covers. Actions › View in a list switches it too."
 msgstr ""
 
 #: romm/config.py
 msgid "How much space game covers may take. The least recently seen go first."
+msgstr ""
+
+#: romm/config.py
+msgid "How the Collections screen shows your collections. Covers shows three of each one's covers, ten to a screen; Cards a mosaic beside the whole name, nine to a screen; List a row each, the most at once. Actions on the Collections screen switches it too."
 msgstr ""
 
 #: romm/config.py
@@ -9183,6 +9555,10 @@ msgstr ""
 
 #: romm/config.py rbui/screens/welcome.py
 msgid "Language"
+msgstr ""
+
+#: romm/config.py
+msgid "Larger text for reading from the couch"
 msgstr ""
 
 #: romm/config.py
@@ -9286,6 +9662,10 @@ msgstr ""
 msgid "Region, language and series"
 msgstr ""
 
+#: romm/config.py
+msgid "Rows, compact rows or covers"
+msgstr ""
+
 #: romm/config.py rbui/screens/settings.py rbui/screens/welcome.py
 msgid "Server address"
 msgstr ""
@@ -9327,7 +9707,15 @@ msgid "Switch keys from your RomM"
 msgstr ""
 
 #: romm/config.py
+msgid "Tell RomM what I play"
+msgstr ""
+
+#: romm/config.py
 msgid "Tells EmulationStation the game's region (its flag), languages and series, from RomM's file-name tags and metadata."
+msgstr ""
+
+#: romm/config.py
+msgid "Text size"
 msgstr ""
 
 #: romm/config.py
@@ -9375,14 +9763,14 @@ msgid "The next game downloads while one unpacks. Turn it off on slow storage (S
 msgstr ""
 
 #: romm/config.py
-msgid "The set of sounds the app makes: the clicks as you browse and the chimes of a popup. Classic is how it always sounded. Each step plays the new style. Browsing sounds and Popup sounds, below, set how loud they are."
+msgid "The order of the collections on Home's Collections tab. Recently opened puts the ones you opened lately on this box first; Favourites first puts the ones you marked as favourites in RomM first. The rest follow from A to Z."
 msgstr ""
 
 #: romm/config.py
-msgid "The size of the collection mosaics on the Collections screen: Small shows six a shelf, Medium five, Large four; the wall follows with seven, six or four a row."
+msgid "The set of sounds the app makes: the clicks as you browse and the chimes of a popup. Classic is how it always sounded. Each step plays the new style. Browsing sounds and Popup sounds, below, set how loud they are."
 msgstr ""
 
-#: romm/config.py rbui/screens/home.py rbui/screens/themes.py
+#: romm/config.py rbui/screens/collection.py rbui/screens/home.py rbui/screens/themes.py
 msgid "Theme"
 msgstr ""
 
@@ -9443,6 +9831,10 @@ msgid "When you leave RomM-o-Cera, the queue keeps going in the background, also
 msgstr ""
 
 #: romm/config.py
+msgid "Which collections Home shows first"
+msgstr ""
+
+#: romm/config.py
 msgid "Which face button confirms. Batocera's default is the bottom one."
 msgstr ""
 
@@ -9476,6 +9868,10 @@ msgstr ""
 
 #: romm/config.py
 msgid "Your own prod.keys and title.keys, for Eden"
+msgstr ""
+
+#: romm/config.py
+msgid "Your plays here show in RomM"
 msgstr ""
 
 #. the hour 0:00, where download hours start or end ("midnight – 6 am")
@@ -9982,11 +10378,11 @@ msgstr ""
 msgid "Error (%s)"
 msgstr ""
 
-#: romm/downloader.py rbui/screens/box_data.py rbui/screens/downloads.py
+#: romm/downloader.py rbui/screens/box_data.py rbui/screens/downloads.py rbui/screens/gamebrowse.py
 msgid "Failed"
 msgstr ""
 
-#: romm/downloader.py rbui/screens/downloads.py rbui/screens/jukebox.py
+#: romm/downloader.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/jukebox.py rbui/widgets/spotlight.py
 msgid "Paused"
 msgstr ""
 
@@ -10094,7 +10490,7 @@ msgstr ""
 msgid "Waiting for download hours"
 msgstr ""
 
-#: romm/downloader.py rbui/screens/downloads.py
+#: romm/downloader.py rbui/screens/downloads.py rbui/screens/game.py
 msgid "Waiting to unpack"
 msgstr ""
 
@@ -10310,6 +10706,15 @@ msgstr ""
 msgid "installed.json is damaged and couldn't be copied aside, so nothing was recorded"
 msgstr ""
 
+#: romm/mine.py rbui/screens/collection.py rbui/screens/home.py
+msgid "Backlog"
+msgstr ""
+
+#. RomM's own name for this mark: write it as RomM's web page shows it in your language
+#: romm/mine.py
+msgid "Backlogged"
+msgstr ""
+
 #. RomM's own name for this status: write it as RomM's web page shows it in your language
 #: romm/mine.py
 msgid "Completed 100%"
@@ -10328,6 +10733,11 @@ msgstr ""
 #. RomM's own name for this status: write it as RomM's web page shows it in your language
 #: romm/mine.py
 msgid "Never Playing"
+msgstr ""
+
+#. RomM's own name for this mark: write it as RomM's web page shows it in your language
+#: romm/mine.py rbui/screens/collection.py rbui/screens/home.py
+msgid "Now Playing"
 msgstr ""
 
 #. RomM's own name for this status: write it as RomM's web page shows it in your language
@@ -10825,11 +11235,11 @@ msgstr ""
 msgid "Not on this CPU"
 msgstr ""
 
-#: romm/tools.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/settings.py rbui/screens/welcome.py
+#: romm/tools.py rbui/modals.py rbui/screens/home.py rbui/screens/music.py rbui/screens/settings.py rbui/screens/welcome.py rbui/widgets/chips.py
 msgid "Off"
 msgstr ""
 
-#: romm/tools.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/settings.py rbui/screens/welcome.py
+#: romm/tools.py rbui/modals.py rbui/screens/home.py rbui/screens/music.py rbui/screens/settings.py rbui/screens/welcome.py rbui/widgets/chips.py
 msgid "On"
 msgstr ""
 
@@ -11152,7 +11562,7 @@ msgstr ""
 msgid "Release zip is unexpectedly large"
 msgstr ""
 
-#: romm/update.py rbui/screens/games.py rbui/screens/jukebox.py
+#: romm/update.py rbui/screens/game.py rbui/screens/jukebox.py
 msgid "Released"
 msgstr ""
 

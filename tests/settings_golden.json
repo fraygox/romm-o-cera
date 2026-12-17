@@ -670,10 +670,10 @@
    ],
    "wake": 0
   },
-  "bare/defaults/colltiles/left": {
+  "bare/defaults/colllook/left": {
    "bg": 0,
    "cfg": {
-    "collection_tiles": "small"
+    "collections_look": "covers"
    },
    "gone": [],
    "modal": null,
@@ -691,10 +691,10 @@
    ],
    "wake": 0
   },
-  "bare/defaults/colltiles/ok": {
+  "bare/defaults/colllook/ok": {
    "bg": 0,
    "cfg": {
-    "collection_tiles": "large"
+    "collections_look": "list"
    },
    "gone": [],
    "modal": null,
@@ -712,10 +712,10 @@
    ],
    "wake": 0
   },
-  "bare/defaults/colltiles/right": {
+  "bare/defaults/colllook/right": {
    "bg": 0,
    "cfg": {
-    "collection_tiles": "large"
+    "collections_look": "list"
    },
    "gone": [],
    "modal": null,
@@ -1183,6 +1183,69 @@
    ],
    "wake": 0
   },
+  "bare/defaults/gamelook/left": {
+   "bg": 0,
+   "cfg": {
+    "game_look": "covers"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/gamelook/ok": {
+   "bg": 0,
+   "cfg": {
+    "game_look": "compact"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/gamelook/right": {
+   "bg": 0,
+   "cfg": {
+    "game_look": "compact"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
   "bare/defaults/gpu/left": {
    "bg": 0,
    "cfg": {
@@ -1229,6 +1292,69 @@
    "bg": 0,
    "cfg": {
     "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/homecolls/left": {
+   "bg": 0,
+   "cfg": {
+    "home_collections": "favourites"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/homecolls/ok": {
+   "bg": 0,
+   "cfg": {
+    "home_collections": "favourites"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/homecolls/right": {
+   "bg": 0,
+   "cfg": {
+    "home_collections": "favourites"
    },
    "gone": [],
    "modal": null,
@@ -1905,6 +2031,69 @@
    "sfx": [],
    "sfx_level": [],
    "toasts": [],
+   "wake": 0
+  },
+  "bare/defaults/playsync/left": {
+   "bg": 0,
+   "cfg": {
+    "play_sync": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/playsync/ok": {
+   "bg": 0,
+   "cfg": {
+    "play_sync": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/playsync/right": {
+   "bg": 0,
+   "cfg": {
+    "play_sync": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
    "wake": 0
   },
   "bare/defaults/popupsounds/left": {
@@ -3145,6 +3334,69 @@
    "toasts": [],
    "wake": 0
   },
+  "bare/defaults/textsize/left": {
+   "bg": 0,
+   "cfg": {
+    "text_size": "xlarge"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/textsize/ok": {
+   "bg": 0,
+   "cfg": {
+    "text_size": "large"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/textsize/right": {
+   "bg": 0,
+   "cfg": {
+    "text_size": "large"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
   "bare/defaults/theme/left": {
    "bg": 0,
    "cfg": {
@@ -4332,10 +4584,10 @@
    "toasts": [],
    "wake": 0
   },
-  "full/changed/colltiles/left": {
+  "full/changed/colllook/left": {
    "bg": 0,
    "cfg": {
-    "collection_tiles": "small"
+    "collections_look": "covers"
    },
    "gone": [],
    "modal": null,
@@ -4348,10 +4600,10 @@
    "toasts": [],
    "wake": 0
   },
-  "full/changed/colltiles/ok": {
+  "full/changed/colllook/ok": {
    "bg": 0,
    "cfg": {
-    "collection_tiles": "large"
+    "collections_look": "list"
    },
    "gone": [],
    "modal": null,
@@ -4364,10 +4616,10 @@
    "toasts": [],
    "wake": 0
   },
-  "full/changed/colltiles/right": {
+  "full/changed/colllook/right": {
    "bg": 0,
    "cfg": {
-    "collection_tiles": "large"
+    "collections_look": "list"
    },
    "gone": [],
    "modal": null,
@@ -4755,6 +5007,54 @@
    "toasts": [],
    "wake": 0
   },
+  "full/changed/gamelook/left": {
+   "bg": 0,
+   "cfg": {
+    "game_look": "covers"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/gamelook/ok": {
+   "bg": 0,
+   "cfg": {
+    "game_look": "compact"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/gamelook/right": {
+   "bg": 0,
+   "cfg": {
+    "game_look": "compact"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/changed/gpu/left": {
    "bg": 0,
    "cfg": {
@@ -4791,6 +5091,54 @@
    "bg": 0,
    "cfg": {
     "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/homecolls/left": {
+   "bg": 0,
+   "cfg": {
+    "home_collections": "favourites"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/homecolls/ok": {
+   "bg": 0,
+   "cfg": {
+    "home_collections": "favourites"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/homecolls/right": {
+   "bg": 0,
+   "cfg": {
+    "home_collections": "favourites"
    },
    "gone": [],
    "modal": null,
@@ -5318,6 +5666,54 @@
    "pushed": [],
    "reconnect": false,
    "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/playsync/left": {
+   "bg": 0,
+   "cfg": {
+    "play_sync": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/playsync/ok": {
+   "bg": 0,
+   "cfg": {
+    "play_sync": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/playsync/right": {
+   "bg": 0,
+   "cfg": {
+    "play_sync": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
    "toasts": [],
@@ -6304,6 +6700,54 @@
    "pushed": [],
    "reconnect": false,
    "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/textsize/left": {
+   "bg": 0,
+   "cfg": {
+    "text_size": "xlarge"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/textsize/ok": {
+   "bg": 0,
+   "cfg": {
+    "text_size": "large"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/textsize/right": {
+   "bg": 0,
+   "cfg": {
+    "text_size": "large"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
    "toasts": [],
@@ -7429,10 +7873,10 @@
    "toasts": [],
    "wake": 0
   },
-  "full/defaults/colltiles/left": {
+  "full/defaults/colllook/left": {
    "bg": 0,
    "cfg": {
-    "collection_tiles": "small"
+    "collections_look": "covers"
    },
    "gone": [],
    "modal": null,
@@ -7445,10 +7889,10 @@
    "toasts": [],
    "wake": 0
   },
-  "full/defaults/colltiles/ok": {
+  "full/defaults/colllook/ok": {
    "bg": 0,
    "cfg": {
-    "collection_tiles": "large"
+    "collections_look": "list"
    },
    "gone": [],
    "modal": null,
@@ -7461,10 +7905,10 @@
    "toasts": [],
    "wake": 0
   },
-  "full/defaults/colltiles/right": {
+  "full/defaults/colllook/right": {
    "bg": 0,
    "cfg": {
-    "collection_tiles": "large"
+    "collections_look": "list"
    },
    "gone": [],
    "modal": null,
@@ -7852,6 +8296,54 @@
    "toasts": [],
    "wake": 0
   },
+  "full/defaults/gamelook/left": {
+   "bg": 0,
+   "cfg": {
+    "game_look": "covers"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/gamelook/ok": {
+   "bg": 0,
+   "cfg": {
+    "game_look": "compact"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/gamelook/right": {
+   "bg": 0,
+   "cfg": {
+    "game_look": "compact"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/defaults/gpu/left": {
    "bg": 0,
    "cfg": {
@@ -7888,6 +8380,54 @@
    "bg": 0,
    "cfg": {
     "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/homecolls/left": {
+   "bg": 0,
+   "cfg": {
+    "home_collections": "favourites"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/homecolls/ok": {
+   "bg": 0,
+   "cfg": {
+    "home_collections": "favourites"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/homecolls/right": {
+   "bg": 0,
+   "cfg": {
+    "home_collections": "favourites"
    },
    "gone": [],
    "modal": null,
@@ -8421,6 +8961,54 @@
    "pushed": [],
    "reconnect": false,
    "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/playsync/left": {
+   "bg": 0,
+   "cfg": {
+    "play_sync": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/playsync/ok": {
+   "bg": 0,
+   "cfg": {
+    "play_sync": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/playsync/right": {
+   "bg": 0,
+   "cfg": {
+    "play_sync": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
    "toasts": [],
@@ -9422,6 +10010,54 @@
    "pushed": [],
    "reconnect": false,
    "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/textsize/left": {
+   "bg": 0,
+   "cfg": {
+    "text_size": "xlarge"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/textsize/ok": {
+   "bg": 0,
+   "cfg": {
+    "text_size": "large"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/textsize/right": {
+   "bg": 0,
+   "cfg": {
+    "text_size": "large"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
    "toasts": [],
@@ -10524,10 +11160,10 @@
    "toasts": [],
    "wake": 0
   },
-  "full/odd/colltiles/left": {
+  "full/odd/colllook/left": {
    "bg": 0,
    "cfg": {
-    "collection_tiles": "small"
+    "collections_look": "covers"
    },
    "gone": [],
    "modal": null,
@@ -10539,10 +11175,10 @@
    "toasts": [],
    "wake": 0
   },
-  "full/odd/colltiles/ok": {
+  "full/odd/colllook/ok": {
    "bg": 0,
    "cfg": {
-    "collection_tiles": "large"
+    "collections_look": "list"
    },
    "gone": [],
    "modal": null,
@@ -10554,10 +11190,10 @@
    "toasts": [],
    "wake": 0
   },
-  "full/odd/colltiles/right": {
+  "full/odd/colllook/right": {
    "bg": 0,
    "cfg": {
-    "collection_tiles": "large"
+    "collections_look": "list"
    },
    "gone": [],
    "modal": null,
@@ -10920,6 +11556,51 @@
    "toasts": [],
    "wake": 0
   },
+  "full/odd/gamelook/left": {
+   "bg": 0,
+   "cfg": {
+    "game_look": "covers"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/gamelook/ok": {
+   "bg": 0,
+   "cfg": {
+    "game_look": "compact"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/gamelook/right": {
+   "bg": 0,
+   "cfg": {
+    "game_look": "compact"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/odd/gpu/left": {
    "bg": 0,
    "cfg": {
@@ -10954,6 +11635,51 @@
    "bg": 0,
    "cfg": {
     "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/homecolls/left": {
+   "bg": 0,
+   "cfg": {
+    "home_collections": "favourites"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/homecolls/ok": {
+   "bg": 0,
+   "cfg": {
+    "home_collections": "favourites"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/homecolls/right": {
+   "bg": 0,
+   "cfg": {
+    "home_collections": "favourites"
    },
    "gone": [],
    "modal": null,
@@ -11448,6 +12174,51 @@
   "full/odd/pairqr/right": {
    "bg": 0,
    "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/playsync/left": {
+   "bg": 0,
+   "cfg": {
+    "play_sync": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/playsync/ok": {
+   "bg": 0,
+   "cfg": {
+    "play_sync": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/playsync/right": {
+   "bg": 0,
+   "cfg": {
+    "play_sync": false
+   },
    "gone": [],
    "modal": null,
    "prune": [],
@@ -12392,6 +13163,51 @@
   "full/odd/test/right": {
    "bg": 0,
    "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/textsize/left": {
+   "bg": 0,
+   "cfg": {
+    "text_size": "xlarge"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/textsize/ok": {
+   "bg": 0,
+   "cfg": {
+    "text_size": "large"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/textsize/right": {
+   "bg": 0,
+   "cfg": {
+    "text_size": "large"
+   },
    "gone": [],
    "modal": null,
    "prune": [],
@@ -13492,10 +14308,10 @@
    "toasts": [],
    "wake": 0
   },
-  "tools/changed/colltiles/left": {
+  "tools/changed/colllook/left": {
    "bg": 0,
    "cfg": {
-    "collection_tiles": "small"
+    "collections_look": "covers"
    },
    "gone": [],
    "modal": null,
@@ -13508,10 +14324,10 @@
    "toasts": [],
    "wake": 0
   },
-  "tools/changed/colltiles/ok": {
+  "tools/changed/colllook/ok": {
    "bg": 0,
    "cfg": {
-    "collection_tiles": "large"
+    "collections_look": "list"
    },
    "gone": [],
    "modal": null,
@@ -13524,10 +14340,10 @@
    "toasts": [],
    "wake": 0
   },
-  "tools/changed/colltiles/right": {
+  "tools/changed/colllook/right": {
    "bg": 0,
    "cfg": {
-    "collection_tiles": "large"
+    "collections_look": "list"
    },
    "gone": [],
    "modal": null,
@@ -13915,6 +14731,54 @@
    "toasts": [],
    "wake": 0
   },
+  "tools/changed/gamelook/left": {
+   "bg": 0,
+   "cfg": {
+    "game_look": "covers"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/gamelook/ok": {
+   "bg": 0,
+   "cfg": {
+    "game_look": "compact"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/gamelook/right": {
+   "bg": 0,
+   "cfg": {
+    "game_look": "compact"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "tools/changed/gpu/left": {
    "bg": 0,
    "cfg": {
@@ -13951,6 +14815,54 @@
    "bg": 0,
    "cfg": {
     "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/homecolls/left": {
+   "bg": 0,
+   "cfg": {
+    "home_collections": "favourites"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/homecolls/ok": {
+   "bg": 0,
+   "cfg": {
+    "home_collections": "favourites"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/homecolls/right": {
+   "bg": 0,
+   "cfg": {
+    "home_collections": "favourites"
    },
    "gone": [],
    "modal": null,
@@ -14478,6 +15390,54 @@
    "pushed": [],
    "reconnect": false,
    "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/playsync/left": {
+   "bg": 0,
+   "cfg": {
+    "play_sync": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/playsync/ok": {
+   "bg": 0,
+   "cfg": {
+    "play_sync": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/playsync/right": {
+   "bg": 0,
+   "cfg": {
+    "play_sync": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
    "toasts": [],
@@ -15488,6 +16448,54 @@
    "pushed": [],
    "reconnect": false,
    "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/textsize/left": {
+   "bg": 0,
+   "cfg": {
+    "text_size": "xlarge"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/textsize/ok": {
+   "bg": 0,
+   "cfg": {
+    "text_size": "large"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/textsize/right": {
+   "bg": 0,
+   "cfg": {
+    "text_size": "large"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
    "toasts": [],
@@ -16625,10 +17633,10 @@
    "toasts": [],
    "wake": 0
   },
-  "tools/defaults/colltiles/left": {
+  "tools/defaults/colllook/left": {
    "bg": 0,
    "cfg": {
-    "collection_tiles": "small"
+    "collections_look": "covers"
    },
    "gone": [],
    "modal": null,
@@ -16641,10 +17649,10 @@
    "toasts": [],
    "wake": 0
   },
-  "tools/defaults/colltiles/ok": {
+  "tools/defaults/colllook/ok": {
    "bg": 0,
    "cfg": {
-    "collection_tiles": "large"
+    "collections_look": "list"
    },
    "gone": [],
    "modal": null,
@@ -16657,10 +17665,10 @@
    "toasts": [],
    "wake": 0
   },
-  "tools/defaults/colltiles/right": {
+  "tools/defaults/colllook/right": {
    "bg": 0,
    "cfg": {
-    "collection_tiles": "large"
+    "collections_look": "list"
    },
    "gone": [],
    "modal": null,
@@ -17048,6 +18056,54 @@
    "toasts": [],
    "wake": 0
   },
+  "tools/defaults/gamelook/left": {
+   "bg": 0,
+   "cfg": {
+    "game_look": "covers"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/gamelook/ok": {
+   "bg": 0,
+   "cfg": {
+    "game_look": "compact"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/gamelook/right": {
+   "bg": 0,
+   "cfg": {
+    "game_look": "compact"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "tools/defaults/gpu/left": {
    "bg": 0,
    "cfg": {
@@ -17084,6 +18140,54 @@
    "bg": 0,
    "cfg": {
     "gpu": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/homecolls/left": {
+   "bg": 0,
+   "cfg": {
+    "home_collections": "favourites"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/homecolls/ok": {
+   "bg": 0,
+   "cfg": {
+    "home_collections": "favourites"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/homecolls/right": {
+   "bg": 0,
+   "cfg": {
+    "home_collections": "favourites"
    },
    "gone": [],
    "modal": null,
@@ -17617,6 +18721,54 @@
    "pushed": [],
    "reconnect": false,
    "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/playsync/left": {
+   "bg": 0,
+   "cfg": {
+    "play_sync": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/playsync/ok": {
+   "bg": 0,
+   "cfg": {
+    "play_sync": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/playsync/right": {
+   "bg": 0,
+   "cfg": {
+    "play_sync": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
    "toasts": [],
@@ -18647,6 +19799,54 @@
    "toasts": [],
    "wake": 0
   },
+  "tools/defaults/textsize/left": {
+   "bg": 0,
+   "cfg": {
+    "text_size": "xlarge"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/textsize/ok": {
+   "bg": 0,
+   "cfg": {
+    "text_size": "large"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/textsize/right": {
+   "bg": 0,
+   "cfg": {
+    "text_size": "large"
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "tools/defaults/theme/left": {
    "bg": 0,
    "cfg": {
@@ -19267,7 +20467,7 @@
   "chdlowmem": "Skips chdman's FLAC codec, which leaks memory on some builds: CD audio comes out a bit bigger, still lossless. Auto turns it on under 4 GB of RAM.",
   "chdthreads": "CPU threads conversions may use while nothing else runs. Auto leaves some for the menus.",
   "checkupdates": "Once a day, asks GitHub whether a newer version is out; the request says nothing about you. Off, Updates still checks when you select it.",
-  "colltiles": "The size of the collection mosaics on the Collections screen: Small shows six a shelf, Medium five, Large four; the wall follows with seven, six or four a row.",
+  "colllook": "How the Collections screen shows your collections. Covers shows three of each one's covers, ten to a screen; Cards a mosaic beside the whole name, nine to a screen; List a row each, the most at once. Actions on the Collections screen switches it too.",
   "credits": "The people and projects RomM-o-Cera is built on or downloads, and their licenses.",
   "docs": "Point your phone's camera at the code to open the documentation. {A} shows it bigger.",
   "esextra": "The game's logo, title screen, 3D box, box back, fan art and cartridge, for themes that show them. RomM has them only when its config.yml scan: media: stores them.",
@@ -19275,7 +20475,9 @@
   "estags": "Tells EmulationStation the game's region (its flag), languages and series, from RomM's file-name tags and metadata.",
   "esvideo": "Brings each game's video clip from RomM, up to this size; a bigger one is left out. RomM stores videos only when its config.yml scan: media: lists video.",
   "framecounter": "Frames shows how many frames a second the app draws. Details adds how long one takes and what the time goes on, with a graph of the last 120. A screen where nothing moves is drawn a few times a second only; Details keeps it at the full rate.",
+  "gamelook": "How lists of games show them. List: six rows under the focused game's description. Compact: the same rows, twelve at a time, under its name alone. Covers: twenty covers. Actions › View in a list switches it too.",
   "gpu": "The graphics card draws the app, as often as the screen refreshes: 60 times a second on most TVs, 120 where Batocera runs this app at 120 Hz. A box without one SDL can use draws on the processor either way. Turn it off if the picture is wrong. Changes when the app starts next.",
+  "homecolls": "The order of the collections on Home's Collections tab. Recently opened puts the ones you opened lately on this box first; Favourites first puts the ones you marked as favourites in RomM first. The rest follow from A to Z.",
   "hours": "Downloads only start inside this window, e.g. overnight; one still running pauses when it closes. Download now in Activity skips the wait.",
   "keepfree": "Downloads and conversions never leave less than this free. One that doesn't fit waits for room; smaller ones keep going.",
   "language": "The app's menus and messages in your language. Game names, descriptions and platform names come from RomM as they are. Spotted a wrong translation? The Translating page of the documentation says how to fix it.",
@@ -19287,6 +20489,7 @@
   "overlap": "The next game downloads while one unpacks. Turn it off on slow storage (SD cards, USB sticks).",
   "pair": "Sign in without typing the token: in RomM open Profile, Client API Tokens, press Pair device, and type the 8-character code here within a minute. Give each box its own token.",
   "pairqr": "Sign in without typing anything: the box shows a code, you scan it with your phone, sign in to RomM and approve. RomM gives this box a token of its own, and can then send games to it from its web page. It needs RomM 5.4 or newer.",
+  "playsync": "After you play a game this app downloaded, the box tells your RomM which game, when and for how long: RomM's last played and play sessions show it. Nothing else is sent, and only to your own RomM. It needs a token that may write game data: pairing by scanning a code gives one.",
   "popupsounds": "The chime a popup makes when a download is ready, queued or failed. Off keeps the popups, without a sound.",
   "profile": "Times every frame for 5 seconds, then notes for 5 more which parts of the app the time goes to. Go to what's slow and use it meanwhile. The file goes to the profiles folder beside config.json: it holds times and the app's own function names, nothing about your server or games.",
   "ps3decrypt": "Decrypts PS3 discs with the disc keys of games you own: put them in bios/ps3keys or RomM's PS3 firmware (none come with the app). A wrong key is never used.",
@@ -19307,6 +20510,7 @@
   "swap": "Which face button confirms. Batocera's default is the bottom one.",
   "switchkeys": "Copies prod.keys and title.keys from your RomM's Switch firmware to Eden. They must be your own, from a console you own: none come with the app. Key files you put there yourself are never replaced.",
   "test": "Asks RomM for its platform list right now and says how many it found.",
+  "textsize": "How big the app's text is. Large and Extra large are easier to read from across the room; lists then show fewer rows at once. Covers keep their size.",
   "theme": "Colours for the whole app. {A} shows every theme, previewed live: {A} keeps one, {B} goes back, {Y} picks its OLED version. Left and right step through them here.",
   "themeauto": "A PlayStation, Xbox or Nintendo controller shows the theme made for it instead of yours. High contrast and Custom are always kept.",
   "tls": "Checks your RomM's HTTPS certificate. Turn it off only for a self-signed certificate, or point it at your own CA bundle in config.json.",
@@ -19331,10 +20535,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -19349,10 +20549,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -19361,10 +20557,6 @@
    [
     "A",
     "Open"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -19381,10 +20573,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -19393,10 +20581,6 @@
    [
     "A",
     "Select"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -19413,10 +20597,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -19429,10 +20609,6 @@
    [
     "LEFT RIGHT",
     "Choose"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -19449,10 +20625,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -19465,10 +20637,6 @@
    [
     "LEFT RIGHT",
     "Choose"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -19485,10 +20653,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -19503,15 +20667,11 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
   ],
-  "colltiles": [
+  "colllook": [
    [
     "A",
     "Change"
@@ -19519,10 +20679,6 @@
    [
     "LEFT RIGHT",
     "Choose"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -19535,10 +20691,6 @@
     "Open"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -19547,10 +20699,6 @@
    [
     "A",
     "Open"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -19567,10 +20715,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -19583,10 +20727,6 @@
    [
     "LEFT RIGHT",
     "Choose"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -19603,10 +20743,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -19621,10 +20757,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -19633,10 +20765,6 @@
    [
     "A",
     "Open"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -19653,8 +20781,18 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
+    "B",
+    "Back"
+   ]
+  ],
+  "gamelook": [
+   [
+    "A",
+    "Change"
+   ],
+   [
+    "LEFT RIGHT",
+    "Choose"
    ],
    [
     "B",
@@ -19671,8 +20809,18 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
+    "B",
+    "Back"
+   ]
+  ],
+  "homecolls": [
+   [
+    "A",
+    "Change"
+   ],
+   [
+    "LEFT RIGHT",
+    "Choose"
    ],
    [
     "B",
@@ -19689,10 +20837,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -19705,10 +20849,6 @@
    [
     "LEFT RIGHT",
     "Choose"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -19725,10 +20865,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -19741,10 +20877,6 @@
    [
     "LEFT RIGHT",
     "Choose"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -19761,10 +20893,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -19777,10 +20905,6 @@
    [
     "LEFT RIGHT",
     "Choose"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -19797,10 +20921,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -19813,10 +20933,6 @@
    [
     "LEFT RIGHT",
     "Choose"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -19833,10 +20949,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -19845,10 +20957,6 @@
    [
     "A",
     "Select"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -19861,8 +20969,18 @@
     "Select"
    ],
    [
-    "L R",
-    "Section"
+    "B",
+    "Back"
+   ]
+  ],
+  "playsync": [
+   [
+    "A",
+    "Change"
+   ],
+   [
+    "LEFT RIGHT",
+    "Choose"
    ],
    [
     "B",
@@ -19879,10 +20997,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -19891,10 +21005,6 @@
    [
     "A",
     "Select"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -19911,10 +21021,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -19927,10 +21033,6 @@
    [
     "LEFT RIGHT",
     "Choose"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -19947,10 +21049,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -19963,10 +21061,6 @@
    [
     "LEFT RIGHT",
     "Choose"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -19983,10 +21077,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -20001,10 +21091,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -20013,10 +21099,6 @@
    [
     "A",
     "Select"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -20033,10 +21115,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -20049,10 +21127,6 @@
    [
     "LEFT RIGHT",
     "Choose"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -20069,10 +21143,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -20085,10 +21155,6 @@
    [
     "LEFT RIGHT",
     "Choose"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -20105,10 +21171,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -20121,10 +21183,6 @@
    [
     "LEFT RIGHT",
     "Choose"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -20141,10 +21199,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -20157,10 +21211,6 @@
    [
     "LEFT RIGHT",
     "Choose"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -20177,10 +21227,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -20191,8 +21237,18 @@
     "Select"
    ],
    [
-    "L R",
-    "Section"
+    "B",
+    "Back"
+   ]
+  ],
+  "textsize": [
+   [
+    "A",
+    "Change"
+   ],
+   [
+    "LEFT RIGHT",
+    "Choose"
    ],
    [
     "B",
@@ -20209,10 +21265,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -20225,10 +21277,6 @@
    [
     "LEFT RIGHT",
     "Choose"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -20245,10 +21293,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -20257,10 +21301,6 @@
    [
     "A",
     "Select"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -20273,10 +21313,6 @@
     "Select"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -20287,10 +21323,6 @@
     "Select"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -20299,10 +21331,6 @@
    [
     "A",
     "Open"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -20319,10 +21347,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -20335,10 +21359,6 @@
    [
     "LEFT RIGHT",
     "Choose"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -20355,10 +21375,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -20373,10 +21389,6 @@
     "Choose"
    ],
    [
-    "L R",
-    "Section"
-   ],
-   [
     "B",
     "Back"
    ]
@@ -20389,10 +21401,6 @@
    [
     "LEFT RIGHT",
     "Choose"
-   ],
-   [
-    "L R",
-    "Section"
    ],
    [
     "B",
@@ -20459,6 +21467,12 @@
     "Receive games with the app closed",
     "On",
     "A game sent from RomM arrives by itself"
+   ],
+   [
+    "playsync",
+    "Tell RomM what I play",
+    "On",
+    "Your plays here show in RomM"
    ],
    [
     "tls",
@@ -20719,10 +21733,28 @@
     "Follows a PlayStation, Xbox or Nintendo pad"
    ],
    [
-    "colltiles",
-    "Collections tile size",
-    "Medium",
-    "How many mosaics a shelf shows"
+    "textsize",
+    "Text size",
+    "Default",
+    "Larger text for reading from the couch"
+   ],
+   [
+    "colllook",
+    "Collections look",
+    "Cards",
+    "Covers, cards or a list"
+   ],
+   [
+    "homecolls",
+    "Home collections",
+    "Recently opened",
+    "Which collections Home shows first"
+   ],
+   [
+    "gamelook",
+    "Game lists look",
+    "List",
+    "Rows, compact rows or covers"
    ],
    [
     "§",
@@ -20905,6 +21937,12 @@
     "Receive games with the app closed",
     "On",
     "A game sent from RomM arrives by itself"
+   ],
+   [
+    "playsync",
+    "Tell RomM what I play",
+    "On",
+    "Your plays here show in RomM"
    ],
    [
     "tls",
@@ -21165,10 +22203,28 @@
     "Follows a PlayStation, Xbox or Nintendo pad"
    ],
    [
-    "colltiles",
-    "Collections tile size",
-    "Medium",
-    "How many mosaics a shelf shows"
+    "textsize",
+    "Text size",
+    "Default",
+    "Larger text for reading from the couch"
+   ],
+   [
+    "colllook",
+    "Collections look",
+    "Cards",
+    "Covers, cards or a list"
+   ],
+   [
+    "homecolls",
+    "Home collections",
+    "Recently opened",
+    "Which collections Home shows first"
+   ],
+   [
+    "gamelook",
+    "Game lists look",
+    "List",
+    "Rows, compact rows or covers"
    ],
    [
     "§",
@@ -21351,6 +22407,12 @@
     "Receive games with the app closed",
     "On",
     "A game sent from RomM arrives by itself"
+   ],
+   [
+    "playsync",
+    "Tell RomM what I play",
+    "On",
+    "Your plays here show in RomM"
    ],
    [
     "tls",
@@ -21611,10 +22673,28 @@
     "Follows a PlayStation, Xbox or Nintendo pad"
    ],
    [
-    "colltiles",
-    "Collections tile size",
-    "Medium",
-    "How many mosaics a shelf shows"
+    "textsize",
+    "Text size",
+    "Default",
+    "Larger text for reading from the couch"
+   ],
+   [
+    "colllook",
+    "Collections look",
+    "Cards",
+    "Covers, cards or a list"
+   ],
+   [
+    "homecolls",
+    "Home collections",
+    "Recently opened",
+    "Which collections Home shows first"
+   ],
+   [
+    "gamelook",
+    "Game lists look",
+    "List",
+    "Rows, compact rows or covers"
    ],
    [
     "§",
@@ -21797,6 +22877,12 @@
     "Receive games with the app closed",
     "On",
     "A game sent from RomM arrives by itself"
+   ],
+   [
+    "playsync",
+    "Tell RomM what I play",
+    "On",
+    "Your plays here show in RomM"
    ],
    [
     "tls",
@@ -22057,10 +23143,28 @@
     "Follows a PlayStation, Xbox or Nintendo pad"
    ],
    [
-    "colltiles",
-    "Collections tile size",
-    "Medium",
-    "How many mosaics a shelf shows"
+    "textsize",
+    "Text size",
+    "Default",
+    "Larger text for reading from the couch"
+   ],
+   [
+    "colllook",
+    "Collections look",
+    "Cards",
+    "Covers, cards or a list"
+   ],
+   [
+    "homecolls",
+    "Home collections",
+    "Recently opened",
+    "Which collections Home shows first"
+   ],
+   [
+    "gamelook",
+    "Game lists look",
+    "List",
+    "Rows, compact rows or covers"
    ],
    [
     "§",
@@ -22237,6 +23341,12 @@
     "Receive games with the app closed",
     "On",
     "A game sent from RomM arrives by itself"
+   ],
+   [
+    "playsync",
+    "Tell RomM what I play",
+    "On",
+    "Your plays here show in RomM"
    ],
    [
     "tls",
@@ -22497,10 +23607,28 @@
     "Follows a PlayStation, Xbox or Nintendo pad"
    ],
    [
-    "colltiles",
-    "Collections tile size",
-    "Medium",
-    "How many mosaics a shelf shows"
+    "textsize",
+    "Text size",
+    "Default",
+    "Larger text for reading from the couch"
+   ],
+   [
+    "colllook",
+    "Collections look",
+    "Cards",
+    "Covers, cards or a list"
+   ],
+   [
+    "homecolls",
+    "Home collections",
+    "Recently opened",
+    "Which collections Home shows first"
+   ],
+   [
+    "gamelook",
+    "Game lists look",
+    "List",
+    "Rows, compact rows or covers"
    ],
    [
     "§",
@@ -22677,6 +23805,12 @@
     "Receive games with the app closed",
     "On",
     "A game sent from RomM arrives by itself"
+   ],
+   [
+    "playsync",
+    "Tell RomM what I play",
+    "On",
+    "Your plays here show in RomM"
    ],
    [
     "tls",
@@ -22937,10 +24071,28 @@
     "Follows a PlayStation, Xbox or Nintendo pad"
    ],
    [
-    "colltiles",
-    "Collections tile size",
-    "Medium",
-    "How many mosaics a shelf shows"
+    "textsize",
+    "Text size",
+    "Default",
+    "Larger text for reading from the couch"
+   ],
+   [
+    "colllook",
+    "Collections look",
+    "Cards",
+    "Covers, cards or a list"
+   ],
+   [
+    "homecolls",
+    "Home collections",
+    "Recently opened",
+    "Which collections Home shows first"
+   ],
+   [
+    "gamelook",
+    "Game lists look",
+    "List",
+    "Rows, compact rows or covers"
    ],
    [
     "§",
@@ -23117,6 +24269,12 @@
     "Receive games with the app closed",
     "On",
     "A game sent from RomM arrives by itself"
+   ],
+   [
+    "playsync",
+    "Tell RomM what I play",
+    "On",
+    "Your plays here show in RomM"
    ],
    [
     "tls",
@@ -23377,10 +24535,28 @@
     "Follows a PlayStation, Xbox or Nintendo pad"
    ],
    [
-    "colltiles",
-    "Collections tile size",
-    "Medium",
-    "How many mosaics a shelf shows"
+    "textsize",
+    "Text size",
+    "Default",
+    "Larger text for reading from the couch"
+   ],
+   [
+    "colllook",
+    "Collections look",
+    "Cards",
+    "Covers, cards or a list"
+   ],
+   [
+    "homecolls",
+    "Home collections",
+    "Recently opened",
+    "Which collections Home shows first"
+   ],
+   [
+    "gamelook",
+    "Game lists look",
+    "List",
+    "Rows, compact rows or covers"
    ],
    [
     "§",
@@ -23557,6 +24733,12 @@
     "Receive games with the app closed",
     "On",
     "A game sent from RomM arrives by itself"
+   ],
+   [
+    "playsync",
+    "Tell RomM what I play",
+    "On",
+    "Your plays here show in RomM"
    ],
    [
     "tls",
@@ -23817,10 +24999,28 @@
     "Follows a PlayStation, Xbox or Nintendo pad"
    ],
    [
-    "colltiles",
-    "Collections tile size",
-    "Medium",
-    "How many mosaics a shelf shows"
+    "textsize",
+    "Text size",
+    "Default",
+    "Larger text for reading from the couch"
+   ],
+   [
+    "colllook",
+    "Collections look",
+    "Cards",
+    "Covers, cards or a list"
+   ],
+   [
+    "homecolls",
+    "Home collections",
+    "Recently opened",
+    "Which collections Home shows first"
+   ],
+   [
+    "gamelook",
+    "Game lists look",
+    "List",
+    "Rows, compact rows or covers"
    ],
    [
     "§",

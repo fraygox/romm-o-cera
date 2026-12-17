@@ -47,7 +47,7 @@ def test_names_put_collections_on_their_shelves_in_the_fixed_order(rb):
     assert names["Your collections"] == ["Lorem: Best Of", "Weekend Favourites"]   # a one-off prefix is just a name
     assert names["Smart"] == ["Tiny games"]
     assert [it["name"] for it in names and kinds[-1]["items"]] == ["Genre", "Franchise", "Series", "Company",
-                                                                   "Game mode", "Backlog", "Now playing",
+                                                                   "Game mode", "Backlog", "Now Playing",
                                                                    "Your status"]
     assert all(rb.door(it) for it in kinds[-1]["items"])
     theme = kinds[1]["items"][0]

@@ -81,8 +81,9 @@ class MyListScreen(GameBrowse, ListScreen):
                     "here": _("Every game on your backlog is on this box already, or on its way."),
                     "listing": _("Still listing your backlog…"), "order": _("Queued in your backlog's order.")}
         mark = _v(rommlib.LIST_MARKS[self.name])
-        # i18n: %s is RomM's own name for a status or mark (Finished, Now Playing)
-        return {"loading": _("Loading your games…"), "empty": _("No games marked %s") % mark,
+        return {"loading": _("Loading your games…"),
+                # i18n: %s is RomM's own name for a status or mark (Finished, Now Playing)
+                "empty": _("No games marked %s") % mark,
                 "how": _("Mark games as %s in RomM and they show up here.") % mark,
                 "all": _("Download all"), "ask": _("Download every game on this list?"),
                 "done": _("Every game on this list is on this box or queued"),

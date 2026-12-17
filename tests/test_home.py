@@ -322,7 +322,7 @@ def test_see_the_whole_shelf_opens_the_list(home, rb, tab):
     if tab == "backlog":
         assert isinstance(scr, rb.BacklogScreen)
     else:
-        assert isinstance(scr, rb.MyListScreen) and scr.name == "playing" and scr.crumbs()[-1] == "Now playing"
+        assert isinstance(scr, rb.MyListScreen) and scr.name == "playing" and scr.crumbs()[-1] == "Now Playing"
 
 
 def test_new_in_romm_opens_as_recently_added_once(home, rb):

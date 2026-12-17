@@ -334,7 +334,7 @@ SETTINGS = (
             valid=lambda v: v in GAME_LOOKS,
             help=_i18n.N_("How lists of games show them. List: six rows under the focused game's description. "
                           "Compact: the same rows, twelve at a time, under its name alone. Covers: twenty covers. "
-                          "X Actions › View in a list switches it too.")),
+                          "Actions › View in a list switches it too.")),
     Setting("text_size", "default",     # the app's text: default | large | xlarge (rbui/theme.py's TEXT_SCALES)
             row="textsize", label=_i18n.N_("Text size"), sub=_i18n.N_("Larger text for reading from the couch"),
             kind="choice", choices=TEXT_SIZES, effects=("text_size",),

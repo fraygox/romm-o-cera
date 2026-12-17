@@ -994,7 +994,7 @@ class HomeScreen(Screen):
         app, f = self.app, self.f
         items, total = self.tab_items(key)
         collection_art(c, app, items[:3], hero)
-        title = {"playing": _("Now playing"), "recommended": _("Recommended for you"), "new": _("Recently added"),
+        title = {"playing": _("Now Playing"), "recommended": _("Recommended for you"), "new": _("Recently added"),
                  "backlog": _("Backlog")}[key]
         meta = {"playing": _("Your list in RomM, the latest played first"),
                 "recommended": self.tab_note(key),

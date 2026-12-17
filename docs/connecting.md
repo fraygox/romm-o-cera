@@ -168,7 +168,7 @@ default) turns it off.
   EmulationStation counts. RomM then shows the game as last played, and the
   session among its play sessions. Nothing else is sent, and only to your own
   RomM server.
-- RomM itself then marks the game **Now playing**, and a game you had marked
+- RomM itself then marks the game **Now Playing**, and a game you had marked
   Finished (or given no status) becomes Incomplete. Completed 100%, Retired
   and Never Playing are left as you set them.
 - Only plays from when the setting is on count. The first time, the box only
