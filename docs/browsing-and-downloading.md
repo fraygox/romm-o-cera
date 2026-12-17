@@ -80,18 +80,19 @@
 
 ![Game night: a random game, shown big](../screenshots/game-night.png)
 
-Can't decide? Game night rolls a random game and shows it big: cover, name,
-platform, year, genre, how many can play and its description. **A** opens its
-page (Play now or Download is the big button there; the pick's own panel only
-says whether it's on the box), **Y** rolls another, **B** goes back. The rolls you pass on stay down the left (the last four, until you
-leave): **up/down** brings one back.
+Can't decide? Game night rolls a random game and shows it big across the top:
+a screenshot, name, platform, year, genre, how many can play, its description
+and whether it's on the box. **A** (or a tap on the picture) opens its page,
+where Play now or Download is the big button; **Y** rolls another, **B** goes
+back. The rolls you pass on stay on the shelf under it, left of the newest
+(the last four, until you leave): **left/right** brings one back.
 
-Across the top: who's playing tonight (**Anyone, 2, 3 or 4 players**, changed
-with **left/right** or a tap) and **Only what's on this box**, switched in
-**X Actions**. Both roll again when they change and stay set until you exit.
-Only what's on this box counts every game its list ticks as on the box, the
-ones you copied over yourself (named as in RomM) too.
-The line at the bottom left says what it's rolling from ("Rolling from 1,234
+Above the shelf: who's playing tonight, as tabs (**Anyone, 2, 3 or 4
+players**, changed with **L/R** or a tap), and at their right **Only what's on
+this box**, a switch (also in **X Actions**). Both roll again when they change
+and stay set until you exit. Only what's on this box counts every game its list
+ticks as on the box, the ones you copied over yourself (named as in RomM) too.
+Beside the shelf, a line says what it's rolling from ("Rolling from 1,234
 games in PlayStation, for 2+ players").
 
 Where to find it:
@@ -378,8 +379,9 @@ Multi-disc games are kept together, and discs already here join their set.
 a collection) lists the games of that platform or collection that are on the
 box, each against RomM's copy. It works per platform or collection on
 purpose: on a big library one list of everything would be too long to use.
-The pills on top (**Y** switches them, or tap one) filter by state, each with
-its count:
+The tabs on top (**Y** steps along them, or tap one) filter by state, each
+with its count; on the All tab each row names its state, and on the others
+the tab says it:
 
 - **Matches RomM**: the same file RomM has, or *Matches RomM (compressed)*:
   RomM's game, compressed here by the app (a .chd from RomM's .zip). Nothing

@@ -252,14 +252,14 @@ def test_activity_counts_the_queue_as_the_header_does(app, rb, monkeypatch):
     assert not any("downloading" in s for s in drawn)
 
 
-def test_settings_help_shows_now_only_for_rows_that_hold_a_value(app, rb, monkeypatch):
+def test_settings_help_shows_a_default_only_for_rows_that_hold_a_value(app, rb, monkeypatch):
     scr = rb.SettingsScreen(app)
     app.push(scr)
     for key, wants_now in (("credits", False), ("pair", False), ("docs", False), ("sounds", True)):
         scr.sel = next(i for i, it in enumerate(scr.items()) if it[0] == key)
         drawn = _drawn(rb, monkeypatch)
         app.draw()
-        assert any(s.startswith("Now: ") for s in drawn) == wants_now, key
+        assert any(s.startswith("Default: ") for s in drawn) == wants_now, key
 
 
 def test_a_platform_tile_keeps_games_and_shortens_its_folder_tag(app, rb, monkeypatch):

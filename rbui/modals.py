@@ -7,10 +7,11 @@ import rommlib
 from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
 from rbui import theme
 from rbui.theme import H, T, W
-from rbui.draw import (chevron, focus_box, glyph_width, hline, marquee, measure, meter, progress_bar, rom_title, rrect,
-                       scroll_text, text, veil)
+from rbui.draw import (card, chevron, focus_box, glyph_width, hline, marquee, measure, meter, progress_bar,
+                       prose_pitch, rom_title, rrect, scroll_text, text, veil, wrapped)
 from rbui.widgets.chips import switch
 from rbui.widgets.hero import already_queued, verb_button
+from rbui.widgets.rows import row_height, spot_row
 
 
 # ------------------------------------------------------------------ modals
@@ -22,7 +23,8 @@ class ActionMenu:
       kind "switch": value True/False drawn as a switch, A/◀▶ flip it in place;
       kind "choice": value drawn as ‹ value ›, A/▶ next, ◀ previous, in place.
     In-place rows need `refresh` (returns fresh entries) so values update."""
-    ROW, ROW_SUB, CTRL, GAP = 46, 62, 44, 14
+    ROW, ROW_SUB, CTRL, GAP = 46, 56, 46, 14      # (a row and the 6 under it: the List look's rows)
+    WIDTH = 680
 
     def __init__(self, app, title, entries, refresh=None):
         self.app, self.title, self.entries, self.refresh = app, title, entries, refresh
@@ -71,7 +73,11 @@ class ActionMenu:
             return self.GAP
         if self.kind(e) != "action":
             return T(self.CTRL)
-        return T(self.ROW_SUB if e[1] else self.ROW)
+        if not e[1]:
+            return T(self.ROW)
+        # a line that doesn't fit beside the value (larger text, a long language) takes a second line
+        return row_height(self.app.fonts, self.WIDTH - 32, e[0], e[1], e[3] if len(e) > 3 and e[3] else "") + \
+            T(self.ROW_SUB) - T(50)
 
     def draw(self, c):
         f = self.app.fonts
@@ -81,7 +87,7 @@ class ActionMenu:
             tops.append(body)
             body += self._height(e)
         top = 72 + T(30) - 30                    # the rows' top: under the title
-        r = pygame.Rect(0, 0, 680, min(top + 6 + body + 18, H - 40))    # a long menu scrolls
+        r = pygame.Rect(0, 0, self.WIDTH, min(top + 6 + body + 18, H - 40))    # a long menu scrolls
         r.center = (W // 2, H // 2)
         self.app.hit(r, None)                    # taps on the dialog itself don't close it
         rrect(c, theme.PANEL, r, 18)
@@ -99,6 +105,7 @@ class ActionMenu:
             if show:                             # more rows above / below
                 chevron(c, theme.FAINT, (r.centerx, r.top + top - 10 if up else r.bottom - 10), "up" if up else "down",
                         16, 10)
+        last = None
         for i, e in enumerate(self.entries):
             h = self._height(e)
             y = r.top + top + tops[i] - off
@@ -107,42 +114,42 @@ class ActionMenu:
             if e is None:                               # divider between actions and view controls
                 hline(c, theme.LINE, (r.left + 28, y + h // 2), (r.right - 28, y + h // 2))
                 continue
-            label, sub, fn = e[:3]
-            value = e[3] if len(e) > 3 else None
-            kind = self.kind(e)
-            row = pygame.Rect(r.left + 16, y, r.width - 32, h - 6)
-            if fn:
-                self.app.hit(row, lambda i=i: self.tap(i))
-            on = i == self.sel
-            if on:
-                focus_box(c, row)
-            col = (theme.TEXT if on else theme.DIM) if fn else theme.FAINT
-            vw = 0
-            if kind == "switch":
-                switch(c, (row.right - 18 - 44, row.centery - 12, 44, 24), value)
-                vw = 44 + 24
-            elif kind == "choice":
-                vr = text(c, f.body, str(value), (row.right - 40, row.centery),
-                          theme.ACCENT_HI if on else theme.DIM, "midright")
-                for side, x0 in (("left", vr.left - 15), ("right", row.right - 25)):
-                    chevron(c, theme.ACCENT_HI if on else theme.FAINT, (x0, row.centery), side)
-                if fn:                                  # ‹ and the value's left half step back
-                    bx = min(vr.left - 28, vr.centerx - 60)
-                    self.app.hit((bx, row.top, vr.centerx - bx, row.height), lambda i=i: self.tap(i, "left"))
-                vw = (row.right - vr.left) + 24
-            elif value:
-                vr = text(c, f.body, value, (row.right - 18, row.centery),
-                          theme.ACCENT_HI if on else theme.DIM, "midright")
-                vw = vr.width + 24
-            # the focused row's label and grey line slide to show what doesn't fit; the others keep "…"
-            if sub:
-                marquee(c, f.body, label, (row.left + 18, row.top + 6), col, maxw=row.width - 36 - vw,
-                        focused=on, bg=theme.PANEL_HI, slot="menu-label")
-                marquee(c, f.small, sub, (row.left + 18, row.top + T(30)), theme.FAINT, maxw=row.width - 36 - vw,
-                        focused=on, bg=theme.PANEL_HI, slot="menu-sub")
-            else:
-                marquee(c, f.body, label, (row.left + 18, row.centery), col, anchor="midleft", maxw=row.width - 36 - vw,
-                        focused=on, bg=theme.PANEL_HI, slot="menu-label")
+            if i == self.sel:
+                last = (i, e, y, h)                     # the focused row: drawn last, its ring on top
+                continue
+            self.draw_entry(c, f, r, i, e, y, h, False)
+        if last:
+            self.draw_entry(c, f, r, last[0], last[1], last[2], last[3], True)
+
+    def draw_entry(self, c, f, r, i, e, y, h, on):
+        """One row in the List look (rows.spot_row): name body, its line small DIM, a value at the
+        right; a switch's switch, or a choice's value between ‹ ›."""
+        label, sub, fn = e[:3]
+        value = e[3] if len(e) > 3 else None
+        kind = self.kind(e)
+        row = pygame.Rect(r.left + 16, y, r.width - 32, h - 6)
+        if fn:
+            self.app.hit(row, lambda i=i: self.tap(i))
+        if kind == "action":
+            spot_row(c, f, row, label, sub, value or "", on, value_color=theme.ACCENT_HI if on and value else None,
+                     bg=theme.PANEL, enabled=bool(fn), slot=("menu", id(self), i))
+            return
+        card(c, row, on, 10, theme.PANEL)
+        col = (theme.TEXT if on else theme.DIM) if fn else theme.FAINT
+        if kind == "switch":
+            switch(c, (row.right - 18 - 44, row.centery - 12, 44, 24), value)
+            vw = 44 + 24
+        else:
+            vr = text(c, f.body, str(value), (row.right - 40, row.centery),
+                      theme.ACCENT_HI if on else theme.DIM, "midright")
+            for side, x0 in (("left", vr.left - 15), ("right", row.right - 25)):
+                chevron(c, theme.ACCENT_HI if on else theme.FAINT, (x0, row.centery), side)
+            if fn:                                      # ‹ and the value's left half step back
+                bx = min(vr.left - 28, vr.centerx - 60)
+                self.app.hit((bx, row.top, vr.centerx - bx, row.height), lambda i=i: self.tap(i, "left"))
+            vw = (row.right - vr.left) + 24
+        marquee(c, f.body, label, (row.left + 18, row.centery), col, anchor="midleft", maxw=row.width - 36 - vw,
+                focused=on, bg=theme.PANEL_HI, slot="menu-label")
 
 
 def media_note(media):
@@ -309,18 +316,25 @@ class Confirm:
         elif a in ("back", "quit"):
             self.app.modal = None
 
+    LINES = 6                    # the body's lines before it scrolls (by itself, never cut)
+    WIDTH = 640
+
     def draw(self, c):
         f = self.app.fonts
-        grow = T(30) - 30 + 4 * (T(26) - 26)     # larger text: the title's and the four lines' growth
-        r = dialog_frame(self.app, c, (640, 260 + grow))
+        bw = self.WIDTH - 64
+        lh = prose_pitch(f.body, 26)
+        n = max(1, min(self.LINES, len(wrapped(f.body, self.body or "", bw))))
+        th = f.h2.get_height() / theme.K
+        # the panel fits its words: the title, the body's lines, the buttons (never a hole under a short body)
+        r = dialog_frame(self.app, c, (self.WIDTH, min(H - 80, int(28 + th + 16 + n * lh + 28 + 58))))
         # a long title (a game's full name) takes the smaller heading before it slides: a sliding
         # title reads as cut off at its edge
         tf = f.h2 if measure(f.h2, self.title) <= r.width - 64 else f.h3
         marquee(c, tf, self.title, (r.left + 32, r.top + 28 + (f.h2.get_height() - tf.get_height()) / theme.K / 2),
                 theme.TEXT, maxw=r.width - 64, bg=theme.PANEL, slot=("confirm-title", id(self)))
-        # a body longer than its four lines scrolls by itself (never cut)
-        scroll_text(c, f.body, self.body, (r.left + 32, r.top + 74 + T(30) - 30, r.width - 64, 4 * T(26) + 2),
-                    theme.DIM, key=self.title, line_h=T(26), slot=("confirm", id(self)))
+        # a body longer than its lines scrolls by itself (never cut)
+        scroll_text(c, f.body, self.body, (r.left + 32, r.top + 28 + th + 16, bw, n * lh),
+                    theme.DIM, key=self.title, line_h=26, slot=("confirm", id(self)))
         dialog_buttons(self.app, c, r, self.ok_label, lambda: self.action("ok"), "danger" if self.danger else "go",
                        _("Keep") if self.danger else _("Back"), lambda: self.action("back"))     # deleting: B keeps it
 

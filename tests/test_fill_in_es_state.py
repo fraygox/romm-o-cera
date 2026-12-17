@@ -216,7 +216,7 @@ def test_the_version_line_fits_the_settings_panel_with_a_nightly_label(ui, rb, m
     calls = _spy(rb, monkeypatch, "text")
     ui.draw()
     line = [s for s, _, _ in calls if s.startswith("v0.10.0+n20261013") and " · " in s]     # About, not the hint bar
-    assert line and measure(ui.fonts.small, line[0]) <= rb.SettingsScreen.PANEL.width - 56 - MARGIN
+    assert line and measure(ui.fonts.small, line[0]) <= rb.SettingsScreen.SIDE.width - MARGIN
 
 
 def test_fill_in_twice_before_leaving_leaves_the_queued_games_be(isolated, fake_es):

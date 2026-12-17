@@ -117,16 +117,17 @@ GEOMETRY = {
     "InstalledScreen": (10, 124, 54, 4),
     "CompressSystemScreen": (9, 124, 58, 4),
     "CompressScreen": (9, 124, 58, 4),
-    "BiosScreen": (8, 124, 62, 6),
+    "BiosScreen": (9, 125, 56, 6),
     "FreeUpScreen": (9, 124, 56, 4),
-    "UnseenScreen": (9, 124, 56, 4),
-    "ConversionsScreen": (8, 124, 60, 6),             # no ROWS today: pages by 8, (H - 60 - 124) // 60 shown
-    "AuditScreen": (8, 124, 62, 6),
+    "UnseenScreen": (9, 125, 56, 6),
+    "ConversionsScreen": (9, 125, 56, 6),
+    "AuditScreen": (9, 125, 56, 6),
 }
 # the list's x and width where it isn't the whole screen (a panel beside it); "split": as wide as
 # its rows need (layout.split), the panel taking the rest
-XW = {"InstalledScreen": (32, 676), "LeftoversScreen": "split", "UnseenScreen": "split", "CompressScreen": "split",
-      "CompressSystemScreen": "split", "ConversionsScreen": "split", "BiosScreen": "split", "FreeUpScreen": "split"}
+XW = {"InstalledScreen": (32, 676), "LeftoversScreen": "split", "UnseenScreen": (48, 712), "CompressScreen": "split",
+      "CompressSystemScreen": "split", "ConversionsScreen": (48, 712), "BiosScreen": (48, 712), "FreeUpScreen": "split"}
+# (the tool screens' fixed grid, rbui/widgets/toolpage.py: a 712-wide list at the margin, the column from 800)
 
 
 def _xw(rb, app, scr, name):
@@ -290,25 +291,25 @@ def test_list_base_moves_pages_and_offsets_taps_past_tiles(app, rb):
 
 
 def test_credits_pages_like_a_list_beside_its_panel_and_a_tap_only_selects(app, rb, monkeypatch):
-    """Credits: 9 rows beside the panel, paging like the other lists; a tap selects and never opens."""
+    """Credits: 9 rows beside the column, paging like the other lists; a tap selects and never opens."""
     monkeypatch.setattr(rb.about, "CREDITS", [("Name %02d" % i, "what", "MIT", "https://x/%d" % i,
                                                "" if i % 2 else "a note") for i in range(29)])
     scr = rb.CreditsScreen(app)
     app.push(scr)
-    n, rh = len(rb.CREDITS), 56
+    n, rh, y0 = len(rb.CREDITS), 56, 125
     x, w = _frame(app, scr, rows=True)[0][0], _frame(app, scr, rows=True)[0][2]
-    assert (x, w) == tuple(rb.split(w)[0])[::2] and w < rb.W // 2 + 100
-    assert _frame(app, scr, rows=True) == [(x, 124 + k * rh, w, rh - 4) for k in range(9)]
+    assert (x, w) == (48, 712)                       # toolpage's grid: the list at the margin
+    assert _frame(app, scr, rows=True) == [(x, y0 + k * rh, w, rh - 6) for k in range(9)]
     seen = []
     for a in _script(9):
         scr.action(a)
         rects = _frame(app, scr, rows=True)
         seen.append((scr.sel, scr.scroll))
-        assert rects == [(x, 124 + k * rh, w, rh - 4) for k in range(min(9, n - scr.scroll))]
+        assert rects == [(x, y0 + k * rh, w, rh - 6) for k in range(min(9, n - scr.scroll))]
     assert seen == TRACE[9]
     opened = []
     monkeypatch.setattr(scr, "action", opened.append)
-    pt = (x + 100, 124 + 2 * rh + rh // 2)
+    pt = (x + 100, y0 + 2 * rh + rh // 2)
     app.tap(pt)
     app.tap(pt)
     assert scr.sel == scr.scroll + 2 and opened == []

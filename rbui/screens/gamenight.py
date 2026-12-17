@@ -1,5 +1,5 @@
 """Game night: Surprise me as a screen. Who's playing, whether only the box's games count, the
-pick big, and the rolls you passed on down the left (this visit only)."""
+pick big, and the rolls you passed on on the shelf to its left (this visit only)."""
 import os
 import random
 
@@ -7,18 +7,23 @@ import pygame
 import rommlib
 from rommlib import tr as _, trn as _n, trv as _v, N_
 from rbui import pads, theme
-from rbui.theme import W
-from rbui.draw import card, hline, measure, rich_text, rom_title, scroll_text, text, wrap
+from rbui.theme import T, W
+from rbui.draw import leading, rich_text, rom_title, rrect, scroll_text
 from rbui.screens.base import Screen
 from rbui.modals import ActionMenu
-from rbui.widgets.chips import PILL_GAP, PILL_PAD, pill_row, player_dots, switch_pill, switch_pill_width
-from rbui.widgets.hero import game_state, meta_line, state_line, VERB_H
+from rbui.widgets.chips import switch_pill, switch_pill_width
+from rbui.widgets.spotlight import (art_rect, GAP, game_art, game_facts, game_mark, game_meta, hero_rect, HERO_H,
+                                    hero_words, M, shelf_rects, tab_row, TEXT_W)
 from rbui.screens.game import GameScreen
-from rbui.widgets.tiles import cover, cover_tile
+from rbui.widgets.tiles import cover_tile
 
 PARTY = [(0, N_("Anyone")), (2, N_("2 players")), (3, N_("3 players")), (4, N_("4 players"))]
 HERE = N_("Only what's on this box")
 KEEP = 4                    # passed-on rolls kept on the left
+TAB_STEP = 40               # from the tab row's top to the shelf's (grows with the text), as on Home
+SHELF_GAP = 18              # under the hero
+SIDE_X = 624                # the words beside the shelf: the second column
+BOTTOM = 662                # content ends 12 above the hint bar's rule
 TRIES = 12                  # games read from the box's own records before giving up on a roll
 
 
@@ -188,12 +193,9 @@ def roll(app, scope, players=0, here=False, avoid=()):
 
 
 class GameNightScreen(Screen):
-    """Y rolls, A plays or downloads the pick, left/right says who's playing, up/down brings back
-    a roll passed on, X: the actions (players, only what's on this box)."""
-    SIDE = pygame.Rect(48, 150, 288, 492)           # passed-on rolls and the "rolling from" line
-    PANEL = pygame.Rect(360, 150, W - 48 - 360, 492)
-    TILE, PITCH = (66, 88), 102
-
+    """Y rolls, A opens the pick's page, LB/RB (the tabs) say who's playing, left/right along the
+    shelf bring back a roll passed on, X: the actions (players, only what's on this box). The pick is
+    the hero; the rolls of this visit are the shelf under the tabs."""
     def __init__(self, app, scope):
         super().__init__(app)
         self.scope = scope
@@ -273,7 +275,7 @@ class GameNightScreen(Screen):
 
     def hints(self):
         h = [("A", _("Open"))] if self.current() is not None else []
-        return h + [("Y", _("Roll again")), ("X", pads.ACTIONS), ("LEFT RIGHT", _("Players")), ("B", _("Back"))]
+        return h + [("Y", _("Roll again")), ("X", pads.ACTIONS), ("L R", _("Players")), ("B", _("Back"))]
 
     def action(self, a):
         rom = self.current()
@@ -283,10 +285,10 @@ class GameNightScreen(Screen):
             self.roll()
         elif a == "x":
             self.app.modal = ActionMenu(self.app, _("Game night"), self.menu_entries(), refresh=self.menu_entries)
-        elif a in ("left", "right"):
-            self.step_players(1 if a == "right" else -1)
-        elif a in ("up", "down") and self.picks:
-            self.sel = max(0, min(len(self.picks) - 1, self.sel + (1 if a == "down" else -1)))
+        elif a in ("l1", "r1"):                         # who's playing: the tabs, LB RB (as Home's)
+            self.step_players(1 if a == "r1" else -1)
+        elif a in ("left", "right") and self.picks:     # along the shelf: the rolls passed on, and this one
+            self.sel = max(0, min(len(self.picks) - 1, self.sel + (1 if a == "right" else -1)))
         else:
             super().action(a)
 
@@ -333,114 +335,108 @@ class GameNightScreen(Screen):
                 _("Fewer players widen it.") if n else "")
 
     # -- drawing
+    def layout(self):
+        """(hero, tab row y, shelf y): Home's frame, the hero giving up what larger text takes from
+        the tab row, so the shelf keeps its place at every text size."""
+        hero = hero_rect("full", height=HERO_H["full"] - (T(TAB_STEP) - TAB_STEP))
+        ty = hero.bottom + SHELF_GAP
+        return hero, ty, ty + T(TAB_STEP)
+
     def draw(self, c):
-        self.draw_top(c)
-        self.draw_side(c)
-        self.draw_pick(c)
+        hero, ty, sy = self.layout()
+        self.draw_hero(c, hero)
+        self.draw_tabs(c, ty)
+        self.draw_shelf(c, sy)
 
-    def draw_top(self, c):
+    def record(self, rom):
+        """The pick's record, with RomM's whole one (screenshots, summary) once it's in."""
+        d = self.app.detail(rom)
+        return dict(rom, **d) if d else rom
+
+    def draw_hero(self, c, hero):
         app, f = self.app, self.f
-        y = 84
-        lead = text(c, f.h3, _("Tonight"), (48, y + 19), theme.TEXT, "midleft").right + 24
-        here = _v(HERE)
-        sw = switch_pill_width(f.body, here)
-        sr = pygame.Rect(W - 48 - sw, y, sw, 38)
-        labels = [_v(lab) for __, lab in PARTY]
-        x1 = lead + sum(measure(f.body, lab) + 2 * PILL_PAD for lab in labels) + PILL_GAP * (len(labels) - 1)
-        cur = [n for n, __ in PARTY].index(self.opts["players"])
-        pill_row(c, f.body, labels, lead, min(int(x1), sr.left - 24), y, focus=cur, app=app,
-                 on_tap=lambda i: self.set_players(PARTY[i][0]))
-        app.hit(sr, self.toggle_here)
-        switch_pill(c, f.body, here, sr, self.opts["here"])
-
-    def draw_side(self, c):
-        app, f, side = self.app, self.f, self.SIDE
-        passed = self.picks[:-1]
-        if passed:
-            text(c, f.small, _("Passed on"), (side.left, side.top), theme.FAINT)
-        tw, th = self.TILE
-        for k, rom in enumerate(passed):
-            r = pygame.Rect(side.left, side.top + 28 + k * self.PITCH, tw, th)
-            app.hit(pygame.Rect(r.left, r.top, side.width, th), lambda k=k: setattr(self, "sel", k))
-            on = k == self.sel
-            cover_tile(c, app, rom, r, focused=on)
-            tx = r.right + 14
-            step = theme.T(21)          # the line step grows with the text
-            names = wrap(f.small, rom_title(rom), side.right - tx, 2)
-            for j, ln in enumerate(names):
-                text(c, f.small, ln, (tx, r.top + 4 + j * step), theme.TEXT if on else theme.DIM)
-            pl = app.platform_by_id.get(rom.get("platform_id")) or {}
-            under = r.top + 4 + (len(names) - 1) * step + f.small.get_height() / theme.K + 4
-            text(c, f.tiny, pl.get("display_name") or pl.get("name") or "", (tx, max(r.top + 52, under)), theme.FAINT,
-                 maxw=side.right - tx)
-        line = self.rolling_from()
-        if line:
-            lines, step = wrap(f.small, line, side.width, 3), theme.T(21)
-            for j, ln in enumerate(lines):
-                text(c, f.small, ln, (side.left, side.bottom - len(lines) * step + j * step), theme.FAINT)
-
-    def draw_pick(self, c):
-        app, f, p = self.app, self.f, self.PANEL
         rom = self.current()
-        newest = rom is not None and self.sel == len(self.picks) - 1
-        card(c, p, newest, 16)
-        bg = theme.PANEL_HI if newest else theme.PANEL
         if rom is None:
-            return self.draw_empty(c, p, bg)
-        cov = pygame.Rect(p.left + 28, p.top + 28, 300, 400)
-        cover(c, app, rom, cov)
-        tx = cov.right + 28
-        tw = p.right - 28 - tx
-        y = p.top + 26
-        text(c, f.small, _("Roll %(n)d of %(total)d") % {"n": self.rolls - len(self.picks) + self.sel + 1,
-                                                          "total": self.rolls}, (tx, y), theme.ACCENT_HI)
-        y += 26
-        y = scroll_text(c, f.h1, rom_title(rom), (tx, y, tw, 2 * 42), theme.TEXT, key=rom["id"], line_h=42,
-                        bg=bg, slot="night-title").bottom + 6
-        meta = meta_line(app, rom, players=False)          # the dots say who can play
-        if meta:
-            y = scroll_text(c, f.body, meta, (tx, y, tw, 2 * 25), theme.DIM, key=rom["id"], line_h=25, bg=bg,
-                            slot="night-meta").bottom + 10
-        n = rommlib.max_players((rom.get("metadatum") or {}).get("player_count"))
-        if n:
-            lit = min(n, self.opts["players"] or n)
-            player_dots(c, f, n, lit, (tx, y + 11), _n("%d can play", "%d can play", n) % n if n > 1 else _("One player"))
-            y += 36
-        vb = pygame.Rect(tx, cov.bottom - VERB_H, tw, VERB_H)
-        summary = (rom.get("summary") or "").strip()
-        if summary and vb.top - 16 - y >= 40:
-            scroll_text(c, f.small, summary, (tx, y, tw, vb.top - 16 - y), theme.DIM, key=rom["id"], line_h=20,
-                        bg=bg, slot="night-summary")
-        app.hit(vb, self.open_page)                                  # where the game stands; A (or a tap): its page
-        state_line(c, f, vb, *game_state(app, rom))
-        self.draw_foot(c, p, cov.bottom + 20)
+            return self.draw_empty(c, hero)
+        rec = self.record(rom)
+        known = "merged_screenshots" in rec or app.details.get(rom["id"]) is not None
+        game_art(c, app, rom, hero, len(rommlib.screenshot_paths(rec)) if known else None, 0)
+        app.hit(art_rect(hero), self.open_page)               # A (or a tap on its art): its page
+        facts, _progress = game_facts(rec)
+        hero_words(c, f, hero, rom_title(rom), game_meta(app, rec), body=rec.get("summary") or "", facts=facts,
+                   state=game_mark(app, rom), slot="night-hero")
 
-    def draw_foot(self, c, p, y):
+    def draw_empty(self, c, hero):
+        """No pick: what happened and what to do, in the hero's words."""
         f = self.f
-        hline(c, theme.LINE, (p.left + 28, y), (p.right - 28, y))
         if self.rolling:
-            s, col = _("Rolling…"), theme.DIM
-        elif self.error:
-            s, col = _("Couldn't roll: %s") % self.error, theme.RED
-        elif self.why:
-            s, col = _("%s. {Y} tries again.") % self.nothing()[0], theme.AMBER
-        else:
-            s, col = _("{Y} rolls again · the ones you pass on stay on the left"), theme.DIM
-        rich_text(c, f, f.body, s, (p.left + 28, (y + p.bottom) // 2), col, "midleft", maxw=p.width - 56)
-
-    def draw_empty(self, c, p, bg):
-        f = self.f
-        x, w = p.left + 40, p.width - 80
-        if self.rolling:
-            text(c, f.h2, _("Rolling…"), p.center, theme.DIM, "center")
-            return
+            return hero_words(c, f, hero, _("Rolling…"), self.scope.where, slot="night-hero")
         if self.error:
             head, line, col = _("Couldn't roll"), self.error, theme.RED
         else:
-            (head, line), col = self.nothing(), theme.TEXT
-        y = p.centery - 60
-        y = scroll_text(c, f.h2, head, (x, y, w, 2 * 32), col, line_h=32, bg=bg, slot="night-empty").bottom + 10
+            (head, line), col = self.nothing(), theme.DIM
+        y = hero_words(c, f, hero, head, pending=True, slot="night-hero")
+        L = leading(f.body, 28)
         if line:
-            scroll_text(c, f.body, line, (x, y, w, 3 * 26), theme.DIM, line_h=26, bg=bg, slot="night-empty-line")
+            y = scroll_text(c, f.body, line, (M, y + GAP["full"], TEXT_W, 3 * L), col, line_h=28,
+                            bg=theme.BG, slot="night-empty-line").bottom
         if self.error or self.why == "skipped":     # only then can another roll find one
-            rich_text(c, f, f.body, _("{Y} rolls again"), (x, p.bottom - 44), theme.DIM, "midleft")
+            rich_text(c, f, f.body, _("{Y} rolls again"), (M, y + GAP["full"]), theme.DIM)
+
+    def draw_tabs(self, c, y):
+        """Who's playing as the tab row, the switch for only what's on this box at its right."""
+        app, f = self.app, self.f
+        here = _v(HERE)
+        h = T(34)
+        hh = f.h3.get_height() / theme.K
+        sw = switch_pill_width(f.small, here)
+        sr = pygame.Rect(W - M - sw, round(y + hh / 2 - h / 2), sw, h)
+        app.hit(sr, self.toggle_here)
+        switch_pill(c, f.small, here, sr, self.opts["here"])
+        if self.rolling:
+            note = _("Rolling…")
+        elif self.picks:
+            note = _("Roll %(n)d of %(total)d") % {"n": self.rolls - len(self.picks) + self.sel + 1, "total": self.rolls}
+        else:
+            note = ""
+        tabs = [(n, _v(lab), "") for n, lab in PARTY]
+        self.tab_rects = tab_row(c, f, y, tabs, self.opts["players"], note, app=app, on_tap=self.set_players,
+                                 x1=sr.left - 24)
+
+    def draw_shelf(self, c, y):
+        """The rolls of this visit as covers (the newest last, the one shown focused), and beside
+        them how the last roll went and what the rolls come from."""
+        app, f = self.app, self.f
+        rects = shelf_rects(len(self.picks), y)
+        if not rects:                                  # nothing rolled yet: where the rolls will go, quiet
+            for r in shelf_rects(KEEP + 1, y):
+                if self.rolling:
+                    rrect(c, theme.BG2, r, 8)
+                else:
+                    rrect(c, theme.LINE, r, 8, 1)
+        for k, (rom, r) in enumerate(zip(self.picks, rects)):
+            app.hit(r, lambda k=k: setattr(self, "sel", k))
+            if k != self.sel:
+                cover_tile(c, app, rom, r, False)
+        if 0 <= self.sel < len(rects):
+            cover_tile(c, app, self.picks[self.sel], rects[self.sel], True)     # last: its ring over the gap
+        x = max(SIDE_X, rects[-1].right + 40) if rects else SIDE_X
+        w = W - M - x
+        yy = y
+        if self.picks:
+            if self.rolling:
+                s, col = _("Rolling…"), theme.DIM
+            elif self.error:
+                s, col = _("Couldn't roll: %s") % self.error, theme.RED
+            elif self.why:
+                s, col = _("%s. {Y} tries again.") % self.nothing()[0], theme.AMBER
+            else:
+                s, col = _("{Y} rolls again · the ones you pass on stay on the left"), theme.DIM
+            L = leading(f.body, 28)
+            yy = scroll_text(c, f.body, s, (x, yy, w, 2 * L), col, line_h=28, bg=theme.BG,
+                             slot="night-status").bottom + 12
+        line = self.rolling_from()
+        if line:
+            L = leading(f.small, 24)
+            scroll_text(c, f.small, line, (x, yy, w, max(L, min(3 * L, BOTTOM - yy))), theme.DIM, line_h=24,
+                        bg=theme.BG, slot="night-from")

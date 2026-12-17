@@ -1040,7 +1040,7 @@ def test_a_check_with_nothing_wrong_doesnt_vouch_for_games_it_couldnt_compare(is
     assert hub.verdict("check") == ("Nothing wrong found on %s · 14 not fully checked" % day, None)
     scr = rb.AuditScreen.__new__(rb.AuditScreen)       # the result as the check screen shows it
     scr.app, scr.f, scr.deep, scr.findings, scr.stats, scr.load_error = app, ck.f, True, [], st, None
-    seen = _drawn(rb, monkeypatch, scr)
+    seen = _drawn(rb, monkeypatch, scr).replace(" | ", " ")       # (the sentence wraps over lines)
     assert "aren't checked" not in seen and "only their tracks and disc images were looked at" in seen
     assert "Everything looks right" not in seen
 

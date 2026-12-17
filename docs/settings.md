@@ -3,11 +3,13 @@
 **Settings** is on the home screen. It opens on a hub: one row a section
 (RomM server, Controller, Downloads, Metadata, Disc compression, Appearance,
 Sounds, Performance, Help, Updates), each with its state beside it (the server address, the download
-hours, how many converters are on…), and the panel on the right lists every
+hours, how many converters are on…), and the column on the right lists every
 setting in the selected section with its current value. **A** opens a section
-on its own screen: its rows, with the panel explaining the selected one.
+on its own screen: the sections become a row of tabs along the top, and the
+column beside the rows explains the selected setting and says its default.
 There **A** changes a setting (or opens it), **left/right** step through its
-choices, **L/R** go to the previous or next section, and **B** goes back to
+choices, **L/R** go to the previous or next section (tapping a tab opens
+that section), and **B** goes back to
 the hub (Start goes Home from anywhere). Everything is saved to
 `/userdata/system/romm-browser/config.json` straight away.
 
@@ -48,7 +50,7 @@ The rows that aren't a setting do something when you press A:
   sets). RomM 5.5's per-emulator arcade platforms go where their name says:
   `mame` and `mame-advmame` to `roms/mame`, `fbneo` and `fba` to `roms/fbneo`.
 
-The other rows are settings, each explained in the panel when it's selected
+The other rows are settings, each explained beside the list when it's selected
 and listed with its key under [`config.json`](#configjson): among them
 **Confirm button** and **Button labels** (Controller), **Download speed
 limit**, **Download speed while playing**, **Popup when downloads finish** (in
@@ -97,8 +99,8 @@ Turning something off here doesn't remove what EmulationStation already has.
 
 **Help**
 
-- **Documentation** shows a QR code for this documentation in the panel
-  beside the list; point your phone's camera at it to open the site. Confirm
+- **Documentation** shows a QR code for this documentation beside the
+  list; point your phone's camera at it to open the site. Confirm
   shows the code full size, for a far couch.
 - **BIOS files** opens the BIOS check: what each system needs, what's
   missing, and what your RomM can fill in.

@@ -5,8 +5,7 @@ import time
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
 from rbui import pads, theme
-from rbui.theme import H, W
-from rbui.draw import progress_bar, text
+from rbui.theme import H
 from rbui.screens.base import letter_of, ListScreen
 from rbui.screens.game import GameScreen
 from rbui.screens.games import GAME_LIST, GAME_PANEL, GameListScreen
@@ -14,7 +13,9 @@ from rbui.screens.box_data import (RESULT_LABELS, conversion_rows, conversion_st
                                    work_begin, work_end, work_step,
                                    reason, result_line, room_note)
 from rbui.modals import ActionMenu, Confirm, ManageMenu, playlists_note
-from rbui.widgets.layout import Panel, ROWS_TOP, hint_actions, list_head, list_row, split
+from rbui.widgets.layout import Panel, ROWS_TOP as GAME_ROWS_TOP, hint_actions, list_head
+from rbui.widgets import toolpage
+from rbui.widgets.toolpage import message, row as list_row, ROW_GAP, ROWS_TOP, Side, split
 from rbui.widgets.hero import day
 
 
@@ -201,9 +202,11 @@ class InstalledScreen(ListScreen):
 
     def draw(self, c):
         if self.items is None:
-            text(c, self.f.h2, _("Measuring…"), (W // 2, H // 2), theme.DIM, "center")
+            message(c, self.f, _("Measuring…"))
             return
-        if self.draw_load_error(c):
+        if self.load_error:
+            message(c, self.f, _v(self.LOAD_ERROR_HEAD), color=theme.RED, body=_(
+                "%s. Go back and open it again to try once more.") % self.load_error.rstrip("."))
             return
         try:
             st = os.statvfs(rommlib.ROMS_ROOT)
@@ -211,9 +214,9 @@ class InstalledScreen(ListScreen):
         except OSError:
             free = "?"
         if not self.items:
-            text(c, self.f.h3, _("No games from RomM here. %s free.") % free, (56, 86), theme.TEXT)
-            text(c, self.f.body, _("Nothing installed by RomM-o-Cera yet. Games copied over another way "
-                                   "can be deleted from their game list."), (56, 130), theme.DIM)
+            message(c, self.f, _("No games from RomM here. %s free.") % free,
+                    body=_("Nothing installed by RomM-o-Cera yet. Games copied over another way "
+                           "can be deleted from their game list."))
             return
         lx, lw = self.LX, self.LW
         k = len(self.items)
@@ -222,13 +225,14 @@ class InstalledScreen(ListScreen):
         n = self.pick_count()
         if n:
             head += " · " + _n("%s picked", "%s picked", n) % "{:,}".format(n)
-        list_head(c, self.f, GAME_LIST, head, _v(dict(self.SORTS)[self.sort]))
-        for i, r, on in self.row_rects(ROWS_TOP, x=lx, w=lw):
+        # (the list and the game's panel sit where a game list's do: the panel is the game list's own)
+        list_head(c, self.f, GAME_LIST, head, _v(dict(self.SORTS)[self.sort]), theme.DIM)
+        for i, r, on in self.row_rects(GAME_ROWS_TOP, x=lx, w=lw):
             it = self.items[i]
             sub = (self.app.system_name(it["system"]) if it["system"] else "?") + (
                 " · " + _("added %s") % day(it["when"]) if it.get("when") else "")
             list_row(c, self.f, r, on, it["name"], sub, human_size(it["size"]),
-                     mark=lambda ctr, it=it: self.draw_pick(c, it, ctr), slot="installed")
+                     mark=lambda ctr, it=it: self.draw_pick(c, it, ctr), slot="installed", box=None)
         it = self.items[self.sel]
         d = self.record(it)
         if d and d.get("id") is not None:
@@ -280,8 +284,7 @@ class ConversionsScreen(ListScreen):
     """Background CHD / RVZ conversions: the one running (progress, time
     left), the queue, and recent results (retry a failed one). The worker
     (rb_chd.py) publishes chd-current.json and chd-results.jsonl."""
-    ROW_H = 60
-    ROWS = (H - 60 - 124) // ROW_H      # 8: as many as fit, and L/R pages by as many
+    ROWS, ROW_H = 9, 56                 # as many as fit; L/R pages by as many
     MODES = rommlib.CONVERT_LABELS
 
     def __init__(self, app):
@@ -364,27 +367,26 @@ class ConversionsScreen(ListScreen):
         if time.time() - self.at > 1.0:
             self.refresh()
         if not self.rows:
-            text(c, self.f.h2, _("Nothing to convert"), (W // 2, 300), theme.DIM, "center")
-            text(c, self.f.body, _("Disc games are compressed here in the background after they download."),
-                 (W // 2, 340), theme.FAINT, "center")
+            message(c, self.f, _("Nothing to convert"),
+                    body=_("Disc games are compressed here in the background after they download."))
             return
         nq = sum(1 for r in self.rows if r["kind"] == "queued")
         run = any(r["kind"] == "running" for r in self.rows)
-        lst, pan = split(None)
-        list_head(c, self.f, lst, (_n("Converting, %d waiting", "Converting, %d waiting", nq) % nq if nq else
+        lst, pan = split()
+        toolpage.head(c, self.f, lst, (_n("Converting, %d waiting", "Converting, %d waiting", nq) % nq if nq else
                                    _("Converting")) if run else
                   _n("%d waiting", "%d waiting", nq) % nq if nq else _("Queue empty"),
                   _("runs while nothing is playing") if nq or run else "")
-        for i, box, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width, gap=6):
+        for i, box, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width, gap=ROW_GAP):
             r = self.rows[i]
             st, col, sub, frac = self.state(r)
-            list_row(c, self.f, box, on, self.title(r), sub, st if r["kind"] != "running" else "%d%%" % (frac * 100),
-                     col, slot="conv")
-            if r["kind"] == "running":
-                progress_bar(c, (box.left + 22, box.bottom - 5, box.width - 44, 3), frac, theme.BLUE)
+            run = r["kind"] == "running"           # (its progress: words and a bar in the state column)
+            list_row(c, self.f, box, on, self.title(r), sub, "%d%%" % (frac * 100) if run else
+                     "" if r["kind"] == "queued" and not r.get("wait") and not r.get("tool") else st,
+                     theme.DIM if run else col, slot="conv", aside=(frac, theme.BLUE) if run else None)
         r = self.rows[self.sel]
         st, col, sub, frac = self.state(r)
-        p = Panel(c, self.f, pan, app=self.app, key=self.sel, slot="conv-panel")
+        p = Side(c, self.f, pan, app=self.app, key=self.sel, slot="conv-panel")
         p.actions(hint_actions(self))
         p.title(self.title(r), st, col)
         if r["kind"] == "running":

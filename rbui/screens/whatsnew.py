@@ -6,7 +6,7 @@ from rbui import theme
 from rbui.draw import scroll_nudge
 from rbui.screens.about import DocsScreen
 from rbui.screens.base import Screen
-from rbui.widgets.layout import Panel, split
+from rbui.widgets.toolpage import Side, split
 from rbui.widgets.hero import day
 
 NOTES_SLOT = "whatsnew-notes"
@@ -88,8 +88,8 @@ class WhatsNewScreen(Screen):
 
     def draw(self, c):
         f = self.f
-        lst, pan = split(None)
-        p = Panel(c, f, lst, self.app, key=rommlib.VERSION_LABEL, slot="whatsnew-left")
+        lst, pan = split()
+        p = Side(c, f, lst, self.app, key=rommlib.VERSION_LABEL, slot="whatsnew-left")
         if self.lines:
             p.title(_("What's new"), note=read_time(self.lines))
             self.over = p.doc(self.lines, slot=NOTES_SLOT)
@@ -98,9 +98,9 @@ class WhatsNewScreen(Screen):
             p.prose(_("GitHub couldn't be reached for this version's notes. {X} shows where to read them.")
                     if self.failed or self.lines == [] else _("Reading the notes from GitHub…"), lines=3)
             self.over = False
-        r = Panel(c, f, pan, self.app, key="whatsnew", slot="whatsnew-right")
-        r.actions([("X", _("Full notes on your phone"), self.full_notes)])
-        r.verb(_("Continue"), "go", fn=self.done)
+        r = Side(c, f, pan, self.app, key="whatsnew", slot="whatsnew-right")
+        # (the hint bar's two, as buttons to tap: A is said once, not as a big button)
+        r.actions([("A", _("Continue"), self.done), ("X", _("Full notes on your phone"), self.full_notes)])
         nightly = rommlib.config_value(self.app.cfg, "update_channel") == "nightly"
         base, build = rommlib.version_parts(rommlib.VERSION_LABEL)     # a nightly's label won't fit a title
         r.title("v" + base, sub=build or None)
@@ -110,5 +110,5 @@ class WhatsNewScreen(Screen):
                 + ([(_("Updated from"), rommlib.short_version(self.prev))] if self.prev else []),
                 cols=2, lines=2 if self.prev else 1)
         r.rule()
-        r.prose(_("Your games, saves and settings are as they were. Nothing to do."), color=theme.DIM)
+        r.lead(_("Your games, saves and settings are as they were. Nothing to do."))
 

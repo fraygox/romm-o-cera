@@ -6,20 +6,23 @@ import rommlib
 from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
 from rbui import draw, theme
 from rbui.theme import SR, T, W
-from rbui.draw import (_fade, button_glyph, card, cover_fit, marquee, measure, play_mark, progress_bar, rrect,
+from rbui.draw import (_fade, button_glyph, card, cover_fit, fit_line, marquee, measure, play_mark, progress_bar, rrect,
                        scroll_text, scrollbar, text, wrap)
 from rbui.player import track_title
 from rbui.screens.base import letter_jump, ListScreen, Screen
 from rbui.screens.music import load_jukebox, minutes, mix_summary, MusicScreen, plural_tracks
 from rbui.screens.text_input import TextInputScreen
 from rbui.widgets.chips import pill_row
-from rbui.widgets.layout import hint_actions, list_head, list_row, Panel, split, ROWS_TOP
+from rbui.widgets.layout import hint_actions, list_row, Panel, ROWS_TOP
+from rbui.widgets.rows import lead_rule_color, head_row
+from rbui.widgets.spotlight import places_row, tab_row, tab_row_height
 from rbui.widgets.tiles import art_variant, crop_to, fit_in, focus_ring, mosaic, placeholder, Shelf
 
 # the player's state in words; these tables are marked here and shown through _v()
 STATE_WORDS = {"loading": N_("Loading…"), "playing": N_("Now playing"), "paused": N_("Paused"), "stopped": N_("Stopped")}
-COLUMN, SIDE = split(702, pygame.Rect(48, 84, W - 96, 572), 24)     # the shelves (or a wall), and the focused thing
-PILL_H, VIEW_H, HEAD_H = 38, 32, 30
+# the shelves (or a wall, a list) on Settings' grid, and the focused thing in the column beside them
+COLUMN, SIDE = pygame.Rect(48, 81, 712, 581), pygame.Rect(800, 81, W - 48 - 800, 581)
+PILL_H, VIEW_H, HEAD_H = 34, 32, 30
 SHELF_TILE, TILE_GAP, SHELF_GAP = (90, 120), 12, 14   # a shelf: covers, seven across
 LIST_FOOT = 40                                 # your lists: a mosaic with a name and a count under it
 WALL_PER, WALL_GAP = 6, 12                     # a wall: covers, six a row
@@ -55,8 +58,9 @@ def ost_art(app, rom_id, url):
     return key, app.art(key, lambda: app.api.fetch_asset(url, "ost-%s" % rom_id), cover_fit)
 
 
-def album_art(c, app, rom_id, url, rect, name="", fit=True):
-    """A soundtrack's cover in rect (logical): whole and centred (fit), or filling it, cropped.
+def album_art(c, app, rom_id, url, rect, name="", fit=True, left=False):
+    """A soundtrack's cover in rect (logical): whole and centred (fit; left: at rect's left edge),
+    or filling it, cropped.
     A quiet box with the name while it loads or when there's none. Returns the rect it took."""
     rect = pygame.Rect(rect)
     pr = SR(rect)
@@ -65,6 +69,8 @@ def album_art(c, app, rom_id, url, rect, name="", fit=True):
                       lambda im: (fit_in if fit else crop_to)(im, pr.size))
     if img:
         r = img.get_rect(center=pr.center)
+        if left:
+            r.left = pr.left
         c.blit(img, r)
         return pygame.Rect(round(r.left / theme.K), round(r.top / theme.K), round(r.width / theme.K), round(r.height / theme.K))
     placeholder(c, app.fonts, name, rect)
@@ -90,6 +96,71 @@ def album_item(a):
             "kind": a.get("platform") or a.get("platform_name") or "", "cover": a.get("cover") or a.get("cover_url"),
             "count": a.get("count") or 0, "seconds": a.get("seconds"), "year": a.get("year"), "artist": a.get("artist") or "",
             "album": True}
+
+
+class Side(Panel):
+    """The column beside the shelves and lists, in the family's no-hero look: no box around it, the
+    heading left-aligned, prose behind the lead rule. Panel's calls, so the screens here draw it as
+    they drew their panel; the one big action and the button chips are the hint bar's (A is never
+    repeated as a button): verb() only makes the column a tap target for it, actions() says nothing."""
+
+    def __init__(self, c, f, rect, app=None, key=None, slot="panel"):
+        self.c, self.f, self.app, self.key, self.slot = c, f, app, key, slot
+        self.rect = rect = pygame.Rect(rect)
+        self.x, self.w = rect.left, rect.width
+        self.y, self.bottom = rect.top + 2, rect.bottom
+        self.n = 0
+        self.tapped = False
+
+    def verb(self, label, kind="go", detail="", glyph="A", fn=None, frac=0.0, foot=True):
+        if fn and self.app is not None and not self.tapped:
+            self.app.hit(self.rect, fn)
+            self.tapped = True
+        return pygame.Rect(self.x, self.y, 0, 0)
+
+    def actions(self, items):
+        pass
+
+    def title(self, s, sub=None, sub_color=None, lines=2, note=None, small=False, center=False):
+        font, lh = (self.f.h3, T(25)) if small else (self.f.h2, T(32))
+        lh = draw.leading(font, lh)
+        n = max(1, min(lines, len(wrap(font, s, self.w))))
+        scroll_text(self.c, font, s, (self.x, self.y, self.w, n * lh), theme.TEXT, key=self.key, line_h=lh, bg=theme.BG,
+                    slot=self._slot())
+        self.y += (n - 1) * lh + font.get_height() / theme.K + 4
+        if sub:
+            marquee(self.c, self.f.body, sub, (self.x, self.y), sub_color if sub_color not in (None, theme.FAINT)
+                    else theme.DIM, maxw=self.w, bg=theme.BG, slot=self._slot())
+            self.y += T(30)
+        self.y += 10
+
+    def line(self, s, color=None, font=None, center=False, h=None):
+        font = font or self.f.small
+        marquee(self.c, font, s, (self.x, self.y), color or theme.DIM, maxw=self.w, bg=theme.BG, slot=self._slot())
+        self.y += T(24 if h is None else h)
+
+    def pair(self, label, value, color=None, label_color=None):
+        """Name small DIM, value small TEXT (as Settings' hub column)."""
+        super().pair(label, value, color if color not in (None, theme.DIM) else theme.TEXT,
+                     label_color if label_color not in (None, theme.FAINT) else theme.DIM)
+
+    def label(self, s, color=None):
+        text(self.c, self.f.small, s, (self.x, self.y), color if color not in (None, theme.FAINT) else theme.DIM,
+             maxw=self.w)
+        self.y += T(26)
+
+    def prose(self, s, label=None, color=None, lines=None, line_h=26):
+        """Words behind the lead rule, in body DIM."""
+        lh = draw.leading(self.f.body, line_h)
+        if label:
+            self.label(label)
+        h = self.room() if lines is None else min(self.room(), lines * lh)
+        if not s or h < lh:
+            return
+        used = scroll_text(self.c, self.f.body, s, (self.x + 16, self.y, self.w - 16, h), color or theme.DIM,
+                           key=self.key, line_h=line_h, bg=theme.BG, slot=self._slot())
+        rrect(self.c, lead_rule_color(), (self.x, used.top + 3, 3, max(4, used.height - 6)), 1)
+        self.y = used.bottom + 14
 
 
 class AlbumFocus:
@@ -163,17 +234,17 @@ class AlbumFocus:
             self.ask_tracks(li)                    # favourites and playlists: asked for as soon as they're drawn
         got = self.tracks_of(li) if on else self.tracks.get(li["key"])       # a mix can be the whole jukebox: only once focused
         mosaic(c, self.app, covers_of(self.app, got if isinstance(got, list) else None), art)
-        marquee(c, f.small, li["name"], (r.left, art.bottom + 4), theme.TEXT if on else theme.DIM, maxw=r.width, focused=on,
-                slot=("list-tile", str(li["key"])), bg=theme.BG)
+        fit_line(c, li["name"], (r.left, art.bottom + 4), theme.TEXT if on else theme.DIM, r.width, (f.small, f.tiny),
+                 bg=theme.BG, slot=("list-tile", str(li["key"])))
         n = li["count"] if li.get("count") is not None else len(got) if isinstance(got, list) and not li.get("sample") else None
-        marquee(c, f.tiny, plural_tracks(n) if n is not None else li["kind"], (r.left, art.bottom + 4 + T(20)), theme.FAINT,
-                maxw=r.width, focused=on, slot=("list-tile-n", str(li["key"])), bg=theme.BG)
+        fit_line(c, plural_tracks(n) if n is not None else li["kind"], (r.left, art.bottom + 4 + T(22)), theme.DIM,
+                 r.width, (f.small, f.tiny), bg=theme.BG, slot=("list-tile-n", str(li["key"])))
         return art
 
     def item_panel(self, c, it, actions=("X",)):
         """The panel for a soundtrack or a list: its cover (or a mosaic), what it holds and its first tracks."""
         app = self.app
-        p = Panel(c, self.f, SIDE, app=app, key=str(it["key"]), slot="music-panel")
+        p = Side(c, self.f, SIDE, app=app, key=str(it["key"]), slot="music-panel")
         p.actions(hint_actions(self, actions))
         tracks = self.tracks_of(it)
         whole = tracks is not None and not it.get("sample")              # a mix's are a sample: no totals from them
@@ -184,9 +255,9 @@ class AlbumFocus:
                fn=lambda: self.action("ok"))
         h = max(120, min(224, p.room() - T(250)))
         if it.get("album"):
-            album_art(c, app, it["rom_id"], it.get("cover"), (p.x, p.y, p.w, h), it["name"])
+            album_art(c, app, it["rom_id"], it.get("cover"), (p.x, p.y, p.w, h), it["name"], left=True)
         else:
-            mosaic(c, app, covers_of(app, tracks), (p.x + (p.w - h) // 2, p.y, h, h))
+            mosaic(c, app, covers_of(app, tracks), (p.x, p.y, h, h))
         p.space(h + 14)
         artists = summed[1] if summed else []
         year = (summed[2] if summed else None) or it.get("year")
@@ -461,12 +532,12 @@ class JukeboxScreen(AlbumFocus, Screen):
 
     def row_h(self, row):
         if row["kind"] == "pills":
-            return T(PILL_H) + 10
+            return T(PILL_H) + 18
         if row["kind"] == "views":
-            return T(VIEW_H) + 16
+            return int(tab_row_height(self.f) + 0.999) + 22
         if row["kind"] == "note":
             return T(56)
-        return T(HEAD_H) + (SHELF_TILE[0] + T(LIST_FOOT) if row["tile"] == "list" else SHELF_TILE[1]) + SHELF_GAP
+        return T(HEAD_H) + (T(SHELF_TILE[0]) + T(LIST_FOOT) if row["tile"] == "list" else SHELF_TILE[1]) + SHELF_GAP
 
     def draw(self, c):
         app, f = self.app, self.f
@@ -500,16 +571,22 @@ class JukeboxScreen(AlbumFocus, Screen):
                 text(c, f.body, row["label"], (COLUMN.left, y + 14), theme.RED if self.index_error else theme.DIM, maxw=COLUMN.width)
             else:
                 n = len(row["items"])
-                tile = (SHELF_TILE[0], SHELF_TILE[0] + T(LIST_FOOT)) if row["tile"] == "list" else SHELF_TILE
+                # a list's name and count are words under its mosaic: the tile widens with the text
+                tile = (T(SHELF_TILE[0]), T(SHELF_TILE[0]) + T(LIST_FOOT)) if row["tile"] == "list" else SHELF_TILE
                 sh = self.shelf_of.setdefault(row["key"], Shelf(tile, TILE_GAP))
                 sh.tile = tile
                 per = max(1, (COLUMN.width + TILE_GAP) // (tile[0] + TILE_GAP))
                 note = "{:,} / {:,}".format(col + 1, n) if on and n > per else "{:,}".format(n)
                 if row["key"] == "lists" and self.lists_why:
                     note = _("Favourites and playlists need another token")
-                list_head(c, f, pygame.Rect(COLUMN.left - 8, y - 6, COLUMN.width + 16, T(HEAD_H)), row["label"], note,
-                          note_color=theme.AMBER if row["key"] == "lists" and self.lists_why else None,
-                          color=theme.TEXT if on else theme.DIM)
+                if row["key"] == "lists" and self.lists_why:
+                    fit_line(c, row["label"], (COLUMN.left, y), theme.TEXT, COLUMN.width // 2, (f.h3, f.body),
+                             bg=theme.BG, slot=("shelf-head", row["key"]))
+                    fit_line(c, note, (COLUMN.right, y + 2), theme.AMBER, COLUMN.width // 2 - 16, (f.small, f.tiny),
+                             "topright", bg=theme.BG, slot=("shelf-note", row["key"]))
+                else:
+                    head_row(c, f, y, row["label"], "{:,}".format(n), x0=COLUMN.left, x1=COLUMN.right,
+                             right="{:,} / {:,}".format(col + 1, n) if on and n > per else "")
                 sh.draw(c, app, row["items"], COLUMN.left, COLUMN.right, y + T(HEAD_H), col if on else None,
                         tile=self.list_tile if row["tile"] == "list" else self.album_tile,
                         on_tap=lambda i, key=row["key"]: self.tap(key, i), clip=area)
@@ -521,57 +598,35 @@ class JukeboxScreen(AlbumFocus, Screen):
         self.draw_panel(c, rows[at], rows[at]["items"][col] if rows[at]["items"] else None)
 
     def draw_pills(self, c, row, y, focus):
-        f, x = self.f, COLUMN.left
-        labels = [p["label"] for p in row["items"]]
-        if theme.TEXT_SCALE != 1 and COLUMN.width < \
-                sum(measure(f.body, lab) + 36 + 10 + (16 if p.get("dot") else 0) for lab, p in zip(labels, row["items"])) - 10:
-            # larger text, too wide for the column: a row that slides (Default keeps its layout as it was)
-            pill_row(c, f.body, labels, COLUMN.left, COLUMN.right, y, focus=focus, h=T(PILL_H),
-                     dots=[p.get("dot") for p in row["items"]], app=self.app, on_tap=lambda i: self.tap("pills", i))
-            return
-        for i, p in enumerate(row["items"]):
-            r = pygame.Rect(x, y, int(measure(f.body, p["label"])) + 36 + (16 if p.get("dot") else 0), T(PILL_H))
-            self.app.hit(r, lambda i=i: self.tap("pills", i))
-            card(c, r, i == focus, r.height // 2)
-            tx = r.left + 18
-            if p.get("dot"):
-                draw.circle(c, p["dot"], (tx + 4, r.centery), 5)
-                tx += 16
-            text(c, f.body, p["label"], (tx, r.centery), theme.TEXT if i == focus else theme.DIM, "midleft")
-            x = r.right + 10
+        """What's playing, Shuffle everything, Search and Menu music: a places row (as Home's) across
+        the column; the pill of what plays carries a dot (lit while it plays), Menu music's when on."""
+        pills = row["items"]
+        rects = places_row(c, self.f, [(p["label"], "") for p in pills], y, focus=focus, app=self.app,
+                           on_tap=lambda i: self.tap("pills", i), x0=COLUMN.left, x1=COLUMN.right, h=T(PILL_H))
+        for p, r in zip(pills, rects):
+            if p.get("dot") and r.right <= COLUMN.right and r.left >= COLUMN.left:
+                draw.circle(c, p["dot"], (r.left + 14, r.centery), 4)
 
     def draw_views(self, c, row, y, on):
-        """Browse by: the grouping in use is lifted; with the focus here it carries the focus box."""
-        f, vh = self.f, T(VIEW_H)
-        lr = text(c, f.small, _("Browse by"), (COLUMN.left, y + vh // 2), theme.FAINT, "midleft")
-        x = lr.right + 12
-        labels = [v["label"] for v in row["items"]]
-        if theme.TEXT_SCALE != 1 and x + sum(int(measure(f.small, lab)) + 28 + 6 for lab in labels) - 6 > COLUMN.right:
-            # larger text, too wide for the column: a row that slides to the focused one (Default keeps its layout)
-            pill_row(c, f.small, labels, x, COLUMN.right, y, focus=self.view if on else None,
-                     active=None if on else self.view, h=vh, gap=6, app=self.app, on_tap=lambda i: self.tap("views", i))
-            return
-        for i, v in enumerate(row["items"]):
-            r = pygame.Rect(x, y, int(measure(f.small, v["label"])) + 28, vh)
-            self.app.hit(r, lambda i=i: self.tap("views", i))
-            cur = i == self.view
-            if cur and on:
-                card(c, r, True, vh // 2)
-            elif cur:
-                rrect(c, theme.PANEL_HI, r, vh // 2)
-            text(c, f.small, v["label"], r.center, theme.TEXT if cur else theme.DIM, "center")
-            x = r.right + 6
+        """Browse by as the tab row (LB RB from anywhere); with the focus here the grouping in use
+        carries the focus ring, and left and right move it."""
+        f = self.f
+        tabs = [(i, v["label"], "") for i, v in enumerate(row["items"])]
+        got = tab_row(c, f, y, tabs, self.view, _v(VIEW_ABOUT[VIEWS[self.view][0]]), app=self.app,
+                      on_tap=lambda i: self.tap("views", i), x0=COLUMN.left, x1=COLUMN.right)
+        if on and self.view in got:
+            r = got[self.view].inflate(4, 0)
+            rrect(c, theme.ACCENT, (r.left, r.top, r.width, r.height + 4), 10, 2)
 
     def draw_panel(self, c, row, it):
         app = self.app
         if it is None:
-            rrect(c, theme.PANEL, SIDE, 16)
             return
         key = it["key"]
         if row["kind"] == "shelf" or key == ("all",):
             self.item_panel(c, it, ("X", "Y") if row.get("tile") == "album" else ("X",) if row["kind"] == "shelf" else ())
             return
-        p = Panel(c, self.f, SIDE, app=app, key=str(key), slot="music-panel")
+        p = Side(c, self.f, SIDE, app=app, key=str(key), slot="music-panel")
         if row["kind"] == "views":
             by, label = VIEWS[self.view]
             groups = [r for r in self.shelves() if isinstance(r["key"], tuple)]
@@ -608,7 +663,7 @@ class JukeboxScreen(AlbumFocus, Screen):
             p.verb(_("Open"), "go", _("Track %(n)d of %(total)d") % {"n": pl.at + 1, "total": len(pl.order)}, fn=lambda: self.action("ok"))
             h = max(120, min(224, p.room() - T(150)))
             album_art(c, app, t.get("rom_id"), t.get("game_cover_url") or t.get("cover_url"), (p.x, p.y, p.w, h),
-                      t.get("game_name") or "")
+                      t.get("game_name") or "", left=True)
             p.space(h + 14)
             p.title(track_title(t), sub=t.get("artist") or "", center=True)
             p.line("%s · %s" % (_v(STATE_WORDS[pl.state]).rstrip("…"), pl.what), theme.ACCENT_HI, center=True)
@@ -708,9 +763,8 @@ class AlbumWallScreen(AlbumFocus, Screen):
         row = self.i // WALL_PER
         self.top = max(row - vis + 1, min(self.top, row))
         rows = (len(items) + WALL_PER - 1) // WALL_PER
-        list_head(c, f, pygame.Rect(COLUMN.left - 8, COLUMN.top - 6, COLUMN.width + 16, T(HEAD_H)), self.title,
-                  "%s · %s" % (_n("{:,} soundtrack", "{:,} soundtracks", len(items)).format(len(items)),
-                               _v(SORTS[self.sort][1])))
+        head_row(c, f, COLUMN.top, self.title, "{:,}".format(len(items)), x0=COLUMN.left, x1=COLUMN.right,
+                 right=_v(SORTS[self.sort][1]))
         y0 = COLUMN.top + T(HEAD_H)
         for i, it in enumerate(items):
             r_i, c_i = divmod(i, WALL_PER)
@@ -724,7 +778,6 @@ class AlbumWallScreen(AlbumFocus, Screen):
         if items:
             self.item_panel(c, items[self.i], ("X", "Y"))
         else:
-            rrect(c, theme.PANEL, SIDE, 16)
             text(c, f.body, _("No soundtracks here"), (COLUMN.left, y0 + 12), theme.DIM)
 
 
@@ -792,7 +845,7 @@ class MusicSearchScreen(ListScreen):
 
     def draw(self, c):
         app, f, pl = self.app, self.f, self.app.player
-        lst, pan = split(700)
+        lst, pan = COLUMN, SIDE
         rows = self.listed()
         n_alb = sum(1 for r in self.found if r["kind"] == "album")
         n_comp = len(self.found) - n_alb
@@ -800,9 +853,8 @@ class MusicSearchScreen(ListScreen):
         parts += [_n("{:,} composer", "{:,} composers", n_comp).format(n_comp)] if n_comp else []
         if self.tracks:
             parts.append(plural_tracks(len(self.tracks)) + ("+" if self.more else ""))
-        list_head(c, f, lst, _("Search: %s") % self.query, " · ".join(parts) if parts else _("Asking RomM…")
-                  if self.tracks is None else "")
-        rrect(c, theme.PANEL, pan, 16)
+        head_row(c, f, lst.top, _("Search: %s") % self.query, x0=lst.left, x1=lst.right,
+                 right=" · ".join(parts) if parts else _("Asking RomM…") if self.tracks is None else "")
         if not rows:
             if self.load_error:
                 self.draw_load_error(c, ROWS_TOP + 8)
@@ -819,7 +871,10 @@ class MusicSearchScreen(ListScreen):
             app.hit(r, lambda i=i: self.tap_row(i))
             if row["kind"] == "album":
                 it = row["item"]
-                list_row(c, f, r, i == self.sel, it["name"], _("Soundtrack · %s") % it["kind"] if it["kind"] else _("Soundtrack"),
+                sub = _("Soundtrack · %s") % it["kind"] if it["kind"] else _("Soundtrack")
+                if it["kind"] and measure(f.small, sub) > lst.width - 260:
+                    sub = it["kind"]                      # (larger text: the system alone; the cover says it's a soundtrack)
+                list_row(c, f, r, i == self.sel, it["name"], sub,
                          plural_tracks(it["count"]), theme.FAINT, slot="search-row",
                          thumb=lambda tr, it=it: album_art(c, app, it["rom_id"], it.get("cover"), tr, fit=False), chevron=True)
             elif row["kind"] == "composer":
@@ -836,12 +891,12 @@ class MusicSearchScreen(ListScreen):
                          thumb=lambda tr, t=t: album_art(c, app, t.get("rom_id"), t.get("game_cover_url") or t.get("cover_url"), tr, fit=False))
         self.draw_scrollbar(c, lst.right + 6, ROWS_TOP)
         row = rows[min(self.sel, len(rows) - 1)]
-        p = Panel(c, f, pan, app=app, key=self.sel, slot="search-panel")
+        p = Side(c, f, pan, app=app, key=self.sel, slot="search-panel")
         if row["kind"] == "album":
             it = row["item"]
             p.verb(_("Open"), "go", plural_tracks(it["count"]), fn=lambda: self.action("ok"))
             h = max(120, min(224, p.room() - T(150)))
-            album_art(c, app, it["rom_id"], it.get("cover"), (p.x, p.y, p.w, h), it["name"])
+            album_art(c, app, it["rom_id"], it.get("cover"), (p.x, p.y, p.w, h), it["name"], left=True)
             p.space(h + 14)
             p.title(it["name"], sub=" · ".join(x for x in (it["kind"], str(it["year"]) if it.get("year") else "") if x),
                     sub_color=theme.FAINT, center=True)
@@ -860,7 +915,7 @@ class MusicSearchScreen(ListScreen):
             t = row["track"]
             p.verb(_("Play"), "go", clock(t["duration_seconds"]) if t.get("duration_seconds") else "", fn=lambda: self.action("ok"))
             h = max(120, min(224, p.room() - T(170)))
-            album_art(c, app, t.get("rom_id"), t.get("game_cover_url") or t.get("cover_url"), (p.x, p.y, p.w, h), t.get("game_name") or "")
+            album_art(c, app, t.get("rom_id"), t.get("game_cover_url") or t.get("cover_url"), (p.x, p.y, p.w, h), t.get("game_name") or "", left=True)
             p.space(h + 14)
             p.title(track_title(t), sub=t.get("artist") or "", center=True)
             p.y -= 6
@@ -984,9 +1039,10 @@ class TracksScreen(ListScreen):
 
     def draw(self, c):
         app, f, pl = self.app, self.f, self.app.player
-        lst, pan = split(700)
+        lst, pan = COLUMN, SIDE
         rows = self.listed()
-        list_head(c, f, lst, self.title, "%s · %s" % (plural_tracks(len(rows)), minutes(self.about["seconds"])) if rows else "")
+        head_row(c, f, lst.top, self.title, x0=lst.left, x1=lst.right,
+                 right="%s · %s" % (plural_tracks(len(rows)), minutes(self.about["seconds"])) if rows else "")
         if self.draw_load_error(c, ROWS_TOP + 8):
             return
         if self.items is None:
@@ -1019,24 +1075,22 @@ class TracksScreen(ListScreen):
         self.draw_scrollbar(c, lst.right + 6, ROWS_TOP)
         if rows:
             (self.panel_playing if live else self.panel_list)(c, pan, rows)
-        else:
-            rrect(c, theme.PANEL, pan, 16)
 
     def cover(self, c, t, rect, tracks=None):
         """The art for the panel: a soundtrack's cover, or a mosaic of the covers a mixed list draws on."""
         if t is not None:
             return album_art(c, self.app, t.get("rom_id"), t.get("game_cover_url") or t.get("cover_url"), rect,
-                             t.get("game_name") or "")
+                             t.get("game_name") or "", left=True)
         rect = pygame.Rect(rect)
         side = min(rect.width, rect.height)
-        r = pygame.Rect(rect.centerx - side // 2, rect.top, side, side)
+        r = pygame.Rect(rect.left, rect.top, side, side)
         mosaic(c, self.app, covers_of(self.app, tracks), r)
         return r
 
     def panel_list(self, c, pan, rows):
         """Nothing from here is playing: the list itself, and the one big action."""
         app, pl = self.app, self.app.player
-        p = Panel(c, self.f, pan, app=app, key=str(self.key), slot="tracks-panel")
+        p = Side(c, self.f, pan, app=app, key=str(self.key), slot="tracks-panel")
         p.actions(hint_actions(self, ("X", "Y")))
         t = rows[min(self.sel, len(rows) - 1)]
         p.verb(_("Play"), "go", _("from track %(n)d: %(track)s") % {"n": self.sel + 1, "track": track_title(t)} if self.sel else _("from the top"),
@@ -1069,7 +1123,7 @@ class TracksScreen(ListScreen):
         """Something from here is playing: the track, how far in, the controls, what's next."""
         app, f, pl = self.app, self.f, self.app.player
         t = pl.current()
-        p = Panel(c, f, pan, app=app, key=t.get("rom_file_id"), slot="now-panel")
+        p = Side(c, f, pan, app=app, key=t.get("rom_file_id"), slot="now-panel")
         p.actions([("L2 R2", _("Previous, next"), None),
                    ("Y", _("In order") if pl.shuffle else _("Shuffle"), lambda: self.action("y"))])
         # the one big control: pause or resume, with the track's progress along its foot
@@ -1096,13 +1150,13 @@ class TracksScreen(ListScreen):
         tw = p.x + p.w - tx
         lines = min(2, len(wrap(f.h2, track_title(t), tw)))
         ty = p.y + 6 + scroll_text(c, f.h2, track_title(t), (tx, p.y + 2, tw, lines * T(32)), theme.TEXT,
-                                   key=t.get("rom_file_id"), line_h=T(32), slot="now-title").height
-        marquee(c, f.body, t.get("artist") or _("Unknown artist"), (tx, ty), theme.DIM, maxw=tw, bg=theme.PANEL,
+                                   key=t.get("rom_file_id"), line_h=T(32), bg=theme.BG, slot="now-title").height
+        marquee(c, f.body, t.get("artist") or _("Unknown artist"), (tx, ty), theme.DIM, maxw=tw, bg=theme.BG,
                 slot="now-artist", key=t.get("rom_file_id"))
-        marquee(c, f.small, t.get("album") or t.get("game_name") or "", (tx, ty + T(36)), theme.FAINT, maxw=tw, bg=theme.PANEL,
+        marquee(c, f.small, t.get("album") or t.get("game_name") or "", (tx, ty + T(36)), theme.FAINT, maxw=tw, bg=theme.BG,
                 slot="now-album", key=t.get("rom_file_id"))
         about = (t.get("platform_name"), str(t["year"]) if isinstance(t.get("year"), int) else None)
-        marquee(c, f.small, " · ".join(x for x in about if x), (tx, ty + T(60)), theme.FAINT, maxw=tw, bg=theme.PANEL,
+        marquee(c, f.small, " · ".join(x for x in about if x), (tx, ty + T(60)), theme.FAINT, maxw=tw, bg=theme.BG,
                 slot="now-about", key=t.get("rom_file_id"))
         p.space(max(176, ty + T(60) + T(24) - p.y) + 18)     # under the cover, or the lines beside it
         # what's next

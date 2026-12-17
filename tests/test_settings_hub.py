@@ -127,8 +127,19 @@ def test_the_hub_panel_lists_the_sections_values(ui, rb, monkeypatch):
     st.sel = keys(st).index("§", 1)                            # the second header: Controller
     app.draw()
     assert "Controller" in drawn and "Button labels" in drawn and "Confirm button" in drawn
-    assert "SETTINGS" in drawn and not any(s.startswith("Now:") for s in drawn)
+    assert not any(s.startswith("Now:") for s in drawn)          # the row shows the value; the side its default
     drawn.clear()
+    st.sel = [i for i, k in enumerate(keys(st)) if k == "§"][TITLES.index("Disc compression")]
+    app.draw()
+    rows = st.current() or next(sec for sec in st.sections() if sec[0] == st.sel)
+    assert all(st.items()[i][1] in drawn for i in rows[2])      # the longest section: every row's value at a glance
+
+
+def test_the_hub_side_says_how_many_more_when_they_dont_fit(ui, rb, monkeypatch):
+    app, st = ui
+    drawn = []
+    rb.patch(monkeypatch, "text", lambda c, f, s, pos, *a, **k: drawn.append(s) or rb.pygame.Rect(0, 0, 10, 10))
+    monkeypatch.setattr(rb.SettingsScreen, "SIDE", rb.pygame.Rect(800, 81, 432, 400))     # a short column
     st.sel = [i for i, k in enumerate(keys(st)) if k == "§"][TITLES.index("Disc compression")]
     app.draw()
     assert any(s.startswith("and ") and s.endswith("more…") for s in drawn)    # more rows than fit: said
@@ -137,12 +148,12 @@ def test_the_hub_panel_lists_the_sections_values(ui, rb, monkeypatch):
 def test_the_hub_rows_open_on_tap_and_section_rows_still_act(ui, rb):
     app, st = ui
     app.draw()
-    rows = sorted((r for r, fn in app.targets if r.left == 48 and r.width == 700), key=lambda r: r.top)
+    rows = sorted((r for r, fn in app.targets if r.left == 48 and r.width == rb.SettingsScreen.ROW_W), key=lambda r: r.top)
     assert len(rows) == len(TITLES)
     app.tap(rows[3].center)
     assert st.current()[1] == "Metadata" and keys(st)[st.sel] == "esimage"
     app.draw()
-    rows = sorted((r for r, fn in app.targets if r.left == 48 and r.width == 700), key=lambda r: r.top)
+    rows = sorted((r for r, fn in app.targets if r.left == 48 and r.width == rb.SettingsScreen.ROW_W), key=lambda r: r.top)
     assert len(rows) == len(st.current()[2])
     app.tap(rows[1].center)                                    # Videos: cycles its choice
     assert keys(st)[st.sel] == "esvideo" and app.cfg["es_video_mb"] == 100
@@ -186,3 +197,50 @@ def test_the_l_r_hint_token_draws_in_every_style(ui, rb):
         assert rb.pads.pad_face("L R")[1] == rb.pads.OTHER[style]["L R"]
     rb.pads.PAD_STYLE["style"] = "xbox"
     assert rb.pads.TOKEN_ACTION["L R"] == "r1" and rb.pads.TOKEN_BACK["L R"] == "l1"
+
+
+def test_a_section_shows_its_neighbours_as_tabs_and_a_tap_opens_one(ui, rb, monkeypatch):
+    app, st = ui
+    tabs = []
+    rb.patch(monkeypatch, "tab_row", lambda c, f, y, t, active, **k: tabs.append(([x[1] for x in t], active, k)) or {})
+    st.sel = keys(st).index("hours")                           # Downloads: the 3rd section
+    app.draw()
+    names, active, kw = tabs[-1]
+    assert names == TITLES[:5] and active == st.current()[0]
+    st.sel = keys(st).index("channel")                         # Updates: the last 5
+    app.draw()
+    assert tabs[-1][0] == TITLES[-5:]
+    kw["on_tap"](st.sections()[0][0])                          # (the tab row's tap): RomM server
+    assert st.current()[1] == "RomM server" and keys(st)[st.sel] == "url"
+
+
+def test_the_side_says_a_settings_default_in_its_own_words(ui, rb, monkeypatch):
+    app, st = ui
+    assert st.default_value("overlap") == "On" and st.default_value("keepfree") == "20 GB"
+    assert st.default_value("hours") == "Any time" and st.default_value("textsize") == "Default"
+    assert st.default_value("pair") is None and st.default_value("rvz") is None       # by hand: no default said
+    drawn = []
+    rb.patch(monkeypatch, "text", lambda c, f, s, pos, *a, **k: drawn.append(s) or rb.pygame.Rect(0, 0, 10, 10))
+    app.cfg["keep_free_gb"] = 50
+    st.sel = keys(st).index("keepfree")
+    app.draw()
+    assert "Default: 20 GB" in drawn
+
+
+def test_a_row_whose_line_cannot_sit_beside_its_value_takes_a_second_line(ui, rb):
+    app, st = ui
+    f = app.fonts
+    one = rb.rows.row_height(f, 712, "Name", "A short line", "On")
+    two = rb.rows.row_height(f, 712, "Name", "A much longer line " * 6, "A long value here")
+    assert one == rb.T(50) and two > one
+
+
+def test_a_confirm_is_as_tall_as_its_words(ui, rb, monkeypatch):
+    app, st = ui
+    heights = []
+    real = rb.modals.dialog_frame
+    monkeypatch.setattr(rb.modals, "dialog_frame", lambda a, c, size: heights.append(size[1]) or real(a, c, size))
+    for body in ("Short.", "A longer body. " * 20):
+        app.modal = rb.Confirm(app, "Delete 3 games?", body, "Delete 3", lambda: None, danger=True)
+        app.draw()
+    assert heights[0] < heights[1] <= rb.H - 80

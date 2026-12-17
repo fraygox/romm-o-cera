@@ -7,9 +7,69 @@ import rommlib
 from rommlib import tr as _, trn as _n, trv as _v
 from rbui import server, theme
 from rbui.theme import W
-from rbui.draw import rrect, scroll_text, text, wrap
+from rbui.draw import fit_line, leading, scroll_text, wrap
 from rbui.screens.about import draw_qr
 from rbui.screens.base import Screen
+from rbui.widgets.rows import lead_help, M
+from rbui.widgets.spotlight import PIN, state_mark, TEXT_W
+
+TOP = 65 + PIN["full"]          # a title's top on a screen without a hero: where Home's hero title sits
+BOTTOM = 662                    # content ends 12 above the hint bar's rule
+
+
+def paragraphs(c, f, x, y, w, paras, bottom, slot="paras"):
+    """Paragraphs [(words, colour)] in body from y, whole lines at a real leading, 12 between
+    them; the last one scrolls by itself when the room left is short. Returns the y under them."""
+    L = leading(f.body, 26)
+    bh = f.body.get_height() / theme.K
+    for k, (s, col) in enumerate(paras):
+        if not s or bottom - y < bh:
+            continue
+        n = len(wrap(f.body, s, w))
+        room = min(bottom - y, L * n)
+        got = scroll_text(c, f.body, s, (x, y, w, room), col, line_h=26, bg=theme.BG, slot=(slot, k))
+        y = got.bottom + 12
+    return y
+
+
+def problem(c, f, x, y, w, title, body="", bottom=BOTTOM, slot="problem"):
+    """What went wrong, as the screens say it: the needs-you mark (a red disc) and the title in
+    h3 RED, then the words in the lead style. Returns the y under it."""
+    hh = f.h3.get_height() / theme.K
+    state_mark(c, "failed", (x + 8, y + hh / 2), 9)
+    fit_line(c, title, (x + 26, y), theme.RED, w - 26, (f.h3, f.body), bg=theme.BG, slot=(slot, "title"))
+    y += hh + 10
+    if body:
+        y = lead_help(c, f, (x, y, w, bottom - y), body, slot=(slot, "body")) + 12
+    return y
+
+
+def pair_words(c, f, pr, x, y, w, bottom, lead=None, note=None, slot="pair-words"):
+    """The words beside a code to scan: what to do, RomM's short code in h1 ACCENT_HI, how long
+    it's good for (or why it stopped, or that it's being asked for); lead: a line before them
+    in the lead style (a token RomM turned away); note: a closing paragraph (what pairing does),
+    in the lead style. Returns the y under them."""
+    if lead:
+        y = lead_help(c, f, (x, y, w, bottom - y), lead, slot=(slot, "lead")) + 16
+    if pr.error:
+        y = problem(c, f, x, y, w, pr.error, bottom=bottom, slot=(slot, "error"))
+        return paragraphs(c, f, x, y, w, [(_("Press {A} for a new code."), theme.DIM)], bottom, slot=slot)
+    if not pr.flow:
+        return paragraphs(c, f, x, y, w, [(_("Asking RomM for a code…"), theme.DIM)], bottom, slot=slot)
+    y = paragraphs(c, f, x, y, w, [(_("Point your phone's camera at the code, sign in to RomM and approve this box."),
+                                    theme.DIM),
+                                   (_("Or open RomM, go to /pair/device and type this code:"), theme.DIM)],
+                   bottom, slot=slot)
+    hh = f.h1.get_height() / theme.K
+    fit_line(c, pr.flow["user_code"], (x, y), theme.ACCENT_HI, w, (f.h1, f.h2), bg=theme.BG, slot=(slot, "code"))
+    y += hh + 14
+    mins = pr.minutes_left()
+    y = paragraphs(c, f, x, y, w, [(_n("Good for %d more minute. This screen moves on by itself once you approve.",
+                                       "Good for %d more minutes. This screen moves on by itself once you approve.",
+                                       mins) % mins, theme.DIM)], bottom, slot=(slot, "left"))
+    if note and bottom - y > f.body.get_height() / theme.K:
+        y = lead_help(c, f, (x, y + 4, w, bottom - y - 4), note, slot=(slot, "note")) + 12
+    return y
 
 
 def box_name():
@@ -138,34 +198,22 @@ class DevicePairScreen(Screen):
             app.pop()
 
     def draw(self, c):
+        """No hero: the words column at the left (the title where Home's sits), the code to
+        scan standing at the right as a hero's art would, flush with the margin."""
         self.poll()
-        p = pygame.Rect(48, 84, W - 96, 554)
-        rrect(c, theme.PANEL, p, 16)
-        box = pygame.Rect(p.left + 32, p.top + 32, 490, p.height - 64)
-        x, w = box.right + 40, p.right - 32 - (box.right + 40)
-        text(c, self.f.h2, _("Pair by scanning a code"), (x, p.top + 60), theme.TEXT, maxw=w)
-        yy = p.top + 108
-        if self.error:
-            lines = [(self.error, theme.RED), (_("Press {A} for a new code."), theme.DIM)]
-        elif not self.flow:
-            lines = [(_("Asking RomM for a code…"), theme.DIM)]
-        else:
-            draw_qr(c, self.qr, box)
-            lines = [(_("Point your phone's camera at the code, sign in to RomM and approve this box."), theme.DIM),
-                     (_("Or open RomM, go to /pair/device and type this code:"), theme.DIM)]
-        for para, col in lines:
-            for ln in wrap(self.f.body, para, w):
-                text(c, self.f.body, ln, (x, yy), col)
-                yy += 28
-            yy += 14
+        f = self.f
+        x, w = M, TEXT_W
+        fit_line(c, _("Pair by scanning a code"), (x, TOP), theme.TEXT, w, (f.h1, f.h2), bg=theme.BG,
+                 slot="devicepair-title")
+        y = TOP + f.h1.get_height() / theme.K + 5
+        host = rommlib.display_url(self.app.cfg["url"] or "")
+        if host:
+            fit_line(c, host, (x, y), theme.DIM, w, (f.body, f.small), bg=theme.BG, slot="devicepair-meta")
+            y += f.body.get_height() / theme.K + 3
+        y += 18
         if self.flow and not self.error:
-            text(c, self.f.h1, self.flow["user_code"], (x, yy), theme.ACCENT_HI, maxw=w)
-            yy += 64
-            mins = self.pairing.minutes_left()
-            for para in (_n("Good for %d more minute. This screen moves on by itself once you approve.",
-                            "Good for %d more minutes. This screen moves on by itself once you approve.", mins) % mins,
-                         _("RomM gives this box a token of its own, which replaces the one it has. With it, games "
-                           "you send to this box from RomM's web page download here.")):
-                scroll_text(c, self.f.body, para, (x, yy, w, 4 * 26), theme.DIM, line_h=26,
-                            slot="devicepair-%d" % yy)
-                yy += len(wrap(self.f.body, para, w)[:4]) * 26 + 14
+            side = min(440, BOTTOM - TOP, W - M - (x + w + 48))
+            draw_qr(c, self.qr, pygame.Rect(W - M - side, TOP, side, side))
+        pair_words(c, f, self.pairing, x, y, w, BOTTOM, slot="devicepair",
+                   note=_("RomM gives this box a token of its own, which replaces the one it has. With it, games "
+                          "you send to this box from RomM's web page download here."))

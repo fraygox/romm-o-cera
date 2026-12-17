@@ -47,7 +47,8 @@ def test_every_settings_help_is_drawn_through_the_scroller_in_the_panel(ui, rb, 
         mine = [c for c in calls if c[0] == help_]
         assert mine, key                                           # never a hard line cap
         x, y, w, h = mine[0][1][0]
-        assert 776 < x and x + w <= 776 + 472 and y > 84 and y + h <= 84 + 554 - 150, key
+        side = rb.SettingsScreen.SIDE                              # the column beside the rows
+        assert side.left < x and x + w <= side.right and y > side.top and y + h <= side.bottom, key
 
 
 def test_every_settings_help_is_short_enough_to_read_without_scrolling(ui, rb):
@@ -72,12 +73,13 @@ def test_every_settings_row_line_fits_or_slides_when_focused(ui, rb, monkeypatch
     app.push(st)
     calls = _spy(rb, monkeypatch, "marquee")
     rows = _rows(st)
-    for i, (key, label, value, sub) in rows:
+    for i, (key, label, value, sub) in rows:                   # at Default every grey line fits on one line
         assert rb.rich_width(app.fonts, app.fonts.small, sub) <= 420 - MARGIN, (key, sub)
+        assert st.row_height(st.items(), i, False) == rb.T(50), key
     i, (key, *_rest, sub) = rows[3]
     st.sel = i
     app.draw()
-    assert any(c[0] == sub and c[2].get("focused") and c[2].get("maxw") == 420 for c in calls)
+    assert any(c[0] == sub and c[2].get("focused") and sub and c[2].get("maxw") >= 420 for c in calls)
 
 
 @pytest.mark.parametrize("key", ["rvz", "zar", "wux", "wua"])
@@ -107,7 +109,7 @@ def test_a_menu_row_slides_its_long_lines_only_when_focused(ui, rb, monkeypatch)
     app.modal = rb.ActionMenu(app, "Menu", [("First", long_sub, lambda: None), ("Second", long_sub, lambda: None)])
     app.draw()
     subs = [c[2] for c in calls if c[0] == long_sub]
-    assert [k["focused"] for k in subs] == [True, False]
+    assert sorted(k["focused"] for k in subs) == [False, True]      # (the focused row is drawn last)
     assert all(k["maxw"] < 680 for k in subs)
 
 

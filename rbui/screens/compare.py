@@ -8,14 +8,15 @@ import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import pads, theme
-from rbui.draw import circle, installed_mark, text
+from rbui.draw import circle, installed_mark, measure, text
 from rbui.modals import Confirm, DownloadConfirm
 from rbui.screens.base import letter_of, ListScreen
-from rbui.widgets.chips import pill_row
 from rbui.widgets.hero import time_ago
-from rbui.widgets.layout import CONTENT, Panel, list_row, need_width, split
+from rbui.widgets.layout import hint_actions
+from rbui.widgets.spotlight import tab_row
+from rbui.widgets.toolpage import CONTENT, message, need_mark, row as list_row, ROW_GAP, ROWS_TOP, Side, split
 
-TOP = 134                                   # the rows' y, under the filter pills
+TOP = ROWS_TOP                               # the rows' y, under the filter tabs
 AREA = pygame.Rect(CONTENT.left, TOP, CONTENT.width, CONTENT.bottom - TOP)
 # (key, pill label, statuses it shows)
 FILTERS = [("all", N_("All"), None),
@@ -137,7 +138,7 @@ class CompareScreen(ListScreen):
     """A platform's or collection's games on this box against RomM, filtered by state with the
     pills (Y), the selected one's two copies side by side. The comparison runs in the
     background; B while it runs stops it."""
-    ROWS, ROW_H = 9, 54
+    ROWS, ROW_H = 9, 56
     JUMP = N_("A–Z")
     BUBBLE_AT = (AREA.left + AREA.width // 4, AREA.centery)
 
@@ -405,76 +406,81 @@ class CompareScreen(ListScreen):
         return None
 
     def draw_pills(self, c):
+        """The filters as a tab row (Y steps along them; a tap picks one), each with its count
+        once the comparison is in."""
         fl = self.filters()
-        labels = [_v(lab) if self.comparing else "%s · %s" % (_v(lab), "{:,}".format(self.count(st)))
-                  for __, lab, st in fl]
-        dots = [state_color(st[0] if st else None) for __, ___, st in fl]
-        idx = [k for k, __, ___ in fl].index(self.filt)
-        pill_row(c, self.f.body, labels, CONTENT.left, CONTENT.right, 84, focus=idx, dots=dots,
-                 app=self.app, on_tap=None if self.comparing else self.set_filter)
+        tabs = [(k, _v(lab), "" if self.comparing else "{:,}".format(self.count(st))) for k, lab, st in fl]
+        keys = [k for k, __, ___ in fl]
+        x1 = split()[0].right
+        small = self.f.small                   # (tab_row's smallest step): a window round the active one when
+        a = keys.index(self.filt)              # even that's too wide (larger text, a long language)
+        lo, hi = 0, len(tabs)
+        while hi - lo > 1 and sum(measure(small, lab) + (8 + measure(small, n) if n else 0)
+                                  for __, lab, n in tabs[lo:hi]) + 14 * (hi - lo - 1) > x1 - CONTENT.left:
+            if hi - 1 - a >= a - lo:
+                hi -= 1
+            else:
+                lo += 1
+        tabs = tabs[lo:hi]
+        tab_row(c, self.f, CONTENT.top + 2, tabs, self.filt, glyphs=False, app=self.app, x1=x1,
+                on_tap=None if self.comparing else lambda k: self.set_filter(keys.index(k)))
 
     def draw(self, c):
         f = self.f
-        self.draw_pills(c)
         if self.comparing:
-            p = Panel(c, f, AREA, self.app, key="comparing", slot="cmp-wait")
-            p.title(_("Comparing with RomM…"), _("Reading RomM's list for %s") % self.title)
-            p.prose(_("Each game here is checked against RomM's copy: the same file, the same game compressed "
-                      "here, a newer copy in RomM, or a game RomM doesn't have. {B} stops."), lines=3)
+            message(c, f, _("Comparing with RomM…"), meta=_("Reading RomM's list for %s") % self.title,
+                    body=_("Each game here is checked against RomM's copy: the same file, the same game compressed "
+                           "here, a newer copy in RomM, or a game RomM doesn't have. {B} stops."))
             return
         self.poll_downloads()
-        if self.draw_load_error(c, TOP):
+        if self.load_error:
+            message(c, f, _v(self.LOAD_ERROR_HEAD), color=theme.RED, body=_(
+                "%s. Go back and open it again to try once more.") % self.load_error.rstrip("."))
             return
         rows = self.listed()
         if not self.result["items"]:
-            p = Panel(c, f, AREA, self.app, key="none", slot="cmp-none")
-            p.title(_("None of these games are on this box") if self.collection else
-                    _("No %s games on this box") % self.title)
-            p.prose(_("Download a few and compare again from the {X} menu."), lines=2)
+            message(c, f, _("None of these games are on this box") if self.collection else
+                    _("No %s games on this box") % self.title,
+                    body=_("Download a few and compare again from the {X} menu."))
             return
-        if self._need is None or self._need[0] != id(self.result):     # one width for every filter
-            self._need = (id(self.result), need_width(f, [(display_name(it), self.sub(it), row_label(it))
-                                                          for it in self.result["items"][:200]], mark=True))
-        lst, pan = split(self._need[1], content=AREA)
+        self.draw_pills(c)
+        lst, pan = split()
         if not rows:
-            text(c, f.body, _v(NONE_HERE[self.filt]), (lst.left + 8, TOP + 12),
-                 theme.FAINT, maxw=lst.width - 16)
-        for i, r, on in self.row_rects(TOP, x=lst.left, w=lst.width):
+            text(c, f.body, _v(NONE_HERE[self.filt]), (lst.left, TOP + 12), theme.DIM, maxw=lst.width)
+        every = self.filt == "all"                   # on a filter's tab its rows all say the same: no words
+        for i, r, on in self.row_rects(TOP, x=lst.left, w=lst.width, gap=ROW_GAP):
             it = rows[i]
             col = state_color(it["status"])
             ok = it["status"] in (rommlib.MATCHES, rommlib.COMPRESSED)
 
-            def mark(ctr, col=col, ok=ok):
+            def mark(ctr, col=col, ok=ok, st=it["status"]):
                 if ok:
                     installed_mark(c, ctr, 8)
+                elif st == rommlib.DIFFERS:
+                    need_mark(c, ctr, theme.AMBER)
                 else:
-                    circle(c, col, ctr, 6)
+                    circle(c, col, ctr, 7, 2)
                 return True
             busy = self.queued(it)
-            list_row(c, f, r, on, display_name(it), self.sub(it), row_label(it), col, mark=mark, slot="cmp",
-                     tag=busy)
-        self.draw_scrollbar(c, lst.right + 6, TOP)
+            list_row(c, f, r, on, display_name(it), self.sub(it), row_label(it) if every else "", col, mark=mark,
+                     slot="cmp", tag=busy)
+        self.draw_scrollbar(c, lst.right + 10, TOP)
         n = len(self.result["items"])
         text(c, f.small, _n("{n:,} game here · compared with RomM {when}", "{n:,} games here · compared with RomM {when}",
                             n).format(n=n, when=time_ago(self.when, minutes=True) or _("just now")),
-            (lst.left + 8, TOP + self.ROWS * self.ROW_H + 6), theme.FAINT, maxw=lst.width - 16)
+             (lst.left, TOP + self.ROWS * self.ROW_H + 4), theme.DIM, maxw=lst.width)
         self.draw_bubble(c)
         it = self.current()
         if it is None:
-            Panel(c, f, pan, self.app, slot="cmp-panel")
             return
         self.draw_panel(c, pan, it)
 
     def draw_panel(self, c, pan, it):
         app, rom = self.app, it.get("rom")
-        p = Panel(c, self.f, pan, app, key=it["path"], slot="cmp-panel")
-        if it["status"] in ACTIONABLE:
-            want = replaceable(it)
-            if want:
-                size = sum(x["rom"].get("fs_size_bytes") or 0 for x in want)
-                p.verb(self.verb(it), "go", human_size(size) if size else "", fn=lambda: self.action("ok"))
-            else:
-                p.verb(_("Its files are shared"), "off", glyph="", foot=True)
+        p = Side(c, self.f, pan, app, key=it["path"], slot="cmp-panel")
+        p.actions(hint_actions(self))            # (the hint bar's, as buttons to tap)
+        if it["status"] in ACTIONABLE and not replaceable(it):
+            p.foot(_("Its files are shared"), theme.DIM)
         p.art(rom, name=display_name(it))
         p.title(display_name(it), lines=3, small=True)
         p.status(it["label"], state_color(it["status"]))
@@ -493,7 +499,7 @@ class CompareScreen(ListScreen):
         else:
             pairs = [(_("Here"), here), (_("Folder"), "roms/" + system_of(it)), (_("Added here"), added)]
         p.facts(pairs, cols=2, lines=4, strong=(_("Here"), _("In RomM")))
-        p.prose(say(it, self.recorded(it)))
+        p.lead(say(it, self.recorded(it)))
 
 
 def compare_entry(app, title, platform=None, collection=None):

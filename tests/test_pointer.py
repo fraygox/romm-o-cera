@@ -66,7 +66,7 @@ def row_rects(rb, app, s):
     items = s.items()
     out = {}
     for r, fn in app.targets:
-        if r.left == 48 and r.width == 700 and fn.__defaults__:
+        if r.left == 48 and r.width == rb.SettingsScreen.ROW_W and fn.__defaults__:
             out[items[fn.__defaults__[0]][0]] = r
     return out
 
@@ -134,7 +134,7 @@ def test_settings_choice_rows_step_back_from_the_left_of_their_value(make_app, r
     app.tap((r.right - 30, r.centery))                    # the value's right: on
     assert app.cfg["sounds"] == "quiet"
     app.draw()
-    back = [t for t, fn in app.targets if fn and fn.__defaults__ == (i,) and t.width < 700]
+    back = [t for t, fn in app.targets if fn and fn.__defaults__ == (i,) and t.width < rb.SettingsScreen.ROW_W]
     assert back
     app.tap(back[0].center)                               # its left half (and ‹): back
     assert app.cfg["sounds"] == "normal"
@@ -203,7 +203,7 @@ def test_a_second_click_before_the_next_frame_waits_for_it(make_app, rb):
     s = app.stack[-1]
     seen = []
     s.tap_now = lambda i, a="ok": seen.append(i)
-    tile = rb.pygame.Rect(48, 290, 700, 20)                 # where Settings draws a row (Home: a shelf)
+    tile = rb.pygame.Rect(48, 320, 700, 20)                 # where Settings draws a row (Home: the hero)
     click(rb, app, tile.center)
     assert seen == [] and len(app.ptr_later) == 2           # held back
     app.draw()
@@ -215,6 +215,7 @@ def test_a_second_click_before_the_next_frame_waits_for_it(make_app, rb):
 
 
 def test_a_click_on_a_scrolled_list_screen_selects_then_opens_that_row(make_app, rb):
+    from rbui.widgets.toolpage import CONTENT          # (the tool screens' list starts at the margin)
     app = make_app((3840, 2160))
     app.push(rb.HomeScreen(app))
     cr = rb.CreditsScreen(app)
@@ -223,14 +224,14 @@ def test_a_click_on_a_scrolled_list_screen_selects_then_opens_that_row(make_app,
     cr.action("r1")
     app.draw()
     assert cr.scroll > 0
-    rows = sorted((r, fn) for r, fn in app.targets if r.left == rb.CONTENT.left and fn.__defaults__)
+    rows = sorted((r, fn) for r, fn in app.targets if r.left == CONTENT.left and fn.__defaults__)
     rows.sort(key=lambda t: t[0].top)
     r, fn = rows[1]
     want = fn.__defaults__[0]
     click(rb, app, r.center, touch=True)
     assert cr.sel == want
     app.draw()
-    rows2 = sorted(((r2, f2) for r2, f2 in app.targets if r2.left == rb.CONTENT.left and f2.__defaults__),
+    rows2 = sorted(((r2, f2) for r2, f2 in app.targets if r2.left == CONTENT.left and f2.__defaults__),
                    key=lambda t: t[0].top)
     assert rows2[1][0] == r and rows2[1][1].__defaults__ == (want,)      # nothing moved
 

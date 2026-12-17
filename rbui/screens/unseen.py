@@ -4,12 +4,12 @@ import os
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import pads, theme
-from rbui.theme import H, W
-from rbui.draw import circle, text
 from rbui.screens.base import ListScreen
 from rbui.screens.box_data import work_begin, work_end, work_step
 from rbui.modals import ActionMenu, Confirm
-from rbui.widgets.layout import Panel, ROWS_TOP, bubble_at, hint_actions, list_head, list_row, need_width, split
+from rbui.widgets.layout import bubble_at, hint_actions
+from rbui.widgets.toolpage import (head as list_head, message, need_mark, row as list_row, ROW_GAP, ROWS_TOP,
+                                  Side as Panel, split)
 
 
 class UnseenScreen(ListScreen):
@@ -254,19 +254,20 @@ class UnseenScreen(ListScreen):
 
     def draw(self, c):
         if self.items is None:
-            text(c, self.f.h2, _("Looking through roms/…"), (W // 2, H // 2), theme.DIM, "center")
+            message(c, self.f, _("Looking through roms/…"))
             return
-        if self.draw_load_error(c):
+        if self.load_error:
+            message(c, self.f, _v(self.LOAD_ERROR_HEAD), color=theme.RED, body=_(
+                "%s. Go back and open it again to try once more.") % self.load_error.rstrip("."))
             return
         if not self.items:
-            text(c, self.f.h3, _("ES sees every game file here."), (56, 86), theme.GREEN)
-            text(c, self.f.body, _("No archives a system doesn't take and no games in the wrong system folder."),
-                 (56, 124), theme.DIM, maxw=W - 112)
+            message(c, self.f, _("ES sees every game file here."),
+                    body=_("No archives a system doesn't take and no games in the wrong system folder."))
             return
         n_sys = len({i["system"] for i in self.items})
         row = lambda it: (os.path.relpath(it["path"], os.path.join(rommlib.ROMS_ROOT, it["system"])),  # noqa: E731
                           it["why"][:1].upper() + it["why"][1:], human_size(it["size"]))
-        lst, pan = split(need_width(self.f, [row(it) for it in self.items[:200]], mark=True))
+        lst, pan = split()
         self.BUBBLE_AT = bubble_at(lst)
         picked = self.picked()
         note = _n("{n:,} picked, {size}", "{n:,} picked, {size}", len(picked)).format(
@@ -275,25 +276,24 @@ class UnseenScreen(ListScreen):
         list_head(c, self.f, lst, _n("{:,} file ES can't see", "{:,} files ES can't see", len(self.items)).format(
             len(self.items)), self.progress or note,
                   theme.AMBER if self.progress else None)
-        for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width):
+        for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width, gap=ROW_GAP):
             it = self.items[i]
-            col = theme.FAINT if it["kind"] == "unknown" else theme.AMBER
+            harm = it["kind"] != "unknown"           # (a file no system takes does no harm: no mark)
 
-            def mark(ctr, it=it, col=col):
-                if not self.draw_pick(c, it, ctr):
-                    circle(c, col, ctr, 5)
-                return True
-            list_row(c, self.f, r, on, *row(it), sub_color=col, mark=mark, slot="unseen")
+            def mark(ctr, it=it, harm=harm):
+                return self.draw_pick(c, it, ctr) or (need_mark(c, ctr, theme.AMBER) if harm else True)
+            list_row(c, self.f, r, on, *row(it), sub_color=theme.AMBER if harm else None, mark=mark, slot="unseen")
         it = self.items[self.sel]
         p = Panel(c, self.f, pan, app=self.app, key=self.sel, slot="unseen-panel")
         p.actions(hint_actions(self))
         p.title(os.path.basename(it["path"]), "%s · roms/%s" % (human_size(it["size"]), it["system"]))
         p.prose(row(it)[1] + ".", label=_("Why ES can't see it"), color=theme.AMBER if it["kind"] != "unknown" else None,
                 lines=3)
-        p.prose((_("%s, which ES lists, has the same name: unpacked, the two would be listed as one game. If "
+        p.label(_("What you can do"), theme.DIM)
+        p.lead((_("%s, which ES lists, has the same name: unpacked, the two would be listed as one game. If "
                    "it's the same game, delete the archive; if it's another, rename one of them.") % it["twin"])
                 if it.get("twin")
-                else _v(self.FIX.get(it["kind"], "")), label=_("What you can do"), lines=4)
+                else _v(self.FIX.get(it["kind"], "")), lines=4)
         if it["kind"] == "wrong" and it.get("to"):
             p.fact(_("Systems that take it"), ", ".join(self.app.system_name(s) for s in it["to"][:self.MOVE_CHOICES]))
 

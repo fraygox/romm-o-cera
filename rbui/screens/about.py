@@ -3,10 +3,11 @@ import pygame
 import rommlib
 from rommlib import tr as _, trn as _n, trv as _v, N_
 from rbui import theme
-from rbui.theme import SR, W
-from rbui.draw import rect_px, rrect, scroll_text, text, wrap
+from rbui.theme import S, SR
+from rbui.draw import fit_line, leading, rect_px, scroll_text
 from rbui.screens.base import ListScreen, Screen
-from rbui.widgets.layout import Panel, ROWS_TOP, list_head, list_row, need_width, split
+from rbui.widgets.rows import lead_help
+from rbui.widgets.toolpage import CONTENT, head, row as list_row, ROW_GAP, ROWS_TOP, Side, split
 
 
 # (name, what it is, license, where it's from, a note). What it is, the license and the note are marked
@@ -114,19 +115,21 @@ class DocsScreen(Screen):
         return [("B", _("Back"))]
 
     def draw(self, c):
-        p = pygame.Rect(48, 84, W - 96, 554)
-        rrect(c, theme.PANEL, p, 16)
-        draw_qr(c, docs_qr(self.url), pygame.Rect(p.left + 32, p.top + 32, 490, p.height - 64))
-        x, w = p.left + 32 + 490 + 40, p.right - 32 - (p.left + 32 + 490 + 40)
-        text(c, self.f.h2, _v(self.title), (x, p.top + 60), theme.TEXT, maxw=w)
-        scroll_text(c, self.f.body, self.url.replace("https://", "").rstrip("/"), (x, p.top + 100, w, 2 * 26),
-                    theme.ACCENT_HI, line_h=26, slot="docs-url")
-        yy = p.top + 160
-        for para in (_("Point your phone's camera at the code to open it."), self.about or _v(self.ABOUT)):
-            for ln in wrap(self.f.body, para, w):
-                text(c, self.f.body, ln, (x, yy), theme.DIM)
-                yy += 28
-            yy += 14
+        f = self.f
+        qr = docs_qr(self.url)                      # the code: a square down the content's left, flush with M
+        n = len(qr) + 8
+        side = -(-(S(CONTENT.height) // n) * n // max(1, S(1)))      # whole modules, in logical units (rounded up)
+        draw_qr(c, qr, pygame.Rect(CONTENT.left, CONTENT.top, side, side))
+        x = CONTENT.left + side + 48
+        w = CONTENT.right - x
+        y = CONTENT.top + 2
+        fit_line(c, _v(self.title), (x, y), theme.TEXT, w, (f.h1, f.h2), bg=theme.BG, slot="docs-title")
+        y += f.h1.get_height() / theme.K + 5
+        y = scroll_text(c, f.body, self.url.replace("https://", "").rstrip("/"), (x, y, w, 2 * leading(f.body, 28)),
+                        theme.DIM, line_h=28, bg=theme.BG, slot="docs-url").bottom + 24
+        y = scroll_text(c, f.body, _("Point your phone's camera at the code to open it."),
+                        (x, y, w, 3 * leading(f.body, 28)), theme.TEXT, line_h=28, bg=theme.BG, slot="docs-point").bottom + 16
+        lead_help(c, f, (x, y, w, CONTENT.bottom - y), self.about or _v(self.ABOUT), slot="docs-about")
 
 
 class CreditsScreen(ListScreen):
@@ -156,16 +159,16 @@ class CreditsScreen(ListScreen):
 
     def draw(self, c):
         shown = [tuple(credit_text(s) for s in cr) for cr in CREDITS]
-        lst, pan = split(need_width(self.f, [cr[:3] for cr in shown]))
+        lst, pan = split()
         n = len(CREDITS)
-        list_head(c, self.f, lst, _("Made with"), _n("{:,} project", "{:,} projects", n).format(n))
-        for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width):
+        head(c, self.f, lst, _("Made with"), _n("{:,} project", "{:,} projects", n).format(n))
+        for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width, gap=ROW_GAP):
             name, what, lic = shown[i][:3]
-            list_row(c, self.f, r, on, name, what, lic, theme.ACCENT_HI, slot="credit")
+            list_row(c, self.f, r, on, name, lic, slot="credit")      # (what it is: beside the list)
         name, what, lic, url, note = shown[self.sel]
-        p = Panel(c, self.f, pan, key=self.sel, slot="credit-panel")
+        p = Side(c, self.f, pan, key=self.sel, slot="credit-panel")
         p.title(name)
         p.prose(what[:1].upper() + what[1:], lines=3)
-        p.fact(_("License"), lic, theme.ACCENT_HI)
+        p.fact(_("License"), lic, theme.TEXT)
         p.prose(url, label=_("Where it's from"), lines=3)
-        p.prose(note, lines=6)
+        p.lead(note, lines=6)

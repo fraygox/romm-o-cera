@@ -2,14 +2,14 @@
 import os
 
 import rommlib
-from rommlib import tr as _, trn as _n, N_
+from rommlib import tr as _, trn as _n, trv as _v, N_
 from rbui import theme
-from rbui.theme import H, W
 from rbui.draw import measure, text
 from rbui.screens.base import ListScreen
 from rbui.screens.box_data import bios_pill, bios_rows, focus_wanted
 from rbui.modals import Confirm
-from rbui.widgets.layout import Panel, ROWS_TOP, hint_actions, list_row, need_width, split
+from rbui.widgets.layout import hint_actions, need_width
+from rbui.widgets.toolpage import CONTENT, message, row as list_row, ROW_GAP, ROWS_TOP, Side, split
 from rbui.widgets.hero import day
 
 
@@ -17,7 +17,7 @@ class BiosScreen(ListScreen):
     """BIOS status per system: complete, missing but in RomM (A gets it,
     X gets everything RomM has), or missing everywhere — plus what RomM
     Browser has fetched before."""
-    ROWS, ROW_H = 8, 62
+    ROWS, ROW_H = 9, 56
     JUMP = N_("A–Z")
 
     def __init__(self, app):
@@ -104,14 +104,15 @@ class BiosScreen(ListScreen):
 
     def draw(self, c):
         if self.items is None:
-            text(c, self.f.h2, _("Checking BIOS files…"), (W // 2, H // 2), theme.DIM, "center")
+            message(c, self.f, _("Checking BIOS files…"), meta=_("Files go to %s") % "/userdata/bios")
             return
-        if self.draw_load_error(c):
+        if self.load_error:
+            message(c, self.f, _v(self.LOAD_ERROR_HEAD), color=theme.RED, body=_(
+                "%s. Go back and open it again to try once more.") % self.load_error.rstrip("."))
             return
         if not self.items:
-            text(c, self.f.h2, _("No BIOS needed"), (W // 2, 300), theme.DIM, "center")
-            text(c, self.f.body, _("None of the systems with games on this box needs BIOS files."),
-                 (W // 2, 340), theme.FAINT, "center")
+            message(c, self.f, _("No BIOS needed"), meta=_("Files go to %s") % "/userdata/bios",
+                    body=_("None of the systems with games on this box needs BIOS files."))
             return
         ok = sum(1 for r in self.items if not r["missing"])
         can = sum(1 for r in self.items if r["offers"])
@@ -119,32 +120,32 @@ class BiosScreen(ListScreen):
         row = lambda it: (it["name"], (_("No games here yet · %s") % bios_pill(it)[2]  # noqa: E731
                                        if not it.get("here", True) else bios_pill(it)[2]), bios_pill(it)[0])
         lst, pan = split(need_width(self.f, [row(it) for it in self.items[:200]]))
-        x = lst.left + 8
+        x = lst.left
         counts = ((_n("%d complete", "%d complete", ok) % ok, theme.GREEN),
-                  (_n("%d RomM can fill", "%d RomM can fill", can) % can, theme.ACCENT_HI),
+                  (_n("%d RomM can fill", "%d RomM can fill", can) % can, theme.TEXT),
                   (_n("%d missing everywhere", "%d missing everywhere", gone) % gone, theme.AMBER))
         font, gap = self.f.h3, 24
         if sum(measure(font, label) + gap for label, _col in counts) - gap > lst.width - 16:
             font, gap = self.f.body, 16             # longer words (another language's): smaller, closer
         for label, col in counts:
-            r = text(c, font, label, (x, lst.top + 6 + (font is not self.f.h3) * 2), col,
-                     maxw=max(40, lst.right - 8 - x))
+            r = text(c, font, label, (x, CONTENT.top + 2 + (font is not self.f.h3) * 2), col,
+                     maxw=max(40, lst.right - x))
             x = r.right + gap
-        for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width, gap=6):
+        for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width, gap=ROW_GAP):
             it = self.items[i]
             name, sub, pill = row(it)
             list_row(c, self.f, r, on, name, sub, pill, bios_pill(it)[1], slot="bios")
         it = self.items[self.sel]
         pill, col, sub = bios_pill(it)
-        p = Panel(c, self.f, pan, app=self.app, key=self.sel, slot="bios-panel")
+        p = Side(c, self.f, pan, app=self.app, key=self.sel, slot="bios-panel")
         ps4 = it.get("ps4")
         p.foot(_("Files go to %s") % (ps4["folder"] if ps4 else "/userdata/bios"))
         p.actions(hint_actions(self))
         p.title(it["name"], pill, col)
         if ps4:
             p.prose(self.app.ps4_progress() or sub, color=theme.ACCENT_HI if self.app.ps4_job else None, lines=2)
-            p.prose(_("shadPS4 loads parts of a PS4's own firmware for some games: decrypted modules from your own "
-                      "console, as a zip in your RomM's PS4 firmware. None come with the app."), color=theme.DIM, lines=5)
+            p.lead(_("shadPS4 loads parts of a PS4's own firmware for some games: decrypted modules from your own "
+                      "console, as a zip in your RomM's PS4 firmware. None come with the app."), lines=5)
             return
         p.fact(_("Files it needs"), len(it["required"]))
         offered = {os.path.basename(m["file"]) for m, _o in it["offers"]}

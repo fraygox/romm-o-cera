@@ -12,13 +12,13 @@ RomM calls this its jukebox: the audio files in a game's `soundtrack/` folder
 
 Music opens on what there is to listen to, top to bottom:
 
-- **Pills:** **Shuffle everything** (every track in RomM, in a new order each
+- **Places:** **Shuffle everything** (every track in RomM, in a new order each
   time), **Search**, and **Menu music**, which says whether it's on and opens
   [its screen](#menu-music). While something plays, **Now playing** comes
   first.
-- **Browse by:** how the shelves below are grouped. **Systems**, **Game
-  genres**, **Composers**, **Decades** or **A–Z**. Left and right on that row
-  change it; **L** and **R** change it from anywhere on the screen.
+- **Browse by:** how the shelves below are grouped, as tabs: **Systems**,
+  **Game genres**, **Composers**, **Decades** or **A–Z**. Left and right on
+  that row change it; **L** and **R** change it from anywhere on the screen.
 - **Your lists:** your RomM favourites and playlists (with a token that may
   read them, [below](#favourites-and-playlists-need-a-token-that-may-read-them))
   and the mixes you saved, each shown by the covers its tracks are from.
@@ -29,7 +29,7 @@ Music opens on what there is to listen to, top to bottom:
   soundtracks are mostly theirs (every composer does while only a few have
   two).
 
-The panel on the right shows what's focused: its cover, who it's by, how long
+The column on the right shows what's focused: its cover, who it's by, how long
 it is and its first tracks. **A** opens it and **X** plays it at once.
 
 **Y** on a shelf shows all of it as a wall. There **Y** changes the order (by
@@ -57,7 +57,7 @@ In a list of tracks:
 | **L2 / R2** | previous and next track |
 
 A soundtrack lists its tracks by number. While something from the list plays,
-the panel beside it shows the track, how far in it is and what's up next;
+the column beside it shows the track, how far in it is and what's up next;
 otherwise it describes the list.
 
 The music goes on while you look around the app, and the top bar names the
@@ -79,7 +79,7 @@ plays; RomM-o-Cera keeps the tracks on the box and in step with RomM.
 ### Turning it on
 
 Open **Music**, choose the **Menu music** pill, switch **Menu music** on (the
-card at the top), then switch on what should play.
+first row), then switch on what should play.
 The tracks are downloaded to `music/romm-o-cera/` in the box's music folder
 (`/userdata/music/romm-o-cera/`), and EmulationStation picks from there at
 random, as it does with any music in that folder.
@@ -95,7 +95,7 @@ random, as it does with any music in that folder.
   this box and mixes carry over. The same RomM under a new address keeps
   everything.
 - EmulationStation plays `.mp3`, `.ogg`, `.flac`, `.wav` and `.opus`. Tracks in
-  other formats stay in RomM, and the card at the top says how many.
+  other formats stay in RomM, and the column beside the list says how many.
 - With EmulationStation's **Only play system-specific music** on, it skips this
   folder: leave that setting off.
 
@@ -112,8 +112,9 @@ ask for is kept once.
 | a **game** | one game's whole soundtrack, added here (**Add a game's soundtrack**) or from the game's page |
 | a **mix** | every track in RomM that fits what you picked (below) |
 
-The card at the top shows how many tracks are in the menus and the space they
-take, and what the last sync did: up to date, still fetching, how many tracks
+The first row, **Menu music**, shows how many tracks are in the menus and the
+space they take; the foot of the column beside the list says what the last sync
+did: up to date, still fetching, how many tracks
 were left out, or why RomM couldn't be asked. When RomM can't be reached,
 what's on the box stays and keeps playing.
 
@@ -138,7 +139,7 @@ values with a track count beside each; tick as many as you like.
 
 - A track fits when it matches one pick in every row that has any. A row with
   nothing ticked doesn't narrow the mix.
-- The card at the top counts what fits as you go.
+- The line at the top counts what fits as you go.
 - A mix is a question, not a list: soundtracks added to RomM later that fit
   arrive by themselves.
 - A mix is named after what you picked unless you name it. On the Music
@@ -151,7 +152,7 @@ Mixes are saved on the box, not in RomM.
 **Space for menu music**, the last row of the Menu music screen, is the most
 room the tracks take: 1, 2, 5, 10 (the
 default), 20 or 50 GB, or no limit. When what you chose is bigger, every album
-keeps some of its tracks and the card says how many were left out. Downloads
+keeps some of its tracks and this screen says how many were left out. Downloads
 also stop before the space to keep free on the drive
 ([Settings](settings.md)) is touched.
 

@@ -1530,6 +1530,106 @@ SCENES = [
                                    setattr(app, "_after", lambda: app.stack[-1].__setattr__(
                                        "sel", len(app.stack[-1].listed()) - 1)))),
 ]
+
+def audit_running():
+    """Check games while a check runs: the check's own worker not started (it would finish and
+    close the screen before the shot), the file it's on made up."""
+    app.push(rb.OnThisBoxScreen(app))
+    app.push(rb.CheckScreen(app))
+    app.bg = lambda *a, **k: None
+    try:
+        scr = rb.AuditScreen(app)
+    finally:
+        del app.bg
+    scr.where, scr.t0 = "roms/psx/Amber Aviary Rally.chd", time.time() - 83
+    app.push(scr)
+
+
+# The tool screens' finished states (On this box's tools, Compare, Credits): loading and empty.
+SCENES += [
+    ("check-running", audit_running),
+    ("conversions-empty", lambda: (no_conversions(), app.push(rb.OnThisBoxScreen(app)),
+                                   app.push(rb.ConversionsScreen(app)))),
+    ("credits-last", lambda: (app.push(rb.CreditsScreen(app)),
+                              setattr(app, "_after", lambda: [app.dispatch("r1") for _ in range(2)]))),
+]
+
+# Settings in the List look: a destructive confirm from a section, a section at its last tab, a long menu
+SCENES += [
+    ("settings-reset", lambda: (app.push(settings_at("resetcfg")), app.stack[-1].action("ok"))),
+    ("settings-updates-tabs", lambda: app.push(settings_at("whatsnew"))),
+    ("menu-long", lambda: setattr(app, "modal", rb.ActionMenu(app, T("Game night"), [
+        (T("Open"), "", lambda: None),
+        (T("Compare with RomM"), T("Which games here match RomM's, which RomM has newer"), lambda: None),
+        (T("Download the rest"), T("Picked %s game (%s) — check the list, then {X} to delete them") % ("3", "4.2 GB"),
+         lambda: None),
+        None,
+        (T("Sounds"), "", lambda d: None, T("Quiet"), "choice"),
+        (T("Popups in the app"), "", lambda: None, True, "switch"),
+        (T("Not available"), T("Turning it on downloads wuatool once"), None)]))),
+]
+
+
+def welcome_loading(error=None):
+    """Welcome's last step: the library loading, or (error) RomM answered but the list didn't come."""
+    HOME.setdefault("home", app.stack[0])              # (home_restore puts app.error back)
+    HOME.setdefault("app", (app.recs, getattr(app, "recs_state", "done"), app.platforms, app.platform_by_id,
+                            app.error, app.status))
+    app.error = error
+    w = rb.WelcomeScreen(app, step=2)
+    w.done = True                                      # (the harness's library is in: stay on the step)
+    app.push(w)
+
+
+def welcome_rejected():
+    """Welcome opened for a token RomM turned away: the code to scan, saying why it's back."""
+    w = rb.WelcomeScreen(app, step=1, rejected=True)
+    w.pair_view, w.pairing_for = "scan", app.cfg["url"]
+    fixed_pairing(w.pairing)
+    app.push(w)
+
+
+def device_pair_waiting():
+    """Pair by scanning a code, while RomM is asked for one."""
+    app.push(rb.SettingsScreen(app))
+    scr = rb.DevicePairScreen(app)
+    scr.pairing.gen += 1                                # RomM's own answer, if it comes, is dropped
+    scr.pairing.flow = scr.pairing.qr = scr.pairing.error = None
+    app.push(scr)
+
+
+# Welcome and pairing's other states: the library loading or failing, a token turned away, a code on its way
+SCENES += [
+    ("welcome-loading", lambda: welcome_loading()),
+    ("welcome-load-error", lambda: welcome_loading(T("Couldn't reach the server: timed out"))),
+    ("welcome-rejected", welcome_rejected),
+    ("welcome-scan-error", lambda: (welcome_at(step=1, url="https://romm.example.com", pair="scan"),
+                                    fixed_pairing(app.stack[-1].pairing, T("The pairing was refused in RomM")))),
+    ("device-pair-waiting", device_pair_waiting),
+]
+
+
+def game_night_as(state):
+    """Game night with nothing rolled yet: "rolling" (the first roll still out), "error" (it failed)."""
+    app.night_opts = {"players": 0, "here": False}
+    bg = app.bg
+    app.bg = lambda *a, **k: None                 # the roll never comes back: the state is set here
+    try:
+        scr = rb.GameNightScreen(app, rb.Scope.library(app))
+    finally:
+        app.bg = bg
+    if state == "error":
+        scr.rolling, scr.error = False, T("RomM didn't answer in time")
+    app.push(scr)
+
+
+SCENES += [
+    ("game-night-rolling", lambda: game_night_as("rolling")),
+    ("game-night-error", lambda: game_night_as("error")),
+    ("game-night-players", lambda: game_night(players=2, then=lambda: setattr(app.stack[-1], "sel", 1))),
+]
+
+
 wanted = set(filter(None, args.scenes.split(",")))
 # The Themes page's examples: a theme each, on one of the main screens (screenshots/themes/).
 THEME_SCENES = {"synthwave": ("synthwave", "home"), "brick": ("dmg", "collections"),

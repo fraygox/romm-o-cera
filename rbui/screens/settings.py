@@ -7,8 +7,8 @@ import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import APP_NAME, pads, server, theme
-from rbui.theme import S, T, THEMES
-from rbui.draw import card, chevron, hline, marquee, measure, rich_text, rich_width, rrect, scroll_text, scrollbar, text
+from rbui.theme import S, T, THEMES, W
+from rbui.draw import hline, measure, rich_text, scrollbar, text
 from rbui.pads import style_from_names, STYLE_NAMES
 from rbui.sfx import STYLES as SOUND_STYLES
 from rbui.screens.base import Screen
@@ -22,7 +22,9 @@ from rbui.screens.themes import ThemePickerScreen
 from rbui.modals import Confirm, InfoDialog
 from rbui.startup import gpu_works
 from rbui.widgets.hero import day
-from rbui.widgets.layout import heading, pair_line
+from rbui.widgets import rows
+from rbui.widgets.rows import side_title
+from rbui.widgets.spotlight import tab_row, tab_row_height
 
 
 class SwitchValue(str):
@@ -798,9 +800,13 @@ class SettingsScreen(Screen):
         else:
             close()
 
-    ROW_H, HEAD_H, TOP, BOTTOM = 57, 40, 84, 638
-    HUB_ROW_H = 55                 # the hub's rows sit a little closer: its ten sections fit without scrolling
-    PANEL = pygame.Rect(776, 84, 472, 554)
+    # the List look (rbui/widgets/rows.py): no hero; rows at the left, the column beside them says more
+    ROW_X, ROW_W = rows.M, 712                     # the rows: x 48 to 760
+    TOP, BOTTOM = rows.TOP, rows.BOTTOM            # the hub's rows from 81; content ends at 662
+    TABS_Y = 83                                    # a section's tab row
+    TAB_WINDOW = 5                                 # sections shown as tabs at once, around the open one
+    SIDE = pygame.Rect(rows.SIDE_X, rows.TOP, W - rows.M - rows.SIDE_X, rows.BOTTOM - rows.TOP)   # x 800-1232
+    PANEL = SIDE                                   # (older name: the column beside the rows)
 
     def headline(self, title, rows):
         """What the hub says beside a section: its key row's value, or how many switches are on."""
@@ -820,149 +826,157 @@ class SettingsScreen(Screen):
         finally:
             self.frame_items = None
 
-    SUB_W = 420                    # a row's grey line at most
-    SUB_MIN = 300                  # ...and at least, beside a long value
-    VALUE_W = 240                  # a row's value gets at least this, more when its label leaves room
-    VALUE_GAP = 32                 # between the label and the value (the focused value's ‹ goes there)
+    def rows_top(self, hub):
+        """The first row's top: under the app bar on the hub, under the tab row in a section."""
+        return self.TOP if hub else self.TABS_Y + tab_row_height(self.f) + 14
 
-    def draw_value(self, c, value, right, cy, room, color, on):
-        """A row's value, ending at right: whole when it fits room, else cut and sliding when focused."""
-        if measure(self.f.body, value) <= room:
-            return text(c, self.f.body, value, (right, cy), color, "midright")
-        return marquee(c, self.f.body, value, (right - room, cy), color, maxw=room, focused=on, anchor="midleft",
-                       slot="settings-value")
+    def draw_tabs(self, c, sec):
+        """A section's tab row: a window of TAB_WINDOW sections around the open one; LB RB go round
+        them all (the ring), a tap opens one."""
+        heads = self.sections()
+        k = next(i for i, (h, _t, _r) in enumerate(heads) if h == sec[0])
+        n = min(self.TAB_WINDOW, len(heads))
+        first = max(0, min(k - n // 2, len(heads) - n))
+        tabs = [(h, _v(t), "") for h, t, _r in heads[first:first + n]]
+        tab_row(c, self.f, self.TABS_Y, tabs, sec[0], app=self.app, on_tap=self.open_section)
 
     def draw_rows(self, c, items):
         sec = self.current()
         hub = sec is None
-        shown = [h for h, _, _ in self.sections()] if hub else [sec[0]] + sec[2]
-        row_h = T(self.HUB_ROW_H if hub else self.ROW_H)
-        head_h, box_h = T(self.HEAD_H), T(52)
-        ys, y = {}, 0                      # layout in list space
+        shown = [h for h, _, _ in self.sections()] if hub else sec[2]
+        if not hub:
+            self.draw_tabs(c, sec)
+        top = self.rows_top(hub)
+        hs = {i: self.row_height(items, i, hub) for i in shown}
+        ys, y = {}, 0                                  # layout in list space
         for i in shown:
             ys[i] = y
-            y += head_h if items[i][0] == "§" and not hub else row_h
-        total, view = y, self.BOTTOM - self.TOP
-        top_of = ys[self.sel] - (head_h if not hub and self.sel == sec[2][0] else 0)   # the header stays with its first row
+            y += hs[i] + rows.ROW_GAP
+        total, view = y - rows.ROW_GAP, self.BOTTOM - top
+        box_h = hs[self.sel]
         if self.tapped == self.sel and -2 <= ys[self.sel] - self.scroll <= view - box_h:
             pass                               # a tapped row stays under the finger
-        elif top_of < self.scroll:
-            self.scroll = top_of
-        elif ys[self.sel] + row_h > self.scroll + view:
-            need = ys[self.sel] + row_h - view
+        elif ys[self.sel] < self.scroll:
+            self.scroll = ys[self.sel]
+        elif ys[self.sel] + box_h > self.scroll + view:
+            need = ys[self.sel] + box_h - view
             self.scroll = min(y for y in ys.values() if y >= need)     # start on a whole row
-        self.scroll = max(0, min(self.scroll, max(0, total - view)))
+        # the end: a whole row at the top (the list's foot may then sit above the bottom)
+        end = min(y for y in ys.values() if y >= total - view) if total > view else 0
+        self.scroll = max(0, min(self.scroll, end))
         clip = c.get_clip()
-        c.set_clip(pygame.Rect(S(40), S(self.TOP - 4), S(730), S(view + 4)))
+        c.set_clip(pygame.Rect(S(self.ROW_X - 8), S(top - 6), S(self.ROW_W + 16), S(view + 12)))
+        last = None
         for i in shown:
-            key, label, value, sub = items[i]
-            y = self.TOP + ys[i] - self.scroll
-            h = head_h if key == "§" and not hub else box_h
-            if y < self.TOP - 2 or y + h > self.BOTTOM:
+            y = top + ys[i] - self.scroll
+            if y < top - 2 or y + hs[i] > self.BOTTOM + 1:
                 continue                              # whole rows only
-            if key == "§" and not hub:
-                text(c, self.f.small, _v(label), (52, y + h - 24), theme.ACCENT_HI)
-                hline(c, theme.LINE, (60 + measure(self.f.small, _v(label)), y + h - 14 + T(11) - 11),
-                      (748, y + h - 14 + T(11) - 11))
+            if i == self.sel:
+                last = (i, y)                         # the focused row: drawn last, its ring over its neighbours
                 continue
-            if hub:
-                sub, value = _v(self.SECTIONS[label][0]), self.headline(label, sec_rows(self.sections(), i))
-            r = pygame.Rect(48, y, 700, box_h)
-            self.app.hit(r, lambda i=i: self.tap_now(i))
-            on = i == self.sel
-            card(c, r, on)
-            # the label and its grey line on the left, the value on the right: the value gets at
-            # least VALUE_W, more when the left side leaves it room; the focused row slides either
-            right = r.right - (40 if hub else 22)
-            room = right - (r.left + 22)
-            # (the grey line may give up some of its room, down to SUB_MIN, for a whole value)
-            left_w = max(measure(self.f.h3, _v(label)), min(self.SUB_MIN, rich_width(self.f, self.f.small, sub)))
-            vw = min(measure(self.f.body, value), max(self.VALUE_W, room - self.VALUE_GAP - left_w))
-            lw = room - self.VALUE_GAP - int(vw + 0.999)
-            marquee(c, self.f.h3, _v(label), (r.left + 22, r.top + 4), theme.TEXT if on else theme.DIM, maxw=lw,
-                    focused=on, slot="settings-label")
-            warn = key == "url" and plain_http(self.app.cfg)       # its grey line warns
-            marquee(c, self.f.small, sub, (r.left + 22, r.top + T(28)), theme.AMBER if warn else theme.FAINT,
-                    maxw=min(T(self.SUB_W), lw) if value else lw, focused=on, slot="settings-sub")
-            if hub:                                   # the section's state, and › : it opens
-                chevron(c, theme.DIM if on else theme.FAINT, (r.right - 18, r.centery), "right")
-                self.draw_value(c, value, right, r.centery, vw, theme.TEXT if on else theme.DIM, on)
-                continue
-            vcol = theme.ACCENT_HI if key in self.ACTIONS else (theme.TEXT if on else theme.DIM)
-            vr = self.draw_value(c, value, right, r.centery, vw, vcol, on)
-            if key not in self.STEPLESS:          # a tap left of the value's middle steps back
-                bx = min(vr.left - 28, vr.centerx - 60)
-                self.app.hit((bx, y, vr.centerx - bx, box_h), lambda i=i: self.tap_now(i, "left"))
-                if on:                                # ‹ › around the value: back and on
-                    for x0, side in ((vr.left - 12, "left"), (r.right - 12, "right")):
-                        chevron(c, theme.ACCENT_HI, (x0, r.centery), side)
+            self.draw_row(c, items, i, y, hs[i], hub, False)
+        if last:
+            self.draw_row(c, items, last[0], last[1], hs[last[0]], hub, True)
         c.set_clip(clip)
         if total > view:
-            scrollbar(c, (756, self.TOP, 4, view - 5), view / total, self.scroll / max(1, total - view))
-        # right panel: the section's values (hub), or what the selected setting does; then About
-        p = self.PANEL
-        rrect(c, theme.PANEL, p, 16)
-        step = T(24)                            # the About block's lines
-        a = p.bottom - (24 + T(30) + 4 * step)
+            scrollbar(c, (self.ROW_X + self.ROW_W + 14, top, 4, view), view / total,
+                      self.scroll / max(1, total - view))
         if hub:
-            self.draw_hub_panel(c, p, a)
+            self.draw_hub_side(c)
         else:
-            self.draw_help_panel(c, p, a)
-        hline(c, theme.LINE, (p.left + 28, a), (p.right - 28, a))
-        text(c, self.f.h3, APP_NAME, (p.left + 28, a + 14), theme.TEXT)
+            self.draw_help_side(c, top)
+
+    def row_words(self, items, i, hub):
+        """(name, grey line, value) a row shows: on the hub, the section's line and state."""
+        key, label, value, sub = items[i]
+        if hub:
+            return _v(label), _v(self.SECTIONS[label][0]), self.headline(label, sec_rows(self.sections(), i))
+        return _v(label), sub, value
+
+    def row_height(self, items, i, hub):
+        name, sub, value = self.row_words(items, i, hub)
+        key = items[i][0]
+        return rows.row_height(self.f, self.ROW_W, name, sub, value, chevron=hub,
+                               steps=not hub and key not in self.STEPLESS)
+
+    def draw_row(self, c, items, i, y, box_h, hub, on):
+        """One row: name, grey line and value (a section's state on the hub, with ›)."""
+        key = items[i][0]
+        label, sub, value = self.row_words(items, i, hub)
+        r = pygame.Rect(self.ROW_X, y, self.ROW_W, box_h)
+        self.app.hit(r, lambda i=i: self.tap_now(i))
+        warn = key == "url" and plain_http(self.app.cfg)       # its grey line warns
+        steps = not hub and key not in self.STEPLESS
+        vcol = theme.ACCENT_HI if not hub and key in self.ACTIONS else None
+        vr = rows.spot_row(c, self.f, r, label, sub, value, on, chevron=hub, steps=steps,
+                           sub_color=theme.AMBER if warn else None, value_color=vcol, slot="settings")
+        if steps and value:                       # a tap left of the value's middle steps back
+            bx = min(vr.left - 28, vr.centerx - 60)
+            self.app.hit((bx, y, vr.centerx - bx, box_h), lambda i=i: self.tap_now(i, "left"))
+
+    def draw_about(self, c, x, x1, bottom):
+        """The app's own box at the foot of the column: name, version, the project, the state, how to exit."""
+        f = self.f
+        step = T(26)
+        a = bottom - (f.h3.get_height() / theme.K + 6 + 4 * step)
+        hline(c, theme.LINE, (x, a - 16), (x1, a - 16))
+        text(c, f.h3, APP_NAME, (x, a), theme.TEXT)
+        y = a + f.h3.get_height() / theme.K + 6
         made = day(rommlib.version_date()[1])   # a nightly's: the day it was built
         ver = _("v%(version)s · %(date)s · by %(author)s") % {"version": rommlib.VERSION_LABEL, "date": made, "author": rommlib.AUTHOR}
-        if measure(self.f.small, ver) > p.width - 56:          # a nightly's long label: the author gives way
+        if measure(f.small, ver) > x1 - x:                     # a nightly's long label: the author gives way
             ver = "v%s · %s" % (rommlib.VERSION_LABEL, made)
-        text(c, self.f.small, ver, (p.left + 28, a + 14 + T(30)), theme.ACCENT_HI, maxw=p.width - 56)
+        text(c, f.small, ver, (x, y), theme.TEXT, maxw=x1 - x)
         upd = (_("%s is out: Updates installs it.") % self.app.update_tag) if self.app.update_tag else \
             rommlib.PROJECT_URL.replace("https://", "")
-        text(c, self.f.small, upd, (p.left + 28, a + 14 + T(30) + step), theme.BLUE if self.app.update_tag else theme.FAINT,
-             maxw=p.width - 56)
+        text(c, f.small, upd, (x, y + step), theme.BLUE if self.app.update_tag else theme.DIM, maxw=x1 - x)
         n = len(self.app.platforms)
-        text(c, self.f.small, _n("%(status)s · %(n)d platform", "%(status)s · %(n)d platforms", n) % {"status": self.app.error or self.app.status_label(), "n": n},
-             (p.left + 28, a + 14 + T(30) + 2 * step), theme.FAINT, maxw=p.width - 56)
-        rich_text(c, self.f, self.f.small, _("Alt+F4 exits") if pads.INPUT_MODE["kb"] else _("Hotkey + {START} exits"),
-                  (p.left + 28, a + 14 + T(30) + 3 * step), theme.FAINT)
+        text(c, f.small, _n("%(status)s · %(n)d platform", "%(status)s · %(n)d platforms", n) % {"status": self.app.error or self.app.status_label(), "n": n},
+             (x, y + 2 * step), theme.DIM, maxw=x1 - x)
+        rich_text(c, self.f, f.small, _("Alt+F4 exits") if pads.INPUT_MODE["kb"] else _("Hotkey + {START} exits"),
+                  (x, y + 3 * step), theme.DIM)
+        return a - 16
 
-    def draw_help_panel(self, c, p, a):
-        """A row's section, name, help and current value."""
+    def draw_hub_side(self, c):
+        """Beside the hub: the focused section's name and each of its rows' current value, then the app's box."""
+        items = self.items()
+        head, title, rws = next(sec for sec in self.sections() if sec[0] == self.sel)
+        p = self.SIDE
+        x0, x1 = p.left, p.right
+        rule = self.draw_about(c, x0, x1, p.bottom)
+        y = side_title(c, self.f, x0, p.top + 2, x1 - x0, _v(title), font=self.f.h2) + 12
+        rows.side_pairs(c, self.f, x0, x1, y, [(_v(items[i][1]), items[i][2]) for i in rws], rule - 16,
+                        more=lambda left: _n("and %d more…", "and %d more…", left) % left)
+
+    def default_value(self, key):
+        """A generic row's default, as its value would say it ("On", "20 GB"); None for the rest."""
+        st = SETTING_ROW.get(key)
+        if st is None or st.kind not in ("onoff", "choice") or not self._available(st):
+            return None
+        if st.kind == "onoff":
+            return switch_value("on" if st.default else "off")
+        try:
+            return self.SHOW[st.row](dict(self.app.cfg, **{st.key: st.default}))
+        except (KeyError, TypeError, ValueError):
+            return None
+
+    def draw_help_side(self, c, top):
+        """Beside a section's rows: the focused setting's name, its help in the lead style, its default."""
         items = self.items()
         key, label, value, sub = items[self.sel]
-        text(c, self.f.small, _v(self.current()[1]), (p.left + 28, p.top + 24), theme.ACCENT_HI)
-        yy = p.top + 92 + T(30) - 30 + self.title(c, p, _v(label))
-        room = 4 * T(26) if key == "docs" else a - 16 - T(24) - yy      # the QR code needs the room; else up to "Now:"
-        yy = scroll_text(c, self.f.body, _v(SETTING_HELP[key]) if key in SETTING_HELP else sub,
-                         (p.left + 28, yy, p.width - 56, room),
-                         theme.DIM, key=key, line_h=T(26), slot="settings-help").bottom
-        if key == "docs":
-            draw_qr(c, docs_qr(), pygame.Rect(p.left + 28, yy + 10, p.width - 56, a - yy - 22))
-        elif value and key not in self.ACTIONS:
-            yy += 8
-            text(c, self.f.small, _("Now: %s") % value, (p.left + 28, yy), theme.ACCENT_HI, maxw=p.width - 56)
-
-    PAIR_H = 26
-
-    def title(self, c, p, s):
-        """The side panel's title (two lines when it's long); returns the height the second added."""
-        return heading(c, self.f.h2, s, (p.left + 28, p.top + 46), p.width - 56)
-
-    def draw_hub_panel(self, c, p, a):
-        """The selected section: its name and each of its rows' current value."""
-        items = self.items()
-        head, title, rows = next(sec for sec in self.sections() if sec[0] == self.sel)
-        text(c, self.f.small, _("SETTINGS"), (p.left + 28, p.top + 24), theme.ACCENT_HI)
-        x0, x1, yy = p.left + 28, p.right - 28, p.top + 92 + T(30) - 30 + self.title(c, p, _v(title))
-        end = a - 24                            # the pairs stop here, the last line saying how many more
-        for k, i in enumerate(rows):
-            key, label, value, sub = items[i]
-            ph = T(self.PAIR_H)
-            h = ph if measure(self.f.small, _v(label)) + 16 + measure(self.f.small, value) <= x1 - x0 else 2 * ph - 4
-            left = len(rows) - k
-            if yy + h > end or (left > 1 and yy + h + ph > end):
-                text(c, self.f.small, _n("and %d more…", "and %d more…", left) % left, (x0, yy), theme.FAINT)
-                break
-            yy += pair_line(c, self.f, x0, x1, yy, _v(label), value, theme.DIM, theme.FAINT, self.PAIR_H)
+        p = self.SIDE
+        x0, w = p.left, p.width
+        y = side_title(c, self.f, x0, top + 4, w, _v(label)) + 14
+        dv = self.default_value(key)
+        foot = T(26) + 8 if dv is not None else 0
+        qr = key == "docs"
+        room = (4 * T(26) if qr else p.bottom - y - foot)
+        y = rows.lead_help(c, self.f, (x0, y, w, room), _v(SETTING_HELP[key]) if key in SETTING_HELP else sub,
+                           key=key, slot="settings-help")
+        if qr:
+            draw_qr(c, docs_qr(), pygame.Rect(x0, y + 14, w, p.bottom - y - 14))
+        elif dv is not None:
+            text(c, self.f.small, _("Default: %s") % dv, (x0 + 16, y + 10), theme.DIM, maxw=w - 16)
 
 
 def sec_rows(sections, header):

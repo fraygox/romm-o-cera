@@ -180,12 +180,14 @@ A few screens use more buttons:
 - **Home**: **L** and **R** switch the tabs (Playing, For you, New in RomM,
   Backlog, Collections) from anywhere on the screen; left/right move along the
   shelf, and down goes to the places row (Search, Platforms, Game night...).
+- **Game night**: **L** and **R** change who's playing (the tabs);
+  left/right move along the shelf of the rolls you passed on.
 - **Music**: **L** and **R** change how the shelves are grouped (Browse by)
   from anywhere on the screen; on the Browse by row, left and right do. On a
   wall, **L** and **R** go a screenful.
 - **Settings**: A opens a section from the hub, B goes back to it;
   left/right step through a setting's choices, L/R go to the previous or
-  next section.
+  next section (the tabs along the top).
 - **Theme picker**: the D-pad moves round the cards, L/R go to the previous
   or next group. See [Themes](themes.md#the-theme-picker).
 - **Custom theme**: up/down pick a choice, left/right change it, L/R take

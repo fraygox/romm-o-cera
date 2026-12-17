@@ -82,14 +82,14 @@ def test_game_night_screen(live, rb, monkeypatch):
     assert gn.rolls == 7 and len(gn.picks) == rb.gamenight.KEEP + 1 and gn.sel == len(gn.picks) - 1
     app.draw()
     newest = gn.picks[-1]
-    app.dispatch("up")
+    app.dispatch("left")                                 # along the shelf: the roll passed on before it
     assert gn.current() is gn.picks[-2]
-    app.dispatch("down")
+    app.dispatch("right")
     assert gn.current() is newest
     app.dispatch("ok")                                   # A: the pick's page (its verb is there)
     assert isinstance(app.stack[-1], rb.GameScreen) and app.stack[-1].rom is newest
     app.pop()
-    app.dispatch("right")                                # who's playing: 2+, and a roll for them
+    app.dispatch("r1")                                   # who's playing (RB, the tabs): 2+, and a roll for them
     assert app.night_opts["players"] == 2
     _pump(app, lambda: not gn.rolling)
     assert rommlib.max_players(gn.current()["metadatum"]["player_count"]) >= 2

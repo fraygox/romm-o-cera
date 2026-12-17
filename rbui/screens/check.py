@@ -5,10 +5,11 @@ import time
 
 import rommlib
 from rbui import pads, theme
-from rbui.theme import W
-from rbui.draw import circle, measure, state_stripe, text
+from rbui.draw import measure, text
 from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
-from rbui.widgets.layout import Panel, ROWS_TOP, bubble_at, hint_actions, list_head, list_row, need_width, split
+from rbui.widgets.layout import bubble_at, hint_actions
+from rbui.widgets.toolpage import (CONTENT, head as list_head, message, need_mark, row as list_row, ROW_GAP, ROWS_TOP,
+                                  Side as Panel, split)
 from rbui.screens.base import ListScreen, Screen
 from rbui.screens.box_data import files_count
 from rbui.screens.unseen import UnseenScreen
@@ -150,7 +151,7 @@ class AuditScreen(ListScreen):
     a trimmed image…), which may well play. Picked findings (amber ones
     too) download again together from the X Actions menu."""
     LOAD_ERROR_HEAD = N_("The check didn't finish")
-    ROWS, ROW_H = 8, 62
+    ROWS, ROW_H = 9, 56
     PICKS, PICK_WHAT, JUMP = True, "findings", N_("System")
     running = None        # the last check's "finished" event: one check runs at a time, even after B
 
@@ -395,18 +396,18 @@ class AuditScreen(ListScreen):
     def draw(self, c):
         if self.findings is None:
             secs = int(time.time() - self.t0)
-            text(c, self.f.h2, _("Checking games…"), (W // 2, 280), theme.TEXT, "center")
-            text(c, self.f.body, self.where or _("Asking RomM what it has…"), (W // 2, 326), theme.DIM, "center",
-                 maxw=W - 160)
             elapsed = _("%(minutes)d:%(seconds)02d elapsed") % {"minutes": secs // 60, "seconds": secs % 60}
-            text(c, self.f.small, elapsed + (" · " + _("full check: checksums every file") if self.deep else ""),
-                 (W // 2, 362), theme.FAINT, "center")
+            message(c, self.f, _("Checking games…"), meta=self.where or _("Asking RomM what it has…"),
+                    body=elapsed + (" · " + _("full check: checksums every file") if self.deep else ""))
             return
-        if self.draw_load_error(c):
+        if self.load_error:
+            message(c, self.f, _v(self.LOAD_ERROR_HEAD), color=theme.RED, body=_(
+                "%s. Go back and open it again to try once more.") % self.load_error.rstrip("."))
             return
         st = self.stats or {}
+        top = CONTENT.top + 2
         if not self.findings and (st.get("no_games_folder") or not st.get("checked")):
-            text(c, self.f.h3, check_result(st, self.findings, self.deep)[0] + ".", (56, 86), theme.AMBER)
+            message(c, self.f, check_result(st, self.findings, self.deep)[0] + ".", color=theme.AMBER)
             return
         dmg = sum(1 for f in self.findings if f["severity"] == "damaged")
         dif = len(self.findings) - dmg
@@ -414,23 +415,23 @@ class AuditScreen(ListScreen):
         if st.get("unverified"):
             head += unverified_line(st) + ". "
         if not self.findings:
-            text(c, self.f.h3, head + (_("Everything looks right.") if self.deep and not not_fully_checked(st)
-                                       else _("Nothing wrong found.")), (56, 86), theme.GREEN)
-            if st.get("unmatched"):
-                text(c, self.f.body, _("%s: only their tracks and disc images were looked at.") % unmatched_line(st),
-                     (56, 124), theme.DIM)
+            message(c, self.f, _("Everything looks right.") if self.deep and not not_fully_checked(st)
+                    else _("Nothing wrong found."), meta=head.strip(), body=_(
+                        "%s: only their tracks and disc images were looked at.") % unmatched_line(st)
+                    if st.get("unmatched") else "")
             return
-        text(c, self.f.h3, head, (56, 86), theme.TEXT)
-        x = 56 + int(measure(self.f.h3, head)) + 6
+        x = CONTENT.left
+        r = text(c, self.f.h3, head, (x, top), theme.TEXT, maxw=CONTENT.width)
+        x = r.right + 6
         if dmg:
-            r = text(c, self.f.h3, _n("%d damaged", "%d damaged", dmg) % dmg, (x, 86), theme.RED)
+            r = text(c, self.f.h3, _n("%d damaged", "%d damaged", dmg) % dmg, (x, top), theme.RED)
             x = r.right + 16
         if dif:
-            text(c, self.f.h3, _n("%d differ from RomM", "%d differ from RomM", dif) % dif, (x, 86), theme.AMBER)
-        self.draw_rows(c, 124, self.ROWS)
+            text(c, self.f.h3, _n("%d differ from RomM", "%d differ from RomM", dif) % dif, (x, top), theme.AMBER)
+        self.draw_rows(c, ROWS_TOP, self.ROWS)
 
     def draw_rows(self, c, y, rows):
-        for i, r, on in self.row_rects(y, gap=6, rows=rows):
+        for i, r, on in self.row_rects(y, x=CONTENT.left, w=CONTENT.width, gap=ROW_GAP, rows=rows):
             f = self.findings[i]
             col = theme.RED if f["severity"] == "damaged" else theme.AMBER
             queued = f["path"] in self.queued
@@ -439,7 +440,7 @@ class AuditScreen(ListScreen):
                      tag=(self.queued.tag(f["path"]) if isinstance(self.queued, QueuedAgain) else _("queued")) if queued
                      else f["system"],
                      tag_color=theme.GREEN if queued else theme.DIM,
-                     mark=lambda ctr, f=f, col=col: self.draw_pick(c, f, ctr) or circle(c, col, ctr, 5) or True)
+                     mark=lambda ctr, f=f, col=col: self.draw_pick(c, f, ctr) or need_mark(c, ctr, col))
 
 
 DOOR = {"door": "unseen"}            # the row under the findings: Games ES can't see
@@ -466,7 +467,7 @@ class CheckScreen(AuditScreen):
     panel (damaged first; files changed since drop out), each one downloadable again, and under
     them the way into Games ES can't see. Y runs a quick check; X Actions has the full check and
     downloads every damaged game again."""
-    ROWS, ROW_H = 8, 58
+    ROWS, ROW_H = 9, 56
     base = 0
 
     def __init__(self, app):
@@ -590,7 +591,7 @@ class CheckScreen(AuditScreen):
              for f in self.findings] + \
             [(_("Games ES can't see"), _("Archives a system doesn't take, games in the wrong folder"), "")] + \
             ([(_("Not fully checked"), " · ".join(self.notes()), "")] if self.notes() else [])
-        lst, pan = split(need_width(self.f, rows, mark=self.showing_picks()))
+        lst, pan = split()
         self.BUBBLE_AT = bubble_at(lst)
         if not a:
             list_head(c, self.f, lst, _("Not checked yet"))
@@ -608,13 +609,13 @@ class CheckScreen(AuditScreen):
             else:       # a quick check can't vouch for checksums, nor any check for games it couldn't compare
                 list_head(c, self.f, lst, _("Every game here looks right") if a.get("deep") and not not_fully_checked(st)
                           else _("Nothing wrong found"), note, color=theme.GREEN)
-        for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width):
+        for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width, gap=ROW_GAP):
             f = items[i]
             if f is CHECK:
-                list_row(c, self.f, r, on, rows[i][0], rows[i][1], slot="check-now", chevron=True, box=theme.BG2)
+                list_row(c, self.f, r, on, rows[i][0], rows[i][1], slot="check-now", chevron=True)
                 continue
             if f is NOTES:
-                list_row(c, self.f, r, on, rows[i][0], rows[i][1], box=theme.BG2, slot="check-notes")
+                list_row(c, self.f, r, on, rows[i][0], rows[i][1], slot="check-notes")
                 continue
             if f is DOOR:
                 n = self.unseen
@@ -622,18 +623,17 @@ class CheckScreen(AuditScreen):
                                                                     else ("", None))
                 if self.unseen_err is not None:
                     st_, col = _("Couldn't look"), theme.AMBER
-                list_row(c, self.f, r, on, rows[i][0], rows[i][1], st_, col, slot="check-door", chevron=True,
-                         box=theme.BG2)
+                list_row(c, self.f, r, on, rows[i][0], rows[i][1], st_, col, slot="check-door", chevron=True)
                 continue
             col = getattr(theme, self.kind(f)[1])
             queued = f["path"] in self.queued
             failed = not queued and isinstance(self.queued, QueuedAgain) and self.queued.failed(f["path"])
-            list_row(c, self.f, r, on, rows[i][0], rows[i][1], sub_color=col, slot="check",
-                     tag=(self.queued.tag(f["path"]) if isinstance(self.queued, QueuedAgain) else _("queued")) if queued
-                     else _("failed") if failed else rows[i][2],
-                     tag_color=theme.GREEN if queued else theme.RED if failed else theme.DIM,
-                     mark=(lambda ctr, f=f: self.draw_pick(c, f, ctr)) if self.showing_picks() else None)
-            state_stripe(c, r, col)                  # red or amber, as Activity marks its rows
+            # its system as the row's state words; queued again or failed: a tag in that colour instead
+            tag = (self.queued.tag(f["path"]) if isinstance(self.queued, QueuedAgain) else _("queued")) if queued \
+                else _("failed") if failed else None
+            list_row(c, self.f, r, on, rows[i][0], rows[i][1], "" if tag else rows[i][2], sub_color=col, slot="check",
+                     tag=tag, tag_color=theme.GREEN if queued else theme.RED,
+                     mark=lambda ctr, f=f, col=col: self.draw_pick(c, f, ctr) or need_mark(c, ctr, col))
         self.draw_panel(c, pan, self.current())
 
     def draw_panel(self, c, pan, it):
@@ -646,16 +646,16 @@ class CheckScreen(AuditScreen):
             else:
                 p.title(_("Games ES can't see"), _("Looking…") if n is None else files_count(n) if n else
                         _("ES sees every game file here"), theme.AMBER if n else theme.GREEN if n == 0 else None)
-            p.prose(_("Archives in a system that doesn't take them, and games in another system's folder. "
-                      "Unpack them, move them where they belong, or delete them."), lines=4)
+            p.lead(_("Archives in a system that doesn't take them, and games in another system's folder. "
+                     "Unpack them, move them where they belong, or delete them."), lines=4)
             return
         if it is CHECK:
             p.title(_("Check games"), _("Not checked yet"))
-            p.prose(_("Quick check looks for missing tracks, damaged zips and cut-short discs, and compares "
+            p.lead(_("Quick check looks for missing tracks, damaged zips and cut-short discs, and compares "
                       "sizes with RomM: a few minutes. Full check (in Actions) also checksums every file: hours "
                       "for a big library."), lines=5)
-            p.prose(_("What it finds stays here until the next check. Damaged games can be downloaded again; "
-                      "saves follow."), lines=3)
+            p.lead(_("What it finds stays here until the next check. Damaged games can be downloaded again; "
+                     "saves follow."))
             return
         if it is NOTES:
             st = self.stats or {}
@@ -697,7 +697,7 @@ class CheckScreen(AuditScreen):
         p.prose(it["problem"].replace(" · ", ". ") + ".", label=_("What's wrong"), lines=3)
         if failed:
             p.prose(failed.rstrip(".") + ".", label=_("Downloading it again failed"), lines=3)
-        p.prose(_v(WHY_IO) if it.get("io_error") else
+        p.lead(_v(WHY_IO) if it.get("io_error") else
                 _("RomM has no game under this file name, so it can't be downloaded again from here.")
                 if not it.get("rom") else _v(WHY.get(it["severity"], "")) + ("" if self.ours(it) else
                 " " + _("It isn't as RomM-o-Cera downloaded it (put here another way, or changed since): downloading it "

@@ -3,10 +3,10 @@ import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import theme
-from rbui.draw import card, hline, measure, meter, rrect, scroll_text, scrollbar, state_stripe, text
+from rbui.draw import fit_line, hline, measure, meter, scroll_text, scrollbar, text
 from rbui.theme import T, W
-from rbui.widgets.chips import switch
-from rbui.widgets.layout import heading, list_head, list_row, split, ROWS_TOP
+from rbui.widgets.rows import (BOTTOM, head_row, lead_help, M, row_h, row_height, ROW_GAP, side_title, SIDE_X, spot_row,
+                               TOP as ROWS_Y)
 from rbui.screens.base import ListScreen, Screen
 from rbui.screens.text_input import TextInputScreen
 from rbui.modals import Confirm
@@ -56,11 +56,21 @@ class MusicScreen(ListScreen):
     """Menu music: a switch, the space it may take, and the sources that feed it (your RomM
     favourites, the games on this box, RomM playlists, single games, saved mixes). Each source is
     a switch; what's switched on adds up, and the app keeps its folder in EmulationStation's music
-    folder in step. The card on top says what's there and what the last sync did; the panel on
-    the right, what the selected row means."""
-    HEAD = pygame.Rect(32, 80, W - 64, 82)
-    LIST = pygame.Rect(32, 176, 584, 480)
-    ROW_H, ROWS = 58, 7
+    folder in step. The master row on top says what's there; the column on the right, what the
+    selected row means and, at its foot, what the last sync did."""
+    LIST_W = 712                # the rows, as wide as Settings' (the help column beside them)
+    ROW_H, ROWS = 56, 8         # a row and the gap under it (row_h() + ROW_GAP at Default)
+
+    @property
+    def HEAD(self):
+        """The master switch's row, on top: it stays while the sources scroll."""
+        return pygame.Rect(M, ROWS_Y, self.LIST_W, row_h())
+
+    @property
+    def LIST(self):
+        """Where the sources go, under the master row."""
+        top = ROWS_Y + row_h() + ROW_GAP + 4
+        return pygame.Rect(M, top, self.LIST_W, BOTTOM - top)
 
     def __init__(self, app):
         super().__init__(app)
@@ -246,7 +256,7 @@ class MusicScreen(ListScreen):
     # ---------------------------------------------------------------- drawing
 
     def summary(self):
-        """The master card's two lines: (what's in the menus, colour), (what the sync is doing or did, colour)."""
+        """The master row's sub-line and the sync's line: (what's in the menus, colour), (what the sync is doing or did, colour)."""
         app, m = self.app, self.app.music
         st = rommlib.music_status()
         res = m["result"] or {}
@@ -281,42 +291,48 @@ class MusicScreen(ListScreen):
 
     # a heading above the row with this key (shown through _v())
     SECTIONS = {"favourites": N_("What plays in the menus"), "cap": N_("Space")}
-    SECTION_H = 34
+    SECTION_H = 34              # a heading above a section's first row (grows with the text)
 
     def placed(self, rows, first):
-        """[(row index, y)] of the rows under the master card from `first` on, as far as they fit,
+        """[(row index, y)] of the rows under the master row from `first` on, as far as they fit,
         and [(heading, y)] above the ones that start a section."""
         out, heads, y = [], [], self.LIST.top
         for i in range(first, len(rows)):
             title = self.SECTIONS.get(rows[i][0])
-            h = self.SECTION_H if title else 0
-            if y + h + self.ROW_H - 6 > self.LIST.bottom:
+            h = T(self.SECTION_H) if title else 0
+            rh = self.row_size(rows[i])
+            if y + h + rh > self.LIST.bottom:
                 break
             if title:
                 heads.append((_v(title), y))
             out.append((i, y + h))
-            y += h + self.ROW_H
+            y += h + rh + ROW_GAP
         return out, heads
+
+    def row_value(self, row):
+        """A row's value at its right: On or Off for a source, the space for the cap's."""
+        key, on, ok = row[0], row[3], row[4]
+        if key == "cap":
+            return cap_label(self.app.cfg["menu_music_cap_gb"])
+        return "" if on is None or not (ok or on) else _("On") if on else _("Off")
+
+    def row_size(self, row):
+        """A row's height: a line more when its sub-line needs two (larger text, a long language)."""
+        return row_height(self.f, self.LIST_W, row[1], row[2], self.row_value(row),
+                          chevron=row[0] in ("add_game", "new_mix"))
 
     def draw(self, c):
         app, f = self.app, self.f
         rows = self.rows()
         self.clamp()
-        # the master switch: one card across the top
+        # the master switch: a row of its own on top, its sub-line what's in the menus now
         hr = self.HEAD
         on = bool(app.cfg["menu_music"])
-        card(c, hr, self.sel == 0)
         app.hit(hr, lambda: self.tap_now(0))
-        switch(c, (hr.left + 22, hr.top + 18, 52, 26), on)
-        (line, col), (note, ncol) = self.summary()
-        nr = text(c, f.small, note, (hr.right - 22, hr.top + 20), ncol, "topright", maxw=hr.width // 2)
-        text(c, f.h2, _("Menu music"), (hr.left + 92, hr.top + 10), theme.TEXT,
-             maxw=(nr.left if note else hr.right) - 112 - hr.left)
-        st, cap = rommlib.music_status(), rommlib.music_cap_bytes(app.cfg)
-        bar = st["tracks"] and cap < 1 << 60
-        text(c, f.small, line, (hr.left + 92, hr.top + 46), col, maxw=hr.width - 114 - (260 if bar else 0))
-        if bar:
-            meter(c, (hr.right - 22 - 240, hr.top + 56, 240, 8), [(min(1.0, st["bytes"] / cap), theme.ACCENT)])
+        (line, col), note = self.summary()
+        spot_row(c, f, hr, _("Menu music"), line, _("On") if on else _("Off"), self.sel == 0, sub_color=col,
+                 slot="music-master")
+        self.draw_side(c, rows[min(self.sel, len(rows) - 1)], note)
         if self.load_error and self.stats == {}:
             self.draw_load_error(c, self.LIST.top + 8)
             return
@@ -328,41 +344,48 @@ class MusicScreen(ListScreen):
             first += 1
             placed, heads = self.placed(rows, first)
         self.scroll = first
+        lst = self.LIST
+        sh = f.small.get_height() / theme.K
         for title, y in heads:
-            text(c, f.small, title, (self.LIST.left + 4, y + 8), theme.ACCENT_HI)
-            hline(c, theme.LINE, (self.LIST.left + 12 + measure(f.small, title), y + 18), (self.LIST.right, y + 18))
+            ty = y + T(self.SECTION_H) - 8 - sh
+            t = text(c, f.small, title, (lst.left + 4, ty), theme.DIM)
+            hline(c, theme.LINE, (t.right + 12, ty + sh / 2), (lst.right, ty + sh / 2))
         for i, y in placed:
             key, label, sub, on, ok = rows[i]
-            r = pygame.Rect(self.LIST.left, y, self.LIST.width, self.ROW_H - 6)
+            r = pygame.Rect(lst.left, y, lst.width, self.row_size(rows[i]))
             app.hit(r, lambda i=i: self.tap_now(i))
-            status = cap_label(app.cfg["menu_music_cap_gb"]) if key == "cap" else ""
-            list_row(c, f, r, i == self.sel, label, sub, status, theme.TEXT if i == self.sel else theme.DIM, slot="music-row",
-                     box=theme.PANEL, label_color=None if ok else theme.FAINT, sub_color=None if ok else theme.AMBER,
-                     chevron=key in ("add_game", "new_mix"))
-            if on is not None and ok:
-                switch(c, (r.right - 74, r.centery - 13, 52, 26), on)
+            spot_row(c, f, r, label, sub, self.row_value(rows[i]), i == self.sel, chevron=key in ("add_game", "new_mix"),
+                     sub_color=None if ok else theme.AMBER, enabled=ok, slot=("music-row", key))
         n = len(rows) - 1
         if len(placed) < n:
-            scrollbar(c, (self.LIST.right + 6, self.LIST.top, 4, self.LIST.height), len(placed) / n, (first - 1) / max(1, n - len(placed)))
-        p = pygame.Rect(640, self.LIST.top, W - 32 - 640, self.LIST.height)
-        rrect(c, theme.PANEL, p, 16)
-        self.panel(c, p, rows[min(self.sel, len(rows) - 1)])
+            scrollbar(c, (lst.right + 8, lst.top, 4, lst.height), len(placed) / n, (first - 1) / max(1, n - len(placed)))
 
-    def panel(self, c, p, row):
-        f = self.f
+    def draw_side(self, c, row, note):
+        """Beside the rows: the focused row's name and what it means in the lead style; at the
+        foot, after a rule, how the last sync went, the space the tracks take and what RomM has."""
+        app, f = self.app, self.f
         key, label, ok = row[0], row[1], row[4]
-        kind = key.partition(":")[0]
-        top = p.top + 72 + heading(c, f.h2, label, (p.left + 28, p.top + 22), p.width - 56)
-        body = self.about(kind, key, ok)
-        scroll_text(c, f.body, body, (p.left + 28, top, p.width - 56, p.bottom - 84 - top), theme.DIM,
-                    bg=theme.PANEL, line_h=26, slot=("music-panel", key), key=key)
-        hline(c, theme.LINE, (p.left + 28, p.bottom - 74), (p.right - 28, p.bottom - 74))
-        st = self.stats or {}
-        foot = (_("RomM has %(tracks)s, %(time)s of music") % {"tracks": plural_tracks(st.get("total_tracks") or 0),
-                                                 "time": minutes(st.get("total_duration_seconds"))}
-                if st.get("total_tracks") else _("Loading what RomM has…") if self.stats is None else
+        x0, x1 = SIDE_X, W - M
+        st, cap = rommlib.music_status(), rommlib.music_cap_bytes(app.cfg)
+        bar = bool(st["tracks"]) and cap < 1 << 60
+        stats = self.stats or {}
+        romm = (_("RomM has %(tracks)s, %(time)s of music") % {"tracks": plural_tracks(stats.get("total_tracks") or 0),
+                                                              "time": minutes(stats.get("total_duration_seconds"))}
+                if stats.get("total_tracks") else _("Loading what RomM has…") if self.stats is None else
                 _("RomM has no soundtracks yet"))
-        text(c, f.body, foot, (p.left + 28, p.bottom - 38), theme.DIM, "midleft", maxw=p.width - 56)
+        foot = [(romm, theme.DIM)] + ([note] if note[0] else [])
+        ph = T(26)
+        a = BOTTOM - len(foot) * ph - (16 if bar else 0) - 14
+        y = side_title(c, f, x0, ROWS_Y + 2, x1 - x0, label if key != "on" else _("Menu music"))
+        lead_help(c, f, (x0, y + 14, x1 - x0, a - 24 - (y + 14)), self.about(key.partition(":")[0], key, ok),
+                  key=key, slot=("music-help", key))
+        hline(c, theme.LINE, (x0, a), (x1, a))
+        y = a + 14
+        for words, col in foot:
+            fit_line(c, words, (x0, y), col, x1 - x0, (f.small, f.tiny), bg=theme.BG, slot=("music-foot", y))
+            y += ph
+        if bar:
+            meter(c, (x0, y + 4, x1 - x0, 6), [(min(1.0, st["bytes"] / cap), theme.DIM)])
 
     def about(self, kind, key, ok):
         if not ok:
@@ -374,7 +397,7 @@ class MusicScreen(ListScreen):
                     "track is there, Batocera's own songs don't play; turn this off and they return. Music of your "
                     "own in that folder is never touched."),
             "cap": _("The most room these tracks take. When what you've chosen is bigger, every album keeps some of "
-                     "its tracks and the card above says how many were left out. Downloads also stop before the space "
+                     "its tracks and this screen says how many were left out. Downloads also stop before the space "
                      "to keep free on the drive (Settings, Downloads) is touched."),
             "favourites": _("Every track you've starred in RomM's jukebox. Star or unstar there, and the box follows "
                             "the next time the app opens or you press Sync now."),
@@ -483,42 +506,51 @@ class MusicPickScreen(ListScreen):
         self.sel = i
         self.action("ok")
 
+    TICK_W = 34                 # the tick boxes' column, left of the rows (picking many)
+
     def draw(self, c):
         f = self.f
-        lst, pan = split()
         rows = self.listed()
         n = self.pick_count()
-        list_head(c, f, lst, self.title, "" if self.single else _n("{:,} picked", "{:,} picked", n).format(n) if n else
-                  _("None picked: any will do"))
-        if self.draw_load_error(c, ROWS_TOP + 8):
+        x0 = M + (0 if self.single else self.TICK_W)
+        lst = pygame.Rect(x0, ROWS_Y, M + MusicScreen.LIST_W - x0, BOTTOM - ROWS_Y)
+        hh = head_row(c, f, ROWS_Y, self.title, "{:,}".format(len(self.items)) if self.items else "",
+                      x0=M, x1=lst.right, right="" if self.single else _n("{:,} picked", "{:,} picked", n).format(n)
+                      if n else _("None picked: any will do"))
+        top = int(ROWS_Y + hh + T(16))
+        self.draw_side(c)
+        if self.draw_load_error(c, top + 8):
             return
         if self.items is None:
-            text(c, f.body, _("Loading…"), (lst.left + 8, ROWS_TOP + 12), theme.DIM)
+            text(c, f.body, _("Loading…"), (M, top + 12), theme.DIM)
         elif not rows:
-            text(c, f.body, _("Nothing to pick here"), (lst.left + 8, ROWS_TOP + 12), theme.DIM)
+            text(c, f.body, _("Nothing to pick here"), (M, top + 12), theme.DIM)
         self.clamp()
-        for i in self.visible():
+        pitch = row_h() + ROW_GAP
+        fit = max(1, (BOTTOM - top + ROW_GAP) // pitch)
+        for i in self.visible(fit):
             row = rows[i]
-            r = pygame.Rect(lst.left, ROWS_TOP + (i - self.scroll) * self.ROW_H, lst.width, self.ROW_H - 6)
-            self.app.hit(r, lambda i=i: self.tap_row(i))
-            list_row(c, f, r, i == self.sel, row["label"], row.get("note") or "", plural_tracks(row["count"]), theme.DIM,
-                     slot="music-pick", mark=(lambda ctr, row=row: self.draw_pick(c, row, ctr)) if not self.single else None)
-        if len(rows) > self.ROWS:
-            scrollbar(c, (lst.right + 6, ROWS_TOP, 4, self.ROW_H * self.ROWS - 6), self.ROWS / len(rows),
-                      self.scroll / max(1, len(rows) - self.ROWS))
-        rrect(c, theme.PANEL, pan, 16)
-        extra = heading(c, f.h2, self.title, (pan.left + 28, pan.top + 22), pan.width - 56)
-        scroll_text(c, f.body, self.about, (pan.left + 28, pan.top + 72 + extra, pan.width - 56, pan.height - 100 - extra),
-                    theme.DIM,
-                    bg=theme.PANEL, line_h=26, slot="music-pick-about")
+            r = pygame.Rect(lst.left, top + (i - self.scroll) * pitch, lst.width, row_h())
+            self.app.hit(r.union((M, r.top, 1, r.height)), lambda i=i: self.tap_row(i))
+            if not self.single:
+                self.draw_pick(c, row, (M + 11, r.centery))
+            spot_row(c, f, r, row["label"], row.get("note") or "", plural_tracks(row["count"]), i == self.sel,
+                     slot="music-pick")
+        if len(rows) > fit:
+            scrollbar(c, (lst.right + 8, top, 4, fit * pitch - ROW_GAP), fit / len(rows),
+                      self.scroll / max(1, len(rows) - fit))
+
+    def draw_side(self, c):
+        f = self.f
+        x0, x1 = SIDE_X, W - M
+        y = side_title(c, f, x0, ROWS_Y + 2, x1 - x0, self.title)
+        lead_help(c, f, (x0, y + 14, x1 - x0, BOTTOM - (y + 14)), self.about, slot="music-pick-about")
 
 
 class MixScreen(Screen):
     """A mix being made or changed: its name, a row per facet (each opens its values to tick), the
-    longest track, Save and, for one that exists, Delete. The card on top counts the tracks that
+    longest track, Save and, for one that exists, Delete. The head on top counts the tracks that
     fit as the picks change."""
-    HEAD = MusicScreen.HEAD
-    LIST = MusicScreen.LIST
     ROW_H = 54
     # (key, its row, RomM's facet, what it picks); the row and what it picks shown through _v()
     FACETS = (("game_genre", N_("Game genre"), "game-genres", N_("Tracks from games of these genres")),
@@ -693,8 +725,8 @@ class MixScreen(Screen):
 
     def draw(self, c):
         app, f = self.app, self.f
-        hr = self.HEAD
-        card(c, hr)
+        x1 = M + MusicScreen.LIST_W
+        # on top, as a list's head: how much fits what's picked, live
         if self.count is None:
             line = _("Counting what fits…")
         else:
@@ -702,30 +734,32 @@ class MixScreen(Screen):
             size = secs * rommlib.music_status()["rate"]
             line = _n("{n:,} track fits · {time} · about {size}", "{n:,} tracks fit · {time} · about {size}", n).format(
                 n=n, time=minutes(secs), size=human_size(size)) if n else _("Nothing in RomM fits this yet")
-        text(c, f.h2, line, (hr.left + 20, hr.top + 12), theme.TEXT, maxw=hr.width - 40)
-        text(c, f.small, _("A track fits when it matches one pick in every row that has any"), (hr.left + 20, hr.bottom - 28),
-             theme.FAINT, maxw=hr.width - 40)
+        fit_line(c, line, (M, ROWS_Y), theme.TEXT, x1 - M, (f.h3, f.body), bg=theme.BG, slot="mix-count")
+        y = ROWS_Y + f.h3.get_height() / theme.K + 2
+        fit_line(c, _("A track fits when it matches one pick in every row that has any"), (M, y), theme.DIM, x1 - M,
+                 (f.small, f.tiny), bg=theme.BG, slot="mix-rule")
+        top = int(y + f.small.get_height() / theme.K + T(16))
         rows = self.rows()
         self.sel = min(self.sel, len(rows) - 1)
-        rh = T(self.ROW_H)                       # larger text: taller rows, and they scroll when they don't all fit
-        fit = max(1, (self.LIST.height + 6) // rh)
-        top = getattr(self, "top", 0)            # the first row shown: moves only to keep the picked one in view
-        top = self.top = min(max(min(top, self.sel), self.sel - fit + 1), max(0, len(rows) - fit))
+        rh = row_h() + ROW_GAP                   # larger text: taller rows, and they scroll when they don't all fit
+        fit = max(1, (BOTTOM - top + ROW_GAP) // rh)
+        top_i = getattr(self, "top", 0)          # the first row shown: moves only to keep the picked one in view
+        top_i = self.top = min(max(min(top_i, self.sel), self.sel - fit + 1), max(0, len(rows) - fit))
         if len(rows) > fit:
-            scrollbar(c, (self.LIST.right + 6, self.LIST.top, 4, fit * rh - 6), fit / len(rows), top / (len(rows) - fit))
+            scrollbar(c, (x1 + 8, top, 4, fit * rh - ROW_GAP), fit / len(rows), top_i / (len(rows) - fit))
         for i, (key, label, value) in enumerate(rows):
-            if not top <= i < top + fit:
+            if not top_i <= i < top_i + fit:
                 continue
-            r = pygame.Rect(self.LIST.left, self.LIST.top + (i - top) * rh, self.LIST.width, rh - 6)
+            r = pygame.Rect(M, top + (i - top_i) * rh, x1 - M, row_h())
             app.hit(r, lambda i=i: self.tap_now(i))
-            list_row(c, f, r, i == self.sel, label, value, slot="mix-row", box=theme.PANEL,
-                     label_color=theme.RED if key == "delete" else None, chevron=key not in ("save", "delete", "length"))
-            state_stripe(c, r, theme.ACCENT if key == "save" else theme.LINE)
-        p = pygame.Rect(640, self.LIST.top, W - 32 - 640, self.LIST.height)
-        rrect(c, theme.PANEL, p, 16)
-        text(c, f.h2, self.title(), (p.left + 28, p.top + 22), theme.TEXT, maxw=p.width - 56)
-        scroll_text(c, f.body,
-                    _("A mix is every track in RomM that fits what you pick here, so soundtracks added later that fit "
-                      "arrive by themselves. Pick nothing in a row and it doesn't narrow the mix. Mixes are saved on "
-                      "this box."), (p.left + 28, p.top + 72, p.width - 56, p.height - 100), theme.DIM, bg=theme.PANEL,
-                    line_h=26, slot="mix-about")
+            if key in ("save", "delete"):            # an action: its name, and what it does under it
+                spot_row(c, f, r, label, value, "", i == self.sel, slot=("mix-row", key),
+                         name_color=theme.RED if key == "delete" else None)
+            else:
+                spot_row(c, f, r, label, "", value, i == self.sel, chevron=key != "length", slot=("mix-row", key))
+        x0, xr = SIDE_X, W - M
+        y = side_title(c, f, x0, ROWS_Y + 2, xr - x0, self.title())
+        lead_help(c, f, (x0, y + 14, xr - x0, BOTTOM - (y + 14)),
+                  _("A mix is every track in RomM that fits what you pick here, so soundtracks added later that fit "
+                    "arrive by themselves. Pick nothing in a row and it doesn't narrow the mix. Mixes are saved on "
+                    "this box."), slot="mix-about")
