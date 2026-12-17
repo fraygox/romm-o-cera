@@ -10,15 +10,19 @@ RomM calls this its jukebox: the audio files in a game's `soundtrack/` folder
 
 ## Listening in the app
 
-Music opens on what there is to listen to, top to bottom:
+Music opens on what there is to listen to. Two rows stay at the top while the
+shelves scroll under them:
 
+- **Browse by:** how the shelves below are grouped, as tabs: **Systems**,
+  **Game genres**, **Composers**, **Decades** or **A–Z**. Left and right on
+  that row change it; **L** and **R** change it from anywhere on the screen.
 - **Places:** **Shuffle everything** (every track in RomM, in a new order each
   time), **Search**, and **Menu music**, which says whether it's on and opens
   [its screen](#menu-music). While something plays, **Now playing** comes
   first.
-- **Browse by:** how the shelves below are grouped, as tabs: **Systems**,
-  **Game genres**, **Composers**, **Decades** or **A–Z**. Left and right on
-  that row change it; **L** and **R** change it from anywhere on the screen.
+
+Then, top to bottom:
+
 - **Your lists:** your RomM favourites and playlists (with a token that may
   read them, [below](#favourites-and-playlists-need-a-token-that-may-read-them))
   and the mixes you saved, each shown by the covers its tracks are from.

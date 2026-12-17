@@ -78,8 +78,9 @@
   away with the pad or arrow keys, or press Start for the full list of
   results ([Controls](controls.md#on-each-screen)). **Y** in a game list
   searches just that list's platform or collection.
-- In any list, **L2/R2** jump letter by letter and **L/R** or left/right
-  page ([Controls](controls.md#lists)).
+- In a list in name order, **L2/R2** jump letter by letter, and left/right
+  page through a long list; in a list of games **L/R** switch its tabs
+  ([Controls](controls.md#lists)).
 
 ### A list of games
 
@@ -88,7 +89,7 @@ other RomM lists all look the same:
 
 - Across the top, the focused game: its name, platform, year and maker, its
   description, and where it stands ("On this box, in roms/nes", "Not on this
-  box, 40 KB, 599.8 GB free here", or the download's progress), over its
+  box: 32 KB to download, 599.8 GB free", or the download's progress), over its
   screenshot. A note of yours in RomM, RomM's reason for recommending it, or
   another version of it already on the box shows beside a thin rule.
 - Under it, the tabs **All**, **On this box** and **Not here** (**L/R**, or
@@ -125,7 +126,7 @@ those left out, read as you scroll (no letter jumps there).
 Can't decide? Game night rolls a random game and shows it big across the top:
 a screenshot, name, platform, year, genre, how many can play, its description
 and whether it's on the box. **A** (or a tap on the picture) opens its page,
-where Play now or Download is the big button; **Y** rolls another, **B** goes
+where A plays or downloads it; **Y** rolls another, **B** goes
 back. The rolls you pass on stay on the shelf under it, left of the newest
 (the last four, until you leave): **left/right** brings one back.
 
@@ -187,7 +188,7 @@ collection gets the focus, once its games have been read).
   without a kind) and **Smart** (RomM's smart collections), each with its count. With
   more kinds than fit, the ones after Series share an **Others** tab. In every tab your
   RomM favourites come first, then A to Z (Top lists by their number).
-- **Looks**: **Cards** (a mosaic beside the whole name, nine to a screen), **Covers**
+- **Looks**: **Cards** (a mosaic beside the whole name, six to a screen at the Default text size), **Covers**
   (three covers each, ten to a screen) or **List** (a row each, with a bar for how much is
   here). Change it in **X Actions › View** on this screen, or in
   Settings (Appearance) as **Collections look**. Every look says how much is
@@ -263,15 +264,6 @@ The rules:
 - Smart collections (RomM 5 and newer) go on the Smart tab as named;
   RomM's virtual collections are on the last tab, RomM's lists.
 
-## The detail panel
-
-Beside every list: cover, description, players, release date and genre, how
-many RetroAchievements the game has, whether its manual comes along, and for
-disc games the format and what it becomes on the box, for example
-"2 discs, CUE/BIN (becomes CHD)", with the size once unpacked (exact when RomM
-lists the archive's contents, "~" when estimated). It also tells you when
-another region or revision of the game is already on the box.
-
 ## The game page
 
 **A** on a game anywhere (a list, a Home shelf, Game night, Backlog, Games
@@ -299,10 +291,13 @@ facts behind it (the hint bar names it too); there is no button for it on the pa
 Under it, tabs (**LB/RB**, or tap one), each shown only when there's
 something in it:
 
-- **About**: the facts: size (with what it takes unpacked) and format, or for
-  a game on the box its copy beside RomM's ("On this box: CHD · 257.0 MB", "In
-  RomM: ZIP · 300.0 MB"); region, manual, the folder it goes to, update and
-  DLC, soundtrack, and its other versions. A QR code at the right opens the
+- **About**: the facts: size (with what it takes unpacked: exact when RomM
+  lists the archive's contents, "~" when estimated) and format (for a disc
+  game, its discs and what it becomes here: "2 discs, CUE/BIN (becomes CHD)"),
+  or for a game on the box its copy beside RomM's ("On this box: CHD · 257.0
+  MB", "In RomM: ZIP · 300.0 MB"); region, release year, genre, players,
+  developer, manual, the folder it goes to, update and DLC, soundtrack, and
+  its other versions. A QR code at the right opens the
   game's page in RomM on your phone. When the description is too long for the
   top (or the text size is Large or Extra large), the rest of it starts the
   About tab, and **up/down** scroll it.
@@ -337,8 +332,9 @@ While picking several games, A still picks.
 When RomM has other versions of a game (rom hacks, translations, revisions, other
 regions), its page's About tab names them: "Versions: French v1.2, Hard
 Mode v2.0". **Y** lists them over the page, with what each is, its size and whether it's
-on this box. **A** on one shows it on the same page, and Y there leads back. A
-list's panel names them above its button for the selected game.
+on this box. **A** on one shows it on the same page, and Y there leads back. In
+a list, the top of the screen says when another version of the selected game
+is already on this box ("Already here").
 
 - Versions kept in the game's own folder in RomM, under `hack/` or `translation/`,
   count too: each downloads as a game of its own, next to the original. The app
@@ -605,8 +601,8 @@ hours), pause, resume, cancel, retry, or remove it from the list. The **X**
 menu pauses or resumes everything (a pause of everything ends by itself once
 nothing is left waiting or paused, so the next downloads you queue start), retries every failed download at once,
 runs a full [check](on-this-box.md#check-games) of the platforms the downloads
-went to (reading every file against RomM's checksums), and clears finished
-ones (so does **Y**). With 20 or more waiting, the line by the tabs also says how
+went to (reading every file against RomM's checksums), clears finished
+ones (so does **Y**) and opens **Conversions**. With 20 or more waiting, the line by the tabs also says how
 far along the queue is ("12 of 4,411 done") and, when there's room, what's
 left by platform.
 Pick several (X › Pick several) to pause, resume, cancel, retry or remove
@@ -631,8 +627,9 @@ it next, **X** takes it out; one that waits for room says so), what finished
 lately, and **Compress games already here** (**Y**) to pick games already on
 the box (it says how many could be smaller). With nothing downloading,
 Downloads has the same way in. A pause lasts until you resume, even
-across restarts; conversions also pause by themselves while a game runs. L2/R2
-opens **Conversions** ([On this box](on-this-box.md#conversions)). A
+across restarts; conversions also pause by themselves while a game runs.
+On the Downloads tab, **X Actions › Conversions** opens **Conversions**
+([On this box](on-this-box.md#conversions)). A
 conversion whose worker was killed or crashed halfway shows as queued again
 and starts over within seconds while the app is open (when it's closed, the
 next time the app starts or closes).

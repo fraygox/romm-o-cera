@@ -53,7 +53,6 @@ open-source games plus invented "lorem ipsum" titles, with generated covers.</su
   has it later. A game name in any script RomM holds is shown and saved
   safely. The translations are new and not yet checked by native speakers:
   corrections are welcome. → [Translating](docs/translating.md)
-  → [Translating](docs/translating.md)
 - **Download and play.** A game lands in the right `/userdata/roms/<system>/`
   folder, unpacked, checked against RomM's checksums, with its cover,
   description and manual in EmulationStation. **Play now** starts it as soon
@@ -98,7 +97,8 @@ open-source games plus invented "lorem ipsum" titles, with generated covers.</su
 - **Make it yours.** Button labels match your controller (Xbox, PlayStation,
   Nintendo) or keyboard; 26 colour themes in a picker that previews them
   live, OLED versions, a Custom theme of your own colours, or a theme that
-  follows your controller. Touch screens and mice work too.
+  follows your controller. Text comes in three sizes for the couch, and game
+  lists show as rows, compact rows or covers. Touch screens and mice work too.
   → [Themes](docs/themes.md), [Controls](docs/controls.md)
 - **Looks after itself.** Settings explain themselves and a QR code opens
   this documentation on your phone; updates install from the box (Stable or
@@ -114,11 +114,15 @@ All the details are on the **[documentation site](https://fraygox.github.io/romm
 
 In RomM, log in as the user whose library the box should see (a Viewer-level
 user is enough). Go to **Profile → Client API Tokens**, create a token with these
-scopes, and copy the token (`rmm_…`). The app only ever reads your library from RomM.
+scopes, and copy the token (`rmm_…`). The app reads your library from RomM and never
+changes it. Add `roms.user.write` and it also tells RomM what you played on the box
+(RomM 5.5 or newer; Settings → RomM server → Tell RomM what I play turns that off).
 
 ```
 me.read  roms.read  platforms.read  assets.read  collections.read  firmware.read  roms.user.read
 ```
+
+Pairing by scanning a code (step 3) asks RomM for the scopes itself, that one included.
 
 ### 2. Put the app on the box
 

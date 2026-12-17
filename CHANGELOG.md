@@ -3,6 +3,22 @@
 Every stable release. Nightly builds: the commits on main since the last one.
 Releases up to v0.8.0: [GitHub Releases](https://github.com/fraygox/romm-o-cera/releases).
 
+## Unreleased
+
+### What moved, if you're updating from v0.20.0
+- **A** on a Home shelf or in a list of games plays a game that is on this box, and opens the page of one that isn't. A game's page has no Download button: A downloads, plays, pauses or resumes, as the line under the title and the hint bar say.
+- **Y** is Search in every list of games (a platform's, a collection, Backlog), and on Platforms and Collections. On Home, Y is still Game night.
+- How a list looks is under **X Actions › View** in the list itself, and in Settings › Appearance: **Game lists look** (List, Compact or Covers) and **Collections look** (Cards, Covers or List).
+- **Game night**: LB and RB change how many are playing (the tabs); Y rolls again.
+- A question that deletes or replaces something opens on **Keep**: move to the red choice, then press A. B always keeps.
+- Activity's **Conversions** is under **X Actions**.
+- In Collections, each kind (Top lists, Themes, Series, your own) is a tab, and RomM's own groupings and your RomM lists (Backlog, Now Playing, Your status) are the last tab, **RomM's lists**.
+- Text is a little larger at the default size, and Settings › Appearance › **Text size** makes it larger still (Large, Extra large).
+
+### Good to know
+- **Collections look** replaces the Collections tile size setting. A tile size you had set is ignored, and Collections opens as Cards; pick another look in Settings › Appearance or X Actions › View.
+- **Tell RomM what I play** is on by default, but it needs RomM 5.5 or newer and a token allowed to write your game data. A box paired before this version doesn't have that permission: nothing is sent until you pair again by scanning a code (Settings › RomM server › Pair by scanning a code), and the Tell RomM what I play row says so meanwhile. A typed token needs the `roms.user.write` scope.
+
 ## v0.20.0 (2026-12-16)
 
 Ten languages, games sent from RomM arrive with the app closed, collections kept on the box, and multi-disc sets told apart properly

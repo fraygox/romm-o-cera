@@ -50,14 +50,14 @@ L/R do, Esc goes back. The letters type there, so **F2** stands in for Y
 - In a list of games or files, tap a row to select it, and tap it again to
   open it. While picking, one tap picks or unpicks it. A cover on a shelf
   (Home, Collections) works the same way: the first tap shows the game or
-  collection in the panel, the second opens it.
+  collection in the spotlight at the top, the second opens it.
 - Tapping the last cover in view on a shelf brings the next one into view
   (and the first one, the one before it), so a finger reaches a whole shelf.
 - A second tap that lands on something the first tap only just opened (a
   dialog's button, a setting in the section you opened) is ignored for a
   moment, so a double tap never deletes or changes anything by itself.
 - Everything else takes one tap: Home's pills (Search, Platforms, Settings…),
-  platform cards, On this box's tabs, Space's tiles, Settings' sections and
+  platform cards, On this box's tabs, Settings' sections and
   rows, menu entries, keyboard keys and dialog buttons.
 - Tap a button in the hint bar to press it, including **Home** and
   **Activity** at its right end.
@@ -82,10 +82,8 @@ Every list moves the same way:
 
 - **Up/down** move a row; **L/R** (PgUp/PgDn) and **left/right** move a
   page. In Collections, **L/R** switch tabs and the d-pad moves around the
-  grid (RomM's own groupings are the last tab, RomM's lists);
-  on the tiles above Space's list they move between the
-  tiles; and the platform cards and theme cards are grids, where left/right
-  move one card. On a game's page they go to the previous or next game.
+  grid (RomM's own groupings are the last tab, RomM's lists); the platform
+  cards and theme cards are grids, where left/right move one card. On a game's page they go to the previous or next game.
   In a list of games (a platform's, a collection, Backlog, search results)
   **L/R** switch the All / On this box / Not here tabs instead; in its Covers
   look left/right move one cover and up/down a row of ten.
@@ -146,12 +144,11 @@ tapped.
 | Backlog | A game on the box: Play now; another: its page | Actions: download my backlog, the game's page, free up space, view, show. L/R: All / On this box / Not here | Find a game in the list | |
 | Search keyboard | Type the key | Delete | Space | |
 | Text fields | Type the key | Delete | Shift | |
-| Activity (downloads; LB RB: the tabs) | That download's options (a finished game: Play now; nothing downloading: Compress games) | Actions: pause or resume all, retry the failed, check the platforms downloaded to, clear finished, pick several | Clear finished | Conversions |
-| Activity (compressing; LB RB: the tabs) | Pause or resume; a queued one: convert next; Compress games | Stop this one; a queued one: take it out | Compress games | Conversions |
+| Activity (downloads; LB RB: the tabs) | That download's options (a finished game: Play now; nothing downloading: Compress games) | Actions: pause or resume all, retry the failed, check the platforms downloaded to, clear finished, Conversions, pick several | Clear finished | |
+| Activity (compressing; LB RB: the tabs) | Pause or resume; a queued one: convert next; Compress games | Stop this one; a queued one: take it out | Compress games | |
 | Conversions | Options: convert next, remove from the queue, try again | Start now | Clear finished | |
 | On this box | Open the row in its section's screen (LB RB: the tabs) | | | |
 | Games from RomM | The game's page (play now; X: delete, download again, more like this) | Actions: sort, pick several | Sort | A–Z (by name) |
-| Space | Open / free up space in that system | | | |
 | Free up space | Pick | Actions: delete picked, pick enough to free 10–100 GB, sort | Sort | A–Z (by name) |
 | Leftovers | Delete it | Actions: delete all, pick several | Delete all | System |
 | Compress | That system's games (a can't-convert row: why) | Compress the whole system | | |

@@ -154,15 +154,15 @@ row then says what's on screen ("Default (now PlayStation)"). Both are
 described in [Themes](themes.md).
 
 **Text size** (in Appearance) is Default, Large or Extra large: how big the
-app's own text is, for reading from across the room. Large makes it about 15%
-bigger and Extra large about 30%. The rows of a list grow with the text, so a
+app's own text is, for reading from across the room. Large makes it about a
+tenth bigger than Default and Extra large about a fifth. The rows of a list grow with the text, so a
 list shows fewer of them at once; covers, tiles and the screen's layout keep
 their size, and a line too long for its place slides to show the rest. It
 takes effect at once, and Welcome doesn't ask for it.
 
 **Collections look** (in Appearance) is Cards (the default), Covers or List: how the
 [Collections](browsing-and-downloading.md#collections) screen shows your collections.
-Cards puts a mosaic beside the whole name, nine to a screen; Covers shows three of each
+Cards puts a mosaic beside the whole name, six to a screen at the Default text size; Covers shows three of each
 one's covers, ten to a screen; List a row each, the most at once. **X Actions › View** on
 the Collections screen switches it too. It takes effect at once.
 
@@ -274,7 +274,7 @@ file is saved in `/userdata/system/romm-browser/profiles/`.
 | `gpu` | `true` | draw the app with the graphics card, as often as the screen refreshes; `false`: on the processor (from the next start) |
 | `max_fps` | `0` | the most frames a second the app draws: `120`, `60` or `30`; `0`: no limit of its own |
 | `frame_counter` | `off` | a counter in the corner: `off`, `fps` (frames a second) or `profiler` (and what each frame's time goes on) |
-| `collections_look` | `cards` | the Collections screen's look: `covers` (three covers a tile, ten to a screen), `cards` (a mosaic beside the whole name, nine to a screen) or `list` (a row each); Actions on that screen switches it too |
+| `collections_look` | `cards` | the Collections screen's look: `covers` (three covers a tile, ten to a screen), `cards` (a mosaic beside the whole name, six to a screen at Default text size) or `list` (a row each); Actions on that screen switches it too |
 | `home_collections` | `recent` | the order of Home's Collections tab: `recent` (the ones opened lately on this box first) or `favourites` (your RomM favourites first); the rest follow from A to Z |
 | `game_look` | `list` | how every list of games shows them (a platform's games, a collection, Backlog, search results): `list` (rows with each game's name, region and size), `compact` (the same rows, more at once, under a short hero) or `covers` (ten covers across, two rows); X › View in a list switches it too |
 | `cache_limit_mb` | `1024` | cover cache cap in MB; least recently used covers are removed first (`0` = no cap) |

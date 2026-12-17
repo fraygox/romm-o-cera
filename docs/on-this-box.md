@@ -73,7 +73,7 @@ on listing it with nothing to start.
 
 ## Space
 
-The whole drive as one bar: games from RomM-o-Cera, games added another way,
+The top of On this box shows the whole drive as one bar: games from RomM-o-Cera, games added another way,
 media (covers, videos, manuals), and Batocera itself with your saves. The
 empty part is free space; its striped end is the **Keep free on disk**
 reserve (Settings) that downloads never use, so you can see how much is left
@@ -420,7 +420,7 @@ you leave RomM-o-Cera); game info RomM-o-Cera added follows a moved game.
 
 ## Conversions
 
-Also in Activity (L2/R2). The conversion running now, with its progress and
+Also in Activity (**X Actions › Conversions**). The conversion running now, with its progress and
 time left, then the queue and recent results. **A** on a queued one offers
 **Convert next** or **Remove from the queue** (the original stays as it is);
 on a failed one, **Try again**. **X** starts the queue now (when nothing is
