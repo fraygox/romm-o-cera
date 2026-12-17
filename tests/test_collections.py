@@ -1,4 +1,4 @@
-"""Collections: the shelves a collection's name puts it on, the wall, the box state of each
+"""Collections: the shelves a collection's name puts it on, its tabs and looks, the box state of each
 collection, the list a collection opens into (with its box pills), and A opening a game's page
 from the other lists."""
 import pytest
@@ -60,50 +60,123 @@ def test_no_collections_means_only_the_doors(rb):
     assert [k["label"] for k in rb.group_collections([], [])] == ["Browse by"]
 
 
-def _screen(app, rb):
+def _screen(app, rb, tab="top"):
     scr = rb.CollectionScreen(app)
     scr.kinds = rb.group_collections(REGULAR, SMART)
+    scr.tab = tab
     app.push(scr)
     return scr
 
 
-def test_moving_on_the_shelves_and_the_wall(app, rb):
-    scr = _screen(app, rb)
+def test_the_kinds_are_tabs_all_first_favourites_first_browse_by_is_a_door(rb):
+    regular = REGULAR + [dict(_col(13, "Series: Amet"), is_favorite=True)]
+    tabs = rb.collection_tabs(rb.group_collections(regular, SMART))
+    assert [t["label"] for t in tabs] == ["All", "Top lists", "Themes", "Series", "Picks", "Your collections", "Smart"]
+    names = {t["key"]: [it["name"] for it in t["items"]] for t in tabs}
+    assert names["series"] == ["Amet", "Dolor"]                      # the favourite first, the kind never repeated
+    assert names["all"][0] == "Amet" and len(names["all"]) == 13     # every collection once, then A to Z
+    assert names["all"][1:4] == ["Cosy Nights", "Dolor", "Hidden Gems"]
+    many = regular + [_col(20 + i, "%s: Lorem %d" % (k, i)) for i, k in enumerate(["Aa", "Bb", "Cc"] * 3)]
+    tabs = rb.collection_tabs(rb.group_collections(many, SMART))     # too many kinds: the rest share Others
+    assert [t["label"] for t in tabs] == ["All", "Top lists", "Themes", "Series", "Others"]
+    assert len(tabs[-1]["items"]) == 9 + 3 + 2 + 1
+
+
+def test_moving_in_the_grid_the_tabs_and_onto_the_door(app, rb):
+    scr = _screen(app, rb, "theme")
     k, it = scr.current()
-    assert k["label"] == "Top lists" and it["name"] == "Top10: Amet"
-    assert scr.crumbs() == ["Collections", "Top lists"]
-    keys = [scr.nav_key()]
-    for a in ("right", "right", "right", "down", "left", "up", "up", "r1", "l1"):
-        scr.action(a)
-        keys.append(scr.nav_key())
-    assert keys == [(0, 0, False), (0, 1, False), (0, 2, False), (0, 2, False), (1, 1, False), (1, 0, False),
-                    (0, 0, False), (0, 0, False), (0, 2, False), (0, 0, False)]   # a move past the edge stays put
-    scr.action("y")                                                      # the kind as a wall
-    assert scr.wall and scr.crumbs() == ["Collections", "Top lists", "All 3"]
-    assert ("Y", "Shelves") in scr.hints()
-    scr.action("down")                                                   # a wall row down: past the end stays
-    assert scr.col == 0
-    scr.action("y")
-    assert not scr.wall and ("Y", "All top lists") in scr.hints()
+    assert k["label"] == "Themes" and it["name"] == "Cosy Nights"
+    assert scr.crumbs() == ["Collections"]
+    scr.action("right")
+    assert scr.current()[1]["name"] == "Hidden Gems"
+    scr.action("right")                                              # past the end: stays
+    assert scr.sel() == 1
+    scr.action("up")                                                 # up from the top row: Browse by RomM
+    assert scr.at_door and scr.current()[1] is None and ("A", "Open") in scr.hints()
+    scr.action("down")
+    assert not scr.at_door and scr.sel() == 1
+    scr.action("r1")
+    assert scr.current_tab()["key"] == "series"
+    for _ in range(6):
+        scr.action("r1")                                             # R past the last tab: the door
+    assert scr.at_door and scr.current_tab()["key"] == "smart"
+    scr.action("l1")
+    assert not scr.at_door and scr.current_tab()["key"] == "smart"
+    scr.tab = "all"
+    scr.sels["all"] = 0
+    scr.action("down")                                               # Cards: three across
+    assert scr.sel() == 3
+    before = rb.letter_of(scr.current()[1]["name"])
+    scr.action("r2")                                                 # the next letter
+    assert rb.letter_of(scr.current()[1]["name"]) > before
+    assert ("L2 R2", "Letter") in scr.hints() and ("Y", "Search") in scr.hints()
 
 
-def test_a_tap_focuses_then_opens_and_doors_open_other_screens(app, rb, monkeypatch):
-    scr = _screen(app, rb)
+def test_the_look_is_a_setting_switched_from_actions(app, rb, monkeypatch):
+    monkeypatch.setattr(app, "apply_config", lambda *a, **kw: None)
+    scr = _screen(app, rb, "theme")
+    assert scr.look() == "cards"
+    scr.menu(scr.current()[1])
+    view = app.modal.entries[-1]
+    assert view[0] == "View" and view[3] == "Cards" and view[4] == "choice"
+    view[2](1)
+    assert app.cfg["collections_look"] == "list"
+    view[2](1)
+    assert app.cfg["collections_look"] == "covers"
+    for look in ("covers", "cards", "list"):
+        app.cfg["collections_look"] = look
+        app.targets = []
+        scr.draw(app.canvas)
+        assert len(scr.rects) == 2 and all(r.bottom <= 662 for r in scr.rects.values())
+
+
+def test_a_tap_focuses_then_opens_and_the_door_opens_browse_by_romm(app, rb, monkeypatch):
+    scr = _screen(app, rb, "theme")
     app.targets = []
     scr.draw(app.canvas)
-    rects = [r for r, _ in app.targets]
-    tile = next(r for r in rects if r.width > 100 and r.top > 120 and r.left < 400)   # a tile on a shelf
     pushed = []
     monkeypatch.setattr(app, "push", pushed.append)
-    app.tap(tile.center)
-    assert pushed == [] and (scr.row, scr.col) != (0, 0) or tile.left == 48
-    scr.row, scr.col = len(scr.kinds) - 1, 0                             # the Genre door
+    second = scr.rects[1]
+    app.tap(second.center)
+    assert pushed == [] and scr.sel() == 1
+    app.tap(second.center)
+    assert isinstance(pushed[-1], rb.GameListScreen)
+    scr.at_door = True
     assert ("X", rb.pads.ACTIONS) not in scr.hints()
     scr.action("ok")
-    assert isinstance(pushed[-1], rb.CollectionScreen) and pushed[-1].vtype == "genre" and pushed[-1].wall
-    scr.col = 5
+    assert isinstance(pushed[-1], rb.CollectionScreen) and pushed[-1].vtype == "genre"
+
+
+def test_browse_by_romm_has_a_tab_a_type_and_your_lists(app, rb, monkeypatch):
+    scr = rb.CollectionScreen(app, "genre", "Genre")
+    assert [t["key"] for t in scr.tabs()] == ["genre", "franchise", "collection", "company", "mode", "lists"]
+    scr._loaded_virtual([{"id": "g1", "name": "Puzzle", "rom_count": 2, "rom_ids": [1, 2]}], "genre")
+    app.push(scr)
+    assert scr.current()[1]["name"] == "Puzzle" and scr.crumbs() == ["Collections", "Genre"]
+    assert scr.hero_meta(scr.current()[1], {}) == "Genre, 2 games"
+    scr.action("r1")
+    assert scr.current_tab()["items"] is None and scr.current()[1] is None     # still loading
+    app.draw()
+    scr.tab = "lists"
+    pushed = []
+    monkeypatch.setattr(app, "push", pushed.append)
+    assert [it["id"] for it in scr.items()] == ["backlog", "playing", "statuses"]
     scr.action("ok")
     assert isinstance(pushed[-1], rb.BacklogScreen)
+    for _ in range(3):
+        scr.action("r1")                                             # no door past its last tab
+    assert not scr.at_door
+
+
+def test_a_failed_type_says_so_and_the_others_still_load(app, rb):
+    asked = []
+    app.bg = lambda fn, done=None, err=None: asked.append((fn, done, err))
+    scr = rb.CollectionScreen(app, "company", "Company")
+    asked.pop(0)[2](rb.rommlib.RommError("Timed out"))
+    assert scr.kind("company")["error"] == "Timed out" and len(asked) == 1     # the next type asked
+    app.push(scr)
+    app.draw()
+    assert scr.current()[1] is None
 
 
 def test_the_box_state_comes_from_romms_game_ids_then_the_games_themselves(app, rb, monkeypatch):
@@ -111,14 +184,14 @@ def test_the_box_state_comes_from_romms_game_ids_then_the_games_themselves(app, 
     k, it = scr.current()
     monkeypatch.setattr(app.library, "snapshot", lambda: {"1": {}, "9": {}})
     scr.enter()
-    assert scr.state(it)["here"] == 1 and scr.box_line(it, 300) == "1 of 3 here"
+    assert scr.state(it)["here"] == 1 and scr.foot(it)[1] == "1 of 3 here"
     roms = [_rom(1), _rom(2, 500), _rom(3, 700)]
     monkeypatch.setattr(app.library, "is_installed", lambda rom, system: rom["id"] in (1, 2))
     scr.box[("collection_id", it["id"])]["roms"] = roms
     scr.enter()                                                          # back from a list: measured again
     st = scr.state(it)
     assert (st["here"], st["rest"]) == (2, 700)
-    assert scr.box_line(it, 300) == "2 of 3 here"
+    assert scr.foot(it)[1] == "2 of 3 here"
     scr.draw(app.canvas)
 
 
@@ -194,7 +267,7 @@ def test_the_menu_has_the_rest_to_download(app, rb, monkeypatch):
     k, it = scr.current()
     scr.menu(it)
     labels = [e[0] for e in app.modal.entries if e]
-    assert labels == ["Open", "Compare with RomM", "Game night", "Download the rest", "Keep on this box"]
+    assert labels == ["Open", "Compare with RomM", "Game night", "Download the rest", "Keep on this box", "View"]
     assert app.modal.entries[3][1] == "3 games" and app.modal.entries[3][2]
     monkeypatch.setattr(app.library, "snapshot", lambda: {"1": {}, "2": {}, "3": {}})
     scr.enter()
@@ -219,77 +292,6 @@ def test_a_on_a_game_opens_its_page_from_backlog_and_game_night(app, rb, monkeyp
     assert isinstance(app.stack[-1], rb.GameScreen) and app.stack[-1].rom is rom
 
 
-def test_back_from_a_wall_returns_to_the_shelves_not_home(app, rb, monkeypatch):
-    scr = _screen(app, rb)
-    scr.row, scr.col = 1, 1                                              # Themes, the second one
-    popped = []
-    monkeypatch.setattr(app, "pop", lambda: popped.append(1))
-    scr.action("y")                                                      # All themes
-    assert scr.wall and ("B", "Shelves") in scr.hints()
-    scr.action("back")
-    assert not scr.wall and (scr.row, scr.col) == (1, 1) and popped == []   # the shelves, the same tile focused
-    assert ("B", "Back") in scr.hints()
-    scr.action("back")
-    assert popped == [1]                                                 # from the shelves, B leaves as before
-    scr.row, scr.col = len(scr.kinds) - 1, 2                             # the Series door
-    pushed = []
-    monkeypatch.setattr(app, "push", lambda s: pushed.append(s) or app.stack.append(s))
-    scr.action("ok")
-    door = pushed[-1]
-    assert isinstance(door, rb.CollectionScreen) and door.vtype == "collection" and door.wall
-    assert ("B", "Back") in door.hints() and ("Y", "Shelves") not in door.hints()
-    door.action("back")                                                  # its own screen: pops to the shelves
-    assert popped == [1, 1] and (scr.row, scr.col) == (len(scr.kinds) - 1, 2) and not scr.wall
-
-
-def _tiles(app, scr):
-    """The tile rects drawn, top to bottom (the panel's targets left out)."""
-    app.targets = []
-    scr.draw(app.canvas)
-    return sorted((r for r, _ in app.targets if r.width < 300 and r.left < rb_column(scr).right + 1),
-                  key=lambda r: (r.top, r.left))
-
-
-def rb_column(scr):
-    import importlib
-    return importlib.import_module(type(scr).__module__).COLUMN
-
-
-@pytest.mark.parametrize("size,per,wall,rows", [("small", 6, 7, 3), ("medium", 5, 6, 3), ("large", 4, 4, 2)])
-def test_the_tile_size_setting_sets_how_many_a_shelf_and_a_wall_row_show(app, rb, size, per, wall, rows):
-    app.cfg["collection_tiles"] = size
-    scr = _screen(app, rb)
-    scr.kinds[0]["items"] = [dict(scr.kinds[0]["items"][0], id=100 + i, name="Lorem %d" % i) for i in range(30)]
-    assert scr.sizes() == (per, wall)
-    tiles = _tiles(app, scr)
-    first = [r for r in tiles if r.top == tiles[0].top]
-    assert len(first) == per and first[0].left == rb.CONTENT.left + 16 and first[-1].right == rb_column(scr).right
-    scr.wall = True
-    tiles = _tiles(app, scr)
-    tops = sorted({r.top for r in tiles})
-    assert len([r for r in tiles if r.top == tops[0]]) == wall and len(tops) == rows
-    assert tiles[-1].bottom <= rb_column(scr).bottom                     # the last row inside the column…
-    assert rb_column(scr).bottom - tiles[-1].bottom < 8                 # …and at its foot: no dead band
-
-
-def test_the_last_shelf_and_the_last_wall_row_reach_the_foot_of_the_column(app, rb):
-    scr = _screen(app, rb)
-    col = rb_column(scr)
-    scr.row = len(scr.kinds) - 1                                         # Browse by, the last shelf
-    tiles = _tiles(app, scr)
-    assert col.bottom - max(r.bottom for r in tiles) < 8                 # flush at the foot, nothing empty below
-    assert scr.off == len(scr.kinds) * scr.shelf_metrics()[3] - 12 - col.height
-    scr.row = 0
-    _tiles(app, scr)
-    assert scr.off == 0                                                  # back at the top: the first shelf whole
-    scr.kinds[0]["items"] = [dict(scr.kinds[0]["items"][0], id=100 + i, name="Lorem %d" % i) for i in range(23)]
-    scr.wall = True
-    scr.col = 22                                                         # the last tile: the last row in view
-    tiles = _tiles(app, scr)
-    assert scr.wall_top == 1 and col.bottom - max(r.bottom for r in tiles) < 8
-    assert any(r.collidepoint(r.centerx, r.centery) for r in tiles if r.top >= col.top)
-
-
 def test_an_empty_browse_by_type_says_so_instead_of_crashing(app, rb):
     """RomM with no franchise data: the Franchise wall opens, draws, moves and hints without a tile."""
     scr = rb.CollectionScreen(app, vtype="franchise", vlabel="Franchise")
@@ -301,3 +303,49 @@ def test_an_empty_browse_by_type_says_so_instead_of_crashing(app, rb):
     for a in ("left", "right", "down", "up", "ok", "x", "y", "l1", "r1"):
         scr.action(a)
     app.draw()
+
+
+def test_ten_thousand_collections_draw_only_what_is_in_view(app, rb):
+    many = [_col(100 + i, "Series: Lorem %05d" % i) for i in range(10000)]
+    scr = rb.CollectionScreen(app)
+    scr.kinds = rb.group_collections(many, [])
+    scr.tab = "series"
+    app.push(scr)
+    app.draw()
+    tabs = scr._tabs
+    scr.action("r2")
+    for _ in range(40):
+        scr.action("down")
+    app.draw()
+    assert scr._tabs is tabs                                         # the tabs made once, not each frame
+    assert len(scr.rects) <= 9 and scr.sel() > 100
+
+
+def test_platforms_cards_picking_and_none(app, rb, monkeypatch):
+    monkeypatch.setattr(app, "bg", lambda fn, done=None, err=None: None)
+    app.platforms = [{"id": i, "name": "Lorem %d" % i, "display_name": "Lorem %d" % i, "rom_count": 10 * i,
+                      "_system": "psx"} for i in range(1, 15)]
+    scr = rb.PlatformScreen(app)
+    app.push(scr)
+    app.draw()
+    assert len(scr.rects) == 9 and [h[0] for h in scr.hints()] == ["A", "X", "Y", "L R", "B"]
+    scr.action("down")
+    scr.action("right")
+    assert scr.sel == 4
+    scr.action("r1")                                                 # a page: three rows
+    assert scr.sel == 13
+    app.draw()
+    scr.action("x")
+    assert [e[0] for e in app.modal.entries if e] == ["Game night", "Pick several platforms"]
+    app.modal.entries[1][2]()
+    app.modal = None
+    scr.action("ok")
+    assert scr.picks == {14} and scr.crumbs() == ["Platforms", "Picking"]
+    scr.action("y")
+    assert len(scr.picks) == 14 and ("Y", "Pick none") in scr.hints()
+    app.draw()
+    scr.action("back")
+    assert not scr.picking and not scr.picks
+    app.platforms = []
+    app.draw()
+    assert scr.hints() == [("B", "Back")]

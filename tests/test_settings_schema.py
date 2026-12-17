@@ -264,7 +264,7 @@ DEFAULTS_LITERAL = [
     ("es_video_mb", 50), ("es_extra_art", True), ("es_tags", True), ("sound_style", "classic"),
     ("sounds", "normal"),
     ("popup_sounds", "normal"),
-    ("collection_tiles", "medium"), ("home_collections", "recent"), ("game_look", "list"), ("text_size", "default"), ("gpu", True), ("max_fps", 0), ("frame_counter", "off"), ("language", "en"), ("theme", "default"), ("update_channel", "stable"),
+    ("collections_look", "cards"), ("home_collections", "recent"), ("game_look", "list"), ("text_size", "default"), ("gpu", True), ("max_fps", 0), ("frame_counter", "off"), ("language", "en"), ("theme", "default"), ("update_channel", "stable"),
     ("theme_auto", False),
     ("theme_custom_accent", 195), ("theme_custom_tint", 225), ("theme_custom_strength", 30),
     ("theme_custom_mode", "dark"),

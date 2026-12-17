@@ -587,13 +587,15 @@ def tab_row_height(f):
     return f.h3.get_height() / theme.K + TAB_UNDER + TAB_LINE
 
 
-def tab_row(c, f, y, tabs, active, note="", door=None, app=None, on_tap=None, x0=M, x1=W - M, glyphs=True):
+def tab_row(c, f, y, tabs, active, note="", door=None, app=None, on_tap=None, x0=M, x1=W - M, glyphs=True,
+            door_on=False):
     """The tab row at y: the L glyph, the tabs (h3; FAINT, the active one TEXT with an ACCENT
     underline under its name and count), a count in small 8 after a name, the R glyph; at the
     right a small FAINT note about the active tab, and door (label, count): a way to another
     set after a LINE rule, never one of the tabs. tabs: [(key, label, count str or "")]. With
     larger text or long labels the row steps down a font, then drops the note. on_tap(key)
-    with app (the door's key: "door"). Returns {key: rect}."""
+    with app (the door's key: "door"). door_on: the door has the focus (the focus box, its words
+    in TEXT). Returns {key: rect}."""
     small = f.small
     gl = glyph_width(f, "L") if glyphs else 0
     gr = glyph_width(f, "R") if glyphs else 0
@@ -636,11 +638,14 @@ def tab_row(c, f, y, tabs, active, note="", door=None, app=None, on_tap=None, x0
     if door:
         dw = measure(font, door[0]) + (8 + measure(small, door[1]) if door[1] else 0)
         dx = x1 - dw
-        r = text(c, font, door[0], (dx, ty), theme.FAINT)
-        if door[1]:
-            text(c, small, door[1], (r.right + 8, ty + fh - small.get_height() / theme.K - 1), theme.FAINT)
-        rrect(c, theme.LINE, (dx - 20, y + hh / 2 - 12, 2, 24), 1)
         hit = pygame.Rect(dx - 8, y - 6, dw + 16, hh + 14)
+        if door_on:
+            focus_box(c, hit, 10)
+        r = text(c, font, door[0], (dx, ty), theme.TEXT if door_on else theme.FAINT)
+        if door[1]:
+            text(c, small, door[1], (r.right + 8, ty + fh - small.get_height() / theme.K - 1),
+                 theme.DIM if door_on else theme.FAINT)
+        rrect(c, theme.LINE, (dx - 20, y + hh / 2 - 12, 2, 24), 1)
         out["door"] = hit
         if app is not None and on_tap:
             app.hit(hit, lambda: on_tap("door"))

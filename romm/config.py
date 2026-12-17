@@ -52,6 +52,7 @@ SOUND_STYLES = ("classic", "arcade", "wood", "glass", "deep", "laser")
 TEXT_SIZES = ("default", "large", "xlarge")
 HOME_COLLECTIONS = ("recent", "favourites")     # Home's Collections tab order (home_collections)
 GAME_LOOKS = ("list", "covers")                 # how lists of games show them (game_look)
+COLLECTION_LOOKS = ("covers", "cards", "list")   # the Collections screen's look (collections_look)
 
 SETTINGS = (
     Setting("url", "",                  # your RomM, e.g. https://romm.example.com
@@ -312,12 +313,13 @@ SETTINGS = (
             valid=lambda v: v in ("normal", "quiet", "off"),
             help=_i18n.N_("The chime a popup makes when a download is ready, queued or failed. Off keeps the popups, "
                           "without a sound.")),
-    Setting("collection_tiles", "medium",   # Collections' mosaics: small (six a shelf) | medium (five) | large (four)
-            row="colltiles", label=_i18n.N_("Collections tile size"), sub=_i18n.N_("How many mosaics a shelf shows"),
-            kind="choice", choices=("small", "medium", "large"),
-            valid=lambda v: v in ("small", "medium", "large"),
-            help=_i18n.N_("The size of the collection mosaics on the Collections screen: Small shows six a shelf, Medium "
-                          "five, Large four; the wall follows with seven, six or four a row.")),
+    Setting("collections_look", "cards",    # Collections: covers (three covers a tile) | cards (a mosaic and the name) | list
+            row="colllook", label=_i18n.N_("Collections look"), sub=_i18n.N_("Covers, cards or a list"),
+            kind="choice", choices=COLLECTION_LOOKS,
+            valid=lambda v: v in COLLECTION_LOOKS,
+            help=_i18n.N_("How the Collections screen shows your collections. Covers shows three of each one's covers, "
+                          "ten to a screen; Cards a mosaic beside the whole name, nine to a screen; List a row each, the "
+                          "most at once. Actions on the Collections screen switches it too.")),
     Setting("home_collections", "recent",   # Home's Collections tab: recent (opened lately first) | favourites
             row="homecolls", label=_i18n.N_("Home collections"), sub=_i18n.N_("Which collections Home shows first"),
             kind="choice", choices=HOME_COLLECTIONS,

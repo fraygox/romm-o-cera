@@ -7,15 +7,18 @@
   Batocera's (`psx`, `megadrive`, `fbneo`...)
   both work, as does a folder bound to a platform in RomM's `config.yml`. A
   platform no Batocera system plays isn't listed; the log names it, and
-  `platform_map` ([Settings](settings.md#configjson)) can send it to a system. Each card shows how many
-  games RomM has and how many of them are already on the box (green: the
-  games its list ticks ✓). **Y** searches the platform under the cursor; **X Actions** has
-  Game night from it and **Pick several platforms**, to download whole platforms at once (see
+  `platform_map` ([Settings](settings.md#configjson)) can send it to a system. The
+  platforms are cards, A to Z, three across under a spotlight for the focused one: three
+  of its covers, the folder its games go to (`roms/psx`), its size in RomM, and how many of
+  its games are on this box with the space free. Each card has a mosaic of the platform's
+  covers, its name, and how many games RomM has or how many of them are on the box ("26 of
+  1,240 here", green with a tick when all are: the games its list ticks ✓). **Y** searches the
+  platform under the cursor, **L/R** move a page; **X Actions** has Game night from it and
+  **Pick several platforms**, to download whole platforms at once (see
   [Downloading many games](#downloading-many-games)).
-- **Collections**: shelves of cover mosaics, a shelf per kind of collection
-  (Top lists, Themes, Series, your own kinds, Smart, Browse by), each tile
-  with a green line for how much of it is already on the box. See
-  [Collections](#collections).
+- **Collections**: your collections under a spotlight for the focused one, with their
+  kinds as tabs (All, Top lists, Themes, Series, your own kinds, Your collections, Smart)
+  and RomM's own groupings behind **Browse by RomM**. See [Collections](#collections).
 - **Home** has a large spotlight at the top that shows whatever has the focus. Under it
   are five tabs, each with one shelf of covers: **Playing** and **Backlog** (your RomM
   statuses, RomM 5 and newer), **For you** (Recommended for you), **New in RomM** and
@@ -144,7 +147,7 @@ with an older RomM the app picks from the list's pages.
 
 ### Backlog
 
-**Collections › Browse by › Backlog** lists the games you marked
+**Collections › Browse by RomM › Your lists › Backlog** lists the games you marked
 Backlogged in RomM, in RomM's order, as [a list of games](#a-list-of-games):
 **Waits for space** in amber on those that won't fit yet. **X Actions ›
 Download my backlog** says the total, how many aren't here yet and what
@@ -156,7 +159,7 @@ its name.
 
 ### Your RomM lists
 
-Beside Backlog, **Collections › Browse by** has **Now playing** (the games
+Beside Backlog, **Your lists** has **Now playing** (the games
 you marked Now Playing in RomM, last played first) and **Your status**,
 which offers RomM's statuses: Incomplete, Finished, Completed 100%, Retired
 and Never Playing. Each opens a list that works like Backlog: the same rows,
@@ -167,45 +170,50 @@ why, and opening it again tries once more.
 
 ## Collections
 
-![Collections: shelves of cover mosaics](../screenshots/collections.png)
+![Collections: the spotlight over the tabs and cards](../screenshots/collections.png)
 
-Your RomM collections as shelves of cover mosaics, one shelf per kind:
-**Top lists**, **Themes**, **Series**, then any kind of your own, **Your
-collections** (the ones without a kind), **Smart** (RomM's smart
-collections) and **Browse by** (RomM's own groupings: genre, franchise,
-series, company, game mode; and your Backlog, Now playing and Your status). Every tile carries a thin
-green line along its foot for how much of that collection is on this box
-(a tick when all of it is), with the count under its name ("17 of 48
-here"). Up/down move between shelves, left/right along one, L/R a page.
+Your RomM collections under a spotlight for the focused one: its name, its kind
+("Series, 64 games, 12 platforms"), its description from RomM, a Favourite chip, and how
+many of its games are on this box with the size of the rest and whether it fits ("5 of 83
+on this box, the rest is 27.1 GB, it fits"; the size and platforms appear a moment after a
+collection gets the focus, once its games have been read).
 
-The panel on the right is the focused collection: its mosaic, how many of
-its games are on this box, the number and size of the rest, whether that
-fits in the space left, and its platforms (the size and platforms appear a
-moment after a tile gets the focus, once its games have been read).
-
+- **Tabs** (**L/R**): **All** (every collection once), **Kept** (see below), **Top
+  lists**, **Themes**, **Series**, any kind of your own, **Your collections** (the ones
+  without a kind) and **Smart** (RomM's smart collections), each with its count. With
+  more kinds than fit, the ones after Series share an **Others** tab. In every tab your
+  RomM favourites come first, then A to Z (Top lists by their number).
+- **Looks**: **Cards** (a mosaic beside the whole name, nine to a screen), **Covers**
+  (three covers each, ten to a screen) or **List** (a row each, with a bar for how much is
+  here). Change it in **X Actions › View** on this screen, or in
+  Settings (Appearance) as **Collections look**. Every look says how much is
+  on this box ("4 of 12 here", green with a tick when all of it is).
+- **L2/R2** jump to the previous or next letter, shown on the rail at the right (a star
+  for the favourites before A).
 - **A** opens the collection as [a list of games](#a-list-of-games), its
   name the last step at the top: **All / On this box / Not here** (**L/R**,
   a tap, or **X** › Show), "3 of 68 on this box" at the right, and **Y**
   searches in it. **X Actions › Download the rest** comes first.
+- **Y** searches the focused collection's games.
 - **X Actions**: Open, [Compare with RomM](#compare-with-romm), Game night
-  from this collection, and **Download the rest** (how many and how big,
-  skipping what's here already).
-- **X** › **Keep on this box** keeps the collection up with RomM: see
-  [Keeping a collection on this box](#keeping-a-collection-on-this-box).
-- **Y** turns the focused kind into a wall, six tiles a row with a scrollbar
-  (handy with 60 themes or 90 series), and back to the shelves.
-- A **Browse by** door opens that grouping as a wall; each of its groups
-  opens like any collection.
+  from this collection, **Download the rest** (how many and how big,
+  skipping what's here already), **Keep on this box** (see
+  [Keeping a collection on this box](#keeping-a-collection-on-this-box)) and **View**.
+- **Browse by RomM**, at the right end of the tabs (**R** past the last tab, or up from
+  the top row), opens RomM's own groupings in the same layout, a tab each: **Genre**,
+  **Franchise**, **Series**, **Company** and **Game mode**, then **Your lists** (Backlog,
+  Now playing and Your status). Each group opens like any collection; a grouping RomM has
+  nothing under says so, and one RomM couldn't send says why.
 
 ### Keeping a collection on this box
 
-![Collections: the Kept on this box shelf](../screenshots/collections-kept.png)
+![Collections: the Kept tab](../screenshots/collections-kept.png)
 
 **X** › **Keep on this box** on a collection makes the box follow it: a game
 you add to that collection in RomM is downloaded here by itself. It works for
 your collections and RomM's smart collections (a smart collection of, say,
-your backlog fills the box as the list changes), not for the Browse by
-groupings.
+your backlog fills the box as the list changes), not for RomM's own
+groupings behind Browse by RomM.
 
 - Turning it on offers the games that aren't here yet, as **Download the
   rest** does. Say no and only games added from now on are fetched.
@@ -217,23 +225,22 @@ groupings.
   on the box, or cancel its download, and it stays away.
 - Nothing is ever deleted: a game taken out of the collection in RomM stays
   on the box.
-- Kept collections carry a small arrow mark on their tile and are gathered
-  on a **Kept on this box** shelf at the top (they stay on their own shelf
-  too). **X** › **Stop keeping it on this box** ends it; the games stay.
+- Kept collections carry a small arrow mark on their mosaic and are gathered
+  on a **Kept** tab after All (they stay on their own tab too). **X** › **Stop keeping it on this box** ends it; the games stay.
 - A kept collection deleted in RomM stops being kept, and the app says so.
 
-### Naming collections for the shelves
+### Naming collections for the tabs
 
-The shelf a collection lands on comes from its name in RomM. A name of the
-form `Kind: Name` puts it on the shelf for that kind, and the tile shows
+The tab a collection lands on comes from its name in RomM. A name of the
+form `Kind: Name` puts it on the tab for that kind, and the collection shows
 just the name after the colon:
 
-| Name in RomM | Shelf | Tile |
+| Name in RomM | Tab | Shown as |
 |---|---|---|
 | `Top 10: Platformers`, `Top 100: PlayStation` | Top lists (sorted by the number, then the name) | the whole name, the number matters |
 | `Theme: Hidden Gems` | Themes | Hidden Gems |
 | `Series: Dolor` | Series | Dolor |
-| `Picks: Rainy Day`, `Picks: Sunday`, `Picks: Late` | Picks, a shelf of its own | Rainy Day, Sunday, Late |
+| `Picks: Rainy Day`, `Picks: Sunday`, `Picks: Late` | Picks, a tab of its own | Rainy Day, Sunday, Late |
 | `Weekend Favourites` | Your collections | Weekend Favourites |
 | `Lorem: Best Of` (only one with that prefix) | Your collections | Lorem: Best Of |
 
@@ -241,16 +248,16 @@ The rules:
 
 - `Top N` (any number, `Top10` and `Top 10` alike), `Theme` and `Series`
   always count as kinds. Any other prefix becomes a kind of its own once
-  **three or more** collections share it; those shelves come after Series,
+  **three or more** collections share it; those tabs come after Series,
   A–Z, named after the prefix as you first spelled it. With fewer, the colon
   is just part of the name and the collection stays in Your collections.
 - Case and spaces around the colon don't matter: `theme : Cosy Nights`,
   `THEME:Cosy Nights` and `Theme: Cosy Nights` all land on Themes, as
   "Cosy Nights".
-- Within a shelf, collections are sorted by name (Top lists by their number
-  first). An empty collection shows nowhere.
-- Smart collections (RomM 5 and newer) go on the Smart shelf as named;
-  RomM's virtual collections are behind the Browse by doors.
+- Within a tab, your favourites come first, then the rest by name (Top lists by
+  their number first). An empty collection shows nowhere.
+- Smart collections (RomM 5 and newer) go on the Smart tab as named;
+  RomM's virtual collections are behind Browse by RomM.
 
 ## The detail panel
 

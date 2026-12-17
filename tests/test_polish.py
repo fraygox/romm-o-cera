@@ -267,10 +267,13 @@ def test_a_platform_tile_keeps_games_and_shortens_its_folder_tag(app, rb, monkey
                      {"id": 2, "name": "ZX Spectrum", "_system": "zxspectrum", "rom_count": 1},
                      {"id": 3, "name": "PC-FX", "_system": "pcfx", "rom_count": 40}]
     drawn = _drawn(rb, monkeypatch)
-    app.push(rb.PlatformScreen(app))
+    monkeypatch.setattr(app.api, "roms", lambda **kw: {"items": []})     # the mosaics' covers: none
+    scr = rb.PlatformScreen(app)
+    scr.sel = 2                                                  # PC-FX: its hero names its folder
+    app.push(scr)
     app.draw()
     assert "1,380 games" in drawn and "1 game" in drawn and "40 games" in drawn
-    assert "roms/pcfx" in drawn                                  # room for the whole folder name
+    assert any("roms/pcfx" in d for d in drawn)                  # room for the whole folder name
 
 
 def test_deleting_asks_keep_or_delete(app, rb, monkeypatch):
@@ -300,16 +303,13 @@ def test_game_night_offers_another_roll_only_when_one_could_find_a_game(app, rb,
         assert any("rolls again" in s for s in drawn) == offered, why
 
 
-def test_collection_tiles_and_shelf_positions_read_apart(app, rb):
-    from rbui.screens.collection import CollectionScreen as CollectionsScreen
-    scr = CollectionsScreen.__new__(CollectionsScreen)
-    scr.f = app.fonts
-    scr.state = lambda it: {"here": it["here"]}
-    assert scr.box_line({"count": 1, "here": 1}, 200) == "On this box"
-    assert scr.box_line({"count": 61, "here": 61}, 200) == "All 61 here"
-    assert scr.box_line({"count": 61, "here": 4}, 200) == "4 of 61 here"
-    import inspect
-    assert '"{:,} / {:,}".format(self.col + 1, n)' in inspect.getsource(CollectionsScreen)
+def test_collection_and_platform_feet_read_apart(rb):
+    from rbui.widgets.grid import foot_words
+    assert foot_words(1, 1)[1:] == ("Here", rb.theme.GREEN)             # all of it here: the tick, in green
+    assert foot_words(61, 61)[1] == "All 61 here"
+    assert foot_words(4, 61)[1] == "4 of 61 here"
+    assert foot_words(0, 61) == (None, "61 games", rb.theme.DIM)       # none here: what RomM has
+    assert foot_words(4, 61, known=False)[1] == "61 games"              # not counted yet: no guess
 
 
 def test_credits_name_extract_xisos_author_plainly(rb):

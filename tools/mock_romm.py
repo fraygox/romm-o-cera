@@ -522,6 +522,53 @@ def build_virtual(roms, vtype):
     return out
 
 
+def build_series_library(roms, seed=23):
+    """A curated server of the shape of a real one seen (--series-library): 172 collections,
+    nearly all "Series: ...", the longest name 46 characters, a few favourites and a few Themes;
+    invented names only."""
+    rng = random.Random(seed)
+    real = [r["id"] for r in roms if is_real(r)]
+    filler = [r["id"] for r in roms if not is_real(r)]
+    out, seen = [], set()
+    long_names = ["Series: The Tamarind Lighthouse Keeper Chronicles",        # 46 characters after "Series: "
+                  "Series: Quill & Saffron: Adventures Beyond the Glacier"]
+    while len(out) < 172:
+        k = len(out)
+        if k < len(long_names):
+            name = long_names[k]
+        elif k % 40 == 7:
+            name = "Theme: %s %s" % (rng.choice(FILL_A), rng.choice(MORE_MOODS))
+        else:
+            name = "Series: %s %s" % (rng.choice(FILL_A), rng.choice(FILL_B))
+        if name in seen:
+            continue
+        seen.add(name)
+        ids = rng.sample(real, rng.randint(1, 9)) + rng.sample(filler, rng.randint(0, 20))
+        out.append({"id": 300 + k, "name": name, "rom_count": len(ids), "rom_ids": ids,
+                    "is_favorite": k in (5, 40, 90)})
+    return out
+
+
+SERIES_VIRTUAL = {"franchise": 980, "collection": 1397, "mode": 9}     # with genre and company: 2,452 in all (--series-library)
+
+
+def build_many_virtual(roms, vtype, n, seed=29):
+    """n invented virtual collections of vtype, each a few games (--series-library)."""
+    import base64
+    rng = random.Random(seed + len(vtype))
+    ids = [r["id"] for r in roms]
+    out, seen = [], set()
+    while len(out) < n:
+        name = "%s %s" % (rng.choice(FILL_A), rng.choice(FILL_B)) + ("" if len(seen) < 1200 else " %d" % len(out))
+        if name in seen:
+            name += " %d" % len(out)
+        seen.add(name)
+        got = rng.sample(ids, rng.randint(1, 6))
+        vid = base64.b64encode(json.dumps({"name": name, "type": vtype}).encode()).decode()
+        out.append({"id": vid, "name": name, "type": vtype, "rom_count": len(got), "rom_ids": got})
+    return sorted(out, key=lambda c: c["name"])
+
+
 # ---------------------------------------------------------------- music (RomM's jukebox)
 # Soundtracks for a few invented games: short generated tones as .wav (nothing recorded, no
 # real music), tagged the way RomM reads a file's tags, one track in a format EmulationStation
@@ -785,6 +832,14 @@ class Handler(BaseHTTPRequestHandler):
     changed = {}                   # (smart, id) -> (collection, its game ids before /mock/collection changed them)
     music, music_favourites, music_playlists = [], set(), []
     ra = True                      # a RetroAchievements account linked (--no-ra, POST /mock/ra: switch it)
+    series = False                 # --series-library: the collections and virtual ones of a curated real server
+    _many = {}
+
+    @classmethod
+    def many_virtual(cls, vt):
+        if vt not in cls._many:
+            cls._many[vt] = build_many_virtual(cls.roms, vt, SERIES_VIRTUAL[vt])
+        return cls._many[vt]
 
     def log_message(self, *a):
         pass
@@ -1194,6 +1249,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json([collection_record(c, self.by_id) for c in self.smart])
         if path == "/api/collections/virtual":
             vt = (q.get("type") or [""])[0]
+            if Handler.series and vt in SERIES_VIRTUAL:
+                return self._json([collection_record(c, self.by_id) for c in Handler.many_virtual(vt)])
             return self._json([collection_record(c, self.by_id) for c in build_virtual(self.roms, vt)])
         if path == "/api/users/me":
             return self._json(users_me(self.roms, ra=Handler.ra))
@@ -1237,7 +1294,8 @@ class Handler(BaseHTTPRequestHandler):
             if q.get("virtual_collection_id"):
                 vid = q["virtual_collection_id"][0]
                 vt = json.loads(__import__("base64").b64decode(vid))["type"]
-                c = next(c for c in build_virtual(self.roms, vt) if c["id"] == vid)
+                c = next(c for c in (Handler.many_virtual(vt) if Handler.series and vt in SERIES_VIRTUAL else
+                                     build_virtual(self.roms, vt)) if c["id"] == vid)
                 ids = set(c["rom_ids"])
                 items = [r for r in items if r["id"] in ids]
             if "platform_ids" in q:
@@ -1475,6 +1533,8 @@ def main():
     ap.add_argument("--collections", type=int, default=0, help="this many more lorem-named collections (a curated server)")
     ap.add_argument("--fat", action="store_true", help="records as big as a real RomM's (memory measurements)")
     ap.add_argument("--no-ra", action="store_true", help="no RetroAchievements account linked (users/me)")
+    ap.add_argument("--series-library", action="store_true",
+                    help="172 collections, nearly all Series, and 2,452 virtual ones (a curated real server's shape)")
     a = ap.parse_args()
     Handler.ra = not a.no_ra
     _REAL.update({g["slug"]: g for g in load_real()})
@@ -1489,6 +1549,9 @@ def main():
     Handler.music, Handler.music_favourites, Handler.music_playlists = build_music(Handler.roms)
     Handler.files.update({t["rom_file_id"]: {"file_size_bytes": len(t["_data"]), "_data": t["_data"]} for t in Handler.music})
     Handler.collections = build_collections(Handler.roms) + build_more(Handler.roms, a.collections)
+    if a.series_library:
+        Handler.series = True
+        Handler.collections = build_series_library(Handler.roms)
     Handler.smart = build_smart(Handler.roms)
     Handler.rate = a.rate_mb * 1024 * 1024
     print("mock RomM: %d games on http://127.0.0.1:%d" % (len(Handler.roms), a.port), flush=True)

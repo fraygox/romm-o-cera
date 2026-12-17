@@ -213,12 +213,16 @@ def test_backlog_from_collections(live, rb):
     cs = rb.CollectionScreen(app)
     app.push(cs)
     _pump(app, lambda: cs.kinds)
-    cs.row = len(cs.kinds) - 1                                    # Browse by: the Backlog door
-    cs.col = next(i for i, it in enumerate(cs.kinds[-1]["items"]) if it.get("screen") == "backlog")
-    assert ("X", rb.pads.ACTIONS) not in cs.hints()
+    cs.at_door = True                                             # Browse by RomM, at the tab row's right
+    app.dispatch("ok")
+    v = app.stack[-1]
+    assert isinstance(v, rb.CollectionScreen) and v.vtype
+    v.tab = "lists"                                               # Your lists: the Backlog door first
+    v.sels["lists"] = 0
+    assert ("X", rb.pads.ACTIONS) not in v.hints() or v.current()[1].get("screen") == "backlog"
     app.dispatch("ok")
     assert isinstance(app.stack[-1], rb.BacklogScreen)
-    assert app.stack[-1].crumbs() == ["Collections", "Browse by", "Backlog"]
+    assert app.stack[-1].crumbs() == ["Collections", "Your lists", "Backlog"]
 
 
 

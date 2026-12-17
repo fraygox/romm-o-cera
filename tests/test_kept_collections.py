@@ -126,7 +126,7 @@ def test_keeping_a_collection_and_getting_what_is_added_to_it_in_romm(app, rb):
     assert app.kept(it) is None and scr.kinds[0]["key"] != "kept"
     scr.keep(it, True)
     assert app.kept(it)["seen"] == sorted(it["rom_ids"])
-    assert scr.kinds[0]["key"] == "kept" and scr.current()[1]["id"] == it["id"] and scr.row == 0
+    assert scr.kinds[0]["key"] == "kept" and scr.current()[1]["id"] == it["id"] and scr.current_tab()["key"] == "kept"
     assert "Keeping %s on this box" % it["full"] in app.said
     assert rommlib.tracked_load().keys() == app.tracked.keys()       # it's on disk
     app.modal = None                                                 # (the Download the rest dialog: not taken)
@@ -229,7 +229,7 @@ def test_a_collection_deleted_in_romm_stops_being_kept_and_says_so(app, rb):
 def test_stop_keeping_it_and_the_actions_rows(app, rb):
     scr = collections(app, rb)
     it = find(scr, lambda it: it["param"] == "collection_id" and it["count"] >= 3)
-    row = lambda: [e[0] for e in app.modal.entries if e][-1]         # noqa: E731
+    row = lambda: [e[0] for e in app.modal.entries if e][-2]         # noqa: E731  (the last: View)
     scr.menu(it)
     assert row() == "Keep on this box"
     scr.keep(it, True)

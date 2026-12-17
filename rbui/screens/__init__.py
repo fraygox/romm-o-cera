@@ -1,7 +1,8 @@
 """The screens, a module per family.
 
   base         Screen, ListScreen: what every screen builds on
-  home         Home, the platform list
+  home         Home
+  platforms    Platforms: the platforms as cards under the focused one's hero
   collection   collections (RomM's own and the virtual ones)
   games        a game list (search results too)
   search       Search: the keyboard and the top matches

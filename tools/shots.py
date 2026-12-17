@@ -57,7 +57,8 @@ def free_port():
 
 port = free_port()
 mock = subprocess.Popen([sys.executable, os.path.join(APP, "tools", "mock_romm.py"), "--port", str(port),
-                         "--rate-mb", "400", "--collections", "150"], stdout=subprocess.DEVNULL,
+                         "--rate-mb", "400", "--collections", "150"] + os.environ.get("ROMM_SHOTS_MOCK", "").split(),
+                        stdout=subprocess.DEVNULL,
                         stderr=subprocess.DEVNULL)
 os.environ["ROMM_URL"] = "http://127.0.0.1:%d" % port
 os.environ["ROMM_TOKEN"] = "demo"
@@ -988,14 +989,17 @@ def music_mix(pick=False):
         setattr(app, "_after", lambda: scr.action("ok"))
 
 
-def collections_at(row, col, wall=False, menu=False, inside=None, size="medium", door=False, kept=()):
-    """Collections with a shelf (row; -1: the last, Browse by) and tile focused; wall: that kind as
-    a wall; menu: its Actions; inside: its games ("away": the Not here pills); size: Settings'
-    Collections tile size; door: open the focused Browse-by door (its wall); kept: the (shelf, tile)
-    places of the collections kept on this box (row and col then count the Kept shelf as the first)."""
+def collections_at(tab="theme", i=4, look="cards", menu=False, inside=None, kept=(), romm=None, at_door=False,
+                   letter=None):
+    """Collections on a tab (its key: "all", "theme", "kept"...) with item i focused, in a look
+    (Settings' Collections look); menu: its Actions; inside: its games ("away": the Not here
+    pills); kept: the (shelf, item) places in group_collections' shelves of the collections kept
+    on this box; at_door: the focus on Browse by RomM; romm: Browse by RomM open on that tab
+    ("genre"... or "lists"), item i focused ("chooser": the Your status door opened); letter:
+    L2/R2 pressed that many times (negative: L2)."""
     collections_box()
     app.tracked.clear()
-    app.cfg["collection_tiles"] = size
+    app.cfg["collections_look"] = look
     scr = rb.CollectionScreen(app)
     app.push(scr)
 
@@ -1006,13 +1010,29 @@ def collections_at(row, col, wall=False, menu=False, inside=None, size="medium",
                 x["param"], x["id"], x["full"], x["rom_ids"], app.api.base)
         if kept:
             scr.kinds = rb.group_collections(*scr.lists, kept=app.kept)
-        scr.row = row if row >= 0 else len(scr.kinds) - 1
-        scr.col, scr.wall = col, wall
+        if romm:
+            v = rb.CollectionScreen(app, "genre", "Genre")
+            v.tab = "lists" if romm == "chooser" else romm
+            app.push(v)
+
+            def inner():
+                v.sels[v.tab] = i
+                if romm == "chooser":
+                    v.open(v.current()[1])
+                elif v.current()[1] is not None and not rb.door(v.current()[1]):
+                    v.fetch_roms(v.current()[1])
+                if menu:
+                    v.menu(v.current()[1])
+            app._after = inner
+            return
+        scr.tab, scr.at_door = tab, at_door
+        scr.sels[tab] = i
+        for _k in range(abs(letter or 0)):
+            scr.jump(letter > 0)
         it = scr.current()[1]
-        if door:
-            return scr.open(it)
-        if not rb.door(it):
-            scr.fetch_roms(it)                 # at once, not after the focus has rested
+        if it is None:
+            return
+        scr.fetch_roms(it)                     # at once, not after the focus has rested
         if menu:
             scr.menu(it)
         elif inside:
@@ -1020,6 +1040,28 @@ def collections_at(row, col, wall=False, menu=False, inside=None, size="medium",
             if inside == "away":
                 gl.set_box_filter(2)
             app.push(gl)
+    app._after = after
+
+
+def collections_state(state):
+    """Collections in a state of its own: "loading" (RomM not answered yet), "failed" (RomM
+    couldn't send them), "none" (no collections: Browse by RomM has the focus), "none-grid"
+    (the same, the focus on the empty grid), "one" (a single collection)."""
+    app.cfg["collections_look"] = "cards"
+    scr = rb.CollectionScreen(app)
+    app.push(scr)
+
+    def after():
+        if state in ("loading", "failed"):
+            scr.kinds = None
+            scr.load_error = "Can't reach RomM (ConnectionError)" if state == "failed" else None
+        elif state.startswith("none"):
+            scr.kinds = rb.group_collections([], [])
+            scr.at_door = state == "none"
+        else:
+            scr.lists = ([c for c in scr.lists[0] if c.get("rom_count")][:1], [])
+            scr.kinds = rb.group_collections(*scr.lists)
+            scr.fetch_roms(scr.current()[1])
     app._after = after
 
 
@@ -1292,22 +1334,34 @@ SCENES = [
     ("music-mix", lambda: music_mix()),
     ("music-mix-pick", lambda: music_mix(pick=True)),
     ("music-add-game", lambda: (music_screen(), app.stack[-1].add_game())),
-    ("collections", lambda: collections_at(1, 4)),
-    ("collections-small", lambda: collections_at(1, 4, size="small")),
-    ("collections-small-wall", lambda: collections_at(1, 9, wall=True, size="small")),
-    ("collections-large", lambda: collections_at(1, 3, size="large")),
-    ("collections-large-wall", lambda: collections_at(1, 9, wall=True, size="large")),
-    ("collections-genres", lambda: collections_at(-1, 0, door=True)),
-    ("settings-colltiles", lambda: app.push(settings_at("colltiles"))),
-    ("collections-top", lambda: collections_at(0, 0)),
-    ("collections-wall", lambda: collections_at(1, 9, wall=True)),
-    ("collections-browse", lambda: collections_at(-1, 0)),
-    ("collection-menu", lambda: collections_at(1, 4, menu=True)),
-    ("collections-kept", lambda: collections_at(0, 1, kept=((1, 4), (0, 0), (2, 1)))),
-    ("collections-kept-on-its-shelf", lambda: collections_at(2, 4, kept=((1, 4), (0, 0), (2, 1)))),
-    ("collection-menu-kept", lambda: collections_at(0, 1, menu=True, kept=((1, 4), (0, 0), (2, 1)))),
-    ("collection-games", lambda: collections_at(1, 4, inside=True)),
-    ("collection-games-away", lambda: collections_at(1, 4, inside="away")),
+    ("collections", lambda: collections_at("theme", 4)),
+    ("collections-all", lambda: collections_at("all", 0)),
+    ("collections-covers", lambda: collections_at("theme", 4, look="covers")),
+    ("collections-list", lambda: collections_at("theme", 4, look="list")),
+    ("collections-all-list", lambda: collections_at("all", 2, look="list")),
+    ("collections-letter", lambda: collections_at("series", 0, letter=3)),
+    ("settings-colllook", lambda: app.push(settings_at("colllook"))),
+    ("collections-top", lambda: collections_at("top", 0)),
+    ("collections-loading", lambda: collections_state("loading")),
+    ("collections-failed", lambda: collections_state("failed")),
+    ("collections-none", lambda: collections_state("none")),
+    ("collections-none-grid", lambda: collections_state("none-grid")),
+    ("collections-one", lambda: collections_state("one")),
+    # run with ROMM_SHOTS_MOCK=--series-library: a curated real server's shape (172, nearly all Series)
+    ("collections-series", lambda: collections_at("all", 1)),
+    ("collections-series-covers", lambda: collections_at("all", 1, look="covers")),
+    ("collections-series-list", lambda: collections_at("all", 1, look="list")),
+    ("collections-romm-series", lambda: collections_at(romm="collection", i=40)),
+    ("collections-door", lambda: collections_at("theme", 1, at_door=True)),
+    ("collections-genres", lambda: collections_at(romm="genre", i=0)),
+    ("collections-genres-covers", lambda: collections_at(romm="genre", i=3, look="covers")),
+    ("collections-franchise-empty", lambda: collections_at(romm="franchise", i=0)),
+    ("collection-menu", lambda: collections_at("theme", 4, menu=True)),
+    ("collections-kept", lambda: collections_at("kept", 1, kept=((1, 4), (0, 0), (2, 1)))),
+    ("collections-kept-on-its-shelf", lambda: collections_at("theme", 4, kept=((1, 4), (0, 0), (2, 1)))),
+    ("collection-menu-kept", lambda: collections_at("kept", 1, menu=True, kept=((1, 4), (0, 0), (2, 1)))),
+    ("collection-games", lambda: collections_at("theme", 4, inside=True)),
+    ("collection-games-away", lambda: collections_at("theme", 4, inside="away")),
     ("game-list", lambda: app.push(show_list())),
     ("list-menu", lambda: (app.push(show_list()),
                            setattr(app, "_after", lambda: app.stack[-1].action("x")))),
@@ -1326,9 +1380,9 @@ SCENES = [
     ("my-list-finished", lambda: my_list("finished")),
     ("my-list-empty", lambda: my_list("retired", empty=True)),
     ("my-list-failed", lambda: my_list("incomplete", failed=True)),
-    ("collections-door-playing", lambda: collections_at(-1, 6)),
-    ("collections-door-statuses", lambda: collections_at(-1, 7)),
-    ("status-chooser", lambda: collections_at(-1, 7, door=True)),
+    ("collections-door-playing", lambda: collections_at(romm="lists", i=1)),
+    ("collections-door-statuses", lambda: collections_at(romm="lists", i=2)),
+    ("status-chooser", lambda: collections_at(romm="chooser", i=2)),
     ("backlog-tight", lambda: (install_backlog(), app.cfg.update(keep_free_gb=636),
                                app.push(rb.BacklogScreen(app)))),
     ("home-recommended", lambda: setattr(app, "_after", lambda: app.stack[0].focus_shelf("recommended", 1))),
@@ -1754,7 +1808,7 @@ def reset():
         app.platform_by_id = {p["id"]: p for p in app.platforms}
     app.downloader.hold = True
     app.cfg["keep_free_gb"] = KEEP_FREE
-    app.cfg["collection_tiles"] = "medium"
+    app.cfg["collections_look"] = "cards"
     app.cfg["game_look"] = rommlib.DEFAULT_CONFIG["game_look"]     # the game list scenes' look
     game_list_restore()
     app.cfg["menu_music"] = False                 # the Music scenes' state
