@@ -3,6 +3,32 @@
 Every stable release. Nightly builds: the commits on main since the last one.
 Releases up to v0.8.0: [GitHub Releases](https://github.com/fraygox/romm-o-cera/releases).
 
+## v0.20.0 (2026-12-16)
+
+Ten languages, games sent from RomM arrive with the app closed, collections kept on the box, and multi-disc sets told apart properly
+
+### Features
+- **feat:** The app in ten more languages: French, Spanish, Brazilian Portuguese, German, Italian, Polish, Russian, Japanese, Simplified Chinese and Korean. Welcome asks for the language first, and Settings › Appearance › Language changes it later. Game names, descriptions and platform names stay as RomM has them. The translations are new and have not been read through by native speakers yet: corrections are welcome, see [Translating](https://fraygox.github.io/romm-o-cera/translating/).
+- **feat:** A game sent from RomM's web page arrives with the app closed, after a restart of the box too. A small helper asks RomM every 30 seconds and starts the same background downloader that finishes your queue after you leave the app, so the game is downloaded, checked, compressed and listed in EmulationStation as usual. A game sent while a game is being played waits until that game ends. Settings › RomM server › Receive games with the app closed turns it off; it needs Keep downloading after exit. See [With the app closed](https://fraygox.github.io/romm-o-cera/connecting/#with-the-app-closed).
+- **feat:** A game sent from RomM's web page starts within a second or two while the app is open: the box keeps one connection open to RomM and hears of it at once. The box makes that connection itself, so nothing has to reach it. Settings › RomM server › Hear from RomM at once turns it off, and the box then asks every 30 seconds as before.
+- **feat:** Keep a collection on this box: the games you add to it in RomM later download by themselves. It is in a collection's Actions, Keep on this box, and the box looks every 15 minutes while the app is open.
+- **feat:** One disc of a multi-disc game sent from RomM's web page brings the whole game: every disc and their playlist.
+- **feat:** Many games at once (a list, a collection, Backlog, a collection kept on this box) bring each Switch game's newest update and its DLC, and a PS4 .zar game's DLC. Settings › Updates and DLC with many games turns it off.
+- **feat:** Welcome pairs the box by a code to scan: point your phone at it, approve the box in RomM, and it is ready to receive games sent from RomM's web page.
+
+### Fixes
+- **fix:** Discs that each carry a name of their own ("(Disc 1) (Spring)", "(Disc 2) (Summer)") are one multi-disc game with one playlist: from the game page, a bulk download, a game sent from RomM and a folder being compressed. A disc RomM has in one revision only is shared with the revised set. Two editions of a game (a plain one beside "(Disc 1) (Limited Edition)") are a set each, and a prototype, kiosk or promo disc is never taken for a disc of the released game.
+- **fix:** A multi-disc game is found as a set even when RomM's search misses some of its discs.
+- **fix:** A game with a very long file name, a name an exFAT drive can't hold, or a copy from a Mac on the box now downloads and is seen as already here. A game whose name holds a zero-width, control or broken character no longer stops the app.
+- **fix:** Every screen makes room for longer text: a focused row slides its text, and panel titles and footers take two lines.
+- **fix:** The pairing and token steps use RomM's own names (Client API Tokens, Pair device, Backlogged).
+- **fix:** The line under a game's Download button says where it will be saved ("Saves to roms/psx"), not that it already was.
+- **fix:** A collection with one game says "Roll its only game for tonight" on its Game night line.
+
+### Good to know
+- A box that is already paired by scanning a code gets a Batocera service named `romm_o_cera` the first time this version connects: it starts the small helper that takes games sent from RomM while the app is closed. Waiting, the helper takes about 40 MB of memory and next to no processor time, and it asks RomM nothing while a game is being played. It is listed under EmulationStation's System Settings › Services. Settings › RomM server › Receive games with the app closed turns it off and removes the service.
+- The background helper was run on Batocera 43.1 and 44 test boxes.
+
 ## v0.19.0 (2026-12-16)
 
 Send games to the box from RomM's web page, sign in by scanning a code, and sound styles
