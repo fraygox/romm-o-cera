@@ -298,7 +298,7 @@ class CompareScreen(ListScreen):
                                                           "Each replaces its own disc here; saves are kept.",
                                                           "Download the %d discs RomM has newer copies of? "
                                                           "Each replaces its own disc here; saves are kept.",
-                                                          len(fulls)) % len(fulls), _("Download"), go)
+                                                          len(fulls)) % len(fulls), _("Download"), go, danger=True)
             app.modal = modal
             self._watch.append(self.watch_for(it, want, modal))
         app.toast(_("Asking RomM for %s…") % display_name(it))

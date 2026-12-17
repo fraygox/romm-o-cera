@@ -365,7 +365,8 @@ class AuditScreen(ListScreen):
             pins = rommlib.pin_files(self.replaced(f) or [f["path"]])     # what the confirm names, now
             app.modal = Confirm(app, _("Download %s again?") % name, "%s. %s" % (f["problem"].split(" · ")[0], how),
                                 _("Download again"),
-                                lambda: (self.redownload(f, pins), app.toast_as("queued", _("Queued: %s") % name, theme.GREEN)))
+                                lambda: (self.redownload(f, pins), app.toast_as("queued", _("Queued: %s") % name, theme.GREEN)),
+                                danger=True)                 # it replaces the files here
 
     def redownload_all(self):
         todo = self.redownloadable()
@@ -391,7 +392,7 @@ class AuditScreen(ListScreen):
             self.picking = False
             app.toast_as("queued", _n("Queued %s game", "Queued %s games", len(uniq)) % "{:,}".format(len(uniq)),
                          theme.GREEN)
-        app.modal = Confirm(app, title, body, _("Download %s") % "{:,}".format(len(uniq)), go)
+        app.modal = Confirm(app, title, body, _("Download %s") % "{:,}".format(len(uniq)), go, danger=True)
 
     def draw(self, c):
         if self.findings is None:

@@ -116,6 +116,7 @@ def test_stop_this_one_asks_then_tells_the_worker(rb, app):
     dlg.action("back")
     assert not rommlib.stop_requested("1-run.json")
     scr.action("x")
+    app.modal.action("left")                    # (it opens on Keep: move to the action)
     app.modal.action("ok")
     assert rommlib.stop_requested("1-run.json") and not rommlib.stop_requested("2-next.json")
 

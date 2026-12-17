@@ -116,7 +116,7 @@ for downloads.
   file a queued conversion will use, and not on arcade systems (where
   `game.zip` and `game.chd` belong together). Partial downloads still queued
   are kept so they can resume. **A** deletes one, **Y** all of them, and the
-  X Actions menu the ones you pick; each asks first.
+  X Actions menu the ones you pick; each asks first, opening on Keep.
 - **By system**: where the space went in each folder in `roms`, in the same
   colours as the bar. Hidden folders (names starting with a dot) aren't
   systems, so they aren't listed, but the bar counts their space. Pick a system to free up space in

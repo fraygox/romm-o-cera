@@ -711,6 +711,7 @@ def test_check_findings_amber_ones_download_again_together(app, rb, monkeypatch)
     scr.action("x")
     assert app.modal.entries[0][:2] == ("Download 3 again", "1 damaged, 2 differ from RomM")
     app.modal.action("ok")
+    app.modal.action("left")                    # (it opens on Keep: move to the action)
     app.modal.action("ok")
     assert sorted(queued) == [0, 1, 2] and scr.picks == {} and not scr.picking
 
@@ -731,6 +732,7 @@ def test_downloads_menu_pauses_all_and_picks_cancel_several(app, rb, monkeypatch
     assert labels[:2] == ["Resume 2", "Cancel 2"]
     app.modal.sel = 1
     app.modal.action("ok")
+    app.modal.action("left")                    # (it opens on Keep: move to the action)
     app.modal.action("ok")
     J = rb.rommlib.Job
     assert [j.state for j in jobs[:3]] == [J.CANCELLED, J.CANCELLED, J.PAUSED] and not scr.picking

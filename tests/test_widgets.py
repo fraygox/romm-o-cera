@@ -346,26 +346,73 @@ def test_facts_take_a_colour_per_label(rb, fonts, monkeypatch):
 
 
 def test_a_dialogs_choices_show_their_buttons_and_the_hint_bar_names_them(rb, app, monkeypatch):
-    """A confirm keeps both choices on screen, each its pad button and its word (deleting: the
-    action in red, B keeps it), and the hint bar names the same two; A and B still do what they did."""
+    """A confirm keeps both choices on screen, the focused one ringed with A on it. Deleting: the
+    action in red, the focus opening on Keep (B on Keep while the action has it); the hint bar
+    says what A does now, and B Back."""
     seen = []
     real = rb.dialog_choice
 
-    def spy(c, f, rect, glyph, label, color):
-        seen.append((glyph, label, color))
-        return real(c, f, rect, glyph, label, color)
+    def spy(c, f, rect, glyph, label, color, focused=False):
+        seen.append((glyph, label, color, focused))
+        return real(c, f, rect, glyph, label, color, focused)
     rb.patch(monkeypatch, "dialog_choice", spy)
     done = []
     d = rb.Confirm(app, "Delete?", "Gone for good.", "Delete", lambda: done.append(1), danger=True)
     app.push(rb.Screen(app))
     app.modal = d
     app.draw()
-    assert seen == [("A", "Delete", rb.RED), ("B", "Keep", rb.DIM)]       # deleting: B keeps it
-    assert app.modal_hints == [("A", "Delete"), ("B", "Keep")]
-    d.action("back")
+    assert seen == [(None, "Delete", rb.RED, False), ("A", "Keep", rb.TEXT, True)]     # opens on Keep
+    assert app.modal_hints == [("A", "Keep"), ("LEFT RIGHT", "Choose"), ("B", "Back")]
+    d.action("right")
+    seen.clear()
+    app.draw()
+    assert seen == [("A", "Delete", rb.RED, True), ("B", "Keep", rb.DIM, False)]
+    assert app.modal_hints[0] == ("A", "Delete")
+    d.action("back")                                                            # B keeps, wherever the focus is
     assert app.modal is None and not done
-    app.modal = d
-    d.action("ok")
+    plain = rb.Confirm(app, "Download?", "Lorem.", "Download", lambda: done.append(2))
+    app.modal = plain
+    seen.clear()
+    app.draw()
+    assert seen[0] == ("A", "Download", rb.TEXT, True)                         # not deleting: opens on the action
+    plain.action("ok")
+    assert done == [2] and app.modal is None
+
+
+def test_a_destructive_confirm_opens_on_keep_and_a_straight_away_keeps(rb, app):
+    """Every confirm that deletes or overwrites (danger) opens on Keep: A at once deletes nothing;
+    moving to the action, then A, does it; B always keeps."""
+    done = []
+    for move in ("left", "right", "up", "down"):
+        d = rb.Confirm(app, "Delete?", "Gone.", "Delete", lambda: done.append(1), danger=True)
+        app.modal = d
+        assert d.focus == "back"
+        d.action("ok")
+        assert app.modal is None and done == []                                 # A straight away: kept
+        app.modal = d = rb.Confirm(app, "Delete?", "Gone.", "Delete", lambda: done.append(1), danger=True)
+        d.action(move)
+        d.action("ok")
+        assert done == [1] and app.modal is None                                # moved, then A: done
+        done.clear()
+        app.modal = d = rb.Confirm(app, "Delete?", "Gone.", "Delete", lambda: done.append(1), danger=True)
+        d.action(move)
+        d.action("back")
+        assert done == [] and app.modal is None                                 # B keeps even on the action
+    for other in ("x", "y", "start", "select", "l1", "r1"):                    # no other button deletes
+        app.modal = d = rb.Confirm(app, "Delete?", "Gone.", "Delete", lambda: done.append(1), danger=True)
+        d.action("right")
+        d.action(other)
+        assert done == []
+
+
+def test_a_tap_on_a_destructive_confirms_action_does_it(rb, app):
+    """Touch and mouse: a tap does the choice tapped, wherever the focus is."""
+    done = []
+    app.push(rb.Screen(app))
+    app.modal = rb.Confirm(app, "Delete?", "Gone.", "Delete", lambda: done.append(1), danger=True)
+    app.draw()
+    okr = next(r for r, fn in app.targets[app.modal_from:] if fn and getattr(fn, "__name__", "") == "tap_ok")
+    app.tap(okr.center)
     assert done == [1] and app.modal is None
 
 

@@ -142,6 +142,7 @@ def test_get_the_newer_one_only_on_newer_rows_through_the_download_again_dialog(
     queued = []
     monkeypatch.setattr(app.downloader, "enqueue", lambda rom, system, replace=None, **k: queued.append(
         (rom["id"], system, replace)))
+    app.modal.action("left")                    # (it opens on Keep: move to the action)
     app.modal.action("ok")
     gamma = next(it for it in scr.listed() if it["rom_ids"] == [3])
     assert queued == [(3, "psx", gamma["paths"])]        # the .chd here goes once RomM's files are in
@@ -159,6 +160,7 @@ def test_get_the_newer_one_of_a_compressed_game_replaces_the_chd(rb, app, monkey
     scr.action("ok")
     queued = []
     monkeypatch.setattr(app.downloader, "enqueue", lambda rom, system, replace=None, **k: queued.append(replace))
+    app.modal.action("left")                    # (it opens on Keep: move to the action)
     app.modal.action("ok")
     assert queued == [[gamma["path"]]]
     sysdir = os.path.dirname(gamma["path"])
@@ -200,6 +202,7 @@ def test_get_the_newer_one_under_another_name_replaces_the_file_here(rb, app, mo
     scr.action("ok")
     queued = []
     monkeypatch.setattr(app.downloader, "enqueue", lambda rom, system, replace=None, **k: queued.append(replace))
+    app.modal.action("left")                    # (it opens on Keep: move to the action)
     app.modal.action("ok")
     assert queued == [res["items"][4]["paths"]]
 

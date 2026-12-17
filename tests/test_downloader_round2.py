@@ -373,6 +373,7 @@ def test_free_up_space_carries_on_past_a_game_it_cant_delete(app, rb, monkeypatc
     said = []
     app.toast = lambda msg, color=None, tap=None: said.append(msg)
     sp.delete_marked()
+    app.modal.action("left")                    # (it opens on Keep: move to the action)
     app.modal.action("ok")
     assert said, "the delete ran and said how it went"
     assert sp.busy is False
@@ -712,6 +713,7 @@ def test_deleting_installed_games_counts_one_whose_record_lags(app, rb, monkeypa
         raise e
     monkeypatch.setattr(app.library, "uninstall", uninstall)
     scr.ask_delete_many([{"id": 1, "name": "Lorem", "system": "psx", "size": 2 << 30}])
+    app.modal.action("left")                    # (it opens on Keep: move to the action)
     app.modal.action("ok")
     assert said
     if err == "oserror":
@@ -742,10 +744,12 @@ def test_deleting_many_games_shows_how_far_along_it_is_and_always_stops_saying_i
     items = [{"id": i, "name": "Game %d" % i, "system": "psx", "size": 1 << 20} for i in range(1, 5)]
     scr.ask_delete_many(items)
     app.work = {"verb": "Deleting", "n": 1, "total": 9, "what": "game"}          # another one running
+    app.modal.action("left")                    # (it opens on Keep: move to the action)
     app.modal.action("ok")
     assert seen == [] and said[-1] == "Still deleting 1 of 9 games: wait for it to finish"
     app.work = None
     scr.ask_delete_many(items)
+    app.modal.action("left")                    # (it opens on Keep: move to the action)
     app.modal.action("ok")
     assert seen[:3] == ["Deleting 1 of 4 games", "Deleting 2 of 4 games", "Deleting 3 of 4 games"]
     assert app.work is None                                                    # over, either way

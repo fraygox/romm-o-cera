@@ -199,6 +199,7 @@ def test_manage_menu_deletes_after_a_confirm_or_downloads_again(app, rb, monkeyp
     m.action("ok")                                 # delete, but ask first
     assert isinstance(app.modal, rb.Confirm) and app.modal.danger and "Lorem Quest (USA).chd" in app.modal.body
     assert gone == []
+    app.modal.action("left")                    # (it opens on Keep: move to the action)
     app.modal.action("ok")
     assert gone == [(1, "psx")] and app.modal is None
     app.modal = m = rb.ManageMenu(app, rom)
@@ -232,6 +233,7 @@ def test_manage_menu_of_a_disc_set_deletes_every_disc(app, rb, monkeypatch):
     m.action("down")
     m.action("ok")
     assert app.modal.title == "Delete all 2 discs of Ipsum Saga?"
+    app.modal.action("left")                    # (it opens on Keep: move to the action)
     app.modal.action("ok")
     assert calls == [("g1", "psx", "Ipsum Saga")]
 
@@ -350,6 +352,7 @@ def test_cancelling_a_paused_download_asks_and_says_how_much_goes(app, rb):
     assert j.state == J.PAUSED and os.path.exists(part)        # Back: nothing lost
     sc.menu(j)
     next(e for e in _entries(app.modal) if e[0] == "Cancel download")[2]()
+    app.modal.action("left")                    # (it opens on Keep: move to the action)
     app.modal.action("ok")
     assert j.state == J.CANCELLED and not os.path.exists(part)
 
@@ -566,6 +569,7 @@ def test_a_replacement_download_of_one_disc_keeps_what_it_replaces(app, rb, monk
     monkeypatch.setattr(app, "bg", lambda *a, **k: None)
     app.modal = dc = rb.DownloadConfirm(app, rom, replace=["/roms/psx/old (Disc 2).chd"])
     assert not dc.pending
+    dc.action("left")                    # (it opens on Keep: move to the action)
     dc.action("ok")
     assert got == [(1, ["/roms/psx/old (Disc 2).chd"])]
 

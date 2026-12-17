@@ -225,7 +225,8 @@ class MusicScreen(ListScreen):
             app, _("Turn menu music off?"),
             _("%(tracks)s (%(size)s) the app placed in EmulationStation's music folder will be removed. Batocera's own songs "
               "play again once they're gone. Music of your own is never touched.")
-            % {"tracks": plural_tracks(st["tracks"]), "size": human_size(st["bytes"])}, _("Turn off"), apply)
+            % {"tracks": plural_tracks(st["tracks"]), "size": human_size(st["bytes"])}, _("Turn off"), apply,
+            danger=True)                         # it deletes the tracks it placed: Keep first
 
     def switch_source(self, key, on):
         s = self.sources

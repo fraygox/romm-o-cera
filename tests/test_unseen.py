@@ -325,6 +325,7 @@ def test_delete_from_the_screen_confirms_first(ui, rb):
     app.modal.action("down")
     app.modal.action("down")
     app.modal.action("ok")
+    app.modal.action("left")                    # (it opens on Keep: move to the action)
     app.modal.action("ok")
     assert not os.path.exists(z) and sc.items == []
     assert any(t[0].startswith("Deleted Lorem Crossing.7z, freed") for t in app.toasts)
@@ -439,6 +440,7 @@ def test_pick_several_then_delete_them_all(ui, rb):
     app.modal.action("down")
     app.modal.action("ok")
     assert isinstance(app.modal, rb.Confirm) and app.modal.danger
+    app.modal.action("left")                    # (it opens on Keep: move to the action)
     app.modal.action("ok")
     assert sorted(os.listdir(os.path.join(rommlib.ROMS_ROOT, "n64"))) == []
     assert os.listdir(os.path.join(rommlib.ROMS_ROOT, "ps2")) == ["Keep.zip"] and os.path.exists(keep)

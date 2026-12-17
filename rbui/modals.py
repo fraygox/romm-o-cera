@@ -319,11 +319,15 @@ def dialog_frame(app, c, size):
     return r
 
 
-def dialog_buttons(app, c, r, label, on_ok, kind="go", back="", on_back=None, glyph="A"):
+def dialog_buttons(app, c, r, label, on_ok, kind="go", back="", on_back=None, glyph="A", focus=None):
     """A dialog's choices along its bottom, each its pad button and its word: the action (as
     wide as its glyph and label need, a keyboard's Enter being wider than a pad's A; "danger":
     its word in red) and, unless back is None, the way out (B; "" says Back). Both are taps;
-    the hint bar names them too (app.modal_hints)."""
+    the hint bar names them too (app.modal_hints). focus ("ok" or "back"): the choices are
+    focusable, the focused one ringed and A's (its glyph A, the way out's B when it isn't
+    focused, the action's none then); the hint bar says what A does now, and B Back."""
+    if focus is not None:
+        return _focus_buttons(app, c, r, label, on_ok, kind, back, on_back, focus)
     f = app.fonts
     back = _("Back") if back == "" else back
     bx, by = r.left + 32, r.bottom - 58
@@ -343,29 +347,73 @@ def dialog_buttons(app, c, r, label, on_ok, kind="go", back="", on_back=None, gl
         app.modal_hints.append(("B", back))
 
 
-def dialog_choice(c, f, rect, glyph, label, color):
+def _focus_buttons(app, c, r, label, on_ok, kind, back, on_back, focus):
+    f = app.fonts
+    back = _("Back") if back == "" else back
+    bx, by = r.left + 32, r.bottom - 58
+    room = r.width - 64 - 16
+    gw = max(glyph_width(f, "A"), glyph_width(f, "B"))
+    need_ok = 18 + gw + 12 + int(measure(f.h3, label)) + 22
+    need_back = 18 + gw + 12 + int(measure(f.h3, back)) + 22
+    bw = max(120, min(220, need_back, room - min(need_ok, room - 120)))
+    okw = max(260, min(need_ok, room - bw))
+    okr = pygame.Rect(bx, by, okw, 40)
+    nr = pygame.Rect(okr.right + 16, by, bw, 40)
+    on_ok_f, on_back_f = focus == "ok", focus == "back"
+    dialog_choice(c, f, okr, "A" if on_ok_f else None, label, theme.RED if kind == "danger" else theme.TEXT,
+                  focused=on_ok_f)
+    dialog_choice(c, f, nr, "A" if on_back_f else "B", back, theme.TEXT if on_back_f else theme.DIM,
+                  focused=on_back_f)
+    app.hit(okr, on_ok)
+    app.hit(nr, on_back)
+    app.modal_hints = [("A", label if on_ok_f else back), ("LEFT RIGHT", _("Choose")), ("B", _("Back"))]
+
+
+def dialog_choice(c, f, rect, glyph, label, color, focused=False):
     """One of a dialog's choices: a recessed pill, its pad button and its word in color (a long
     word a size or two smaller). Returns its rect (logical)."""
     rect = pygame.Rect(rect)
-    rrect(c, theme.BG2, rect, rect.height // 2)
-    gx = rect.left + 18 + button_glyph(c, f, glyph, rect.left + 18, rect.centery - 11) + 12
+    bg = theme.PANEL_HI if focused else theme.BG2
+    if focused:                                  # the focus ring, as every focusable thing has it
+        focus_box(c, rect, rect.height // 2)
+    else:
+        rrect(c, bg, rect, rect.height // 2)
+    gx = rect.left + 18 + (button_glyph(c, f, glyph, rect.left + 18, rect.centery - 11) + 12 if glyph else 0)
     font = fitting_font(label, rect.right - 20 - gx, f.h3, f.body, f.small)
-    fit_line(c, label, (gx, rect.centery), color, rect.right - 20 - gx, (font,), "midleft", bg=theme.BG2,
+    fit_line(c, label, (gx, rect.centery), color, rect.right - 20 - gx, (font,), "midleft", bg=bg,
              slot=("choice", label))
     return rect
 
 
 class Confirm:
+    """A question with two choices: the action (ok_label, on_ok) and the way out. danger: the
+    action deletes or overwrites what's on the box, or can't be undone: its word in red, the way
+    out named Keep, and the focus opens on Keep, so A straight away keeps; ◀ ▶ (▲ ▼) move to the
+    action and A then does it. B always keeps. Otherwise the focus opens on the action. A tap
+    does the choice tapped."""
+
     def __init__(self, app, title, body, ok_label, on_ok, danger=False):
         self.app, self.title, self.body = app, title, body
         self.ok_label, self.on_ok, self.danger = ok_label, on_ok, danger
+        self._focus = None
+
+    @property
+    def focus(self):
+        """The focused choice, "ok" or "back": until moved, Keep on a danger dialog."""
+        return self._focus or ("back" if self.danger else "ok")
+
+    @focus.setter
+    def focus(self, v):
+        self._focus = v
 
     def action(self, a):
-        if a == "ok":
+        if a == "ok" and self.focus == "ok":
             self.app.modal = None
             self.on_ok()
-        elif a in ("back", "quit"):
+        elif a in ("ok", "back", "quit"):
             self.app.modal = None
+        elif a in ("left", "right", "up", "down"):
+            self.focus = "ok" if self.focus == "back" else "back"
 
     LINES = 6                    # the body's lines before it scrolls (by itself, never cut)
     WIDTH = 640
@@ -386,8 +434,14 @@ class Confirm:
         # a body longer than its lines scrolls by itself (never cut)
         scroll_text(c, f.body, self.body, (r.left + 32, r.top + 28 + th + 16, bw, n * lh),
                     theme.DIM, key=self.title, line_h=26, slot=("confirm", id(self)))
-        dialog_buttons(self.app, c, r, self.ok_label, lambda: self.action("ok"), "danger" if self.danger else "go",
-                       _("Keep") if self.danger else _("Back"), lambda: self.action("back"))     # deleting: B keeps it
+        dialog_buttons(self.app, c, r, self.ok_label, self.tap_ok, "danger" if self.danger else "go",
+                       _("Keep") if self.danger else _("Back"), lambda: self.action("back"),     # deleting: B keeps it
+                       focus=self.focus)
+
+    def tap_ok(self):
+        """A tap (or click) on the action does it, wherever the focus is."""
+        self.focus = "ok"
+        self.action("ok")
 
 
 class InfoDialog(Confirm):
@@ -860,7 +914,9 @@ class DownloadConfirm(Confirm):
         self._rom, self._replace, self._group = rom, replace, group
         self._pins = rommlib.pin_files(replace) if replace else None      # the files it names, now
         body = self._body(rom, system, st)
-        super().__init__(app, name, body, _("Download"), self._start)
+        # downloading again over what's here, or in place of other files: it overwrites (Keep first)
+        super().__init__(app, name, body, _("Download"), self._start,
+                         danger=st[0] == "installed" or bool(replace))
         if rommlib.needs_listing(rom, system):       # an estimate until RomM tells what the zip holds
             def listed(_):
                 j = app.downloader.job_for(rom["id"])

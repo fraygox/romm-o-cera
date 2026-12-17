@@ -294,6 +294,7 @@ def test_get_newer_keeps_a_disc_in_its_set_and_skips_files_nobody_owns(monkeypat
     assert shown == [(1, ["/r/a.chd"], group)]
     s.app.modal = None
     s.get_newer(_item_of([(1, ["/r/a.chd"]), (2, ["/r/b.chd"])]))  # two discs: one confirm, then each replaced in its set
+    s.app.modal.action("left")                    # (it opens on Keep: move to the action)
     s.app.modal.action("ok")
     assert s.app.started == [(1, ["/r/a.chd"], group), (2, ["/r/b.chd"], group)]
 

@@ -122,8 +122,15 @@ In a menu, **A** runs the selected entry. An entry with a switch or a
 ‹ choice › changes in place with A or left/right, and the menu stays open.
 **B** (or X) closes the menu.
 
-A question shows its buttons: **A** for what it offers ("Download",
-"Delete 3", "Play now"), **B** to go back without doing it.
+A question shows its two choices, what it offers ("Download", "Play now")
+and the way out; **A** does the one with the focus ring, left/right moves
+between them, **B** always goes back without doing anything. Most questions
+open on what they offer. One that deletes or replaces something on the box,
+or can't be undone ("Delete 3", "Download again", "Reset settings"), opens on
+**Keep** with its action in red: a stray press of A deletes nothing; move to
+the red choice, then press A. The hint bar names what A does right now.
+With a keyboard, Enter is A and Esc is B; a tap or click does the choice
+tapped.
 
 ## On each screen
 
