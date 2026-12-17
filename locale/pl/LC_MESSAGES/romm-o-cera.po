@@ -9410,8 +9410,8 @@ msgid "In EmulationStation, after you exit"
 msgstr "W EmulationStation, po wyjściu"
 
 #: romm/config.py
-msgid "In RomM's web page, a game's menu can send it to this box: it downloads here as if you had picked it, and RomM hears how it went. It needs the box paired with a code to scan (Pair by scanning a code), and works while RomM-o-Cera is open."
-msgstr "Na stronie RomM menu gry może wysłać ją na to urządzenie: pobiera się tutaj, jakby została wybrana, a RomM dostaje informację, jak poszło. Wymaga urządzenia sparowanego kodem do zeskanowania (Sparuj, skanując kod) i działa, gdy RomM-o-Cera jest otwarty."
+msgid "In RomM's web page, a game's menu can send it to this box: it downloads here as if you had picked it, and RomM hears how it went. It needs the box paired with a code to scan (Pair by scanning a code)."
+msgstr "Na stronie RomM menu gry może wysłać ją na to urządzenie: pobiera się tutaj, jakby została wybrana, a RomM dostaje informację, jak poszło. Wymaga urządzenia sparowanego kodem do zeskanowania (Sparuj, skanując kod)."
 
 #: romm/config.py
 msgid "Install from RomM's web page"

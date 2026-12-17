@@ -8918,8 +8918,8 @@ msgid "In EmulationStation, after you exit"
 msgstr "EmulationStation에서, 종료한 뒤"
 
 #: romm/config.py
-msgid "In RomM's web page, a game's menu can send it to this box: it downloads here as if you had picked it, and RomM hears how it went. It needs the box paired with a code to scan (Pair by scanning a code), and works while RomM-o-Cera is open."
-msgstr "RomM 웹 페이지에서 게임 메뉴로 이 기기에 게임을 보낼 수 있습니다: 직접 고른 것처럼 여기에 다운로드되며 RomM이 결과를 알게 됩니다. 기기가 스캔하는 코드로 페어링되어 있어야 하며 (코드 스캔으로 페어링) RomM-o-Cera가 열려 있는 동안 작동합니다."
+msgid "In RomM's web page, a game's menu can send it to this box: it downloads here as if you had picked it, and RomM hears how it went. It needs the box paired with a code to scan (Pair by scanning a code)."
+msgstr "RomM 웹 페이지에서 게임 메뉴로 이 기기에 게임을 보낼 수 있습니다: 직접 고른 것처럼 여기에 다운로드되며 RomM이 결과를 알게 됩니다. 기기가 스캔하는 코드로 페어링되어 있어야 합니다 (코드 스캔으로 페어링)."
 
 #: romm/config.py
 msgid "Install from RomM's web page"

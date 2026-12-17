@@ -72,7 +72,7 @@ SETTINGS = (
             kind="onoff", effects=("remote_install",),
             help=_i18n.N_("In RomM's web page, a game's menu can send it to this box: it downloads here as if you had "
                           "picked it, and RomM hears how it went. It needs the box paired with a code to scan (Pair by "
-                          "scanning a code), and works while RomM-o-Cera is open.")),
+                          "scanning a code).")),
     Setting("remote_push", True,        # hold a connection open to RomM, to hear of a game sent here at once
             row="remotepush", label=_i18n.N_("Hear from RomM at once"),    # i18n: a setting: a game sent from RomM's web page starts at once
             sub=_i18n.N_("A game sent from RomM starts in seconds"),
