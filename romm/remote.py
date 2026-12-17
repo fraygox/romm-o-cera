@@ -287,10 +287,13 @@ def remote_playing():
     return bool(_es.es_running_game())
 
 
-def remote_waiting(api, did, unsettled=False):
+def remote_waiting(api, did, unsettled=False, tell=False):
     """Has RomM something for this box that a round would act on? Claims (which also shows the
     box as online in RomM). True for a request this box hasn't queued yet; with unsettled, also
-    when it has queued some it hasn't told RomM the end of (the app closed before it could)."""
+    when it has queued some it hasn't told RomM the end of (the app closed before it could).
+    tell: first say to RomM that this box takes installs."""
+    if tell:        # RomM offers a box for installs only once the box said it takes them (the app says so too)
+        api.device_update(did, capabilities={"remote_install": True}, client_version=_core.UA.rpartition("/")[2])
     taken = api.installs_claim(did)
     records = remote_load()
     return any(r["id"] not in records for r in taken) or bool(unsettled and records)

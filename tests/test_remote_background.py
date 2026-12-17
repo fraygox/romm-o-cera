@@ -80,7 +80,7 @@ def test_a_pairing_romm_turns_away_is_not_asked_every_round(closed, romm, monkey
     cfg, rom = closed
     asked = []
 
-    def refused(cfg, unsettled):
+    def refused(cfg, unsettled, tell=False):
         asked.append(1)
         e = rommlib.RommError("gone")
         e.status = 401
@@ -232,7 +232,7 @@ def test_a_refused_pairing_is_asked_again_after_an_hour(closed, monkeypatch):
     import rb_watch
     asked, clock = [], [1000.0]
 
-    def refused(cfg, unsettled):
+    def refused(cfg, unsettled, tell=False):
         asked.append(1)
         e = rommlib.RommError("proxy says 404")
         e.status = 404
@@ -294,3 +294,15 @@ def test_a_full_disk_does_not_end_the_worker(closed, romm, monkeypatch):
     d = rommlib.Downloader(rommlib.Api.from_config(cfg), rommlib.Library(), cfg)
     d.hold = True
     rommlib.remote_hook(cfg)(d, True)                        # logged, not raised
+
+
+def test_the_watcher_tells_romm_the_box_takes_installs(closed, romm, monkeypatch):
+    """A box paired and never opened since: RomM offers it for installs only once it said so."""
+    import rb_watch
+    cfg, rom = closed
+    said = []
+    real = rommlib.Api.device_update
+    monkeypatch.setattr(rommlib.Api, "device_update", lambda self, did, **kw: said.append(kw) or real(self, did, **kw))
+    monkeypatch.setattr(rb_watch, "work", lambda: None)
+    rb_watch.main(sleep=lambda s: None, rounds=3)
+    assert len(said) == 1 and said[0]["capabilities"] == {"remote_install": True}      # once, not every round

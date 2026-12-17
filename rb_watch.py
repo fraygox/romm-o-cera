@@ -27,10 +27,12 @@ def downloading():
         return fd is None
 
 
-def look(cfg, unsettled):
+def look(cfg, unsettled, tell=False):
     """One look: True when rb_dl.py should run. unsettled: the app or a worker was at the queue
-    since the last look, so a game it finished may still be untold. RommError: RomM couldn't be asked."""
-    return rommlib.remote_waiting(rommlib.Api.from_config(cfg), cfg["device_id"], unsettled)
+    since the last look, so a game it finished may still be untold. tell: say to RomM first that
+    this box takes installs (a box paired but never opened since isn't offered in RomM without).
+    RommError: RomM couldn't be asked."""
+    return rommlib.remote_waiting(rommlib.Api.from_config(cfg), cfg["device_id"], unsettled, tell)
 
 
 def work():
@@ -52,7 +54,7 @@ def main(sleep=time.sleep, rounds=None):
         except OSError:
             pass                                 # a full disk: it only names this process to who looks
         rommlib.log("watch: started")
-        unsettled, off, streak = True, None, 0
+        unsettled, off, streak, told = True, None, 0, None
         try:
             while rounds is None or rounds > 0:
                 if rounds is not None:
@@ -74,7 +76,9 @@ def main(sleep=time.sleep, rounds=None):
                     continue
                 wait = rommlib.REMOTE_EVERY
                 try:
-                    if look(cfg, unsettled):
+                    waiting = look(cfg, unsettled, tell=told != key)
+                    told = key
+                    if waiting:
                         work()
                         # a game RomM keeps holding that a worker can't queue (RomM failing on it, a
                         # full disk) would start one every round for days: each start waits longer
