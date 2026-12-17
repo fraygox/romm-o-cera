@@ -218,10 +218,32 @@ PALETTE = ("BG", "BG2", "PANEL", "PANEL_HI", "LINE", "TEXT", "DIM", "FAINT", "AC
 MUTED_FLOORS = {"DIM": (8.0, 5.5), "FAINT": (5.5, 4.5)}
 
 
+# The focused row or card's fill (PANEL_HI): findable across a room in every theme, not only by its
+# ring. A dark theme's fill stands at least FOCUS_FLOOR[0] off PANEL (lifted toward ACCENT_HI, so it
+# keeps the theme's hue) while TEXT on it keeps FOCUS_FLOOR[1]; a light theme's fill differs by hue
+# and is kept as it is.
+FOCUS_FLOOR = (1.6, 7.0)
+
+
+def focusable(p):
+    """Palette p with its PANEL_HI at FOCUS_FLOOR (a dark theme's; a light theme's as it is)."""
+    p = dict(p)
+    if luminance(p["BG"]) > 0.5:
+        return p
+    for _i in range(60):
+        if contrast(p["PANEL_HI"], p["PANEL"]) >= FOCUS_FLOOR[0]:
+            break
+        nxt = mix(p["PANEL_HI"], p["ACCENT_HI"], 0.04)
+        if contrast(p["TEXT"], nxt) < FOCUS_FLOOR[1]:
+            break
+        p["PANEL_HI"] = nxt
+    return p
+
+
 def readable(p):
     """Palette p with DIM and FAINT brought up to MUTED_FLOORS (toward TEXT; a colour already
-    there is kept as it is)."""
-    p = dict(p)
+    there is kept as it is), after the focus fill is at its floor (focusable)."""
+    p = focusable(p)
     for k, (ground, focused) in MUTED_FLOORS.items():
         for _i in range(100):
             if min(contrast(p[k], p[g]) for g in ("BG", "BG2", "PANEL")) >= ground and \
@@ -447,7 +469,7 @@ def _muted_to_floors():
     for _key, (_label, own) in THEMES.items():
         full = dict(_DEFAULT_PALETTE, **own)
         got = readable(full)
-        own.update({k: got[k] for k in MUTED_FLOORS if got[k] != full[k]})
+        own.update({k: got[k] for k in tuple(MUTED_FLOORS) + ("PANEL_HI",) if got[k] != full[k]})
 
 
 _muted_to_floors()

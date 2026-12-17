@@ -1472,7 +1472,8 @@ class App:
                            "downloading after exit\" in Settings).", n).format(n))
         if said:
             self.modal = Confirm(self, _("Quit %s?") % APP_NAME, " ".join(said), _("Quit"),
-                                 lambda: self.after_batch(self._quit), danger=True)
+                                 lambda: self.after_batch(self._quit), danger=True,
+                                 keep=_("Stay"))     # i18n: the safe choice when quitting: stay in the app
             self.modal.is_quit = True
         else:
             self._quit()
@@ -2060,12 +2061,14 @@ class App:
         # right side status, first: the crumbs get the room it leaves
         n = self.downloader.active_count()
         rx = W - 24
-        label = self.status_label()
-        online = self.status == "Online" and not getattr(self.api, "down", None)
-        dot = theme.GREEN if online else (theme.AMBER if self.status == "Connecting…" else theme.RED)
-        r = text(c, self.fonts.small, label, (rx, 33), theme.DIM, "midright")
-        circle(c, dot, (r.left - 12, 33), 5)
-        rx, gap = r.left - 30, 0                  # gap: between the pill below and a label left of it
+        gap = 0                                   # between the pill below and a label left of it
+        if not getattr(top, "setting_up", False):  # (Welcome asks for the server: no connection to tell of yet)
+            label = self.status_label()
+            online = self.status == "Online" and not getattr(self.api, "down", None)
+            dot = theme.GREEN if online else (theme.AMBER if self.status == "Connecting…" else theme.RED)
+            r = text(c, self.fonts.small, label, (rx, 33), theme.DIM, "midright")
+            circle(c, dot, (r.left - 12, 33), 5)
+            rx = r.left - 30
         work = getattr(self, "work", None)       # (read once: the batch's thread ends it any time)
         if work:                                 # deleting many games: how far along, beside the queue
             r = text(c, self.fonts.small, work_label(work), (rx, 33), theme.BLUE, "midright")
@@ -2093,6 +2096,13 @@ class App:
             self.hit((pill.left - 4, 8, pill.width + 8, 50), self.open_player)
             rx = pill.left - 4
         crumbs = list(top.crumbs())
+        # one rule, whatever the status shows this second: the crumbs keep clear of room for the
+        # connection and a queue, so a download starting or ending never changes how they collapse
+        sm = self.fonts.small
+        said = "" if getattr(top, "setting_up", False) else self.status_label()
+        budget = measure(sm, said) + 30 + measure(sm, _("{n:,} in queue, {speed}/s").format(
+            n=88, speed="88.8 MB")) + 26
+        rx = min(rx, W - 24 - budget)
 
         def width(cs):
             return sum(18 + min(T(380), int(measure(self.fonts.h3, cr))) + 12 for cr in cs)
@@ -2113,7 +2123,12 @@ class App:
         if self.modal:
             self.modal_hints = None
             self.modal.draw(c)
-            if self.modal_hints:              # a dialog's choices: the hint bar names them, over its veil
+            # one rule for every dialog, menu and picker: it owns the hint bar while it's open (its
+            # own buttons, over its veil), never the page's behind it
+            if self.modal is not None and not self.modal_hints:
+                own = getattr(self.modal, "hints", None)
+                self.modal_hints = (own() if callable(own) else None) or [("A", _("Choose")), ("B", _("Back"))]
+            if self.modal_hints:
                 rrect(c, theme.BG, (0, H - 46, W, 46), 0)
                 self.draw_footer(c, top, self.modal_hints)
         self.draw_toasts(c)
@@ -2121,14 +2136,12 @@ class App:
     modal_hints = None                 # the open dialog's choices, (token, label) each, as it last drew them
 
     def draw_footer(self, c, top, modal_hints=None):
-        """The hint bar: what the screen's buttons do, the global ones at the right and the
-        version; modal_hints: a dialog's choices instead, without the global ones (they don't
-        act while it's open)."""
+        """The hint bar: what the screen's buttons do, the global ones at the right (the version
+        is in Settings and on the update screen, not here); modal_hints: a dialog's choices
+        instead, without the global ones (they don't act while it's open)."""
         hline(c, theme.LINE, (0, H - 46), (W, H - 46))
-        # right side first (the two global buttons, then the version): the hints get what's left
+        # right side first (the two global buttons): the hints get what's left
         rx = W - 24
-        r = text(c, self.fonts.small, "v" + rommlib.VERSION_LABEL, (rx, H - 23), theme.FAINT, "midright")
-        rx = r.left - 28
         globals_ = [("START", "Home"), ("SELECT", "Activity")]
         if getattr(top, "own_start", False) or len(self.stack) == 1:
             globals_ = [g for g in globals_ if g[0] != "START"]     # Start means something else here

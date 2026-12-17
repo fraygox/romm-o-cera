@@ -16,7 +16,7 @@ import pygame
 from rbui import theme
 from rbui.theme import T, W
 from rbui.draw import card, chevron, fit_line, leading, marquee, measure, meter, text, wrap
-from rbui.widgets.spotlight import M, state_mark
+from rbui.widgets.spotlight import M, mark_r, mark_room, state_mark
 from rbui.widgets.tiles import cover
 
 ROW_H, ROW_GAP = 38, 5          # a list row (T(ROW_H) at the text size), and the room between two
@@ -49,16 +49,16 @@ def row_rect(top, k, x0=M, x1=W - M):
     return pygame.Rect(x0, top + k * row_pitch(), x1 - x0, T(ROW_H))
 
 
-def needs_mark(c, center, r=8):
+def needs_mark(c, center, r=None):
     """What needs you: state_mark's "failed" (a RED disc with an exclamation mark)."""
-    state_mark(c, "failed", center, r - 1)
+    state_mark(c, "failed", center, r - 1 if r else None)
 
 
-def mark(c, kind, center, r=7):
+def mark(c, kind, center, r=None):
     """A state's mark: "needs" (needs_mark), or state_mark's kinds ("here" the tick, "absent" an
     empty ring, "busy", "failed", "some", "none")."""
     if kind == "needs":
-        needs_mark(c, center, r + 1)
+        needs_mark(c, center, r + 1 if r else None)
     else:
         state_mark(c, kind, center, r)
 
@@ -114,10 +114,11 @@ def spot_row(c, f, r, on, title, lead=None, size="", meta="", state=None, sub=""
                       track=theme.LINE)
                 wx = sx + BAR_W + 12
             elif kind == "mark":
-                mark(c, state[1], (sx + 7, r.centery))
-                wx = sx + 22
+                mark(c, state[1], (sx + mark_r(), r.centery))
+                wx = sx + mark_room()
             if words:
-                fit_line(c, words, (wx, r.centery), col or theme.DIM, right - wx, (f.small, f.tiny), "midleft",
+                wf = (f.strong, f.small, f.tiny) if col == theme.RED else (f.small, f.tiny)    # failed: a bold word
+                fit_line(c, words, (wx, r.centery), col or theme.DIM, right - wx, wf, "midleft",
                          bg=bg, slot=(slot, "state", r.top))
         right = sx - 24
     tx = r.left + (TITLE_X if lead else 16)
@@ -133,7 +134,7 @@ def spot_row(c, f, r, on, title, lead=None, size="", meta="", state=None, sub=""
     tw = measure(f.body, title)
     if sub and tw + 16 + measure(f.small, sub) <= right - tx:
         tr = text(c, f.body, title, (tx, r.centery - bh / 2), col)
-        text(c, f.small, sub, (tr.right + 16, r.centery - sh / 2), theme.FAINT if not on else theme.DIM)
+        text(c, f.small, sub, (tr.right + 16, r.centery - sh / 2), theme.DIM)
         return tr
     return marquee(c, f.body, title, (tx, r.centery - bh / 2), col, maxw=max(20, right - tx), focused=on, bg=bg,
                    slot=(slot, "title", r.top))

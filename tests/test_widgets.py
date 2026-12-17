@@ -530,3 +530,43 @@ def test_a_mosaic_takes_a_records_own_covers_and_one_alone_fills_it(rb, app, fon
     c = _canvas(rb)
     rb.mosaic(c, app, [(("coll", "collection_id", 8, 0), None)], pygame.Rect(0, 0, 100, 100))
     assert c.get_at((50, 50))[:3] == rb.BG2                     # still loading: a quiet square
+
+
+def test_every_modal_owns_the_hint_bar(rb, app, monkeypatch):
+    """While a dialog, menu or picker is open the hint bar shows its buttons, never the page's
+    behind it: a menu says what A does on its focused row and B Back; a modal that names none
+    gets A Choose, B Back. The page's own hints never reach the bar."""
+    drawn = []
+    real = rb.App.draw_footer
+
+    def spy(self, c, top, modal_hints=None):
+        drawn.append(modal_hints or top.hints())
+        return real(self, c, top, modal_hints)
+    monkeypatch.setattr(rb.App, "draw_footer", spy)
+
+    class Page(rb.Screen):
+        def hints(self):
+            return [("A", "Page thing"), ("X", "Page actions")]
+    app.push(Page(app))
+
+    def shown():
+        drawn.clear()
+        app.draw()
+        return drawn[-1]
+    assert shown() == [("A", "Page thing"), ("X", "Page actions")]
+    app.modal = rb.ActionMenu(app, "A game", [("More like this", "Games like it", lambda: None),
+                                              ("Grid", "", lambda d: None, "Small", "choice"),
+                                              ("Sound", "", lambda: None, True, "switch")])
+    assert shown() == [("A", "Choose"), ("B", "Back")]
+    app.modal.action("down")
+    assert shown() == [("A", "Change"), ("LEFT RIGHT", "Choose"), ("B", "Back")]
+    app.modal.action("down")
+    assert shown() == [("A", "Turn on/off"), ("B", "Back")]
+
+    class Bare:
+        def draw(self, c):
+            pass
+    app.modal = Bare()
+    assert shown() == [("A", "Choose"), ("B", "Back")]
+    app.modal = rb.Confirm(app, "Delete?", "Gone.", "Delete", lambda: None, danger=True)
+    assert shown()[0] == ("A", "Keep")

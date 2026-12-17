@@ -203,8 +203,8 @@ def test_left_right_walk_the_list_it_came_from(rb, app):
     assert page.rom is roms[2]
     page.action("left")
     assert page.rom is roms[1] and gl.sel == 1
-    assert ("LEFT RIGHT", "Next game") in page.hints()
-    assert ("LEFT RIGHT", "Next game") not in rb.GameScreen(app, roms[0]).hints()
+    assert ("LEFT RIGHT", "Previous / next game") in page.hints()
+    assert ("LEFT RIGHT", "Previous / next game") not in rb.GameScreen(app, roms[0]).hints()
 
 
 def test_actions_menu_is_the_games_menu(rb, app):
@@ -218,8 +218,8 @@ def test_actions_menu_is_the_games_menu(rb, app):
     app.modal = None
     _install(app, rom)
     page.action("x")
-    assert [e and e[0] for e in app.modal.entries] == ["More like this", "Game night", None,
-                                                       "Delete from this box", "Download again"]
+    assert [e and e[0] for e in app.modal.entries] == ["More like this", "Game night", None, "Download again",
+                                                       None, "Delete from this box"]     # delete: last, set apart
 
 
 def test_games_from_romm_rows_open_the_page(rb, app, monkeypatch):
@@ -358,3 +358,94 @@ def test_about_shows_only_whole_lines_and_rows(rb):
         y, shown = y + step, shown + 1
     assert m + shown == len(units)                          # scrolled to the end, the last row shows whole
     assert rb.about_scroll_max(units, 140) < m
+
+
+@pytest.mark.parametrize("size", ["default", "xlarge"])
+def test_one_title_line_two_hero_heights_and_one_tab_row_y_for_each(rb, app, monkeypatch, size):
+    """Every hero's title starts on one line; heroes come in two heights (tall: Home, a game's page,
+    Game night; compact: game lists, Collections and Platforms, Achievements, On this box, Activity),
+    and the tab row stands at one y for each height, at any text size: moving between screens
+    nothing under the app bar jumps."""
+    monkeypatch.setattr(rb.theme, "TEXT_SCALE", rb.theme.TEXT_SCALES[size])
+    sp = rb.spotlight
+    assert len(set(sp.PIN.values())) == 1
+    tall, compact = sp.hero_frame("full"), sp.hero_frame("compact")
+    assert tall[0].top == compact[0].top == sp.HERO_TOP and tall[0].height > compact[0].height
+    assert rb.HomeScreen(app).layout()[:2] == tall
+    assert rb.game.page_layout()[:2] == tall
+    night = rb.GameNightScreen.__new__(rb.GameNightScreen)
+    assert night.layout()[:2] == tall
+    assert rb.grid.frame()[:2] == compact                                   # Collections, Platforms
+    assert rb.gamebrowse.frame()[:2] == compact                             # every game list
+    assert rb.DownloadsScreen(app).layout()[:2] == compact                  # Activity
+    seen = []
+    real = rb.box.tab_row
+
+    def spy(c, f, y, *a, **k):
+        seen.append(y)
+        return real(c, f, y, *a, **k)
+    monkeypatch.setattr(rb.box, "tab_row", spy)
+    scr = rb.OnThisBoxScreen(app)
+    app.push(scr)
+    _draw(app, scr)
+    assert seen and set(seen) == {compact[1]}                               # On this box
+
+
+@pytest.mark.real_text
+def test_one_page_layout_in_every_state(rb, app, monkeypatch):
+    """Here, not here or downloading, the summary starts in the hero (never only in About), About
+    opens on the facts (the summary's rest after them), and the state line never leaves its last
+    clause ("599.8 GB free") alone on a line of its own."""
+    rom = _rich()
+    rom["summary"] = ("A platform fighter where two characters brawl on floating stages, trying to knock each "
+                      "other off the screen; it has a CPU opponent and a story mode. ") * 3
+    rom["metadatum"]["player_count"] = "1-2"
+    app.details[rom["id"]] = rom
+    seen = {}
+    real = rb.game.page_words
+
+    def spy(*a, **k):
+        y, rest = real(*a, **k)
+        seen["rest"], seen["body"] = rest, k.get("body")
+        return y, rest
+    monkeypatch.setattr(rb.game, "page_words", spy)
+    for here in (False, True):
+        if here:
+            _install(app, rom)
+        page = rb.GameScreen(app, rom)
+        _draw(app, page)
+        assert seen["body"] and seen["rest"] != seen["body"]              # some of it in the hero
+        blocks, _cols = page.about_blocks(page.record(), seen["rest"], 700)
+        assert blocks[0][0] != "text" and blocks[-1][0] == "text"         # facts first
+        labels = {b[1][0] for b in blocks if b[0] in ("pair", "one")} | {
+            b[2][0] for b in blocks if b[0] == "pair" and b[2]}
+        assert {"Region", "Released", "Genre", "Players"} <= labels
+    f = app.fonts
+    words = "Not on this box: 512 KB to download into roms/nes, 599.8 GB free"
+    head = "Not on this box: 512 KB to download into roms/nes"
+    width = int(rb.measure(f.body, head + ",")) + rb.spotlight.mark_room() + 2
+    assert rb.game.state_rows(f, words, width) == [head]
+
+
+def test_the_crumbs_collapse_the_same_whether_or_not_a_download_runs(rb, app, monkeypatch):
+    """The trail gives way by one rule: the earliest crumbs to one "…", against room kept for the
+    connection and a queue, so a download starting never changes it."""
+    rom = _rom()
+    app.platform_by_id[7]["name"] = "A Platform Called By A Rather Long Name Indeed"
+    gl = rb.GameListScreen(app, "A Platform Called By A Rather Long Name Indeed", platform=app.platforms[0])
+    app.push(gl)
+    app.push(rb.GameScreen(app, rom, source=gl))
+    seen = []
+    import rbui.app as app_mod
+    real = app_mod.text
+
+    def spy(c, font, s, pos, *a, **k):
+        if font is app.fonts.h3 and pos[1] in (32, 33):
+            seen.append(s)
+        return real(c, font, s, pos, *a, **k)
+    monkeypatch.setattr(app_mod, "text", spy)
+    app.draw()
+    calm, seen[:] = list(seen), []
+    monkeypatch.setattr(app.downloader, "active_count", lambda: 3)
+    app.draw()
+    assert calm == seen and "…" in calm

@@ -443,7 +443,7 @@ def test_a_package_disc_isnt_ready_until_its_set_up(isolated, rb, monkeypatch):
     monkeypatch.setattr(rommlib, "x360_tools", lambda: None)
     assert scr.status(j) == ("Ready to play", rb.theme.GREEN)
     monkeypatch.setattr(rommlib, "x360_tools", lambda: ("extract-xiso", "zarchive"))
-    assert scr.status(j) == ("Getting it ready", rb.theme.AMBER)
+    assert scr.status(j) == ("Getting it ready", rb.theme.DIM)        # routine: it gets there by itself
     assert scr.detail(j) == ("roms/xbox360 · waiting to be set up for xenia", rb.theme.FAINT)
     said = []
     monkeypatch.setattr(app, "toast", lambda msg, *a, **k: said.append(msg))
@@ -451,7 +451,7 @@ def test_a_package_disc_isnt_ready_until_its_set_up(isolated, rb, monkeypatch):
     assert said == ["Downloaded: Lorem Tales · it plays once it's set up"]
     scr._chd_st.clear()
     state["st"] = "compressing"
-    assert scr.status(j) == ("Getting it ready", rb.theme.AMBER)
+    assert scr.status(j) == ("Getting it ready", rb.theme.DIM)        # routine: it gets there by itself
     assert scr.detail(j)[0].endswith("being set up for xenia…")
     scr._chd_st.clear()
     state["st"] = "done"

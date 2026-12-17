@@ -96,9 +96,10 @@ def theme_for(name, auto, button_style, names):
 
 def pad_face(token):
     """(kind, text_or_shape, colour) for a hint token in the active style; on a light
-    theme the controller's colours are deepened so they hold up on white."""
+    theme the controller's colours a touch deeper, so they hold up on white without going muddy
+    (their letter then takes the dark ink: draw.glyph_ink)."""
     kind, label, col = _pad_face(token)
-    return kind, label, (mix(col, (0, 0, 0), 0.45) if light_theme() and col != theme.DIM else col)
+    return kind, label, (mix(col, (0, 0, 0), 0.12) if light_theme() and col != theme.DIM else col)
 
 
 def _pad_face(token):

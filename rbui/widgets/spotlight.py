@@ -46,7 +46,8 @@ TEXT_W = 540                # the hero's words column (about 60 characters of bo
 ART_W = 680                 # the hero's art, at the right edge
 HERO_TOP = 65               # under the app bar's rule
 HERO_H = {"full": 356, "compact": 236, "strip": 232}
-PIN = {"full": 28, "compact": 18, "strip": 18}      # the title's top, under the hero's top
+PIN = {"full": 22, "compact": 22, "strip": 22}      # the title's top, under the hero's top: one line for every hero
+TAB_UNDER_HERO = 18         # from the hero's foot to the tab row
 GAP = {"full": 18, "compact": 12, "strip": 12}      # between the words' parts
 FOOT = {"full": 22, "compact": 14, "strip": 14}     # kept clear at the hero's foot
 MAX_BODY = {"full": 4, "compact": 2, "strip": 2}    # body lines at most (a collection: 3 on a full hero)
@@ -69,6 +70,22 @@ PLACE_PAD = 14              # a place's words keep this much air each side in a 
 def hero_rect(size="full", top=HERO_TOP, height=None):
     """The hero's rect: the full width, from top, HERO_H[size] tall (height: another)."""
     return pygame.Rect(0, top, W, HERO_H[size] if height is None else height)
+
+
+def hero_grow(size):
+    """What a hero gives up to larger text, the same on every screen of its size: a tall one
+    (Home, a game's page, Game night) what Home's tab row and places row grow by and the places
+    row's air; a compact one what its tab row grows by. So there are two hero heights at any text
+    size, and the tab row stands at one y for each."""
+    if size == "full":
+        return (T(40) - 40) + (T(PLACE_H) - PLACE_H) + 8
+    return T(44) - 44
+
+
+def hero_frame(size="compact"):
+    """(hero, the tab row's y): the one frame every screen with a hero of size uses."""
+    hero = hero_rect(size, height=HERO_H[size] - hero_grow(size))
+    return hero, hero.bottom + TAB_UNDER_HERO
 
 
 def art_rect(hero):
@@ -258,51 +275,74 @@ def game_mark(app, rom, status=None, free=None):
 # ------------------------------------------------------------------ words: drawing
 
 STATE_MARKS = ("here", "absent", "some", "busy", "waiting", "paused", "failed", "warn", "none")
+MARK_R = 7                  # a state mark's radius at text 1.0: it grows with the text (mark_r), never smaller
 
 
-def state_mark(c, mark, center, r=6, frac=None):
-    """A state's mark: one set of glyphs, each its own shape, so no state rests on colour alone
-    (or on a blank: an absent game keeps its ring). "here" a filled disc with a tick (GREEN);
-    "absent" an empty ring; "some" a ring with a filled heart (part of a set here); "busy" a ring
-    filling clockwise (BLUE; frac, else a quarter); "waiting" a ring with clock hands (queued,
-    waiting for space or to unpack); "paused" a ring with two bars; "failed" a filled disc with an
-    exclamation mark (RED), "warn" the same in AMBER (what may well be fine); "none" a ring
-    struck through (no system for it)."""
+def mark_r(r=None):
+    """A state mark's radius: r, but never under MARK_R at the text size (14 px across and more at
+    Default; larger with Large and Extra large text), so its shape reads from the couch."""
+    least = MARK_R * theme.TEXT_SCALE
+    return least if r is None else max(r, least)
+
+
+def state_mark(c, mark, center, r=None, frac=None):
+    """A state's mark: one set of glyphs, each its own shape at any size, so no state rests on
+    colour alone (or on a blank: an absent game keeps its ring). "here" a filled disc with a tick
+    (GREEN); "absent" an empty ring; "some" a ring with its left half filled (part of a set here);
+    "busy" a ring filling clockwise round a dot (BLUE; frac, else a quarter); "waiting" a ring with
+    clock hands (queued, waiting for space or to unpack); "paused" a ring with two bars; "failed" a
+    triangle with an exclamation mark (RED); "warn" a diamond with one (AMBER: what may well be
+    fine); "none" a ring struck through (no system for it). r: at least mark_r()."""
+    r = mark_r(r)
     x, y = center
+    w = 2 if r < 9 else 2.5                     # the ring's line
     if mark == "here":
         installed_mark(c, center, r + 1)
     elif mark == "busy":
-        circle(c, theme.LINE, center, r, 2)
+        circle(c, theme.LINE, center, r, w)
         f = 0.25 if frac is None else max(0.08, min(1.0, frac))
         if f >= 0.999:
-            circle(c, theme.BLUE, center, r, 2)
+            circle(c, theme.BLUE, center, r, w + 0.5)
         else:                                   # the ring's done part, clockwise from the top
             n = max(3, int(24 * f))
             ang = [-math.pi / 2 + 2 * math.pi * f * k / n for k in range(n + 1)]
+            t = w + 0.5
             pts = [(x + r * math.cos(a), y + r * math.sin(a)) for a in ang] + \
-                  [(x + (r - 2) * math.cos(a), y + (r - 2) * math.sin(a)) for a in reversed(ang)]
+                  [(x + (r - t) * math.cos(a), y + (r - t) * math.sin(a)) for a in reversed(ang)]
             polygon(c, theme.BLUE, [(S(px), S(py)) for px, py in pts])
         circle(c, theme.BLUE, center, max(1.5, r * 0.3))
     elif mark == "waiting":
-        circle(c, theme.DIM, center, r, 2)
-        rrect(c, theme.DIM, (x - 1, y - r * 0.6, 2, r * 0.6 + 1), 1)          # the clock's hands
-        rrect(c, theme.DIM, (x - 1, y - 1, r * 0.5 + 1, 2), 1)
+        circle(c, theme.DIM, center, r, w)
+        polyline(c, theme.DIM, [(x, y - r * 0.55), (x, y), (x + r * 0.45, y)], 2)     # the clock's hands
     elif mark == "paused":
-        circle(c, theme.DIM, center, r, 2)
-        rrect(c, theme.DIM, (x - r * 0.38 - 1, y - r * 0.4, 2, r * 0.8), 1)
-        rrect(c, theme.DIM, (x + r * 0.38 - 1, y - r * 0.4, 2, r * 0.8), 1)
-    elif mark in ("failed", "warn"):
-        circle(c, theme.RED if mark == "failed" else theme.AMBER, center, r + 1)
-        rrect(c, theme.BG, (x - 1, y - (r + 1) * 0.6, 2, (r + 1) * 0.7), 1)
-        rrect(c, theme.BG, (x - 1, y + (r + 1) * 0.3, 2, 2), 1)
+        circle(c, theme.DIM, center, r, w)
+        for dx in (-r * 0.3, r * 0.3):
+            rrect(c, theme.DIM, (x + dx - 1, y - r * 0.42, 2, r * 0.84), 1)
+    elif mark == "failed":                      # a triangle: never the tick's disc in another colour
+        d = r + 1.5
+        polygon(c, theme.RED, [(S(x), S(y - d)), (S(x + d * 1.12), S(y + d * 0.86)), (S(x - d * 1.12), S(y + d * 0.86))])
+        _bang(c, x, y + d * 0.18, r * 0.95)
+    elif mark == "warn":                        # a diamond: never only amber against failed's red
+        d = r + 2
+        polygon(c, theme.AMBER, [(S(x), S(y - d)), (S(x + d), S(y)), (S(x), S(y + d)), (S(x - d), S(y))])
+        _bang(c, x, y, r + 1)
     elif mark == "some":
-        circle(c, theme.DIM, center, r, 2)
-        circle(c, theme.GREEN, center, max(2, r - 4))
+        circle(c, theme.DIM, center, r, w)
+        k = 12                                  # the left half, filled
+        ang = [math.pi / 2 + math.pi * i / k for i in range(k + 1)]
+        ri = r - w - 1
+        polygon(c, theme.GREEN, [(S(x + ri * math.cos(a)), S(y + ri * math.sin(a))) for a in ang])
     elif mark == "none":
-        circle(c, theme.DIM, center, r, 2)
+        circle(c, theme.DIM, center, r, w)
         polyline(c, theme.DIM, [(x - r * 0.7, y + r * 0.7), (x + r * 0.7, y - r * 0.7)], 2)
     else:
-        circle(c, theme.DIM, center, r, 2)
+        circle(c, theme.DIM, center, r, w)
+
+
+def _bang(c, x, y, r):
+    """An exclamation mark in BG on a mark of radius r."""
+    rrect(c, theme.BG, (x - 1, y - r * 0.6, 2, r * 0.72), 1)
+    rrect(c, theme.BG, (x - 1, y + r * 0.3, 2, 2), 1)
 
 
 def two_lines(font, s, width):
@@ -316,9 +356,26 @@ def two_lines(font, s, width):
     return None
 
 
+def no_lone_clause(font, s, width):
+    """s without its last ", clause" when that clause would stand alone on a second line ("…,
+    599.8 GB free" wrapping to "599.8 GB free") and the rest fits one: a line never ends with a
+    leftover; else s."""
+    if not s or ", " not in s or measure(font, s) <= width:
+        return s
+    head, _sep, last = s.rpartition(", ")
+    if measure(font, head) <= width and wrap(font, s, width)[1:] == [last]:
+        return head
+    return s
+
+
+def mark_room():
+    """Where a line's words start after its state mark: the mark's width and 8 of air."""
+    return round(2 * mark_r() + 9)
+
+
 def state_lines(f, words, width=TEXT_W):
     """How many lines state_line takes for words (1, or 2 when they wrap by whole words)."""
-    return 2 if two_lines(f.body, words, width - 20) else 1
+    return 2 if two_lines(f.body, no_lone_clause(f.body, words, width - mark_room()), width - mark_room()) else 1
 
 
 def state_line(c, f, x, y, mark, words, frac=None, width=TEXT_W):
@@ -327,19 +384,22 @@ def state_line(c, f, x, y, mark, words, frac=None, width=TEXT_W):
     bar 16 right of the words on the last line (shorter, or none, when the words leave little
     room), so no state moves what's under it. Returns the line's rect."""
     lh = f.body.get_height() / theme.K
-    state_mark(c, mark, (x + 6, y + lh / 2), frac=frac)
+    mr = mark_r()
+    state_mark(c, mark, (x + mr, y + lh / 2), frac=frac)
     col = theme.TEXT if mark == "here" else theme.DIM
-    rows = two_lines(f.body, words, width - 20)
+    tx = mark_room()
+    words = no_lone_clause(f.body, words, width - tx)
+    rows = two_lines(f.body, words, width - tx)
     if rows:
         L = leading(f.body, 28)
-        text(c, f.body, rows[0], (x + 20, y), col)
-        r = text(c, f.body, rows[1], (x + 20, y + L), col)
+        text(c, f.body, rows[0], (x + tx, y), col)
+        r = text(c, f.body, rows[1], (x + tx, y + L), col)
         if frac is not None:
             room = x + width - (r.right + 16)
             if room >= 48:
                 meter(c, (r.right + 16, y + L + lh / 2 - 2, min(160, room), 4), [(frac, theme.BLUE)])
         return pygame.Rect(x, y, width, int(L + lh + 0.999))
-    r = fit_line(c, words, (x + 20, y), col, width - 20, (f.body, f.small), bg=theme.BG,
+    r = fit_line(c, words, (x + tx, y), col, width - tx, (f.body, f.small), bg=theme.BG,
                  slot=("state-line", x, y))
     if frac is not None:
         room = x + width - (r.right + 16)
@@ -544,7 +604,10 @@ def art_fits(rect):
 
 
 def _faded(img, size, left=ART_FADE_LEFT, bottom=ART_FADE_BOTTOM):
-    """img cropped to size (physical) with BG faded in from the left and from the foot, baked in."""
+    """img cropped to size (physical) with BG faded in from the left and from the foot, baked in
+    (on a light theme over less of it: a long fade into a pale ground reads as the art washed out)."""
+    if theme.light_theme():
+        left, bottom = min(left, 0.42), min(bottom, 64)
     out = crop_to(img, size)
     w, h = out.get_size()
     if left:
@@ -699,9 +762,9 @@ def tab_row_need(f, tabs, door=None, glyphs=True, smallest=False):
 
 def tab_row(c, f, y, tabs, active, note="", door=None, app=None, on_tap=None, x0=M, x1=W - M, glyphs=True,
             door_on=False):
-    """The tab row at y: the L glyph, the tabs (h3; FAINT, the active one TEXT with an ACCENT
+    """The tab row at y: the L glyph, the tabs (h3; DIM, the active one TEXT with an ACCENT
     underline under its name and count), a count in small 8 after a name, the R glyph; at the
-    right a small FAINT note about the active tab, and door (label, count): a way to another
+    right a small DIM note about the active tab, and door (label, count): a way to another
     set after a LINE rule, never one of the tabs. tabs: [(key, label, count str or "")]. With
     larger text or long labels the row steps down a font, then drops the note. on_tap(key)
     with app (the door's key: "door"). door_on: the door has the focus (the focus box, its words
@@ -720,11 +783,10 @@ def tab_row(c, f, y, tabs, active, note="", door=None, app=None, on_tap=None, x0
         x += button_glyph(c, f, "L", x, y + hh / 2 - 11) + 16
     for k, lab, n in tabs:
         on = k == active
-        r = text(c, font, lab, (x, ty), theme.TEXT if on else theme.FAINT)
+        r = text(c, font, lab, (x, ty), theme.TEXT if on else theme.DIM)
         right = r.right
         if n:
-            right = text(c, small, n, (r.right + 8, ty + fh - small.get_height() / theme.K - 1),
-                         theme.DIM if on else theme.FAINT).right
+            right = text(c, small, n, (r.right + 8, ty + fh - small.get_height() / theme.K - 1), theme.DIM).right
         if on:
             rrect(c, theme.ACCENT, (r.left, y + hh + TAB_UNDER - 3, right - r.left, TAB_LINE), 1)
         hit = pygame.Rect(r.left - 8, y - 6, right - r.left + 16, hh + 14)
@@ -745,8 +807,7 @@ def tab_row(c, f, y, tabs, active, note="", door=None, app=None, on_tap=None, x0
             focus_box(c, hit, 10)
         r = text(c, font, door[0], (dx, ty), theme.TEXT if door_on else theme.DIM)
         if door[1]:
-            r = text(c, small, door[1], (r.right + 8, ty + fh - small.get_height() / theme.K - 1),
-                     theme.DIM if door_on else theme.FAINT)
+            r = text(c, small, door[1], (r.right + 8, ty + fh - small.get_height() / theme.K - 1), theme.DIM)
         chevron(c, theme.TEXT if door_on else theme.DIM, (x1 - 4, y + hh / 2), "right", 12, 6)
         rrect(c, theme.LINE, (dx - 20, y + hh / 2 - 12, 2, 24), 1)
         out["door"] = hit
@@ -757,7 +818,7 @@ def tab_row(c, f, y, tabs, active, note="", door=None, app=None, on_tap=None, x0
         room = right - (x + 24)
         nf = next((nf for nf in (small, f.tiny) if measure(nf, note) <= room), None)
         if nf is not None:
-            text(c, nf, note, (right, y + hh - nf.get_height() / theme.K - 1), theme.FAINT, "topright")
+            text(c, nf, note, (right, y + hh - nf.get_height() / theme.K - 1), theme.DIM, "topright")
     return out
 
 
@@ -805,7 +866,7 @@ def see_all_tile(c, f, rect, n, what, focused=False):
     fit_line(c, label, (rect.centerx, y), col, w, (f.small, f.tiny), "midtop", bg=theme.PANEL_HI if focused
              else theme.PANEL, slot=("see-all", rect.left, rect.top))
     text(c, nf, num, (rect.centerx, y + sh + 2), col, "midtop")
-    fit_line(c, what, (rect.centerx, y + sh + nh + 4), theme.FAINT if not focused else theme.DIM, w,
+    fit_line(c, what, (rect.centerx, y + sh + nh + 4), theme.DIM, w,
              (f.small, f.tiny), "midtop", bg=theme.PANEL_HI if focused else theme.PANEL,
              slot=("see-all-what", rect.left, rect.top))
 
@@ -884,9 +945,10 @@ def card_keeps_kind(f, rect, name):
 
 def spot_card(c, app, rect, name, cells, kind="", foot="", foot_color=None, focused=False, slot=None):
     """A collection as a card: its 2x2 mosaic at the left (card height - 16 square), then a small
-    FAINT kind over the name (body, up to two lines of whole words; the focused one scrolls when
+    DIM kind over the name (body, up to two lines of whole words; the focused one scrolls when
     it's longer; with larger text the kind gives way to the name's second line) and foot
-    (small; a "4 of 12 here" count) at the card's foot."""
+    (small; a "4 of 12 here" count, or (mark, words, colour): grid.foot_words's, with its mark)
+    at the card's foot."""
     rect = pygame.Rect(rect)
     f = app.fonts
     card(c, rect, focused, 10)
@@ -907,7 +969,7 @@ def spot_card(c, app, rect, name, cells, kind="", foot="", foot_color=None, focu
     if kind and not card_keeps_kind(f, rect, name):
         kind = ""                       # (larger text) the name's second line before the kind
     if kind:
-        fit_line(c, kind, (tx, y), theme.FAINT, tw, (f.small, f.tiny), bg=bg, slot=(slot, "kind"))
+        fit_line(c, kind, (tx, y), theme.DIM, tw, (f.small, f.tiny), bg=bg, slot=(slot, "kind"))
         y += sh + 2
     n = room(y)
     if focused and len(lines) > n:
@@ -916,6 +978,11 @@ def spot_card(c, app, rect, name, cells, kind="", foot="", foot_color=None, focu
     else:
         for k, ln in enumerate(wrap(f.body, name, tw, n, whole_words=True)):
             text(c, f.body, ln, (tx, y + k * L), theme.TEXT if focused else theme.DIM)
+    if isinstance(foot, tuple):                 # (mark, words, colour): the count with its state mark
+        fm, foot, foot_color = foot
+        if fm:
+            state_mark(c, fm, (tx + mark_r(), foot_y + sh / 2))
+            tx, tw = tx + mark_room(), tw - mark_room()
     if foot:
         fit_line(c, foot, (tx, foot_y), foot_color or theme.DIM, tw, (f.small, f.tiny), bg=bg,
                  slot=(slot, "foot"))
@@ -924,7 +991,7 @@ def spot_card(c, app, rect, name, cells, kind="", foot="", foot_color=None, focu
 
 def door_card(c, f, rect, title, about, focused=False):
     """The card that leads to the whole set ("All 161 collections"): title in h3, about in small
-    FAINT lines under it (tiny when small needs more lines than fit; left out, never cut, when
+    DIM lines under it (tiny when small needs more lines than fit; left out, never cut, when
     neither fits)."""
     rect = pygame.Rect(rect)
     card(c, rect, focused, 10)
@@ -938,7 +1005,7 @@ def door_card(c, f, rect, title, about, focused=False):
         rows = wrap(font, about, w, whole_words=True) if about else []
         if rows and y + L * (len(rows) - 1) + font.get_height() / theme.K <= rect.bottom - 8:
             for k, ln in enumerate(rows):
-                text(c, font, ln, (x, y + k * L), theme.FAINT)
+                text(c, font, ln, (x, y + k * L), theme.DIM)
             break
     return rect
 
@@ -947,7 +1014,7 @@ def door_card(c, f, rect, title, about, focused=False):
 
 def places_row(c, f, places, y, focus=None, app=None, on_tap=None, x0=M, x1=W - M, h=None):
     """Pills from x0 ending flush at x1 (a LINE outline; the focused one the focus box), each a place's name
-    in small and its count FAINT 10 after it. places: [(label, count str or "")]. When they can't
+    in small and its count DIM 10 after it. places: [(label, count str or "")]. When they can't
     all share the width (long labels, larger text) every pill keeps its words and the row slides
     to show the focused one. on_tap(i) with app. Returns the rects as drawn."""
     font = f.small
@@ -1000,7 +1067,7 @@ def _places(c, f, places, rects, y, h, focus, app, on_tap, x0, x1):
             tx = r.centerx - gw / 2 if gw <= r.width - 2 * MIN_PAD else r.left + MIN_PAD
             t = text(c, font, lab, (tx, r.centery), theme.TEXT if on else theme.DIM, "midleft")
             if n:
-                text(c, font, n, (t.right + 10, r.centery), theme.DIM if on else theme.FAINT, "midleft")
+                text(c, font, n, (t.right + 10, r.centery), theme.DIM, "midleft")
     finally:
         if old is not None:
             c.set_clip(old)

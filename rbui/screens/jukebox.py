@@ -711,8 +711,7 @@ class AlbumWallScreen(AlbumFocus, Screen):
         own = [("A", _("Open")), ("X", _("Play")), ("Y", _("Sort: %s") % _v(SORTS[self.sort][1]))]
         if SORTS[self.sort][0] == "name" and len(self.starts()) > 1:
             own.append(("L2 R2", _("A–Z")))
-        if len(self.items()) > WALL_PER * self.rows_shown():
-            own += [("L", _("Page up")), ("R", _("Page down"))]
+        # (L/R still page the wall: the bar keeps LB/RB for the tabs they are everywhere else)
         return own + [("B", _("Back"))]
 
     def starts(self):

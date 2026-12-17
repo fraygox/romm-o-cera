@@ -41,9 +41,11 @@ def test_the_state_column_says_only_the_exceptions(rb, app):
     kind, frac, words, _col = scr.row_state(run)
     assert (kind, frac) == ("bar", pytest.approx(0.7)) and words.startswith("70%, ") and "left" in words
     assert scr.row_state(queued)[:2] == ("mark", "waiting")       # the norm: its mark, quiet words
-    assert scr.row_state(waits) == ("words", "Waiting for 3.0 GB of space", rb.AMBER)
+    assert scr.row_state(waits) == ("mark", "waiting", "Waiting for 3.0 GB of space", rb.AMBER)   # needs you: amber
     assert scr.row_state(paused) == ("mark", "paused", "Paused at 25%", rb.DIM)
     assert scr.row_state(unpack)[:3] == ("bar", 1.0, "Unpacking")
+    unpack.unpack_wait = True
+    assert scr.row_state(unpack) == ("mark", "waiting", "Waiting to unpack", rb.DIM)         # routine: neutral
     assert scr.row_state(failed) == ("mark", "needs", "Failed: the checksum is wrong", rb.RED)
     failed.message = "the server said something very long about why this one could not be fetched at all " * 2
     assert scr.row_state(failed)[2] == "Failed"                   # too long for the column: the hero says it

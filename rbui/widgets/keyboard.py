@@ -219,7 +219,8 @@ class Keyboard:
             return [("TYPE", _("Letters")), ("BKSP", _c("keyboard key", "Delete")), ("START", self.primary)]
         y = {"space": [("Y", _c("keyboard key", "Space"))],
              "shift": [("Y", _c("keyboard key", "Shift"))]}.get(self.y_key if self.mode != "code" else None, [])
-        return [("A", _c("verb", "Type")), ("X", _c("keyboard key", "Delete"))] + y + [("START", self.primary)]
+        # (Menu still does it: the on-screen key names it, so the bar doesn't say it twice)
+        return [("A", _c("verb", "Type")), ("X", _c("keyboard key", "Delete"))] + y
 
     # ---- drawing
     @staticmethod

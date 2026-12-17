@@ -16,9 +16,9 @@ from rbui.screens.installed import ConversionsScreen
 from rbui.screens.check import AuditScreen
 from rbui.modals import ActionMenu, Confirm, what_goes
 from rbui.widgets.gamegrid import short_platform
-from rbui.widgets.spotlight import game_art, hero_rect, hero_words, M, tab_row, TEXT_W
+from rbui.widgets.spotlight import game_art, hero_frame, hero_words, M, tab_row, TEXT_W
 from rbui.widgets.spotlist import (CONTENT_BOTTOM, COVER_W, cover_lead, door_h, door_row, list_top, mark_lead, ROW_GAP,
-                                   ROW_H, row_pitch, row_rect, rows_fit, spot_row, STATE_W, tab_y)
+                                   ROW_H, row_pitch, row_rect, rows_fit, spot_row, STATE_W)
 
 STATE_W_ACT = 300           # Activity's state column: a bar and its words, or why it waits or failed
 SPEED_TAU = 5.0             # seconds: the headline's speed is smoothed over about this long
@@ -275,13 +275,33 @@ class DownloadsScreen(ListScreen):
             return h + tabs + [("B", _("Back"))]
         if not d.jobs:
             return [("A", _("Compress games")), ("X", pads.ACTIONS)] + tabs + [("B", _("Back"))]
-        h = [("A", _("Manage")), ("X", pads.ACTIONS)]
+        j = self.focused_job()
+        h = [("A", self.row_verb(j) if j is not None else _("Manage")), ("X", pads.ACTIONS)]
         P = rommlib.Job.PAUSED
         if any(not (j.active or j.state == P) for j in d.jobs):
             h.append(("Y", _("Clear finished")))
         own = self.list_hints(*h)
         own = [x for x in own if x[0] not in ("L", "R")]          # LB RB are the tabs here; left/right page
         return own[:-1] + tabs + own[-1:]
+
+    def focused_job(self):
+        """The download row the focus is on (None: none, or not on a row)."""
+        jobs = self.view() if self.focus != "panel" else []
+        return jobs[min(self.sel, len(jobs) - 1)] if jobs and 0 <= self.sel else None
+
+    def row_verb(self, j):
+        """What A does on a download's row, as its hint says it: it opens the row's menu, named
+        by what that menu is for ("Pause or cancel…")."""
+        J = rommlib.Job
+        if j.active:
+            return _("Pause or cancel…")
+        if j.state == J.PAUSED:
+            return _("Resume or cancel…")
+        if j.state == J.FAILED:
+            return _("Retry or remove…")
+        if j.state == J.CANCELLED:
+            return _("Download again or remove…")
+        return _("Play or remove…")
 
     def pick_key(self, j):
         return (j.rom.get("id"), j.system)
@@ -513,17 +533,17 @@ class DownloadsScreen(ListScreen):
         if j.state == J.VERIFYING:
             return _("Checking the file…"), theme.BLUE
         if j.state == J.EXTRACTING:
-            return (_("Waiting to unpack") if getattr(j, "unpack_wait", False) else _("Unpacking")), theme.AMBER
+            return (_("Waiting to unpack") if getattr(j, "unpack_wait", False) else _("Unpacking")), theme.DIM
         if j.state == J.QUEUED:
             if d.hold:
                 return _("On hold"), theme.AMBER
             if not j.force and not rommlib.in_download_hours(self.app.cfg):
-                return _("Waits for download hours"), theme.AMBER
+                return _("Waits for download hours"), theme.DIM          # (routine: it starts by itself)
             if j.short_space:
                 return _("Waiting for %s of space") % human_size(j.short_space), theme.AMBER
             wait = j.retry_at - time.time()
             if wait > 0 and j.attempts:                  # a real retry, not just "later"
-                return _("Retry %(attempt)d of %(tries)d in %(seconds)d s") % {"attempt": j.attempts, "tries": len(rommlib.RETRY_DELAYS), "seconds": wait + 1}, theme.AMBER
+                return _("Retry %(attempt)d of %(tries)d in %(seconds)d s") % {"attempt": j.attempts, "tries": len(rommlib.RETRY_DELAYS), "seconds": wait + 1}, theme.DIM
             return _("Queued"), theme.DIM
         if j.state == J.DONE:
             if not self.still_here(j):
@@ -533,12 +553,12 @@ class DownloadsScreen(ListScreen):
             if warning(j):                               # in and playable; a step after it didn't go through
                 return _("Ready to play"), theme.AMBER
             if self.chd_state(j) in ("queued", "compressing") and rommlib.needed_to_play(getattr(j, "chd_mode", None)):
-                return _("Getting it ready"), theme.AMBER   # it can't start until it's set up (a package disc)
+                return _("Getting it ready"), theme.DIM     # it can't start until it's set up (a package disc)
             return _("Ready to play"), theme.GREEN
         if j.state == J.FAILED:
             return _("Failed"), theme.RED
         if j.state == J.PAUSED:
-            return _("Paused"), theme.AMBER
+            return _("Paused"), theme.DIM
         if j.state == J.CANCELLED:
             return _("Cancelled"), theme.FAINT
         return _v(j.state), theme.FAINT
@@ -760,8 +780,7 @@ class DownloadsScreen(ListScreen):
 
     def layout(self):
         """(hero, tab row y, the list's top)."""
-        hero = hero_rect("compact")
-        ty = tab_y(hero)
+        hero, ty = hero_frame("compact")
         return hero, ty, list_top(ty)
 
     def set_tab(self, key):
@@ -1025,8 +1044,9 @@ class DownloadsScreen(ListScreen):
 
     # -- the Downloads tab
     def row_state(self, j):
-        """A download's state column (spotlist.spot_row's state), exceptions only: a bar and how
-        far while it runs or unpacks; a wait in AMBER; a queued one nothing; the tick and where it
+        """A download's state column (spotlist.spot_row's state): a bar and how far while it runs
+        or unpacks; a wait the clock mark and its words (neutral; AMBER only when it needs you:
+        space, Pause all, a stall); the tick and where it
         went when done; the needs-you mark and why when it failed."""
         J, d = rommlib.Job, self.app.downloader
         st, col = self.status(j)
@@ -1039,11 +1059,11 @@ class DownloadsScreen(ListScreen):
                 words += ", " + _("%s left") % time_left(max(0, j.total_bytes - j.done_bytes) / j.speed)
             return ("bar", frac, _("%s (slowed)") % words if d.speed_limit() else words, theme.DIM)
         if j.state in (J.VERIFYING, J.EXTRACTING):
-            if col == theme.AMBER and getattr(j, "unpack_wait", False):
-                return ("words", st, theme.AMBER)
+            if getattr(j, "unpack_wait", False):
+                return ("mark", "waiting", st, theme.DIM)
             return ("bar", 1.0, st, theme.DIM)
-        if j.state == J.QUEUED:
-            return ("words", st, theme.AMBER) if col == theme.AMBER else ("mark", "waiting", st, theme.DIM)  # (queued: DIM)
+        if j.state == J.QUEUED:          # routine waits in neutral words; AMBER only for what needs you (space)
+            return ("mark", "waiting", st, col)
         if j.state == J.PAUSED:
             frac = (j.done_bytes / j.total_bytes) if j.total_bytes else 0.0
             return ("mark", "paused", _("Paused at %d%%") % (frac * 100), theme.DIM)

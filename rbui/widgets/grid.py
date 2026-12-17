@@ -18,16 +18,17 @@ import pygame
 from rommlib import trn as _n
 from rbui import theme
 from rbui.theme import mix, S, T, W
-from rbui.draw import (button_glyph, card, circle, fit_line, glyph_width, kept_mark, leading, marquee, measure,
+from rbui.draw import (button_glyph, card, fit_line, glyph_width, kept_mark, leading, marquee, measure,
                        meter, polygon, rrect, scroll_text, text, tick_box, wrap)
-from rbui.widgets.spotlight import here_count, HERO_H, hero_rect, M, set_mark, state_mark
+from rbui.widgets.spotlight import here_count, hero_frame, M, mark_r, mark_room, set_mark, state_mark
+from rbui.widgets.gamegrid import rail
 from rbui.widgets.tiles import art, cover, focus_ring, mosaic, placeholder
 
 LOOKS = ("covers", "cards", "list")
 TAB_GAP = 18                # under the hero to the tab row
 TAB_STEP = 44               # from the tab row's top to the grid's (grows with the text)
 GRID_FOOT = 662             # the grid's foot: 12 above the hint bar's rule
-RAIL_W, RAIL_PITCH, RAIL_R = 30, 18, 10     # the letter rail: its width, a letter's step, the current one's disc
+RAIL_W = 30                 # the letter rail's width (gamegrid.rail draws it)
 RAIL_ROOM = 42              # what the grid gives up at the right for the rail
 CARD_GAP = (16, 12)         # Cards: across, down
 CARD_COLS = 3
@@ -45,9 +46,7 @@ def frame():
     """(hero rect, the tab row's y, the grid's area from the tab row + TAB_STEP to GRID_FOOT, M to
     W - M): the hero gives up what larger text takes from the tab row, so the grid keeps its place
     at every text size."""
-    grow = T(TAB_STEP) - TAB_STEP
-    hero = hero_rect("compact", height=HERO_H["compact"] - grow)
-    ty = hero.bottom + TAB_GAP
+    hero, ty = hero_frame("compact")
     gy = ty + T(TAB_STEP)
     return hero, ty, pygame.Rect(M, gy, W - 2 * M, GRID_FOOT - gy)
 
@@ -155,32 +154,18 @@ def _star(c, center, r, color):
 
 
 def letter_rail(c, f, rect, starts, current, app=None, on_tap=None):
-    """The letters a list starts with, top down in tiny FAINT at a step of T(RAIL_PITCH), the
-    current one in TEXT on an ACCENT disc; FAV (the favourites before A to Z) as a star. More
-    than fit: a window around the current one. starts: [(index, label)]; current: the label of
-    the focused item. on_tap(index) with app: a letter taps to its first item."""
+    """The letters a list starts with, as a game list's rail (gamegrid.rail); FAV (the favourites
+    before A to Z) as a star. starts: [(index, label)]; current: the label of the focused item.
+    on_tap(index) with app: a letter taps to its first item."""
     rect = pygame.Rect(rect)
     if len(starts) < 2:
         return []
-    pitch = T(RAIL_PITCH)
-    fit = max(1, int(rect.height // pitch))
-    at = next((k for k, (_i, lab) in enumerate(starts) if lab == current), 0)
-    first = max(0, min(at - fit // 2, len(starts) - fit))
-    shown = starts[first:first + fit]
+    labels = [None if lab == FAV else lab for _i, lab in starts]
+    at = next((k for k, (_i, lab) in enumerate(starts) if lab == current), None)
     out = []
-    cx = rect.centerx
-    th = f.tiny.get_height() / theme.K
-    for k, (i, lab) in enumerate(shown):
-        cy = rect.top + k * pitch + pitch / 2
-        on = lab == current
-        if on:
-            circle(c, theme.ACCENT, (cx, cy), T(RAIL_R))
-        ink = theme.ink_on(theme.ACCENT) if on else theme.FAINT
-        if lab == FAV:
-            _star(c, (cx, cy), T(6), ink)
-        else:
-            text(c, f.tiny, lab, (cx, cy - th / 2 + 0.5), ink, "midtop")
-        hit = pygame.Rect(rect.left, int(rect.top + k * pitch), rect.width, int(pitch + 0.999))
+    for k, hit in rail(c, f, rect.centerx, rect.top, rect.bottom, labels, at, rect.width,
+                       special=lambda c_, ctr, col, size: _star(c_, ctr, size, col)):
+        i = starts[k][0]
         if app is not None and on_tap:
             app.hit(hit, lambda i=i: on_tap(i))
         out.append((i, hit))
@@ -225,9 +210,10 @@ def head_row(c, f, y, title, count="", note="", right=None):
 # ------------------------------------------------------------------ one item, three looks
 
 def foot_words(here, total, known=True):
-    """(mark, words, colour) for a set's foot: "4 of 12 here" with its mark when some are here
-    (the tick, GREEN words, when all are), else "12 games". known False: the count alone."""
-    if known and here and total:
+    """(mark, words, colour) for a set's foot, one grammar for every card: "4 of 12 here" with its
+    mark (the tick and GREEN words when all are; "0 of 420 here" quietly, by the empty ring, when
+    none are). known False (not counted yet), or an empty set: "12 games" alone."""
+    if known and total:
         mark = set_mark(here, total)
         return mark, here_count(here, total), theme.GREEN if mark == "here" else theme.DIM
     return None, _n("{:,} game", "{:,} games", total).format(total), theme.DIM
@@ -237,8 +223,8 @@ def _foot(c, f, x, y, w, foot, bg, slot):
     mark, words, color = foot
     sh = f.small.get_height() / theme.K
     if mark:
-        state_mark(c, mark, (x + 7, y + sh / 2), 6)
-        x, w = x + 20, w - 20
+        state_mark(c, mark, (x + mark_r(), y + sh / 2))
+        x, w = x + mark_room(), w - mark_room()
     fit_line(c, words, (x, y), color, w, (f.small, f.tiny), bg=bg, slot=(slot, "foot"))
 
 
@@ -273,7 +259,7 @@ def set_card(c, app, rect, name, cells_, kind="", foot=None, focused=False, slot
     if kind and room(y + sh + 2) < min(3, len(lines)) <= room(y):
         kind = ""                       # (larger text) the name's lines before the kind
     if kind:
-        fit_line(c, kind, (tx, y), theme.FAINT, tw, (f.small, f.tiny), bg=bg, slot=(slot, "kind"))
+        fit_line(c, kind, (tx, y), theme.DIM, tw, (f.small, f.tiny), bg=bg, slot=(slot, "kind"))
         y += sh + 2
     n = room(y)
     if focused and len(lines) > n:
@@ -292,14 +278,14 @@ def badge(c, f, rect, words, mark=None):
     tick before it when all are here."""
     sh = f.small.get_height() / theme.K
     h = int(sh + 6)
-    w = int(measure(f.small, words)) + 16 + (18 if mark == "here" else 0)
+    w = int(measure(f.small, words)) + 16 + (mark_room() - 2 if mark == "here" else 0)
     w = min(w, rect.width - 8)
     r = pygame.Rect(rect.right - w - 5, rect.bottom - h - 5, w, h)
     rrect(c, mix(theme.BG, theme.PANEL, 0.4), r, h // 2)
     x = r.left + 8
     if mark == "here":
-        state_mark(c, "here", (x + 6, r.centery), 6)
-        x += 18
+        state_mark(c, "here", (x + mark_r(), r.centery))
+        x += mark_room() - 2
     fit_line(c, words, (x, r.centery), theme.TEXT, r.right - 8 - x, (f.small, f.tiny), "midleft",
              bg=mix(theme.BG, theme.PANEL, 0.4), slot=("badge", r.left, r.top))
     return r
@@ -400,7 +386,7 @@ def door_tile(c, f, rect, look, title, about, focused=False, slot=None):
         r = fit_line(c, title, (rect.left + 16, rect.centery - bh / 2), theme.TEXT if focused else theme.DIM,
                      rect.width // 2, (f.body, f.small), bg=theme.PANEL_HI if focused else theme.PANEL,
                      slot=(slot, "title"))
-        fit_line(c, about, (r.right + 24, rect.centery - sh / 2), theme.FAINT, rect.right - 16 - (r.right + 24),
+        fit_line(c, about, (r.right + 24, rect.centery - sh / 2), theme.DIM, rect.right - 16 - (r.right + 24),
                  (f.small, f.tiny), bg=theme.PANEL_HI if focused else theme.PANEL, slot=(slot, "about"))
         return rect
     card(c, rect, focused, 10)
@@ -414,9 +400,9 @@ def door_tile(c, f, rect, look, title, about, focused=False, slot=None):
     n = max(0, int((rect.bottom - 8 - y - f.small.get_height() / theme.K) // L) + 1)
     if rows and len(rows) <= n:
         for k, ln in enumerate(rows):
-            text(c, f.small, ln, (x, y + k * L), theme.FAINT)
+            text(c, f.small, ln, (x, y + k * L), theme.DIM)
     elif n > 0:
-        scroll_text(c, f.small, about, (x, y, w, L * n), theme.FAINT, line_h=22, bg=bg, slot=(slot, "about"))
+        scroll_text(c, f.small, about, (x, y, w, L * n), theme.DIM, line_h=22, bg=bg, slot=(slot, "about"))
     return rect
 
 

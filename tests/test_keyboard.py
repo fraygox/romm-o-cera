@@ -137,7 +137,7 @@ def test_y_and_the_hints_follow_the_caller(rb, monkeypatch):
     monkeypatch.setitem(rb.INPUT_MODE, "kb", False)
     kb = rb.Keyboard("Search", y_key="space")
     kb.action("y")
-    assert kb.value == " " and ("Y", "Space") in kb.hints() and ("START", "Search") in kb.hints()
+    assert kb.value == " " and ("Y", "Space") in kb.hints() and "START" not in dict(kb.hints())   # (its on-screen key says it)
     assert ("Y", "Shift") in rb.Keyboard("Save").hints()
     assert not any(t == "Y" for t, _ in rb.Keyboard("Pair", mode="code").hints())
     monkeypatch.setitem(rb.INPUT_MODE, "kb", True)

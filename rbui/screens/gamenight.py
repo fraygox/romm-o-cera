@@ -12,7 +12,7 @@ from rbui.draw import leading, rich_text, rom_title, rrect, scroll_text
 from rbui.screens.base import Screen
 from rbui.modals import ActionMenu
 from rbui.widgets.chips import switch_pill, switch_pill_width
-from rbui.widgets.spotlight import (a_verb, art_rect, GAP, game_art, game_facts, game_mark, game_meta, hero_rect, HERO_H,
+from rbui.widgets.spotlight import (a_verb, art_rect, GAP, game_art, game_facts, game_mark, game_meta, hero_frame,
                                     hero_words, M, shelf_rects, tab_row, TEXT_W)
 from rbui.screens.game import GameScreen
 from rbui.widgets.tiles import cover_tile
@@ -339,8 +339,7 @@ class GameNightScreen(Screen):
     def layout(self):
         """(hero, tab row y, shelf y): Home's frame, the hero giving up what larger text takes from
         the tab row, so the shelf keeps its place at every text size."""
-        hero = hero_rect("full", height=HERO_H["full"] - (T(TAB_STEP) - TAB_STEP))
-        ty = hero.bottom + SHELF_GAP
+        hero, ty = hero_frame("full")              # Home's height: one tall hero, one tab row y
         return hero, ty, ty + T(TAB_STEP)
 
     def draw(self, c):

@@ -214,3 +214,52 @@ def test_home_counts_the_games_on_this_box_as_on_this_box_does(rb, tmp_path):
             "4": {"paths": [str(tmp_path / "gone.chd")]}}
     from rbui.screens.box_data import box_game_count
     assert box_game_count(snap) == 2
+
+
+# ---- state marks: big enough to read, and each its own shape
+
+@pytest.mark.real_text
+def test_state_marks_are_14_px_and_each_a_shape_of_its_own(rb, monkeypatch):
+    """At Default every state mark is at least 14 px across at 720p (larger with the text), and
+    no two marks are the same shape: compared as ink masks (colour left out, as a colour-blind
+    reader sees them), every pair differs in a good part of its ink."""
+    import pygame
+    pygame.init()
+    monkeypatch.setattr(rb.theme, "K", 1.0)
+    rb.theme.set_text_size("default")
+    sp = rb.spotlight
+    masks = {}
+    for mark in sp.STATE_MARKS:
+        c = pygame.Surface((40, 40))
+        c.fill(rb.theme.BG)
+        sp.state_mark(c, mark, (20, 20), frac=0.5)
+        m = pygame.mask.from_threshold(c, rb.theme.BG, (6, 6, 6, 255))
+        m.invert()
+        box = m.get_bounding_rects()
+        assert box, mark
+        r = box[0].unionall(box[1:]) if len(box) > 1 else box[0]
+        assert min(r.width, r.height) >= 14, (mark, r)
+        masks[mark] = m
+    names = list(masks)
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            both = masks[a].overlap_area(masks[b], (0, 0))
+            union = masks[a].count() + masks[b].count() - both
+            assert union - both >= 0.15 * union, (a, b)         # a good part of the ink differs
+    rb.theme.set_text_size("xlarge")
+    c = pygame.Surface((40, 40))
+    c.fill(rb.theme.BG)
+    sp.state_mark(c, "absent", (20, 20))
+    m = pygame.mask.from_threshold(c, rb.theme.BG, (6, 6, 6, 255))
+    m.invert()
+    assert m.get_bounding_rects()[0].width >= 17                 # it grows with the text
+    rb.theme.set_text_size("default")
+
+
+def test_a_covers_state_badge_is_as_large_as_a_lists_mark(rb, monkeypatch):
+    """The Covers look's here tick and failed mark are at least the lists' mark size, scaled
+    with the text, on a dark halo so they read on any art."""
+    import pygame
+    for size in ("default", "xlarge"):
+        monkeypatch.setattr(rb.theme, "TEXT_SCALE", rb.theme.TEXT_SCALES[size])
+        assert rb.tiles.cover_badge_r(pygame.Rect(0, 0, 74, 99)) >= rb.spotlight.mark_r()

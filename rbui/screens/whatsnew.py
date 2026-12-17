@@ -61,10 +61,8 @@ class WhatsNewScreen(Screen):
         return [_("What's new")]
 
     def hints(self):
-        h = [("A", _("Continue")), ("X", _("Full notes"))]
-        if self.over:
-            h += [("L", _("Scroll up")), ("R", _("Scroll down"))]
-        return h
+        # (L/R still scroll long notes: the bar keeps LB/RB for the tabs they are everywhere else)
+        return [("A", _("Continue")), ("X", _("Full notes"))]
 
     def done(self):
         rommlib.mark_notes_seen(self.app.cfg)

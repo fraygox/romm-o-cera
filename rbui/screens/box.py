@@ -8,6 +8,7 @@ from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
 from rbui import theme
 from rbui.theme import mix, T, W
 from rbui.draw import card, fit_line, hatch, leading, measure, meter, rrect, text
+from rbui.widgets.layout import section_label
 from rbui.screens.base import Screen
 from rbui.screens.box_data import (bios_pill, bios_rows, conversion_rows, conversion_status, disk_space,
                                    games_count, installed_games, pending_roms, RESULT_LABELS, short_reason, space_bar,
@@ -22,9 +23,9 @@ from rbui.screens.check import (AuditScreen, CheckScreen, check_counts, DOOR, no
 from rbui.modals import InfoDialog
 from rbui.widgets.gamegrid import short_platform
 from rbui.widgets.hero import day
-from rbui.widgets.spotlight import hero_rect, hero_words, M, tab_row, whole_sentences
+from rbui.widgets.spotlight import hero_frame, hero_words, M, tab_row, whole_sentences
 from rbui.widgets.spotlist import (cover_lead, door_h, door_row, list_message, list_top, row_pitch,
-                                   row_rect, rows_fit, spot_row, tab_y, CONTENT_BOTTOM)
+                                   row_rect, rows_fit, spot_row, CONTENT_BOTTOM)
 
 COL2 = 624                    # the second column (Space, Game info)
 LEFT_W = 540                  # the first column's width: the hero's words column
@@ -415,9 +416,8 @@ class OnThisBoxScreen(Screen):
     def draw(self, c):
         if time.time() - self.conv_at > 1.0:
             self.convs, self.conv_at = conversion_rows(), time.time()
-        hero = hero_rect("compact")
-        bottom = self.draw_hero(c, hero)
-        ty = min(tab_y(hero), int(bottom) + T(30))       # the tabs under what the hero shows, no dead band
+        hero, ty = hero_frame("compact")                # one tab row y for every compact hero
+        self.draw_hero(c, hero)
         tabs = [(k, _v(lab), self.counts_for(k)) for k, lab in self.TABS]
         tab_row(c, self.f, ty, tabs, self.tab, self.tab_note(self.tab), app=self.app, on_tap=self.tap_tab)
         getattr(self, "draw_" + self.tab)(c, list_top(ty))
@@ -607,8 +607,7 @@ class OnThisBoxScreen(Screen):
 
     # -- two columns: Space, Game info
     def column_label(self, c, x, y, s):
-        text(c, self.f.small, s, (x, y), theme.DIM)
-        return y + T(26)
+        return section_label(c, self.f, x, y, W - M if x >= COL2 else COL2 - 32, s)
 
     def draw_space(self, c, top):
         app, f = self.app, self.f

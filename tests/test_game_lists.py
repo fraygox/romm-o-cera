@@ -132,23 +132,24 @@ def test_an_empty_tab_and_a_failed_load_say_so(rb, app, monkeypatch):
     assert seen == [("Couldn't load this list", rb.theme.RED)]
 
 
-def test_a_list_marks_only_the_games_that_differ_from_the_most(rb, app, monkeypatch):
-    """Amendment 9: most here, the few that aren't are marked; most not here, the few that are. The
-    norm keeps its mark without the word: no state is a blank cell."""
+def test_a_list_marks_every_game_by_shape_and_none_by_a_word(rb, app, monkeypatch):
+    """Every row keeps its shape (the tick here, the empty ring not here) and neither carries a word:
+    a column never has a word on some of those rows and not on others (the tabs and the hero say
+    it in words). No state is a blank cell."""
     _here(rb, app, monkeypatch, {0, 1, 2, 3})
     scr = rb.GameListScreen(app, "NES", static=ROMS[:5])
     app.push(scr)
     _draw(app, scr)
-    assert scr.exception(ROMS[0]) == ("here", "") and scr.exception(ROMS[4]) == ("absent", "Not here")
+    assert scr.exception(ROMS[0]) == ("here", "") and scr.exception(ROMS[4]) == ("absent", "")
     app.cfg["game_look"] = "covers"                           # a cover keeps its tick
     _draw(app, scr)
-    assert scr.exception(ROMS[0]) == ("here", "Here") and scr.exception(ROMS[4]) == ("absent", "")
+    assert scr.exception(ROMS[0]) == ("here", "") and scr.exception(ROMS[4]) == ("absent", "")
     app.cfg["game_look"] = "list"
     _here(rb, app, monkeypatch, {0})
     scr = rb.GameListScreen(app, "NES", static=ROMS[:5])
     app.push(scr)
     _draw(app, scr)
-    assert scr.exception(ROMS[0]) == ("here", "Here") and scr.exception(ROMS[4]) == ("absent", "")
+    assert scr.exception(ROMS[0]) == ("here", "") and scr.exception(ROMS[4]) == ("absent", "")
 
 
 def test_a_column_every_row_says_the_same_in_is_left_out(rb, app):
@@ -158,3 +159,26 @@ def test_a_column_every_row_says_the_same_in_is_left_out(rb, app):
     assert scr.row_col(same[0]) == "World" and not scr.col_says_something(same)
     mixed = same[:4] + [dict(ROMS[4], regions=["Japan"])]
     assert scr.col_says_something(mixed)
+
+
+@pytest.mark.real_text
+@pytest.mark.parametrize("size", ["default", "xlarge"])
+def test_the_letter_rail_reaches_z_and_shows_the_current_letter_large(rb, app, monkeypatch, size):
+    """More letters than fit: evenly sampled from the first to the last, the current one among
+    them, nothing past the foot; the current letter on a disc 22 px and more across."""
+    monkeypatch.setattr(rb.theme, "TEXT_SCALE", rb.theme.TEXT_SCALES[size])
+    gg = rb.gamegrid
+    letters = [chr(65 + k) for k in range(26)]
+    discs = []
+    real = gg.circle
+    monkeypatch.setattr(gg, "circle", lambda c, col, ctr, r, *a: discs.append(r) or real(c, col, ctr, r, *a))
+    for cur in ("A", "M", "Z"):
+        drawn = gg.letter_rail(app.canvas, app.fonts, 300, 520, letters, cur)
+        shown = [ch for ch, _r in drawn]
+        assert shown[0] == "A" and shown[-1] == "Z" and cur in shown and len(shown) < 26
+        assert drawn[-1][1].bottom <= 521
+    assert min(discs) * 2 >= 22
+    # a collection's rail is the same rail
+    starts = [(k, ch) for k, ch in enumerate(letters)]
+    out = rb.grid.letter_rail(app.canvas, app.fonts, (900, 300, 30, 220), starts, "Q")
+    assert out[0][0] == 0 and out[-1][0] == 25 and 16 in [i for i, _r in out]

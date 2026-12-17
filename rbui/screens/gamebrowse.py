@@ -21,7 +21,7 @@ from rbui.draw import measure, rom_title
 from rbui.screens.game import GameScreen
 from rbui.widgets import gamegrid as gg
 from rbui.screens.base import letter_jump
-from rbui.widgets.spotlight import (a_verb, game_art, game_lead, game_mark, game_meta, here_sentence, hero_rect,
+from rbui.widgets.spotlight import (a_verb, game_art, game_lead, game_mark, game_meta, here_sentence, hero_frame,
                                     hero_words, M, set_mark, shelf_message, shot_strip, tab_row, tab_row_need)
 
 BOX_FILTERS = [("all", N_("All")), ("here", N_("On this box")), ("away", N_("Not here"))]
@@ -32,8 +32,7 @@ CONTENT_BOTTOM = 662        # 12 above the hint bar's rule
 def frame():
     """(hero, tab row y, the content's rect): the compact hero, the tab row under it, the covers or
     rows from tab row + T(44) to CONTENT_BOTTOM, stopping before the letter rail."""
-    hero = hero_rect("compact")
-    ty = gg.tab_top(hero)
+    hero, ty = hero_frame("compact")
     top = gg.content_top(ty)
     return hero, ty, pygame.Rect(M, top, W - 2 * M - gg.RAIL_W, CONTENT_BOTTOM - top)
 
@@ -301,15 +300,13 @@ class GameBrowse:
         return mark, words, frac
 
     def exception(self, rom):
-        """What marks a game in the list: only what differs from the list's norm. ("here", "Here")
-        (not on the On this box tab, where every one is), ("busy", "42%", frac), ("failed", why),
-        the screen's own (extra_exception), or None. When most of a List look's games are here
-        (mostly_here), the ones that aren't are the exception: ("absent", "Not here"). The norm keeps
-        its mark without the word (("here", "") or ("absent", "")): no state is a blank."""
+        """What marks a game in the list: ("here", "") the tick, ("absent", "") the empty ring (a
+        shape on every row, never a word: the tabs and the hero say it in words, and a column never
+        has a word on some of those rows and not on others), ("busy", "42%", frac), ("failed",
+        why), or the screen's own (extra_exception)."""
         st, j = self.app.rom_status(rom)
-        mostly = self.__dict__.get("mostly_here", False) and self.box_filter == "all"
-        if st == "installed":       # the norm keeps its shape, without the word
-            return ("here", "") if self.box_filter == "here" or mostly else ("here", _("Here"))
+        if st == "installed":
+            return ("here", "")
         if st == "active":
             frac = (j.done_bytes / j.total_bytes) if j.total_bytes else 0.0
             if j.state == rommlib.Job.DOWNLOADING:
@@ -317,7 +314,7 @@ class GameBrowse:
             return "busy", _v(j.state), frac
         if st == "failed":
             return "failed", _("Failed")
-        return self.extra_exception(rom) or (("absent", _("Not here")) if mostly else ("absent", ""))
+        return self.extra_exception(rom) or ("absent", "")
 
     # ---------------------------------------------------------------- drawing
     def draw_browse(self, c):

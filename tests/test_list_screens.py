@@ -629,7 +629,8 @@ def test_every_list_picks_several_the_same_way(app, rb, name, monkeypatch):
     _frame(app, scr)                                      # tick boxes drawn
     scr.action("x")
     assert app.modal.title.startswith("2 picked") or name == "GameListScreen"
-    assert app.modal.entries[0][0] == PICKED_FIRST[name] and app.modal.entries[0][2]
+    first = next(e for e in app.modal.entries if e and e[0] == PICKED_FIRST[name])
+    assert first[2]                                       # (a delete: last, set apart)
     assert "Stop picking" in [e[0] for e in app.modal.entries if e]
     app.modal = None
     scr.action("back")
@@ -654,7 +655,7 @@ def test_a_tap_picks_while_picking(app, rb, name, monkeypatch):
 
 
 @pytest.mark.parametrize("name, entry, title", [
-    ("InstalledScreen", 0, "Delete 2 games?"), ("LeftoversScreen", 0, "Delete 2 leftovers?"),
+    ("InstalledScreen", -1, "Delete 2 games?"), ("LeftoversScreen", -1, "Delete 2 leftovers?"),
     ("UnseenScreen", 1, "Delete 2 files?"), ("DownloadsScreen", 1, "Cancel 2 downloads?")])
 def test_deleting_or_cancelling_picks_asks_first(app, rb, name, entry, title, monkeypatch):
     scr = _picking(rb, app, name, 6, monkeypatch)
@@ -663,7 +664,8 @@ def test_deleting_or_cancelling_picks_asks_first(app, rb, name, entry, title, mo
     scr.action("ok")
     scr.action("ok")
     scr.action("x")
-    app.modal.sel = entry
+    app.modal.sel = entry if entry >= 0 else next(i for i, e in enumerate(app.modal.entries)
+                                                  if e and e[0] == "Delete 2 picked")      # (a delete: set apart, last)
     app.modal.action("ok")
     assert isinstance(app.modal, rb.Confirm) and app.modal.danger and app.modal.title == title
 
@@ -678,13 +680,14 @@ def test_free_up_space_is_always_picking(app, rb, monkeypatch):
     scr.action("ok")
     assert scr.pick_count() == 1 and scr.sel == 1
     scr.action("x")
-    assert app.modal.entries[0][0] == "Delete 1 picked"
+    assert app.modal.entries[-1][0] == "Delete 1 picked"                # (a delete: last, set apart)
     assert "Pick several games" not in [e[0] for e in app.modal.entries if e]
+    app.modal.sel = len(app.modal.entries) - 1
     app.modal.action("ok")
     assert isinstance(app.modal, rb.Confirm) and app.modal.danger
     app.modal = None
     scr.action("x")
-    app.modal.sel = 1
+    app.modal.sel = next(i for i, e in enumerate(app.modal.entries) if e and e[0].startswith("Pick enough"))
     app.modal.action("ok")                                # pick enough to free 10 GB: all 12 (78 MB)
     assert scr.pick_count() == 12
     scr.action("back")
@@ -780,13 +783,15 @@ def test_letter_or_system_jumps(app, rb, name, label, monkeypatch):
 
 
 def test_page_hints_and_left_right_on_every_list(app, rb, monkeypatch):
-    """L/R are shown only when there's more than a page; left/right page too."""
+    """The bar never hints paging on LB/RB (they are tabs everywhere else; they still page a
+    long list); left/right page too."""
     for name in sorted(GEOMETRY):
         rows = GEOMETRY[name][0]
-        scr, _ = _make(rb, app, name, rows, monkeypatch)
-        assert ("L", "Page up") not in scr.hints(), name
         scr, _ = _make(rb, app, name, 2 * rows + 1, monkeypatch)
-        assert ("L", "Page up") in scr.hints() and ("R", "Page down") in scr.hints(), name
+        assert not [h for h in scr.hints() if h[0] in ("L", "R", "L R")], name
+        scr.action("r1")
+        assert scr.sel >= rows, name
+        scr.sel = 0
         scr.action("right")
         assert scr.sel == rows, name
         scr.action("left")
@@ -823,8 +828,8 @@ def test_games_from_romm_sorts_and_offers_the_game_list_menu(app, rb, monkeypatc
     tap = next(fn for r, fn in app.targets if tuple(r) == (800, 81, 432, 581))
     tap()                                                 # tapped: the game's menu at once
     assert isinstance(app.modal, rb.ManageMenu)
-    assert [e and e[0] for e in app.modal.entries] == ["Play now", "More like this", None, "Delete from this box",
-                                                       "Download again"]
+    assert [e and e[0] for e in app.modal.entries] == ["Play now", "More like this", "Download again", None,
+                                                       "Delete from this box"]
     app.modal = None
     scr.action("ok")                                      # A: the game's page, deletes reload this list
     page = app.stack[-1]

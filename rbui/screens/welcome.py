@@ -72,6 +72,7 @@ class WelcomeScreen(Screen):
     pairing (pair_view "scan": a code to scan with a phone, the box becoming one of RomM's devices;
     "type": RomM's 8-character code, the only way before RomM 5.4), 2 the library loading, then Platforms. A first run starts at the language; one
     opened for a turned-away token starts at the address or the code."""
+    setting_up = True        # the top bar says nothing of a connection while you set one up
     own_start = True
 
     def __init__(self, app, step=LANGUAGE_STEP, rejected=False):

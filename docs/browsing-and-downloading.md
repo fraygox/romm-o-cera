@@ -18,7 +18,8 @@
   [Downloading many games](#downloading-many-games)).
 - **Collections**: your collections under a spotlight for the focused one, with their
   kinds as tabs (All, Top lists, Themes, Series, your own kinds, Your collections, Smart)
-  and RomM's own groupings behind **Browse by RomM**. See [Collections](#collections).
+  and, as the last tab, **RomM's lists**: RomM's own groupings and your RomM lists. See
+  [Collections](#collections).
 - **Home** has a large spotlight at the top that shows whatever has the focus. Under it
   are five tabs, each with one shelf of covers: **Playing** and **Backlog** (your RomM
   statuses, RomM 5 and newer), **For you** (Recommended for you), **New in RomM** and
@@ -147,7 +148,7 @@ with an older RomM the app picks from the list's pages.
 
 ### Backlog
 
-**Collections › Browse by RomM › Your lists › Backlog** lists the games you marked
+**Collections › RomM's lists › Backlog** lists the games you marked
 Backlogged in RomM, in RomM's order, as [a list of games](#a-list-of-games):
 **Waits for space** in amber on those that won't fit yet. **X Actions ›
 Download my backlog** says the total, how many aren't here yet and what
@@ -199,10 +200,10 @@ collection gets the focus, once its games have been read).
   from this collection, **Download the rest** (how many and how big,
   skipping what's here already), **Keep on this box** (see
   [Keeping a collection on this box](#keeping-a-collection-on-this-box)) and **View**.
-- **Browse by RomM**, at the right end of the tabs (**R** past the last tab, or up from
-  the top row), opens RomM's own groupings in the same layout, a tab each: **Genre**,
-  **Franchise**, **Series**, **Company** and **Game mode**, then **Your lists** (Backlog,
-  Now playing and Your status). Each group opens like any collection; a grouping RomM has
+- **RomM's lists**, the last tab (**R** to it like any tab), holds RomM's own groupings,
+  **Genre**, **Franchise**, **Series**, **Company** and **Game mode**, and your RomM lists,
+  **Backlog**, **Now playing** and **Your status**. A grouping opens **Browse by RomM**, the
+  groupings in the same layout, a tab each, then **Your lists**. Each group opens like any collection; a grouping RomM has
   nothing under says so, and one RomM couldn't send says why.
 
 ### Keeping a collection on this box
@@ -213,7 +214,7 @@ collection gets the focus, once its games have been read).
 you add to that collection in RomM is downloaded here by itself. It works for
 your collections and RomM's smart collections (a smart collection of, say,
 your backlog fills the box as the list changes), not for RomM's own
-groupings behind Browse by RomM.
+groupings on the RomM's lists tab.
 
 - Turning it on offers the games that aren't here yet, as **Download the
   rest** does. Say no and only games added from now on are fetched.
@@ -257,7 +258,7 @@ The rules:
 - Within a tab, your favourites come first, then the rest by name (Top lists by
   their number first). An empty collection shows nowhere.
 - Smart collections (RomM 5 and newer) go on the Smart tab as named;
-  RomM's virtual collections are behind Browse by RomM.
+  RomM's virtual collections are on the last tab, RomM's lists.
 
 ## The detail panel
 

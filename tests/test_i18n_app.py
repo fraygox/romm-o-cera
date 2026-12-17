@@ -156,9 +156,9 @@ def test_activity_reads_a_jobs_warning_and_retry_from_the_engine_not_its_words(a
     assert scr.detail(retry)[0] == "roms/psx · «RomM zajęty»"
     waiting = _job(app, J.EXTRACTING)
     waiting.message, waiting.unpack_wait = rommlib.tr("Waiting to unpack"), True
-    assert scr.status(waiting) == ("«Czeka na rozpakowanie»", rb.theme.AMBER)
+    assert scr.status(waiting) == ("«Czeka na rozpakowanie»", rb.theme.DIM)       # routine: neutral
     waiting.message = ""                             # (unpacking now: a new message)
-    assert scr.status(waiting) == ("«Rozpakowywanie»", rb.theme.AMBER)
+    assert scr.status(waiting) == ("«Rozpakowywanie»", rb.theme.DIM)
 
 
 def test_every_list_screens_jump_words_are_in_the_catalog(rb):

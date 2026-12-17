@@ -84,6 +84,7 @@ class Fonts:
         self.row = mk(reg, 21)
         self.small = mk(reg, 18)
         self.cond = mk(reg, 18)
+        self.strong = mk(med, 18)   # small's size a step heavier: a word that needs you ("Failed")
         self.tiny = mk(reg, 16)     # (a size under small, same weight: a line that falls back to it mustn't read as bold)
         self.key = mk(med, 24)
         self.btn = mk(bold, 16)
@@ -654,6 +655,15 @@ def wrap(font, s, width, max_lines=None, whole_words=False):
     return lines
 
 
+def glyph_ink(col):
+    """(fill, ink) of a pad glyph of colour col: its letter in whichever of TEXT and BG reads better
+    on it. On a light theme a quiet button (LB, View: DIM) is a light key with dark letters, never
+    a heavy dark blob."""
+    if col == theme.DIM and theme.light_theme():
+        return mix(theme.BG2, theme.TEXT, 0.14), theme.TEXT
+    return col, theme.ink_on(col)
+
+
 def glyph_width(fonts, token):
     kind, lab, _col = pad_face(token)
     if kind == "dpad":
@@ -675,13 +685,15 @@ def button_glyph(surf, fonts, label, x, y):
         rrect(surf, theme.TEXT, (cx + 4, cy - 3.5, 7, 7), 2)
         return 22
     if kind == "arrows":                # ← → keys
-        rrect(surf, col, (x, y + 1, 40, 20), 10)
-        polyline(surf, theme.BG, [(x + 15, y + 6), (x + 9, y + 11), (x + 15, y + 16)], 2)
-        polyline(surf, theme.BG, [(x + 25, y + 6), (x + 31, y + 11), (x + 25, y + 16)], 2)
+        fill, ink = glyph_ink(col)
+        rrect(surf, fill, (x, y + 1, 40, 20), 10)
+        polyline(surf, ink, [(x + 15, y + 6), (x + 9, y + 11), (x + 15, y + 16)], 2)
+        polyline(surf, ink, [(x + 25, y + 6), (x + 31, y + 11), (x + 25, y + 16)], 2)
         return 40
     if kind == "letter":
-        circle(surf, col, (cx, cy), 11)
-        text(surf, fonts.btn, lab, (cx, cy), theme.BG, "center")
+        fill, ink = glyph_ink(col)
+        circle(surf, fill, (cx, cy), 11)
+        text(surf, fonts.btn, lab, (cx, cy), ink, "center")
         return 22
     if kind == "shape":                 # PlayStation symbols, drawn (no font has them all)
         circle(surf, theme.BG2, (cx, cy), 11)
@@ -697,8 +709,9 @@ def button_glyph(surf, fonts, label, x, y):
             polyline(surf, col, [(cx, cy - 5), (cx + 5, cy + 4), (cx - 5, cy + 4), (cx, cy - 5)], 2)
         return 22
     w = int(measure(fonts.btn, lab)) + 14
-    rrect(surf, col, (x, y, w, 22), 11)
-    text(surf, fonts.btn, lab, (x + w // 2, y + 11), theme.BG, "center")
+    fill, ink = glyph_ink(col)
+    rrect(surf, fill, (x, y, w, 22), 11)
+    text(surf, fonts.btn, lab, (x + w // 2, y + 11), ink, "center")
     return w
 
 

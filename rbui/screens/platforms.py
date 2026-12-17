@@ -179,7 +179,8 @@ class PlatformScreen(Screen):
                     ("B", _("Stop picking"))]
         if not self.app.platforms:
             return [("B", _("Back"))]
-        return [("A", _("Open")), ("X", pads.ACTIONS), ("Y", _("Search")), ("L R", _("Page")), ("B", _("Back"))]
+        # (LB/RB still page here; the bar keeps them for the tabs they are everywhere else)
+        return [("A", _("Open")), ("X", pads.ACTIONS), ("Y", _("Search")), ("B", _("Back"))]
 
     def free(self):
         now = time.time()

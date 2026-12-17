@@ -145,7 +145,7 @@ class CreditsScreen(ListScreen):
         return [_("Settings"), _("Credits and licenses")]
 
     def hints(self):
-        return [("L", _("Page up")), ("R", _("Page down")), ("B", _("Back"))]
+        return [("B", _("Back"))]      # (L/R still page; the bar keeps LB/RB for tabs)
 
     def listed(self):
         return CREDITS

@@ -8,8 +8,8 @@ from rommlib import human_size, tr as _
 from rbui import theme
 from rbui.theme import mix, T, W
 from rbui.draw import button_glyph, circle, fit_line, marquee, measure, meter, rom_title, rrect, text, tick_box
-from rbui.widgets.spotlight import here_sentence, M, state_mark
-from rbui.widgets.tiles import cover, cover_tile, focus_ring
+from rbui.widgets.spotlight import here_sentence, M, mark_r, mark_room, state_mark
+from rbui.widgets.tiles import cover, cover_badge_r, cover_tile, focus_ring
 
 RAIL_W = 42                 # the letter rail's column at the right (the grid stops this far before W - M)
 RAIL_X = W - M - 10         # the rail's letters are centred here
@@ -64,32 +64,67 @@ def search_pill(c, f, y, label, right, app=None, on_tap=None):
     return r
 
 
-def rail_window(letters, cur, fit):
-    """The letters the rail shows: all when they fit, else `fit` of them around cur."""
-    if len(letters) <= fit:
-        return 0, letters
-    k = letters.index(cur) if cur in letters else 0
-    i0 = max(0, min(k - fit // 2, len(letters) - fit))
-    return i0, letters[i0:i0 + fit]
+RAIL_ON = 13                # the current letter's disc's radius (grows with the text): 26 px and more across
+
+
+def rail_sample(n, cur, fit):
+    """Which of n letters a rail with room for fit shows: all when they fit, else fit of them
+    evenly spread from the first to the last, the current one (index cur) always among them."""
+    if n <= fit:
+        return list(range(n))
+    fit = max(2, fit)
+    picks = sorted({round(k * (n - 1) / (fit - 1)) for k in range(fit)})
+    if cur is not None and 0 <= cur < n and cur not in picks:
+        near = min(range(1, len(picks) - 1), key=lambda k: abs(picks[k] - cur), default=None)
+        if near is not None:
+            picks[near] = cur
+        picks.sort()
+    return picks
+
+
+def rail(c, f, cx, top, bottom, labels, cur, width=RAIL_W, special=None):
+    """A letter rail down x = cx from top to bottom: the letters in small DIM at the text's
+    step, the current one (index cur) larger, h3 in ink on an ACCENT disc 26 px+ across, with room
+    of its own so nothing overlaps; more than fit: evenly sampled from the first to the last (the
+    current among them), never cut at the foot. special(c, center, colour, size) draws a label
+    that isn't a letter (labels[k] is None). Returns [(k, rect)] as drawn."""
+    pitch = T(RAIL_PITCH)
+    on_r = T(RAIL_ON)
+    big = max(pitch, 2 * on_r + 4)
+    fit = max(1, int((bottom - top - (big - pitch)) // pitch)) if cur is not None else max(1, int((bottom - top) // pitch))
+    picks = rail_sample(len(labels), cur, fit)
+    out = []
+    y = top
+    for k in picks:
+        h = big if k == cur else pitch
+        cy = y + h / 2
+        lab = labels[k]
+        if k == cur:
+            circle(c, theme.ACCENT, (cx, cy), on_r)
+            ink = theme.ink_on(theme.ACCENT)
+            if lab is None:
+                special(c, (cx, cy), ink, on_r * 0.6)
+            else:
+                text(c, f.h3, lab, (cx, cy), ink, "center")
+        elif lab is None:
+            special(c, (cx, cy), theme.DIM, T(6))
+        else:
+            text(c, f.small, lab, (cx, cy), theme.DIM, "center")
+        out.append((k, pygame.Rect(round(cx - width / 2), round(y), width, round(h))))
+        y += h
+    return out
 
 
 def letter_rail(c, f, top, bottom, letters, cur, app=None, on_tap=None):
-    """L2/R2's letters down the right: tiny DIM, the current one TEXT on an ACCENT disc (r 10).
-    More than fit: a window around the current one. on_tap(letter) with app. Returns
-    [(letter, rect)] as drawn."""
-    pitch = T(RAIL_PITCH)
-    fit = max(1, int((bottom - top) // pitch))
-    _i0, shown = rail_window(list(letters), cur, fit)
+    """L2/R2's letters down the right (rail()). on_tap(letter) with app. Returns [(letter, rect)]
+    as drawn."""
+    letters = list(letters)
+    at = letters.index(cur) if cur in letters else None
     out = []
-    for k, ch in enumerate(shown):
-        cy = top + pitch / 2 + k * pitch
-        if ch == cur:
-            circle(c, theme.ACCENT, (RAIL_X, cy), max(10, pitch * 0.55))
-        text(c, f.tiny, ch, (RAIL_X, cy), theme.TEXT if ch == cur else theme.DIM, "center")
-        r = pygame.Rect(RAIL_X - RAIL_W // 2, round(cy - pitch / 2), RAIL_W, round(pitch))
+    for k, r in rail(c, f, RAIL_X, top, bottom, letters, at):
         if app is not None and on_tap:
-            app.hit(r, lambda ch=ch: on_tap(ch))
-        out.append((ch, r))
+            app.hit(r, lambda ch=letters[k]: on_tap(ch))
+        out.append((letters[k], r))
     return out
 
 
@@ -108,13 +143,13 @@ def content_top(ty):
 def busy_bar(c, rect, frac):
     """A download's 4 px BLUE bar inside a cover's foot, on a quiet strip so it reads on any art."""
     r = pygame.Rect(rect)
-    rrect(c, mix(theme.BG, theme.PANEL, 0.5), (r.left + 6, r.bottom - 14, r.width - 12, 8), 4)
-    meter(c, (r.left + 8, r.bottom - 12, r.width - 16, 4), [(max(0.0, min(1.0, frac or 0.0)), theme.BLUE)])
+    rrect(c, theme.BG, (r.left + 5, r.bottom - 16, r.width - 10, 11), 5)
+    meter(c, (r.left + 8, r.bottom - 13, r.width - 16, 5), [(max(0.0, min(1.0, frac or 0.0)), theme.BLUE)])
 
 
-def alert_mark(c, center, r=8):
+def alert_mark(c, center, r=None):
     """Needs you: state_mark's "failed" (a RED disc with an exclamation mark: a failed download)."""
-    state_mark(c, "failed", center, r - 1)
+    state_mark(c, "failed", center, r - 1 if r else None)
 
 
 def game_tile(c, app, rom, rect, focused, exc, picked=None):
@@ -126,7 +161,10 @@ def game_tile(c, app, rom, rect, focused, exc, picked=None):
     if kind == "busy":
         busy_bar(c, r, exc[2] if len(exc) > 2 else 0)
     elif kind == "failed":
-        alert_mark(c, (r.right - 12, r.bottom - 12))
+        k = cover_badge_r(r)
+        ctr = (r.right - k - 5, r.bottom - k - 5)
+        circle(c, theme.BG, ctr, k + 3)
+        alert_mark(c, ctr, k + 1)
     if picked is not None:
         tick_box(c, (r.left + 14, r.top + 14), picked)
     return r
@@ -168,22 +206,22 @@ def game_row(c, app, rom, rect, focused, exc, col="", picked=None, slot="game-ro
     sx = r.right - 14 - SIZE_W - STATE_W
     kind = exc[0] if exc else None
     if kind in ("here", "absent"):
-        state_mark(c, kind, (sx + 8, cy))
+        state_mark(c, kind, (sx + mark_r(), cy))
         if exc[1]:
-            text(c, f.small, exc[1], (sx + 22, cy), theme.TEXT if kind == "here" else theme.DIM, "midleft",
-                 maxw=STATE_W - 26)
+            text(c, f.small, exc[1], (sx + mark_room(), cy), theme.TEXT if kind == "here" else theme.DIM, "midleft",
+                 maxw=STATE_W - mark_room() - 4)
     elif kind == "busy":
         meter(c, (sx, cy - 2, 90, 4), [(max(0.0, min(1.0, exc[2] or 0.0)), theme.BLUE)])
         fit_line(c, exc[1], (sx + 100, cy), theme.DIM, STATE_W - 104, (f.small, f.tiny), "midleft", bg=bg,
                  slot=(slot, "busy", rom["id"]))
     elif kind == "failed":
-        alert_mark(c, (sx + 8, cy), 7)
-        fit_line(c, exc[1], (sx + 22, cy), theme.RED, STATE_W - 26, (f.small, f.tiny), "midleft", bg=bg,
-                 slot=(slot, "failed", rom["id"]))
+        alert_mark(c, (sx + mark_r(), cy))
+        fit_line(c, exc[1], (sx + mark_room(), cy), theme.RED, STATE_W - mark_room() - 4, (f.strong, f.small, f.tiny),
+                 "midleft", bg=bg, slot=(slot, "failed", rom["id"]))
     elif kind == "words":                     # a wait (AMBER) has the clock mark, the rest "none"'s
-        state_mark(c, "waiting" if len(exc) > 3 and exc[3] == theme.AMBER else "none", (sx + 8, cy))
-        fit_line(c, exc[1], (sx + 22, cy), exc[3] if len(exc) > 3 else theme.DIM, STATE_W - 26, (f.small, f.tiny),
-                 "midleft", bg=bg, slot=(slot, "words", rom["id"]))
+        state_mark(c, "waiting" if len(exc) > 3 and exc[3] == theme.AMBER else "none", (sx + mark_r(), cy))
+        fit_line(c, exc[1], (sx + mark_room(), cy), exc[3] if len(exc) > 3 else theme.DIM,
+                 STATE_W - mark_room() - 4, (f.small, f.tiny), "midleft", bg=bg, slot=(slot, "words", rom["id"]))
     left = sx - 24
     if col:
         left = text(c, f.small, col, (sx - 24, cy), theme.DIM, "midright", maxw=260).left

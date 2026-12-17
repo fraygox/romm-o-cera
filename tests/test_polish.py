@@ -272,7 +272,7 @@ def test_a_platform_tile_keeps_games_and_shortens_its_folder_tag(app, rb, monkey
     scr.sel = 2                                                  # PC-FX: its hero names its folder
     app.push(scr)
     app.draw()
-    assert "1,380 games" in drawn and "1 game" in drawn and "40 games" in drawn
+    assert "0 of 1,380 here" in drawn and "0 of 1 here" in drawn and "0 of 40 here" in drawn     # one grammar
     assert any("roms/pcfx" in d for d in drawn)                  # room for the whole folder name
 
 
@@ -308,7 +308,7 @@ def test_collection_and_platform_feet_read_apart(rb):
     assert foot_words(1, 1)[1:] == ("Here", rb.theme.GREEN)             # all of it here: the tick, in green
     assert foot_words(61, 61)[1] == "All 61 here"
     assert foot_words(4, 61)[1] == "4 of 61 here"
-    assert foot_words(0, 61) == (None, "61 games", rb.theme.DIM)       # none here: what RomM has
+    assert foot_words(0, 61) == ("absent", "0 of 61 here", rb.theme.DIM)   # none here: the same grammar, quietly
     assert foot_words(4, 61, known=False)[1] == "61 games"              # not counted yet: no guess
 
 

@@ -59,7 +59,8 @@ ROMS_KEPT = 12                      # collections whose games stay in memory (th
 YOURS, SMART, BROWSE, BACKLOG = N_("Your collections"), N_("Smart"), N_("Browse by"), N_("Backlog")
 PLAYING, STATUSES = N_("Now playing"), N_("Your status")     # your RomM lists' doors beside Backlog
 ALL, KEPT_TAB, OTHERS, LISTS = N_("All"), N_("Kept"), N_("Others"), N_("Your lists")
-ROMM = N_("Browse by RomM")         # the door at the tab row's right, and the screen behind it
+ROMM = N_("Browse by RomM")         # the screen of RomM's own groupings
+ROMM_TAB = N_("RomM's lists")       # the last tab: RomM's own groupings and your RomM lists, as doors
 MAX_TABS = 7                        # more kinds than this: the ones after Series share one tab, Others
 # a collection's kind in the hero ("Series, 64 games, 12 platforms"), one of its shelf
 KIND_ONE = {"top": N_("Top list"), "theme": N_("Theme"), "series": N_("Series"), "yours": N_("Your collection"),
@@ -68,7 +69,7 @@ LOOK_NAMES = {"covers": N_("Covers"), "cards": N_("Cards"), "list": N_("List")}
 # the app's own shelf, tab and door names (kept in English in the records, the ids and the tests),
 # translated where they're shown; a kind or shelf named after RomM's collections is shown as it is
 NAMED = set(FIXED.values()) | {label for _vt, label, _u in VIRTUAL_TYPES} | \
-    {KEPT, YOURS, SMART, BROWSE, BACKLOG, PLAYING, STATUSES, ALL, KEPT_TAB, OTHERS, LISTS, ROMM}
+    {KEPT, YOURS, SMART, BROWSE, BACKLOG, PLAYING, STATUSES, ALL, KEPT_TAB, OTHERS, LISTS, ROMM, ROMM_TAB}
 
 
 def shown(label):
@@ -185,10 +186,12 @@ def favourites_first(items):
 def collection_tabs(kinds, max_tabs=MAX_TABS):
     """The top screen's tabs from group_collections' shelves: All (each collection once,
     favourites first, then A to Z by the name shown), then each shelf with its favourites first
-    (Kept as "Kept"); Browse by is no tab (it's the door). With more than max_tabs, the shelves
-    after Series share one tab, Others (favourites first, then A to Z); with fewer still, the
-    ones after the first max_tabs - 2 do."""
+    (Kept as "Kept"), and last RomM's lists (Browse by's doors: RomM's own groupings and your RomM
+    lists), a tab like the others. With more than max_tabs, the shelves after Series share one
+    tab, Others (favourites first, then A to Z); with fewer still, the ones after the first
+    max_tabs - 2 do."""
     shelves = [k for k in kinds if k["key"] != "browse"]
+    doors = next((k["items"] for k in kinds if k["key"] == "browse"), None) or browse_doors()
     every = {}
     for k in shelves:
         if k["key"] != "kept":
@@ -203,7 +206,7 @@ def collection_tabs(kinds, max_tabs=MAX_TABS):
         tail = [it for k in rest if k not in head for it in k["items"]]
         rest = head + [{"key": "others", "label": OTHERS, "items": sorted(tail, key=lambda it: (
             not it.get("fav"), it["name"].lower(), it["full"].lower()))}]
-    return tabs + rest
+    return tabs + rest + [{"key": "browse", "label": ROMM_TAB, "items": doors}]
 
 
 def kind_one(it, vlabel=None):
@@ -340,7 +343,7 @@ class CollectionScreen(Screen):
         self.lists = res
         self.kinds = group_collections(*res, kept=self.app.kept)
         if not self.tabs()[0]["items"] and self.tab is None:
-            self.at_door = True     # nothing of yours: A opens RomM's own
+            self.tab = "browse"     # nothing of yours: RomM's own
 
     def _loaded_virtual(self, cols, vtype=None):
         vt = vtype or self.vtype
@@ -388,10 +391,9 @@ class CollectionScreen(Screen):
         made = (id(self.kinds), len(self.kinds), tuple(len(k["items"]) for k in self.kinds), id(self.f.h3))
         if self._tabs[0] != made:
             tabs = collection_tabs(self.kinds)
-            door_ = (shown(ROMM), "")
-            for most in range(len(tabs) - 1, 2, -1):       # too wide even in tab_row's smallest font: fewer
+            for most in range(len(tabs) - 2, 2, -1):       # too wide even in tab_row's smallest font: fewer
                 if tab_width(self.f, [(t["key"], shown(t["label"]), "{:,}".format(len(t["items"]))) for t in tabs],
-                             door_, self.f.small, 14) <= W - 2 * M:
+                             None, self.f.small, 14) <= W - 2 * M:
                     break
                 tabs = collection_tabs(self.kinds, most)
             self._tabs = (made, tabs)
@@ -560,8 +562,6 @@ class CollectionScreen(Screen):
                 if a == "l1":
                     self.at_door = False
                     self.tab = keys[-1]
-            elif a == "r1" and cur == len(keys) - 1 and not self.vtype:
-                self.at_door = True             # past the last tab: Browse by RomM
             else:
                 self.tab = keys[max(0, min(len(keys) - 1, cur + (1 if a == "r1" else -1)))]
             return
@@ -577,18 +577,13 @@ class CollectionScreen(Screen):
             return
         k, it = self.current()
         if it is None:
-            if a == "up" and not self.vtype:
-                self.at_door = True
-            elif a == "back":
+            if a == "back":
                 super().action(a)
             return
         lay = layout(self.look(), self.grid_area(), self.f)
         if a in ("left", "right", "up", "down"):
             to = move(self.sel(), a, len(k["items"]), lay.cols, lay.rows)
-            if to is None:
-                if not self.vtype:
-                    self.at_door = True       # up from the top row: the door
-            else:
+            if to is not None:
                 self.sels[k["key"]] = to
         elif a in ("l2", "r2"):
             self.jump(a == "r2")
@@ -811,7 +806,7 @@ class CollectionScreen(Screen):
         tabs = [(t["key"], shown(t["label"]), "{:,}".format(len(t["items"])) if t["items"] is not None else "")
                 for t in self.tabs()]
         k = self.current_tab()
-        door_ = None if self.vtype else (shown(ROMM), "")
+        door_ = None
         x1 = W - M
         pill = _("Search")
         pw = search_pill_width(f, pill)
@@ -883,7 +878,7 @@ class CollectionScreen(Screen):
             return
         shelf_message(c, self.f, area, _("No collections"),
                       _("Make some in RomM and they show up here, grouped by their names.") + " " +
-                      _("RomM's own groupings, by genre, series and more, are behind Browse by RomM."))
+                      _("RomM's own groupings, by genre, series and more, are on the last tab, RomM's lists."))
 
     # ---------------------------------------------------------------- the hero
 

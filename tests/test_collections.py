@@ -68,21 +68,23 @@ def _screen(app, rb, tab="top"):
     return scr
 
 
-def test_the_kinds_are_tabs_all_first_favourites_first_browse_by_is_a_door(rb):
+def test_the_kinds_are_tabs_all_first_favourites_first_romms_lists_last(rb):
     regular = REGULAR + [dict(_col(13, "Series: Amet"), is_favorite=True)]
     tabs = rb.collection_tabs(rb.group_collections(regular, SMART))
-    assert [t["label"] for t in tabs] == ["All", "Top lists", "Themes", "Series", "Picks", "Your collections", "Smart"]
+    assert [t["label"] for t in tabs] == ["All", "Top lists", "Themes", "Series", "Picks", "Your collections", "Smart",
+                                              "RomM's lists"]
     names = {t["key"]: [it["name"] for it in t["items"]] for t in tabs}
     assert names["series"] == ["Amet", "Dolor"]                      # the favourite first, the kind never repeated
     assert names["all"][0] == "Amet" and len(names["all"]) == 13     # every collection once, then A to Z
     assert names["all"][1:4] == ["Cosy Nights", "Dolor", "Hidden Gems"]
     many = regular + [_col(20 + i, "%s: Lorem %d" % (k, i)) for i, k in enumerate(["Aa", "Bb", "Cc"] * 3)]
     tabs = rb.collection_tabs(rb.group_collections(many, SMART))     # too many kinds: the rest share Others
-    assert [t["label"] for t in tabs] == ["All", "Top lists", "Themes", "Series", "Others"]
-    assert len(tabs[-1]["items"]) == 9 + 3 + 2 + 1
+    assert [t["label"] for t in tabs] == ["All", "Top lists", "Themes", "Series", "Others", "RomM's lists"]
+    assert len(tabs[-2]["items"]) == 9 + 3 + 2 + 1
+    assert [it["name"] for it in tabs[-1]["items"]][:2] == ["Genre", "Franchise"]     # doors, as Browse by's
 
 
-def test_moving_in_the_grid_the_tabs_and_onto_the_door(app, rb):
+def test_moving_in_the_grid_and_the_tabs_to_romms_lists(app, rb):
     scr = _screen(app, rb, "theme")
     k, it = scr.current()
     assert k["label"] == "Themes" and it["name"] == "Cosy Nights"
@@ -91,17 +93,19 @@ def test_moving_in_the_grid_the_tabs_and_onto_the_door(app, rb):
     assert scr.current()[1]["name"] == "Hidden Gems"
     scr.action("right")                                              # past the end: stays
     assert scr.sel() == 1
-    scr.action("up")                                                 # up from the top row: Browse by RomM
-    assert scr.at_door and scr.current()[1] is None and ("A", "Open") in scr.hints()
-    scr.action("down")
-    assert not scr.at_door and scr.sel() == 1
+    scr.action("up")                                                 # up from the top row: stays
+    assert scr.sel() == 1 and not scr.at_door
     scr.action("r1")
     assert scr.current_tab()["key"] == "series"
     for _ in range(6):
-        scr.action("r1")                                             # R past the last tab: the door
-    assert scr.at_door and scr.current_tab()["key"] == "smart"
+        scr.action("r1")                                             # R to the last tab: RomM's lists
+    k, it = scr.current()
+    assert k["key"] == "browse" and it["name"] == "Genre" and ("A", "Open") in scr.hints()
+    scr.action("ok")                                                 # a door: RomM's own groupings
+    assert isinstance(app.stack[-1], rb.CollectionScreen) and app.stack[-1].vtype == "genre"
+    app.pop()
     scr.action("l1")
-    assert not scr.at_door and scr.current_tab()["key"] == "smart"
+    assert scr.current_tab()["key"] == "smart"
     scr.tab = "all"
     scr.sels["all"] = 0
     scr.action("down")                                               # Cards: three across
@@ -328,7 +332,7 @@ def test_platforms_cards_picking_and_none(app, rb, monkeypatch):
     scr = rb.PlatformScreen(app)
     app.push(scr)
     app.draw()
-    assert len(scr.rects) == 9 and [h[0] for h in scr.hints()] == ["A", "X", "Y", "L R", "B"]
+    assert len(scr.rects) == 9 and [h[0] for h in scr.hints()] == ["A", "X", "Y", "B"]
     scr.action("down")
     scr.action("right")
     assert scr.sel == 4

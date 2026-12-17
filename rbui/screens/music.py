@@ -5,6 +5,7 @@ from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import theme
 from rbui.draw import fit_line, hline, leading, meter, scrollbar, text, text_lines, wrap
 from rbui.theme import T, W
+from rbui.widgets.layout import section_label
 from rbui.widgets.rows import (BOTTOM, head_row, lead_help, M, row_h, row_height, ROW_GAP, side_title, SIDE_X, spot_row,
                                TOP as ROWS_Y)
 from rbui.screens.base import ListScreen, Screen
@@ -151,8 +152,30 @@ class MusicScreen(ListScreen):
         key = rows[min(self.sel, len(rows) - 1)][0]
         verb = _("Change") if key == "cap" else _("Open") if key in ("add_game", "new_mix") else \
             _("Turn on/off")        # i18n: the A button's hint on a music source: turns it on or off
-        return [("A", verb)] + ([("Y", _("Edit mix"))] if key.startswith("mix:") else []) + \
+        steps = [("LEFT RIGHT", _("Choose"))] if self.steps(rows[min(self.sel, len(rows) - 1)]) else []
+        return [("A", verb)] + steps + ([("Y", _("Edit mix"))] if key.startswith("mix:") else []) + \
             [("X", _("Sync now")), ("B", _("Back"))]
+
+    @staticmethod
+    def steps(row):
+        """Whether left and right change a row, as they change a setting's: a source or the master
+        switch (left Off, right On), the space (its choices)."""
+        key, on, ok = row[0], row[3], row[4]
+        return key == "cap" or (on is not None and key not in ("add_game", "new_mix") and (ok or on))
+
+    def step(self, row, d):
+        app = self.app
+        key, on = row[0], row[3]
+        if key == "cap":
+            ch = rommlib.MUSIC_CAP_CHOICES
+            cur = app.cfg["menu_music_cap_gb"]
+            k = max(0, min(len(ch) - 1, (ch.index(cur) if cur in ch else 0) + d))
+            if ch[k] != cur:
+                app.cfg["menu_music_cap_gb"] = ch[k]
+                app.apply_config()
+                app.sync_music()
+        elif (d > 0) != bool(on):
+            self.action("ok")
 
     def action(self, a):
         app = self.app
@@ -177,6 +200,8 @@ class MusicScreen(ListScreen):
                 app.push(MixScreen(app, self))
             else:
                 self.switch_source(key, not on)
+        elif a in ("left", "right") and self.steps(rows[min(self.sel, len(rows) - 1)]):
+            self.step(rows[min(self.sel, len(rows) - 1)], 1 if a == "right" else -1)
         elif a == "y":
             key = rows[min(self.sel, len(rows) - 1)][0]
             mix = next((m for m in self.sources["mixes"] if "mix:" + m["name"] == key), None)
@@ -320,7 +345,7 @@ class MusicScreen(ListScreen):
     def row_size(self, row):
         """A row's height: a line more when its sub-line needs two (larger text, a long language)."""
         return row_height(self.f, self.LIST_W, row[1], row[2], self.row_value(row),
-                          chevron=row[0] in ("add_game", "new_mix"))
+                          chevron=row[0] in ("add_game", "new_mix"), steps=self.steps(row))
 
     def draw(self, c):
         app, f = self.app, self.f
@@ -332,7 +357,7 @@ class MusicScreen(ListScreen):
         app.hit(hr, lambda: self.tap_now(0))
         (line, col), note = self.summary()
         spot_row(c, f, hr, _("Menu music"), line, _("On") if on else _("Off"), self.sel == 0, sub_color=col,
-                 slot="music-master")
+                 slot="music-master", steps=True)
         self.draw_side(c, rows[min(self.sel, len(rows) - 1)], note)
         if self.load_error and self.stats == {}:
             self.draw_load_error(c, self.LIST.top + 8)
@@ -348,15 +373,14 @@ class MusicScreen(ListScreen):
         lst = self.LIST
         sh = f.small.get_height() / theme.K
         for title, y in heads:
-            ty = y + T(self.SECTION_H) - 8 - sh
-            t = text(c, f.small, title, (lst.left + 4, ty), theme.DIM)
-            hline(c, theme.LINE, (t.right + 12, ty + sh / 2), (lst.right, ty + sh / 2))
+            section_label(c, f, lst.left + 4, y + T(self.SECTION_H) - 8 - sh, lst.right, title)
         for i, y in placed:
             key, label, sub, on, ok = rows[i]
             r = pygame.Rect(lst.left, y, lst.width, self.row_size(rows[i]))
             app.hit(r, lambda i=i: self.tap_now(i))
             spot_row(c, f, r, label, sub, self.row_value(rows[i]), i == self.sel, chevron=key in ("add_game", "new_mix"),
-                     sub_color=None if ok else theme.AMBER, enabled=ok, slot=("music-row", key))
+                     sub_color=None if ok else theme.AMBER, enabled=ok, slot=("music-row", key),
+                     steps=self.steps(rows[i]))
         n = len(rows) - 1
         if len(placed) < n:
             scrollbar(c, (lst.right + 8, lst.top, 4, lst.height), len(placed) / n, (first - 1) / max(1, n - len(placed)))
@@ -483,10 +507,8 @@ class MusicPickScreen(ListScreen):
         return self.list_hints(("A", _("Pick")), back=_("Done"))
 
     def list_hints(self, *own, back=None):
-        own = list(own)
-        if len(self.listed()) > self.ROWS:
-            own += [("L", _("Page up")), ("R", _("Page down"))]
-        return own + [("B", back or _("Back"))]
+        # (L/R still page a long list: the bar keeps LB/RB for the tabs they are everywhere else)
+        return list(own) + [("B", back or _("Back"))]
 
     def action(self, a):
         rows = self.listed()

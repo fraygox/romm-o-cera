@@ -82,7 +82,7 @@ Every list moves the same way:
 
 - **Up/down** move a row; **L/R** (PgUp/PgDn) and **left/right** move a
   page. In Collections, **L/R** switch tabs and the d-pad moves around the
-  grid (up from its top row goes to Browse by RomM);
+  grid (RomM's own groupings are the last tab, RomM's lists);
   on the tiles above Space's list they move between the
   tiles; and the platform cards and theme cards are grids, where left/right
   move one card. On a game's page they go to the previous or next game.
@@ -138,7 +138,7 @@ tapped.
 |---|---|---|---|---|
 | Home | A game on the box: Play now; another game: its page; a collection, See all or place: Open | A game's Actions: more like this, the whole shelf | Game night | |
 | Platforms | Open (picking: pick) | Actions: Game night from this platform, pick several platforms (picking: download the selected platforms) | Search this platform (picking: pick all) | |
-| Collections | Open the collection (or Browse by RomM, or one of its doors) | A collection's Actions: open, Compare with RomM, Game night, download the rest, keep on this box, View (Cards, Covers or List) | Search the collection | A–Z |
+| Collections | Open the collection (or, on RomM's lists, a grouping or your list) | A collection's Actions: open, Compare with RomM, Game night, download the rest, keep on this box, View (Cards, Covers or List) | Search the collection | A–Z |
 | Game lists | A game on the box: Play now; another: its page | Actions: the game's download (or Play now, delete), its page, more like this, Game night, download all (a collection: the rest), view (List / Covers), filters, sort, show, pick several. L/R: All / On this box / Not here | Search this platform, collection or list | A–Z |
 | A game's page | Download / Play now / Pause / Resume / Retry download, as the hint bar says | Actions: more like this, other versions, Game night, achievements, delete or download again (on the box) | The tab's own: other versions, next screenshot, all achievements | |
 | Game night | The pick's page | Actions: players, only what's on this box | Roll again | |

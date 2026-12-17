@@ -588,3 +588,21 @@ def test_on_this_box_and_activity_counts_on_the_places_row(home, monkeypatch):
     assert home.place_counts() == {"platforms": "1", "downloads": "2", "installed": "2"}
     drawn = home.rail_rects
     assert len({r.width for r in drawn}) <= 2                       # a row of equals (rounding aside)
+
+
+def test_every_tab_empty_says_so_once_at_the_heros_size(home, rb, monkeypatch):
+    """A first run (nothing on any tab): one message, the hero's title in its usual size, and
+    neither a table of "Nothing yet" beside it nor the same words again where the shelf goes."""
+    app = home.app
+    app.recs = []
+    for k in ("playing", "backlog"):
+        home.lists[k] = {"items": [], "total": 0, "filtered": False}
+    home.recent, home.colls = [], []
+    home.focus_shelf("playing")
+    said, tables = [], []
+    real = rb.home.hero_words
+    monkeypatch.setattr(rb.home, "hero_words", lambda c, f, hero, title, *a, **k: said.append(title) or real(c, f, hero, title, *a, **k))
+    monkeypatch.setattr(rb.home, "fact_table", lambda *a, **k: tables.append(a))
+    monkeypatch.setattr(rb.home, "shelf_message", lambda *a, **k: said.append(a[3]))
+    app.draw()
+    assert said == ["Nothing on these tabs yet"] and tables == []

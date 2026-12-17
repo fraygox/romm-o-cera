@@ -212,8 +212,7 @@ class ListScreen(Screen):
         n = len(self.listed())
         if self.JUMP and n and len(self.letter_starts()) > 1:
             own.append(("L2 R2", _v(self.JUMP)))
-        if n > self.ROWS:
-            own += [("L", _("Page up")), ("R", _("Page down"))]
+        # (L/R still page a long list: the bar keeps LB/RB for the tabs they are everywhere else)
         return own + [("B", back)]
 
     # -- picking several rows: one scheme on every list that acts on more than

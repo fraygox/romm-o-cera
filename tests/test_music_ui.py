@@ -330,3 +330,26 @@ def test_a_games_page_shows_its_soundtrack_and_offers_it_for_the_menu_music(app,
     assert dict(page.facts(page.record()))["Soundtrack"] == ""
     page.open_menu()
     assert not [e for e in app.modal.entries if e and "soundtrack" in e[0].lower()]
+
+
+def test_left_and_right_change_a_row_as_they_change_a_setting(app, rb):
+    """As in Settings: right turns a source on, left off (the focused one between ‹ ›), and they
+    step the space; the bar says so."""
+    scr = music(app, rb)
+    row(scr, "playlist:1")
+    assert ("LEFT RIGHT", "Choose") in scr.hints()
+    scr.action("right")
+    assert rommlib.load_music_sources()["playlists"] == [1]
+    scr.action("right")                                              # already on: stays on
+    assert rommlib.load_music_sources()["playlists"] == [1]
+    scr.action("left")
+    assert rommlib.load_music_sources()["playlists"] == []
+    row(scr, "cap")
+    was = app.cfg["menu_music_cap_gb"]
+    ch = rommlib.MUSIC_CAP_CHOICES
+    scr.action("right")
+    assert app.cfg["menu_music_cap_gb"] == ch[min(len(ch) - 1, ch.index(was) + 1)]
+    scr.action("left")
+    assert app.cfg["menu_music_cap_gb"] == was
+    row(scr, "add_game")
+    assert "LEFT RIGHT" not in dict(scr.hints())

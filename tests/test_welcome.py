@@ -386,3 +386,17 @@ def test_a_romm_that_cant_pair_by_scanning_asks_for_its_code(isolated, rb, monke
     app.draw()
     app.dispatch("back")
     assert w.step == 0
+
+
+def test_the_top_bar_tells_of_no_connection_while_welcome_sets_one_up(rb, monkeypatch, isolated):
+    """Before you have entered a server, the top bar says nothing of being Online (or Offline):
+    there is no RomM yet. Back on Home it does."""
+    app = _app(rb, monkeypatch)
+    asked = []
+    monkeypatch.setattr(app, "status_label", lambda: asked.append(1) or "Online · RomM 5.4.0")
+    app.push(rb.WelcomeScreen(app))
+    app.draw()
+    assert not asked
+    app.stack.pop()
+    app.draw()
+    assert asked

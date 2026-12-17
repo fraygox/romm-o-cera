@@ -223,18 +223,17 @@ def switch_pill_width(font, label):
 
 
 def switch_pill(c, font, label, rect, on, focused=False):
-    """A pill holding a label and its state in words at the right ("Only what's on this box  Off"):
-    a setting shown on the screen it changes, read as Settings' rows read (On / Off, not a
-    switch's knob). Returns the state's rect."""
+    """A setting shown on the screen it changes ("Only what's on this box  Off"), in Settings'
+    row look: a PANEL card with a row's corners, the label at the left and On / Off at the right,
+    both DIM (TEXT when focused), as a Settings row reads. Returns the state's rect."""
     rect = pygame.Rect(rect)
     if focused:
-        focus_box(c, rect, rect.height // 2)
+        focus_box(c, rect, 10)
     else:
-        rrect(c, theme.PANEL, rect, rect.height // 2)
-    vr = text(c, font, _("On") if on else _("Off"), (rect.right - PILL_PAD, rect.centery),
-              theme.ACCENT_HI if on else theme.DIM, "midright")
-    text(c, font, label, (rect.left + PILL_PAD, rect.centery), theme.TEXT if on or focused else theme.DIM,
-         "midleft", maxw=vr.left - 12 - rect.left - PILL_PAD)
+        rrect(c, theme.PANEL, rect, 10)
+    col = theme.TEXT if focused else theme.DIM
+    vr = text(c, font, _("On") if on else _("Off"), (rect.right - PILL_PAD, rect.centery), col, "midright")
+    text(c, font, label, (rect.left + PILL_PAD, rect.centery), col, "midleft", maxw=vr.left - 12 - rect.left - PILL_PAD)
     return vr
 
 

@@ -10,7 +10,7 @@ from rbui.theme import T, W
 from rbui.draw import fit_line, measure, rom_title, rrect, text
 from rbui.screens.base import Screen
 from rbui.screens.collection import collection_items, CollectionArt, CollectionScreen, shown
-from rbui.screens.platforms import here_counts, PlatformScreen  # noqa: F401  (the platform list lives there)
+from rbui.screens.platforms import PlatformScreen  # noqa: F401  (the platform list lives there)
 from rbui.screens.games import GameListScreen, SearchScreen, more_like
 from rbui.screens.versions import versions_entry
 from rbui.screens.gamenight import GameNightScreen, Scope
@@ -23,12 +23,13 @@ from rbui.screens.box import OnThisBoxScreen
 from rbui.screens.box_data import box_game_count
 from rbui.screens.music import plural_tracks
 from rbui.widgets.hero import game_verb, time_ago
-from rbui.widgets.spotlight import (a_verb, card_keeps_kind, shelf_message, art_rect, card_rects, collection_art, door_card, fact_table, game_art,
-                                    game_facts, game_lead, game_mark, game_meta, here_count, here_sentence, hero_rect,
-                                    HERO_H, hero_words, M, PIN, PLACE_H, placeholder_shelf, even_places_row, set_mark,
+from rbui.widgets.spotlight import (a_verb, card_keeps_kind, hero_frame, shelf_message, art_rect, card_rects, collection_art, door_card, fact_table, game_art,
+                                    game_facts, game_lead, game_mark, game_meta, here_sentence,
+                                    hero_words, M, PIN, placeholder_shelf, even_places_row, set_mark,
                                     see_all_tile, shelf_slots, shot_strip, spot_card, SpotShelf, tab_row,
                                     TILE)
 from rbui.widgets.tiles import cover_tile
+from rbui.widgets.grid import foot_words
 
 TAB_STEP = 40               # from the tab row's top to the shelf's (grows with the text)
 SHELF_GAP = 18              # under the hero, and between the shelf and the places row
@@ -548,7 +549,7 @@ class HomeScreen(Screen):
                 (_("See the whole shelf"), heading, lambda: self.open_shelf(key))]
         if app.rom_status(rom)[0] == "installed":
             m = ManageMenu(app, rom)
-            m.entries += [None] + more
+            m.entries = m.set_apart(m.entries + [None] + more)       # (its delete stays last, set apart)
         else:
             dl = game_verb(app, rom)
             m = ActionMenu(app, name, [(dl["label"], dl.get("detail", ""),
@@ -741,9 +742,7 @@ class HomeScreen(Screen):
     def layout(self):
         """(hero rect, tab row y, shelf y, places y): the hero gives up what larger text takes
         from the tab row and the places row, so the rest keeps its place at every text size."""
-        grow = (T(TAB_STEP) - TAB_STEP) + (T(PLACE_H) - PLACE_H) + PLACES_AIR
-        hero = hero_rect("full", height=HERO_H["full"] - grow)
-        ty = hero.bottom + SHELF_GAP
+        hero, ty = hero_frame("full")            # (its height: what the tab and places rows grow by)
         sy = ty + T(TAB_STEP)
         return hero, ty, sy, sy + TILE[1] + SHELF_GAP + PLACES_AIR
 
@@ -842,9 +841,9 @@ class HomeScreen(Screen):
             return shelf_message(c, f, r, _("Your games on this box still play"),
                                  _("On this box, below, lists them, and plays them without RomM."))
         to = self.pointer(tab)
-        if to is None:
-            return shelf_message(c, f, r, _("Nothing on these tabs yet"),
-                                 _("Search, Platforms and Game night, below, browse everything in RomM."))
+        if to is None:                          # (the hero says it, once: here a quiet empty shelf)
+            rrect(c, theme.BG2, r, 12)
+            return
         key, label, what = to
         rrect(c, theme.BG2, r, 12)
         app.hit(r, lambda: self.focus_shelf(key))
@@ -868,13 +867,11 @@ class HomeScreen(Screen):
             return
         it = items[slot[1]]
         st = self.coll_state(it)
-        foot = here_count(st["here"], it["count"]) if st["here"] else \
-            _n("{:,} game", "{:,} games", it["count"]).format(it["count"])
+        foot = foot_words(st["here"], it["count"])        # the Collections screen's foot, mark and all
         kind = shown(it["group"]) if it.get("shelf") != "yours" else _("Your collection")
         if not self.cards_keep_kind(items, r):
             kind = ""                           # every card the same rows: the names on one baseline
-        spot_card(c, app, r, it["name"], self.art.cells(it), kind, foot,
-                  theme.GREEN if st["here"] and st["here"] >= it["count"] else theme.DIM, on, slot=("home-card", it["id"]))
+        spot_card(c, app, r, it["name"], self.art.cells(it), kind, foot, None, on, slot=("home-card", it["id"]))
 
     def draw_hero(self, c, hero, key, kind, it):
         """The hero for what has the focus (or the tab's state when it has nothing)."""
@@ -917,6 +914,9 @@ class HomeScreen(Screen):
         name = _v(dict(self.TABS)[key])
         if state == "loading":
             return hero_words(c, self.f, hero, _("Loading…"), rommlib.display_url(self.app.cfg["url"]))
+        if state == "empty" and self.pointer(key) is None:      # every tab empty: one message, said once
+            return hero_words(c, self.f, hero, _("Nothing on these tabs yet"),
+                              body=_("Search, Platforms and Game night, below, browse everything in RomM."))
         self.other_tabs(c, hero, key)
         if state == "failed":
             return hero_words(c, self.f, hero, _("Couldn't load %s") % name,

@@ -398,8 +398,7 @@ class CantConvertScreen(ListScreen):
         return self.trail(_("%s: can't convert") % self.app.system_name(self.system))
 
     def hints(self):
-        return [("L", _("Page up")), ("R", _("Page down")), ("B", _("Back"))] if len(self.items) > self.ROWS \
-            else [("B", _("Back"))]
+        return [("B", _("Back"))]      # (L/R still page; the bar keeps LB/RB for tabs)
 
     def action(self, a):
         if not self.nav(a):

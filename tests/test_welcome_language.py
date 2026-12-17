@@ -89,7 +89,7 @@ def test_keeping_english_leaves_the_rest_as_it_was(isolated, rb, monkeypatch):
     assert rommlib.language() == "en" and app.cfg["language"] == "en"
     assert w.step == 0 and w.view == "keys" and w.kb is w.url_kb
     assert w.url_kb.primary == "Connect" and w.code_kb.primary == "Check"
-    assert [h for h in w.hints() if h[0] in ("Y", "START")] == [("Y", "Advanced"), ("START", "Connect")]
+    assert [h for h in w.hints() if h[0] in ("Y", "START")] == [("Y", "Advanced")]   # (Connect: its key)
 
 
 def test_a_turned_away_token_skips_it(isolated, rb, monkeypatch):

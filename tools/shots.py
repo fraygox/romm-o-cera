@@ -406,8 +406,24 @@ def compare_box():
 
 
 def compare_collection():
-    """A collection with games compare_box put on the box."""
+    """A collection with games on the box: a homebrew one, eight of its cartridge games put here
+    (else one with games compare_box put on the box)."""
     here = {str(k) for k in app.library.snapshot()}
+    for c in app.api.collections():
+        if "Homebrew" not in c["name"]:
+            continue
+        put = 0
+        for r in app.api.roms_all(collection=("collection_id", c["id"])):
+            plat = app.platform_by_id.get(r.get("platform_id"))
+            sy = plat and plat["_system"]
+            if sy in CART_EXT and put < 8:
+                p = os.path.join(R, sy, r["fs_name_no_ext"] + CART_EXT[sy])
+                mk(os.path.relpath(p, R), int(r.get("fs_size_bytes") or MB))
+                app.library.mark(r, sy, [p])
+                put += 1
+        if put:
+            return {"name": c["name"], "tag": "", "group": "Your collections", "count": c["rom_count"],
+                    "full": c["name"], "param": "collection_id", "id": c["id"]}
     for c in app.api.collections():
         ids = {str(r["id"]) for r in app.api.roms_all(collection=("collection_id", c["id"]))}
         if ids & here:
@@ -557,7 +573,7 @@ def game_page(here=False, plain=False):
     if plain:
         gl = rb.GameListScreen(app, "PlayStation", platform=first_platform())
         rom = next(r for r in app.api.roms(platform_ids=[first_platform()["id"]], limit=100)["items"]
-                   if not r.get("merged_screenshots"))
+                   if not r.get("merged_screenshots") and app.rom_status(r)[0] != "installed")
     else:
         rom = app.api.user_list("playing")["items"][0]
         gl = show_list(app.platform_by_id[rom["platform_id"]])
@@ -994,7 +1010,7 @@ def collections_at(tab="theme", i=4, look="cards", menu=False, inside=None, kept
     """Collections on a tab (its key: "all", "theme", "kept"...) with item i focused, in a look
     (Settings' Collections look); menu: its Actions; inside: its games ("away": the Not here
     pills); kept: the (shelf, item) places in group_collections' shelves of the collections kept
-    on this box; at_door: the focus on Browse by RomM; romm: Browse by RomM open on that tab
+    on this box; at_door: on the last tab, RomM's lists; romm: Browse by RomM open on that tab
     ("genre"... or "lists"), item i focused ("chooser": the Your status door opened); letter:
     L2/R2 pressed that many times (negative: L2)."""
     collections_box()
@@ -1025,7 +1041,7 @@ def collections_at(tab="theme", i=4, look="cards", menu=False, inside=None, kept
                     v.menu(v.current()[1])
             app._after = inner
             return
-        scr.tab, scr.at_door = tab, at_door
+        scr.tab = "browse" if at_door else tab           # (RomM's lists, the last tab)
         scr.sels[tab] = i
         for _k in range(abs(letter or 0)):
             scr.jump(letter > 0)
@@ -1632,9 +1648,10 @@ SCENES = [
     ("confirm-long-verb", lambda: setattr(app, "modal", rb.Confirm(
         app, T("Go back to %s?") % "v0.9.0+n20261013.1653.af9aecd", T("Swaps the previous version back in, then restarts."),
         T("Go back and restart"), lambda: None, danger=True))),
-    ("confirm-danger", lambda: setattr(app, "modal", rb.Confirm(
-        app, TN("Delete %s game?", "Delete %s games?", 3) % "3", T("Frees about 4.2 GB. Saves and states are kept."),
-        T("Delete %s") % "3", lambda: None, danger=True))),
+    # the real flow: three games picked in Games from RomM, X, "Delete 3 picked": the dialog names them
+    ("confirm-danger", lambda: (install_some(), app.push(rb.OnThisBoxScreen(app)), app.push(rb.InstalledScreen(app)),
+                                setattr(app, "_after", lambda: (setattr(app.stack[-1], "picking", True), [
+                                    app.dispatch(k) for k in ("ok", "down", "ok", "down", "ok", "x", "ok")])))),
     ("confirm-long-title", lambda: setattr(app, "modal", rb.Confirm(
         app, T("Download %s again?") % "Copper Lighthouse (USA) (Disc 1)", T("Missing file: %s") %
         "Copper Lighthouse (USA) (Disc 1) (Track 2).bin" + ". " + T("RomM's copy of the game is downloaded into its folder again."),
@@ -1749,7 +1766,7 @@ SCENES += [
 SCENES += [
     ("games-list", lambda: game_list_at()),
     ("games-covers", lambda: game_list_at(look="covers")),
-    ("games-here", lambda: game_list_at(tab=1, sel=1)),
+    ("games-here", lambda: game_list_at(tab=1, sel=1, here=(0, 1, 2, 4, 5, 8))),
     ("games-away", lambda: game_list_at(tab=2, sel=0)),
     ("games-away-covers", lambda: game_list_at(look="covers", tab=2, sel=3)),
     ("games-failed-row", lambda: game_list_at(failed=3, sel=3)),
@@ -1787,7 +1804,53 @@ ALL_SCENES = dict(SCENES)
 SCENES = [s for s in SCENES if not wanted or s[0] in wanted]
 
 
+BASE = {}
+
+
+def _box_files():
+    out = set()
+    for root, _dirs, files in os.walk(R):
+        out.update(os.path.join(root, f) for f in files)
+    return out
+
+
+def _lib_files():
+    st = rommlib.STATE_PATH
+    return [st, st + ".changes", st + ".bak"]
+
+
+def back_to_base():
+    """Every scene starts from one state of the box (so Home's "On this box" count, the queue in
+    the top bar and the ticks agree from scene to scene): the games install_some() put here at the
+    first scene, no others, and the downloads queue as it was then. What a scene added (files,
+    install records, jobs) goes before the next one is set up."""
+    if not BASE:
+        install_some()
+        BASE["files"] = _box_files()
+        BASE["lib"] = {p: open(p, "rb").read() for p in _lib_files() if os.path.exists(p)}
+        BASE["jobs"] = list(app.downloader.jobs)
+        return
+    for p in _box_files() - BASE["files"]:
+        try:
+            os.remove(p)
+        except OSError:
+            pass
+    for p in _lib_files():
+        if p in BASE["lib"]:
+            with open(p, "wb") as f:
+                f.write(BASE["lib"][p])
+        elif os.path.exists(p):
+            os.remove(p)
+    lib = app.library
+    with lib.lock:
+        lib._sig, lib._fps = None, None
+        lib._stems.clear()
+        lib._reload()
+    app.downloader.jobs[:] = BASE["jobs"]
+
+
 def reset():
+    back_to_base()
     if os.path.exists(ENC3DS):
         os.remove(ENC3DS)
     del app.stack[1:]

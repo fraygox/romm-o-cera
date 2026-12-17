@@ -390,7 +390,7 @@ def test_touch_taps_rows_hints_and_dialogs(isolated, rb, monkeypatch):
     assert app.modal is None and not hits
     app.modal = rb.Confirm(app, "T", "body", "OK", lambda: hits.append(1))
     app.draw()
-    okr = next(r for r, fn in app.targets[app.modal_from:] if fn and r.width == 260)
+    okr = next(r for r, fn in app.targets[app.modal_from:] if fn and r.height == 40)   # (the action: first)
     app.tap(okr.center)
     assert hits == [1] and app.modal is None
     # a finger's drag up = scroll down (SDL marks every event a touch makes)

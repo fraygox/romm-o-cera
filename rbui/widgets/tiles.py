@@ -7,7 +7,7 @@ they stay under SCALED_SHARE of draw.COVER_BUDGET."""
 import pygame
 from rbui import draw, theme
 from rbui.theme import mix, SR, T
-from rbui.draw import (card, installed_mark, marquee, measure, rrect, scroll_text, smooth_scale, surface_bytes, text,
+from rbui.draw import (card, circle, installed_mark, marquee, measure, rrect, scroll_text, smooth_scale, surface_bytes, text,
                        wrap)
 
 SCALED_SHARE = 0.5          # scaled copies may take this much of draw.COVER_BUDGET
@@ -130,6 +130,12 @@ def plus_badge(c, f, n, rect, corner="top"):
     return rr
 
 
+def cover_badge_r(r):
+    """A cover's state badge's radius: the lists' mark size (scaled with the text), smaller only
+    on a small cover."""
+    return max(6, min(9 * theme.TEXT_SCALE, r.width / 8))
+
+
 def cover_tile(c, app, rom, rect, focused=False, on_box=None, badge=0, radius=8):
     """A shelf tile: the cover filling rect; focused, lifted 4 px each way inside the focus ring;
     the green tick when the game is on the box (on_box None: ask the app); "+badge" on its
@@ -140,9 +146,11 @@ def cover_tile(c, app, rom, rect, focused=False, on_box=None, badge=0, radius=8)
         focus_ring(c, r, radius)
     if on_box is None:
         on_box = app.rom_status(rom)[0] == "installed"
-    if on_box:
-        k = 8 if r.width >= 70 else 6
-        installed_mark(c, (r.right - k - 4, r.bottom - k - 4), k)
+    if on_box:                             # on a dark halo, so it reads on any art; as large as the lists' marks
+        k = cover_badge_r(r)
+        ctr = (r.right - k - 5, r.bottom - k - 5)
+        circle(c, theme.BG, ctr, k + 2)
+        installed_mark(c, ctr, k)
     if badge:
         plus_badge(c, app.fonts, badge, r)
     return r
@@ -194,7 +202,7 @@ def collection_card(c, app, name, roms, rect, focused=False, sub=""):
         for i, ln in enumerate(wrap(f.body, name, tw, 2)):
             text(c, f.body, ln, (tx, rect.top + 12 + i * T(24)), theme.DIM)
     if sub:
-        marquee(c, f.small, sub, (tx, rect.bottom - 30), theme.FAINT, maxw=tw, focused=focused, bg=theme.PANEL_HI,
+        marquee(c, f.small, sub, (tx, rect.bottom - 30), theme.DIM, maxw=tw, focused=focused, bg=theme.PANEL_HI,
                 slot=("card-sub",) + tuple(rect))
     return rect
 

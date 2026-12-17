@@ -35,13 +35,18 @@ class ActionMenu:
 
     @classmethod
     def set_apart(cls, entries):
-        """entries with a divider before the first of a run of danger rows (when there isn't one)."""
+        """entries with the danger rows (a delete) moved to the end, set apart by a divider: what
+        removes something is always last and never beside another action."""
+        rest = [e for e in entries if not (e and cls.kind(e) == "danger")]
+        danger = [e for e in entries if e and cls.kind(e) == "danger"]
+        while rest and rest[-1] is None:
+            rest.pop()
         out = []
-        for e in entries:
-            if e and cls.kind(e) == "danger" and out and out[-1] is not None and cls.kind(out[-1]) != "danger":
-                out.append(None)
+        for e in rest:                        # (no two dividers in a row, none first)
+            if e is None and (not out or out[-1] is None):
+                continue
             out.append(e)
-        return out
+        return out + ([None] if out and danger else []) + danger
 
     @staticmethod
     def kind(e):
@@ -92,8 +97,22 @@ class ActionMenu:
         return row_height(self.app.fonts, self.WIDTH - 32, e[0], e[1], e[3] if len(e) > 3 and e[3] else "") + \
             T(self.ROW_SUB) - T(50)
 
+    def hints(self):
+        """The menu's own buttons for the hint bar (a modal owns it): what A does on the focused
+        row, then B Back."""
+        e = self.entries[self.sel] if self.entries and 0 <= self.sel < len(self.entries) else None
+        kind = self.kind(e) if e else "action"
+        if kind == "switch":
+            first = [("A", _("Turn on/off"))]
+        elif kind == "choice":
+            first = [("A", _("Change")), ("LEFT RIGHT", _("Choose"))]
+        else:
+            first = [("A", _("Choose"))] if e and e[2] else []
+        return first + [("B", _("Back"))]
+
     def draw(self, c):
         f = self.app.fonts
+        self.app.modal_hints = self.hints()
         veil(c, (0, 0, 0, 170))
         tops, body = [], 0
         for e in self.entries:
@@ -103,12 +122,13 @@ class ActionMenu:
         r = pygame.Rect(0, 0, self.WIDTH, min(top + 6 + body + 18, H - 40))    # a long menu scrolls
         r.center = (W // 2, H // 2)
         self.app.hit(r, None)                    # taps on the dialog itself don't close it
-        rrect(c, theme.PANEL, r, 18)
+        # the menu's ground is the recess, so its rows are the PANEL cards a list's rows are
+        rrect(c, theme.BG2, r, 18)
         rrect(c, theme.LINE, r, 18, 1)
         tf = f.h2 if measure(f.h2, self.title) <= r.width - 56 else f.h3     # as Confirm's title
         tx = r.left + 16 + ROW_PAD                 # on the rows' words' line
         marquee(c, tf, self.title, (tx, r.top + 24 + (f.h2.get_height() - tf.get_height()) / theme.K / 2),
-                theme.TEXT, maxw=r.right - 28 - tx, bg=theme.PANEL, slot=("menu-title", id(self)))
+                theme.TEXT, maxw=r.right - 28 - tx, bg=theme.BG2, slot=("menu-title", id(self)))
         view = r.height - top - 24               # what the rows get
         off = getattr(self, "off", 0)
         if self.entries:                         # keep the selected row in view
@@ -192,7 +212,10 @@ def what_goes(names, shown=3):
 
 def deletes_sentence(names, shown=3):
     """"Deletes A, B, C and 4 more." (a confirmation's first sentence: it names what goes)."""
-    return _("Deletes %s.") % what_goes(names, shown) + " " if names else ""
+    if not names:
+        return ""
+    s = _("Deletes %s.") % what_goes(names, shown)
+    return (s[:-1] if s.endswith("..") else s) + " "          # (a name ending in "." ends the sentence)
 
 
 def plural_files(n):
@@ -255,10 +278,10 @@ class ManageMenu(ActionMenu):
                                     lambda: app.uninstall_group(group, system, title, then), danger=True)
             super().__init__(app, title, [
                 app.play_entry(rom, system, title),
-                danger_row(_n("Delete all {:,} discs", "Delete all {:,} discs", n).format(n), _("Frees %s") % human_size(gsize),
+                danger_row(_n("Delete all {:,} discs", "Delete all {:,} discs", n).format(n), _("Frees %s. Saves are kept; download them again any time") % human_size(gsize),
                            delete_set if allp else None),
-                danger_row(_("Download this disc again"), _("Replaces this disc only"),
-                           lambda: app.start_download(rom, group=group)),
+                (_("Download this disc again"), _("Replaces this disc only"),
+                 lambda: app.start_download(rom, group=group)),
             ])
             return
 
@@ -282,7 +305,7 @@ class ManageMenu(ActionMenu):
                 app.play_entry(rom, system, name),
                 danger_row(_("Delete from this box"), _("Not downloaded by RomM-o-Cera, or changed since: frees %(size)s (%(files)s)") % {
                     "size": human_size(tsize), "files": plural_files(len(theirs))}, delete_theirs if theirs else None),
-                danger_row(_("Download again"), _("Replaces these files with RomM's copy"), (lambda: setattr(
+                (_("Download again"), _("Replaces these files with RomM's copy"), (lambda: setattr(
                     app, "modal", DownloadConfirm(app, rom, replace=list(theirs)))) if theirs else None),
             ])
             return
@@ -298,11 +321,13 @@ class ManageMenu(ActionMenu):
         nf = len(paths) + len(media)
         super().__init__(app, name, [
             app.play_entry(rom, system, name),
-            danger_row(_("Delete from this box"), _n("Frees %(size)s (%(n)d file)", "Frees %(size)s (%(n)d files)", nf) % {"size": human_size(size), "n": nf},
+            danger_row(_("Delete from this box"), _n("Frees %(size)s (%(n)d file). Saves are kept; download it again any time",
+                                                     "Frees %(size)s (%(n)d files). Saves are kept; download it again any time",
+                                                     nf) % {"size": human_size(size), "n": nf},
                        delete if paths else None),
             # (the app's own copy: the download replaces what of it is still as it wrote it, checked
             # when it runs, never a file put in its place meanwhile)
-            danger_row(_("Download again"), _("Replaces what's on the box"), lambda: setattr(
+            (_("Download again"), _("Replaces what's on the box"), lambda: setattr(
                 app, "modal", DownloadConfirm(app, rom))),
         ])
 
@@ -320,9 +345,8 @@ def dialog_frame(app, c, size):
 
 
 def dialog_buttons(app, c, r, label, on_ok, kind="go", back="", on_back=None, glyph="A", focus=None):
-    """A dialog's choices along its bottom, each its pad button and its word: the action (as
-    wide as its glyph and label need, a keyboard's Enter being wider than a pad's A; "danger":
-    its word in red) and, unless back is None, the way out (B; "" says Back). Both are taps;
+    """A dialog's choices along its bottom, each its pad button and its word, the same width and
+    shape (choice_rects): the action ("danger": its word in red, nothing else differs) and, unless back is None, the way out (B; "" says Back). Both are taps;
     the hint bar names them too (app.modal_hints). focus ("ok" or "back"): the choices are
     focusable, the focused one ringed and A's (its glyph A, the way out's B when it isn't
     focused, the action's none then); the hint bar says what A does now, and B Back."""
@@ -330,19 +354,12 @@ def dialog_buttons(app, c, r, label, on_ok, kind="go", back="", on_back=None, gl
         return _focus_buttons(app, c, r, label, on_ok, kind, back, on_back, focus)
     f = app.fonts
     back = _("Back") if back == "" else back
-    bx, by = r.left + 32, r.bottom - 58
-    need = 18 + glyph_width(f, glyph) + 12 + int(measure(f.h3, label)) + 22
-    room = r.width - 64 - 16
-    bw = 180                                    # the way out: narrower (to what it needs) for a long action
-    if back is not None and need > room - bw:
-        bw = max(18 + glyph_width(f, "B") + 12 + int(measure(f.h3, back)) + 22, room - need, 120)
-        bw = min(180, bw)
-    okr = dialog_choice(c, f, (bx, by, max(260, min(need, room - (bw if back is not None else 180))), 40), glyph,
-                        label, theme.RED if kind == "danger" else theme.TEXT)
+    okr, nr = choice_rects(r)              # (alone, it keeps its place and size: one shape for choices)
+    dialog_choice(c, f, okr, glyph, label, theme.RED if kind == "danger" else theme.TEXT)
     app.hit(okr, on_ok)
     app.modal_hints = [(glyph, label)]
     if back is not None:
-        nr = dialog_choice(c, f, (okr.right + 16, by, bw, 40), "B", back, theme.DIM)
+        dialog_choice(c, f, nr, "B", back, theme.DIM)
         app.hit(nr, on_back)
         app.modal_hints.append(("B", back))
 
@@ -350,15 +367,7 @@ def dialog_buttons(app, c, r, label, on_ok, kind="go", back="", on_back=None, gl
 def _focus_buttons(app, c, r, label, on_ok, kind, back, on_back, focus):
     f = app.fonts
     back = _("Back") if back == "" else back
-    bx, by = r.left + 32, r.bottom - 58
-    room = r.width - 64 - 16
-    gw = max(glyph_width(f, "A"), glyph_width(f, "B"))
-    need_ok = 18 + gw + 12 + int(measure(f.h3, label)) + 22
-    need_back = 18 + gw + 12 + int(measure(f.h3, back)) + 22
-    bw = max(120, min(220, need_back, room - min(need_ok, room - 120)))
-    okw = max(260, min(need_ok, room - bw))
-    okr = pygame.Rect(bx, by, okw, 40)
-    nr = pygame.Rect(okr.right + 16, by, bw, 40)
+    okr, nr = choice_rects(r)
     on_ok_f, on_back_f = focus == "ok", focus == "back"
     dialog_choice(c, f, okr, "A" if on_ok_f else None, label, theme.RED if kind == "danger" else theme.TEXT,
                   focused=on_ok_f)
@@ -369,18 +378,32 @@ def _focus_buttons(app, c, r, label, on_ok, kind, back, on_back, focus):
     app.modal_hints = [("A", label if on_ok_f else back), ("LEFT RIGHT", _("Choose")), ("B", _("Back"))]
 
 
+CHOICE_GAP = 16
+
+
+def choice_rects(r, n=2):
+    """A dialog's n choices along its foot: the same width and shape each (whatever their words:
+    the focus, not the size, says which one A does), 16 apart across the panel's inner width."""
+    x0, by, w = r.left + 32, r.bottom - 58, r.width - 64
+    cw = (w - CHOICE_GAP * (n - 1)) // n
+    return [pygame.Rect(x0 + k * (cw + CHOICE_GAP), by, cw, 40) for k in range(n)]
+
+
 def dialog_choice(c, f, rect, glyph, label, color, focused=False):
-    """One of a dialog's choices: a recessed pill, its pad button and its word in color (a long
-    word a size or two smaller). Returns its rect (logical)."""
+    """One of a dialog's choices: a recessed pill (focused: the focus box), its pad button and its
+    word in color, centred (a long word a size or two smaller). Returns its rect (logical)."""
     rect = pygame.Rect(rect)
     bg = theme.PANEL_HI if focused else theme.BG2
     if focused:                                  # the focus ring, as every focusable thing has it
         focus_box(c, rect, rect.height // 2)
     else:
         rrect(c, bg, rect, rect.height // 2)
-    gx = rect.left + 18 + (button_glyph(c, f, glyph, rect.left + 18, rect.centery - 11) + 12 if glyph else 0)
-    font = fitting_font(label, rect.right - 20 - gx, f.h3, f.body, f.small)
-    fit_line(c, label, (gx, rect.centery), color, rect.right - 20 - gx, (font,), "midleft", bg=bg,
+    gw = glyph_width(f, glyph) + 12 if glyph else 0
+    font = fitting_font(label, rect.width - 40 - gw, f.h3, f.body, f.small)
+    x = rect.left + max(20, (rect.width - gw - measure(font, label)) / 2)      # glyph and word centred
+    if glyph:
+        button_glyph(c, f, glyph, x, rect.centery - 11)
+    fit_line(c, label, (x + gw, rect.centery), color, rect.right - 20 - x - gw, (font,), "midleft", bg=bg,
              slot=("choice", label))
     return rect
 
@@ -392,9 +415,11 @@ class Confirm:
     action and A then does it. B always keeps. Otherwise the focus opens on the action. A tap
     does the choice tapped."""
 
-    def __init__(self, app, title, body, ok_label, on_ok, danger=False):
+    def __init__(self, app, title, body, ok_label, on_ok, danger=False, keep=None):
+        """keep: the safe choice's word on a danger dialog (default Keep; quitting: Stay)."""
         self.app, self.title, self.body = app, title, body
         self.ok_label, self.on_ok, self.danger = ok_label, on_ok, danger
+        self.keep = keep
         self._focus = None
 
     @property
@@ -435,7 +460,7 @@ class Confirm:
         scroll_text(c, f.body, self.body, (r.left + 32, r.top + 28 + th + 16, bw, n * lh),
                     theme.DIM, key=self.title, line_h=26, slot=("confirm", id(self)))
         dialog_buttons(self.app, c, r, self.ok_label, self.tap_ok, "danger" if self.danger else "go",
-                       _("Keep") if self.danger else _("Back"), lambda: self.action("back"),     # deleting: B keeps it
+                       (self.keep or _("Keep")) if self.danger else _("Back"), lambda: self.action("back"),     # deleting: B keeps it
                        focus=self.focus)
 
     def tap_ok(self):

@@ -133,7 +133,7 @@ def test_the_downloads_note_says_the_waiting_rows_number(rb, app, monkeypatch):
     j.short_space = 85 * MB
     scr = _screen(rb, app)
     assert scr.status(j)[0] == "Waiting for 85.0 MB of space"
-    assert scr.row_state(j) == ("words", "Waiting for 85.0 MB of space", rb.AMBER)
+    assert scr.row_state(j) == ("mark", "waiting", "Waiting for 85.0 MB of space", rb.AMBER)
     seen = []
     monkeypatch.setattr(scr, "note_at", lambda c, s, *a: seen.append(s))
     scr.draw_head(app.canvas, scr.outlook())

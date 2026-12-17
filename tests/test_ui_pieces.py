@@ -119,7 +119,7 @@ def test_search_live_preview_ranks_and_drops_a_stale_answer(app, rb, monkeypatch
 def test_search_hints_follow_the_input(app, rb, monkeypatch):
     sc = rb.SearchScreen(app)
     monkeypatch.setitem(rb.INPUT_MODE, "kb", False)
-    assert ("START", "Search") in sc.hints()
+    assert ("A", "Type") in sc.hints() and "START" not in dict(sc.hints())    # (the on-screen Search key says it)
     monkeypatch.setitem(rb.INPUT_MODE, "kb", True)
     assert ("TYPE", "Letters") in sc.hints()
 
@@ -190,11 +190,12 @@ def test_manage_menu_deletes_after_a_confirm_or_downloads_again(app, rb, monkeyp
     app.library.mark(rom, "psx", [p])
     m = rb.ManageMenu(app, rom)
     labels = [e[0] for e in _entries(m)]
-    assert m.title == "Lorem Quest (USA)" and labels == ["Play now", "Delete from this box", "Download again"]
-    assert "1 file" in _entries(m)[1][1]
+    assert m.title == "Lorem Quest (USA)" and labels == ["Play now", "Download again", "Delete from this box"]
+    assert "1 file" in _entries(m)[2][1] and m.entries[2] is None      # delete: last, set apart
     gone = []
     monkeypatch.setattr(app, "uninstall", lambda r, s, then=None: gone.append((r["id"], s)))
     app.modal = m
+    m.action("down")
     m.action("down")
     m.action("ok")                                 # delete, but ask first
     assert isinstance(app.modal, rb.Confirm) and app.modal.danger and "Lorem Quest (USA).chd" in app.modal.body
@@ -204,18 +205,17 @@ def test_manage_menu_deletes_after_a_confirm_or_downloads_again(app, rb, monkeyp
     assert gone == [(1, "psx")] and app.modal is None
     app.modal = m = rb.ManageMenu(app, rom)
     m.action("down")
-    m.action("down")
     m.action("ok")
     assert isinstance(app.modal, rb.DownloadConfirm) and "Already on this box" in app.modal.body
 
 
 def test_manage_menu_with_no_files_cant_delete(app, rb):
     m = rb.ManageMenu(app, _rom(name="Nowhere (USA)"))
-    play, first = _entries(m)[:2]
+    play, again, first = _entries(m)[:3]
     assert play[0] == "Play now" and play[2] is None and play[1] == "It isn't on this box"
     assert first[0] == "Delete from this box" and first[2] is None
-    assert m.entries[m.sel][0] == "Download again"   # the first row it can run (after the divider)
-    assert m.entries[1] is None and m.kind(first) == "danger"      # what deletes is set apart, in red
+    assert m.entries[m.sel][0] == "Download again"   # the first row it can run
+    assert m.entries[2] is None and m.kind(first) == "danger"      # what deletes is last, set apart, in red
 
 
 def test_manage_menu_of_a_disc_set_deletes_every_disc(app, rb, monkeypatch):
@@ -225,11 +225,12 @@ def test_manage_menu_of_a_disc_set_deletes_every_disc(app, rb, monkeypatch):
         app.library.mark(r, "psx", [_put("psx/%s.chd" % r["name"])], group=group)
     m = rb.ManageMenu(app, discs[0])
     assert m.title == "Ipsum Saga"
-    assert [e[0] for e in _entries(m)] == ["Play now", "Delete all 2 discs", "Download this disc again"]
-    assert _entries(m)[1][1] == "Frees %s" % rb.human_size(2000)
+    assert [e[0] for e in _entries(m)] == ["Play now", "Download this disc again", "Delete all 2 discs"]
+    assert _entries(m)[2][1].startswith("Frees %s." % rb.human_size(2000))
     calls = []
     monkeypatch.setattr(app, "uninstall_group", lambda g, s, t, then=None: calls.append((g["id"], s, t)))
     app.modal = m
+    m.action("down")
     m.action("down")
     m.action("ok")
     assert app.modal.title == "Delete all 2 discs of Ipsum Saga?"

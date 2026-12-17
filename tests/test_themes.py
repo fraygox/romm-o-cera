@@ -52,6 +52,19 @@ def test_every_theme_is_readable_and_keeps_status_apart_from_the_accent(themed):
             assert p["BG"] == (0, 0, 0) and label.endswith("OLED")
 
 
+def test_the_focused_rows_fill_is_findable_in_every_theme(themed):
+    """The focused row or card is found by its fill as well as its ring: in a dark theme the fill
+    stands 1.6:1 off the rows' PANEL (as clear as the light themes' tinted fill), and the text on
+    it keeps its contrast (TEXT 7:1, DIM 5.5:1). Custom themes too."""
+    rb = themed
+    pals = [(name, {k: getattr(rb, k) for k in rb.PALETTE}) for name in rb.THEMES if rb.apply_theme(name)]
+    pals += [("custom-%s-%d" % (m, t), rb.custom_palette(195, t, 100, m)) for m in rb.CUSTOM_MODES for t in (0, 225)]
+    for name, p in pals:
+        light = rb.theme.luminance(p["BG"]) > 0.5
+        assert contrast(p["PANEL_HI"], p["PANEL"]) >= (1.2 if light else 1.6), name
+        assert contrast(p["TEXT"], p["PANEL_HI"]) >= 7 and contrast(p["DIM"], p["PANEL_HI"]) >= 5.5, name
+
+
 def test_muted_text_floors_hold_for_custom_themes_too(themed):
     rb = themed
     for mode in rb.CUSTOM_MODES:
@@ -71,7 +84,7 @@ def test_nothing_that_carries_meaning_is_under_the_text_floor_at_default(rb, mon
     monkeypatch.setattr(rb.theme, "K", 1.0)
     rb.theme.set_text_size("default")
     f = rb.draw.Fonts()
-    for role in ("h1", "h2", "h3", "body", "row", "small", "cond", "tiny", "key", "btn"):
+    for role in ("h1", "h2", "h3", "body", "row", "small", "strong", "cond", "tiny", "key", "btn"):
         font = getattr(f, role)
         assert round(rb.draw.FONT_PT[font]) >= rb.theme.TEXT_FLOOR == 18, role
     assert rb.theme.T(38) > 38                                            # rows grow with it

@@ -139,12 +139,22 @@ def list_row(c, f, r, on, label, sub="", status="", status_color=None, label_col
             focused=on, slot=slot + "-label")
     if two:
         for k, ln in enumerate(two):
-            text(c, f.small, ln, (tx, top + lh + k * sh), sub_color or theme.FAINT)
+            text(c, f.small, ln, (tx, top + lh + k * sh), sub_color or theme.DIM)
     elif sub:                             # too long in small (a long language, larger text): a size smaller first
         sf = fitting_font(sub, sub_w, f.small, f.tiny) if "{" not in sub else f.small
-        marquee(c, sf, sub, (tx, top + lh), sub_color or theme.FAINT,
+        marquee(c, sf, sub, (tx, top + lh), sub_color or theme.DIM,
                 maxw=sub_w, focused=on, slot=slot + "-sub")
     return tx
+
+
+def section_label(c, f, x, y, right, title):
+    """A section's label, the one style for every list and column: the title in small DIM at
+    (x, y), a LINE rule from 12 after it to right on its middle. Returns the y under it."""
+    sh = f.small.get_height() / theme.K
+    t = text(c, f.small, title, (x, y), theme.DIM, maxw=right - x)
+    if right - t.right > 24:
+        hline(c, theme.LINE, (t.right + 12, y + sh / 2), (right, y + sh / 2))
+    return y + T(26)
 
 
 def heading(c, font, s, pos, width, color=None, line_h=30):

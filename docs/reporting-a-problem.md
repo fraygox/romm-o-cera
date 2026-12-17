@@ -7,10 +7,10 @@ per report is easiest to follow and to close when it's fixed.
 
 ## The version
 
-It's in the bottom right corner of every screen (`v0.12.3`; a nightly build
-adds its date and commit). **Settings** shows it with its date at the bottom
-of the right panel, under the app's name. If you can't get that far, say
-which release you installed.
+**Settings** shows it (`v0.12.3`; a nightly build adds its date and commit)
+with its date at the bottom of the right panel, under the app's name; **Settings ›
+Updates** names it too. If you can't get that far, say which
+release you installed.
 
 ## The log
 

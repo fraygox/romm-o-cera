@@ -22,15 +22,22 @@ from rbui.screens.jukebox import album_order, TracksScreen
 from rbui.screens.music import minutes, plural_tracks
 from rbui.screens.versions import also, open_versions, versions_entry
 from rbui.widgets.chips import stars
-from rbui.widgets.hero import day, press_verb, time_ago, time_left
-from rbui.widgets.spotlight import (art_fits, CHIP_H, lead_rule, facts_line, FOOT, game_art, game_facts, game_meta, GAP,
-                                    hero_rect, HERO_H, lead_block, lead_rows, M, PIN, plain, standing_covers,
-                                    state_mark, tab_row, TEXT_W, whole_sentences)
+from rbui.widgets.hero import day, press_verb, rom_year, time_ago, time_left
+from rbui.widgets.spotlight import (art_fits, players_fact, CHIP_H, hero_frame, lead_rule, facts_line, FOOT, game_art, game_facts, game_meta, GAP,
+                                    lead_block, lead_rows, M, mark_r, mark_room, PIN, plain,
+                                    standing_covers, state_mark, tab_row, TEXT_W, whole_sentences)
 from rbui.widgets.tiles import art_variant, crop_to, focus_ring, shot
 
 ART_X = 600                 # the page's art: x 600 to the right edge, under the app bar to the hint bar
 ART_BOTTOM = 674
 VEIL_RISE, VEIL_FALL, VEIL_A = 110, 20, 240     # the BG veil over the art: from hero bottom - 110 to + 20, up to 240
+LIGHT_RISE, LIGHT_LEFT = 44, 0.42               # a light theme's: shorter, so the art stays crisp (a long fade
+                                                # into a pale ground reads as the art washed out)
+
+
+def veil_rise():
+    """How far above the hero's foot the veil starts (shorter on a light theme)."""
+    return LIGHT_RISE if theme.light_theme() else VEIL_RISE
 BODY_MAX = 5                # summary lines in the hero at most
 PAGE_STEP = 44                # from the tab row's top to its content's (grows with the text)
 PAGE_END = 662           # the content's foot: 12 above the hint bar's rule
@@ -78,9 +85,7 @@ def layout_facts(size, lay):
 def page_layout():
     """(hero, the tab row's y, the content's top): the hero gives up what larger text adds to the
     tab row, so the content keeps its place at every text size."""
-    grow = T(PAGE_STEP) - PAGE_STEP
-    hero = hero_rect("full", height=HERO_H["full"] - grow)
-    ty = hero.bottom + 18
+    hero, ty = hero_frame("full")              # Home's height: one tall hero, one tab row y
     return hero, ty, ty + T(PAGE_STEP)
 
 
@@ -182,7 +187,7 @@ def page_state(app, rom, free=None, play=None, converting=None):
 def state_rows(f, words, width, frac=None):
     """The state line's rows: its words wrapped by whole words in the room right of the mark (a
     bar's least room kept), at most two (the second slides when longer)."""
-    room = width - 20 - (16 + 64 if frac is not None else 0)
+    room = width - mark_room() - (16 + 64 if frac is not None else 0)
     rows = []
     for w in NUMBER_UNIT.sub("\x01", words or "").split():         # a number keeps its unit: "599.8 GB"
         w = w.replace("\x01", " ")
@@ -193,6 +198,10 @@ def state_rows(f, words, width, frac=None):
             rows.append(w)
     if len(rows) > 2:
         rows = [rows[0], " ".join(rows[1:])]
+    if len(rows) == 2 and ", " in words:          # a last clause alone on the second line ("599.8 GB free"): left out
+        head, _sep, last = words.rpartition(", ")
+        if rows[1] == last and measure(f.body, head) <= room:
+            rows = [head]
     return rows
 
 
@@ -216,13 +225,14 @@ def draw_state(c, f, x, y, width, mark, words, frac=None, slot="page-state"):
     last line (DIM while paused). Returns its height."""
     bh = f.body.get_height() / theme.K
     L = leading(f.body, 28)
-    state_mark(c, mark, (x + 6, y + bh / 2), frac=frac)
+    state_mark(c, mark, (x + mark_r(), y + bh / 2), frac=frac)
     col = theme.TEXT if mark == "here" else theme.DIM
     rows = state_rows(f, words, width, frac)
-    right = x + 20
+    tx = mark_room()
+    right = x + tx
     for k, ln in enumerate(rows):
         last = k == len(rows) - 1
-        r = fit_line(c, ln, (x + 20, y + k * L), col, width - 20 - (80 if frac is not None and last else 0),
+        r = fit_line(c, ln, (x + tx, y + k * L), col, width - tx - (80 if frac is not None and last else 0),
                      (f.body,), bg=theme.BG, slot=(slot, k))
         right = r.right
     if frac is not None:
@@ -236,13 +246,15 @@ def draw_state(c, f, x, y, width, mark, words, frac=None, slot="page-state"):
 # ------------------------------------------------------------------ the hero's words
 
 def page_words(c, f, hero, title, meta="", lead=None, body="", chip=None, facts=(), progress=None, rating=0,
-               state=None, size="full", max_body=BODY_MAX, pending=False, body_slides=False, slot="page"):
+               state=None, size="full", max_body=BODY_MAX, pending=False, body_slides=False, slot="page", min_body=0):
     """The hero's words, as Home's (hero_words) with what a page adds: the meta on up to two
     lines, your rating's stars after the facts, a state line that wraps rather than shrinks, and
     the summary either whole or in whole sentences, the rest left to the caller (About). Top down
     from a pinned title; nothing moves when what's under it changes. state: (mark, words, frac).
     body_slides: a body with no whole sentence that fits slides in its room instead of going.
-    Returns (the y under the last part, the summary's text not shown: "" when all of it was)."""
+    min_body: the summary always starts here, on at least that many lines (the lead, then the
+    facts line give way first); when not even its first sentence fits them, as many whole words
+    as do and "…", the rest left to the caller. Returns (the y under the last part, the summary's text not shown: "" when all of it was)."""
     x, width, gap = M, TEXT_W, GAP[size]
     y = hero.top + PIN[size]
     fit_line(c, title, (x, y), theme.TEXT, width, (f.h1, f.h2), bg=theme.BG, slot=(slot, "title"))
@@ -268,9 +280,11 @@ def page_words(c, f, hero, title, meta="", lead=None, body="", chip=None, facts=
     srows = state_rows(f, state[1], width, state[2]) if state else []
     state_h = (gap + L * (max(1, len(srows)) - 1) + bh) if state else 0
 
+    body_min = (gap + L * (min_body - 1) + bh) if body and min_body else 0
+
     def need(n, facts_on):
         return (gap + L * (n - 1) + bh if n else 0) + (gap + chip_h if facts_on else 0) + state_h
-    while y + need(lead_n, has_facts) > bottom and (lead_n or has_facts):
+    while y + need(lead_n, has_facts) + body_min > bottom and (lead_n or has_facts):
         if lead_n:
             lead_n -= 1
         else:
@@ -283,7 +297,16 @@ def page_words(c, f, hero, title, meta="", lead=None, body="", chip=None, facts=
         if not body or n <= 0:
             return [], n
         whole = wrap(f.body, body, width, whole_words=True)
-        return (whole if len(whole) <= n else whole_sentences(f.body, body, width, n)), n
+        if len(whole) <= n:
+            return whole, n
+        got = whole_sentences(f.body, body, width, n)
+        if not got and min_body:                  # not one whole sentence: whole words and "…"
+            got = whole[:n]
+            words = got[-1].split()
+            while len(words) > 1 and measure(f.body, " ".join(words) + "…") > width:
+                words.pop()
+            got[-1] = " ".join(words) + "…"
+        return got, n
     if lead_n:
         lead_n = len(lead_rows(f, lead[0], lead[1], width, lead_n))
     rows, n = body_rows(lead_n)
@@ -301,7 +324,11 @@ def page_words(c, f, hero, title, meta="", lead=None, body="", chip=None, facts=
             text(c, f.body, ln, (x, y + k * L), theme.DIM)
         y += L * (len(rows) - 1) + bh
         shown = " ".join(rows)
-        rest = body[len(shown):].strip() if body.startswith(shown[:-1]) else ""
+        if shown.endswith("…"):
+            cut = len(shown) - 1
+            rest = "…" + body[cut:].strip() if body.startswith(shown[:-1]) else ""
+        else:
+            rest = body[len(shown):].strip() if body.startswith(shown[:-1]) else ""
     elif body and body_slides and n > 0:
         y += gap
         scroll_text(c, f.body, body, (x, y, width, L * (n - 1) + bh), theme.DIM, line_h=28, bg=theme.BG,
@@ -311,8 +338,11 @@ def page_words(c, f, hero, title, meta="", lead=None, body="", chip=None, facts=
     if has_facts:
         y += gap
         fx = facts_line(c, f, x, y, chip_h, list(facts), progress, chip, width - (16 + 75 if rating else 0))
-        if rating:
-            stars(c, rating, (fx + (16 if progress else 2), y + chip_h / 2), r=6, pitch=15)
+        if rating:                                # centred on the small text's capitals, as tall as they are
+            sh, asc = f.small.get_height() / theme.K, f.small.get_ascent() / theme.K
+            r = 6 * theme.TEXT_SCALE
+            mid = y + (chip_h - sh) / 2 + asc * 0.62
+            stars(c, rating, (fx + (16 if progress else 2), mid + 0.1 * r), r=r, pitch=2.5 * r)
         y += chip_h
     if state:
         y += gap
@@ -336,9 +366,9 @@ def _page_art(img, size, veil_top, soft=False):
         left = 0.55
     else:
         out = crop_to(img, size)
-        left = 0.6
+        left = LIGHT_LEFT if theme.light_theme() else 0.6
     _fade(out, theme.BG, pygame.Rect(0, 0, max(1, int(w * left)), h), "left")
-    rise = max(1, S(VEIL_RISE + VEIL_FALL))
+    rise = max(1, S(veil_rise() + VEIL_FALL))
     top = max(0, veil_top)
     if top < h:
         veil = pygame.Surface((w, h - top), pygame.SRCALPHA)
@@ -361,7 +391,7 @@ def page_art(c, app, rom, hero, shots, shown=0):
     if not art_fits(rect):
         return game_art(c, app, rom, hero, shots, shown)
     pr = SR(rect)
-    veil_top = S(hero.bottom - VEIL_RISE) - pr.top
+    veil_top = S(hero.bottom - veil_rise()) - pr.top
     if shots > 0:
         shown = max(0, min(shown, shots - 1))
         key = ("shot", rom["id"], shown)
@@ -642,13 +672,17 @@ class GameScreen(Screen):
             if lay:
                 size, fmt = layout_facts(size, lay)
             out = [(_("Size"), size), (_("Format"), fmt)]
-        devs = [d for d in (md.get("developers") or []) if isinstance(d, str)]
+        devs = [d for d in (md.get("developers") or md.get("companies") or []) if isinstance(d, str)]
+        genres = [g for g in (md.get("genres") or rec.get("genres") or []) if isinstance(g, str) and g]
         ra = rommlib.ra_summary(rec)
         return out + [
             (_("Region"), "/".join(rec.get("regions") or [])),
             (_("Manual"), _("Included") if rommlib.manual_path(rec) else ""),    # i18n: the game's manual comes with it
+            (_("Released"), rom_year(rec)),
+            (_("Genre"), ", ".join(genres[:3])),
+            (_("Players"), players_fact(md.get("player_count")) or ""),
             (_("Folder"), "roms/%s" % system if system else ""),
-            (_("Developer"), ", ".join(devs[:2]) if len(devs) > 1 else ""),
+            (_("Developer"), ", ".join(devs[:2])),
             (_("Achievements"), (_("%(n)d · %(points)d points") % dict(zip(("n", "points"), ra)))
              if ra and ra[0] and self.ra(rec) is None else ""),
             (_("Update & DLC"), self.extras_fact(rec)),
@@ -708,7 +742,7 @@ class GameScreen(Screen):
         if y:
             out.append(("Y", y))
         if self.source is not None:
-            out.append(("LEFT RIGHT", _("Next game")))
+            out.append(("LEFT RIGHT", _("Previous / next game")))
         return out + [("B", _("Back"))]
 
     def crumbs(self):
@@ -874,7 +908,7 @@ class GameScreen(Screen):
         lead = (_("Why"), self.why) if self.why else None
         _y, rest = page_words(c, f, hero, rom_title(rec), game_meta(app, rec), lead=lead, body=rec.get("summary") or "",
                               chip=word, facts=facts, progress=progress, rating=rating or 0,
-                              state=(mark, words, frac), pending=not self.settled())
+                              state=(mark, words, frac), pending=not self.settled(), min_body=2)
         tabs = self.tabs(rec)
         tab = self.current_tab(rec)
         note = ""
@@ -899,8 +933,6 @@ class GameScreen(Screen):
         column 2's label width)."""
         f = self.f
         out = []
-        if rest:
-            out.append(("text", wrap(f.body, rest, width, whole_words=True)))
         facts = [(k, v, None) for k, v in self.facts(rec) if v]
         wide = {_v(w) for w in self.WIDE}
         if also(self.app, self.rom)[1]:
@@ -920,6 +952,8 @@ class GameScreen(Screen):
         else:
             out += [("one", x) for x in small]
         out += [("one", x) for x in big]
+        if rest:                                    # the summary's rest, after what the hero shows of it
+            out.append(("text", wrap(f.body, rest, width, whole_words=True)))
         return out, (lw_a, col2, lw_b)
 
     def draw_about(self, c, rec, rest, top):
@@ -1191,7 +1225,7 @@ class AchievementsScreen(ListScreen):
 
     def draw(self, c):
         app, f = self.app, self.f
-        hero = hero_rect("compact")
+        hero = hero_frame("compact")[0]
         rom = self.rom
         if rom is not None:
             rec = dict(rom, **(app.details.get(rom["id"]) or {}))
