@@ -218,7 +218,7 @@ def space_bar(surf, fonts, rect, parts, total, free, keep, cols=2, legend=True):
     usable = max(0, free - keep)
     items = [(_v(lab), n, col) for key, col, lab, n in parts if n] + \
         [(_("Free for downloads"), usable, None), (_("Kept free"), min(keep, total), "hatch")]
-    need = [measure(fonts.small, lab) + measure(fonts.small, human_size(n)) + 64 for lab, n, col in items]
+    need = [measure(fonts.small, lab) + measure(fonts.small, human_size(n)) + 66 for lab, n, col in items]   # (+2: whole pixels)
     widths = [w // cols] * cols
     if any(nd > w // cols for nd in need):
         # a column as wide as its longest label needs, the room left shared out; else fewer columns

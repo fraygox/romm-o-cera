@@ -948,8 +948,9 @@ class GameScreen(Screen):
         if b and col2 + lw_b + 16 + vw_b <= width:
             for k in range(len(a)):
                 out.append(("pair", a[k], b[k] if k < len(b) else None))
-        else:
+        else:                                       # one to a row: every label in the one column
             out += [("one", x) for x in small]
+            lw_a = max([measure(f.small, x[0]) for x in small + big] or [0])
         out += [("one", x) for x in big]
         if rest:                                    # the summary's rest, after what the hero shows of it
             out.append(("text", wrap(f.body, rest, width, whole_words=True)))

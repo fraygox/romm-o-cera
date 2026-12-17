@@ -1651,7 +1651,7 @@ SCENES = [
     # the real flow: three games picked in Games from RomM, X, "Delete 3 picked": the dialog names them
     ("confirm-danger", lambda: (install_some(), app.push(rb.OnThisBoxScreen(app)), app.push(rb.InstalledScreen(app)),
                                 setattr(app, "_after", lambda: (setattr(app.stack[-1], "picking", True), [
-                                    app.dispatch(k) for k in ("ok", "down", "ok", "down", "ok", "x", "ok")])))),
+                                    app.dispatch(k) for k in ("ok", "down", "ok", "down", "ok", "x")], pick_last())))),
     ("confirm-long-title", lambda: setattr(app, "modal", rb.Confirm(
         app, T("Download %s again?") % "Copper Lighthouse (USA) (Disc 1)", T("Missing file: %s") %
         "Copper Lighthouse (USA) (Disc 1) (Track 2).bin" + ". " + T("RomM's copy of the game is downloaded into its folder again."),
@@ -1849,6 +1849,13 @@ def back_to_base():
         lib._stems.clear()
         lib._reload()
     app.downloader.jobs[:] = BASE["jobs"]
+
+
+def pick_last():
+    """Choose the open menu's last row (Delete: always last, after a rule)."""
+    m = app.modal
+    m.sel = max(i for i, e in enumerate(m.entries) if e)
+    m.action("ok")
 
 
 def reset():

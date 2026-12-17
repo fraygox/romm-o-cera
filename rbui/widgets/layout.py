@@ -177,7 +177,8 @@ def pair_line(c, f, x0, x1, y, label, value, color, label_color, line_h):
         text(c, f.small, label, (x0, y), label_color)
         return T(line_h)
     text(c, f.small, label, (x0, y), label_color, maxw=x1 - x0)
-    text(c, f.small, value, (x1, y + T(line_h) - 4), color, "topright", maxw=x1 - x0)
+    vf = f.small if vw <= x1 - x0 else f.tiny            # a value too long for the line: a size smaller
+    text(c, vf, value, (x1, y + T(line_h) - 4), color, "topright", maxw=x1 - x0)
     return 2 * T(line_h) - 4
 
 

@@ -2102,14 +2102,14 @@ class App:
         said = "" if getattr(top, "setting_up", False) else self.status_label()
         budget = measure(sm, said) + 30 + measure(sm, _("{n:,} in queue, {speed}/s").format(
             n=88, speed="88.8 MB")) + 26
-        rx = min(rx, W - 24 - budget)
+        room = min(rx, W - 24 - budget)            # (how they collapse; the last one may use what's free now)
 
         def width(cs):
             return sum(18 + min(T(380), int(measure(self.fonts.h3, cr))) + 12 for cr in cs)
         # too long: the earliest crumbs give way to one "…", the last two kept while they fit
-        if x + width(crumbs) > rx - 24:
+        if x + width(crumbs) > room - 24:
             tries = [["…"] + crumbs[k:] for k in range(1, len(crumbs))]
-            crumbs = next((t for t in tries if x + width(t) <= rx - 24), tries[-1] if tries else crumbs)
+            crumbs = next((t for t in tries if x + width(t) <= room - 24), tries[-1] if tries else crumbs)
         for crumb in crumbs:
             text(c, self.fonts.h3, "›", (x, 32), theme.FAINT, "midleft")
             x += 18
