@@ -208,3 +208,21 @@ def test_the_service_follows_the_settings(isolated, tmp_path, monkeypatch):
         del ran[:]
         assert rommlib.remote_service_sync(off, "/app", run) is None and ran == ["disable"]
         assert not os.path.exists(rommlib.remote_service_path())
+
+
+def test_a_game_sent_while_a_game_is_played_waits_until_it_ends(closed, romm, monkeypatch):
+    """No download starts by itself mid-game: the watcher asks nothing and starts nothing, and a
+    worker already at the queue leaves the new game at RomM. After the game it comes."""
+    cfg, rom = closed
+    assert mock(romm, "install", rom_id=rom["id"])[0] == 201
+    monkeypatch.setattr(rommlib, "es_running_game", lambda: "/userdata/roms/snes/Some Game.sfc")
+    assert _watch(monkeypatch, 3) == 0
+    d = rommlib.Downloader(rommlib.Api.from_config(cfg), rommlib.Library(), cfg)
+    d.hold = True
+    each = rommlib.remote_hook(cfg)
+    each(d, True)
+    assert not d.jobs and rommlib.remote_load() == {}        # not queued, not recorded: still RomM's
+    monkeypatch.setattr(rommlib, "es_running_game", lambda: "")
+    assert _watch(monkeypatch) == 1
+    each(d, True)
+    assert [j.rom["id"] for j in d.jobs] == [rom["id"]] and rommlib.remote_load()

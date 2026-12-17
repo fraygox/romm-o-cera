@@ -130,11 +130,15 @@ closed** (on by default) turns that off.
   setting off, or **Install from RomM's web page** off, removes it. On a
   system without services the helper runs from when you leave the app until
   the box restarts.
+- A game sent while a game is being played waits at RomM until that game
+  ends, so no download starts by itself in the middle of play. A download
+  that was already running carries on.
 - While the app is open the app does this itself, and the helper waits.
 - The helper is small: waiting, it takes about 40 MB of memory and next to no
   processor time (one short request every 30 seconds), and runs at low
-  priority. A download it starts is the ordinary background download, with
-  the same limits: **Download speed while playing** caps it, and
+  priority. While a game is being played it asks RomM nothing. A download
+  it starts is the ordinary background download, with the same limits: if a
+  game is started meanwhile, **Download speed while playing** caps it, and
   compression waits until the game ends.
 - As with everything else, the box does the calling: nothing connects to it.
 - With **Pause all** on, a game sent from RomM joins the queue and waits.

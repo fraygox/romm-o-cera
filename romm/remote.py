@@ -14,7 +14,7 @@ import threading
 import time
 import uuid
 
-from . import core as _core, config as _config, i18n as _i18n, api as _api, library as _library, extras as _extras
+from . import core as _core, config as _config, i18n as _i18n, api as _api, library as _library, extras as _extras, es as _es
 
 REMOTE_EVERY = 30             # seconds between claims (RomM shows a device as online for 90 s after one)
 # A request RomM no longer lists: cancelled there when it's younger than this, else run out (RomM
@@ -140,7 +140,7 @@ def disc_set_entries(lib, dl, group, items, active=None):
     return entries, unrecorded
 
 
-def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, alive=None):
+def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, alive=None, hold=None):
     """One round of the games sent from RomM, start to end, for whoever holds the queue: the app
     while it's open, rb_watch.py while it's closed. Claims what RomM has for this box (device
     did), stops the downloads cancelled there, queues the new ones on dl (a disc as its whole set,
@@ -149,7 +149,9 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
     system_for(rom) -> the roms/<system> it goes to or None; slug_for(rom) -> its platform's
     folder name in RomM (a disc set's id). want: Settings' Install from RomM's web page; tell:
     say so to RomM first (True/False), None when it knows. alive() -> False once the connection
-    this round began on is gone: it stops where it is.
+    this round began on is gone: it stops where it is. hold() -> True: queue nothing new this
+    round (a game is being played: remote_playing); what was sent stays at RomM and is asked for
+    again, while cancels and the ends of earlier ones are still dealt with.
 
     Returns what happened, for whoever tells the player: [("cancelled", job), ("game", rom),
     ("set", group, discs queued), ("unrecorded", error)]. RommError: RomM couldn't be asked
@@ -165,6 +167,8 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
         return events
     records = remote_load()
     new, reports, cancels, gone = remote_plan(taken, records, dl.job_for, lib.is_installed)
+    if new and hold and hold():
+        new = []
     for rid, j in cancels:
         dl.cancel_job(j)
         events.append(("cancelled", j))
@@ -273,6 +277,13 @@ def remote_background(cfg):
     return bool(get("url") and get("device_id") and get("remote_install") and get("remote_background"))
 
 
+def remote_playing():
+    """Is a game being played? Then the background takes no new game sent from RomM: a download
+    starting by itself in the middle of someone's game isn't what they asked for. It waits at
+    RomM and comes once the game ends. (EmulationStation not answering: not playing.)"""
+    return bool(_es.es_running_game())
+
+
 def remote_waiting(api, did, unsettled=False):
     """Has RomM something for this box that a round would act on? Claims (which also shows the
     box as online in RomM). True for a request this box hasn't queued yet; with unsettled, also
@@ -307,7 +318,8 @@ def remote_hook(cfg):
                 lambda rom: (plats.get(rom.get("platform_id")) or {}).get("_system"),
                 lambda rom: (plats.get(rom.get("platform_id")) or {}).get("fs_slug") or str(rom.get("platform_id")),
                 tell=None if st["told"] else True,
-                alive=lambda: not os.path.exists(_core.DL_STOP))        # the app is back: it takes over
+                alive=lambda: not os.path.exists(_core.DL_STOP),        # the app is back: it takes over
+                hold=remote_playing)
             st["told"] = True
         except _core.RommError as e:
             if getattr(e, "status", None) in (401, 403, 404):

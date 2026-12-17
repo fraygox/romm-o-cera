@@ -3,8 +3,8 @@
 
 Started by the app when it exits and by a Batocera service at boot (Settings: Receive games
 while the app is closed; rommlib.remote_service_set). One instance (flock on watch.lock). It does
-no downloading itself: every REMOTE_EVERY seconds, while the app isn't open and no download worker
-is running, it asks RomM whether it holds something for this box, and starts rb_dl.py when it
+no downloading itself: every REMOTE_EVERY seconds, while the app isn't open, no game is being
+played and no download worker is running, it asks RomM whether it holds something for this box, and starts rb_dl.py when it
 does. rb_dl.py then queues it, downloads it and tells RomM how it went, as it does for any
 queue the app left behind (rommlib.remote_hook). It ends by itself once the setting is off or
 the box is no longer paired."""
@@ -57,6 +57,9 @@ def main(sleep=time.sleep, rounds=None):
                 if rommlib.app_running() or downloading():
                     unsettled = True             # the app (or a worker) is at the queue: it runs the rounds
                     sleep(IDLE)
+                    continue
+                if rommlib.remote_playing():     # a game is being played: nothing is asked or started until it ends
+                    sleep(rommlib.REMOTE_EVERY)
                     continue
                 key = (cfg["url"], cfg["device_id"], cfg["token"])
                 if off == key:                   # RomM turned this pairing away: nothing to ask until it changes
