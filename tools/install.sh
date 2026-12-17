@@ -85,5 +85,9 @@ if cfg.get("update_channel") != "nightly":
 PY
 fi
 echo "Installed $(python3 -c "import sys;sys.path.insert(0,'$DEST');import rommlib;print('romm-o-cera v'+rommlib.VERSION_LABEL)") to $DEST"
-echo "Next: Main Menu → Game Settings → Update Gamelists, then Pygame → RomM-o-Cera."
-echo "      It opens on Welcome: type your RomM's address, then the code from RomM's Pair button."
+if [ -s "$DATA/config.json" ]; then     # an update over an install that is set up: nothing to do again
+    echo "Your settings, games and saves are as they were. Open it from Pygame → RomM-o-Cera."
+else
+    echo "Next: Main Menu → Game Settings → Update Gamelists, then Pygame → RomM-o-Cera."
+    echo "      It opens on Welcome: type your RomM's address, then the code from RomM's Pair button."
+fi
