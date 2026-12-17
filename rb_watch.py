@@ -3,13 +3,15 @@
 
 Started by the app when it exits and by a Batocera service at boot (Settings: Receive games
 while the app is closed; rommlib.remote_service_set). One instance (flock on watch.lock). It does
-no downloading itself: every REMOTE_EVERY seconds, while the app isn't open, no game is being
+no downloading itself: when RomM says a game was sent (one connection held open to it, as the app
+holds: Ear) and every REMOTE_EVERY seconds, while the app isn't open, no game is being
 played and no download worker is running, it asks RomM whether it holds something for this box, and starts rb_dl.py when it
 does. rb_dl.py then queues it, downloads it and tells RomM how it went, as it does for any
 queue the app left behind (rommlib.remote_hook). It ends by itself once the setting is off or
 the box is no longer paired."""
 import os
 import sys
+import threading
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -35,6 +37,38 @@ def look(cfg, unsettled, tell=False):
     return rommlib.remote_waiting(rommlib.Api.from_config(cfg), cfg["device_id"], unsettled, tell)
 
 
+class Ear:
+    """The connection to RomM that says at once when a game is sent to this box (rommlib.Push, the
+    app's own listener; Settings: Hear from RomM at once). Held only while this process is the one
+    looking: not while the app is open (it has its own), a worker downloads or a game is played.
+    heard is set when RomM says a game was sent or cancelled; the looks every REMOTE_EVERY go on
+    either way, so a connection that can't be kept costs nothing but the wait."""
+
+    def __init__(self):
+        self.heard, self.key, self.push = threading.Event(), None, None
+
+    def listen(self, cfg, key):
+        want = bool(cfg.get("remote_push", rommlib.DEFAULT_CONFIG["remote_push"]))
+        if self.push is not None and (not want or key != self.key):
+            self.close()
+        if want and self.push is None:
+            def on(name, data):
+                if name in rommlib.PUSH_EVENTS:      # (not its "connected": a look follows every start anyway)
+                    self.heard.set()
+            self.key = key
+            self.push = rommlib.Push(rommlib.Api.from_config(cfg), rommlib.config_value(cfg, "token"), on).start()
+
+    def close(self):
+        if self.push is not None:
+            self.push.stop()
+        self.push = None
+
+    def wait(self, seconds):
+        """Sleep that long, or until RomM says a game was sent."""
+        self.heard.wait(seconds)
+        self.heard.clear()
+
+
 def work():
     """Start the download worker (it exits at once when another one, or the app, holds the
     queue). Not waited for: once its downloads are in, it waits for EmulationStation to be idle,
@@ -43,8 +77,11 @@ def work():
     rommlib.spawn_detached("rb_dl.py", "/usr/bin/python3" if os.path.exists("/usr/bin/python3") else None)
 
 
-def main(sleep=time.sleep, rounds=None):
-    """rounds: stop after that many looks (tests)."""
+def main(sleep=None, rounds=None):
+    """rounds: stop after that many looks (tests). sleep: the wait between looks (tests); by
+    default one that RomM's word of a game sent cuts short."""
+    ear = Ear()
+    sleep = sleep or ear.wait
     os.makedirs(rommlib.DATA_DIR, exist_ok=True)
     with rommlib.try_lock(rommlib.watch_lock_path()) as fd:
         if fd is None:
@@ -65,15 +102,19 @@ def main(sleep=time.sleep, rounds=None):
                     return
                 if rommlib.app_running() or downloading():
                     unsettled = True             # the app (or a worker) is at the queue: it runs the rounds
+                    ear.close()
                     sleep(IDLE)
                     continue
                 if rommlib.remote_playing():     # a game is being played: nothing is asked or started until it ends
+                    ear.close()
                     sleep(rommlib.REMOTE_EVERY)
                     continue
                 key = (cfg["url"], cfg["device_id"], cfg["token"])
                 if off and off[0] == key and time.monotonic() < off[1]:
+                    ear.close()
                     sleep(rommlib.REMOTE_EVERY)  # RomM turned this pairing away: not asked again for a while
                     continue
+                ear.listen(cfg, key)
                 wait = rommlib.REMOTE_EVERY
                 try:
                     waiting = look(cfg, unsettled, tell=told != key)
@@ -98,6 +139,7 @@ def main(sleep=time.sleep, rounds=None):
                     wait = AFTER_ERROR
                 sleep(wait)
         finally:
+            ear.close()
             try:
                 os.remove(rommlib.watch_pid_path())
             except OSError:

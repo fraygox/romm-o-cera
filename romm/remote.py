@@ -375,7 +375,7 @@ def _sh(s):
 
 
 def remote_service_set(on, app_dir, run=None):
-    """Put the service in place and enable it (on), or disable and remove it. Batocera lists it
+    """Put the service in place, enable and start it (on), or stop, disable and remove it. Batocera lists it
     under System Settings, Services too. Returns None, or why it couldn't (a text for the player).
     run: subprocess.run's stand-in, for tests."""
     run = run or subprocess.run
@@ -392,9 +392,15 @@ def remote_service_set(on, app_dir, run=None):
             if not same:
                 _core.atomic_write_text(path, text)
             os.chmod(path, 0o755)
+        quiet = dict(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20, check=False)
+        if not on and os.path.lexists(path):
+            run([path, "stop"], **quiet)           # the watcher would end by itself, at its next look
         if tool:
-            run([tool, "enable" if on else "disable", SERVICE], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL, timeout=20, check=False)
+            run([tool, "enable" if on else "disable", SERVICE], **quiet)
+        if on:
+            # enabling only counts from the next boot: start it now too (it does nothing when it runs
+            # already, and the watcher waits while the app is open)
+            run([path, "start"], **quiet)
         if not on and os.path.lexists(path):
             os.remove(path)
     except (OSError, subprocess.SubprocessError) as e:

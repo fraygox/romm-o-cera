@@ -191,7 +191,7 @@ file is saved in `/userdata/system/romm-browser/profiles/`.
 | `device_uid` | — | written by the app: the box's own id for RomM, so pairing again keeps the same device |
 | `remote_install` | `true` | take the games sent to this box from RomM's web page; needs the box paired by scanning a code ([Sending a game from RomM](connecting.md#sending-a-game-from-romm)) |
 | `remote_push` | `true` | keep a connection open to RomM to hear at once of a game sent to this box; `false`: only ask every 30 seconds |
-| `remote_background` | `true` | take the games sent from RomM while the app is closed too, once the box is paired by scanning a code and with `background_downloads` on: a small helper asks RomM every 30 seconds and starts the background downloader when a game was sent; a Batocera service (`romm_o_cera`) starts it with the box, and is removed when this is off ([Games sent from RomM](connecting.md#with-the-app-closed)) |
+| `remote_background` | `true` | take the games sent from RomM while the app is closed too, once the box is paired by scanning a code and with `background_downloads` on: a small helper hears from RomM at once (with `remote_push`) and asks every 30 seconds, and starts the background downloader when a game was sent; a Batocera service (`romm_o_cera`) starts it now and with the box, and is removed when this is off ([Games sent from RomM](connecting.md#with-the-app-closed)) |
 | `verify_tls` | `true` | `false` or a CA-bundle path for self-signed certs ([Connecting](connecting.md)) |
 | `verify_tls_ca` | — | written by the app: the CA-bundle path `verify_tls` last held, so the Settings row can cycle back to it after On or Off |
 | `swap_ab` | `false` | `false`: south button confirms (Batocera's default) |

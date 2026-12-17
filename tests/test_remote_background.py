@@ -164,9 +164,9 @@ def test_the_service_is_written_enabled_and_taken_away(isolated, tmp_path, monke
     assert path == str(tmp_path / "system" / "services" / "romm_o_cera") and os.access(path, os.X_OK)
     text = open(path).read()
     assert "rb_watch.py" in text and "APP='/userdata/roms/pygame/it'\\''s here'" in text
-    assert ran == [["enable", "romm_o_cera"]]
+    assert ran == [["enable", "romm_o_cera"], ["start"]]              # enabled for the next boot, and started now
     assert rommlib.remote_service_set(False, "/x", run=run) is None
-    assert not os.path.exists(path) and ran[-1] == ["disable", "romm_o_cera"]
+    assert not os.path.exists(path) and ran[-2:] == [["stop"], ["disable", "romm_o_cera"]]
 
 
 def test_a_system_without_services_is_said_so(isolated, tmp_path, monkeypatch):
@@ -199,14 +199,14 @@ def test_the_service_follows_the_settings(isolated, tmp_path, monkeypatch):
     on = dict(rommlib.DEFAULT_CONFIG, url="http://romm.example", token="t", device_id="d")
     assert rommlib.DEFAULT_CONFIG["remote_background"] is True and rommlib.remote_background(on)
     assert rommlib.remote_service_sync(dict(on, device_id=""), "/app", run) is None and ran == []     # not paired
-    assert rommlib.remote_service_sync(on, "/app", run) is None and ran == ["enable"]
-    assert rommlib.remote_service_sync(on, "/app", run) is None and ran == ["enable"]                 # right already
+    assert rommlib.remote_service_sync(on, "/app", run) is None and ran == ["enable", "start"]
+    assert rommlib.remote_service_sync(on, "/app", run) is None and ran == ["enable", "start"]               # right already
     rommlib.remote_service_sync(on, "/moved/app", run)                                                  # the app moved
-    assert "/moved/app" in open(rommlib.remote_service_path()).read() and ran == ["enable", "enable"]
+    assert "/moved/app" in open(rommlib.remote_service_path()).read() and ran == ["enable", "start"] * 2
     for off in (dict(on, remote_background=False), dict(on, remote_install=False), dict(on, device_id="")):
         rommlib.remote_service_sync(on, "/app", run)
         del ran[:]
-        assert rommlib.remote_service_sync(off, "/app", run) is None and ran == ["disable"]
+        assert rommlib.remote_service_sync(off, "/app", run) is None and ran == ["stop", "disable"]
         assert not os.path.exists(rommlib.remote_service_path())
 
 
@@ -306,3 +306,39 @@ def test_the_watcher_tells_romm_the_box_takes_installs(closed, romm, monkeypatch
     monkeypatch.setattr(rb_watch, "work", lambda: None)
     rb_watch.main(sleep=lambda s: None, rounds=3)
     assert len(said) == 1 and said[0]["capabilities"] == {"remote_install": True}      # once, not every round
+
+
+def test_the_watcher_hears_of_a_game_at_once(closed, romm, monkeypatch):
+    """Its wait between looks ends when RomM says a game was sent: seconds, not the next look."""
+    import threading
+    import rb_watch
+    cfg, rom = closed
+    started = []
+    monkeypatch.setattr(rb_watch, "work", lambda: started.append(time.time()))
+    rommlib.save_config(dict(cfg, remote_push=True))         # (the fixture has the listening off)
+    mock(romm, "push", ping_ms=300)
+    t = threading.Thread(target=rb_watch.main, kwargs={"rounds": 3}, daemon=True)
+    nap = threading.Event().wait                             # (the fixture shortens time.sleep)
+    t.start()
+    nap(3)                                                   # its first look: nothing; now it waits 30 s
+    assert started == []
+    sent = time.time()
+    assert mock(romm, "install", rom_id=rom["id"])[0] == 201
+    for _ in range(80):
+        if started:
+            break
+        nap(0.1)
+    assert started and started[0] - sent < 6
+    monkeypatch.setattr(rommlib, "remote_background", lambda cfg: False)     # ends at its next look
+    t.join(40)
+
+
+def test_hear_from_romm_off_means_the_watcher_only_looks(closed, monkeypatch):
+    import rb_watch
+    cfg, rom = closed
+    made = []
+    monkeypatch.setattr(rommlib, "Push", lambda *a, **kw: made.append(1))
+    rommlib.save_config(dict(cfg, remote_push=False))
+    monkeypatch.setattr(rb_watch, "work", lambda: None)
+    rb_watch.main(sleep=lambda s: None, rounds=2)
+    assert made == []

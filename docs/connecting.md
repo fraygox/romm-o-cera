@@ -95,9 +95,10 @@ failed with the reason the box gave.
   RomM every 30 seconds, which is what's left when that connection can't be
   kept (a proxy in front of RomM that doesn't pass `/ws/socket.io`, say) or
   when **Settings → RomM server → Hear from RomM at once** is off.
-- A game sent while the app is closed waits at RomM (two days by default) and
-  is picked up when you next open the app, unless the box receives games
-  [with the app closed](#with-the-app-closed). A download already queued goes
+- A game sent while the app is closed starts just as fast when the box
+  receives games [with the app closed](#with-the-app-closed), which it does
+  by default; with that off it waits at RomM (two days by default) and is
+  picked up when you next open the app. A download already queued goes
   on in the background after you leave the app, as any download does; RomM
   hears that it finished the next time the app is open.
 - Cancelling the request in RomM stops its download on the box. Cancelling the
@@ -117,8 +118,10 @@ A game sent from RomM arrives without opening the app, once the box is paired
 by scanning a code. **Settings → RomM server → Receive games with the app
 closed** (on by default) turns that off.
 
-- A small helper asks RomM every 30 seconds whether a game was sent to the
-  box. When one was, it starts the same background downloader that finishes
+- A small helper hears from RomM the moment a game is sent to the box, over
+  the same kind of connection the app keeps open (**Hear from RomM at once**),
+  and also asks every 30 seconds in case that connection can't be kept. When
+  a game was sent, it starts the same background downloader that finishes
   your queue after you leave the app: the game is downloaded, checked,
   unpacked or compressed and listed in EmulationStation the same way, a disc
   comes as its whole set, and RomM hears how it went. Downloads keep to your
@@ -137,8 +140,9 @@ closed** (on by default) turns that off.
   that was already running carries on.
 - While the app is open the app does this itself, and the helper waits.
 - The helper is small: waiting, it takes about 40 MB of memory and next to no
-  processor time (one short request every 30 seconds), and runs at low
-  priority. While a game is being played it asks RomM nothing. A download
+  processor time (one connection held open and one short request every 30
+  seconds), and runs at low priority. While a game is being played it asks
+  RomM nothing and holds no connection. A download
   it starts is the ordinary background download, with the same limits: if a
   game is started meanwhile, **Download speed while playing** caps it, and
   compression waits until the game ends.
