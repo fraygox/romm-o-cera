@@ -135,20 +135,22 @@ def ra_achievements(user, rom):
     """The game's RetroAchievements set with what you earned (RomM's merged_ra_metadata
     achievements against Api.me()'s earned_achievements for its ra_id): [{"title",
     "description", "points", "earned" (epoch seconds or None), "hardcore": bool}], the earned
-    ones first (newest first), then the rest in RA's own order. RomM names an earned one by its
-    badge id (by its RA id on a RomM that does it that way). [] for a game with no set."""
+    ones first (newest first), then the rest in RA's own order. RomM 5.5 names an earned one by
+    its RA id ("ra_id"; "id" is the badge, which achievements can share), an older RomM by the
+    badge alone. [] for a game with no set."""
     if not isinstance(rom, dict) or not rom.get("ra_id"):
         return []
     ach = [a for a in ((rom.get("merged_ra_metadata") or {}).get("achievements") or []) if isinstance(a, dict)]
-    got = {}
+    by_ra, by_badge = {}, {}
     prog = (user or {}).get("ra_progression") if isinstance(user, dict) else None
     for r in (prog.get("results") or []) if isinstance(prog, dict) else []:
         if isinstance(r, dict) and r.get("rom_ra_id") == rom["ra_id"]:
             for e in r.get("earned_achievements") or []:
-                if isinstance(e, dict) and e.get("id") is not None:
-                    got[str(e["id"])] = e
-    badges = {str(a.get("badge_id")) for a in ach if a.get("badge_id") is not None}
-    key = "badge_id" if badges & set(got) else "ra_id"
+                if isinstance(e, dict) and e.get("ra_id") is not None:
+                    by_ra[str(e["ra_id"])] = e
+                elif isinstance(e, dict) and e.get("id") is not None:
+                    by_badge[str(e["id"])] = e            # an older RomM: the badge only (some share one)
+    got, key = (by_ra, "ra_id") if by_ra else (by_badge, "badge_id")
     out = []
     for i, a in enumerate(ach):
         e = got.get(str(a.get(key))) if a.get(key) is not None else None

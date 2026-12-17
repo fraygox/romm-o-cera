@@ -195,7 +195,7 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
                 sets[req["id"]] = discs
     if not alive():
         return events
-    queued = False
+    queued, answered = False, {}
     for req in new:
         if req["id"] not in roms:
             continue
@@ -206,7 +206,7 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
         what = remote_first(req, rom, system, j, here)
         if what[0] == "report":
             reports.append((req["id"],) + tuple(what[1:]))
-            events.append(("answered", rom, what[1], what[2]))      # nothing downloads: the box says why too
+            answered[req["id"]] = ("answered", rom, what[1], what[2])    # nothing downloads: the box says why too
             continue
         if what[0] == "queue" and req["id"] in sets:
             discs = sets[req["id"]]
@@ -234,6 +234,8 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
         try:
             api.install_report(did, rid, status, reason)
             ended.append(rid)
+            if rid in answered:          # said once RomM has it (a report it refuses is tried each round)
+                events.append(answered[rid])
         except _core.RommError as e:
             _core.log("remote installs: %s" % e)          # told again next round
     if ended:

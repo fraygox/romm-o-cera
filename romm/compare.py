@@ -577,16 +577,32 @@ def played_here(library, rom, system, stats=None):
     joined to ES's games by path (a set's playlist, a game folder's file).
     Not played: zeros. ES can't be asked: the same zeros with "es": False.
     None when the game isn't on the box. stats: play_stats(system)."""
+    got = play_records(library, rom, system, stats)
+    if got is None:
+        return None
+    recs, es_ok = got
+    out = {"playcount": 0, "lastplayed": "", "last_played": None, "gametime": 0, "es": es_ok}
+    for rec in recs:
+        out["playcount"] += rec["playcount"]
+        out["gametime"] += rec["gametime"]
+        out["lastplayed"] = max(out["lastplayed"], rec["lastplayed"])
+    out["last_played"] = _es.lastplayed_seconds(out["lastplayed"]) if out["lastplayed"] else None
+    return out
+
+
+def play_records(library, rom, system, stats=None, claimed=None):
+    """ES's play records (es._played's) of a game on the box, joined by path as played_here
+    does: ([records], ES could be asked). An empty list with True: ES doesn't list the game (yet).
+    None when the game isn't on the box. stats: play_stats(system). claimed: a set of
+    (system, path) another game's records were already read from, left out here and added to:
+    a disc set's playlist is on every disc's record, and its play is one game's (romm/plays.py)."""
     sysdir = os.path.join(_core.ROMS_ROOT, system)
     tops = {_top(p, sysdir) for p in library.paths_for(rom, system)} - {None}
     if not tops:
         return None
+    if claimed is not None:
+        mine = {t for t in tops if (system, t) not in claimed}
+        claimed.update((system, t) for t in mine)
+        tops = mine
     stats = play_stats(system) if stats is None else stats
-    out = {"playcount": 0, "lastplayed": "", "last_played": None, "gametime": 0, "es": stats is not None}
-    for t in sorted(tops):
-        for rec in (stats or {}).get(t, ()):
-            out["playcount"] += rec["playcount"]
-            out["gametime"] += rec["gametime"]
-            out["lastplayed"] = max(out["lastplayed"], rec["lastplayed"])
-    out["last_played"] = _es.lastplayed_seconds(out["lastplayed"]) if out["lastplayed"] else None
-    return out
+    return [rec for t in sorted(tops) for rec in (stats or {}).get(t, ())], stats is not None

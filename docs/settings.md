@@ -32,6 +32,12 @@ The rows that aren't a setting do something when you press A:
   so a game you send starts within a second or two. Off, the box asks RomM
   every 30 seconds instead, as it also does when that connection can't be
   kept. On by default; it does nothing without Install from RomM's web page.
+- **Tell RomM what I play** sends your RomM, after you play a game the app
+  downloaded, which game it was, when and for how long, so RomM's last played
+  and play sessions show it: see
+  [What the box tells RomM](connecting.md#what-the-box-tells-romm). On by
+  default. When the box's token isn't allowed to, the row says to pair again
+  by scanning a code.
 - **Test connection** asks RomM for its platform list right now and says how
   many platforms it found, or why it couldn't.
 
@@ -192,6 +198,7 @@ file is saved in `/userdata/system/romm-browser/profiles/`.
 | `remote_install` | `true` | take the games sent to this box from RomM's web page; needs the box paired by scanning a code ([Sending a game from RomM](connecting.md#sending-a-game-from-romm)) |
 | `remote_push` | `true` | keep a connection open to RomM to hear at once of a game sent to this box; `false`: only ask every 30 seconds |
 | `remote_background` | `true` | take the games sent from RomM while the app is closed too, once the box is paired by scanning a code and with `background_downloads` on: a small helper hears from RomM at once (with `remote_push`) and asks every 30 seconds, and starts the background downloader when a game was sent; a Batocera service (`romm_o_cera`) starts it now and with the box, and is removed when this is off ([Games sent from RomM](connecting.md#with-the-app-closed)) |
+| `play_sync` | `true` | tell your RomM what you played on the box (RomM 5.5 or newer): after a game the app downloaded is played, one play session (which game, when, how long) and its last played; only plays from when this is on, only the app's games, only to your own RomM; needs a token with `roms.user.write`, which pairing by scanning a code asks for ([What the box tells RomM](connecting.md#what-the-box-tells-romm)) |
 | `verify_tls` | `true` | `false` or a CA-bundle path for self-signed certs ([Connecting](connecting.md)) |
 | `verify_tls_ca` | — | written by the app: the CA-bundle path `verify_tls` last held, so the Settings row can cycle back to it after On or Off |
 | `swap_ab` | `false` | `false`: south button confirms (Batocera's default) |

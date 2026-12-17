@@ -50,8 +50,12 @@ def test_earned_first_newest_first_then_ras_order():
     assert got[2]["description"] == "Finish without a hit."
 
 
-def test_earned_ones_named_by_ra_id_on_a_romm_that_does_that():
-    got = rommlib.ra_achievements(_me(earned=(("502", "2026-10-02 20:00:00", None),)), _ra_rom())
+def test_earned_ones_named_by_ra_id_as_romm_55_sends_them():
+    """RomM 5.5: {"id": the badge (achievements can share one), "ra_id": the achievement}."""
+    me = _me(earned=())
+    me["ra_progression"]["results"][0]["earned_achievements"] = [
+        {"id": "9001", "ra_id": 502, "date": "2026-10-02 20:00:00"}]          # the badge names another one
+    got = rommlib.ra_achievements(me, _ra_rom())
     assert [a["title"] for a in got if a["earned"]] == ["Ipsum run"]
 
 

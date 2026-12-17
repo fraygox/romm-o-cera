@@ -1131,6 +1131,9 @@ SCENES = [
     ("settings-pairqr", lambda: app.push(settings_at("pairqr"))),
     ("settings-remoteinstall", lambda: (app.cfg.update(device_id="dev-1"), app.push(settings_at("remoteinstall")))),
     ("settings-remotepush", lambda: (app.cfg.update(device_id="dev-1"), app.push(settings_at("remotepush")))),
+    ("settings-playsync", lambda: (setattr(app, "play_unscoped", False), app.push(settings_at("playsync")))),
+    # a pairing from before the box asked RomM for roms.user.write: the row says to pair again
+    ("settings-playsync-unscoped", lambda: (setattr(app, "play_unscoped", True), app.push(settings_at("playsync")))),
     ("device-pair", lambda: device_pair()),
     ("device-pair-error", lambda: device_pair(T("The pairing was refused in RomM"))),
     ("settings-downloads", lambda: app.push(settings_at("overlap"))),

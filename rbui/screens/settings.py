@@ -141,6 +141,8 @@ class SettingsScreen(Screen):
             table("remoteinstall"),
             table("remotepush"),
             table("remotebg"),
+            row("playsync", self._value(SETTING_ROW["playsync"]),
+                _("Pair again by scanning a code to turn this on") if cfg["play_sync"] and self.app.play_unscoped else None),
             row("tls", tls_s),
             ("test", N_("Test connection"), "", _("Fetch the platform list now")),
             sec(N_("Controller")),
@@ -320,6 +322,8 @@ class SettingsScreen(Screen):
         "switch_keys": lambda screen, app: app.sync_switch_keys(asked=True),
         "remote_install": lambda screen, app: app.remote_changed(),
         "remote_background": lambda screen, app: app.remote_background_changed(),
+        # off: what was seen is forgotten now, so turning it on again sends nothing from before
+        "play_sync": lambda screen, app: app.play_sync_now() if app.cfg["play_sync"] else rommlib.play_forget(),
         "language": lambda screen, app: rommlib.set_language(app.cfg["language"]),
         "gpu": lambda screen, app: gpu_works(),      # on again after it failed: try it again
     }

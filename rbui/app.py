@@ -202,6 +202,8 @@ class App:
         self.track_at = 0.0           # when the next one is due (time.monotonic)
         self.track_gen = None         # the conn_gen track_at was set for
         self.listener = None          # (conn_gen, rommlib.Push): the listener for games sent from RomM, when that's on
+        self.play_busy = False        # a look at what was played here (play_sync_now) is under way
+        self.play_unscoped = False    # RomM doesn't let this token write game data: Settings says to pair again
         self.recs = None              # Recommended for you: [(rom, why, seed name)], [] when RomM has none (Home asks once)
         self.conn_gen = 0             # bumped on every reconnect: per-server data from before it is dropped
         self.music_total = None       # tracks in RomM's jukebox (Home shows Music when there are any); None: not asked yet
@@ -408,6 +410,7 @@ class App:
             self.sync_music()
             self.sync_switch_keys()
             self.remote_background_changed(asked=False)
+            self.play_sync_now()
 
         first, self.fetched = not self.fetched, True
 
@@ -881,6 +884,27 @@ class App:
             if why and asked and rommlib.remote_background(cfg):
                 self.toast(_("Receive games with the app closed: %s") % why, theme.AMBER)
         self.bg(lambda: rommlib.remote_service_sync(cfg, rommlib.APP_DIR), done, lambda e: done(str(e)))
+
+    # ---- what was played on this box, told to RomM (romm/plays.py; Tell RomM what I play)
+    def play_sync_now(self):
+        """Tell RomM what was played on the box since the last look, off the UI thread: at each
+        connect, and when the setting is switched (off: what was seen is forgotten). Quiet: what
+        couldn't be sent waits for the next look, and only a token RomM won't let write game data
+        shows, in Settings."""
+        if self.headless or self.play_busy:
+            return
+        cfg, api, gen = dict(self.cfg), self.api, self.conn_gen
+        self.play_busy = True
+
+        def done(res):
+            self.play_busy = False
+            if gen == self.conn_gen and res[0] != "playing":
+                self.play_unscoped = res[0] == "unscoped"
+
+        def failed(e):
+            self.play_busy = False
+            rommlib.log("plays: %s" % e)
+        self.bg(lambda: rommlib.play_sync_round(cfg, api, self.library), done, failed)
 
     def push_sync(self, want):
         """Listen to RomM for games sent to this box (Hear from RomM at once) while want, on the

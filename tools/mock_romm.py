@@ -379,14 +379,14 @@ def add_user_data(roms):
 
 def users_me(roms, ra=True):
     """GET /api/users/me: you, with RetroAchievements progress for the RA games you earned some
-    of (RA_EARNED of their set; RomM names each earned one by its badge id). ra False: no RA
+    of (RA_EARNED of their set; RomM 5.5 names each earned one by its RA id, with the badge beside it). ra False: no RA
     account linked, as RomM sends it then (no ra_username, ra_progression {})."""
     results = []
     for r in roms:
         n = RA_EARNED.get(r["name"], 0)
         if ra and r.get("ra_id") and n and (r.get("rom_user") or BLANK_USER)["id"] != -1:
             ach = r["merged_ra_metadata"]["achievements"]
-            got = [dict({"id": a["badge_id"], "date": "2026-10-%02d 20:00:00" % (11 - i)},
+            got = [dict({"id": a["badge_id"], "ra_id": a["ra_id"], "date": "2026-10-%02d 20:00:00" % (11 - i)},
                         **({"date_hardcore": "2026-10-%02d 20:00:00" % (11 - i)} if i == 0 else {}))
                    for i, a in enumerate(ach[:n])]
             results.append({"rom_ra_id": r["ra_id"], "max_possible": len(ach), "num_awarded": n,
@@ -836,6 +836,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"mode": Handler.recs_mode})
         if path == "/mock/pair-seen":
             return self._json(Handler.pair_seen)
+        if path in ("/api/play-sessions", "/mock/plays"):
+            try:
+                body = json.loads(raw or b"{}")
+            except ValueError:
+                body = None
+            return self._json(*self.plays_call("POST", path, body if isinstance(body, dict) else {}))
         if path.startswith(("/api/auth/device/", "/api/devices/", "/mock/device/")):
             try:
                 body = json.loads(raw or b"{}")
@@ -865,7 +871,59 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(n) if n else b"{}")
         except ValueError:
             body = {}
+        if path.startswith("/api/roms/") and path.endswith("/props"):
+            return self._json(*self.plays_call("PUT", path, body if isinstance(body, dict) else {}))
         return self._json(*self.device_call("PUT", path, body if isinstance(body, dict) else {}))
+
+    # RomM 5.5's play sessions (POST/GET /api/play-sessions; a session sets its game's last
+    # played to its end), needing roms.user.write: a device's
+    # token has it only when its pairing asked for it. POST /mock/plays {"mode": "ok" | "down"
+    # (503) | "old" (404, a RomM before 5.5) | "noscope" (403 for every token), "reset": true}
+    # sets how it answers; GET /mock/plays gives {"sessions", "played": [{rom_id, at}], "mode"}.
+    plays = {"sessions": [], "played": [], "mode": "ok"}
+
+    def plays_call(self, method, path, body):
+        p = Handler.plays
+        if path == "/mock/plays":
+            if body.get("reset"):
+                p.update(sessions=[], played=[], mode="ok")
+            if body.get("mode"):
+                p["mode"] = body["mode"]
+            return (p,)
+        auth = (self.headers.get("Authorization") or "").partition(" ")[2]
+        dv = next((v for v in Handler.dev["devices"].values() if v["token"] == auth), None)
+        if p["mode"] == "down":
+            return {"detail": "Service Unavailable"}, 503
+        if p["mode"] == "old" and path == "/api/play-sessions":
+            return {"detail": "Not Found"}, 404
+        if p["mode"] == "noscope" or (dv is not None and "roms.user.write" not in dv["scopes"]):
+            return {"detail": "Forbidden"}, 403
+        items = body.get("sessions")
+        if not isinstance(items, list) or not 1 <= len(items) <= 100:
+            return {"detail": "1 to 100 sessions"}, 400
+        did = body.get("device_id") or (dv["id"] if dv else None)
+        if dv is not None and body.get("device_id") not in (None, dv["id"]):
+            return {"detail": "Device not found"}, 404
+        results = []
+        for i, it in enumerate(items):
+            if not isinstance(it, dict) or it.get("rom_id") not in Handler.by_id \
+                    or not all(isinstance(it.get(k), str) for k in ("start_time", "end_time")) \
+                    or not isinstance(it.get("duration_ms"), int):
+                results.append({"index": i, "status": "error", "id": None, "detail": "Invalid session"})
+                continue
+            dup = next((x for x in p["sessions"] if (x["device_id"], x["rom_id"], x["start_time"])
+                        == (did, it["rom_id"], it["start_time"])), None)
+            if dup is not None:
+                results.append({"index": i, "status": "duplicate", "id": dup["id"], "detail": None})
+                continue
+            rec = {"id": len(p["sessions"]) + 1, "user_id": 1, "device_id": did, "rom_id": it["rom_id"],
+                   "save_slot": it.get("save_slot"), "start_time": it["start_time"], "end_time": it["end_time"],
+                   "duration_ms": it["duration_ms"]}
+            p["sessions"].append(rec)
+            p["played"].append({"rom_id": it["rom_id"], "at": it["end_time"]})   # RomM: last played = its end
+            results.append({"index": i, "status": "created", "id": rec["id"], "detail": None})
+        made = sum(r["status"] == "created" for r in results)
+        return {"results": results, "created_count": made, "skipped_count": len(results) - made}, 201
 
     # RomM's Socket.IO for devices (/devices at /ws/socket.io), over Engine.IO 4's polling alone: a
     # device's own token is let in and hears "install:queued" and "install:cancelled".
@@ -1097,6 +1155,14 @@ class Handler(BaseHTTPRequestHandler):
         path = u.path
         if path == PUSH_PATH:
             return self.push_call("GET", q, b"")
+        if path == "/mock/plays":
+            return self._json(*self.plays_call("GET", path, {}))
+        if path == "/api/play-sessions":
+            p = Handler.plays
+            if p["mode"] == "down":
+                return self._json({"detail": "Service Unavailable"}, 503)
+            rid = q.get("rom_id")
+            return self._json([x for x in p["sessions"] if not rid or str(x["rom_id"]) == rid[0]])
         if path == "/api/heartbeat":                  # RomM's public status: its version
             return self._json({"SYSTEM": {"VERSION": "5.4.0", "SHOW_SETUP_WIZARD": False}})
         if path == "/api/platforms":

@@ -136,7 +136,7 @@ class Push:
                     return PUSH_REFUSED
                 elif got[0] == "close":
                     raise _core.RommError("closed by RomM")
-                elif got[1] in PUSH_EVENTS and not self._stop.is_set():
+                elif len(got) > 2 and got[1] in PUSH_EVENTS and not self._stop.is_set():
                     self.on_event(got[1], got[2])
         return None
 

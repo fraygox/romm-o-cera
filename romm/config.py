@@ -87,7 +87,14 @@ SETTINGS = (
             help=_i18n.N_("A small helper asks RomM every 30 seconds for games sent to this box and downloads them as the "
                           "app does after you leave it. It starts with the box, as a Batocera service. The box does the "
                           "calling: nothing connects to it. It needs Install from RomM's web page.")),
-    Setting("verify_tls", True,         # False for a self-signed cert, or a path to a CA bundle
+    Setting("play_sync", True,          # tell RomM what was played on the box (romm/plays.py)
+            row="playsync", label=_i18n.N_("Tell RomM what I play"),
+            sub=_i18n.N_("Your plays here show in RomM"),
+            kind="onoff", effects=("play_sync",),
+            help=_i18n.N_("After you play a game this app downloaded, the box tells your RomM which game, when and for "
+                          "how long: RomM's last played and play sessions show it. Nothing else is sent, and only to your "
+                          "own RomM. It needs a token that may write game data: pairing by scanning a code gives one.")),
+    Setting("verify_tls", True,        # False for a self-signed cert, or a path to a CA bundle
             row="tls", label=_i18n.N_("Verify TLS certificate"), sub=_i18n.N_("Off only for a self-signed cert"),
             help=_i18n.N_("Checks your RomM's HTTPS certificate. Turn it off only for a self-signed certificate, or point "
                           "it at your own CA bundle in config.json.")),

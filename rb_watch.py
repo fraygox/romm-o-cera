@@ -7,8 +7,9 @@ no downloading itself: when RomM says a game was sent (one connection held open 
 holds: Ear) and every REMOTE_EVERY seconds, while the app isn't open, no game is being
 played and no download worker is running, it asks RomM whether it holds something for this box, and starts rb_dl.py when it
 does. rb_dl.py then queues it, downloads it and tells RomM how it went, as it does for any
-queue the app left behind (rommlib.remote_hook). It ends by itself once the setting is off or
-the box is no longer paired."""
+queue the app left behind (rommlib.remote_hook). While nothing is played it also tells RomM what
+was played on the box since the last look (Tell RomM what I play: Plays). It ends by itself once
+the setting is off or the box is no longer paired."""
 import os
 import sys
 import threading
@@ -69,6 +70,46 @@ class Ear:
         self.heard.clear()
 
 
+class Plays:
+    """Tells RomM what was played on the box (rommlib.play_sync_round), off this loop's thread:
+    only when a gamelist changed since the last look that got through (a few stat calls to know)
+    and not more often than every PLAY_SYNC_GAP seconds, so waiting costs next to nothing.
+    threaded=False: in the caller's thread (tests)."""
+
+    def __init__(self, threaded=True):
+        self.threaded, self.sig, self.at, self.thread = threaded, None, 0.0, None
+
+    def maybe(self, cfg):
+        if self.thread is not None and self.thread.is_alive():
+            return
+        now = time.monotonic()
+        if now < self.at:
+            return
+        if not cfg.get("play_sync", rommlib.DEFAULT_CONFIG["play_sync"]):
+            if self.sig is not False:
+                rommlib.play_forget()
+                self.sig = False
+            return
+        sig = rommlib.gamelists_signature()
+        if sig == self.sig:
+            return
+        self.at = now + rommlib.PLAY_SYNC_GAP
+
+        def run():
+            try:
+                what, n = rommlib.play_sync_round(cfg, rommlib.Api.from_config(cfg), rommlib.Library())
+            except Exception as e:           # (never the end of the helper)
+                rommlib.log("watch: plays: %r" % e)
+                return
+            if what not in ("playing", "busy", "down"):
+                self.sig = sig               # else looked at again after the gap
+        if self.threaded:
+            self.thread = threading.Thread(target=run, daemon=True)
+            self.thread.start()
+        else:
+            run()
+
+
 def work():
     """Start the download worker (it exits at once when another one, or the app, holds the
     queue). Not waited for: once its downloads are in, it waits for EmulationStation to be idle,
@@ -77,10 +118,10 @@ def work():
     rommlib.spawn_detached("rb_dl.py", "/usr/bin/python3" if os.path.exists("/usr/bin/python3") else None)
 
 
-def main(sleep=None, rounds=None):
+def main(sleep=None, rounds=None, plays=None):
     """rounds: stop after that many looks (tests). sleep: the wait between looks (tests); by
-    default one that RomM's word of a game sent cuts short."""
-    ear = Ear()
+    default one that RomM's word of a game sent cuts short. plays: a Plays (tests)."""
+    ear, plays = Ear(), plays or Plays()
     sleep = sleep or ear.wait
     os.makedirs(rommlib.DATA_DIR, exist_ok=True)
     with rommlib.try_lock(rommlib.watch_lock_path()) as fd:
@@ -109,6 +150,7 @@ def main(sleep=None, rounds=None):
                     ear.close()
                     sleep(rommlib.REMOTE_EVERY)
                     continue
+                plays.maybe(cfg)                 # (nothing is played: ES has written the last game's time)
                 key = (cfg["url"], cfg["device_id"], cfg["token"])
                 if off and off[0] == key and time.monotonic() < off[1]:
                     ear.close()

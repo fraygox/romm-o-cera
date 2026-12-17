@@ -152,10 +152,41 @@ closed** (on by default) turns that off.
   EmulationStation and in the app's log: it is already on the box (a file of
   that name is there, whatever its extension), or the box has no system for it.
 
-This is the one thing the app writes to RomM: its own device record (the
-app's version, and whether it takes installs) and the outcome of each install
-you sent. Your library, saves and account are only ever read. It needs the
-`devices.read` and `devices.write` scopes, which the pairing asks for.
+For this the app writes to RomM its own device record (the app's version,
+and whether it takes installs) and the outcome of each install you sent. It
+needs the `devices.read` and `devices.write` scopes, which the pairing asks
+for.
+
+## What the box tells RomM
+
+Besides the installs above, the box tells RomM one more thing: what you
+played on it. **Settings → RomM server → Tell RomM what I play** (on by
+default) turns it off.
+
+- After you play a game the app downloaded, RomM gets one play session for
+  it: which game, when the play ended, and how long it lasted, from what
+  EmulationStation counts. RomM then shows the game as last played, and the
+  session among its play sessions. Nothing else is sent, and only to your own
+  RomM server.
+- RomM itself then marks the game **Now playing**, and a game you had marked
+  Finished (or given no status) becomes Incomplete. Completed 100%, Retired
+  and Never Playing are left as you set them.
+- Only plays from when the setting is on count. The first time, the box only
+  notes how long each game was played so far and sends nothing, so earlier
+  play is never sent as one long session. Games put on the box another way
+  than with this app are left out.
+- The app tells RomM when it connects. With **Receive games with the app
+  closed** on, the helper also tells it a few minutes after a game ends,
+  without opening the app. Nothing is sent while a game is being played.
+  Several plays between two looks come as one session. A multi-disc game is
+  one game: its play is sent once, for its first disc.
+- When RomM can't be reached, the plays wait and are sent the next time.
+- It needs RomM 5.5 or newer and a token with the `roms.user.write` scope,
+  which pairing by scanning a code asks for. A box paired before this version
+  doesn't have it: Settings says so on the row, and pairing again by scanning
+  a code turns it on. A typed token needs that scope too.
+
+Everything else, your library, saves and account, is only ever read.
 
 ## Network and certificates
 
@@ -170,8 +201,9 @@ you sent. Your library, saves and account are only ever read. It needs the
   to anyone on your LAN. That's Batocera's design, not this app's; if your LAN
   isn't trusted, set a share password / disable the share, and keep the token
   read-only (it is, with the scopes in the [README](../README.md#1-make-a-romm-token);
-  a box paired by scanning a code can also change its own device record)
-  so a leak can't change your RomM.
+  a box paired by scanning a code can also change its own device record and
+  your play data: last played, play sessions, ratings and statuses) so a leak
+  can't change your library.
 - `user:password@` in the URL is refused: the token is the login.
 - Behind an auth proxy (Authelia/Authentik forward-auth…)? The RomM API paths
   must be reachable with just the bearer token; the app reports "Not a RomM

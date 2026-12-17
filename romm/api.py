@@ -102,7 +102,8 @@ class Api:
 
     def send(self, method, path, body=None, timeout=20):
         """A call that changes something at RomM (the app's few: its own device record, the
-        outcome of an install asked for from RomM): its JSON answer, None for an empty one. A
+        outcome of an install asked for from RomM, what was played on the box and when): its JSON
+        answer, None for an empty one. A
         RommError carries RomM's status in .status (404: no such thing for this token; 403: this
         token may not; 409: it's no longer in the state the call needs)."""
         if not self.base:
@@ -153,6 +154,17 @@ class Api:
                 return False
             raise
         return True
+
+    # ---- what was played on this box (RomM 5.5+; the token needs roms.user.write): romm/plays.py
+    def play_sessions_send(self, device_id, sessions):
+        """Record play sessions at RomM ([{"rom_id", "start_time", "end_time", "duration_ms"}], at
+        most PLAY_BATCH): RomM's answer per session, in order, as {index: "created" | "duplicate" |
+        "error"}. RommError .status 403: the token may not; 404 or 405: this RomM keeps no play
+        sessions (older than 5.5), or the token is another device's."""
+        got = self.send("POST", "/api/play-sessions", {"device_id": device_id or None, "sessions": sessions})
+        res = got.get("results") if isinstance(got, dict) else None
+        return {r["index"]: r.get("status") for r in res or []
+                if isinstance(r, dict) and isinstance(r.get("index"), int)}
 
     def platforms(self):
         plats = self.get("/api/platforms")
@@ -913,7 +925,8 @@ def exchange_pair_code(url, code, verify_tls=True, timeout=20):
 # web page, and RomM hands the box a token of its own, bound to a device record. Only such a
 # token may take the installs sent to that device.
 DEVICE_SCOPES = ("me.read", "roms.read", "roms.user.read", "platforms.read", "assets.read", "firmware.read",
-                 "collections.read", "playlists.read", "devices.read", "devices.write")
+                 "collections.read", "playlists.read", "devices.read", "devices.write",
+                 "roms.user.write")        # (what was played here: romm/plays.py)
 DEVICE_PAIR_GONE = _i18n.N_("The code ran out or was used: start again")
 
 
