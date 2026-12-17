@@ -88,6 +88,17 @@ def test_the_line_on_top_says_downloads_wait_for_space(rb, app):
     assert scr.headline(scr.outlook()) == ("Downloads wait for space", rb.AMBER)
 
 
+def test_the_line_on_top_says_when_the_whole_queue_wont_fit(rb, app):
+    """The space forecast: before any download stalls, the line says how much more the queue needs."""
+    _job(app, "Lorem (USA)", rommlib.Job.DOWNLOADING, 14 * MB, 700 * MB)
+    _job(app, "Ipsum (USA)", rommlib.Job.QUEUED)
+    scr = _screen(rb, app)
+    scr._fc = {"fits": False, "short": 3 << 30, "free": 1 << 30, "need": 4 << 30, "keep": 0, "jobs": 2}
+    assert scr.headline(scr.outlook()) == ("The queue needs 3.0 GB more space than this box has free", rb.AMBER)
+    scr._fc = dict(scr._fc, fits=True, short=0)
+    assert scr.headline(scr.outlook()) == ("Downloading", rb.TEXT)
+
+
 def test_the_line_on_top_counts_failed_downloads(rb, app):
     _job(app, "Lorem (USA)", rommlib.Job.DONE)
     _job(app, "Ipsum (USA)", rommlib.Job.FAILED)

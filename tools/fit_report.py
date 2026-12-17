@@ -17,7 +17,7 @@ import sys
 # the widget the text went through, or where it's drawn (file function) -> the kind of place it is
 BY_WIDGET = [
     ("layout.list_head", "a list's header line, its note at the right of the title"),
-    ("hero.verb_button", "a big button's label"),
+    ("modals.dialog_choice", "a dialog's choice"),
     ("keyboard.draw", "an on-screen keyboard key"),
     ("chips.", "a pill or chip"),
     ("layout.legend", "a line of a panel's key"),

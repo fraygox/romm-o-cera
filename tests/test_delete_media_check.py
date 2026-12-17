@@ -236,3 +236,21 @@ def test_a_long_dialog_title_takes_the_smaller_heading(ui, rb, monkeypatch, cls)
     ui.draw()
     font = next(f for s, f in calls if s == title)
     assert font is ui.fonts.h3 and rb.measure(ui.fonts.h3, title) <= 576
+
+
+def test_a_delete_of_several_names_what_goes(rb, ui):
+    """Picked games, leftovers, files ES can't see: the confirmation names them (the first three,
+    then "and n more") before what it frees and keeps; A still confirms, B keeps."""
+    assert rb.modals.what_goes(["A", "B"]) == "A, B"
+    assert rb.modals.what_goes(["A", "B", "C", "D", "E"]) == "A, B, C and 2 more"
+    app = ui
+    scr = rb.InstalledScreen(app)
+    app.push(scr)
+    items = [{"id": i, "name": "Game %d" % i, "system": "nes", "size": 1 << 20} for i in range(1, 6)]
+    scr.ask_delete_many(items)
+    m = app.modal
+    assert m.title == "Delete 5 games?" and m.danger and m.ok_label == "Delete 5"
+    assert m.body.startswith("Deletes Game 1, Game 2, Game 3 and 2 more. Frees about 5.0 MB.")
+    assert "saves and states are kept" in m.body
+    m.action("back")
+    assert app.modal is None

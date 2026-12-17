@@ -8,8 +8,8 @@ from rbui.theme import H, T, W
 from rbui.draw import scroll_text, text
 from rbui.screens.base import letter_of, ListScreen
 from rbui.modals import Confirm
-from rbui.widgets.layout import (Panel, ROWS_TOP, bubble_at, hint_actions, list_head, list_row, need_width,
-                                 split)
+from rbui.widgets import toolpage as tp
+from rbui.widgets.layout import bubble_at, need_width
 
 
 # what each converter does to the files, for Compress's panel (by its label; _v() where shown)
@@ -249,7 +249,7 @@ def cand_title(c):
 class CompressScreen(ListScreen):
     """Compress games already here: every system with disc images a converter
     still applies to, biggest first. A: that system's games; X: all of them."""
-    ROWS, ROW_H = 9, 58
+    ROWS, ROW_H = 9, 56
 
     def __init__(self, app):
         super().__init__(app)
@@ -335,24 +335,23 @@ class CompressScreen(ListScreen):
                         theme.DIM, bg=theme.BG, line_h=26, slot="compress-empty")
             return
         subs = [games_size(r["n"], r["size"]) for r in self.rows]
-        lst, pan = split(need_width(self.f, [(self.app.system_name(r["system"]), sub, self.status(r)[0]) for r, sub in zip(self.rows, subs)]))
+        lst, pan = tp.split(need_width(self.f, [(self.app.system_name(r["system"]), sub, self.status(r)[0]) for r, sub in zip(self.rows, subs)]))
         ok = [r for r in self.rows if r["enabled"]]
         if ok:
             k = sum(r["n"] for r in ok)
-            list_head(c, self.f, lst, _n("%s game could be smaller", "%s games could be smaller", k) % "{:,}".format(k),
+            tp.head(c, self.f, lst, _n("%s game could be smaller", "%s games could be smaller", k) % "{:,}".format(k),
                       _("%s to work through") % human_size(sum(r["size"] for r in ok)))
         else:
-            list_head(c, self.f, lst, _("Nothing left to compress"), color=theme.GREEN)
-        for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width):
+            tp.head(c, self.f, lst, _("Nothing left to compress"), color=theme.GREEN)
+        for i, r, on in self.row_rects(tp.ROWS_TOP, x=lst.left, w=lst.width, gap=tp.ROW_GAP):
             row = self.rows[i]
             st, col = self.status(row)
-            list_row(c, self.f, r, on, self.app.system_name(row["system"]), subs[i], st, col,
+            tp.row(c, self.f, r, on, self.app.system_name(row["system"]), subs[i], st, col,
                      label_color=None if row["enabled"] or row.get("cant") else theme.FAINT, slot="compress")
         self.draw_panel(c, pan, self.rows[self.sel])
 
     def draw_panel(self, c, pan, row):
-        p = Panel(c, self.f, pan, app=self.app, key=self.sel, slot="compress-panel")
-        p.actions(hint_actions(self))
+        p = tp.Side(c, self.f, pan, app=self.app, key=self.sel, slot="compress-panel")
         p.title(self.app.system_name(row["system"]), games_size(row["n"], row["size"]))
         if row.get("cant"):
             p.prose(_("A converter takes these, but they can't be converted as they are, so they're left alone."),
@@ -386,7 +385,7 @@ class CantConvertScreen(ListScreen):
     """One system's images a converter applies to but can't convert (an
     encrypted 3DS dump, a PS3 disc without its key, a damaged .cso…), each
     with the reason. Nothing to do here: they're left as they are."""
-    ROWS, ROW_H = 9, 58
+    ROWS, ROW_H = 9, 56
 
     def __init__(self, app, system, skipped, sizes=None):
         super().__init__(app)
@@ -414,17 +413,17 @@ class CantConvertScreen(ListScreen):
 
     def draw(self, c):
         rows = self.rows
-        lst, pan = split(need_width(self.f, [(n, w, human_size(self.sizes[f]) if f in self.sizes else "1023.9 MB")
+        lst, pan = tp.split(need_width(self.f, [(n, w, human_size(self.sizes[f]) if f in self.sizes else "1023.9 MB")
                                              for (n, w), (f, _w) in zip(rows[:200], self.items)]))
         n = len(self.items)
-        list_head(c, self.f, lst, _n("%s game can't be converted", "%s games can't be converted", n) % "{:,}".format(n))
-        for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width):
+        tp.head(c, self.f, lst, _n("%s game can't be converted", "%s games can't be converted", n) % "{:,}".format(n))
+        for i, r, on in self.row_rects(tp.ROWS_TOP, x=lst.left, w=lst.width, gap=tp.ROW_GAP):
             name, why = rows[i]
-            list_row(c, self.f, r, on, name, why, self.size(i), sub_color=theme.AMBER, slot="cant")
+            tp.row(c, self.f, r, on, name, why, self.size(i), sub_color=theme.AMBER, slot="cant")
         if not rows:
             return
         name, why = rows[self.sel]
-        p = Panel(c, self.f, pan, key=self.sel, slot="cant-panel")
+        p = tp.Side(c, self.f, pan, key=self.sel, slot="cant-panel")
         p.title(name, self.size(self.sel))
         p.prose(why + ".", label=_("Why"), color=theme.AMBER, lines=4)
         p.prose(_("It's left as it is.") + " " + cant_convert_advice(self.system, self.items[self.sel][1]),
@@ -436,7 +435,7 @@ class CantConvertScreen(ListScreen):
 class CompressSystemScreen(ListScreen):
     """One system's games that could still be compressed: A queues one; the
     X Actions menu queues them all, or the picked ones (asks first: it can take hours)."""
-    ROWS, ROW_H = 9, 58
+    ROWS, ROW_H = 9, 56
     PICKS, PICK_WHAT, JUMP = True, "games", N_("A–Z")
 
     def __init__(self, app, system):
@@ -524,19 +523,18 @@ class CompressSystemScreen(ListScreen):
             text(c, self.f.h3, _("Nothing left to compress here."), (56, 86), theme.GREEN)
             return
         row = lambda cand: (self.title_of(cand), self.sub(cand), human_size(cand["size"]))   # noqa: E731
-        lst, pan = split(need_width(self.f, [row(cand) for cand in self.cands[:200]], mark=self.showing_picks()))
+        lst, pan = tp.split(need_width(self.f, [row(cand) for cand in self.cands[:200]], mark=self.showing_picks()))
         self.BUBBLE_AT = bubble_at(lst)
         n = len(self.cands)
-        list_head(c, self.f, lst, _n("%(n)s game to %(format)s", "%(n)s games to %(format)s", n) % {"n": "{:,}".format(n), "format": _v(self.cands[0]["label"])},
+        tp.head(c, self.f, lst, _n("%(n)s game to %(format)s", "%(n)s games to %(format)s", n) % {"n": "{:,}".format(n), "format": _v(self.cands[0]["label"])},
                   human_size(sum(x["size"] for x in self.cands)))
-        for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width):
+        for i, r, on in self.row_rects(tp.ROWS_TOP, x=lst.left, w=lst.width, gap=tp.ROW_GAP):
             cand = self.cands[i]
             title, sub, size = row(cand)
-            list_row(c, self.f, r, on, title, sub, size, mark=lambda ctr, cand=cand: self.draw_pick(c, cand, ctr),
+            tp.row(c, self.f, r, on, title, sub, size, mark=lambda ctr, cand=cand: self.draw_pick(c, cand, ctr),
                      slot="compress-system")
         cand = self.cands[self.sel]
-        p = Panel(c, self.f, pan, app=self.app, key=self.sel, slot="compress-system-panel")
-        p.actions(hint_actions(self))
+        p = tp.Side(c, self.f, pan, app=self.app, key=self.sel, slot="compress-system-panel")
         p.title(self.title_of(cand), self.sub(cand))
         if not cand["enabled"]:
             p.prose(needs_text(self.app, cand, "first"), lines=3)

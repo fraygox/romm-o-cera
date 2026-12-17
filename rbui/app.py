@@ -2096,10 +2096,10 @@ class App:
 
         def width(cs):
             return sum(18 + min(T(380), int(measure(self.fonts.h3, cr))) + 12 for cr in cs)
-        for i in range(len(crumbs) - 1):          # too long: the earliest crumbs give way first
-            if x + width(crumbs) <= rx - 24:
-                break
-            crumbs[i] = "…"
+        # too long: the earliest crumbs give way to one "…", the last two kept while they fit
+        if x + width(crumbs) > rx - 24:
+            tries = [["…"] + crumbs[k:] for k in range(1, len(crumbs))]
+            crumbs = next((t for t in tries if x + width(t) <= rx - 24), tries[-1] if tries else crumbs)
         for crumb in crumbs:
             text(c, self.fonts.h3, "›", (x, 32), theme.FAINT, "midleft")
             x += 18
@@ -2108,7 +2108,22 @@ class App:
         top.draw(c)
         if isinstance(top, ListScreen):
             top.draw_bubble(c)                 # the letter (or system) an L2/R2 jump landed on
-        # footer
+        self.draw_footer(c, top)
+        self.modal_from = len(self.targets)
+        if self.modal:
+            self.modal_hints = None
+            self.modal.draw(c)
+            if self.modal_hints:              # a dialog's choices: the hint bar names them, over its veil
+                rrect(c, theme.BG, (0, H - 46, W, 46), 0)
+                self.draw_footer(c, top, self.modal_hints)
+        self.draw_toasts(c)
+
+    modal_hints = None                 # the open dialog's choices, (token, label) each, as it last drew them
+
+    def draw_footer(self, c, top, modal_hints=None):
+        """The hint bar: what the screen's buttons do, the global ones at the right and the
+        version; modal_hints: a dialog's choices instead, without the global ones (they don't
+        act while it's open)."""
         hline(c, theme.LINE, (0, H - 46), (W, H - 46))
         # right side first (the two global buttons, then the version): the hints get what's left
         rx = W - 24
@@ -2119,7 +2134,9 @@ class App:
             globals_ = [g for g in globals_ if g[0] != "START"]     # Start means something else here
         if isinstance(top, DownloadsScreen):
             globals_ = [g for g in globals_ if g[0] != "SELECT"]
-        hints = top.hints()
+        if modal_hints:
+            globals_ = []
+        hints = modal_hints or top.hints()
         small = self.fonts.small
 
         def width(hs, gap=22):
@@ -2154,16 +2171,12 @@ class App:
             x0 = fx
             gw = button_glyph(c, self.fonts, btn, fx, H - 34)
             fx += gw + 8
-            r = text(c, small, label, (fx, H - 23), theme.DIM, "midleft")
+            r = text(c, small, label, (fx, H - 23), theme.TEXT, "midleft")
             if btn in TOKEN_ACTION:
                 self.hit((x0 - 8, H - 46, r.right - x0 + 16, 46), lambda a=TOKEN_ACTION[btn]: self.dispatch(a))
             if btn in TOKEN_BACK:                    # a two-way control: its left half goes the other way
                 self.hit((x0 - 8, H - 46, gw // 2 + 8, 46), lambda a=TOKEN_BACK[btn]: self.dispatch(a))
             fx = r.right + gap
-        self.modal_from = len(self.targets)
-        if self.modal:
-            self.modal.draw(c)
-        self.draw_toasts(c)
 
     TOAST_W = 900                  # the widest a toast's pill gets
 

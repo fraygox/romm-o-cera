@@ -133,7 +133,7 @@ def test_party_filter_shows_in_the_header(live, rb, monkeypatch):
     gl.reset()
     _pump(app, lambda: gl.total is not None)
     drawn = []
-    real = rb.games.text
+    real = rb.draw.text
 
     def spy(surf, font, s, *a, **k):
         drawn.append(s)
@@ -349,7 +349,7 @@ def test_recommended_for_you_on_home(live, rb, monkeypatch):
     rom = gl.items[0]
     assert gl.why[rom["id"]].startswith("Because you played ")
     drawn = []
-    real = rb.games.text
+    real = rb.draw.text
 
     def spy(surf, font, s, *a, **k):
         drawn.append(s)

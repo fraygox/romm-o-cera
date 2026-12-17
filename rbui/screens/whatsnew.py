@@ -2,7 +2,6 @@
 
 import rommlib
 from rommlib import tr as _, trn as _n, N_
-from rbui import theme
 from rbui.draw import scroll_nudge
 from rbui.screens.about import DocsScreen
 from rbui.screens.base import Screen
@@ -99,8 +98,6 @@ class WhatsNewScreen(Screen):
                     if self.failed or self.lines == [] else _("Reading the notes from GitHub…"), lines=3)
             self.over = False
         r = Side(c, f, pan, self.app, key="whatsnew", slot="whatsnew-right")
-        # (the hint bar's two, as buttons to tap: A is said once, not as a big button)
-        r.actions([("A", _("Continue"), self.done), ("X", _("Full notes on your phone"), self.full_notes)])
         nightly = rommlib.config_value(self.app.cfg, "update_channel") == "nightly"
         base, build = rommlib.version_parts(rommlib.VERSION_LABEL)     # a nightly's label won't fit a title
         r.title("v" + base, sub=build or None)

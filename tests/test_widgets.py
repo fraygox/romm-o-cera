@@ -265,16 +265,6 @@ def test_a_missing_cover_draws_a_placeholder(rb, app, fonts, monkeypatch):
     assert c.get_at((60, 210))[:3] == rb.BG2
 
 
-def test_the_backdrop_respects_the_memory_budget(rb, app, fonts, monkeypatch):
-    import pygame
-    _with_cover(app, 1)
-    rect = pygame.Rect(0, 64, rb.W, 300)
-    assert rb.backdrop(_canvas(rb), app, {"id": 1}, rect)
-    monkeypatch.setattr(rb.draw, "COVER_BUDGET", 4 << 20)
-    assert not rb.backdrop_fits(rect)
-    assert not rb.backdrop(_canvas(rb), app, {"id": 1}, rect)
-
-
 # ------------------------------------------------------------------ the verb, bars
 
 def test_the_game_verb_follows_the_games_state(rb, app, monkeypatch):
@@ -282,7 +272,6 @@ def test_the_game_verb_follows_the_games_state(rb, app, monkeypatch):
     monkeypatch.setattr(app, "rom_status", lambda r: ("remote", None))
     v = rb.game_verb(app, rom)
     assert (v["label"], v["kind"], v["detail"]) == ("Download", "go", "300.0 MB")
-    assert rb.game_note(app, rom) == "Saves to roms/psx."
     monkeypatch.setattr(app, "rom_status", lambda r: ("installed", None))
     assert rb.game_verb(app, rom)["kind"] == "play" and rb.game_verb(app, rom)["label"] == "Play now"
     job = types.SimpleNamespace(state=rb.rommlib.Job.DOWNLOADING, done_bytes=1, total_bytes=4, speed=1 << 20)
@@ -317,11 +306,12 @@ def test_meter_keeps_small_parts_visible_and_stripes_the_reserve(rb, fonts):
 
 def test_scrollbar_thumb_follows_the_position(rb, fonts):
     c = _canvas(rb)
+    thumb = rb.theme.mix(rb.LINE, rb.DIM, 0.55)            # a quiet grey, never the focus's accent
     rb.scrollbar(c, (100, 100, 4, 200), 0.25, 0.0)
-    assert c.get_at((101, 110))[:3] == rb.ACCENT and c.get_at((101, 290))[:3] == rb.LINE
+    assert c.get_at((101, 110))[:3] == thumb and c.get_at((101, 290))[:3] == rb.LINE
     c = _canvas(rb)
     rb.scrollbar(c, (100, 100, 4, 200), 0.01, 1.0)        # never thinner than min_h
-    assert c.get_at((101, 290))[:3] == rb.ACCENT and c.get_at((101, 278))[:3] == rb.ACCENT
+    assert c.get_at((101, 290))[:3] == thumb and c.get_at((101, 278))[:3] == thumb
     assert c.get_at((101, 120))[:3] == rb.LINE
 
 
@@ -355,17 +345,38 @@ def test_facts_take_a_colour_per_label(rb, fonts, monkeypatch):
     assert seen["GPL"] == rb.ACCENT_HI and seen["1 GB"] == rb.TEXT and seen["USA"] == rb.DIM
 
 
-def test_a_dialogs_buttons_are_verb_buttons(rb, app, monkeypatch):
-    kinds = []
-    real = rb.verb_button
+def test_a_dialogs_choices_show_their_buttons_and_the_hint_bar_names_them(rb, app, monkeypatch):
+    """A confirm keeps both choices on screen, each its pad button and its word (deleting: the
+    action in red, B keeps it), and the hint bar names the same two; A and B still do what they did."""
+    seen = []
+    real = rb.dialog_choice
 
-    def spy(c, f, rect, label, kind="go", *a, **k):
-        kinds.append((label, kind, k.get("glyph", "A")))
-        return real(c, f, rect, label, kind, *a, **k)
-    rb.patch(monkeypatch, "verb_button", spy)
-    d = rb.Confirm(app, "Delete?", "Gone for good.", "Delete", lambda: None, danger=True)
-    d.draw(app.canvas)
-    assert kinds == [("Delete", "danger", "A"), ("Keep", "quiet", "B")]       # deleting: B keeps it
+    def spy(c, f, rect, glyph, label, color):
+        seen.append((glyph, label, color))
+        return real(c, f, rect, glyph, label, color)
+    rb.patch(monkeypatch, "dialog_choice", spy)
+    done = []
+    d = rb.Confirm(app, "Delete?", "Gone for good.", "Delete", lambda: done.append(1), danger=True)
+    app.push(rb.Screen(app))
+    app.modal = d
+    app.draw()
+    assert seen == [("A", "Delete", rb.RED), ("B", "Keep", rb.DIM)]       # deleting: B keeps it
+    assert app.modal_hints == [("A", "Delete"), ("B", "Keep")]
+    d.action("back")
+    assert app.modal is None and not done
+    app.modal = d
+    d.action("ok")
+    assert done == [1] and app.modal is None
+
+
+def test_a_dialogs_hint_bar_taps_choose_too(rb, app):
+    done = []
+    app.push(rb.Screen(app))
+    app.modal = rb.Confirm(app, "Download?", "Lorem ipsum.", "Download", lambda: done.append(1))
+    app.draw()
+    r, fn = app.target_at((40, rb.H - 23))             # the hint bar's first entry: A Download
+    fn()
+    assert done == [1]
 
 
 # ------------------------------------------------------------------ wave 2: Game night, Backlog
@@ -379,14 +390,6 @@ def test_switch_and_switch_pill(rb, fonts):
     w = rb.switch_pill_width(fonts.body, "Only what's on this box")
     sw = rb.switch_pill(c, fonts.body, "Only what's on this box", (100, 100, w, 38), True)
     assert sw.right <= 100 + w and sw.left > 100 + rb.measure(fonts.body, "Only what's on this box")
-
-
-def test_player_dots_light_tonights_party(rb, fonts):
-    c = _canvas(rb)
-    x = rb.player_dots(c, fonts, 4, 2, (20, 30), "4 can play")
-    assert c.get_at((28, 30))[:3] == rb.theme.GREEN and c.get_at((28 + 2 * 24, 30))[:3] == rb.theme.LINE
-    assert x > 20 + 3 * 24 + 16 + rb.measure(fonts.small, "4 can play") - 1
-    assert rb.player_dots(c, fonts, 8, 8, (20, 80)) == 20 + 16 + 3 * 24        # four dots at most
 
 
 def test_meta_line_and_year(rb, app):
@@ -428,7 +431,7 @@ def test_list_row_thumb_and_status_tick(rb, fonts, monkeypatch):
     assert c.get_at((int(sr_left - 14), r.centery))[:3] != rb.theme.BG       # the tick before the status
 
 
-def test_panel_figure_legend_and_verb(rb, app, fonts):
+def test_panel_figure_legend_and_reserve(rb, app, fonts):
     c = _canvas(rb)
     p = rb.Panel(c, fonts, (800, 80, 400, 560), app=app)
     y0 = p.y
@@ -438,34 +441,11 @@ def test_panel_figure_legend_and_verb(rb, app, fonts):
     p.legend([(rb.theme.ACCENT, "12 fit now"), (None, "10 GB free")])
     assert p.y == y1 + 2 * 24 + 6
     tapped = []
-    vr = p.verb("Download 14", "go", "13.5 GB", glyph="Y", fn=lambda: tapped.append(1), foot=False)
+    vr = p.reserve(lambda: tapped.append(1), foot=False)
     assert vr.width == p.w and vr.height == rb.VERB_H and p.y == vr.bottom + 14
     assert any(t[0] == vr for t in app.targets)
-    fr = p.verb("Continue", fn=lambda: None)
+    fr = p.reserve(lambda: None)
     assert fr.top > vr.bottom and fr.bottom <= 80 + 560          # foot: pinned to the bottom
-
-
-@pytest.mark.parametrize("name", ["default", "dreamcast", "high_contrast_light", "paper"])
-def test_verb_button_labels_read_on_their_fill(rb, fonts, monkeypatch, name):
-    """A light theme's TEXT is dark: on the red or the accent the label takes ink_on(fill)."""
-    seen = {}
-    real = rb.draw.text
-
-    def spy(surf, font, s, pos, color=None, anchor="topleft", maxw=None):
-        seen[s] = color
-        return real(surf, font, s, pos, color, anchor, maxw)
-    rb.patch(monkeypatch, "text", spy)
-    rb.apply_theme(name)
-    try:
-        c = _canvas(rb)
-        rb.verb_button(c, fonts, (0, 0, 400, 52), "Delete", "danger")
-        rb.verb_button(c, fonts, (0, 60, 400, 52), "Download", "go", detail="1 GB")
-        assert seen["Delete"] == rb.ink_on(rb.RED) and seen["Download"] == rb.ink_on(rb.ACCENT)
-        assert seen["1 GB"] == rb.ink_on(rb.ACCENT)
-        if name == "dreamcast":
-            assert rb.ink_on(rb.RED) != rb.TEXT            # the case this fixes
-    finally:
-        rb.apply_theme("default")
 
 
 # ------------------------------------------------------------------ Welcome's pieces
@@ -486,48 +466,6 @@ def test_step_dot_notice_code_slots_and_row_chevron(rb, fonts):
     lr = pygame.Rect(100, 500, 400, 64)
     tx = rb.list_row(c, fonts, lr, True, "Type an API token instead", "x" * 200, chevron=True, slot="t-chev")
     assert tx == lr.left + 22
-
-
-def test_a_collection_tile_never_splits_a_word_and_a_focused_long_name_slides(rb, app, fonts, monkeypatch):
-    import pygame
-    monkeypatch.setattr(app, "cover", lambda rom: None)
-    drawn, slid = [], []
-    real_text = rb.text
-    rb.patch(monkeypatch, "text",
-             lambda surf, font, s, pos, *a, **k: drawn.append(s) or real_text(surf, font, s, pos, *a, **k))
-    rb.patch(monkeypatch, "marquee", lambda surf, font, s, pos, *a, **k: slid.append(s) or pygame.Rect(0, 0, 1, 1))
-    c = _canvas(rb)
-    r = pygame.Rect(48, 100, 88, rb.collection_tile_h(88))                # a small wall tile: "Role-Playing" is wider
-    rb.collection_tile(c, app, "Role-Playing", [], r)
-    assert len(drawn) == 1 and drawn[0].endswith("…") and "Role-Playing".startswith(drawn[0][:-1])   # cut, never split
-    drawn.clear()
-    rb.collection_tile(c, app, "Role-Playing", [], r, focused=True)       # focused: the whole word slides
-    assert slid == ["Role-Playing"] and drawn == []
-    slid.clear()
-    rb.collection_tile(c, app, "Couch Co-op & Party", [], r, focused=True)   # three lines' worth: slides as one
-    assert slid == ["Couch Co-op & Party"]
-    slid.clear()
-    rb.collection_tile(c, app, "Dolor Sit", [], r, focused=True)              # fits two lines: drawn still
-    assert slid == [] and drawn == ["Dolor Sit"]
-    assert c.get_at((r.right - 2, r.top + 88 + 6 + rb.TILE_LINE))[:3] == rb.BG   # no position bar at the edge
-
-
-def test_a_collection_tile_is_a_square_mosaic_over_its_name_with_the_box_line_along_its_foot(rb, app, fonts,
-                                                                                                monkeypatch):
-    import pygame
-    monkeypatch.setattr(app, "cover", lambda rom: None)
-    roms = [{"id": i, "name": "Lorem %d" % i, "platform_id": 7} for i in range(4)]
-    c = _canvas(rb)
-    side = 129
-    r = pygame.Rect(48, 100, side, rb.collection_tile_h(side))
-    m = rb.collection_tile(c, app, "Lorem Nights", roms, r, sub="3 of 10 here", frac=0.3)
-    assert m == pygame.Rect(48, 100, side, side)               # the art is a square across the top
-    assert c.get_at((60, m.bottom - 7))[:3] == rb.GREEN         # the on-box line, 30% of the way
-    assert c.get_at((m.right - 20, m.bottom - 7))[:3] != rb.GREEN
-    assert r.bottom - m.bottom >= 6 + 2 * rb.TILE_LINE + 18     # room for two lines and the sub
-    full = rb.collection_tile(c, app, "Lorem Nights", roms, r.move(200, 0), focused=True, sub="All 10 here", frac=1)
-    assert full == pygame.Rect(244, 96, side + 8, side + 8)     # lifted inside the ring; the tick, no bar
-    assert c.get_at((full.left + 12, full.bottom - 7))[:3] != rb.GREEN
 
 
 def test_a_mosaic_takes_a_records_own_covers_and_one_alone_fills_it(rb, app, fonts, monkeypatch):

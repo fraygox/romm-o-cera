@@ -235,13 +235,13 @@ MIX = {"favourites": False, "on_box": False, "playlists": [], "games": [],
        "mixes": [{"name": "Short ones", "on": False, "filters": {"max_minutes": 2}}]}
 
 
-def test_music_is_shelves_under_pills_and_browse_by(app, rb, monkeypatch):
+def test_music_is_shelves_under_browse_by_and_the_pills(app, rb, monkeypatch):
     rommlib.save_music_sources(MIX)
     juke = wall(app, rb, monkeypatch)
     games = app.api.music_all("games")
     assert [p["key"] for p in juke.pills()] == [("all",), "search", "menu"] and juke.pills()[2]["label"] == "Menu music: Off"
     rows = juke.rows()
-    assert [r["key"] for r in rows[:3]] == ["pills", "views", "lists"]
+    assert [r["key"] for r in rows[:3]] == ["views", "pills", "lists"]
     assert [li["key"] for li in rows[2]["items"]] == [("favourites",), ("playlist", 1), ("playlist", 2), ("mix", "Short ones")]
     assert juke.index and len(juke.index["albums"]) == len(games)         # the jukebox was read in the background
     by_system = groups(juke)
@@ -259,25 +259,12 @@ def test_music_is_shelves_under_pills_and_browse_by(app, rb, monkeypatch):
     juke.action("left")
     juke.action("left")
     assert juke.current()[1] is row["items"][0]
-    # up: your lists, Browse by, the pills
+    # up: your lists, the pills, Browse by (the head stays put while the shelves scroll under it)
     juke.action("up")
     assert juke.current()[0]["key"] == "lists" and juke.hints()[:3] == [("A", "Open"), ("X", "Play"), ("L R", "Browse by")]
     juke.draw(app.canvas)
     juke.action("up")
-    assert juke.at == "views" and juke.hints() == [("LEFT RIGHT", "Browse by"), ("B", "Back")]
-    juke.draw(app.canvas)
-    juke.action("right")                                              # on Browse by, left and right regroup at once
-    assert juke.view == 1 and juke.at == "views" and {g["key"][1] for g in groups(juke)} == {"genre"}
-    every = [it["rom_id"] for g in groups(juke) for it in g["items"]]
-    assert set(every) == {g["rom_id"] for g in games} and len(every) > len(games)      # a game sits under each of its genres
-    juke.draw(app.canvas)
-    juke.action("left")
-    juke.action("left")
-    assert juke.view == 0                                             # the first grouping is the end
-    juke.action("up")
     assert juke.at == "pills" and juke.hints()[0] == ("A", "Play")
-    juke.action("up")
-    assert juke.at == "pills"                                         # the top stays the top
     juke.action("right")
     assert juke.current()[1]["key"] == "search" and juke.hints()[0] == ("A", "Open")
     juke.draw(app.canvas)
@@ -288,6 +275,19 @@ def test_music_is_shelves_under_pills_and_browse_by(app, rb, monkeypatch):
     juke.action("ok")
     assert isinstance(app.stack[-1], rb.MusicScreen) and app.stack[-1].crumbs() == ["Music", "Menu music"]
     app.pop()
+    juke.action("up")
+    assert juke.at == "views" and juke.hints() == [("LEFT RIGHT", "Browse by"), ("B", "Back")]
+    juke.draw(app.canvas)
+    juke.action("up")
+    assert juke.at == "views"                                         # the top stays the top
+    juke.action("right")                                              # on Browse by, left and right regroup at once
+    assert juke.view == 1 and juke.at == "views" and {g["key"][1] for g in groups(juke)} == {"genre"}
+    every = [it["rom_id"] for g in groups(juke) for it in g["items"]]
+    assert set(every) == {g["rom_id"] for g in games} and len(every) > len(games)      # a game sits under each of its genres
+    juke.draw(app.canvas)
+    juke.action("left")
+    juke.action("left")
+    assert juke.view == 0                                             # the first grouping is the end
     # L and R regroup from anywhere; from a group's shelf the focus goes to the new grouping's first shelf
     for _ in range(3):
         juke.action("down")
@@ -315,7 +315,7 @@ def test_music_is_shelves_under_pills_and_browse_by(app, rb, monkeypatch):
     for _ in range(60):
         juke.action("up")
     juke.draw(app.canvas)
-    assert juke.at == "pills" and juke.off == 0
+    assert juke.at == "views" and juke.off == 0
 
 
 def test_shelves_for_whats_on_this_box_and_whats_new(app, rb, monkeypatch):
@@ -565,10 +565,10 @@ def test_a_token_that_cant_read_lists_still_plays_everything_else(app, rb, fast_
     app.api = rommlib.Api(fast_mock_url, "demo-no-lists")
     juke = wall(app, rb, monkeypatch)
     assert juke.lists() == [] and "playlists.read" in juke.lists_why        # no favourites, no playlists; the screen says why
-    assert [r["key"] for r in juke.rows()][:2] == ["pills", "views"] and "lists" not in [r["key"] for r in juke.rows()]
+    assert [r["key"] for r in juke.rows()][:2] == ["views", "pills"] and "lists" not in [r["key"] for r in juke.rows()]
     juke.draw(app.canvas)
     juke.action("up")
-    assert juke.at == "views"                                         # nothing between the shelves and Browse by to stop on
+    assert juke.at == "pills"                                         # no lists between the shelves and the head
     juke.action("down")
     assert juke.current()[0] is groups(juke)[0]
     juke.action("x")

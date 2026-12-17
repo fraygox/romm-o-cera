@@ -113,20 +113,20 @@ def _make(rb, app, name, n, monkeypatch=None):
 
 # name: (ROWS, first row's y, ROW_H, gap below each row box)
 GEOMETRY = {
-    "LeftoversScreen": (9, 124, 56, 4),
-    "InstalledScreen": (10, 124, 54, 4),
-    "CompressSystemScreen": (9, 124, 58, 4),
-    "CompressScreen": (9, 124, 58, 4),
+    "LeftoversScreen": (9, 125, 56, 6),
+    "InstalledScreen": (9, 125, 56, 6),
+    "CompressSystemScreen": (9, 125, 56, 6),
+    "CompressScreen": (9, 125, 56, 6),
     "BiosScreen": (9, 125, 56, 6),
-    "FreeUpScreen": (9, 124, 56, 4),
+    "FreeUpScreen": (9, 125, 56, 6),
     "UnseenScreen": (9, 125, 56, 6),
     "ConversionsScreen": (9, 125, 56, 6),
     "AuditScreen": (9, 125, 56, 6),
 }
 # the list's x and width where it isn't the whole screen (a panel beside it); "split": as wide as
 # its rows need (layout.split), the panel taking the rest
-XW = {"InstalledScreen": (32, 676), "LeftoversScreen": "split", "UnseenScreen": (48, 712), "CompressScreen": "split",
-      "CompressSystemScreen": "split", "ConversionsScreen": (48, 712), "BiosScreen": (48, 712), "FreeUpScreen": "split"}
+XW = {"InstalledScreen": (48, 712), "LeftoversScreen": (48, 712), "UnseenScreen": (48, 712), "CompressScreen": (48, 712),
+      "CompressSystemScreen": (48, 712), "ConversionsScreen": (48, 712), "BiosScreen": (48, 712), "FreeUpScreen": (48, 712)}
 # (the tool screens' fixed grid, rbui/widgets/toolpage.py: a 712-wide list at the margin, the column from 800)
 
 
@@ -793,8 +793,8 @@ def test_page_hints_and_left_right_on_every_list(app, rb, monkeypatch):
 
 def test_games_from_romm_sorts_and_offers_the_game_list_menu(app, rb, monkeypatch):
     """Games from RomM: Y sorts (biggest, name, newest); A opens the game's page once RomM's
-    record is here (else a menu with Delete only); the panel shows RomM's record and its
-    button opens the game list's menu, plus More like this."""
+    record is here (else a menu with Delete only); the side column shows RomM's record and a tap
+    on it opens the game list's menu, plus More like this."""
     app.platform_by_id = {1: {"_system": "gba", "id": 1, "name": "GBA"}}
     recs = {}
     monkeypatch.setattr(app, "detail", lambda rom: recs.get(rom["id"]))
@@ -810,20 +810,51 @@ def test_games_from_romm_sorts_and_offers_the_game_list_menu(app, rb, monkeypatc
     assert [i["id"] for i in scr.items] == [0, 1, 2] and ("Y", "Newest first") in scr.hints()
     scr.action("ok")                                      # RomM's record not here yet: delete only
     m = app.modal
-    assert [(e[0], bool(e[2])) for e in m.entries] == [("Delete from this box", True), ("Download again", False),
-                                                       ("More like this", False)]
-    assert m.entries[1][1] == "Looking it up in RomM…"
+    assert [(e[0], bool(e[2])) for e in m.entries if e] == [("More like this", False), ("Delete from this box", True),
+                                                             ("Download again", False)]
+    assert m.entries[3][1] == "Looking it up in RomM…"
     app.modal = None
     _frame(app, scr)
     recs[0] = {"id": 0, "name": "Game B", "fs_name": "Game B.gba", "platform_id": 1, "fs_size_bytes": 5}
     rects = _frame(app, scr)
-    assert (752, 580, 472, 52) in rects                   # the game panel's action area (as in a game list)
-    tap = next(fn for r, fn in app.targets if tuple(r) == (752, 580, 472, 52))
+    assert (800, 81, 432, 581) in rects                   # the side column with RomM's record (the tool screens')
+    tap = next(fn for r, fn in app.targets if tuple(r) == (800, 81, 432, 581))
     tap()                                                 # tapped: the game's menu at once
     assert isinstance(app.modal, rb.ManageMenu)
-    assert [e[0] for e in app.modal.entries] == ["Play now", "Delete from this box", "Download again",
-                                                 "More like this"]
+    assert [e and e[0] for e in app.modal.entries] == ["Play now", "More like this", None, "Delete from this box",
+                                                       "Download again"]
     app.modal = None
     scr.action("ok")                                      # A: the game's page, deletes reload this list
     page = app.stack[-1]
     assert isinstance(page, rb.GameScreen) and page.rom is recs[0] and page.then == scr.load
+
+
+def test_a_check_row_whose_line_needs_two_lines_grows(app, rb, monkeypatch):
+    """Check games: the door's (or the notes') line takes two lines in a taller row when it's too
+    long for one, the rows under it moving down; never when that would push the last past the foot."""
+    import pygame
+    scr, _ = _make(rb, app, "AuditScreen", 4, monkeypatch)
+    app.push(scr)
+    lst = pygame.Rect(48, 81, 712, 581)
+    rows = [r for _i, r, _on in rb.tall_rows(scr, lst, lambda i: 20 if i == 1 else 0)]
+    assert rows[1].height == rows[0].height + 20 and rows[2].top == rows[1].bottom + 6
+    rows = [r for _i, r, _on in rb.tall_rows(scr, lst, lambda i: 999)]
+    assert len({r.height for r in rows}) == 1
+
+
+def test_two_line_extra_only_for_a_line_that_takes_two(app, rb):
+    f = app.fonts
+    assert rb.two_line_extra(f, 56, 600, "Short") == 0
+    two = "Archives a system doesn't take, games in the wrong folder, and more words to wrap it"
+    w = int(rb.measure(f.small, two) * 0.7)
+    assert rb.two_line_extra(f, 56, w, two) > 0
+    assert rb.two_line_extra(f, 56, w // 3, two) == 0              # three lines' worth: it slides
+
+
+def test_a_bulk_options_line_takes_two_lines_when_long(app, rb):
+    m = rb.BulkDownload(app, "Download this whole list?", roms=[], whole=False)
+    assert m.opt_lines("Short") == ["Short"] and m.opt_h("Short") == 60
+    long_ = "Pick games on this box to delete, then it goes on from here with the rest of the list " * 3
+    assert len(m.opt_lines(long_)) == 1                   # three lines' worth: one line that slides
+    two = "Pick games on this box to delete; then it goes on from here with the rest of what you picked"
+    assert len(m.opt_lines(two)) == 2 and m.opt_h(two) > 60

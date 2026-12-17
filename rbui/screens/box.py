@@ -6,8 +6,8 @@ import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
 from rbui import theme
-from rbui.theme import T, W
-from rbui.draw import card, fit_line, hatch, leading, meter, rrect, text
+from rbui.theme import mix, T, W
+from rbui.draw import card, fit_line, hatch, leading, measure, meter, rrect, text
 from rbui.screens.base import Screen
 from rbui.screens.box_data import (bios_pill, bios_rows, conversion_rows, conversion_status, disk_space,
                                    games_count, installed_games, pending_roms, RESULT_LABELS, short_reason, space_bar,
@@ -20,14 +20,15 @@ from rbui.screens.bios import BiosScreen
 from rbui.screens.check import (AuditScreen, CheckScreen, check_counts, DOOR, not_fully_checked, unmatched_line,
                                 unverified_line)
 from rbui.modals import InfoDialog
+from rbui.widgets.gamegrid import short_platform
 from rbui.widgets.hero import day
 from rbui.widgets.spotlight import hero_rect, hero_words, M, tab_row, whole_sentences
-from rbui.widgets.spotlist import (cover_lead, door_h, door_row, list_message, list_top, needs_mark, row_pitch,
+from rbui.widgets.spotlist import (cover_lead, door_h, door_row, list_message, list_top, row_pitch,
                                    row_rect, rows_fit, spot_row, tab_y, CONTENT_BOTTOM)
 
 COL2 = 624                    # the second column (Space, Game info)
 LEFT_W = 540                  # the first column's width: the hero's words column
-DRIVE = pygame.Rect(640, 0, W - M - 640, 20)       # the drive's bar in the hero's art area (top: hero top + 26)
+DRIVE = pygame.Rect(624, 0, W - M - 624, 20)       # the drive's bar in the hero's art area (top: hero top + 26)
 
 
 class OnThisBoxScreen(Screen):
@@ -300,7 +301,7 @@ class OnThisBoxScreen(Screen):
                         _("All good on %s") % when), None
             bits = ([_n("%s damaged", "%s damaged", dmg) % "{:,}".format(dmg)] if dmg else []) + \
                 ([_n("%s can't be read", "%s can't be read", unread) % "{:,}".format(unread)] if unread else []) + \
-                ([_n("%s differ from RomM", "%s differ from RomM", dif) % "{:,}".format(dif)] if dif else [])
+                ([_n("%s differs from RomM", "%s differ from RomM", dif) % "{:,}".format(dif)] if dif else [])
             return ", ".join(bits), theme.RED if dmg or unread else theme.AMBER
         if key == "compress":
             if self.compress is None:
@@ -362,7 +363,9 @@ class OnThisBoxScreen(Screen):
         if a.get("findings"):
             n = len(a["findings"])
             head = _n("%s game needs you", "%s games need you", n) % "{:,}".format(n)
-            return "needs", "%s: %s" % (head, self.verdict("check")[0])
+            # what to do about it: the Checks tab says what each one is and what A does
+            return "needs", _("%(head)s: %(what)s. Checks says what to do.") % {"head": head,
+                                                                               "what": self.verdict("check")[0]}
         for key in ("bios", "conv", "space"):
             line, col = self.verdict(key)
             if col in (theme.ACCENT_HI, theme.RED, theme.AMBER) and (key != "space" or disk_space(self.app.cfg)[0]):
@@ -413,8 +416,8 @@ class OnThisBoxScreen(Screen):
         if time.time() - self.conv_at > 1.0:
             self.convs, self.conv_at = conversion_rows(), time.time()
         hero = hero_rect("compact")
-        self.draw_hero(c, hero)
-        ty = tab_y(hero)
+        bottom = self.draw_hero(c, hero)
+        ty = min(tab_y(hero), int(bottom) + T(30))       # the tabs under what the hero shows, no dead band
         tabs = [(k, _v(lab), self.counts_for(k)) for k, lab in self.TABS]
         tab_row(c, self.f, ty, tabs, self.tab, self.tab_note(self.tab), app=self.app, on_tap=self.tap_tab)
         getattr(self, "draw_" + self.tab)(c, list_top(ty))
@@ -423,10 +426,9 @@ class OnThisBoxScreen(Screen):
         f = self.f
         total, free, keep = disk_space(self.app.cfg)
         if not total:
-            hero_words(c, f, hero, _("Can't read the drive"), "roms/", size="compact",
-                       body=_("The games folder's drive didn't answer. Check that it's plugged in, then come back here."),
-                       state=("failed", _("Space unknown"), None))
-            return
+            return hero_words(c, f, hero, _("Can't read the drive"), "roms/", size="compact",
+                              body=_("The games folder's drive didn't answer. Check that it's plugged in, then come "
+                                     "back here."), state=("failed", _("Space unknown"), None))
         if free < keep:
             body = _("Downloads wait until there's room: %s is kept free.") % human_size(keep)
         else:
@@ -435,19 +437,16 @@ class OnThisBoxScreen(Screen):
         mark = {"needs": "failed", "busy": "busy", "here": "here"}[kind]
         y = hero_words(c, f, hero, _("%s free") % human_size(free), _("of %s on this box") % human_size(total),
                        body=body, size="compact", state=(mark, words, None))
-        if kind == "needs":                     # the needs-you mark over state_line's plain red dot
-            bh = f.body.get_height() / theme.K
-            needs_mark(c, (M + 6, y - bh / 2), 8)
         bar = DRIVE.move(0, hero.top + 26)
         if self.storage is None:
             meter(c, bar, [((total - free) / total, theme.SYSTEM_COL)], track=theme.BG2, least=3,
                   reserve=min(keep, total) / total)
-            text(c, f.small, _("Measuring every system…"), (bar.left, bar.bottom + 16), theme.DIM)
-            return
+            r = text(c, f.small, _("Measuring every system…"), (bar.left, bar.bottom + 16), theme.DIM)
+            return max(y, r.bottom)
         parts = space_parts(self.storage, total, free)
         space_bar(c, f, bar, parts, total, free, keep, legend=False)
-        drive_legend(c, f, pygame.Rect(bar.left, bar.bottom + 14, bar.width, hero.bottom - 14 - bar.bottom - 14),
-                     parts, free, keep, total)
+        return max(y, drive_legend(c, f, pygame.Rect(bar.left, bar.bottom + 14, bar.width,
+                                                     hero.bottom - 14 - bar.bottom - 14), parts, free, keep, total))
 
     def window(self, key, i, n, count):
         """The first row shown of a list of count rows with room for n, row i in view."""
@@ -463,7 +462,7 @@ class OnThisBoxScreen(Screen):
             th = max(24, h * n // count)
             y = top + (h - th) * s // max(1, count - n)
             rrect(c, theme.LINE, (x, top, 3, h), 1)
-            rrect(c, theme.ACCENT, (x, y, 3, th), 1)
+            rrect(c, mix(theme.LINE, theme.DIM, 0.55), (x, y, 3, th), 1)     # (as every scrollbar: neutral)
 
     # -- one column of List-look rows (Games, Compress, BIOS, Checks, Conversions)
     def draw_list(self, c, top, rows, draw_row, empty=None):
@@ -504,7 +503,7 @@ class OnThisBoxScreen(Screen):
             rec = app.details.get(g["id"])       # (a cover asked before its record is in would stay missing)
             lead = cover_lead(app, dict(rec, id=g["id"])) if rec else quiet_lead
             spot_row(c, self.f, r, on, g["name"], lead=lead, size=human_size(g["size"]),
-                     meta=app.system_name(g["system"]) if g["system"] else "", slot="box-game")
+                     meta=short_platform(app.system_name(g["system"])) if g["system"] else "", slot="box-game")
         self.draw_list(c, top, rows, row, (_("Nothing downloaded with RomM-o-Cera yet"),
                                            _("Games copied over another way are in Space, under Free up space.")))
 
@@ -561,7 +560,7 @@ class OnThisBoxScreen(Screen):
                 problem = it["problem"].split(" · ")[0]
                 bad = it["severity"] == "damaged" or it.get("io_error")
                 st = ("mark", "needs", problem, theme.RED) if bad else ("words", problem, theme.AMBER)
-                spot_row(c, f, r, on, name, meta=app.system_name(it["system"]), state=st, state_w=440,
+                spot_row(c, f, r, on, name, meta=short_platform(app.system_name(it["system"])), state=st, state_w=440,
                          meta_w=170, slot="box-finding")
         if rows and rows[0][0] == "checknow":
             r = pygame.Rect(M, top, LEFT_W, door_h())
@@ -652,7 +651,10 @@ class OnThisBoxScreen(Screen):
             r = pygame.Rect(M - 10, y + (p - s) * pitch, LEFT_W + 20, pitch - 4)
             card(c, r, on, 8, bg=theme.BG)
             self.app.hit(r, lambda k=k: self.tap_row("space", k))
-            fit_line(c, app.system_name(it["system"]), (M, r.centery - bh / 2), theme.TEXT if on else theme.DIM, 188,
+            name = app.system_name(it["system"])
+            if measure(f.small, name) > 188:                      # never cut while a short name says it whole
+                name = short_platform(name)
+            fit_line(c, name, (M, r.centery - bh / 2), theme.TEXT if on else theme.DIM, 188,
                      (f.body, f.small), bg=theme.PANEL_HI if on else theme.BG, slot=("box-sys", it["system"]))
             meter(c, (M + 200, r.centery - 2, 236, 4), [(it[key] / big, col) for key, col, _lab in theme.SPACE_PARTS],
                   track=theme.LINE, least=3)
@@ -678,8 +680,9 @@ class OnThisBoxScreen(Screen):
             text(c, f.body, _("Looking…"), (COL2, y), theme.DIM)
             return
         systems = [(k, it) for k, (kind, it) in enumerate(rows) if kind == "infosys"]
-        if not systems:
-            text(c, f.body, _("No games on this box yet."), (COL2, y), theme.DIM)
+        if not systems:                         # (games here, but on systems RomM hasn't: not "no games")
+            text(c, f.body, _("None of the systems with games here is in RomM.") if self.counts
+                 else _("No games on this box yet."), (COL2, y), theme.DIM, maxw=W - M - COL2)
             return
         pitch = row_pitch()
         n = max(1, int((CONTENT_BOTTOM - y + 5) // pitch))
@@ -695,15 +698,23 @@ class OnThisBoxScreen(Screen):
 
 def drive_legend(c, f, rect, parts, free, keep, total):
     """The drive bar's key in two columns (rows T(26) apart, as many as rect holds): a swatch, the
-    label in small DIM (a size smaller, then sliding, when long), the size small TEXT at the right."""
+    label in small DIM (sliding, when long), the size small TEXT at the right. The columns share
+    the width as their words need it. Returns the bottom of the last row."""
     items = [(_v(lab), n, col) for _key, col, lab, n in parts if n] + \
         [(_("Free for downloads"), max(0, free - keep), None), (_("Kept free"), min(keep, total), "hatch")]
-    colw = (rect.width - 32) // 2
     pitch = T(26)
     rows = max(1, int(rect.height // pitch))
+    items = items[:2 * rows]
     sh = f.small.get_height() / theme.K
-    for i, (lab, n, col) in enumerate(items[:2 * rows]):
-        x, y = rect.left + (i % 2) * (colw + 32), rect.top + (i // 2) * pitch
+    need = [max([22 + measure(f.small, lab) + 12 + measure(f.small, human_size(n))
+                 for k, (lab, n, _c) in enumerate(items) if k % 2 == side] or [1]) for side in (0, 1)]
+    room = rect.width - 24
+    w0 = int(min(max(room * need[0] / sum(need), room - need[1]), need[0])) if sum(need) > room else \
+        (room // 2 if max(need) <= room // 2 else need[0])
+    colws = (w0, room - w0)
+    for i, (lab, n, col) in enumerate(items):
+        x, y = rect.left + (i % 2) * (colws[0] + 24), rect.top + (i // 2) * pitch
+        colw = colws[i % 2]
         sw = pygame.Rect(x, y + (sh - 12) / 2, 12, 12)
         if col == "hatch":
             rrect(c, theme.BG2, sw, 3)
@@ -715,20 +726,12 @@ def drive_legend(c, f, rect, parts, free, keep, total):
             rrect(c, col, sw, 3)
         size = human_size(n)
         sr = text(c, f.small, size, (x + colw, y), theme.TEXT, "topright")
-        fit_line(c, lab, (x + 22, y), theme.DIM, sr.left - 12 - (x + 22), (f.small, f.tiny), bg=theme.BG,
+        fit_line(c, lab, (x + 22, y), theme.DIM, sr.left - 12 - (x + 22), (f.small,), bg=theme.BG,
                  slot=("drive-legend", i))
+    return rect.top + ((len(items) + 1) // 2 - 1) * pitch + sh
 
 
 def quiet_lead(c, r):
     """A row's cover while RomM's record of the game is still on its way: a quiet box."""
     rrect(c, theme.BG2, (r.left + 6, r.top + 4, 24, r.height - 8), 3)
 
-
-def and_more(n):
-    """'and 12 more'."""
-    return _n("and %s more", "and %s more", n) % "{:,}".format(n)
-
-
-def more_systems(n):
-    """'and 3 systems more'."""
-    return _n("and %s system more", "and %s systems more", n) % "{:,}".format(n)

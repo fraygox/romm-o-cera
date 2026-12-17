@@ -164,3 +164,53 @@ def test_wrapped_text_steps_with_air_at_every_text_size(rb, monkeypatch, size, s
         assert rb.leading(f.body, 28) == max(rb.theme.T(28), rb.leading(f.body))
     finally:
         rb.theme.set_text_size("default")
+
+
+# ---- state marks: shapes, not colours
+
+def test_every_state_mark_is_its_own_shape_even_in_one_colour(rb, monkeypatch):
+    """Each state (here, absent, part here, downloading, waiting, paused, failed, no system) reads
+    without colour: drawn with every colour the same, no two marks leave the same pixels."""
+    import pygame
+    pygame.init()
+    monkeypatch.setattr(rb.theme, "K", 2.0)
+    for k in ("GREEN", "RED", "AMBER", "BLUE", "DIM", "FAINT", "LINE", "TEXT"):
+        monkeypatch.setattr(rb.theme, k, (255, 255, 255))
+    monkeypatch.setattr(rb.theme, "BG", (0, 0, 0))
+    seen = {}
+    kinds = [k for k in rb.spotlight.STATE_MARKS if k != "warn"]        # (warn: failed's shape in AMBER)
+    for kind in kinds:
+        surf = pygame.Surface((40, 40))
+        surf.fill((0, 0, 0))
+        rb.spotlight.state_mark(surf, kind, (10, 10), 7, frac=0.5 if kind == "busy" else None)
+        seen[kind] = pygame.image.tobytes(surf, "RGB")
+    for a in kinds:
+        for b in kinds:
+            if a < b:
+                assert seen[a] != seen[b], (a, b)
+
+
+def test_a_game_not_here_says_how_to_get_it(rb, monkeypatch):
+    """Home and lists: A opens the page "to download"; the state line says what downloading takes."""
+    sp = rb.spotlight
+
+    class App:
+        def rom_bytes(self, rom):
+            return 512 * 1024
+    monkeypatch.setattr(sp, "_game_case", lambda app, rom, status=None: ("missing", "nes", None, 0))
+    assert sp.a_verb(App(), {}) == "Open to download"
+    assert sp.game_mark(App(), {}, free=10 << 30) == ("absent", "Not on this box: 512 KB to download, 10.0 GB free",
+                                                         None)
+    assert sp.game_mark(App(), {}, free=100)[1] == "Not on this box: 512 KB to download, more than the 100 B free here"
+
+
+def test_home_counts_the_games_on_this_box_as_on_this_box_does(rb, tmp_path):
+    """One number: a multi-disc set is one game, a record whose files are gone is none."""
+    a, b = tmp_path / "a.chd", tmp_path / "b1.chd"
+    a.write_bytes(b"x")
+    b.write_bytes(b"x")
+    g = {"id": 9, "rom_ids": [2, 3], "base": "B"}
+    snap = {"1": {"paths": [str(a)]}, "2": {"paths": [str(b)], "group": g}, "3": {"paths": [str(b)], "group": g},
+            "4": {"paths": [str(tmp_path / "gone.chd")]}}
+    from rbui.screens.box_data import box_game_count
+    assert box_game_count(snap) == 2

@@ -113,11 +113,8 @@ def busy_bar(c, rect, frac):
 
 
 def alert_mark(c, center, r=8):
-    """Needs you: a RED disc with a BG bar (a failed download)."""
-    x, y = center
-    circle(c, theme.RED, (x, y), r)
-    rrect(c, theme.BG, (x - 1, y - r * 0.6, 2, r * 0.7), 1)
-    rrect(c, theme.BG, (x - 1, y + r * 0.3, 2, 2), 1)
+    """Needs you: state_mark's "failed" (a RED disc with an exclamation mark: a failed download)."""
+    state_mark(c, "failed", center, r - 1)
 
 
 def game_tile(c, app, rom, rect, focused, exc, picked=None):
@@ -149,7 +146,8 @@ def row_box(c, rect, focused, radius=8):
 
 def game_row(c, app, rom, rect, focused, exc, col="", picked=None, slot="game-row"):
     """A game in the List look: a 24-wide cover, the title (body; it slides when focused and too
-    long), then from the right: the size (small DIM), the exception (the tick and "Here", a bar and
+    long), then from the right: the size (small DIM), the exception (the tick and "Here", or the
+    empty ring and "Not here" in a list where most are here, a bar and
     its percent, the red mark and why, or words such as "Waits for space" in exc[3]'s colour) and
     col (the region or the platform's short name, small DIM). picked True/False: a pick box in the
     cover's place."""
@@ -169,9 +167,11 @@ def game_row(c, app, rom, rect, focused, exc, col="", picked=None, slot="game-ro
         text(c, f.small, size, (r.right - 14, cy), theme.DIM, "midright")
     sx = r.right - 14 - SIZE_W - STATE_W
     kind = exc[0] if exc else None
-    if kind == "here":
-        state_mark(c, "here", (sx + 8, cy))
-        text(c, f.small, exc[1], (sx + 22, cy), theme.TEXT, "midleft", maxw=STATE_W - 26)
+    if kind in ("here", "absent"):
+        state_mark(c, kind, (sx + 8, cy))
+        if exc[1]:
+            text(c, f.small, exc[1], (sx + 22, cy), theme.TEXT if kind == "here" else theme.DIM, "midleft",
+                 maxw=STATE_W - 26)
     elif kind == "busy":
         meter(c, (sx, cy - 2, 90, 4), [(max(0.0, min(1.0, exc[2] or 0.0)), theme.BLUE)])
         fit_line(c, exc[1], (sx + 100, cy), theme.DIM, STATE_W - 104, (f.small, f.tiny), "midleft", bg=bg,
@@ -180,14 +180,16 @@ def game_row(c, app, rom, rect, focused, exc, col="", picked=None, slot="game-ro
         alert_mark(c, (sx + 8, cy), 7)
         fit_line(c, exc[1], (sx + 22, cy), theme.RED, STATE_W - 26, (f.small, f.tiny), "midleft", bg=bg,
                  slot=(slot, "failed", rom["id"]))
-    elif kind == "words":
-        fit_line(c, exc[1], (sx, cy), exc[3] if len(exc) > 3 else theme.DIM, STATE_W - 4, (f.small, f.tiny),
+    elif kind == "words":                     # a wait (AMBER) has the clock mark, the rest "none"'s
+        state_mark(c, "waiting" if len(exc) > 3 and exc[3] == theme.AMBER else "none", (sx + 8, cy))
+        fit_line(c, exc[1], (sx + 22, cy), exc[3] if len(exc) > 3 else theme.DIM, STATE_W - 26, (f.small, f.tiny),
                  "midleft", bg=bg, slot=(slot, "words", rom["id"]))
     left = sx - 24
     if col:
         left = text(c, f.small, col, (sx - 24, cy), theme.DIM, "midright", maxw=260).left
     tx = r.left + 44
-    marquee(c, f.body, rom_title(rom), (tx, cy), theme.TEXT, maxw=max(40, left - 24 - tx), focused=focused,
+    marquee(c, f.body, rom_title(rom), (tx, cy), theme.TEXT if focused else theme.DIM, maxw=max(40, left - 24 - tx),
+            focused=focused,
             anchor="midleft", key=rom["id"], bg=bg, slot=slot)
     return r
 

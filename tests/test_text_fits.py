@@ -115,7 +115,7 @@ def test_a_menu_row_slides_its_long_lines_only_when_focused(ui, rb, monkeypatch)
 
 def test_the_text_size_applies_live_and_default_keeps_the_layout_it_had(ui, rb):
     """Settings, Appearance, Text size: the fonts are made again at once and a list's rows grow
-    (fewer of them in the same room); Default is the layout made without text sizes."""
+    (fewer of them in the same room); the layout's numbers are written at 1.0 (tests run there)."""
     app = ui
     body0 = app.fonts.body.get_height()
 
@@ -125,7 +125,7 @@ def test_the_text_size_applies_live_and_default_keeps_the_layout_it_had(ui, rb):
     st = rb.SettingsScreen(app)
     app.push(st)
     try:
-        for key, scale in (("large", 1.15), ("xlarge", 1.3)):
+        for key, scale in (("large", 1.2), ("xlarge", 1.3)):
             app.cfg["text_size"] = key
             app.apply_text_size()
             assert rb.theme.TEXT_SCALE == scale and app.fonts.body.get_height() > body0

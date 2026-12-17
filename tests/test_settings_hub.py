@@ -48,7 +48,7 @@ def test_a_opens_the_section_and_b_comes_back_to_its_row(ui, rb):
     st.action("ok")
     assert st.current()[1] == "Downloads" and keys(st)[st.sel] == "hours"
     assert st.crumbs() == ["Settings", "Downloads"] and st.selectable() == st.current()[2]
-    assert ("L R", "Section") in st.hints() and ("A", "Change") in st.hints()
+    assert not any(t == "L R" for t, _l in st.hints()) and ("A", "Change") in st.hints()   # the tab row says it
     st.action("down")
     assert keys(st)[st.sel] == "keepfree"
     st.action("back")

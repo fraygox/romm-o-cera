@@ -86,7 +86,7 @@ def test_a_on_a_row_opens_the_page_and_picking_still_picks(rb, app):
     gl.picking = True
     gl.action("ok")
     assert app.stack[-1] is gl and gl.pick_count() == 1
-    assert ("A", "Open") in rb.GameListScreen(app, "Games", static=roms).hints()
+    assert ("A", "Open to download") in rb.GameListScreen(app, "Games", static=roms).hints()
 
 
 def test_a_then_a_downloads(rb, app, monkeypatch):
@@ -317,7 +317,7 @@ def test_a_and_the_state_line_agree_in_every_state(rb, app, monkeypatch):
     d.jobs.insert(0, other)
     d.hold = False
     app.cfg["download_hours"] = ""
-    assert page.state()[1:4] == ("Pause", "busy", "In the download queue, 1 ahead of it")
+    assert page.state()[1:4] == ("Pause", "waiting", "In the download queue, 1 ahead of it")
     d.jobs.remove(other)
     j.state, j.message = J.FAILED, "RomM error HTTP 503."
     assert page.state()[1:4] == ("Retry download", "failed", "Download failed: RomM error HTTP 503")
@@ -344,3 +344,17 @@ def test_about_scrolls_when_it_holds_more_than_fits(rb, app, monkeypatch):
     page.tab = "notes"
     page.action("up")                                       # only About scrolls
     assert page.about_off == page.about_max
+
+
+def test_about_shows_only_whole_lines_and_rows(rb):
+    """About never shows a line or row cut at its foot: it scrolls by whole ones."""
+    units = [(30, 24)] * 3 + [(34, 26)] * 4                 # three summary lines, four fact rows
+    assert rb.about_scroll_max(units, 500) == 0        # all fit: nothing to scroll
+    m = rb.about_scroll_max(units, 100)
+    y, shown = 0, 0
+    for step, ink in units[m:]:
+        if y + ink > 100:
+            break
+        y, shown = y + step, shown + 1
+    assert m + shown == len(units)                          # scrolled to the end, the last row shows whole
+    assert rb.about_scroll_max(units, 140) < m

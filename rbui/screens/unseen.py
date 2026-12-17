@@ -6,10 +6,10 @@ from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import pads, theme
 from rbui.screens.base import ListScreen
 from rbui.screens.box_data import work_begin, work_end, work_step
-from rbui.modals import ActionMenu, Confirm
-from rbui.widgets.layout import bubble_at, hint_actions
-from rbui.widgets.toolpage import (head as list_head, message, need_mark, row as list_row, ROW_GAP, ROWS_TOP,
-                                  Side as Panel, split)
+from rbui.modals import ActionMenu, Confirm, danger_row, deletes_sentence
+from rbui.widgets.layout import bubble_at
+from rbui.widgets.toolpage import (head as list_head, message, need_mark, row as list_row,
+                                  Side as Panel, split, tall_rows, two_line_extra)
 
 
 class UnseenScreen(ListScreen):
@@ -99,6 +99,7 @@ class UnseenScreen(ListScreen):
                    extra) if extra else
                 _("Deletes {files} ({size}). Saves and states stay. This can't be undone.")).format(
             files=files, size=human_size(size), n=extra)
+        body = deletes_sentence([os.path.basename(it["path"]) for it in todo]) + body
         app.modal = Confirm(app, _n("Delete {:,} file?", "Delete {:,} files?", n).format(n), body,
                             _("Delete {:,}").format(n), lambda: self.run_many("delete", todo), danger=True)
 
@@ -162,19 +163,20 @@ class UnseenScreen(ListScreen):
         app = self.app
         name = os.path.basename(it["path"])
         leave = (_("Leave it"), _("Stays where it is"), lambda: None)
-        delete = (_("Delete"), _("Removes it from the box after you confirm"), lambda: self.ask_delete(it))
+        delete = danger_row(_("Delete"), _("Removes it from the box after you confirm"), lambda: self.ask_delete(it))
         if self.busy:
             app.toast(_("Still working on the last one…"), theme.AMBER)
             return
+        # (Delete last, set apart in red: ActionMenu's danger row)
         if it.get("twin"):
-            entries = [delete, leave]
+            entries = [leave, delete]
         elif it["kind"] == "archive":
             entries = [(_("Unpack"), _("Shows what's inside first; unpacked here as after a download"),
-                        lambda: self.ask_unpack(it)), delete, leave]
+                        lambda: self.ask_unpack(it)), leave, delete]
         elif it["kind"] == "wrong":
             entries = [(_("Move to %s") % app.system_name(s),
                         ("roms/%s/" if os.path.isdir(os.path.join(rommlib.ROMS_ROOT, s)) else _("roms/%s/ (new folder)"))
-                        % s, lambda s=s: self.move_to(it, s)) for s in it["to"][:self.MOVE_CHOICES]] + [delete, leave]
+                        % s, lambda s=s: self.move_to(it, s)) for s in it["to"][:self.MOVE_CHOICES]] + [leave, delete]
         else:
             entries = [(_("Leave it"), _("ES can't list it here; it does no harm"), lambda: None), delete]
         app.modal = ActionMenu(app, name, entries)
@@ -276,7 +278,10 @@ class UnseenScreen(ListScreen):
         list_head(c, self.f, lst, _n("{:,} file ES can't see", "{:,} files ES can't see", len(self.items)).format(
             len(self.items)), self.progress or note,
                   theme.AMBER if self.progress else None)
-        for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width, gap=ROW_GAP):
+        def need(i):                             # a long reason takes two lines in a taller row
+            name, why, size = row(self.items[i])
+            return two_line_extra(self.f, self.ROW_H, lst.width - 48 - 20, why, size)
+        for i, r, on in tall_rows(self, lst, need):
             it = self.items[i]
             harm = it["kind"] != "unknown"           # (a file no system takes does no harm: no mark)
 
@@ -285,7 +290,6 @@ class UnseenScreen(ListScreen):
             list_row(c, self.f, r, on, *row(it), sub_color=theme.AMBER if harm else None, mark=mark, slot="unseen")
         it = self.items[self.sel]
         p = Panel(c, self.f, pan, app=self.app, key=self.sel, slot="unseen-panel")
-        p.actions(hint_actions(self))
         p.title(os.path.basename(it["path"]), "%s · roms/%s" % (human_size(it["size"]), it["system"]))
         p.prose(row(it)[1] + ".", label=_("Why ES can't see it"), color=theme.AMBER if it["kind"] != "unknown" else None,
                 lines=3)

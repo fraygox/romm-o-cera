@@ -1263,7 +1263,7 @@ def test_on_this_box_sections(isolated, rb, monkeypatch):
     assert hub.verdict("check")[0] == "Not checked yet"
     hub.audit = {"time": 0, "findings": [{"severity": "damaged"}, {"severity": "differs"}]}
     line, col = hub.verdict("check")
-    assert line.startswith("1 damaged, 1 differ from RomM") and col == rb.RED
+    assert line.startswith("1 damaged, 1 differs from RomM") and col == rb.RED
     hub.convs = [{"kind": "running"}, {"kind": "queued"}]
     assert hub.verdict("conv") == ("Converting, 1 waiting", rb.BLUE)
     hub.convs = [{"kind": "failed"}]

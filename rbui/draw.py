@@ -15,7 +15,7 @@ import pygame
 import rommlib
 from rommlib import tr as _
 from rbui import APP_DIR, theme
-from rbui.theme import LR, S, SR
+from rbui.theme import LR, mix, S, SR
 from rbui.pads import pad_face, TOKENS
 
 
@@ -84,9 +84,9 @@ class Fonts:
         self.row = mk(reg, 21)
         self.small = mk(reg, 18)
         self.cond = mk(reg, 18)
-        self.tiny = mk(med, 16)
+        self.tiny = mk(reg, 16)     # (a size under small, same weight: a line that falls back to it mustn't read as bold)
         self.key = mk(med, 24)
-        self.btn = mk(bold, 14)
+        self.btn = mk(bold, 16)
 
 
 # ------------------------------------------------------------------ drawing
@@ -609,6 +609,9 @@ def text(surf, font, s, pos, color=None, anchor="topleft", maxw=None):
     return LR(r)
 
 
+NUMBER_UNIT = re.compile(r"(?<=\d) (?=[^\s\d,]{1,4}(?:[\s,.;:)/]|$))")    # a number and its unit ("3 min", "4.1 GB")
+
+
 def wrap(font, s, width, max_lines=None, whole_words=False):
     """s wrapped to width by word; a word wider than the line is split where it stops fitting
     (a CJK run has no spaces), or with whole_words kept whole and cut with "…" (a name in a
@@ -618,7 +621,8 @@ def wrap(font, s, width, max_lines=None, whole_words=False):
     lines = []
     for para in (s or "").replace("\r\n", "\n").replace("\r", "\n").split("\n"):
         cur = ""
-        for w in drawable(para).split():
+        for w in NUMBER_UNIT.sub("\x01", drawable(para)).split():   # a number keeps its unit: "599.8 GB"
+            w = w.replace("\x01", " ")
             t = (cur + " " + w).strip()
             if measure(font, t) <= width:
                 cur = t
@@ -693,7 +697,7 @@ def button_glyph(surf, fonts, label, x, y):
             polyline(surf, col, [(cx, cy - 5), (cx + 5, cy + 4), (cx - 5, cy + 4), (cx, cy - 5)], 2)
         return 22
     w = int(measure(fonts.btn, lab)) + 14
-    rrect(surf, col, (x, y + 1, w, 20), 10)
+    rrect(surf, col, (x, y, w, 22), 11)
     text(surf, fonts.btn, lab, (x + w // 2, y + 11), theme.BG, "center")
     return w
 
@@ -874,12 +878,13 @@ def chevron(surf, color, center, side, span=12, depth=6, width=2):
 
 def scrollbar(surf, rect, shown, pos, color=None, min_h=24, radius=2):
     """Where a list is: a LINE track (rect, logical) with a thumb `shown` (0..1) of it tall at
-    `pos` (0 top .. 1 bottom), in color (default ACCENT). Draw it only when the list overflows."""
+    `pos` (0 top .. 1 bottom), in color (default a quiet grey: ACCENT is the focus's alone, and a
+    violet bar beside a list read as a stray mark). Draw it only when the list overflows."""
     track = pygame.Rect(rect)
     rrect(surf, theme.LINE, track, radius)
     th = min(track.height, max(min_h, int(track.height * min(1.0, shown))))
     y = track.top + int((track.height - th) * max(0.0, min(1.0, pos)))
-    rrect(surf, theme.ACCENT if color is None else color, (track.left, y, track.width, th), radius)
+    rrect(surf, mix(theme.LINE, theme.DIM, 0.55) if color is None else color, (track.left, y, track.width, th), radius)
 
 
 def progress_bar(surf, rect, frac, color=None):

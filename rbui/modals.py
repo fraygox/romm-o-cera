@@ -7,11 +7,10 @@ import rommlib
 from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
 from rbui import theme
 from rbui.theme import H, T, W
-from rbui.draw import (card, chevron, focus_box, glyph_width, hline, marquee, measure, meter, progress_bar,
-                       prose_pitch, rom_title, rrect, scroll_text, text, veil, wrapped)
-from rbui.widgets.chips import switch
-from rbui.widgets.hero import already_queued, verb_button
-from rbui.widgets.rows import row_height, spot_row
+from rbui.draw import (button_glyph, card, chevron, fit_line, fitting_font, focus_box, glyph_width, hline, marquee, measure, meter, progress_bar,
+                       prose_pitch, rom_title, rrect, scroll_text, text, veil, wrap, wrapped)
+from rbui.widgets.hero import already_queued
+from rbui.widgets.rows import ROW_PAD, row_height, spot_row
 
 
 # ------------------------------------------------------------------ modals
@@ -21,14 +20,28 @@ class ActionMenu:
     (label, sub, fn or None=disabled[, value[, kind]]):
       kind "action" (default): A runs fn and closes the menu;
       kind "switch": value True/False drawn as a switch, A/◀▶ flip it in place;
-      kind "choice": value drawn as ‹ value ›, A/▶ next, ◀ previous, in place.
+      kind "choice": value drawn as ‹ value ›, A/▶ next, ◀ previous, in place;
+      kind "danger": an action that deletes or replaces what's on the box (danger_row): its name
+        in RED, after a divider of its own.
     In-place rows need `refresh` (returns fresh entries) so values update."""
     ROW, ROW_SUB, CTRL, GAP = 46, 56, 46, 14      # (a row and the 6 under it: the List look's rows)
     WIDTH = 680
+    ACTS = ("action", "danger")                   # the kinds A runs and closes on
 
     def __init__(self, app, title, entries, refresh=None):
-        self.app, self.title, self.entries, self.refresh = app, title, entries, refresh
-        self.sel = next((i for i, e in enumerate(entries) if e and e[2]), 0)
+        self.app, self.title, self.refresh = app, title, refresh
+        self.entries = self.set_apart(entries)
+        self.sel = next((i for i, e in enumerate(self.entries) if e and e[2]), 0)
+
+    @classmethod
+    def set_apart(cls, entries):
+        """entries with a divider before the first of a run of danger rows (when there isn't one)."""
+        out = []
+        for e in entries:
+            if e and cls.kind(e) == "danger" and out and out[-1] is not None and cls.kind(out[-1]) != "danger":
+                out.append(None)
+            out.append(e)
+        return out
 
     @staticmethod
     def kind(e):
@@ -42,7 +55,7 @@ class ActionMenu:
                 self.sel = (self.sel + (1 if a == "down" else -1)) % n
                 if self.entries[self.sel] and self.entries[self.sel][2]:
                     break
-        elif e and e[2] and self.kind(e) != "action" and a in ("ok", "left", "right"):
+        elif e and e[2] and self.kind(e) not in self.ACTS and a in ("ok", "left", "right"):
             fn = e[2]
             if self.kind(e) == "choice":
                 fn(-1 if a == "left" else 1)
@@ -64,14 +77,14 @@ class ActionMenu:
         if not self.refresh:
             return
         cur = self.entries[self.sel][0] if self.entries and self.entries[self.sel] else None
-        self.entries = self.refresh()
+        self.entries = self.set_apart(self.refresh())
         idx = next((i for i, e in enumerate(self.entries) if e and e[0] == cur), None)
         self.sel = idx if idx is not None else next((i for i, e in enumerate(self.entries) if e and e[2]), 0)
 
     def _height(self, e):
         if e is None:
             return self.GAP
-        if self.kind(e) != "action":
+        if self.kind(e) not in self.ACTS:
             return T(self.CTRL)
         if not e[1]:
             return T(self.ROW)
@@ -93,8 +106,9 @@ class ActionMenu:
         rrect(c, theme.PANEL, r, 18)
         rrect(c, theme.LINE, r, 18, 1)
         tf = f.h2 if measure(f.h2, self.title) <= r.width - 56 else f.h3     # as Confirm's title
-        marquee(c, tf, self.title, (r.left + 28, r.top + 24 + (f.h2.get_height() - tf.get_height()) / theme.K / 2),
-                theme.TEXT, maxw=r.width - 56, bg=theme.PANEL, slot=("menu-title", id(self)))
+        tx = r.left + 16 + ROW_PAD                 # on the rows' words' line
+        marquee(c, tf, self.title, (tx, r.top + 24 + (f.h2.get_height() - tf.get_height()) / theme.K / 2),
+                theme.TEXT, maxw=r.right - 28 - tx, bg=theme.PANEL, slot=("menu-title", id(self)))
         view = r.height - top - 24               # what the rows get
         off = getattr(self, "off", 0)
         if self.entries:                         # keep the selected row in view
@@ -130,24 +144,25 @@ class ActionMenu:
         row = pygame.Rect(r.left + 16, y, r.width - 32, h - 6)
         if fn:
             self.app.hit(row, lambda i=i: self.tap(i))
-        if kind == "action":
+        if kind in self.ACTS:
             spot_row(c, f, row, label, sub, value or "", on, value_color=theme.ACCENT_HI if on and value else None,
-                     bg=theme.PANEL, enabled=bool(fn), slot=("menu", id(self), i))
+                     bg=theme.PANEL, enabled=bool(fn), slot=("menu", id(self), i),
+                     name_color=theme.RED if kind == "danger" and fn else None)
             return
         card(c, row, on, 10, theme.PANEL)
         col = (theme.TEXT if on else theme.DIM) if fn else theme.FAINT
-        if kind == "switch":
-            switch(c, (row.right - 18 - 44, row.centery - 12, 44, 24), value)
-            vw = 44 + 24
-        else:
-            vr = text(c, f.body, str(value), (row.right - 40, row.centery),
-                      theme.ACCENT_HI if on else theme.DIM, "midright")
+        # an on/off and a choice read as Settings' rows do: the value in words ("On"), between ‹ ›
+        # when focused (one way to show a setting, everywhere)
+        shown = (_("On") if value else _("Off")) if kind == "switch" else str(value)
+        vr = text(c, f.body, shown, (row.right - 40, row.centery), (theme.TEXT if on else theme.DIM) if fn else
+                  theme.FAINT, "midright")
+        if on:
             for side, x0 in (("left", vr.left - 15), ("right", row.right - 25)):
-                chevron(c, theme.ACCENT_HI if on else theme.FAINT, (x0, row.centery), side)
-            if fn:                                      # ‹ and the value's left half step back
-                bx = min(vr.left - 28, vr.centerx - 60)
-                self.app.hit((bx, row.top, vr.centerx - bx, row.height), lambda i=i: self.tap(i, "left"))
-            vw = (row.right - vr.left) + 24
+                chevron(c, theme.ACCENT_HI, (x0, row.centery), side)
+        if fn and kind != "switch":                     # ‹ and the value's left half step back
+            bx = min(vr.left - 28, vr.centerx - 60)
+            self.app.hit((bx, row.top, vr.centerx - bx, row.height), lambda i=i: self.tap(i, "left"))
+        vw = (row.right - vr.left) + 24
         marquee(c, f.body, label, (row.left + 18, row.centery), col, anchor="midleft", maxw=row.width - 36 - vw,
                 focused=on, bg=theme.PANEL_HI, slot="menu-label")
 
@@ -158,6 +173,26 @@ def media_note(media):
         return ""
     # i18n: continues "Removes game.cue from roms/psx": the box art, video and manual files that go with the game
     return _n(" and its %d art, video and manual file", " and its %d art, video and manual files", len(media)) % len(media)
+
+
+def danger_row(label, sub, fn):
+    """An ActionMenu row that deletes or replaces what's on the box: kind "danger"."""
+    return (label, sub, fn, None, "danger")
+
+
+def what_goes(names, shown=3):
+    """The first few of what a delete takes, for its confirmation: "A, B, C" (all of them, up to
+    shown), else "A, B, C and 4 more". As a sentence: deletes_sentence."""
+    names = [n for n in names if n]
+    if len(names) <= shown:
+        return ", ".join(names)
+    return _n("{names} and {more:,} more", "{names} and {more:,} more", len(names) - shown).format(
+        names=", ".join(names[:shown]), more=len(names) - shown)
+
+
+def deletes_sentence(names, shown=3):
+    """"Deletes A, B, C and 4 more." (a confirmation's first sentence: it names what goes)."""
+    return _("Deletes %s.") % what_goes(names, shown) + " " if names else ""
 
 
 def plural_files(n):
@@ -220,9 +255,10 @@ class ManageMenu(ActionMenu):
                                     lambda: app.uninstall_group(group, system, title, then), danger=True)
             super().__init__(app, title, [
                 app.play_entry(rom, system, title),
-                (_n("Delete all {:,} discs", "Delete all {:,} discs", n).format(n), _("Frees %s") % human_size(gsize),
-                 delete_set if allp else None),
-                (_("Download this disc again"), _("Replaces this disc only"), lambda: app.start_download(rom, group=group)),
+                danger_row(_n("Delete all {:,} discs", "Delete all {:,} discs", n).format(n), _("Frees %s") % human_size(gsize),
+                           delete_set if allp else None),
+                danger_row(_("Download this disc again"), _("Replaces this disc only"),
+                           lambda: app.start_download(rom, group=group)),
             ])
             return
 
@@ -244,9 +280,9 @@ class ManageMenu(ActionMenu):
                                     danger=True)
             super().__init__(app, name, [
                 app.play_entry(rom, system, name),
-                (_("Delete from this box"), _("Not downloaded by RomM-o-Cera, or changed since: frees %(size)s (%(files)s)") % {
+                danger_row(_("Delete from this box"), _("Not downloaded by RomM-o-Cera, or changed since: frees %(size)s (%(files)s)") % {
                     "size": human_size(tsize), "files": plural_files(len(theirs))}, delete_theirs if theirs else None),
-                (_("Download again"), _("Replaces these files with RomM's copy"), (lambda: setattr(
+                danger_row(_("Download again"), _("Replaces these files with RomM's copy"), (lambda: setattr(
                     app, "modal", DownloadConfirm(app, rom, replace=list(theirs)))) if theirs else None),
             ])
             return
@@ -262,11 +298,11 @@ class ManageMenu(ActionMenu):
         nf = len(paths) + len(media)
         super().__init__(app, name, [
             app.play_entry(rom, system, name),
-            (_("Delete from this box"), _n("Frees %(size)s (%(n)d file)", "Frees %(size)s (%(n)d files)", nf) % {"size": human_size(size), "n": nf},
-             delete if paths else None),
+            danger_row(_("Delete from this box"), _n("Frees %(size)s (%(n)d file)", "Frees %(size)s (%(n)d files)", nf) % {"size": human_size(size), "n": nf},
+                       delete if paths else None),
             # (the app's own copy: the download replaces what of it is still as it wrote it, checked
             # when it runs, never a file put in its place meanwhile)
-            (_("Download again"), _("Replaces what's on the box"), lambda: setattr(
+            danger_row(_("Download again"), _("Replaces what's on the box"), lambda: setattr(
                 app, "modal", DownloadConfirm(app, rom))),
         ])
 
@@ -284,9 +320,10 @@ def dialog_frame(app, c, size):
 
 
 def dialog_buttons(app, c, r, label, on_ok, kind="go", back="", on_back=None, glyph="A"):
-    """A dialog's buttons along its bottom: the action (as wide as its glyph and label need, a
-    keyboard's Enter being wider than a pad's A) and, unless back is None, the way out (B; ""
-    says Back)."""
+    """A dialog's choices along its bottom, each its pad button and its word: the action (as
+    wide as its glyph and label need, a keyboard's Enter being wider than a pad's A; "danger":
+    its word in red) and, unless back is None, the way out (B; "" says Back). Both are taps;
+    the hint bar names them too (app.modal_hints)."""
     f = app.fonts
     back = _("Back") if back == "" else back
     bx, by = r.left + 32, r.bottom - 58
@@ -296,12 +333,26 @@ def dialog_buttons(app, c, r, label, on_ok, kind="go", back="", on_back=None, gl
     if back is not None and need > room - bw:
         bw = max(18 + glyph_width(f, "B") + 12 + int(measure(f.h3, back)) + 22, room - need, 120)
         bw = min(180, bw)
-    okr = verb_button(c, f, (bx, by, max(260, min(need, room - (bw if back is not None else 180))), 40), label, kind,
-                      glyph=glyph)
+    okr = dialog_choice(c, f, (bx, by, max(260, min(need, room - (bw if back is not None else 180))), 40), glyph,
+                        label, theme.RED if kind == "danger" else theme.TEXT)
     app.hit(okr, on_ok)
+    app.modal_hints = [(glyph, label)]
     if back is not None:
-        nr = verb_button(c, f, (okr.right + 16, by, bw, 40), back, "quiet", glyph="B")
+        nr = dialog_choice(c, f, (okr.right + 16, by, bw, 40), "B", back, theme.DIM)
         app.hit(nr, on_back)
+        app.modal_hints.append(("B", back))
+
+
+def dialog_choice(c, f, rect, glyph, label, color):
+    """One of a dialog's choices: a recessed pill, its pad button and its word in color (a long
+    word a size or two smaller). Returns its rect (logical)."""
+    rect = pygame.Rect(rect)
+    rrect(c, theme.BG2, rect, rect.height // 2)
+    gx = rect.left + 18 + button_glyph(c, f, glyph, rect.left + 18, rect.centery - 11) + 12
+    font = fitting_font(label, rect.right - 20 - gx, f.h3, f.body, f.small)
+    fit_line(c, label, (gx, rect.centery), color, rect.right - 20 - gx, (font,), "midleft", bg=theme.BG2,
+             slot=("choice", label))
+    return rect
 
 
 class Confirm:
@@ -601,7 +652,7 @@ class BulkDownload:
         app, f = self.app, self.app.fonts
         listing = self.state in ("listing", "failed")
         list_opts = self.state == "confirm" and not self.space["fits"] and not self.whole
-        r = dialog_frame(app, c, (self.WIDTH, min(self.height(list_opts), H - 120 if theme.TEXT_SCALE == 1 else H - 40)))
+        r = dialog_frame(app, c, (self.WIDTH, min(self.height(list_opts), H - 120 if theme.default_text() else H - 40)))
         x, y, w = r.left + 32, r.top + 26, r.width - 64
         title = _("Listing every game") if listing else (_("Nothing to download") if self.state == "empty" else self.title)
         marquee(c, f.h2, title, (x, y), theme.TEXT, maxw=w, bg=theme.PANEL, slot=("bulk-title", id(self)))
@@ -668,8 +719,8 @@ class BulkDownload:
             rrect(c, theme.BG2, box, 12)
             marquee(c, f.h2, big, (box.left + 16, box.top + 10), col, maxw=box.width - 32, bg=theme.BG2,
                     slot=("bulk-big", k, id(self)))
-            marquee(c, f.small, small, (box.left + 16, box.top + T(46)), theme.DIM, maxw=box.width - 32,
-                    bg=theme.BG2, slot=("bulk-fact", k, id(self)))
+            fit_line(c, small, (box.left + 16, box.top + T(46)), theme.DIM, box.width - 32, (f.small, f.tiny),
+                     bg=theme.BG2, slot=("bulk-fact", k, id(self)))
         return y + T(74) + 12
 
     def height(self, list_opts):
@@ -680,7 +731,7 @@ class BulkDownload:
             (T(30) if self.unknown else 2 * T(28) + 28)
         h += T(26) if self.hours is not None else 0
         if list_opts:
-            return h + 10 + len(self.options()) * (T(60) + 6) + 16
+            return h + 10 + sum(self.opt_h(o[1]) + 6 for o in self.options()) + 16
         return h + (2 * T(22) + 8 if not self.space["fits"] else 0) + 82
 
     def _table(self, c, f, x, y, w):
@@ -742,17 +793,35 @@ class BulkDownload:
             return y + T(28) + T(26) + 2
         return y + T(28) + 2
 
+    def opt_lines(self, sub):
+        """An option's line under its name, in whole words: one line, or two when it's longer
+        (a long language, larger text)."""
+        w = self.WIDTH - 40 - 28
+        f = self.app.fonts
+        if measure(f.small, sub) <= w:
+            return [sub]
+        rows = wrap(f.small, sub, w, whole_words=True)
+        return rows if len(rows) == 2 else [sub]
+
+    def opt_h(self, sub):
+        return T(60) + (T(22) if len(self.opt_lines(sub)) == 2 else 0)
+
     def _list_opts(self, c, f, r, y):
         for i, (label, sub, _fn) in enumerate(self.options()):
-            row = pygame.Rect(r.left + 20, y, r.width - 40, T(60))
+            row = pygame.Rect(r.left + 20, y, r.width - 40, self.opt_h(sub))
             if i == self.sel:
                 focus_box(c, row, 12)
             marquee(c, f.h3, label, (row.left + 14, row.top + 8), theme.TEXT, maxw=row.width - 28,
                     focused=i == self.sel, slot=("bulk-opt", i, id(self)))
-            marquee(c, f.small, sub, (row.left + 14, row.top + T(34)), theme.DIM, maxw=row.width - 28,
-                    focused=i == self.sel, slot=("bulk-sub", i, id(self)))
+            lines = self.opt_lines(sub)
+            if len(lines) == 2:
+                for k, ln in enumerate(lines):
+                    text(c, f.small, ln, (row.left + 14, row.top + T(34) + k * T(22)), theme.DIM)
+            else:
+                marquee(c, f.small, sub, (row.left + 14, row.top + T(34)), theme.DIM, maxw=row.width - 28,
+                        focused=i == self.sel, slot=("bulk-sub", i, id(self)))
             self.app.hit(row, lambda i=i: (setattr(self, "sel", i), self.action("ok")))
-            y += T(60) + 6
+            y += row.height + 6
 
     def _buttons(self, c, r, opts, glyph="A", kind="go", back=True):
         """back: a Back button beside the first option (OK alone says it all)."""

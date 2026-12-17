@@ -3,7 +3,7 @@ import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import theme
-from rbui.draw import fit_line, hline, measure, meter, scroll_text, scrollbar, text
+from rbui.draw import fit_line, hline, leading, meter, scrollbar, text, text_lines, wrap
 from rbui.theme import T, W
 from rbui.widgets.rows import (BOTTOM, head_row, lead_help, M, row_h, row_height, ROW_GAP, side_title, SIDE_X, spot_row,
                                TOP as ROWS_Y)
@@ -736,21 +736,35 @@ class MixScreen(Screen):
                 n=n, time=minutes(secs), size=human_size(size)) if n else _("Nothing in RomM fits this yet")
         fit_line(c, line, (M, ROWS_Y), theme.TEXT, x1 - M, (f.h3, f.body), bg=theme.BG, slot="mix-count")
         y = ROWS_Y + f.h3.get_height() / theme.K + 2
-        fit_line(c, _("A track fits when it matches one pick in every row that has any"), (M, y), theme.DIM, x1 - M,
-                 (f.small, f.tiny), bg=theme.BG, slot="mix-rule")
-        top = int(y + f.small.get_height() / theme.K + T(16))
+        rule = wrap(f.small, _("A track fits when it matches one pick in every row that has any"), x1 - M, max_lines=2,
+                    whole_words=True)                    # (a long language: two lines)
+        y = text_lines(c, f.small, rule, (M, y), theme.DIM) - leading(f.small) + f.small.get_height() / theme.K
+        top = int(y + T(16))
         rows = self.rows()
         self.sel = min(self.sel, len(rows) - 1)
-        rh = row_h() + ROW_GAP                   # larger text: taller rows, and they scroll when they don't all fit
-        fit = max(1, (BOTTOM - top + ROW_GAP) // rh)
-        top_i = getattr(self, "top", 0)          # the first row shown: moves only to keep the picked one in view
-        top_i = self.top = min(max(min(top_i, self.sel), self.sel - fit + 1), max(0, len(rows) - fit))
-        if len(rows) > fit:
-            scrollbar(c, (x1 + 8, top, 4, fit * rh - ROW_GAP), fit / len(rows), top_i / (len(rows) - fit))
-        for i, (key, label, value) in enumerate(rows):
-            if not top_i <= i < top_i + fit:
-                continue
-            r = pygame.Rect(M, top + (i - top_i) * rh, x1 - M, row_h())
+        # larger text: taller rows, and they scroll when they don't all fit; an action's line under
+        # its name takes a second line when it's longer than the row (a long language)
+        hs = [row_height(f, x1 - M, label, value) if key in ("save", "delete") else row_h()
+              for key, label, value in rows]
+        room = BOTTOM - top + ROW_GAP
+        top_i = min(getattr(self, "top", 0), self.sel)     # the first row shown: moves only to keep the picked one in view
+        while top_i < self.sel and sum(h + ROW_GAP for h in hs[top_i:self.sel + 1]) > room:
+            top_i += 1
+        while top_i > 0 and sum(h + ROW_GAP for h in hs[top_i - 1:]) <= room:
+            top_i -= 1                                       # (nothing left to show under: rows come back above)
+        self.top = top_i
+        shown, y = [], top
+        for i in range(top_i, len(rows)):
+            if y + hs[i] > BOTTOM:
+                break
+            shown.append((i, y))
+            y += hs[i] + ROW_GAP
+        if len(shown) < len(rows):
+            fit = len(shown)
+            scrollbar(c, (x1 + 8, top, 4, y - ROW_GAP - top), fit / len(rows), top_i / max(1, len(rows) - fit))
+        for i, y in shown:
+            key, label, value = rows[i]
+            r = pygame.Rect(M, y, x1 - M, hs[i])
             app.hit(r, lambda i=i: self.tap_now(i))
             if key in ("save", "delete"):            # an action: its name, and what it does under it
                 spot_row(c, f, r, label, value, "", i == self.sel, slot=("mix-row", key),

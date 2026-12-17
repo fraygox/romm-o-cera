@@ -15,7 +15,7 @@ it is given, so a screen with 10,000 rows draws the 7 it shows."""
 import pygame
 from rbui import theme
 from rbui.theme import T, W
-from rbui.draw import card, chevron, circle, fit_line, leading, marquee, measure, meter, rrect, text, wrap
+from rbui.draw import card, chevron, fit_line, leading, marquee, measure, meter, text, wrap
 from rbui.widgets.spotlight import M, state_mark
 from rbui.widgets.tiles import cover
 
@@ -50,11 +50,8 @@ def row_rect(top, k, x0=M, x1=W - M):
 
 
 def needs_mark(c, center, r=8):
-    """What needs you: a RED disc with a BG bar (an exclamation mark)."""
-    x, y = center
-    circle(c, theme.RED, center, r)
-    rrect(c, theme.BG, (x - 1, y - r * 0.55, 2, r * 0.7), 1)
-    rrect(c, theme.BG, (x - 1, y + r * 0.3, 2, 2), 1)
+    """What needs you: state_mark's "failed" (a RED disc with an exclamation mark)."""
+    state_mark(c, "failed", center, r - 1)
 
 
 def mark(c, kind, center, r=7):
@@ -90,7 +87,7 @@ def spot_row(c, f, r, on, title, lead=None, size="", meta="", state=None, sub=""
     right-aligned 24 before the state column; meta_w: at most that wide). state is one of
       ("bar", frac, words, colour): a BAR_W x 4 BLUE bar, then the words (small, colour);
       ("mark", kind, words, colour): mark(kind), then the words;
-      ("words", words, colour): the words alone.
+      ("words", words, colour): the words alone (AMBER: after the "waiting" mark, RED: "failed"'s).
     chevron_on: a › at the right end (the row opens something). Returns the title's rect."""
     r = pygame.Rect(r)
     card(c, r, on, 8)
@@ -109,6 +106,8 @@ def spot_row(c, f, r, on, title, lead=None, size="", meta="", state=None, sub=""
         if state:
             kind = state[0]
             words, col = (state[2], state[3]) if kind in ("bar", "mark") else (state[1], state[2])
+            if kind == "words" and col in (theme.AMBER, theme.RED):    # a colour never says it alone
+                kind, state = "mark", ("mark", "waiting" if col == theme.AMBER else "failed", words, col)
             wx = sx
             if kind == "bar":
                 meter(c, (sx, r.centery - 2, BAR_W, 4), [(max(0.0, min(1.0, state[1] or 0.0)), theme.BLUE)],

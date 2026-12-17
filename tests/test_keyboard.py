@@ -72,7 +72,7 @@ def test_focus_wraps_and_moves_to_the_key_below(rb):
     assert kb.r == 4 and kb.focus.kind == "shift"     # past the digits: the action row, wrapping
     kb.action("down")
     assert kb.r == 0 and kb.focus.label == "1"
-    kb.r, kb.c = 3, 4                                 # b
+    kb.r, kb.c = 3, 3                                 # v
     kb.action("down")
     assert kb.focus.kind == "space"                   # the key under it, not the same index
     kb.r, kb.c = 4, _kinds(kb).index("primary")
@@ -227,3 +227,57 @@ def test_a_scheme_key_replaces_the_scheme_thats_there(rb):
     kb.value = ""
     press("https://")
     assert kb.value == "https://"
+
+
+def test_every_keyboard_has_the_same_keys_and_the_primary_is_sized_to_its_word(app, rb):
+    """Search, Settings' fields and Welcome draw one keyboard: the letter keys are the same size on
+    each, and the primary key as wide as its word needs (Space takes what's left)."""
+    f = app.fonts
+    kbs = [rb.Keyboard("Search", context="search"), rb.Keyboard("Save", context="url"),
+           rb.Keyboard("Connect", context="token"), rb.Keyboard("Check", mode="code")]
+    sizes = set()
+    for kb in kbs:
+        kb.fit_primary(f)
+        kr = kb.rect_at(48, 200)
+        assert kr.height == rb.Keyboard.height_for() and kr.width == round(kb.width_for())
+        sizes |= {r.size for _r, _c, k, r in kb.rects(kr) if k.kind == "char"}
+    assert len(sizes) == 1
+    short, long_ = rb.Keyboard("Go"), rb.Keyboard("Connect to the server now")
+    for kb in (short, long_):
+        kb.fit_primary(f)
+    assert short.primary_span == 2 and long_.primary_span > 2
+    space = {kb: next(k for k in kb.keys()[4] if k.kind == "space") for kb in (short, long_)}
+    assert space[long_].x1 - space[long_].x0 < space[short].x1 - space[short].x0
+    assert sum(k.x1 - k.x0 for k in long_.keys()[4]) == 10                   # the row still spans the grid
+    # less room (larger text on Welcome): shorter keys, never below the least
+    assert rb.Keyboard("Go").rect_at(0, 0, room=200).height == rb.Keyboard.height_for(rb.keyboard.MIN_KEY_H)
+
+
+@pytest.mark.parametrize("lang", ["en", "de", "ru", "fr", "es", "pl", "it", "pt_BR"])
+def test_the_action_keys_fit_in_every_language_at_every_text_size(app, rb, monkeypatch, lang):
+    """Delete, Clear, Shift and Space are icons (with the word only where every one has room); the
+    primary verb's key and every lettered key fit their label at Default, Large and Extra large."""
+    monkeypatch.delenv("ROMM_BROWSER_LANG", raising=False)
+    rommlib.set_language(lang)
+    try:
+        for size in ("default", "large", "xlarge"):
+            rb.theme.set_text_size(size)
+            f = rb.Fonts()
+            for kb in (rb.Keyboard(rommlib.tr("Search"), context="search"),
+                       rb.Keyboard(rommlib.tr("Connect"), context="url"),
+                       rb.Keyboard(rommlib.tr("Save"), context="token"), rb.Keyboard("Save"),
+                       rb.Keyboard(rommlib.tr("Check"), mode="code")):
+                kb.fit_primary(f)
+                for sym in (False, True):
+                    kb.sym = sym and kb.mode != "code"
+                    for _r, _c, k, kr in kb.rects(kb.rect_at(0, 0)):
+                        if k.kind in rb.keyboard.WORD_KEYS or k.kind == "shift":
+                            assert rb.keyboard.icon_w(f) <= kr.width - 2 * rb.keyboard.KEY_PAD, (lang, size, k.kind)
+                        else:
+                            assert rb.keyboard.key_font(f, k, kr), (lang, size, k.label)
+                    if kb.mode != "code":
+                        k, p = next((k, r) for _r, _c, k, r in kb.rects(kb.rect_at(0, 0)) if k.kind == "primary")
+                        assert rb.keyboard.key_font(f, k, p) in (f.h3, f.body), (lang, size, kb.primary)
+    finally:
+        rb.theme.set_text_size("default")
+        rommlib.set_language("en")

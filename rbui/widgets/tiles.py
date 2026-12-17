@@ -7,8 +7,8 @@ they stay under SCALED_SHARE of draw.COVER_BUDGET."""
 import pygame
 from rbui import draw, theme
 from rbui.theme import mix, SR, T
-from rbui.draw import (card, installed_mark, kept_mark, marquee, measure, meter, rrect, scroll_text, smooth_scale, surface_bytes,
-                       text, wrap)
+from rbui.draw import (card, installed_mark, marquee, measure, rrect, scroll_text, smooth_scale, surface_bytes, text,
+                       wrap)
 
 SCALED_SHARE = 0.5          # scaled copies may take this much of draw.COVER_BUDGET
 
@@ -178,58 +178,6 @@ def mosaic(c, app, cells, rect, gap=2, radius=8):
             cover(c, app, cell, r, radius=4, label=False)
 
 
-def mosaic_tile(c, app, roms, rect, focused=False, radius=8):
-    """A collection's tile: its first four covers as a mosaic, lifted inside the ring when focused."""
-    r = pygame.Rect(rect).inflate(8, 8) if focused else pygame.Rect(rect)
-    mosaic(c, app, roms, r, radius=radius)
-    if focused:
-        focus_ring(c, r, radius)
-    return r
-
-
-TILE_LINE = 19              # a collection tile's name line
-TILE_FOOT = 24              # its sub line's room under the name
-
-
-def collection_tile(c, app, name, cells, rect, focused=False, sub="", frac=None, radius=8, slot=None, kept=False):
-    """A tall collection tile for a wall or shelf: the mosaic square across its top (lifted in
-    the ring when focused), the name under it (two lines of whole words, cut with "…"; the
-    focused one slides on one line when it doesn't fit), sub in a quiet line under that. frac
-    (0..1, how much of it is on this box): a thin green line along the mosaic's foot, the
-    on-the-box tick when all of it is here. kept: it's kept on this box (kept_mark in the
-    mosaic's top left corner). Returns the mosaic's rect."""
-    rect = pygame.Rect(rect)
-    f = app.fonts
-    art_r = pygame.Rect(rect.left, rect.top, rect.width, rect.width)
-    m = mosaic_tile(c, app, cells, art_r, focused, radius)
-    if frac:
-        if frac >= 1:
-            installed_mark(c, (m.right - 12, m.bottom - 12), 8)
-        else:
-            meter(c, (m.left + 6, m.bottom - 9, m.width - 12, 4), [(frac, theme.GREEN)], least=3)
-    if kept:
-        kept_mark(c, (m.left + 14, m.top + 14), 9)
-    y = art_r.bottom + 6
-    lines = wrap(f.small, name, rect.width, 2, whole_words=True)
-    if focused and (len(lines) < len(wrap(f.small, name, rect.width, whole_words=True)) or
-                    any(ln.endswith("…") for ln in lines)):          # more than two lines fit: slide it
-        marquee(c, f.small, name, (rect.left, y), theme.TEXT, maxw=rect.width, bg=theme.BG,
-                slot=slot or ("tile",) + tuple(rect))
-    else:
-        for i, ln in enumerate(lines):
-            text(c, f.small, ln, (rect.left, y + i * T(TILE_LINE)), theme.TEXT if focused else theme.DIM,
-                 maxw=rect.width)
-    if sub:
-        marquee(c, f.tiny, sub, (rect.left, rect.bottom - T(18)), theme.GREEN if frac and frac >= 1 else theme.FAINT,
-                maxw=rect.width, focused=focused, bg=theme.BG, slot=("tile-sub", slot or tuple(rect)))
-    return m
-
-
-def collection_tile_h(side):
-    """How tall collection_tile needs to be for a side-wide mosaic: art, two lines, a sub."""
-    return side + 6 + 2 * T(TILE_LINE) + T(TILE_FOOT)
-
-
 def collection_card(c, app, name, roms, rect, focused=False, sub=""):
     """A wide collection tile: the mosaic at its left, the name (two lines) and sub beside it."""
     rect = pygame.Rect(rect)
@@ -331,10 +279,3 @@ def cover_capacity():
     scale): a screen showing more than this many at a time makes them load over and over."""
     pw, ph = SR(pygame.Rect((0, 0), draw.COVER_BOX)).size
     return int(draw.COVER_BUDGET // max(1, pw * ph * 4))
-
-
-def tile_size(width, per, gap=12, aspect=4 / 3):
-    """The tile (w, h) that fits per tiles gap apart in width, at the cover's aspect (h / w)."""
-    w = int((width - gap * (per - 1)) // per)
-    return w, int(round(w * aspect))
-

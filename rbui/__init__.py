@@ -6,8 +6,8 @@
   sfx       the UI's sounds
   input     keyboard, controllers and joysticks -> actions
   app       the App: screen stack, modal, toasts, main loop, covers
-  widgets/  the building blocks screens compose: cover tiles and shelves, the verb button,
-            pills and chips, facts, the art backdrop
+  widgets/  the building blocks screens compose: cover tiles and shelves, rows, the side column,
+            pills and chips, facts, the keyboard
   screens/  the screens, a module per family
   modals    menus and dialogs
   startup   start-up chores

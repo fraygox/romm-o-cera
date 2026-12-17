@@ -23,15 +23,13 @@ class RowHeight:
 
 
 class RowCount:
-    """A list's ROWS: as many of its rows as fit, at the text size, where ROWS rows fit at
-    Default (rows grow with the text, the room they're drawn in doesn't). An instance's own
-    self.ROWS = n still wins (a non-data descriptor)."""
+    """A list's ROWS: as many of its rows as fit, at the text size, where ROWS rows fit with text
+    at 1.0 (rows grow with the text, Default's included; the room they're drawn in doesn't). An
+    instance's own self.ROWS = n still wins (a non-data descriptor)."""
     def __init__(self, n):
         self.n = n
 
     def __get__(self, obj, cls=None):
-        if theme.TEXT_SCALE == 1.0:
-            return self.n
         h0 = next((getattr(k.__dict__["ROW_H"], "h", None) for k in (cls or type(obj)).__mro__ if "ROW_H" in k.__dict__), None)
         if h0 is None or not isinstance(h0, int):
             return self.n                   # (a ROW_H of its own making: the screen sizes its rows)

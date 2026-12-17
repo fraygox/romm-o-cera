@@ -529,3 +529,21 @@ def test_docs_list_every_key_with_its_default():
         if st.key == "verify_tls_ca":                  # Settings' own memory, not for hand-editing
             continue
         assert st.key in doc and doc[st.key] == st.default, st.key
+
+
+def test_a_config_from_before_the_collections_look_loads_quietly_with_the_new_defaults(isolated):
+    """collection_tiles (Collections' tile size) gave way to collections_look; game_look and
+    home_collections are new: a config.json with the old key and none of the new ones loads
+    with no error and nothing logged, takes the new keys' defaults, and drops the old key on save."""
+    old = {k: v for k, v in rommlib.DEFAULT_CONFIG.items()
+           if k not in ("collections_look", "game_look", "home_collections")}
+    _write(dict(old, collection_tiles="large", config_version=2))
+    if os.path.exists(rommlib.LOG_PATH):
+        os.remove(rommlib.LOG_PATH)
+    cfg = rommlib.load_config()
+    assert (cfg["collections_look"], cfg["game_look"], cfg["home_collections"]) == ("cards", "list", "recent")
+    assert not os.path.exists(rommlib.LOG_PATH) or "collection" not in open(rommlib.LOG_PATH).read()
+    rommlib.save_config(cfg)
+    saved = _saved()
+    assert "collection_tiles" not in saved and saved["collections_look"] == "cards"
+    assert rommlib.load_config() == rommlib.load_config()

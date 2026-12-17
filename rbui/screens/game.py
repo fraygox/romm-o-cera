@@ -13,7 +13,7 @@ import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import pads, theme
 from rbui.theme import S, SR, T, W
-from rbui.draw import (_clip_to, _fade, chevron, fit_line, leading, measure, meter, rom_title, rrect, scroll_text,
+from rbui.draw import (_fade, chevron, fit_line, leading, measure, meter, polygon, rom_title, rrect, scroll_text,
                        scrollbar, smooth_scale, text, wrap)
 from rbui.modals import ActionMenu, Confirm, ManageMenu
 from rbui.screens.about import draw_qr
@@ -23,7 +23,7 @@ from rbui.screens.music import minutes, plural_tracks
 from rbui.screens.versions import also, open_versions, versions_entry
 from rbui.widgets.chips import stars
 from rbui.widgets.hero import day, press_verb, time_ago, time_left
-from rbui.widgets.spotlight import (art_fits, CHIP_H, facts_line, FOOT, game_art, game_facts, game_meta, GAP,
+from rbui.widgets.spotlight import (art_fits, CHIP_H, lead_rule, facts_line, FOOT, game_art, game_facts, game_meta, GAP,
                                     hero_rect, HERO_H, lead_block, lead_rows, M, PIN, plain, standing_covers,
                                     state_mark, tab_row, TEXT_W, whole_sentences)
 from rbui.widgets.tiles import art_variant, crop_to, focus_ring, shot
@@ -43,7 +43,6 @@ SHOTS_MAX = 5
 ACH_ROW = 36                # Achievements: a row of the newest earned
 ACH_ROWS = 3
 NUMBER_UNIT = re.compile(r"(?<=\d) (?=[^\s\d,]{1,4}(?:[\s,.;:)/]|$))")    # a number and its unit ("3 min", "4.1 GB")
-FADE = 24                   # About's foot (and head, scrolled) fades when it scrolls
 
 
 def status_word(st):
@@ -154,7 +153,7 @@ def page_state(app, rom, free=None, play=None, converting=None):
             return "pause", _("Pause"), "busy", _("Checking the file…"), 1.0
         if j.state == J.EXTRACTING:
             return "pause", _("Pause"), "busy", _("Waiting to unpack") if j.unpack_wait else _("Unpacking"), 1.0
-        return "pause", _("Pause"), "busy", queue_words(app, j), None
+        return "pause", _("Pause"), "waiting", queue_words(app, j), None
     j = j or app.downloader.job_for(rom["id"])
     if j is not None and j.state == J.PAUSED:
         frac = (j.done_bytes / j.total_bytes) if j.total_bytes else None
@@ -197,13 +196,27 @@ def state_rows(f, words, width, frac=None):
     return rows
 
 
+def about_scroll_max(units, room):
+    """How many of About's lines and rows (step, ink height) may scroll off the top: the least
+    that lets the rest show whole in room."""
+    for first in range(len(units)):
+        y = 0
+        for step, ink in units[first:]:
+            if y + ink > room:
+                break
+            y += step
+        else:
+            return first
+    return max(0, len(units) - 1)
+
+
 def draw_state(c, f, x, y, width, mark, words, frac=None, slot="page-state"):
     """The state line, as Home's: the mark, the words in body (TEXT when the game is here, else
     DIM), wrapped onto a second line rather than cut; a download's bar 16 after the words on the
     last line (DIM while paused). Returns its height."""
     bh = f.body.get_height() / theme.K
     L = leading(f.body, 28)
-    state_mark(c, "absent" if mark == "paused" else mark, (x + 6, y + bh / 2))
+    state_mark(c, mark, (x + 6, y + bh / 2), frac=frac)
     col = theme.TEXT if mark == "here" else theme.DIM
     rows = state_rows(f, words, width, frac)
     right = x + 20
@@ -399,7 +412,7 @@ class GameScreen(Screen):
         self.extras_for = None          # (rom id, status) extras_here was read for
         self.extras_got = None          # (RomM's update and DLC files, the ones on the box)
         self.shown = 0                  # the screenshot in the art
-        self.about_off = 0              # About scrolled by this much
+        self.about_off = 0              # About scrolled by this many lines and rows
         self.about_max = 0
         self.conv = (None, 0.0, None)   # (job, when read, its conversion's words)
         self.thumbs, self.door = [], None
@@ -760,7 +773,7 @@ class GameScreen(Screen):
 
     def scroll_about(self, d):
         if self.current_tab(self.known()) == "about":
-            self.about_off = max(0, min(self.about_max, self.about_off + d * T(ROW)))
+            self.about_off = max(0, min(self.about_max, self.about_off + d))
 
     def open_menu(self):
         """The game's Actions: what its menu in a list offers (delete, download again when it's
@@ -911,47 +924,48 @@ class GameScreen(Screen):
 
     def draw_about(self, c, rec, rest, top):
         """The summary's rest (larger text, a long summary), the facts table, and the QR to the
-        game in RomM at the right; the left part scrolls (up/down) with a fade where it goes on."""
+        game in RomM at the right. The left part scrolls (up/down) by whole lines and rows: only
+        whole ones show, never one cut at the foot, with a scroll bar beside them when there's more."""
         app, f = self.app, self.f
         right = W - M
         qr = self.draw_qr(c, top)
         if qr:
             right = qr - 32
-        width = right - M
+        width = right - M - 14                      # (room for the scroll bar)
         blocks, (lw_a, col2, lw_b) = self.about_blocks(rec, rest, width)
         bh = f.body.get_height() / theme.K
         L = leading(f.body, 28)
         row = T(ROW)
         base = (f.body.get_ascent() - f.small.get_ascent()) / theme.K
-        heights = [(L * (len(b[1]) - 1) + bh + T(14)) if b[0] == "text" else row for b in blocks]
-        area = pygame.Rect(M, top, width, PAGE_END - top)
-        self.about_max = max(0, int(sum(heights) - area.height + 0.999))
+        units = []                                  # (kind, what, step down to the next, ink height)
+        for blk in blocks:
+            if blk[0] == "text":
+                n = len(blk[1])
+                units += [("line", ln, L if k < n - 1 else bh + T(14), bh) for k, ln in enumerate(blk[1])]
+            else:
+                units.append((blk[0], blk, row, bh + 2))
+        room = PAGE_END - top
+        self.about_max = about_scroll_max([(u[2], u[3]) for u in units], room)
         self.about_off = min(self.about_off, self.about_max)
-        pa = SR(area)
-        old = _clip_to(c, pa)
-        try:
-            y = top - self.about_off
-            for blk, h in zip(blocks, heights):
-                if y + h >= top and y <= area.bottom:
-                    if blk[0] == "text":
-                        for k, ln in enumerate(blk[1]):
-                            text(c, f.body, ln, (M, y + k * L), theme.DIM)
-                    elif blk[0] == "pair":
-                        self.fact_cell(c, blk[1], M, lw_a, col2 - 32, y, base)
-                        if blk[2]:
-                            self.fact_cell(c, blk[2], M + col2, lw_b, width - col2, y, base)
-                    else:
-                        self.fact_cell(c, blk[1], M, lw_a, width, y, base)
-                        if blk[1][2] and top <= y and y + row <= area.bottom:
-                            app.hit((M - 8, y - 6, width + 16, row), blk[1][2])
-                y += h
-        finally:
-            c.set_clip(old)
-        fw = S(FADE)
-        if self.about_off < self.about_max:
-            _fade(c, theme.BG, pygame.Rect(pa.left, pa.bottom - fw, pa.width, fw), "bottom")
-        if self.about_off > 0:
-            _fade(c, theme.BG, pygame.Rect(pa.left, pa.top, pa.width, fw), "top")
+        y = top
+        shown = 0
+        for kind, blk, step, ink in units[self.about_off:]:
+            if y + ink > top + room:
+                break
+            if kind == "line":
+                text(c, f.body, blk, (M, y), theme.DIM)
+            elif kind == "pair":
+                self.fact_cell(c, blk[1], M, lw_a, col2 - 32, y, base)
+                if blk[2]:
+                    self.fact_cell(c, blk[2], M + col2, lw_b, width - col2, y, base)
+            else:
+                self.fact_cell(c, blk[1], M, lw_a, width, y, base)
+                if blk[1][2]:
+                    app.hit((M - 8, y - 6, width + 16, row), blk[1][2])
+            y += step
+            shown += 1
+        if self.about_max:
+            scrollbar(c, (right - 4, top + 2, 4, room - 4), shown / len(units), self.about_off / self.about_max)
 
     def fact_cell(self, c, fact, x, lw, width, y, base):
         """A fact: its label in small DIM, its value in body TEXT 16 after the widest label, on one baseline."""
@@ -1098,7 +1112,14 @@ class GameScreen(Screen):
             _n("Your newest of {:,} notes, written in RomM", "Your newest of {:,} notes, written in RomM",
                len(notes)).format(len(notes))
         fit_line(c, cap, (x, y), theme.DIM, width, (f.small, f.tiny), bg=theme.BG, slot="game-note-cap")
-        rrect(c, theme.ACCENT, (M, top + 3, 3, y + sh - top - 6), 1)
+        rrect(c, lead_rule(), (M, top + 3, 3, y + sh - top - 6), 1)
+
+
+def hard_mark(c, center, r=5):
+    """Earned in hardcore: a small filled diamond in the text's colour (the focused row's state line
+    says it in words)."""
+    x, y = center
+    polygon(c, theme.TEXT, [(S(x), S(y - r)), (S(x + r), S(y)), (S(x), S(y + r)), (S(x - r), S(y))])
 
 
 class AchievementsScreen(ListScreen):
@@ -1162,7 +1183,7 @@ class AchievementsScreen(ListScreen):
         if a["earned"] is None:
             return a["title"], pts, "", False
         when = day(a["earned"]) or _("Earned")
-        return a["title"], pts, _("%s, hardcore") % when if a["hardcore"] else when, True
+        return a["title"], pts, when, True
 
     def focused(self):
         rows = self.listed()
@@ -1181,6 +1202,8 @@ class AchievementsScreen(ListScreen):
         if a is not None:
             title, points, when, got = self.row(a)
             meta = ", ".join(s for s in (rom_title(rom) if rom else "", points) if s)
+            if got and a["hardcore"]:                    # the rows show it as a mark; here, in words
+                when = _("%s, hardcore") % when
             st = ("here", _("Earned %s") % when) if got else ("absent", _("Not earned yet"))
             page_words(c, f, hero, title, meta, body=a["description"] or "", state=(st[0], st[1], None),
                        size="compact", max_body=3, body_slides=True, slot="ach-hero")
@@ -1224,11 +1247,13 @@ class AchievementsScreen(ListScreen):
             state_mark(c, "here" if got else "absent", (r.left + 18, cy))
             right = r.right - 16
             if when_w:
-                text(c, f.small, when, (right, cy), theme.DIM, "midright")
-                right -= when_w + 24
+                wr = text(c, f.small, when, (right, cy), theme.DIM, "midright")
+                if rows[i]["hardcore"] and got:          # earned in hardcore: a small diamond before the day
+                    hard_mark(c, (wr.left - 10, cy))
+                right -= when_w + 24 + 16
             text(c, f.small, pts, (right, cy), theme.DIM, "midright")
             right -= pts_w + 24
-            fit_line(c, title, (r.left + 40, cy), theme.TEXT, right - (r.left + 40), (f.body, f.small), "midleft",
-                     bg=bg, slot=("ach-list", i))
+            fit_line(c, title, (r.left + 40, cy), theme.TEXT if on else theme.DIM, right - (r.left + 40),
+                     (f.body, f.small), "midleft", bg=bg, slot=("ach-list", i))
         if n > self.ROWS:
             scrollbar(c, (x1 + 6, top, 4, self.ROWS * (rh + gap) - gap), self.ROWS / n, self.sel / max(1, n - 1))

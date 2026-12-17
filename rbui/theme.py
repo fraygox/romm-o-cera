@@ -16,25 +16,33 @@ K = 1.0               # physical px per logical unit (3.0 on a 4K TV), set at st
 
 # Settings → Text size: every font is drawn TEXT_SCALE times its size, and what holds a line of
 # text (a list's row, a pill, a line's step) grows with it through T(); covers, tiles, the grid
-# and the bars at the top and bottom keep their size. Default is 1.0: exactly the layout without it.
-TEXT_SCALES = {"default": 1.0, "large": 1.15, "xlarge": 1.3}
-TEXT_SCALE = 1.0
+# and the bars at the top and bottom keep their size. Default is 1.1: the layout's numbers are
+# written at 1.0, and Default draws its text a tenth larger so that nothing that carries meaning
+# is under TEXT_FLOOR px at 720p (the smallest font, 16, is drawn at 18): read from a couch, the
+# 1.0 sizes were too small. Large and Extra large are the same 1.2 and 1.3 of the layout as ever.
+TEXT_SCALES = {"default": 1.1, "large": 1.2, "xlarge": 1.3}
+TEXT_DEFAULT = TEXT_SCALES["default"]
+TEXT_SCALE = TEXT_DEFAULT
+TEXT_FLOOR = 18           # px at 720p at Default: no font that carries meaning is drawn smaller
 
 
 def set_text_size(key):
     """Text size from here on (an unknown key: Default). Fonts are made again by the caller
     (draw.Fonts.remake). Returns whether it changed."""
     global TEXT_SCALE
-    new = TEXT_SCALES.get(key, 1.0)
+    new = TEXT_SCALES.get(key, TEXT_DEFAULT)
     changed, TEXT_SCALE = new != TEXT_SCALE, new
     return changed
 
 
+def default_text():
+    """Whether the text size is Default (the densest layout a screen has)."""
+    return TEXT_SCALE == TEXT_DEFAULT
+
+
 def T(v):
-    """A logical length that holds text (a row's height, a line's step), at the text size: v
-    itself at Default, so the Default layout is the one made without text sizes."""
-    if TEXT_SCALE == 1.0:
-        return v
+    """A logical length that holds text (a row's height, a line's step), at the text size: v is
+    written for text at 1.0, so every size (Default included) grows it with the text."""
     return int(round(v * TEXT_SCALE))
 
 
@@ -77,7 +85,7 @@ BTN_COL = {"A": (52, 211, 153), "B": (248, 113, 113), "X": (96, 165, 250), "Y": 
 # OLED versions put everything on pure black; panels stay faintly lifted so rows keep
 # their shape. A status colour that would read as the accent moves (Kyoto: danger
 # is coral, never the red focus; PlayStation: "working" is cyan; Xbox: "ok" is mint).
-# Contrast floors (test_themes), Default's own levels: TEXT 12:1, DIM 6.5:1, FAINT 4.5:1 on BG/BG2/PANEL.
+# Contrast floors (test_themes): TEXT 12:1 on BG/BG2/PANEL; DIM and FAINT at MUTED_FLOORS (made so at import).
 _OLED = dict(BG=(0, 0, 0))
 THEMES = {
     "default": (N_("Default"), {}),
@@ -202,6 +210,27 @@ THEMES = {
 }
 PALETTE = ("BG", "BG2", "PANEL", "PANEL_HI", "LINE", "TEXT", "DIM", "FAINT", "ACCENT", "ACCENT_HI",
            "GREEN", "AMBER", "RED", "BLUE")
+
+# The muted text's floors, every theme's (Custom's too): (contrast on BG, BG2 and PANEL, on the
+# focused row's PANEL_HI). DIM is the secondary text (meta, sub-lines, descriptions, counts),
+# FAINT the quietest (version, a column's unit). A theme's own colour below its floor moves toward
+# its TEXT until it reaches it: read from a couch, muted text must still be comfortable.
+MUTED_FLOORS = {"DIM": (8.0, 5.5), "FAINT": (5.5, 4.5)}
+
+
+def readable(p):
+    """Palette p with DIM and FAINT brought up to MUTED_FLOORS (toward TEXT; a colour already
+    there is kept as it is)."""
+    p = dict(p)
+    for k, (ground, focused) in MUTED_FLOORS.items():
+        for _i in range(100):
+            if min(contrast(p[k], p[g]) for g in ("BG", "BG2", "PANEL")) >= ground and \
+                    contrast(p[k], p["PANEL_HI"]) >= focused:
+                break
+            p[k] = mix(p[k], p["TEXT"], 0.03)
+    return p
+
+
 _DEFAULT_PALETTE = {k: globals()[k] for k in PALETTE}
 
 
@@ -361,7 +390,7 @@ def custom_palette(accent=195, tint=225, strength=30, mode="dark"):
             if _dist(p[k], p["ACCENT"]) > 90 and all(_dist(p[k], p[o]) > 60 for o in done):
                 break
         done.append(k)
-    return {k: p[k] for k in PALETTE}
+    return readable({k: p[k] for k in PALETTE})
 
 
 def _dist(a, b):
@@ -409,6 +438,19 @@ def hue_name(hue):
     return _v([n for h, n in HUE_NAMES if h <= hue % 360][-1])
 
 
+def _muted_to_floors():
+    """Every theme's DIM and FAINT at MUTED_FLOORS (stored in its palette, so a theme reads the
+    same wherever it's drawn: the app, the picker's cards)."""
+    global _DEFAULT_PALETTE
+    _DEFAULT_PALETTE = readable(_DEFAULT_PALETTE)
+    globals().update(_DEFAULT_PALETTE)
+    for _key, (_label, own) in THEMES.items():
+        full = dict(_DEFAULT_PALETTE, **own)
+        got = readable(full)
+        own.update({k: got[k] for k in MUTED_FLOORS if got[k] != full[k]})
+
+
+_muted_to_floors()
 set_custom(195, 225, 30, "dark")
 
 

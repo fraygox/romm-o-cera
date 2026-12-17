@@ -7,7 +7,7 @@ import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import draw, pads, theme
 from rbui.theme import T, W
-from rbui.draw import card, fit_line, installed_mark, measure, rom_title, rrect, scrollbar, text, tick_box, wrap
+from rbui.draw import fit_line, measure, rom_title, rrect, text
 from rbui.screens.base import Screen
 from rbui.screens.collection import collection_items, CollectionArt, CollectionScreen, shown
 from rbui.screens.platforms import here_counts, PlatformScreen  # noqa: F401  (the platform list lives there)
@@ -20,8 +20,8 @@ from rbui.screens.downloads import DownloadsScreen
 from rbui.screens.game import GameScreen
 from rbui.screens.settings import SettingsScreen
 from rbui.screens.box import OnThisBoxScreen
+from rbui.screens.box_data import box_game_count
 from rbui.screens.music import plural_tracks
-from rbui.widgets.chips import tag
 from rbui.widgets.hero import game_verb, time_ago
 from rbui.widgets.spotlight import (a_verb, card_keeps_kind, shelf_message, art_rect, card_rects, collection_art, door_card, fact_table, game_art,
                                     game_facts, game_lead, game_mark, game_meta, here_count, here_sentence, hero_rect,
@@ -32,6 +32,7 @@ from rbui.widgets.tiles import cover_tile
 
 TAB_STEP = 40               # from the tab row's top to the shelf's (grows with the text)
 SHELF_GAP = 18              # under the hero, and between the shelf and the places row
+PLACES_AIR = 8              # more between the shelf and the places row: two rows of things, not one block
 
 
 class HomeScreen(Screen):
@@ -68,6 +69,7 @@ class HomeScreen(Screen):
         self.rail_rects, self.tab_rects, self.thumbs = [], {}, []
         self.free = None
         self.on_box = 0
+        self._box_n = 0             # installed.json's records when on_box was counted
         self.here_ids = set()       # ids of the games this app put on the box (collections' counts)
         self.lists = {}             # "playing"/"backlog" -> {items, total, filtered}
         self.colls = None           # collection items (rbui.screens.collection.item), by name
@@ -210,13 +212,25 @@ class HomeScreen(Screen):
                                name, {"items": [], "total": 0, "filtered": False})))
         self.load_recent()
         if self.colls is None:
-            self._once("colls", app.api.collections, self._got_colls,
+            self._once("colls", self._load_colls, self._got_colls,
                        self._failed("collections", lambda: setattr(self, "colls", [])))
         if self.me is None:
             self.me = {}
             self._once("me", lambda: app.api.me(), lambda me: setattr(self, "me", me or {}))
 
-    def _got_colls(self, cols):
+    def _load_colls(self):
+        """Your collections, and how many smart ones have games (the Collections screen's All
+        counts them too, so the two never say different numbers)."""
+        api = self.app.api
+        regular = api.collections()
+        try:
+            smart = sum(1 for c in api.smart_collections() or [] if c.get("rom_count"))
+        except Exception:         # noqa: BLE001 (older RomM without smart collections: a count, never a failure)
+            smart = 0
+        return regular, smart
+
+    def _got_colls(self, res):
+        cols, self.smart_n = res if isinstance(res, tuple) else (res, 0)
         self.colls = sorted(collection_items(cols or []), key=lambda c: c["full"].lower())
 
     def load_recent(self):
@@ -266,9 +280,9 @@ class HomeScreen(Screen):
             self.free = None
         try:
             snap = self.app.library.snapshot()
-            self.on_box, self.here_ids = len(snap), set(str(k) for k in snap)
+            self._box_n, self.on_box, self.here_ids = len(snap), box_game_count(snap), set(str(k) for k in snap)
         except Exception:                          # noqa: BLE001 — a glance, never an error
-            self.on_box, self.here_ids = 0, set()
+            self._box_n, self.on_box, self.here_ids = 0, 0, set()
         self.opened = rommlib.recent_collections(self.app.cfg.get("url") or "")
         self._box_at = time.time()
         self.played = {}                           # back from a game list: installs may have changed
@@ -328,7 +342,7 @@ class HomeScreen(Screen):
             items = self.recent or []
             return items, max(len(items), sum(p.get("rom_count") or 0 for p in app.platforms))
         order = self.coll_order()
-        return order, len(order)
+        return order, len(order) + (getattr(self, "smart_n", 0) if order else 0)
 
     def run_on(self, key):
         """What a short Playing shelf runs on into: the backlog's games not already playing."""
@@ -361,7 +375,7 @@ class HomeScreen(Screen):
             return [], None
         items, total = self.tab_items(key)
         if key == "collections":
-            return [("coll", i) for i in range(min(self.COLL_CARDS, len(items)))] + [("colls", len(items))], None
+            return [("coll", i) for i in range(min(self.COLL_CARDS, len(items)))] + [("colls", total)], None
         return shelf_slots(len(items), total, len(self.run_on(key)))
 
     def slot_item(self, key, slot):
@@ -727,11 +741,11 @@ class HomeScreen(Screen):
     def layout(self):
         """(hero rect, tab row y, shelf y, places y): the hero gives up what larger text takes
         from the tab row and the places row, so the rest keeps its place at every text size."""
-        grow = (T(TAB_STEP) - TAB_STEP) + (T(PLACE_H) - PLACE_H)
+        grow = (T(TAB_STEP) - TAB_STEP) + (T(PLACE_H) - PLACE_H) + PLACES_AIR
         hero = hero_rect("full", height=HERO_H["full"] - grow)
         ty = hero.bottom + SHELF_GAP
         sy = ty + T(TAB_STEP)
-        return hero, ty, sy, sy + TILE[1] + SHELF_GAP
+        return hero, ty, sy, sy + TILE[1] + SHELF_GAP + PLACES_AIR
 
     def count_box(self):
         """How many games this app put on the box (On this box's count and the collections' here
@@ -743,8 +757,8 @@ class HomeScreen(Screen):
             snap = self.app.library.snapshot()
         except Exception:                          # noqa: BLE001 — a glance, never an error
             return
-        if len(snap) != self.on_box:
-            self.on_box, self.here_ids = len(snap), set(str(k) for k in snap)
+        if len(snap) != self._box_n:              # (On this box's own count: sets as one, gone files none)
+            self._box_n, self.on_box, self.here_ids = len(snap), box_game_count(snap), set(str(k) for k in snap)
             self.coll_box = {k: v for k, v in self.coll_box.items() if "roms" in v}
 
     def draw(self, c):

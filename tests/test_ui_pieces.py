@@ -213,7 +213,8 @@ def test_manage_menu_with_no_files_cant_delete(app, rb):
     play, first = _entries(m)[:2]
     assert play[0] == "Play now" and play[2] is None and play[1] == "It isn't on this box"
     assert first[0] == "Delete from this box" and first[2] is None
-    assert m.sel == 2                              # the first row it can run
+    assert m.entries[m.sel][0] == "Download again"   # the first row it can run (after the divider)
+    assert m.entries[1] is None and m.kind(first) == "danger"      # what deletes is set apart, in red
 
 
 def test_manage_menu_of_a_disc_set_deletes_every_disc(app, rb, monkeypatch):

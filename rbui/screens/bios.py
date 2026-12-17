@@ -8,7 +8,7 @@ from rbui.draw import measure, text
 from rbui.screens.base import ListScreen
 from rbui.screens.box_data import bios_pill, bios_rows, focus_wanted
 from rbui.modals import Confirm
-from rbui.widgets.layout import hint_actions, need_width
+from rbui.widgets.layout import need_width
 from rbui.widgets.toolpage import CONTENT, message, row as list_row, ROW_GAP, ROWS_TOP, Side, split
 from rbui.widgets.hero import day
 
@@ -140,7 +140,6 @@ class BiosScreen(ListScreen):
         p = Side(c, self.f, pan, app=self.app, key=self.sel, slot="bios-panel")
         ps4 = it.get("ps4")
         p.foot(_("Files go to %s") % (ps4["folder"] if ps4 else "/userdata/bios"))
-        p.actions(hint_actions(self))
         p.title(it["name"], pill, col)
         if ps4:
             p.prose(self.app.ps4_progress() or sub, color=theme.ACCENT_HI if self.app.ps4_job else None, lines=2)

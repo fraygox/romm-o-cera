@@ -145,7 +145,7 @@ def test_progress_shows_and_actions_open_the_list(rb, app):
     scr = app.stack[-1]
     assert isinstance(scr, rb.AchievementsScreen) and scr.crumbs()[-1] == "Achievements"
     assert scr.counts() == (2, 4, 15, 90)
-    assert scr.row(scr.items[0]) == ("Lorem start", "5 points", "5 Oct 2026, hardcore", True)
+    assert scr.row(scr.items[0]) == ("Lorem start", "5 points", "5 Oct 2026", True)    # hardcore: a mark
     assert scr.row(scr.items[3]) == (scr.items[3]["title"], "50 points", "", False)
     for k in range(4):
         scr.sel = k

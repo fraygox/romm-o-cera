@@ -12,8 +12,9 @@ from rbui.screens.box_data import (disk_space, pending_roms, space_bar, space_pa
                                    work_begin, work_end, work_step)
 from rbui.screens.installed import _lastplayed_label, deleted_some, delete_outcome
 from rbui.widgets.hero import day
-from rbui.modals import Confirm
-from rbui.widgets.layout import Panel, ROWS_TOP, bubble_at, hint_actions, list_head, list_row, need_width, split
+from rbui.modals import Confirm, danger_row, deletes_sentence
+from rbui.widgets import toolpage as tp
+from rbui.widgets.layout import bubble_at, need_width
 
 
 class SpaceScreen(ListScreen):
@@ -294,6 +295,7 @@ class FreeUpScreen(ListScreen):
             named = " " + _("Not downloaded by RomM-o-Cera (%(n)d): %(names)s.") % {"n": len(theirs), "names": listed}
         n = len(todo)
         app.modal = Confirm(app, _n("Delete %s game?", "Delete %s games?", n) % "{:,}".format(n),
+                            deletes_sentence([g.get("name") for g in todo]) +
                             _("Frees about %s. Games RomM-o-Cera downloaded lose the files it wrote; "
                               "for the others only their game file, its sheet's tracks or a playlist go. Saves, states, "
                               "screenshots and anything else are kept.") % human_size(size) + named + " " +
@@ -303,8 +305,8 @@ class FreeUpScreen(ListScreen):
                                                                              app.bg(run, done, err)), danger=True)
 
     def pick_entries(self, games):
-        return [(_n("Delete %s picked", "Delete %s picked", len(games)) % "{:,}".format(len(games)),
-                 _("Frees about %s") % human_size(sum(g["size"] for g in games)), self.delete_marked)]
+        return [danger_row(_n("Delete %s picked", "Delete %s picked", len(games)) % "{:,}".format(len(games)),
+                           _("Frees about %s") % human_size(sum(g["size"] for g in games)), self.delete_marked)]
 
     def list_actions(self):
         return [(_("Pick enough to free %d GB") % gb, _("Least played, biggest first"), lambda gb=gb: self.suggest(gb))
@@ -360,18 +362,17 @@ class FreeUpScreen(ListScreen):
             return
         row = lambda g: (g["name"], "%s · %s" % (self.app.system_name(g["system"]), _lastplayed_label(g["lastplayed"])),  # noqa: E731
                          human_size(g["size"]))
-        lst, pan = split(need_width(self.f, [row(g) for g in self.items[:200]], mark=True))
+        lst, pan = tp.split(need_width(self.f, [row(g) for g in self.items[:200]], mark=True))
         self.BUBBLE_AT = bubble_at(lst)
-        list_head(c, self.f, lst, head, _v(dict(self.SORTS)[self.sort]))
-        for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width):
+        tp.head(c, self.f, lst, head, _v(dict(self.SORTS)[self.sort]))
+        for i, r, on in self.row_rects(tp.ROWS_TOP, x=lst.left, w=lst.width, gap=tp.ROW_GAP):
             g = self.items[i]
-            list_row(c, self.f, r, on, *row(g), mark=lambda ctr, g=g: self.draw_pick(c, g, ctr), slot="freeup")
+            tp.row(c, self.f, r, on, *row(g), mark=lambda ctr, g=g: self.draw_pick(c, g, ctr), slot="freeup")
         g = self.items[self.sel]
-        p = Panel(c, self.f, pan, app=self.app, key=self.sel, slot="freeup-panel")
+        p = tp.Side(c, self.f, pan, app=self.app, key=self.sel, slot="freeup-panel")
         p.foot(_n("%(n)s picked: frees %(size)s", "%(n)s picked: frees %(size)s", n) % {"n": "{:,}".format(n), "size": human_size(size)} if n else
                _("Nothing picked yet"),
                theme.TEXT if n else theme.FAINT)
-        p.actions(hint_actions(self))
         p.title(g["name"], "roms/" + g["system"])
         p.fact(_("Size"), human_size(g["size"]))
         lp = g["lastplayed"]
@@ -420,15 +421,16 @@ class LeftoversScreen(ListScreen):
         return "other"
 
     def list_actions(self):
-        return [(_n("Delete all %s", "Delete all %s", len(self.items)) % "{:,}".format(len(self.items)),
-                 _("%s, after you confirm") % human_size(sum(i["size"] for i in self.items)), self.ask_delete_all)]
+        return [danger_row(_n("Delete all %s", "Delete all %s", len(self.items)) % "{:,}".format(len(self.items)),
+                           _("%s, after you confirm") % human_size(sum(i["size"] for i in self.items)), self.ask_delete_all)]
 
     def pick_entries(self, items):
         n = len(items)
-        return [(_n("Delete %s picked", "Delete %s picked", n) % "{:,}".format(n),
+        return [danger_row(_n("Delete %s picked", "Delete %s picked", n) % "{:,}".format(n),
                  _("%s, after you confirm") % human_size(sum(i["size"] for i in items)),
                  lambda: setattr(self.app, "modal", Confirm(
                      self.app, _n("Delete %s leftover?", "Delete %s leftovers?", n) % "{:,}".format(n),
+                     deletes_sentence([os.path.basename(i["path"]) for i in items]) +
                      _("Frees %s. Partial downloads that are still queued or paused are not listed and are kept.")
                      % human_size(sum(i["size"] for i in items)), _("Delete %s") % "{:,}".format(n),
                      lambda: self.remove(items), danger=True)))]
@@ -437,7 +439,7 @@ class LeftoversScreen(ListScreen):
         tot = sum(i["size"] for i in self.items)
         copies = sum(1 for i in self.items if i.get("note"))
         n = len(self.items)
-        body = _("Frees %s.") % human_size(tot)
+        body = deletes_sentence([os.path.basename(i["path"]) for i in self.items]) + _("Frees %s.") % human_size(tot)
         if copies:
             body += " " + _n("Includes %s copy of games already here converted; the converted ones stay.",
                              "Includes %s copies of games already here converted; the converted ones stay.",
@@ -495,16 +497,15 @@ class LeftoversScreen(ListScreen):
         tot = sum(i["size"] for i in self.items)
         row = lambda it: (os.path.basename(self.where(it)), _v(it["kind"]) + " · " + (  # noqa: E731
             os.path.dirname(self.where(it)) or "/"), human_size(it["size"]) if it["size"] else "")
-        lst, pan = split(need_width(self.f, [row(it) for it in self.items[:200]], mark=self.showing_picks()))
+        lst, pan = tp.split(need_width(self.f, [row(it) for it in self.items[:200]], mark=self.showing_picks()))
         self.BUBBLE_AT = bubble_at(lst)
         n = len(self.items)
-        list_head(c, self.f, lst, _n("%s leftover", "%s leftovers", n) % "{:,}".format(n), _("%s in all") % human_size(tot))
-        for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width):
+        tp.head(c, self.f, lst, _n("%s leftover", "%s leftovers", n) % "{:,}".format(n), _("%s in all") % human_size(tot))
+        for i, r, on in self.row_rects(tp.ROWS_TOP, x=lst.left, w=lst.width, gap=tp.ROW_GAP):
             it = self.items[i]
-            list_row(c, self.f, r, on, *row(it), mark=lambda ctr, it=it: self.draw_pick(c, it, ctr), slot="leftover")
+            tp.row(c, self.f, r, on, *row(it), mark=lambda ctr, it=it: self.draw_pick(c, it, ctr), slot="leftover")
         it = self.items[self.sel]
-        p = Panel(c, self.f, pan, app=self.app, key=self.sel, slot="leftover-panel")
-        p.actions(hint_actions(self))       # the same buttons as every list + panel screen
+        p = tp.Side(c, self.f, pan, app=self.app, key=self.sel, slot="leftover-panel")
         p.title(_v(it["kind"]), human_size(it["size"]) if it["size"] else _("Takes no space"))
         p.prose(self.where(it), label=_("Where"), lines=2)
         why, gone = self.WHY.get(it["kind"], ("", N_("Deleting it frees the space.")))

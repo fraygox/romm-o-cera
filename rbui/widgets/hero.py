@@ -1,56 +1,14 @@
-"""A game's one action (the verb button and the line saying what it does) and the soft art
-backdrop behind a game's page."""
+"""A game's one action (game_verb: what A does for it, press_verb: doing it) and the small
+lines about a game (when, how long ago)."""
 import datetime
 import re
 import time
 
-import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v
-from rbui import draw, theme
-from rbui.theme import mix, SR
-from rbui.draw import (_fade, button_glyph, circle, fit_line, fitting_font, marquee, measure, progress_bar, rrect,
-                       smooth_scale, text)
-from rbui.widgets.tiles import cover_variant
+from rbui import theme
 
-VERB_H = 52                 # the verb button's height
-
-
-def verb_button(c, f, rect, label, kind="go", detail="", glyph="A", frac=0.0):
-    """The one big action, and any button bigger than a chip (a dialog's). kind: "play" (green:
-    the game is here), "go" (the accent: download, pick, open), "danger" (red: delete), "quiet"
-    (recessed: an undo such as Unpick, a dialog's Back), "busy" (the label over a progress bar
-    at frac), "off" (nothing to do: the label faint and centred). detail sits at the right (a
-    size, a folder) when it fits whole beside the label. Returns rect."""
-    rect = pygame.Rect(rect)
-    if kind == "off":
-        rrect(c, theme.BG2, rect, 12)
-        fit_line(c, label, rect.center, theme.FAINT, rect.width - 36, (f.body, f.small), "center", bg=theme.BG2,
-                 slot=("verb-off", label))
-        return rect
-    if kind == "busy":
-        rrect(c, theme.BG2, rect, 12)
-        top = min(10, max(2, rect.height - 18 - f.body.get_height() / theme.K))     # (larger text: clear of the bar)
-        text(c, f.body, label, (rect.left + 18, rect.top + top), theme.TEXT, maxw=rect.width - 36)
-        progress_bar(c, (rect.left + 18, rect.bottom - 16, rect.width - 36, 6), frac, theme.BLUE)
-        return rect
-    play = kind == "play"
-    fill = mix(theme.BG, theme.GREEN, 0.18) if play else theme.BG2 if kind == "quiet" else \
-        theme.RED if kind == "danger" else theme.ACCENT
-    rrect(c, fill, rect, 12)
-    ink = theme.ink_on(fill)                  # a light theme's TEXT is dark: unreadable on its red or accent
-    gx = rect.left + 18
-    if glyph:
-        gx += button_glyph(c, f, glyph, gx, rect.centery - 11) + 12
-    font = fitting_font(label, rect.right - 20 - gx, f.h3, f.body, f.small)   # a long label: a size or two smaller
-    lw = min(measure(font, label), rect.right - 20 - gx)
-    room = rect.right - 20 - (gx + lw + 16)             # the label first; the detail gets what's left
-    if detail and measure(f.small, detail) <= room:      # whole or not at all
-        text(c, f.small, detail, (rect.right - 20, rect.centery), ink if kind == "go" else theme.DIM,
-             "midright")
-    fit_line(c, label, (gx, rect.centery), theme.GREEN if play else theme.DIM if kind == "quiet" else ink, lw + 1,
-             (font,), "midleft", bg=fill, slot=("verb", label))
-    return rect
+VERB_H = 52                 # a panel's foot button's height (layout.Panel.reserve)
 
 
 def _game_case(app, rom, status=None):
@@ -63,47 +21,6 @@ def _game_case(app, rom, status=None):
     if st == "active":
         return st, system, j, (j.done_bytes / j.total_bytes) if j.total_bytes else 0
     return (st if st in ("installed", "failed") else "missing"), system, j, 0
-
-
-def game_state(app, rom, status=None):
-    """Where a game stands, for a panel that browses (Home, Game night), whose A opens the game's
-    page and its button is there: (label, colour, detail, progress or None)."""
-    case, system, j, frac = _game_case(app, rom, status)
-    if case == "nosystem":
-        return _("No Batocera system for this platform"), theme.FAINT, "", None
-    if case == "installed":
-        return _("On this box"), theme.GREEN, "roms/%s" % system, None
-    if case == "active":
-        return (_("Downloading %d%%") % (frac * 100) if j.state == rommlib.Job.DOWNLOADING else _v(j.state)), \
-            theme.BLUE, "", frac
-    if case == "failed":
-        return _("Download failed"), theme.RED, "", None
-    return _("Not on this box"), theme.FAINT, human_size(app.rom_bytes(rom)), None
-
-
-def state_line(c, f, rect, label, color, detail="", frac=None):
-    """game_state() in a recessed bar the size of a verb button, never drawn as one: a dot in its
-    colour, the label, the detail at the right; a download's progress under it."""
-    rect = pygame.Rect(rect)
-    rrect(c, theme.BG2, rect, 12)
-    circle(c, color, (rect.left + 22, rect.centery - (6 if frac is not None else 0)), 5)
-    y = rect.centery - (6 if frac is not None else 0)
-    lw = min(measure(f.body, label), rect.width - 80)
-    text(c, f.body, label, (rect.left + 36, y), theme.TEXT if color == theme.GREEN else theme.DIM, "midleft",
-         maxw=lw + 1)
-    if detail and measure(f.small, detail) <= rect.right - 20 - (rect.left + 36 + lw + 16):
-        text(c, f.small, detail, (rect.right - 20, rect.centery), theme.FAINT, "midright")
-    if frac is not None:
-        progress_bar(c, (rect.left + 18, rect.bottom - 14, rect.width - 36, 6), frac, theme.BLUE)
-    return rect
-
-
-def verb_note(c, f, rect, note, color=None, bg=None):
-    """The one line under a verb button saying what pressing it does; slides when it's longer
-    than the button (bg: the colour behind it, default BG)."""
-    if note:
-        marquee(c, f.small, note, (rect[0], rect[1] + rect[3] + 12), theme.FAINT if color is None else color,
-                maxw=rect[2], bg=theme.BG if bg is None else bg, slot=("verb-note",) + tuple(rect))
 
 
 def game_verb(app, rom, status=None, play=None, play_detail=None, go_detail=None):
@@ -124,21 +41,6 @@ def game_verb(app, rom, status=None, play=None, play_detail=None, go_detail=None
         return dict(label=label, kind="busy", frac=frac)
     return dict(label=_("Retry download") if case == "failed" else _("Download"), kind="go",
                 detail=go_detail if go_detail is not None else human_size(app.rom_bytes(rom)))
-
-
-def game_note(app, rom, status=None):
-    """What the game's verb does next, in a sentence short enough for the line under the button."""
-    st = (status or app.rom_status(rom))[0]
-    system = app.system_for(rom)
-    if not system:
-        return ""
-    if st == "installed":
-        return _("Starts it in EmulationStation.")
-    lay = app.layout(rom)
-    if lay and lay["convert"]:
-        # i18n: folder is a system's folder ("psx"); format the file format it's converted to after the download ("CHD")
-        return _("Saves to roms/%(folder)s as %(format)s.") % {"folder": system, "format": _v(lay["convert"])}
-    return _("Saves to roms/%s.") % system
 
 
 def months():
@@ -258,42 +160,3 @@ def meta_line(app, rom, platform=True, players=True):
     if players and n > 1:
         bits.append(_n("up to %d player", "up to %d players", n) % n)
     return " · ".join(b for b in bits if b)
-
-
-# ------------------------------------------------------------------ the backdrop
-
-BACKDROP_SHARE = 0.25       # a backdrop is drawn only when it takes at most this much of COVER_BUDGET
-VEIL = 205                  # how much of BG lies over the art (0-255)
-
-
-def backdrop_fits(rect):
-    """Whether a backdrop for rect (logical) is cheap enough for this box's memory budget
-    (a 4K screen on a small box goes without)."""
-    pr = SR(rect)
-    return pr.width * pr.height * 4 <= draw.COVER_BUDGET * BACKDROP_SHARE
-
-
-def backdrop(c, app, rom, rect, veil=VEIL, fade=145):
-    """The cover blown up soft behind rect: scaled down to a few pixels and back up (a cheap blur,
-    one surface) under a BG veil, its bottom `fade` px fading into BG. False (nothing drawn) while
-    the cover loads or when backdrop_fits says no."""
-    rect = pygame.Rect(rect)
-    if not backdrop_fits(rect):
-        return False
-    pr = SR(rect)
-
-    def make(img):
-        big = smooth_scale(smooth_scale(img, (24, 14)), pr.size)
-        v = pygame.Surface(pr.size, pygame.SRCALPHA)
-        v.fill(tuple(theme.BG) + (veil,))
-        big.blit(v, (0, 0))
-        return big
-    img = cover_variant(app, rom, ("backdrop", pr.size, tuple(theme.BG), veil), make)
-    if img is None:
-        return False
-    c.blit(img, pr.topleft)
-    if fade:
-        fh = min(pr.height, int(fade * theme.K))
-        _fade(c, theme.BG, pygame.Rect(pr.left, pr.bottom - fh, pr.width, fh), "bottom")
-    return True
-

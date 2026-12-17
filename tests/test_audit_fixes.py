@@ -236,7 +236,7 @@ def test_check_games_shows_what_it_couldnt_verify_or_match(isolated, rb, monkeyp
                             "unverified_tools": ["chdman", "RomM"], "unverified_by": {"chdman": 11, "RomM": 1}}, True)
     ck = rb.CheckScreen(app)
     app.push(ck)
-    seen = _drawn(rb, monkeypatch, ck)
+    seen = _drawn(rb, monkeypatch, ck).replace(" | ", " ")      # (the row's line may take two lines)
     assert "12 games not verified (missing chdman; RomM didn't send its record for 1)" in seen
     assert "14 games not in RomM under the same file name" in seen
     ck.sel = [i for i, it in enumerate(ck.listed()) if it.get("door") == "notes"][0]
@@ -753,7 +753,7 @@ def test_on_this_box_counts_games_and_says_what_a_quick_check_vouches_for(isolat
         for d in (1, 2, 3)] + [
         {"system": "psx", "severity": "damaged", "io_error": True, "path": os.path.join(root, "Shut (USA).chd")},
         {"system": "psx", "severity": "differs", "path": os.path.join(root, "Trim (USA).iso")}]}
-    assert hub.verdict("check") == ("1 damaged, 1 can't be read, 1 differ from RomM", rb.RED)
+    assert hub.verdict("check") == ("1 damaged, 1 can't be read, 1 differs from RomM", rb.RED)
     assert hub.glance("check") == ("1 damaged", rb.RED)
     hub.audit["findings"] = hub.audit["findings"][3:]
     assert hub.glance("check") == ("1 can't be read", rb.RED)

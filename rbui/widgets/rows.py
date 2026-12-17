@@ -20,6 +20,7 @@ from rbui.draw import (card, chevron as draw_chevron, fit_line, leading, marquee
 M = 48                      # the margin, both sides (as spotlight.M)
 ROW_H, ROW_GAP = 50, 6      # a row, at Default, and the gap under it
 ROW_PAD = 18                # a row's text inset
+SUB_AIR = 4                 # between a row's name and its sub-line (when the row has the room)
 CHEV_W = 26                 # a row's › at its right end, with its room
 STEP_W = 10                 # a value that steps keeps this clear at its right for its ›
 RADIUS = 10                 # a row's corners (the cards' radius)
@@ -87,7 +88,7 @@ def row_height(f, w, name, sub="", value="", chevron=False, steps=False, value_r
 
 
 def spot_row(c, f, rect, name, sub="", value="", on=False, chevron=False, sub_color=None, value_color=None,
-             name_color=None, steps=False, value_room=None, slot="row", bg=None, enabled=True):
+             name_color=None, steps=False, value_room=None, slot="row", bg=None, enabled=True, name_font=None):
     """One row in the List look: the focus box when on, else a PANEL card (bg: another fill);
     the name in body (TEXT, DIM when not focused; FAINT when not enabled) at +ROW_PAD with its
     sub-line in small DIM under it (on as many lines as the row is tall for: row_height); the
@@ -96,8 +97,10 @@ def spot_row(c, f, rect, name, sub="", value="", on=False, chevron=False, sub_co
     for two lines shows the name alone. The focused row's name, sub-line and value slide when
     too long; the others are cut with "…". value_room: the value's width at most (default: what
     the name leaves, never under a third of the row). Returns the value's rect (or a zero-width
-    rect at the value's right edge when there's none)."""
+    rect at the value's right edge when there's none). name_font: the name a step heavier (h3:
+    the Settings hub's sections, a door to a screen of their own)."""
     r = pygame.Rect(rect)
+    nf = name_font or f.body
     card(c, r, on, RADIUS, bg)
     fill = theme.PANEL_HI if on else (theme.PANEL if bg is None else bg)
     right = r.right - ROW_PAD - (CHEV_W - 8 if chevron else 0) - (STEP_W if steps else 0)
@@ -114,6 +117,9 @@ def spot_row(c, f, rect, name, sub="", value="", on=False, chevron=False, sub_co
         col = value_color or (theme.TEXT if on else theme.DIM)
         if want <= vw + 0.5:
             vr = text(c, f.body, value, (right, r.centery), col, "midright")
+        elif width(f.tiny, value) <= vw + 0.5:          # a little too long (a long language): a size or two smaller
+            vf = f.small if width(f.small, value) <= vw + 0.5 else f.tiny
+            vr = text(c, vf, value, (right, r.centery), col, "midright")
         else:
             vr = marquee(c, f.body, value, (right - vw, r.centery), col, maxw=vw, focused=on, anchor="midleft",
                          bg=fill, slot=(slot, "value"))
@@ -125,14 +131,16 @@ def spot_row(c, f, rect, name, sub="", value="", on=False, chevron=False, sub_co
         L = leading(f.small)
         n = max(1, min(2, 1 + int((r.height - T(ROW_H)) // L) if r.height > T(ROW_H) else 1))
         subs = _sub_lines(f, sub, lw, n)
-        block = bh - 2 + sh + (len(subs) - 1) * L
+        nh = nf.get_height() / theme.K
+        air = min(SUB_AIR, max(0, r.height - (nh - 2 + sh + (len(subs) - 1) * L)))   # name to sub-line
+        block = nh - 2 + air + sh + (len(subs) - 1) * L
         gap = max(0, (r.height - block) / 2)
-        marquee(c, f.body, name, (x, r.top + gap - 1), ncol, maxw=lw, focused=on, bg=fill, slot=(slot, "name"))
+        marquee(c, nf, name, (x, r.top + gap - 1), ncol, maxw=lw, focused=on, bg=fill, slot=(slot, "name"))
         for k, ln in enumerate(subs):
-            marquee(c, f.small, ln, (x, r.top + gap + bh - 3 + k * L), sub_color or theme.DIM, maxw=lw, focused=on,
-                    bg=fill, slot=(slot, "sub", k))
+            marquee(c, f.small, ln, (x, r.top + gap + nh - 3 + air + k * L), sub_color or theme.DIM, maxw=lw,
+                    focused=on, bg=fill, slot=(slot, "sub", k))
     else:
-        marquee(c, f.body, name, (x, r.centery), ncol, maxw=lw, focused=on, anchor="midleft", bg=fill,
+        marquee(c, nf, name, (x, r.centery), ncol, maxw=lw, focused=on, anchor="midleft", bg=fill,
                 slot=(slot, "name"))
     return vr
 

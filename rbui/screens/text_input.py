@@ -3,18 +3,21 @@ import pygame
 from rommlib import tr as _
 from rbui import theme
 from rbui.theme import T, W
-from rbui.draw import fit_line, hline, marquee, rrect, scroll_text, text
+from rbui.draw import hline, marquee, text
 from rbui.screens.base import Screen
-from rbui.widgets.keyboard import Keyboard, mask, text_field, CONTEXT_SPAN, UNIT_GAP
+from rbui.widgets.keyboard import Keyboard, mask, text_field, CONTEXT_SPAN, KEY_GAP, KEY_PITCH, UNIT_GAP
+from rbui.widgets.rows import lead_help, M, side_title
+
+
+FULL_W = (10 + UNIT_GAP + CONTEXT_SPAN) * KEY_PITCH - KEY_GAP      # a keyboard with its context keys, across
 
 
 class KeyboardScreen(Screen):
-    """The field and the keyboard on the left, a panel the screen fills on the right.
-    self.kb is the Keyboard; A types, X deletes, Start / R does the primary verb."""
-    KB_W = 764
-    FIELD = pygame.Rect(48, 88, KB_W, 60)
-    KB = pygame.Rect(48, 172, KB_W, Keyboard.height_for(68))
-    PANEL = pygame.Rect(48 + KB_W + 24, 88, W - 48 - (48 + KB_W + 24), 568)
+    """The field and the keyboard on the left (the keys the same size as on every screen typed on),
+    a side column the screen fills on the right, on the ground as Settings' is. self.kb is the
+    Keyboard; A types, X deletes, Start / R does the primary verb."""
+    KB_X, FIELD_Y = M, 81
+    SIDE_X = 832                # the side column, out to W - M (as Search's matches)
     own_start = True
     text_entry = True
 
@@ -24,25 +27,26 @@ class KeyboardScreen(Screen):
     def type_text(self, s):
         self.kb.type_text(s)
 
+    def field_rect(self):
+        return pygame.Rect(self.KB_X, self.FIELD_Y, round(FULL_W), T(56))
+
     def kb_rect(self):
-        """KB, narrowed (centred) for a keyboard without context keys: the same key size."""
-        pitch = (self.KB_W + 8) / (10 + UNIT_GAP + CONTEXT_SPAN)
-        r = pygame.Rect(self.KB)
-        r.width = round(self.kb.units * pitch - 8)
-        r.centerx = self.KB.centerx
-        return r
+        """The keys under the field, at the shared key size."""
+        return self.kb.rect_at(self.KB_X, self.field_rect().bottom + 24)
+
+    def side(self):
+        """The side column's rect (x, top, width, bottom)."""
+        return pygame.Rect(self.SIDE_X, self.FIELD_Y, W - M - self.SIDE_X, 662 - self.FIELD_Y)
 
     def draw_keyboard(self, c, placeholder, secret=False, focused=True, font=None, shown=None, note=None):
-        """The field, the keys, a note under them and the empty panel; returns the panel's rect."""
-        text_field(c, self.f, self.FIELD, self.kb.value if shown is None else shown, placeholder,
+        """The field, the keys and a note under them; returns the side column's rect."""
+        text_field(c, self.f, self.field_rect(), self.kb.value if shown is None else shown, placeholder,
                    font=font, secret=secret, cursor=focused and int(self.app.t * 2) % 2 == 0)
-        self.kb.draw(c, self.f, self.kb_rect(), focused, self.app.hit)
+        kr = self.kb_rect()
+        self.kb.draw(c, self.f, kr, focused, self.app.hit)
         if note:
-            kr = self.kb_rect()
-            fit_line(c, note, (kr.left, kr.bottom + 32), theme.FAINT, kr.width, (self.f.small, self.f.tiny), "midleft",
-                     bg=theme.BG, slot="kb-note")              # (long: smaller, or it slides)
-        rrect(c, theme.PANEL, self.PANEL, 16)
-        return self.PANEL
+            self.kb.note(c, self.f, kr, note)
+        return self.side()
 
 
 class TextInputScreen(KeyboardScreen):
@@ -87,17 +91,16 @@ class TextInputScreen(KeyboardScreen):
         note = _("Letters and digits; the dash goes in by itself.") if self.kb.mode == "code" else \
             _("{START} saves · {B} leaves it as it was")
         p = self.draw_keyboard(c, self.title, secret=self.secret, shown=self.shown(), note=note)
-        x, w = p.left + 24, p.width - 48
-        text(c, f.h3, self.title, (x, p.top + 20), theme.TEXT, maxw=w)
-        bottom = p.bottom - 24
+        x, w = p.left, p.width
+        y = side_title(c, f, x, p.top + 4, w, self.title)
+        bottom = p.bottom
         if self.saved and self.kb.mode != "code":
-            marquee(c, f.small, mask(self.saved) if self.secret else self.saved, (x, bottom - T(22)), theme.DIM, maxw=w,
-                    bg=theme.PANEL, slot="text-input-saved")
-            text(c, f.small, _("Saved now"), (x, bottom - 2 * T(22)), theme.FAINT)
-            bottom -= 2 * T(22) + 18
-            hline(c, theme.LINE, (x, bottom), (p.right - 24, bottom))
+            sh = f.small.get_height() / theme.K
+            marquee(c, f.small, mask(self.saved) if self.secret else self.saved, (x, bottom - sh), theme.TEXT, maxw=w,
+                    bg=theme.BG, slot="text-input-saved")
+            text(c, f.small, _("Saved now"), (x, bottom - sh - T(24)), theme.DIM)
+            bottom -= sh + T(24) + 18
+            hline(c, theme.LINE, (x, bottom), (p.right, bottom))
             bottom -= 16
         if self.help:
-            top = p.top + 56 + T(25) - 25           # under the title
-            scroll_text(c, f.small, self.help, (x, top, w, bottom - top), theme.DIM, line_h=T(22),
-                        bg=theme.PANEL, slot="text-input-help")
+            lead_help(c, f, (x, y + 14, w, bottom - y - 14), self.help, slot="text-input-help")

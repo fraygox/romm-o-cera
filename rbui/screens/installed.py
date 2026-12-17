@@ -5,34 +5,33 @@ import time
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
 from rbui import pads, theme
-from rbui.theme import H
+from rbui.theme import H, T
 from rbui.screens.base import letter_of, ListScreen
 from rbui.screens.game import GameScreen
-from rbui.screens.games import GAME_LIST, GAME_PANEL, GameListScreen
+from rbui.screens.game import layout_facts
+from rbui.screens.games import GameListScreen
+from rbui.screens.versions import also, also_line
 from rbui.screens.box_data import (RESULT_LABELS, conversion_rows, conversion_status, focus_wanted, installed_games,
                                    work_begin, work_end, work_step,
                                    reason, result_line, room_note)
-from rbui.modals import ActionMenu, Confirm, ManageMenu, playlists_note
-from rbui.widgets.layout import Panel, ROWS_TOP as GAME_ROWS_TOP, hint_actions, list_head
+from rbui.modals import ActionMenu, Confirm, danger_row, deletes_sentence, ManageMenu, playlists_note
 from rbui.widgets import toolpage
 from rbui.widgets.toolpage import message, row as list_row, ROW_GAP, ROWS_TOP, Side, split
-from rbui.widgets.hero import day
+from rbui.widgets.hero import day, rom_year
+from rbui.widgets.spotlight import game_mark, M, state_line
+from rbui.draw import rom_title
 
 
 class InstalledScreen(ListScreen):
     """Games RomM-o-Cera installed, biggest first (Y: by name or newest),
     with RomM's cover and details beside them. A: the game's menu, as in a
     game list (delete, download again, more like this); X: delete several."""
-    ROWS, ROW_H = 10, 54
-    LX, LW = GAME_LIST.left, GAME_LIST.width     # the list; the game panel is to its right, as in a game list
+    ROWS, ROW_H = 9, 56
     SORTS = (("size", N_("Biggest first")), ("name", N_("Name")), ("new", N_("Newest first")))    # (_v() where shown)
     PICKS, PICK_WHAT = True, "games"
     JUMP, JUMP_OFF = N_("A–Z"), N_("A–Z jump works when sorted by name ({Y})")
-    BUBBLE_AT = (LX + LW // 2, H // 2)
+    BUBBLE_AT = (M + toolpage.LIST_W // 2, H // 2)
     sort = "size"
-    draw_detail = GameListScreen.draw_detail        # RomM's record: cover, facts, summary
-    lst, pan = GAME_LIST, GAME_PANEL
-    variants = GameListScreen.variants
     _more_like = GameListScreen._more_like
 
     def __init__(self, app):
@@ -106,7 +105,7 @@ class InstalledScreen(ListScreen):
 
     def pick_entries(self, items):
         size = sum(i["size"] for i in items)
-        return [(_n("Delete %s picked", "Delete %s picked", len(items)) % "{:,}".format(len(items)),
+        return [danger_row(_n("Delete %s picked", "Delete %s picked", len(items)) % "{:,}".format(len(items)),
                  _("Frees %s, after you confirm") % human_size(size), lambda: self.ask_delete_many(items))]
 
     def ask_delete_many(self, items):
@@ -146,6 +145,7 @@ class InstalledScreen(ListScreen):
             app.space_freed()
             self.load()
         app.modal = Confirm(app, _n("Delete %s game?", "Delete %s games?", len(items)) % "{:,}".format(len(items)),
+                            deletes_sentence([it.get("name") for it in items]) +
                             _("Frees about %s. Every file and disc of them goes from roms/; saves and states are "
                               "kept.") % human_size(size), _("Delete %s") % "{:,}".format(len(items)),
                             lambda: work_begin(app, "Deleting", len(items)) and
@@ -175,13 +175,14 @@ class InstalledScreen(ListScreen):
         d = self.record(it)
         if d and d.get("id") is not None and app.system_for(d):
             m = ManageMenu(app, d, then=self.load)
-            m.entries.append((_("More like this"), _("Games RomM says are like it"), lambda: self._more_like(d)))
+            m.entries.insert(1, (_("More like this"), _("Games RomM says are like it"), lambda: self._more_like(d)))
             app.modal = m
             return
         why = _("Looking it up in RomM…") if d is None else _("RomM doesn't have it, or can't be reached")
         app.modal = ActionMenu(app, it["name"], [
-            (_("Delete from this box"), _("Frees %s") % human_size(it["size"]), lambda: self.ask_delete(it)),
-            (_("Download again"), why, None), (_("More like this"), why, None)])
+            (_("More like this"), why, None),
+            danger_row(_("Delete from this box"), _("Frees %s") % human_size(it["size"]), lambda: self.ask_delete(it)),
+            danger_row(_("Download again"), why, None)])
 
     def action(self, a):
         if not self.items:
@@ -218,37 +219,93 @@ class InstalledScreen(ListScreen):
                     body=_("Nothing installed by RomM-o-Cera yet. Games copied over another way "
                            "can be deleted from their game list."))
             return
-        lx, lw = self.LX, self.LW
+        lst, side = split()
         k = len(self.items)
         head = _n("%(n)s game · %(size)s · %(free)s free", "%(n)s games · %(size)s · %(free)s free", k) % {
             "n": "{:,}".format(k), "size": human_size(sum(i["size"] for i in self.items)), "free": free}
         n = self.pick_count()
         if n:
             head += " · " + _n("%s picked", "%s picked", n) % "{:,}".format(n)
-        # (the list and the game's panel sit where a game list's do: the panel is the game list's own)
-        list_head(c, self.f, GAME_LIST, head, _v(dict(self.SORTS)[self.sort]), theme.DIM)
-        for i, r, on in self.row_rects(GAME_ROWS_TOP, x=lx, w=lw):
+        toolpage.head(c, self.f, lst, head, _v(dict(self.SORTS)[self.sort]))
+        for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width, gap=ROW_GAP):
             it = self.items[i]
             sub = (self.app.system_name(it["system"]) if it["system"] else "?") + (
                 " · " + _("added %s") % day(it["when"]) if it.get("when") else "")
             list_row(c, self.f, r, on, it["name"], sub, human_size(it["size"]),
-                     mark=lambda ctr, it=it: self.draw_pick(c, it, ctr), slot="installed", box=None)
+                     mark=lambda ctr, it=it: self.draw_pick(c, it, ctr), slot="installed")
+        if len(self.items) > self.ROWS:
+            self.draw_scrollbar(c, lst.right + 10, ROWS_TOP)
         it = self.items[self.sel]
         d = self.record(it)
         if d and d.get("id") is not None:
-            self.draw_detail(c, d)
+            self.draw_record(c, side, d)
         else:
-            self.draw_local(c, it, _("Looking it up in RomM…") if d is None else
+            self.draw_local(c, side, it, _("Looking it up in RomM…") if d is None else
                             _("RomM doesn't have this game any more, or can't be reached: only Delete works."))
 
-    def draw_local(self, c, it, note):
-        """The panel from what's on the box, while RomM's record isn't here."""
-        p = Panel(c, self.f, GAME_PANEL, slot="local")
-        p.title(it["name"])
-        p.fact(_("System"), self.app.system_name(it["system"]) if it["system"] else "?")
-        p.fact(_("Size"), human_size(it["size"]))
-        p.fact(_("Added"), day(it.get("when", "")))
-        p.prose(note, color=theme.FAINT, lines=3)
+    def draw_record(self, c, side, rom):
+        """RomM's record of the focused game in the side column, as the other tool screens' column:
+        its cover with the name and platform beside it, where it stands, its facts, then the summary.
+        A tap on the column opens the game's menu, as A does."""
+        app, f = self.app, self.f
+        app.hit(side, lambda: self.panel_verb(rom))
+        p = Side(c, f, side, app=app, key=rom["id"], slot="installed-record")
+        md = rom.get("metadatum") or {}
+        plat = app.platform_by_id.get(rom.get("platform_id"))
+        p.art(rom)
+        p.title(rom_title(rom), small=True, lines=3)
+        p.line(", ".join(x for x in ((plat.get("display_name") or plat["name"]) if plat else
+                                     (rom.get("platform_display_name") or ""), rom_year(rom)) if x), theme.DIM, f.body,
+               h=30)
+        p.under_art()
+        st, j = app.rom_status(rom)
+        mark, words, frac = game_mark(app, rom, (st, j))
+        p.space(state_line(c, f, p.x, p.y, mark, words, frac, width=p.w).height + 14)
+        system = app.system_for(rom)
+        if st == "failed" and j is not None:
+            p.line(j.message, theme.RED)
+        if system and st not in ("installed", "active"):
+            var = self.variants(rom, system)
+            if var:
+                p.line(_("Already here: {name} +{n} more").format(name=var[0], n=len(var) - 1) if len(var) > 1
+                       else _("Already here: %s") % var[0], theme.AMBER)
+        line = also_line(f.small, *also(app, rom), p.w)
+        if line:
+            p.line(line, theme.DIM)
+        size, fmt = human_size(app.rom_bytes(rom)), ""
+        lay = app.layout(rom)
+        if lay:
+            size, fmt = layout_facts(size, lay)
+        ra = rommlib.ra_summary(rom)
+        for label, value in ((_("Genre"), ", ".join((md.get("genres") or [])[:2])), (_("Players"), md.get("player_count") or ""),
+                             (_("Size"), size), (_("Format"), fmt),
+                             (_("Achievements"), (_("%(n)d · %(points)d points") % dict(zip(("n", "points"), ra)))
+                              if ra and ra[0] else ""),
+                             (_("Manual"), _("Included") if rommlib.manual_path(rom) else "")):   # i18n: the game's manual comes with it
+            if value:
+                p.pair(label, str(value))
+        if rom.get("summary") and p.room() > T(60):
+            p.space(10)
+            p.lead(rom["summary"])
+
+    def variants(self, rom, system):
+        """Other versions of this game on the box (cached per rom)."""
+        cache = self.__dict__.setdefault("_variants", {})
+        if rom["id"] not in cache:
+            if len(cache) > 300:
+                cache.clear()
+            cache[rom["id"]] = self.app.library.variants(rom, system)
+        return cache[rom["id"]]
+
+    def draw_local(self, c, side, it, note):
+        """The side column from what's on the box, while RomM's record isn't here."""
+        p = Side(c, self.f, side, app=self.app, key=it["id"], slot="local")
+        p.title(it["name"], small=True)
+        p.pair(_("System"), self.app.system_name(it["system"]) if it["system"] else "?")
+        p.pair(_("Size"), human_size(it["size"]))
+        p.pair(_("Added"), day(it.get("when", "")))
+        p.space(10)
+        p.lead(note, lines=3)
 
 
 def deleted_some(gone, total, freed, why):
@@ -387,7 +444,6 @@ class ConversionsScreen(ListScreen):
         r = self.rows[self.sel]
         st, col, sub, frac = self.state(r)
         p = Side(c, self.f, pan, app=self.app, key=self.sel, slot="conv-panel")
-        p.actions(hint_actions(self))
         p.title(self.title(r), st, col)
         if r["kind"] == "running":
             p.bar(frac, theme.BLUE)

@@ -41,14 +41,43 @@ def test_every_theme_is_readable_and_keeps_status_apart_from_the_accent(themed):
             assert len(v) == 3 and all(0 <= x <= 255 for x in v), (name, k)
         for ground in ("BG", "PANEL", "BG2"):
             assert contrast(p["TEXT"], p[ground]) >= 12, (name, ground)
-            assert contrast(p["DIM"], p[ground]) >= 6.5, (name, ground)
-            assert contrast(p["FAINT"], p[ground]) >= 4.5, (name, ground)
+            assert contrast(p["DIM"], p[ground]) >= 8.0, (name, ground)       # secondary text: comfortable
+            assert contrast(p["FAINT"], p[ground]) >= 5.5, (name, ground)     # the quietest
+        assert contrast(p["DIM"], p["PANEL_HI"]) >= 5.5 and contrast(p["FAINT"], p["PANEL_HI"]) >= 4.5, name
         assert contrast(p["TEXT"], p["PANEL_HI"]) >= 7, name          # the focused row
         for status in ("RED", "GREEN", "AMBER", "BLUE"):
             assert contrast(p[status], p["PANEL"]) >= 4.5, (name, status)
             assert _dist(p[status], p["ACCENT"]) > 80, (name, status)   # never mistaken for the focus
         if name.endswith("_oled"):
             assert p["BG"] == (0, 0, 0) and label.endswith("OLED")
+
+
+def test_muted_text_floors_hold_for_custom_themes_too(themed):
+    rb = themed
+    for mode in rb.CUSTOM_MODES:
+        for tint, strength in ((0, 100), (60, 100), (225, 30), (300, 0)):
+            p = rb.custom_palette(195, tint, strength, mode)
+            for g in ("BG", "BG2", "PANEL"):
+                assert contrast(p["DIM"], p[g]) >= 8.0 and contrast(p["FAINT"], p[g]) >= 5.5, (mode, tint, g)
+            assert contrast(p["DIM"], p["TEXT"]) > 1.1                        # still a step under TEXT
+
+
+@pytest.mark.real_text
+def test_nothing_that_carries_meaning_is_under_the_text_floor_at_default(rb, monkeypatch):
+    """At Default, every font the app draws with is at least TEXT_FLOOR px at 720p: the smallest
+    (tiny, the pad buttons' labels) included."""
+    import pygame
+    pygame.init()
+    monkeypatch.setattr(rb.theme, "K", 1.0)
+    rb.theme.set_text_size("default")
+    f = rb.draw.Fonts()
+    for role in ("h1", "h2", "h3", "body", "row", "small", "cond", "tiny", "key", "btn"):
+        font = getattr(f, role)
+        assert round(rb.draw.FONT_PT[font]) >= rb.theme.TEXT_FLOOR == 18, role
+    assert rb.theme.T(38) > 38                                            # rows grow with it
+    rb.theme.set_text_size("xlarge")
+    assert rb.theme.TEXT_SCALE == 1.3                                     # Extra large is as big as ever
+    rb.theme.set_text_size("default")
 
 
 def test_a_theme_switch_reaches_derived_colours_and_unknown_is_default(themed):

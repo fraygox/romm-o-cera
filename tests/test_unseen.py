@@ -313,7 +313,8 @@ def test_delete_from_the_screen_confirms_first(ui, rb):
     app.push(rb.UnseenScreen(app))
     sc = app.stack[-1]
     sc.action("ok")
-    assert [e[0] for e in app.modal.entries] == ["Unpack", "Delete", "Leave it"]
+    assert [e and e[0] for e in app.modal.entries] == ["Unpack", "Leave it", None, "Delete"]   # set apart, last
+    app.modal.action("down")
     app.modal.action("down")
     app.modal.action("ok")                                    # Delete: asks first, in red
     assert isinstance(app.modal, rb.Confirm) and app.modal.danger and "(4 KB)" in app.modal.body
@@ -321,6 +322,7 @@ def test_delete_from_the_screen_confirms_first(ui, rb):
     app.modal.action("back")                                  # backing out deletes nothing
     assert app.modal is None and os.path.exists(z)
     sc.action("ok")
+    app.modal.action("down")
     app.modal.action("down")
     app.modal.action("ok")
     app.modal.action("ok")
@@ -346,16 +348,16 @@ def test_check_games_tile_and_screen(ui, rb):
     assert [os.path.basename(i["path"]) for i in sc.items] == ["Dolor Cube.rvz", "Mystery.xyz", "Lorem Racer.zip"]
     sc.draw(app.canvas)
     sc.action("ok")                                           # the .rvz: one choice per system, then Leave it
-    assert [e[0] for e in app.modal.entries] == ["Move to GameCube", "Move to Wii", "Delete", "Leave it"]
+    assert [e and e[0] for e in app.modal.entries] == ["Move to GameCube", "Move to Wii", "Leave it", None, "Delete"]
     app.modal.action("ok")
     assert app.modal is None and os.path.exists(os.path.join(rommlib.ROMS_ROOT, "gamecube", "Dolor Cube.rvz"))
     assert [os.path.basename(i["path"]) for i in sc.items] == ["Mystery.xyz", "Lorem Racer.zip"]
     sc.action("ok")                                           # unknown: leave it (first) or delete it
-    assert [e[0] for e in app.modal.entries] == ["Leave it", "Delete"]
+    assert [e and e[0] for e in app.modal.entries] == ["Leave it", None, "Delete"]
     app.modal.action("ok")
     sc.action("down")
     sc.action("ok")                                           # the zip: Unpack shows what's inside first
-    assert [e[0] for e in app.modal.entries] == ["Unpack", "Delete", "Leave it"]
+    assert [e and e[0] for e in app.modal.entries] == ["Unpack", "Leave it", None, "Delete"]
     app.modal.action("ok")
     assert isinstance(app.modal, rb.Confirm) and "Lorem Racer.iso" in app.modal.body
     app.modal.action("ok")

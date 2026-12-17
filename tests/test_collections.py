@@ -109,7 +109,7 @@ def test_moving_in_the_grid_the_tabs_and_onto_the_door(app, rb):
     before = rb.letter_of(scr.current()[1]["name"])
     scr.action("r2")                                                 # the next letter
     assert rb.letter_of(scr.current()[1]["name"]) > before
-    assert ("L2 R2", "Letter") in scr.hints() and ("Y", "Search") in scr.hints()
+    assert ("L2 R2", "A–Z") in scr.hints() and ("Y", "Search") in scr.hints()
 
 
 def test_the_look_is_a_setting_switched_from_actions(app, rb, monkeypatch):
@@ -279,7 +279,7 @@ def test_a_on_a_game_opens_its_page_from_backlog_and_game_night(app, rb, monkeyp
     rom = _rom(1)
     bl = rb.BacklogScreen(app)
     bl.items, bl.loading = [rom, _rom(2)], False
-    assert ("A", "Open") in bl.hints()
+    assert ("A", "Open to download") in bl.hints()                 # not here: its page is the way to it
     bl.action("ok")
     page = app.stack[-1]
     assert isinstance(page, rb.GameScreen) and page.rom is rom and page.source is bl
@@ -287,7 +287,7 @@ def test_a_on_a_game_opens_its_page_from_backlog_and_game_night(app, rb, monkeyp
     assert page.rom["id"] == 2 and bl.sel == 1
     gn = rb.GameNightScreen(app, rb.Scope.library(app))
     gn.picks = [rom]
-    assert ("A", "Open") in gn.hints()
+    assert ("A", "Open to download") in gn.hints()
     gn.action("ok")
     assert isinstance(app.stack[-1], rb.GameScreen) and app.stack[-1].rom is rom
 

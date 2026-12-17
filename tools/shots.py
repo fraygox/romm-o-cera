@@ -180,8 +180,14 @@ def game_versions(page=True, then=None, many=0):
         app.push(rb.GameScreen(app, rom, source=gl))
         if then:
             setattr(app, "_after", then)
-    else:
-        app._after = lambda: setattr(gl, "sel", next(i for i, r in enumerate(gl.items) if r and r["id"] == rid))
+    else:                                 # its row, wherever A to Z puts it (its page loads as for a jump)
+        allr = app.api.roms(platform_ids=[rom["platform_id"]], limit=5000)["items"]
+        at = next(i for i, r in enumerate(allr) if r["id"] == rid)
+
+        def pick():
+            gl.sel, gl.scroll = at, max(0, at - 2)
+            gl.wants_page(at)
+        app._after = pick
 LATER = time.time() + 10 ** 9            # fake queued jobs "retry" far in the future: the worker skips them
 J = rommlib.Job
 
@@ -556,6 +562,8 @@ def game_page(here=False, plain=False):
         rom = app.api.user_list("playing")["items"][0]
         gl = show_list(app.platform_by_id[rom["platform_id"]])
     app.push(gl)
+    if not here and app.rom_status(rom)[0] == "installed":     # an earlier scene put it here: the page is of a
+        app.library.uninstall(rom, app.platform_by_id[rom["platform_id"]]["_system"])   # game not on the box
     if here:
         sy = app.platform_by_id[rom["platform_id"]]["_system"]
         p = os.path.join(R, sy, rom["fs_name_no_ext"] + CART_EXT.get(sy, ".chd"))
@@ -814,7 +822,6 @@ class WidgetsGallery(rb.Screen):
         return [T("Widgets")]
 
     def draw(self, c):
-        from types import SimpleNamespace
         f, a, roms = self.f, self.app, self.roms
         x0, x1 = 48, 744
         rb.pill_row(c, f.body, [T(x) for x in ("Search", "Platforms", "Collections", "Downloads", "On this box", "Settings")],
@@ -843,9 +850,8 @@ class WidgetsGallery(rb.Screen):
         x = rb.status_chip(c, f.small, T("On your backlog"), (x, y + 12), rb.AMBER, "midleft").right + 14
         x = rb.stars(c, 3, (x, y + 12)) + 14
         rb.tag(c, f.tiny, "roms/psx", (x, y + 12), "midleft")
-        # the hero side: backdrop, cover, facts, the verbs
+        # the hero side: cover, facts, a dialog's choices
         rom = self.installed
-        rb.backdrop(c, a, rom, (768, 64, 1280 - 768, 300))
         art = rb.cover(c, a, rom, (788, 84, 120, 160), fit=True)
         rb.focus_ring(c, art)
         tx, tw = 928, 1232 - 928
@@ -855,18 +861,12 @@ class WidgetsGallery(rb.Screen):
                         (T("Region"), "USA"), (T("Developer"), "Placeholder Soft"), (T("Players"), "1-2"),
                         (T("Released"), "1998"), (T("Genre"), "Racing, Arcade"), (T("Manual"), T("Included"))],
                  (tx, 148, tw, 112), cols=2, bg=rb.BG, slot="gallery-facts", strong=(T("Size"),))
-        vr = pygame.Rect(788, 290, 1232 - 788, rb.VERB_H)
-        rb.verb_button(c, f, vr, **rb.game_verb(a, rom))
-        rb.verb_note(c, f, vr, rb.game_note(a, rom))
-        vr2 = vr.move(0, 100)
-        rb.verb_button(c, f, vr2, **rb.game_verb(a, self.remote))
-        rb.verb_note(c, f, vr2, rb.game_note(a, self.remote))
-        job = SimpleNamespace(state=J.DOWNLOADING, done_bytes=42, total_bytes=100, speed=12 << 20)
-        rb.verb_button(c, f, (788, 490, vr.width, rb.VERB_H), **rb.game_verb(a, self.remote, ("active", job)))
-        w1 = vr.width * 3 // 5
-        rb.verb_button(c, f, (788, 556, w1, rb.VERB_H), T("Unpick"), "quiet", T("3 picked"))
-        rb.verb_button(c, f, (788 + w1 + 12, 556, vr.width - w1 - 12, rb.VERB_H), T("Not in RomM"), "off")
-        rb.progress_bar(c, (788, 630, vr.width, 8), 0.7, rb.GREEN)
+        # a dialog's choices: its action (deleting: in red) and the way out
+        ok = rb.dialog_choice(c, f, (788, 290, 280, 40), "A", T("Delete"), rb.RED)
+        rb.dialog_choice(c, f, (ok.right + 16, 290, 1232 - ok.right - 16, 40), "B", T("Keep"), rb.DIM)
+        ok = rb.dialog_choice(c, f, (788, 350, 280, 40), "A", T("Download"), rb.TEXT)
+        rb.dialog_choice(c, f, (ok.right + 16, 350, 1232 - ok.right - 16, 40), "B", T("Back"), rb.DIM)
+        rb.progress_bar(c, (788, 430, 1232 - 788, 8), 0.7, rb.GREEN)
 
 
 def collections_box():

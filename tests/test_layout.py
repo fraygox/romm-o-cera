@@ -72,29 +72,12 @@ def test_panel_footer_first_then_the_body_stays_above_it(app, rb):
     app.hit = lambda rect, fn: hits.append((pygame.Rect(rect), fn))
     p = rb.Panel(app.canvas, app.fonts, rb.split(None)[1], app=app)
     bottom = p.bottom
-    p.actions([("A", "Games", lambda: None), ("X", "Compress all psx", None)])
-    assert p.bottom < bottom and len(hits) == 1 and hits[0][0].bottom <= bottom
+    r = p.reserve(lambda: None)
+    assert p.bottom < bottom and len(hits) == 1 and hits[0][0] == r and r.bottom <= bottom
     p.title("psx", "2 games, 1.0 GB")
     for _ in range(40):
         p.fact("Size", "1.0 GB")
     assert p.y <= p.bottom + 42
-
-
-def test_hint_actions_are_the_screens_own_buttons(app, rb):
-    class S:
-        acted = []
-
-        def hints(self):
-            return [("A", "Games"), ("X", "Compress all"), ("L", "Page up"), ("B", "Back")]
-
-        def action(self, a):
-            self.acted.append(a)
-    s = S()
-    got = rb.hint_actions(s)
-    assert [(t, lab) for t, lab, _ in got] == [("A", "Games"), ("X", "Compress all")]
-    for _, _, fn in got:
-        fn()
-    assert s.acted == ["ok", "x"]
 
 
 # ---------------------------------------------------------------- Compress: now and after
@@ -247,7 +230,8 @@ def test_breadcrumbs_never_run_into_the_queue_status(app, rb, monkeypatch):
     queue = next(r for s, r in drawn if s.startswith("5 in queue"))
     names = Deep(app).crumbs()
     crumbs = [(s, r) for s, r in drawn if r.top < 64 and (s == "…" or any(n.startswith(s.rstrip("…")) for n in names))]
-    assert len(crumbs) == 3 and all(r.right <= queue.left - 12 for _, r in crumbs)
+    assert 2 <= len(crumbs) <= 3 and all(r.right <= queue.left - 12 for _, r in crumbs)
+    assert [s for s, _r in crumbs].count("…") == 1                 # one "…" for what gave way, never "… › …"
     assert crumbs[-1][0].startswith("A Rather")               # the current screen's name keeps its place
 
 

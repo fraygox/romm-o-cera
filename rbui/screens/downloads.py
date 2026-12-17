@@ -14,7 +14,8 @@ from rbui.screens.box_data import (RESULT_LABELS, conversion_left, conversion_ro
 from rbui.screens.compress import CompressScreen
 from rbui.screens.installed import ConversionsScreen
 from rbui.screens.check import AuditScreen
-from rbui.modals import ActionMenu, Confirm
+from rbui.modals import ActionMenu, Confirm, what_goes
+from rbui.widgets.gamegrid import short_platform
 from rbui.widgets.spotlight import game_art, hero_rect, hero_words, M, tab_row, TEXT_W
 from rbui.widgets.spotlist import (CONTENT_BOTTOM, COVER_W, cover_lead, door_h, door_row, list_top, mark_lead, ROW_GAP,
                                    ROW_H, row_pitch, row_rect, rows_fit, spot_row, STATE_W, tab_y)
@@ -260,11 +261,10 @@ class DownloadsScreen(ListScreen):
         else:
             self.focus, self.psel = "panel", i
 
-    TAB_HINT = ("L R", N_("Tabs"))
-
     def hints(self):
+        # (LB RB move along the tabs: the tab row's own glyphs say so, as on every screen with tabs)
         d = self.app.downloader
-        tabs = [] if self.picking else [(self.TAB_HINT[0], _v(self.TAB_HINT[1]))]
+        tabs = []
         if self.focus == "panel":
             k = self.panel_item()["kind"]
             h = {"running": [("A", _("Resume") if self.held else _("Pause")), ("X", _("Stop this one"))],
@@ -272,16 +272,16 @@ class DownloadsScreen(ListScreen):
                  "queued": [("A", _("Convert next")), ("X", _("Take out"))]}.get(k, [("A", _("Compress games"))])
             if k != "more":
                 h.append(("Y", _("Compress games")))
-            return h + tabs + [("L2 R2", _("Conversions")), ("B", _("Back"))]
+            return h + tabs + [("B", _("Back"))]
         if not d.jobs:
-            return [("A", _("Compress games"))] + tabs + [("L2 R2", _("Conversions")), ("B", _("Back"))]
+            return [("A", _("Compress games")), ("X", pads.ACTIONS)] + tabs + [("B", _("Back"))]
         h = [("A", _("Manage")), ("X", pads.ACTIONS)]
         P = rommlib.Job.PAUSED
         if any(not (j.active or j.state == P) for j in d.jobs):
             h.append(("Y", _("Clear finished")))
         own = self.list_hints(*h)
         own = [x for x in own if x[0] not in ("L", "R")]          # LB RB are the tabs here; left/right page
-        return own[:-1] + tabs + [("L2 R2", _("Conversions"))] + own[-1:]
+        return own[:-1] + tabs + own[-1:]
 
     def pick_key(self, j):
         return (j.rom.get("id"), j.system)
@@ -313,6 +313,8 @@ class DownloadsScreen(ListScreen):
                       lambda: app.push(AuditScreen(app, deep=True, systems=systems))))
         if any(not (j.active or j.state == J.PAUSED) for j in d.jobs):
             e.append((_("Clear finished"), _("Done, failed and cancelled ones leave the list"), self.clear_finished))
+        # (Conversions lives here, not on L2 R2: those are the letter jump on every list)
+        e.append((_("Conversions"), "", lambda: app.push(ConversionsScreen(app))))
         return e
 
 
@@ -376,6 +378,7 @@ class DownloadsScreen(ListScreen):
             e.append((_("Cancel %s") % "{:,}".format(len(stop)), _("Their partial files are deleted"),
                       lambda: setattr(app, "modal", Confirm(
                           app, _n("Cancel %s download?", "Cancel %s downloads?", len(stop)) % "{:,}".format(len(stop)),
+                          _("Cancels %s.") % what_goes([j.label for j in stop]) + " " +
                           _("Their partial files are deleted; finished downloads in the pick stay as they are."),
                           _("Cancel %s") % "{:,}".format(len(stop)), cancel, danger=True))))
         if again:
@@ -417,6 +420,8 @@ class DownloadsScreen(ListScreen):
         elif not jobs:
             if a == "ok":
                 self.compress()
+            elif a == "x":
+                self.open_menu()
             elif a == "back":
                 super().action(a)
         elif self.nav(a):
@@ -663,6 +668,10 @@ class DownloadsScreen(ListScreen):
             return _("Compressing is paused"), theme.AMBER
         if o["live"]:
             states = {j.state for j in d.jobs}
+            fc = getattr(self, "_fc", None)          # the whole queue won't fit: said before it stalls on it
+            if fc and not fc["fits"] and fc["short"] and not any(
+                    getattr(j, "short_space", 0) for j in d.jobs if j.state == J.QUEUED):
+                return _("The queue needs %s more space than this box has free") % human_size(fc["short"]), theme.AMBER
             if J.DOWNLOADING in states:
                 return _("Downloading"), theme.TEXT
             if J.EXTRACTING in states:
@@ -926,9 +935,9 @@ class DownloadsScreen(ListScreen):
         if j.state in (J.VERIFYING, J.EXTRACTING):
             return body, ("busy", st, None)
         if j.state == J.QUEUED:
-            return body, ("absent", ", ".join([st] + more), None)
+            return body, ("waiting", ", ".join([st] + more), None)
         if j.state == J.PAUSED:
-            return body, ("absent", _("Paused at %d%%") % (frac * 100), frac)
+            return body, ("paused", _("Paused at %d%%") % (frac * 100), frac)
         if j.state == J.DONE:
             if st == _("Deleted"):
                 return body, ("absent", st, None)
@@ -991,7 +1000,7 @@ class DownloadsScreen(ListScreen):
             nq = len(self.queued())
             return hero_words(c, f, hero, _("Compressing is paused"),
                               _n("%s game waiting · {A} resumes", "%s games waiting · {A} resumes", nq) % "{:,}".format(nq),
-                              state=("absent", _("Compressing paused — it carries on where it stopped"), None),
+                              state=("paused", _("Compressing paused — it carries on where it stopped"), None),
                               size="compact", slot="act-hero")
         system = (it.get("task") or {}).get("system")
         meta = ", ".join(([self.app.system_name(system)] if system else []) + [_("to %s") % self.mode(it)] +
@@ -999,12 +1008,12 @@ class DownloadsScreen(ListScreen):
         if k == "running":
             st, frac = conversion_status(it)
             if self.held or ((it.get("cur") or {}).get("paused")):
-                state = ("absent", _("Paused at %d%%") % (frac * 100), frac)
+                state = ("paused", _("Paused at %d%%") % (frac * 100), frac)
             else:
                 state = ("busy", st, frac)
             body = None
         else:
-            state = ("absent", sentence(self.wait_words(it)), None)
+            state = ("waiting", sentence(self.wait_words(it)), None)
             body = room_note(it) if it.get("wait") == "space" else None
         hero_words(c, f, hero, self.conv_title(it), meta, body=body or "", state=state, size="compact",
                    slot="act-hero")
@@ -1034,10 +1043,10 @@ class DownloadsScreen(ListScreen):
                 return ("words", st, theme.AMBER)
             return ("bar", 1.0, st, theme.DIM)
         if j.state == J.QUEUED:
-            return ("words", st, theme.AMBER) if col == theme.AMBER else ()      # (queued: the norm, nothing said)
+            return ("words", st, theme.AMBER) if col == theme.AMBER else ("mark", "waiting", st, theme.DIM)  # (queued: DIM)
         if j.state == J.PAUSED:
             frac = (j.done_bytes / j.total_bytes) if j.total_bytes else 0.0
-            return ("words", _("Paused at %d%%") % (frac * 100), theme.DIM)
+            return ("mark", "paused", _("Paused at %d%%") % (frac * 100), theme.DIM)
         if j.state == J.DONE:
             if col == theme.GREEN:
                 if self.chd_state(j) == "compressing":
@@ -1073,7 +1082,7 @@ class DownloadsScreen(ListScreen):
                     cover_lead(app, j.rom)(c_, rr)
             size = j.total_bytes or j.rom.get("fs_size_bytes") or 0
             spot_row(c, f, r, i == self.sel, j.label, lead=lead, size=human_size(size) if size else "",
-                     meta=app.system_name(j.system), state=self.row_state(j), state_w=STATE_W_ACT, slot="act-dl")
+                     meta=short_platform(app.system_name(j.system)), state=self.row_state(j), state_w=STATE_W_ACT, slot="act-dl")
         if over:
             scrollbar(c, (W - M - 4, top, 4, n * row_pitch() - ROW_GAP), n / len(jobs), self.sel / max(1, len(jobs) - 1))
 
@@ -1126,14 +1135,14 @@ class DownloadsScreen(ListScreen):
             paused = self.held or (it.get("cur") or {}).get("paused")
             left = conversion_left(it)
             words = "%d%%" % (frac * 100) + (", " + _("%s left") % time_left(left) if left is not None else "")
-            state = ("words", _("Paused at %d%%") % (frac * 100), theme.AMBER) if paused else \
+            state = ("mark", "paused", _("Paused at %d%%") % (frac * 100), theme.AMBER) if paused else \
                 ("bar", frac, words, theme.DIM)
         else:
             wait = it.get("tool") or it.get("wait") == "space"
             state = ("words", sentence(self.wait_words(it)), theme.AMBER if wait else theme.DIM)
-        spot_row(c, f, r, on, self.conv_title(it), lead=mark_lead("busy" if k == "running" else "absent"),
+        spot_row(c, f, r, on, self.conv_title(it), lead=mark_lead("busy" if k == "running" else "waiting"),
                  size=human_size(it["size"]) if it.get("size") else "",
-                 meta=", ".join(([self.app.system_name(system)] if system else []) + [meta]),
+                 meta=", ".join(([short_platform(self.app.system_name(system))] if system else []) + [meta]),
                  state=state, state_w=STATE_W_ACT, slot="act-conv")
 
     def draw_lately(self, c, y, room):

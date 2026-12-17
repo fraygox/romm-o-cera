@@ -15,6 +15,23 @@ from rbui.widgets.hero import day, time_left
 # ---- On this box: shared data and the space bar
 
 
+def box_game_count(snap):
+    """How many games On this box's Games tab lists for these installed.json records
+    (installed_games' rows: a multi-disc set is one, a record whose files are gone none),
+    without sizing them: the one number Home's On this box shows too."""
+    sets, n = set(), 0
+    for rec in snap.values():
+        if not isinstance(rec, dict) or not any(os.path.exists(p) for p in rec.get("paths", [])):
+            continue
+        g = rec.get("group")
+        if g:
+            if g.get("id") in sets:
+                continue
+            sets.add(g.get("id"))
+        n += 1
+    return n
+
+
 def installed_games(lib):
     """Games RomM-o-Cera installed that are still on the box, biggest first.
     A multi-disc set is one row."""

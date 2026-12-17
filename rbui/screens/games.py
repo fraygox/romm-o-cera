@@ -2,26 +2,19 @@
 import os
 import time
 
-import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
-from rbui import pads, theme
-from rbui.draw import (_wide, COVER_BOX, fit_line, focus_box, marquee, measure, rich_text, rom_title, rrect, scroll_text,
-                       text, wrap)
+from rbui import theme
+from rbui.draw import _wide, measure, rom_title
 from rbui.screens.base import letter_of, ListScreen
 from rbui.screens.gamebrowse import BOX_FILTERS, GameBrowse
 from rbui.screens.compare import compare_entry
-from rbui.screens.game import GameScreen, layout_facts
+from rbui.screens.game import GameScreen
 from rbui.screens.gamenight import GameNightScreen, Scope
-from rbui.screens.text_input import KeyboardScreen
-from rbui.screens.versions import also, also_line, versions_entry
-from rbui.widgets.keyboard import Keyboard
+from rbui.screens.versions import versions_entry
 from rbui.modals import ActionMenu, DownloadConfirm, InfoDialog, ManageMenu
-from rbui.widgets.factsheet import facts
-from rbui.widgets.hero import game_verb, rom_year, verb_button, VERB_H
-from rbui.widgets.tiles import cover
+from rbui.widgets.hero import game_verb
 from rbui.widgets.gamegrid import short_platform
-from rbui.widgets.layout import split
 
 
 REGION_ABBR = {"USA": "US", "Europe": "EU", "Japan": "JP", "World": "World", "Australia": "AU",
@@ -29,7 +22,6 @@ REGION_ABBR = {"USA": "US", "Europe": "EU", "Japan": "JP", "World": "World", "Au
                "Spain": "ES", "Italy": "IT", "UK": "UK", "Asia": "Asia"}
 
 
-GAME_LIST, GAME_PANEL = split(676)      # a list beside RomM's record (Games from RomM on this box)
 
 JUNK_MARKERS = ("~hack~", "~unlicensed~", "~prototype~", "~demo~", "~homebrew~", "(proto",
                 "(beta", "(demo", "(sample", "(hack", "(pirate", "(unl)")
@@ -159,11 +151,6 @@ class GameListScreen(GameBrowse, ListScreen):
     def held(self):
         """The list is in memory (a fixed list or a whole collection): filtered and counted here."""
         return self.static is not None
-
-    @property
-    def hide_installed(self):
-        """(The Not here tab.)"""
-        return self.box_filter == "away"
 
     def box_ok(self, rom):
         return self.box_filter == "all" or (self.box_filter == "here") == self.installed(rom)
@@ -906,94 +893,6 @@ class GameListScreen(GameBrowse, ListScreen):
         self.check_box_changed()
         self.draw_browse(c)
 
-    # -- the old side panel's record (Games from RomM on this box draws it)
-    def draw_detail(self, c, rom):
-        app = self.app
-        p = self.pan
-        rrect(c, theme.PANEL, p, 16)
-        cov = pygame.Rect((p.left + 24, p.top + 24), COVER_BOX)
-        if app.cover(rom):
-            cover(c, app, rom, cov, fit=True)
-        else:
-            rrect(c, theme.BG2, cov, 10)
-            text(c, self.f.small, _("no cover") if rom["id"] in app.covers and
-                 app.covers[rom["id"]] is None else "…", cov.center, theme.FAINT, "center")
-        tx, tw = cov.right + 20, p.right - cov.right - 44
-        y = p.top + 24
-        title = rom_title(rom)
-        tl = wrap(self.f.h3, title, tw)
-        tf, lh = (self.f.h3, 25) if len(tl) <= 3 else (self.f.body, 22)
-        y = scroll_text(c, tf, title, (tx, y, tw, 5 * lh), theme.TEXT, key=rom["id"], line_h=lh,
-                        slot="detail-title").bottom + 8
-        why = getattr(self, "why", {}).get(rom["id"])    # (Games from RomM draws this panel too)
-        if why:                                    # Recommended for you: RomM's reason, first
-            text(c, self.f.small, _("Why"), (tx, y), theme.FAINT)
-            used = scroll_text(c, self.f.cond, why, (tx, y + 17, tw, 3 * 20), theme.ACCENT_HI, key=rom["id"],
-                               line_h=20, slot="detail-why")
-            y += 25 + used.height
-        md = rom.get("metadatum") or {}
-        plat = app.platform_by_id.get(rom.get("platform_id"))
-        year = rom_year(rom)
-        size, fmt = human_size(app.rom_bytes(rom)), ""
-        lay = app.layout(rom)
-        if lay:
-            size, fmt = layout_facts(size, lay)
-        # action area
-        ar = pygame.Rect(p.left + 24, p.bottom - 76, p.width - 48, VERB_H)
-        self.app.hit(ar, lambda: self.panel_verb(rom))
-        st, j = self.rom_status(rom)
-        system = app.system_for(rom)
-        notes = (st == "failed") + bool(system and not self.picking and st not in ("installed", "active")
-                                        and self.variants(rom, system))
-        bottom = ar.top - 12 - 22 * max(1, notes)       # above the button and its notes; a long one scrolls
-        y = facts(c, self.f, [
-            (_("Platform"), (plat.get("display_name") or plat["name"]) if plat else
-             (rom.get("platform_display_name") or "?")),
-            (_("Released"), year),
-            (_("Genre"), ", ".join((md.get("genres") or [])[:2])),
-            (_("Players"), md.get("player_count") or ""),
-            (_("Size"), size),
-            (_("Format"), fmt),
-            (_("Achievements"), (_("%(n)d · %(points)d points") % dict(zip(("n", "points"), ra))) if (ra := rommlib.ra_summary(rom)) and ra[0] else ""),
-            (_("Manual"),
-             _("Included") if rommlib.manual_path(rom) else ""),    # i18n: the game's manual comes with it
-        ], (tx, y, tw, max(42, bottom - y)), cols=1, key=rom["id"], slot="detail-facts").bottom
-        # summary
-        sy = max(y, cov.bottom) + 18
-        summ = rom.get("summary") or ""
-        if summ and bottom - sy >= 20:                  # a long fact list leaves none: no summary over the button
-            scroll_text(c, self.f.small, summ, (p.left + 24, sy, p.width - 48, bottom - sy), theme.DIM,
-                        key=rom["id"], line_h=20, slot="detail-summary")
-        if system and self.picking and st != "installed":           # A picks here
-            on = self.pick_key(rom) in self.picks
-            verb_button(c, self.f, ar, _("Unpick") if on else _("Pick"), "quiet" if on else "go",
-                        _n("{:,} picked", "{:,} picked", self.pick_count()).format(self.pick_count()))
-            return
-        verb_button(c, self.f, ar, glyph="", **game_verb(app, rom, (st, j), play=_("On this box"),
-                                                         play_detail="roms/%s" % system,
-                                                         go_detail=_("to roms/%s") % system))
-        line = also_line(self.f.small, *also(app, rom), ar.width)
-        if not notes and line:                          # (the line kept free above the button)
-            text(c, self.f.small, line, (ar.left, ar.top - 22), theme.ACCENT_HI, maxw=ar.width)
-        if system and st not in ("installed", "active"):
-            yy = ar.top - 22
-            if st == "failed":
-                text(c, self.f.small, j.message, (ar.left, yy), theme.RED, maxw=ar.width)
-                yy -= 22
-            var = self.variants(rom, system)
-            if var:
-                text(c, self.f.small, _("Already here: {name} +{n} more").format(name=var[0], n=len(var) - 1)
-                     if len(var) > 1 else _("Already here: %s") % var[0],
-                     (ar.left, yy), theme.AMBER, maxw=ar.width)
-
-    def variants(self, rom, system):
-        """Other versions of this game on the box (cached per rom)."""
-        cache = self.__dict__.setdefault("_variants", {})
-        if rom["id"] not in cache:
-            if len(cache) > 300:
-                cache.clear()
-            cache[rom["id"]] = self.app.library.variants(rom, system)
-        return cache[rom["id"]]
 
 
 from rbui.screens.search import SearchScreen  # noqa: E402,F401  (Search lives in search.py; Home and Y find it here)

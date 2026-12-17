@@ -404,7 +404,7 @@ class SettingsScreen(Screen):
         if self.current() is None:
             return [("A", _("Open")), ("B", _("Back"))]
         key = self.items()[self.sel][0]
-        jump = [("L R", _("Section"))]
+        jump = []           # (LB RB: the section tabs, whose row shows the glyphs, as on every screen with tabs)
         if key in self.STEPLESS:
             return [("A", _("Open") if key in self.OPENS else _("Select"))] + jump + [("B", _("Back"))]
         if key == "theme":
@@ -911,7 +911,8 @@ class SettingsScreen(Screen):
         steps = not hub and key not in self.STEPLESS
         vcol = theme.ACCENT_HI if not hub and key in self.ACTIONS else None
         vr = rows.spot_row(c, self.f, r, label, sub, value, on, chevron=hub, steps=steps,
-                           sub_color=theme.AMBER if warn else None, value_color=vcol, slot="settings")
+                           sub_color=theme.AMBER if warn else None, value_color=vcol, slot="settings",
+                           name_font=self.f.h3 if hub else None)      # (a section: a step heavier than its line)
         if steps and value:                       # a tap left of the value's middle steps back
             bx = min(vr.left - 28, vr.centerx - 60)
             self.app.hit((bx, y, vr.centerx - bx, box_h), lambda i=i: self.tap_now(i, "left"))

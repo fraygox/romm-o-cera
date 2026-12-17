@@ -6,7 +6,7 @@ across the whole screen.
     for i, r, on in self.row_rects(124, x=lst.left, w=lst.width):
         list_row(c, f, r, on, label, sub, status)
     p = Panel(c, f, pan, app=self.app, key=self.sel)
-    p.actions([("A", "Games", fn)])                  # footer first: the body knows its room
+    p.foot("Saved 3 Oct")                            # footer first: the body knows its room
     p.title(name, "3 games, 1.2 GB"); p.fact("Where", path); p.prose(why)
 """
 import pygame
@@ -15,9 +15,9 @@ from rbui.theme import H, mix, T, W
 from rbui.draw import (card, chevron as draw_chevron, circle, doc_layout, fit_line, fitting_font, focus_box, hline,
                        installed_mark, marquee, measure, meter, progress_bar, rich_text, rich_width, rrect, scroll_doc,
                        scroll_text, text, wrap)
-from rbui.widgets.chips import button_chip, button_chip_width, status_chip, tag as draw_tag
+from rbui.widgets.chips import status_chip, tag as draw_tag
 from rbui.widgets.factsheet import fact_row_h, facts
-from rbui.widgets.hero import verb_button, VERB_H
+from rbui.widgets.hero import VERB_H
 from rbui.widgets.tiles import cover, placeholder
 
 CONTENT = pygame.Rect(32, 80, W - 64, 576)     # under the top bar, above the hint bar
@@ -71,7 +71,7 @@ def list_head(c, f, lst, title, note="", note_color=None, color=None, bg=None):
 
 def list_row(c, f, r, on, label, sub="", status="", status_color=None, label_color=None, sub_color=None,
              mark=None, slot="row", tag=None, tag_color=None, chevron=False, thumb=None, status_tick=False,
-             box=None, mark_w=48, aside=None):
+             box=None, mark_w=48, aside=None, name_font=None):
     """One row: the focus box, a mark at the left (mark(center) draws a tick box or dot and
     returns True when it did; mark_w is the room it takes) or a thumbnail (thumb(rect) draws a
     cover in a 3:4 box down the row's left), the label with a grey line under it (the focused
@@ -81,7 +81,9 @@ def list_row(c, f, r, on, label, sub="", status="", status_color=None, label_col
     draw.card filled with it (the focus box when on); False, none (the caller drew it). aside: a
     right column of two lines: the status moves up to the label's line and under it (frac,
     colour) draws a progress bar, a callable(rect) anything else, "" nothing (the sub then runs
-    under the status, the row's full width). Returns the text's x."""
+    under the status, the row's full width). name_font: the label's font (default f.row; the List
+    look's rows use f.body). Returns the text's x."""
+    nf = name_font or f.row
     if box is None:
         if on:
             focus_box(c, r)
@@ -98,7 +100,7 @@ def list_row(c, f, r, on, label, sub="", status="", status_color=None, label_col
     if chevron:
         draw_chevron(c, theme.DIM if on else theme.FAINT, (right - 4, r.centery), "right")
         right -= 28
-    lh, sh = f.row.get_height() / theme.K, f.small.get_height() / theme.K
+    lh, sh = nf.get_height() / theme.K, f.small.get_height() / theme.K
     top = r.centery - ((lh + sh) / 2 if sub else lh / 2)
     sub_right = None                      # the sub's own right edge, when it differs from the label's
     if aside is not None:
@@ -133,14 +135,15 @@ def list_row(c, f, r, on, label, sub="", status="", status_color=None, label_col
             top = r.centery - (lh + 2 * sh) / 2
         else:
             two = None
-    marquee(c, f.row, label, (tx, top), label_color or (theme.TEXT if on else theme.DIM), maxw=right - tx,
+    marquee(c, nf, label, (tx, top), label_color or (theme.TEXT if on else theme.DIM), maxw=right - tx,
             focused=on, slot=slot + "-label")
     if two:
         for k, ln in enumerate(two):
             text(c, f.small, ln, (tx, top + lh + k * sh), sub_color or theme.FAINT)
-    elif sub:
-        marquee(c, f.small, sub, (tx, top + lh), sub_color or theme.FAINT, maxw=sub_w,
-                focused=on, slot=slot + "-sub")
+    elif sub:                             # too long in small (a long language, larger text): a size smaller first
+        sf = fitting_font(sub, sub_w, f.small, f.tiny) if "{" not in sub else f.small
+        marquee(c, sf, sub, (tx, top + lh), sub_color or theme.FAINT,
+                maxw=sub_w, focused=on, slot=slot + "-sub")
     return tx
 
 
@@ -184,13 +187,14 @@ def notice(c, f, rect, title, body, color=None, slot="notice"):
 
 class Panel:
     """A detail panel, drawn top down: each call puts its piece under the last. Footers
-    (actions, foot) go at the bottom and shrink the room the body has, so draw them first."""
+    (foot, reserve) go at the bottom and shrink the room the body has, so draw them first."""
     PAD = 24
 
     def __init__(self, c, f, rect, app=None, key=None, slot="panel"):
         self.c, self.f, self.app, self.key, self.slot = c, f, app, key, slot
         self.rect = rect = pygame.Rect(rect)
-        rrect(c, theme.PANEL, rect, 16)
+        self.bg = theme.PANEL                  # what's behind the panel's words (fades, scrollers' edges)
+        rrect(c, self.bg, rect, 16)
         self.x, self.w = rect.left + self.PAD, rect.width - 2 * self.PAD
         self.y, self.bottom = rect.top + self.PAD - 2, rect.bottom - self.PAD
         self.n = 0
@@ -224,7 +228,7 @@ class Panel:
                           maxw=self.w // 2)
                 w = nr.left - 16 - self.x
             self.y = scroll_text(self.c, font, s, (self.x, self.y, w, lines * lh), theme.TEXT, key=self.key,
-                                 line_h=lh, slot=self._slot()).bottom + 4
+                                 line_h=lh, bg=self.bg, slot=self._slot()).bottom + 4
         if sub:
             self.line(sub, sub_color or theme.DIM, self.f.body, center, 30)
         self.y += 12
@@ -240,7 +244,7 @@ class Panel:
                 font = next((alt for alt in (self.f.small, self.f.tiny) if measure(alt, s) <= self.w), font)
             text(self.c, font, s, (self.x + self.w // 2, self.y), color or theme.DIM, "midtop", maxw=self.w)
         else:
-            marquee(self.c, font, s, (self.x, self.y), color or theme.DIM, maxw=self.w, bg=theme.PANEL,
+            marquee(self.c, font, s, (self.x, self.y), color or theme.DIM, maxw=self.w, bg=self.bg,
                     slot=self._slot())
         self.y += h
 
@@ -281,16 +285,10 @@ class Panel:
             self.app.hit(r, fn)
         return r
 
-    def verb(self, label, kind="go", detail="", glyph="A", fn=None, frac=0.0, foot=True):
-        """The panel's one big action (hero.verb_button), in reserve()."""
-        r = self.reserve(fn, foot)
-        verb_button(self.c, self.f, r, label, kind, detail, glyph, frac)
-        return r
-
     def head(self, title, note="", note_color=None, color=None):
         """A list_head line at the top: what the panel holds left, a short state right."""
         list_head(self.c, self.f, pygame.Rect(self.x - 8, self.y - 6, self.w + 16, 0), title, note, note_color, color,
-                  bg=theme.PANEL)
+                  bg=self.bg)
         self.y += T(40)
 
     def label(self, s, color=None):
@@ -332,7 +330,7 @@ class Panel:
         if h < T(40):
             return
         used = facts(self.c, self.f, pairs, (self.x, self.y, self.w, h), cols, key=self.key, slot=self._slot(),
-                     strong=strong, colors=colors)
+                     bg=self.bg, strong=strong, colors=colors)
         self.y = used.bottom + 6 if used.height else self.y
 
     def pair(self, label, value, color=None, label_color=None):
@@ -364,7 +362,7 @@ class Panel:
         if not s or h < line_h:
             return
         used = scroll_text(self.c, self.f.small, s, (self.x, self.y, self.w, h), color or theme.DIM,
-                           key=self.key, line_h=line_h, slot=self._slot())
+                           key=self.key, line_h=line_h, bg=self.bg, slot=self._slot())
         self.y = used.bottom + 14
 
     def doc(self, lines, slot=None):
@@ -374,17 +372,17 @@ class Panel:
         if not lines or h < 24:
             return False
         slot = slot or self._slot()
-        used = scroll_doc(self.c, self.f, lines, (self.x, self.y, self.w, h), key=self.key, slot=slot)
+        used = scroll_doc(self.c, self.f, lines, (self.x, self.y, self.w, h), key=self.key, bg=self.bg, slot=slot)
         self.y = used.bottom + 14
         return doc_layout(self.f, lines, self.w)[1] > h + 0.5
 
     def figure(self, value, sub=None, color=None):
         """A big number (a total, a size) and a line under it."""
-        fit_line(self.c, value, (self.x, self.y), color or theme.TEXT, self.w, (self.f.h1, self.f.h2), bg=theme.PANEL,
+        fit_line(self.c, value, (self.x, self.y), color or theme.TEXT, self.w, (self.f.h1, self.f.h2), bg=self.bg,
                  slot=(self.slot, "figure"))
         self.y += T(46)
         if sub:                                     # (too long for the line: a size smaller, or it slides)
-            fit_line(self.c, sub, (self.x, self.y), theme.DIM, self.w, (self.f.body, self.f.small), bg=theme.PANEL,
+            fit_line(self.c, sub, (self.x, self.y), theme.DIM, self.w, (self.f.body, self.f.small), bg=self.bg,
                      slot=(self.slot, "figure-sub"))
             self.y += T(30)
         self.y += 6
@@ -408,30 +406,6 @@ class Panel:
         hline(self.c, theme.LINE, (self.x, self.y), (self.x + self.w, self.y))
         self.y += 14
 
-    def actions(self, items):
-        """Footer chips: [(token, label, fn or None)] left to right, wrapping upwards; a chip
-        with fn is tapped like its button."""
-        lines, cur, cw = [], [], 0
-        for tok, lab, fn in items:
-            w = button_chip_width(self.f, tok, lab, self.w)
-            if cur and cw + 8 + w > self.w:
-                lines.append(cur)
-                cur, cw = [], 0
-            cur.append((tok, lab, fn))
-            cw += (8 if cw else 0) + w
-        if cur:
-            lines.append(cur)
-        y = self.bottom - T(36)
-        for line in reversed(lines):
-            x = self.x
-            for tok, lab, fn in line:
-                r = button_chip(self.c, self.f, (x, y), tok, lab, maxw=self.w)
-                if fn and self.app:
-                    self.app.hit(r, fn)
-                x = r.right + 8
-            y -= T(36) + 8
-        self.bottom = y + T(36) + 8 - 16
-
     def foot(self, s, color=None, right="", right_color=None):
         """A rule and one line ({TOKEN} glyphs work) at the bottom; right: a second, shorter one
         at its right end (a server address), or on a line of its own under it when both don't fit."""
@@ -444,7 +418,7 @@ class Panel:
             right, y = "", y - T(24)
         if not right and rich_width(self.f, self.f.small, s) > self.w:      # a long one: two lines (more scroll)
             scroll_text(self.c, self.f.small, s, (self.x, y - T(33), self.w, T(44)), color or theme.DIM, line_h=T(22),
-                        slot=self.slot + "-foot")
+                        bg=self.bg, slot=self.slot + "-foot")
             y -= T(22)
             s = ""
         hline(self.c, theme.LINE, (self.x, y - T(20)), (self.x + self.w, y - T(20)))
@@ -460,12 +434,3 @@ class Panel:
 def bubble_at(lst):
     """Where a list's letter bubble goes: over the list, not the panel."""
     return (lst.centerx, H // 2)
-
-
-ACTION_OF = {"A": "ok", "X": "x", "Y": "y"}
-
-
-def hint_actions(scr, tokens=("A", "X", "Y")):
-    """The screen's own A/X/Y hints as Panel.actions chips, each tapped like its button: the
-    panel's buttons always say what the hint bar says."""
-    return [(tok, lab, lambda a=ACTION_OF[tok]: scr.action(a)) for tok, lab in scr.hints() if tok in tokens]

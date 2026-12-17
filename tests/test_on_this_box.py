@@ -25,7 +25,7 @@ def test_the_state_line_says_what_needs_you_first(hub, rb):
     hub.convs = [{"kind": "failed"}]
     assert hub.summary()[0] == "needs" and "failed" in hub.summary()[1]
     hub.audit = {"time": 0, "findings": [{"severity": "damaged"}, {"severity": "differs"}]}
-    assert hub.summary() == ("needs", "2 games need you: 1 damaged, 1 differ from RomM")
+    assert hub.summary() == ("needs", "2 games need you: 1 damaged, 1 differs from RomM. Checks says what to do.")
 
 
 def test_tabs_count_only_what_helps(hub):

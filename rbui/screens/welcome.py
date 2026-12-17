@@ -441,9 +441,10 @@ class WelcomeScreen(Screen):
 
     def draw_server(self, c, p):
         f, token = self.f, self.field == "token"
-        if self.view != "cert":
-            p.foot(self.busy or (_("{START} connects when the token is complete.") if token else
-                                 _("{START} connects when the address is complete.")))
+        said = self.busy or (_("{START} connects when the token is complete.") if token else
+                             _("{START} connects when the address is complete."))
+        if self.view == "advanced":
+            p.foot(said)
         if token:
             # i18n: Profile and Client API Tokens are RomM's own names: write them as RomM's web page shows them in your language
             how = _("In RomM: Profile › Client API Tokens, then create a token.")
@@ -465,7 +466,15 @@ class WelcomeScreen(Screen):
         elif self.view == "cert":
             self.draw_cert(c, area)
         else:
-            self.kb.draw(c, f, area, True, self.app.hit)
+            self.draw_keys(c, self.kb, area.left, area.top, area.bottom, said)
+
+    def draw_keys(self, c, kb, x, top, bottom, said, centerx=None):
+        """The shared keyboard at the shared key size from top (shorter keys only when larger
+        text leaves less room above bottom), what Start does under it."""
+        f = self.f
+        kr = kb.rect_at(x, top, room=bottom - top - 18 - f.small.get_height() / theme.K, centerx=centerx)
+        kb.draw(c, f, kr, True, self.app.hit)
+        kb.note(c, f, kr, said, slot="welcome-foot", width=RIGHT.width)
 
     def draw_advanced(self, c, area):
         """Verify TLS certificate (its three choices as pills, what the one chosen does in the lead
@@ -532,22 +541,17 @@ class WelcomeScreen(Screen):
         if self.pair_view == "scan":
             return self.draw_scan(c, p)
         f = self.f
-        p.foot(self.busy or _("{START} checks the code; eight characters check by themselves."))
+        said = self.busy or _("{START} checks the code; eight characters check by themselves.")
         # i18n: Profile, Client API Tokens and Pair device are RomM's own names: write them as RomM's web page shows them in your language
         rejected = _("RomM turned the saved token away. Pair again: Profile › Client API Tokens › Pair device.")
         # i18n: Profile, Client API Tokens and Pair device are RomM's own names: write them as RomM's web page shows them in your language
         fresh = _("In RomM: Profile › Client API Tokens › Pair device. It's good for a minute.")
         p.title(_("Type the code RomM shows"), rejected if self.rejected else fresh)
-        cx = p.x + p.w // 2
+        cx = p.x + self.code_kb.width_for() / 2            # the code over the keys, both from the column's left
         slots = code_slots(c, f, cx, p.y, self.code_kb.value)
         fit_line(c, _("Letters and digits; the dash goes in by itself."), (cx, slots.bottom + 10),
                  theme.DIM, p.w, (f.small, f.tiny), "midtop", bg=theme.BG, slot="pair-said")
-        top = slots.bottom + 18 + T(28)
-        kh = (p.bottom - top - 4 * 8) / 5
-        kw = min(p.w / self.code_kb.units - 8, kh * 1.2)
-        kr = pygame.Rect(0, top, round(self.code_kb.width_for(kw)), p.bottom - top)
-        kr.centerx = cx
-        self.code_kb.draw(c, f, kr, True, self.app.hit)
+        self.draw_keys(c, self.code_kb, p.x, slots.bottom + 18 + T(28), p.bottom, said)
 
     def draw_loading(self, c, p):
         if self.app.error:
@@ -583,9 +587,15 @@ class Column:
         fit_line(self.c, s, (self.x, top), theme.TEXT, self.w, (f.h2, f.h3), bg=theme.BG, slot=("welcome-col", "title"))
         self.y = self.rect.top + h1 + 5
         if sub:
-            fit_line(self.c, sub, (self.x, self.y), theme.DIM, self.w, (f.body, f.small), bg=theme.BG,
-                     slot=("welcome-col", "sub"))
-            self.y += f.body.get_height() / theme.K + 3
+            # one line (small when body won't do), else two lines of whole words
+            one = measure(f.small, sub) <= self.w
+            lines = [sub] if one else wrap(f.body, sub, self.w, max_lines=2, whole_words=True)
+            if one:
+                fit_line(self.c, sub, (self.x, self.y), theme.DIM, self.w, (f.body, f.small), bg=theme.BG,
+                         slot=("welcome-col", "sub"))
+            else:
+                text_lines(self.c, f.body, lines, (self.x, self.y), theme.DIM)
+            self.y += leading(f.body) * (len(lines) - 1) + f.body.get_height() / theme.K + 3
         self.y += 22
 
     def foot(self, s):

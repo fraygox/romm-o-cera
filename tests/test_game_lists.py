@@ -130,3 +130,31 @@ def test_an_empty_tab_and_a_failed_load_say_so(rb, app, monkeypatch):
     seen.clear()
     _draw(app, rb.GameListScreen(app, "NES", platform=app.platforms[0]))
     assert seen == [("Couldn't load this list", rb.theme.RED)]
+
+
+def test_a_list_marks_only_the_games_that_differ_from_the_most(rb, app, monkeypatch):
+    """Amendment 9: most here, the few that aren't are marked; most not here, the few that are. The
+    norm keeps its mark without the word: no state is a blank cell."""
+    _here(rb, app, monkeypatch, {0, 1, 2, 3})
+    scr = rb.GameListScreen(app, "NES", static=ROMS[:5])
+    app.push(scr)
+    _draw(app, scr)
+    assert scr.exception(ROMS[0]) == ("here", "") and scr.exception(ROMS[4]) == ("absent", "Not here")
+    app.cfg["game_look"] = "covers"                           # a cover keeps its tick
+    _draw(app, scr)
+    assert scr.exception(ROMS[0]) == ("here", "Here") and scr.exception(ROMS[4]) == ("absent", "")
+    app.cfg["game_look"] = "list"
+    _here(rb, app, monkeypatch, {0})
+    scr = rb.GameListScreen(app, "NES", static=ROMS[:5])
+    app.push(scr)
+    _draw(app, scr)
+    assert scr.exception(ROMS[0]) == ("here", "Here") and scr.exception(ROMS[4]) == ("absent", "")
+
+
+def test_a_column_every_row_says_the_same_in_is_left_out(rb, app):
+    """Region "World" on every row says nothing: the column goes, as the state column's norm does."""
+    same = [dict(r, regions=["World"]) for r in ROMS[:5]]
+    scr = rb.GameListScreen(app, "NES", static=same, platform=app.platforms[0])
+    assert scr.row_col(same[0]) == "World" and not scr.col_says_something(same)
+    mixed = same[:4] + [dict(ROMS[4], regions=["Japan"])]
+    assert scr.col_says_something(mixed)

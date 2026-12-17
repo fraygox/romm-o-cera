@@ -12,7 +12,7 @@ from rbui.draw import circle, installed_mark, measure, text
 from rbui.modals import Confirm, DownloadConfirm
 from rbui.screens.base import letter_of, ListScreen
 from rbui.widgets.hero import time_ago
-from rbui.widgets.layout import hint_actions
+
 from rbui.widgets.spotlight import tab_row
 from rbui.widgets.toolpage import CONTENT, message, need_mark, row as list_row, ROW_GAP, ROWS_TOP, Side, split
 
@@ -448,6 +448,7 @@ class CompareScreen(ListScreen):
         if not rows:
             text(c, f.body, _v(NONE_HERE[self.filt]), (lst.left, TOP + 12), theme.DIM, maxw=lst.width)
         every = self.filt == "all"                   # on a filter's tab its rows all say the same: no words
+        norm = self.norm() if every else None        # on All, the words go to what differs from most rows
         for i, r, on in self.row_rects(TOP, x=lst.left, w=lst.width, gap=ROW_GAP):
             it = rows[i]
             col = state_color(it["status"])
@@ -462,7 +463,8 @@ class CompareScreen(ListScreen):
                     circle(c, col, ctr, 7, 2)
                 return True
             busy = self.queued(it)
-            list_row(c, f, r, on, display_name(it), self.sub(it), row_label(it) if every else "", col, mark=mark,
+            said = row_label(it) if every and it["status"] != norm else ""
+            list_row(c, f, r, on, display_name(it), self.sub(it), said, col, mark=mark,
                      slot="cmp", tag=busy)
         self.draw_scrollbar(c, lst.right + 10, TOP)
         n = len(self.result["items"])
@@ -475,10 +477,23 @@ class CompareScreen(ListScreen):
             return
         self.draw_panel(c, pan, it)
 
+    def norm(self):
+        """The status most games here share when it's most of them (their rows show only the mark),
+        else None. Counted once per result."""
+        items = self.result["items"]
+        got = self.__dict__.get("_norm")
+        if got is None or got[0] is not items:
+            n = {}
+            for it in items:
+                n[it["status"]] = n.get(it["status"], 0) + 1
+            top = max(n, key=n.get) if n else None
+            got = (items, top if top is not None and n[top] * 2 > len(items) else None)
+            self._norm = got
+        return got[1]
+
     def draw_panel(self, c, pan, it):
         app, rom = self.app, it.get("rom")
         p = Side(c, self.f, pan, app, key=it["path"], slot="cmp-panel")
-        p.actions(hint_actions(self))            # (the hint bar's, as buttons to tap)
         if it["status"] in ACTIONABLE and not replaceable(it):
             p.foot(_("Its files are shared"), theme.DIM)
         p.art(rom, name=display_name(it))

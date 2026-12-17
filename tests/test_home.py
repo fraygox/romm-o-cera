@@ -1,6 +1,10 @@
 """Home: the spotlight hero showing whatever has the focus, the tabs (Playing, For you, New in
 RomM, Backlog, Collections: LB/RB), the tab's shelf and the places row under it."""
+import os
+
 import pytest
+
+import rommlib
 
 
 def _rom(i, pid=1, **kw):
@@ -261,7 +265,7 @@ def test_the_places_span_the_row_and_open_on_tap(home, rb):
 
 def test_a_plays_what_is_here_and_opens_the_rest(home, rb, monkeypatch):
     app = home.app
-    assert home.hints() == [("A", "Open"), ("X", rb.pads.ACTIONS), ("Y", "Game night"), ("B", "Exit")]
+    assert home.hints() == [("A", "Open to download"), ("X", rb.pads.ACTIONS), ("Y", "Game night"), ("B", "Exit")]
     app.dispatch("ok")                                            # A: the game's page, its shelf as the source
     page = app.stack[-1]
     assert isinstance(page, rb.GameScreen) and page.rom is home.focused()[2]
@@ -298,7 +302,7 @@ def test_a_plays_what_is_here_and_opens_the_rest(home, rb, monkeypatch):
     assert opened == [home.focused()[2]]
 
 
-@pytest.mark.parametrize("state,verb", [("remote", "Open"), ("installed", "Play now"), ("active", "Open"),
+@pytest.mark.parametrize("state,verb", [("missing", "Open to download"), ("installed", "Play now"), ("active", "Open"),
                                         ("failed", "Open")])
 def test_a_says_play_now_only_for_a_game_on_the_box(home, rb, monkeypatch, state, verb):
     app = home.app
@@ -573,7 +577,11 @@ def test_every_collection_card_has_the_same_rows(home, rb, monkeypatch):
 def test_on_this_box_and_activity_counts_on_the_places_row(home, monkeypatch):
     app = home.app
     assert home.place_counts() == {"platforms": "1", "downloads": "", "installed": ""}   # nothing: no count
-    monkeypatch.setattr(app.library, "snapshot", lambda: {1: {}, 2: {}})
+    here = os.path.join(rommlib.ROMS_ROOT, "here.nes")
+    os.makedirs(rommlib.ROMS_ROOT, exist_ok=True)
+    open(here, "w").close()
+    monkeypatch.setattr(app.library, "snapshot", lambda: {1: {"paths": [here]}, 2: {"paths": [here]},
+                                                          3: {"paths": [here + ".gone"]}})   # On this box's count
     home._box_at = None
     home.count_box()
     monkeypatch.setattr(app.downloader, "active_count", lambda: 2)

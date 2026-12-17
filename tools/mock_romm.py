@@ -1328,10 +1328,11 @@ class Handler(BaseHTTPRequestHandler):
                 items = [r for r in items if all(t in r["name"].lower() for t in term.split())]
             order = (q.get("order_by") or ["name"])[0]
             rev = (q.get("order_dir") or ["asc"])[0] == "desc"
-            if order in ("id", "name"):                # the homebrew first, then the filler
-                key = (lambda r: r["id"]) if order == "id" else (lambda r: r["name"].lower())
-                items = sorted([r for r in items if is_real(r)], key=key, reverse=rev) + \
-                    sorted([r for r in items if not is_real(r)], key=key, reverse=rev)
+            if order == "id":                          # the homebrew first, then the filler
+                items = sorted([r for r in items if is_real(r)], key=lambda r: r["id"], reverse=rev) + \
+                    sorted([r for r in items if not is_real(r)], key=lambda r: r["id"], reverse=rev)
+            elif order == "name":                      # one A to Z, as RomM sorts (the letter rail follows it)
+                items = sorted(items, key=lambda r: (r["name"].lower(), r["id"]), reverse=rev)
             elif order == "last_played":             # RomUser column: never played last either way
                 items = sorted(items, key=lambda r: r["name"].lower())
                 lp = {r["id"]: (r.get("rom_user") or BLANK_USER)["last_played"] for r in items}

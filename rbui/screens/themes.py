@@ -419,12 +419,12 @@ class ThemePickerScreen(Screen):
         group, name, desc = self.describe()
         x, w = p.left, p.width
         sh = f.small.get_height() / theme.K
-        text(c, f.small, group, (x, p.top + 2), theme.DIM, maxw=w)
+        fit_line(c, group, (x, p.top + 2), theme.DIM, w, (f.small, f.tiny), bg=theme.BG, slot="theme-group")
         y = p.top + 2 + sh + 2
         fit_line(c, name, (x, y), theme.TEXT, w, (f.h2, f.h3), bg=theme.BG, slot="theme-name")
         y += f.h2.get_height() / theme.K + 6
         L = leading(f.body, 25)
-        lines = 3 if theme.TEXT_SCALE == 1 else 2                   # larger text: two lines, the rest scrolls
+        lines = 3 if theme.default_text() else 2                   # larger text: two lines, the rest scrolls
         n = min(lines, len(wrap(f.body, desc, w)))
         y = scroll_text(c, f.body, desc, (x, y, w, n * L), theme.DIM,
                         key=self.key(), line_h=25, bg=theme.BG, slot="theme-desc").bottom + 14

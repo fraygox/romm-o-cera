@@ -5,11 +5,11 @@ import time
 
 import rommlib
 from rbui import pads, theme
-from rbui.draw import measure, text
+from rbui.draw import text
 from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
-from rbui.widgets.layout import bubble_at, hint_actions
+from rbui.widgets.layout import bubble_at
 from rbui.widgets.toolpage import (CONTENT, head as list_head, message, need_mark, row as list_row, ROW_GAP, ROWS_TOP,
-                                  Side as Panel, split)
+                                  Side as Panel, split, tall_rows, two_line_extra)
 from rbui.screens.base import ListScreen, Screen
 from rbui.screens.box_data import files_count
 from rbui.screens.unseen import UnseenScreen
@@ -256,7 +256,7 @@ class AuditScreen(ListScreen):
         dmg = sum(1 for f in todo if f["severity"] == "damaged")
         dif = len(todo) - dmg
         sub = ", ".join(x for x in (_n("%d damaged", "%d damaged", dmg) % dmg if dmg else "",
-                                    _n("%d differ from RomM", "%d differ from RomM", dif) % dif if dif else "") if x)
+                                    _n("%d differs from RomM", "%d differ from RomM", dif) % dif if dif else "") if x)
         k = len({f["rom"]["id"] for f in todo})
         return [(_n("Download %s again", "Download %s again", len(todo)) % "{:,}".format(len(todo)), sub,
                  (lambda: self.redownload_many(
@@ -427,7 +427,7 @@ class AuditScreen(ListScreen):
             r = text(c, self.f.h3, _n("%d damaged", "%d damaged", dmg) % dmg, (x, top), theme.RED)
             x = r.right + 16
         if dif:
-            text(c, self.f.h3, _n("%d differ from RomM", "%d differ from RomM", dif) % dif, (x, top), theme.AMBER)
+            text(c, self.f.h3, _n("%d differs from RomM", "%d differ from RomM", dif) % dif, (x, top), theme.AMBER)
         self.draw_rows(c, ROWS_TOP, self.ROWS)
 
     def draw_rows(self, c, y, rows):
@@ -609,7 +609,17 @@ class CheckScreen(AuditScreen):
             else:       # a quick check can't vouch for checksums, nor any check for games it couldn't compare
                 list_head(c, self.f, lst, _("Every game here looks right") if a.get("deep") and not not_fully_checked(st)
                           else _("Nothing wrong found"), note, color=theme.GREEN)
-        for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width, gap=ROW_GAP):
+        def door_st():
+            n = self.unseen
+            st_, col = (files_count(n), theme.AMBER) if n else ((_("None"), theme.GREEN) if n == 0 else ("", None))
+            return (_("Couldn't look"), theme.AMBER) if self.unseen_err is not None else (st_, col)
+
+        def need(i):                            # the door's or the notes' line, when it takes two lines
+            if items[i] not in (DOOR, NOTES):
+                return 0
+            return two_line_extra(self.f, self.ROW_H, lst.width - 22 - 20 - (28 if items[i] is DOOR else 0),
+                                  rows[i][1], door_st()[0] if items[i] is DOOR else "")
+        for i, r, on in tall_rows(self, lst, need):
             f = items[i]
             if f is CHECK:
                 list_row(c, self.f, r, on, rows[i][0], rows[i][1], slot="check-now", chevron=True)
@@ -618,11 +628,7 @@ class CheckScreen(AuditScreen):
                 list_row(c, self.f, r, on, rows[i][0], rows[i][1], slot="check-notes")
                 continue
             if f is DOOR:
-                n = self.unseen
-                st_, col = (files_count(n), theme.AMBER) if n else ((_("None"), theme.GREEN) if n == 0
-                                                                    else ("", None))
-                if self.unseen_err is not None:
-                    st_, col = _("Couldn't look"), theme.AMBER
+                st_, col = door_st()
                 list_row(c, self.f, r, on, rows[i][0], rows[i][1], st_, col, slot="check-door", chevron=True)
                 continue
             col = getattr(theme, self.kind(f)[1])
@@ -638,7 +644,6 @@ class CheckScreen(AuditScreen):
 
     def draw_panel(self, c, pan, it):
         p = Panel(c, self.f, pan, app=self.app, key=self.sel, slot="check-panel")
-        p.actions(hint_actions(self))
         if it is DOOR:
             n = self.unseen
             if self.unseen_err is not None:

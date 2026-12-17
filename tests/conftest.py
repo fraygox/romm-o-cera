@@ -67,6 +67,22 @@ def _a_box_with_chdman(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _layout_text(request, monkeypatch):
+    """The layout's numbers are written for text at 1.0; Default draws text a tenth larger
+    (theme.TEXT_SCALES). Tests measure the layout at 1.0 so their numbers stay the layout's;
+    the shots harness's fit check and the real_text tests cover the real Default. Large and
+    Extra large stay what they are."""
+    from rbui import theme
+    if request.node.get_closest_marker("real_text"):
+        yield
+        return
+    monkeypatch.setattr(theme, "TEXT_SCALES", dict(theme.TEXT_SCALES, default=1.0))
+    monkeypatch.setattr(theme, "TEXT_DEFAULT", 1.0)
+    monkeypatch.setattr(theme, "TEXT_SCALE", 1.0)
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _english():
     """The language is module state: a test that picks one (Settings, Welcome) leaves the
     next test on the same worker reading that language."""
@@ -228,3 +244,4 @@ def pytest_collection_modifyitems(config, items):
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "theirs: a leftovers test about files the app didn't make")
+    config.addinivalue_line("markers", "real_text: runs at the app's real Default text size, not the layout's 1.0")

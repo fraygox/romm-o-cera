@@ -17,12 +17,12 @@ import rommlib
 from rommlib import tr as _, trv as _v, N_
 from rbui import draw, pads, theme
 from rbui.theme import T, W
-from rbui.draw import rom_title
+from rbui.draw import measure, rom_title
 from rbui.screens.game import GameScreen
 from rbui.widgets import gamegrid as gg
 from rbui.screens.base import letter_jump
 from rbui.widgets.spotlight import (a_verb, game_art, game_lead, game_mark, game_meta, here_sentence, hero_rect,
-                                    hero_words, M, set_mark, shelf_message, shot_strip, tab_row)
+                                    hero_words, M, set_mark, shelf_message, shot_strip, tab_row, tab_row_need)
 
 BOX_FILTERS = [("all", N_("All")), ("here", N_("On this box")), ("away", N_("Not here"))]
 LOOKS = ("covers", "list")
@@ -303,10 +303,13 @@ class GameBrowse:
     def exception(self, rom):
         """What marks a game in the list: only what differs from the list's norm. ("here", "Here")
         (not on the On this box tab, where every one is), ("busy", "42%", frac), ("failed", why),
-        the screen's own (extra_exception), or None."""
+        the screen's own (extra_exception), or None. When most of a List look's games are here
+        (mostly_here), the ones that aren't are the exception: ("absent", "Not here"). The norm keeps
+        its mark without the word (("here", "") or ("absent", "")): no state is a blank."""
         st, j = self.app.rom_status(rom)
-        if st == "installed":
-            return None if self.box_filter == "here" else ("here", _("Here"))
+        mostly = self.__dict__.get("mostly_here", False) and self.box_filter == "all"
+        if st == "installed":       # the norm keeps its shape, without the word
+            return ("here", "") if self.box_filter == "here" or mostly else ("here", _("Here"))
         if st == "active":
             frac = (j.done_bytes / j.total_bytes) if j.total_bytes else 0.0
             if j.state == rommlib.Job.DOWNLOADING:
@@ -314,7 +317,7 @@ class GameBrowse:
             return "busy", _v(j.state), frac
         if st == "failed":
             return "failed", _("Failed")
-        return self.extra_exception(rom)
+        return self.extra_exception(rom) or (("absent", _("Not here")) if mostly else ("absent", ""))
 
     # ---------------------------------------------------------------- drawing
     def draw_browse(self, c):
@@ -327,6 +330,8 @@ class GameBrowse:
             self.draw_game_hero(c, hero, rom)
         else:
             self.draw_list_hero(c, hero)
+        ht = self.here_total()
+        self.mostly_here = self.look != "covers" and bool(ht) and ht[0] * 2 > ht[1]
         failed = self.list_failed()
         if failed:
             shelf_message(c, f, grid, _v(self.LOAD_ERROR_HEAD),
@@ -387,10 +392,29 @@ class GameBrowse:
         if focus:
             gg.game_tile(c, app, focus[0], focus[1], True, self.exception(focus[0]), self.picked_state(focus[0]))
 
+    def col_says_something(self, rows):
+        """Whether the List look's column (region, platform) tells rows apart: a list whose every
+        loaded row says the same ("World" on each) leaves it out, as the state column does its norm.
+        Looked at again when the list changes and every few seconds (as pages come in), not per frame."""
+        key = (id(rows), len(rows), int(time.time() / 3))
+        got = self.__dict__.get("_col_on")
+        if got and got[0] == key:
+            return got[1]
+        seen = set()
+        for r in rows[:5000]:
+            if r is not None:
+                seen.add(self.row_col(r))
+                if len(seen) > 1:
+                    break
+        on = len(seen) > 1
+        self._col_on = (key, on)
+        return on
+
     def draw_rows(self, c, grid, rows):
         app = self.app
         pitch = T(gg.ROW_H) + gg.ROW_GAP
         focus = None
+        col = self.row_col if self.col_says_something(rows) else (lambda rom: "")
         for i in self.visible():
             r = pygame.Rect(grid.left, grid.top + (i - self.scroll) * pitch, grid.width, T(gg.ROW_H))
             app.hit(r, lambda i=i: self.tap_row(i))
@@ -402,9 +426,9 @@ class GameBrowse:
             if i == self.sel:
                 focus = (rom, r)
                 continue
-            gg.game_row(c, app, rom, r, False, self.exception(rom), self.row_col(rom), self.picked_state(rom))
+            gg.game_row(c, app, rom, r, False, self.exception(rom), col(rom), self.picked_state(rom))
         if focus:
-            gg.game_row(c, app, focus[0], focus[1], True, self.exception(focus[0]), self.row_col(focus[0]),
+            gg.game_row(c, app, focus[0], focus[1], True, self.exception(focus[0]), col(focus[0]),
                         self.picked_state(focus[0]))
 
     def draw_head(self, c, ty):
@@ -413,18 +437,21 @@ class GameBrowse:
         right = W - M
         pill = gg.search_pill(c, f, ty, self.search_label(), right, app=app, on_tap=self.open_search)
         right = pill.left - 24
+        tabs = [(k, _v(lab), "") for k, lab in BOX_FILTERS]
+        full = right - M - tab_row_need(f, tabs) - 24          # beside the tabs at their full size
+        least = right - M - tab_row_need(f, tabs, smallest=True) - 24
         ht = self.here_total()
         if ht is not None and ht[1] > 0:
-            room = right - (M + 420)
-            words_w = gg.count_width(f, *ht)
-            right = gg.count_meter(c, f, ty, ht[0], ht[1], right, meter_on=words_w <= room) - 24
+            words_w = gg.count_width(f, *ht) - 16 - gg.COUNT_METER
+            if words_w <= least:                               # (no room even beside the smallest tabs: the hero says it)
+                right = gg.count_meter(c, f, ty, ht[0], ht[1], right,
+                                       meter_on=gg.count_width(f, *ht) <= full) - 24
         else:
             n = self.total_known()
-            if n:
+            words = rommlib.trn("{:,} game", "{:,} games", n).format(n) if n else ""
+            if words and measure(f.small, words) <= least:
                 hh, sh = f.h3.get_height() / theme.K, f.small.get_height() / theme.K
-                right = draw.text(c, f.small, rommlib.trn("{:,} game", "{:,} games", n).format(n),
-                                  (right, ty + hh - sh - 1), theme.DIM, "topright").left - 24
-        tabs = [(k, _v(lab), "") for k, lab in BOX_FILTERS]
+                right = draw.text(c, f.small, words, (right, ty + hh - sh - 1), theme.DIM, "topright").left - 24
         self.tab_rects = tab_row(c, f, ty, tabs, self.box_filter, self.filter_note(), app=app, on_tap=self.tap_tab,
                                  x1=max(M + 200, right))
 

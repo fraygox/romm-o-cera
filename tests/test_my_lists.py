@@ -80,7 +80,7 @@ def test_a_list_opens_a_game_and_downloads_all_of_it_like_backlog(rb, app):
     app.push(scr)
     _draw(app, scr)
     assert scr.plan and [r["id"] for r in scr.plan["todo"]] == [5, 6]
-    assert ("Y", "Search") in scr.hints() and ("A", "Open") in scr.hints()
+    assert ("Y", "Search") in scr.hints() and ("A", "Open to download") in scr.hints()
     asked = []
     app.queue_many = lambda roms, title, **k: asked.append(([r["id"] for r in roms], title))
     scr.action("x")

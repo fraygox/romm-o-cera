@@ -384,10 +384,10 @@ def test_scroll_doc_scrolls_when_long_and_scroll_nudge_moves_it(rb, fonts, monke
     rb.scroll_nudge("nothing", 1.0)
 
 
-def test_panel_art_verb_status_and_doc(rb, app, fonts):
+def test_panel_art_reserve_status_and_doc(rb, app, fonts):
     c = _canvas(rb)
     p = rb.Panel(c, fonts, (800, 100, 400, 500), app)
-    vr = p.verb("Get the newer one", detail="1 GB", fn=lambda: None)
+    vr = p.reserve(lambda: None)
     assert vr.bottom == 600 - p.PAD and p.bottom == vr.top - 16
     x0, w0 = p.x, p.w
     p.art(None, name="No cover")

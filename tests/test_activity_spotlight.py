@@ -40,9 +40,9 @@ def test_the_state_column_says_only_the_exceptions(rb, app):
     scr = rb.DownloadsScreen(app)
     kind, frac, words, _col = scr.row_state(run)
     assert (kind, frac) == ("bar", pytest.approx(0.7)) and words.startswith("70%, ") and "left" in words
-    assert scr.row_state(queued) == ()                            # the norm: nothing said
+    assert scr.row_state(queued)[:2] == ("mark", "waiting")       # the norm: its mark, quiet words
     assert scr.row_state(waits) == ("words", "Waiting for 3.0 GB of space", rb.AMBER)
-    assert scr.row_state(paused) == ("words", "Paused at 25%", rb.DIM)
+    assert scr.row_state(paused) == ("mark", "paused", "Paused at 25%", rb.DIM)
     assert scr.row_state(unpack)[:3] == ("bar", 1.0, "Unpacking")
     assert scr.row_state(failed) == ("mark", "needs", "Failed: the checksum is wrong", rb.RED)
     failed.message = "the server said something very long about why this one could not be fetched at all " * 2

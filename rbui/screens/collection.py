@@ -13,7 +13,7 @@ import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import draw, pads, theme
 from rbui.theme import W
-from rbui.draw import glyph_width, measure, rrect, scrollbar
+from rbui.draw import glyph_width, measure, scrollbar
 from rbui.modals import ActionMenu
 from rbui.screens.base import letter_of, Screen
 from rbui.screens.compare import compare_entry
@@ -547,7 +547,7 @@ class CollectionScreen(Screen):
             return [("B", _("Back"))]
         h = [("A", _("Open")), ("X", pads.ACTIONS), ("Y", _("Search"))]
         if len(self.rail()) > 1:
-            h.append(("L2 R2", _("Letter")))
+            h.append(("L2 R2", _("A–Z")))
         return h + [("B", _("Back"))]
 
     def action(self, a):
@@ -781,8 +781,7 @@ class CollectionScreen(Screen):
             hero_words(c, f, hero, _v(self.LOAD_ERROR_HEAD), _("Collections"), size="compact",
                        body=_("%s. Go back and open it again to try once more.") % self.load_error.rstrip("."),
                        state=("failed", _("Not loaded"), None))
-            self.draw_tabs(c, ty)
-            self.outlines(c)
+            self.draw_tabs(c, ty)                # (no empty cells under it: the hero says what to do)
             return
         if self.kinds is None:
             hero_words(c, f, hero, _("Loading…"), _("Collections") if not self.vtype else shown(ROMM), size="compact")
@@ -800,12 +799,6 @@ class CollectionScreen(Screen):
             self.hero_collection(c, hero, it)
         self.draw_tabs(c, ty)
         self.draw_grid(c, k)
-
-    def outlines(self, c):
-        """Nothing to show: the look's cells as quiet outlines."""
-        lay = layout(self.look(), self.grid_area(), self.f)
-        for _i, r in cells(lay, 0, lay.rows * lay.cols):
-            rrect(c, theme.LINE, r, 10, 1)
 
     def tab_note(self, k):
         items = k["items"] or []

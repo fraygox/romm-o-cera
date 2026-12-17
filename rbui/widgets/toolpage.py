@@ -13,15 +13,15 @@ that says more about the focused row, on the ground (no boxed panel).
 
 Rows are T(50) high, 6 apart (ROW_H 56 with gap ROW_GAP), the first at ROWS_TOP; the head
 sits at the content's top (81)."""
-from contextlib import contextmanager
+import math
 
 import pygame
 from rbui import theme
 from rbui.theme import W
-from rbui.draw import circle, fit_line, leading, measure, rrect, scroll_text, text
+from rbui.draw import fit_line, leading, measure, rrect, scroll_text, text, wrap
 from rbui.widgets.layout import list_head, list_row, Panel
 from rbui.widgets.rows import lead_rule_color
-from rbui.widgets.spotlight import M, state_line, whole_sentences
+from rbui.widgets.spotlight import M, state_line, state_mark, whole_sentences
 
 CONTENT = pygame.Rect(M, 81, W - 2 * M, 662 - 81)   # under the app bar, 12 above the hint bar's rule
 GAP = 40                    # between the list and the column beside it
@@ -48,17 +48,6 @@ def head(c, f, lst, title, note="", color=None, note_color=None):
               note_color or theme.DIM, color)
 
 
-class _BodyNames:
-    """The app's fonts with a row's name in body (the List look's role) instead of the larger
-    row font."""
-
-    def __init__(self, f):
-        self._f = f
-
-    def __getattr__(self, name):
-        return self._f.body if name == "row" else getattr(self._f, name)
-
-
 def row(c, f, r, on, label, sub="", status="", status_color=None, sub_color=None, **kw):
     """layout.list_row in the List look: a PANEL card (the focus box when on), the name in body,
     its sub-line in small DIM (sub_color: a state's colour). Returns the text's x."""
@@ -69,39 +58,21 @@ def row(c, f, r, on, label, sub="", status="", status_color=None, sub_color=None
         tx = r.left + (kw.get("mark_w", 48) if kw.get("mark") else 22)
         right = r.right - 20 - (28 if kw.get("chevron") else 0)
         sw = min(measure(f.small, status), r.width * 2 // 5)
-        if measure(f.small, sub) > right - sw - 24 - tx:
+        if right - tx >= measure(f.small, sub) > right - sw - 24 - tx:
             kw["aside"] = ""
-    return list_row(c, _BodyNames(f), r, on, label, sub, status, status_color, sub_color=sub_color or theme.DIM, **kw)
-
-
-@contextmanager
-def ground():
-    """While drawing on the ground (BG) with helpers that assume a panel behind them (a sliding
-    line's fade, a scroller's edge): PANEL reads as BG."""
-    was = theme.PANEL
-    theme.PANEL = theme.BG
-    try:
-        yield
-    finally:
-        theme.PANEL = was
-
-
-def _on_ground(fn):
-    def call(self, *a, **k):
-        with ground():
-            return fn(self, *a, **k)
-    call.__doc__ = fn.__doc__
-    return call
+        # (longer than the row's width too: it takes two lines beside the status where the row has room)
+    return list_row(c, f, r, on, label, sub, status, status_color, sub_color=sub_color or theme.DIM, name_font=f.body,
+                    **kw)
 
 
 class Side(Panel):
-    """layout.Panel's calls (title, facts, prose, actions, foot, verb…) for the column beside a
-    list: no box, the column's own edges (no inset), what's drawn on BG; lead(s): help in the
-    lead style."""
+    """layout.Panel's calls (title, facts, prose, foot…) for the column beside a list: no box,
+    the column's own edges (no inset), on BG (Panel's bg); lead(s): help in the lead style."""
     PAD = 0
 
     def __init__(self, c, f, rect, app=None, key=None, slot="side"):
         self.c, self.f, self.app, self.key, self.slot = c, f, app, key, slot
+        self.bg = theme.BG
         self.rect = rect = pygame.Rect(rect)
         self.x, self.w = rect.left, rect.width
         self.y, self.bottom = rect.top + 2, rect.bottom
@@ -116,9 +87,8 @@ class Side(Panel):
         h = self.room() if lines is None else min(self.room(), lines * L)
         if h < L:
             return
-        with ground():
-            got = scroll_text(self.c, self.f.body, s, (self.x + 16, self.y, self.w - 16, h), color or theme.DIM,
-                              key=self.key, line_h=26, bg=theme.BG, slot=self._slot())
+        got = scroll_text(self.c, self.f.body, s, (self.x + 16, self.y, self.w - 16, h), color or theme.DIM,
+                          key=self.key, line_h=26, bg=self.bg, slot=self._slot())
         rrect(self.c, lead_rule_color(), (self.x, got.top + 3, 3, max(4, got.height - 6)), 1)
         self.y = got.bottom + 16
 
@@ -129,19 +99,40 @@ class Side(Panel):
         font = self.f.h3 if small else self.f.h2
         L = leading(font, 25 if small else 32)
         if center or note:
-            with ground():
-                return Panel.title(self, s, sub, sub_color, lines, note, small, center)
-        with ground():
-            self.y = scroll_text(self.c, font, s, (self.x, self.y, self.w, lines * L), theme.TEXT, key=self.key,
-                                 line_h=25 if small else 32, bg=theme.BG, slot=self._slot()).bottom + 4
-            if sub:
-                Panel.line(self, sub, sub_color or theme.DIM, self.f.body, False, 30)
+            return Panel.title(self, s, sub, sub_color, lines, note, small, center)
+        self.y = scroll_text(self.c, font, s, (self.x, self.y, self.w, lines * L), theme.TEXT, key=self.key,
+                             line_h=25 if small else 32, bg=self.bg, slot=self._slot()).bottom + 4
+        if sub:
+            self.line(sub, sub_color or theme.DIM, self.f.body, False, 30)
         self.y += 12
 
 
-for _name in ("line", "art", "status", "verb", "head", "label", "card", "fact", "facts", "pair", "bar",
-              "prose", "doc", "figure", "legend", "rule", "actions", "foot"):
-    setattr(Side, _name, _on_ground(getattr(Panel, _name)))
+def two_line_extra(f, row_h, room, sub, status=""):
+    """How much taller than row_h (a row's height, its gap included) a row must be for its line
+    under the name (sub, in a room this wide less the status at its right) to take two lines;
+    0 when it fits on one or needs more than two (then it slides)."""
+    if status:
+        room -= min(measure(f.small, status), room * 2 // 5) + 24
+    if not sub or measure(f.small, sub) <= room or len(wrap(f.small, sub, room)) != 2:
+        return 0
+    lh, sh = f.body.get_height() / theme.K, f.small.get_height() / theme.K
+    return max(0, math.ceil(lh + 2 * sh + 8 - (row_h - ROW_GAP)))
+
+
+def tall_rows(scr, lst, need):
+    """scr.row_rects at ROWS_TOP, but a row whose line under its name needs two lines (need(i):
+    how much taller, two_line_extra) gets that much taller and the rows under it move down;
+    only when the last row shown still ends above the content's foot (else it slides, as before)."""
+    vis = list(scr.visible())
+    extra = {i: e for i in vis for e in (need(i),) if e > 0}
+    if ROWS_TOP + len(vis) * scr.ROW_H + sum(extra.values()) - ROW_GAP > CONTENT.bottom:
+        extra = {}
+    y = ROWS_TOP
+    for i in vis:
+        r = pygame.Rect(lst.left, y, lst.width, scr.ROW_H + extra.get(i, 0) - ROW_GAP)
+        scr.app.hit(r, lambda i=i: scr.tap_row(i + scr.base))
+        yield i, r, i + scr.base == scr.sel
+        y = r.bottom + ROW_GAP
 
 
 def message(c, f, title, body="", meta="", color=None, state=None, top=None, width=760):
@@ -179,8 +170,5 @@ def message(c, f, title, body="", meta="", color=None, state=None, top=None, wid
 def need_mark(c, center, color=None):
     """The needs-you mark, a shape: a disc (RED; AMBER for what may well be fine) with a BG bar
     and dot down it, an exclamation. Returns True (a list_row mark that drew)."""
-    x, y = center
-    circle(c, color or theme.RED, (x, y), 8)
-    rrect(c, theme.BG, (x - 1, y - 5, 2, 6), 1)
-    rrect(c, theme.BG, (x - 1, y + 3, 2, 2), 1)
+    state_mark(c, "warn" if color == theme.AMBER else "failed", center, 7)
     return True

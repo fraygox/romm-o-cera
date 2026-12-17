@@ -67,7 +67,7 @@ def test_lb_and_rb_move_between_the_downloads_and_compressing_tabs(rb, app):
     _job(app, "Lorem (USA)", rommlib.Job.DOWNLOADING, 100 * MB, speed=10 * MB)
     scr = _screen(rb, app)
     assert scr.crumbs() == ["Activity"] and scr.focus == "list"
-    assert ("X", "Actions") in scr.hints() and ("L R", "Tabs") in scr.hints()
+    assert ("X", "Actions") in scr.hints() and not any(t == "L R" for t, _l in scr.hints())   # the tab row says it
     scr.action("r1")
     assert scr.focus == "panel" and scr.panel_item()["kind"] == "running"
     assert scr.hints()[:3] == [("A", "Pause"), ("X", "Stop this one"), ("Y", "Compress games")]

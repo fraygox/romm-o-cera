@@ -12,7 +12,7 @@ from rbui.draw import leading, rich_text, rom_title, rrect, scroll_text
 from rbui.screens.base import Screen
 from rbui.modals import ActionMenu
 from rbui.widgets.chips import switch_pill, switch_pill_width
-from rbui.widgets.spotlight import (art_rect, GAP, game_art, game_facts, game_mark, game_meta, hero_rect, HERO_H,
+from rbui.widgets.spotlight import (a_verb, art_rect, GAP, game_art, game_facts, game_mark, game_meta, hero_rect, HERO_H,
                                     hero_words, M, shelf_rects, tab_row, TEXT_W)
 from rbui.screens.game import GameScreen
 from rbui.widgets.tiles import cover_tile
@@ -274,8 +274,9 @@ class GameNightScreen(Screen):
         self.app.push(GameScreen(self.app, self.current()))
 
     def hints(self):
-        h = [("A", _("Open"))] if self.current() is not None else []
-        return h + [("Y", _("Roll again")), ("X", pads.ACTIONS), ("L R", _("Players")), ("B", _("Back"))]
+        rom = self.current()                      # (A opens its page, here or not: the page plays it)
+        h = [("A", _("Open") if a_verb(self.app, rom) == _("Play now") else a_verb(self.app, rom))] if rom is not None else []
+        return h + [("X", pads.ACTIONS), ("Y", _("Roll again")), ("B", _("Back"))]
 
     def action(self, a):
         rom = self.current()
@@ -408,12 +409,9 @@ class GameNightScreen(Screen):
         them how the last roll went and what the rolls come from."""
         app, f = self.app, self.f
         rects = shelf_rects(len(self.picks), y)
-        if not rects:                                  # nothing rolled yet: where the rolls will go, quiet
+        if not rects and self.rolling:                 # the first roll: where the rolls will go, quiet
             for r in shelf_rects(KEEP + 1, y):
-                if self.rolling:
-                    rrect(c, theme.BG2, r, 8)
-                else:
-                    rrect(c, theme.LINE, r, 8, 1)
+                rrect(c, theme.BG2, r, 8)
         for k, (rom, r) in enumerate(zip(self.picks, rects)):
             app.hit(r, lambda k=k: setattr(self, "sel", k))
             if k != self.sel:

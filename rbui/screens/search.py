@@ -23,8 +23,6 @@ MATCH_MAX = 8
 
 class SearchScreen(KeyboardScreen):
     """Search on the shared keyboard, the Top matches beside it (live, a moment after typing)."""
-    KB_W = 752
-    KB = pygame.Rect(M, 185, KB_W, Keyboard.height_for(68))
     COL = pygame.Rect(COL_X, TITLE_Y, W - M - COL_X, 662 - TITLE_Y)
 
     @property
@@ -34,9 +32,7 @@ class SearchScreen(KeyboardScreen):
         return max(185, round(TITLE_Y + (f.h1.get_height() + f.body.get_height()) / theme.K + 2 + 16))
 
     def kb_rect(self):
-        r = super().kb_rect()
-        r.top = self.MATCH_Y
-        return r
+        return self.kb.rect_at(M, self.MATCH_Y)
 
     def __init__(self, app, platform=None, collection=None):
         super().__init__(app)
@@ -85,7 +81,9 @@ class SearchScreen(KeyboardScreen):
     def hints(self):
         if self.pick is not None:
             return [("A", _("Open")), ("B", _("Keyboard"))] + ([] if pads.INPUT_MODE["kb"] else [("START", _("Search"))])
-        return self.kb.hints() + [("B", _("Back"))]
+        # (the matches and the symbols are said here, once: no line under the keys repeats the bar)
+        more = [("LEFT RIGHT", _("Top matches"))] if self.shown_n() else []
+        return self.kb.hints() + more + [("L", _("Symbols")), ("B", _("Back"))]
 
     def typed(self):
         self.pending_at = time.time() + 0.45
@@ -239,8 +237,6 @@ class SearchScreen(KeyboardScreen):
         fit_line(c, self.searching(), (x, meta_y), theme.DIM, room, (f.body, f.small), bg=theme.BG,
                  slot="search-where")
         self.kb.draw(c, f, kr, focused, self.app.hit)
-        fit_line(c, _("{L} symbols · {R} or {START} searches"), (kr.left, kr.bottom + 18), theme.DIM, kr.width,
-                 (f.small, f.tiny), bg=theme.BG, slot="kb-note")
         self.draw_matches(c)
 
     def draw_matches(self, c):

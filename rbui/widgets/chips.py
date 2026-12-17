@@ -4,6 +4,7 @@ with its pad glyph, a small status chip, a quiet tag, and a star rating."""
 import math
 
 import pygame
+from rommlib import tr as _
 from rbui import theme
 from rbui.theme import ink_on, mix, S, SR, T
 from rbui.draw import (_clip_to, _fade, button_glyph, circle, fit_line, glyph_width, focus_box, installed_mark, marquee,
@@ -218,39 +219,28 @@ def switch(c, rect, on):
 
 
 def switch_pill_width(font, label):
-    return int(measure(font, label)) + 2 * PILL_PAD + 56
+    return math.ceil(measure(font, label) + 12 + max(measure(font, _("On")), measure(font, _("Off")))) + 2 * PILL_PAD + 2
 
 
 def switch_pill(c, font, label, rect, on, focused=False):
-    """A pill holding a label and its switch at the right ("Only what's on this box  [o ]"): a
-    setting's state shown on the screen it changes. Returns the switch's rect."""
+    """A pill holding a label and its state in words at the right ("Only what's on this box  Off"):
+    a setting shown on the screen it changes, read as Settings' rows read (On / Off, not a
+    switch's knob). Returns the state's rect."""
     rect = pygame.Rect(rect)
     if focused:
         focus_box(c, rect, rect.height // 2)
     else:
         rrect(c, theme.PANEL, rect, rect.height // 2)
-    sw = pygame.Rect(rect.right - PILL_PAD - 40, rect.centery - 11, 40, 22)
+    vr = text(c, font, _("On") if on else _("Off"), (rect.right - PILL_PAD, rect.centery),
+              theme.ACCENT_HI if on else theme.DIM, "midright")
     text(c, font, label, (rect.left + PILL_PAD, rect.centery), theme.TEXT if on or focused else theme.DIM,
-         "midleft", maxw=sw.left - 12 - rect.left - PILL_PAD)
-    return switch(c, sw, on)
-
-
-def player_dots(c, f, total, lit, pos, label=None, r=8, pitch=24):
-    """Up to four dots for the players a game takes, `lit` of them green (tonight's party), then
-    label beside them (e.g. "4 can play"). pos: the first dot's midleft. Returns the x after."""
-    x, y = pos
-    n = max(1, min(4, total))
-    for i in range(n):
-        circle(c, theme.GREEN if i < lit else theme.LINE, (x + r + i * pitch, y), r)
-    x += r * 2 + (n - 1) * pitch
-    if label:
-        x = text(c, f.small, label, (x + 12, y), theme.DIM, "midleft").right
-    return x
+         "midleft", maxw=vr.left - 12 - rect.left - PILL_PAD)
+    return vr
 
 
 def stars(c, n, pos, out_of=5, r=8, pitch=19, color=None):
-    """n of out_of five-point stars (drawn: no app font has ★), starting at pos (midleft), the
-    rest as outlines. Returns the x just past the last."""
+    """n of out_of five-point stars (drawn: no app font has ★) in the text's colour, starting at pos
+    (midleft), the rest as outlines. Returns the x just past the last."""
     x, y = pos
     for i in range(out_of):
         cx = x + r
@@ -260,8 +250,8 @@ def stars(c, n, pos, out_of=5, r=8, pitch=19, color=None):
             a = -math.pi / 2 + k * math.pi / 5
             pts.append((S(cx + rad * math.cos(a)), S(y + rad * math.sin(a))))
         if i < round(n):
-            polygon(c, theme.AMBER if color is None else color, pts)
+            polygon(c, theme.TEXT if color is None else color, pts)      # (the text's colour: gold was a one-off)
         else:
-            polygon(c, theme.LINE, pts, max(1, S(1.5)))
+            polygon(c, theme.DIM, pts, max(1, S(1.5)))
         x += pitch
     return x - (pitch - 2 * r)
