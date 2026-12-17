@@ -268,6 +268,7 @@ file is saved in `/userdata/system/romm-browser/profiles/`.
 | `frame_counter` | `off` | a counter in the corner: `off`, `fps` (frames a second) or `profiler` (and what each frame's time goes on) |
 | `collection_tiles` | `medium` | the Collections screen's mosaic size: `small` (six a shelf, seven a wall row), `medium` (five and six) or `large` (four and four) |
 | `home_collections` | `recent` | the order of Home's Collections tab: `recent` (the ones opened lately on this box first) or `favourites` (your RomM favourites first); the rest follow from A to Z |
+| `game_look` | `list` | how every list of games shows them (a platform's games, a collection, Backlog, search results): `list` (rows with each game's name, region and size) or `covers` (ten covers across, two rows); X › View in a list switches it too |
 | `cache_limit_mb` | `1024` | cover cache cap in MB; least recently used covers are removed first (`0` = no cap) |
 | `platform_map` | `{}` | override the target system per RomM platform slug, e.g. `{"arcade": "mame", "msx": null}` (`null` hides it) |
 | `notes_seen` | — | written by the app: the version whose notes What's new last showed, so they show once per update |

@@ -119,16 +119,19 @@ STEPS = ("wait:3," +
          + place(4) + "wait:0.5,act:down,act:down,act:down,act:ok,wait:2,"
          "act:back,act:start," + TAB + "act:r1,act:r1," + "act:left," * 12 + "act:x,act:down,act:down,act:ok,wait:2,"
          "act:x,act:down,act:ok,wait:2,"
-         # list menu: picks + download picked, filters, then On this box
-         "act:start," + place(1) + "wait:2,act:ok,wait:2,act:x,wait:0.3,act:down,"
-         "act:ok,wait:2,"
-         "act:x,act:down,act:down,act:down,act:ok,act:ok,act:down,act:ok,act:x,wait:0.3,"
-         "act:down,act:down,act:down,act:down,act:ok,wait:0.3,act:ok,wait:2,"
+         # list menu: picks + download picked, the All / On this box / Not here tabs, then On this box
+         # (X: the game's Download, its page, More like this, then Game night, Download every game,
+         # Compare, Fill in game info, Pick several)
+         "act:start," + place(1) + "wait:2,act:ok,wait:2,act:x,wait:0.3," + "act:down," * 7 + "act:ok,wait:0.3,"
+         "act:ok,act:down,act:ok,act:x,wait:0.3,act:ok,wait:0.3,act:ok,wait:2,"
+         "act:r1,wait:0.5,act:r1,wait:0.5,act:r1,"
          "act:start," + place(4) + "wait:2,act:ok,wait:0.3,act:back,"
          # list menu: more like this, junk + verified filters
-         "act:start," + place(1) + "wait:2,act:ok,wait:2,act:x,wait:0.3,act:ok,"
+         # (X: the game's Download, its page, More like this; the list's rows; View, Sort, Region, Show,
+         # Players, Hide prototypes, Verified; a filter keeps the menu open)
+         "act:start," + place(1) + "wait:2,act:ok,wait:2,act:x,wait:0.3,act:down,act:down,act:ok,"
          "wait:2,act:back,"
-         "act:x,act:down,act:down,act:down,act:down,act:down,act:ok,wait:2,act:x,act:down,act:down,act:down,act:down,act:down,act:ok,wait:2,"
+         "act:x," + "act:down," * 13 + "act:ok,wait:2,act:down,act:ok,wait:2,act:back,"
          "shot:end")
 
 

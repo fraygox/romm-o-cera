@@ -146,8 +146,8 @@ def test_opening_a_collection_lists_all_of_it_with_the_box_pills(app, rb, monkey
     scr.box.setdefault(("collection_id", it["id"]), {})["roms"] = roms
     gl = scr.list_of(it)
     assert isinstance(gl, rb.GameListScreen) and gl.whole and gl.pills and gl.static is roms
-    assert gl.counts == {"all": 3, "here": 1, "away": 2} and gl.crumbs() == ["Collections", "Top lists"]
-    assert gl.ROWS == 11 and gl.lst.top == 130                            # under the pills: 11 rows, to the foot
+    assert gl.counts == {"all": 3, "here": 1, "away": 2} and gl.crumbs() == ["Collections", "Top lists", it["name"]]
+    assert gl.here_total() == (1, 3)                                     # "1 of 3 on this box" at the tab row's right
     assert ("Y", "Search") in gl.hints()                                  # Y searches in every game list
     show = next(e for e in gl.list_controls() if e[0] == "Show")          # the filter: X Actions, and the pills
     assert show[3] == "All"
@@ -164,8 +164,9 @@ def test_opening_a_collection_lists_all_of_it_with_the_box_pills(app, rb, monkey
     app.push(gl)
     app.targets = []
     gl.draw(app.canvas)
-    rows = [r for r, _ in app.targets if r.left == gl.lst.left]
-    assert rows and max(r.bottom for r in rows) <= rb.CONTENT.bottom    # every row above the hint bar
+    grid = rb.gamebrowse.frame()[2]
+    rows = [r for r, _ in app.targets if r.left == grid.left and r.width == grid.width]
+    assert len(rows) == 2 and max(r.bottom for r in rows) <= 662          # the two not here, above the hint bar
     gl.action("ok")                                                      # A: the game's page from the list
     assert isinstance(app.stack[-1], rb.GameScreen) and app.stack[-1].source is gl
 

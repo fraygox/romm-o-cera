@@ -80,14 +80,19 @@ def test_a_list_opens_a_game_and_downloads_all_of_it_like_backlog(rb, app):
     app.push(scr)
     _draw(app, scr)
     assert scr.plan and [r["id"] for r in scr.plan["todo"]] == [5, 6]
-    assert ("Y", "Download all") in scr.hints()
+    assert ("Y", "Search") in scr.hints() and ("A", "Open") in scr.hints()
     asked = []
     app.queue_many = lambda roms, title, **k: asked.append(([r["id"] for r in roms], title))
-    scr.action("y")
-    assert asked == [([5, 6], "Download every game on this list?")]
     scr.action("x")
-    assert [e[0] for e in app.modal.entries][:2] == ["Download", "Download all"] and app.modal.title == "Finished"
+    assert [e[0] for e in app.modal.entries if e][:2] == ["Download", "Download all"] and app.modal.title == "Finished"
+    assert app.modal.entries[1][1] == "2 games, 200.0 MB"
+    app.modal.entries[1][2]()
+    assert asked == [([5, 6], "Download every game on this list?")]
     app.modal = None
+    scr.action("y")                                          # Y: search this list
+    found = app.stack[-1]
+    assert isinstance(found, rb.ListSearchScreen) and found.matches("lorem 6") == [scr.items[1]]
+    app.pop()
     scr.action("ok")
     page = app.stack[-1]
     assert isinstance(page, rb.GameScreen) and page.rom["id"] == 5 and page.source is scr
@@ -96,17 +101,19 @@ def test_a_list_opens_a_game_and_downloads_all_of_it_like_backlog(rb, app):
 def test_backlog_keeps_its_own_words(rb, app):
     scr = rb.BacklogScreen(app)
     _draw(app, scr)
-    assert scr.name == "backlog" and ("Y", "Download my backlog") in scr.hints()
+    _draw(app, scr)
+    assert scr.name == "backlog" and "Download my backlog" in [e[0] for e in scr.menu_entries() if e]
 
 
 def test_an_empty_list_says_so_plainly(rb, app, monkeypatch):
     seen = []
-    real = rb.backlog.text
-    monkeypatch.setattr(rb.backlog, "text", lambda c, f, s, *a, **k: seen.append(s) or real(c, f, s, *a, **k))
+    monkeypatch.setattr(rb.gamebrowse, "shelf_message", lambda c, f, rect, title, body="", color=None: seen.append(
+        (title, body, color)))
     scr = rb.MyListScreen(app, "never_playing")
     _draw(app, scr)
-    assert seen == ["No games marked Never Playing", "Mark games as Never Playing in RomM and they show up here."]
-    assert ("Y", "Download all") not in scr.hints()
+    assert seen == [("No games marked Never Playing", "Mark games as Never Playing in RomM and they show up here.",
+                     None)]
+    assert "Download all" not in [e[0] for e in scr.menu_entries() if e]
 
 
 def test_a_failed_load_shows_the_error_not_the_empty_sentence(rb, app, monkeypatch):
@@ -116,11 +123,25 @@ def test_a_failed_load_shows_the_error_not_the_empty_sentence(rb, app, monkeypat
     scr = rb.MyListScreen(app, "retired")
     assert scr.load_error and not scr.loading and scr.items == []
     seen = []
-    real = rb.base.text
-    monkeypatch.setattr(rb.base, "text", lambda c, f, s, *a, **k: seen.append(s) or real(c, f, s, *a, **k))
-    monkeypatch.setattr(rb.backlog, "text", lambda c, f, s, *a, **k: seen.append(s) or real(c, f, s, *a, **k))
+    monkeypatch.setattr(rb.gamebrowse, "shelf_message", lambda c, f, rect, title, body="", color=None: seen.append(
+        (title, color)))
     _draw(app, scr)
-    assert seen == ["Couldn't load this list"]
+    assert seen == [("Couldn't load this list", rb.theme.RED)]
+
+
+def test_the_tabs_filter_a_list_by_what_is_on_this_box(rb, app, monkeypatch):
+    monkeypatch.setattr(app.library, "is_installed", lambda rom, system: rom["id"] == 6)
+    scr = rb.MyListScreen(app, "finished")
+    app.push(scr)
+    _draw(app, scr)
+    assert scr.here_total() == (1, 2)
+    scr.action("r1")
+    assert scr.box_filter == "here" and [r["id"] for r in scr.listed()] == [6] and scr.current()["id"] == 6
+    assert ("A", "Play now") in scr.hints()
+    scr.action("r1")
+    assert [r["id"] for r in scr.listed()] == [5]
+    scr.action("r1")
+    assert scr.box_filter == "all" and len(scr.listed()) == 2
 
 
 def test_collections_doors_open_now_playing_and_the_status_chooser(rb, app):

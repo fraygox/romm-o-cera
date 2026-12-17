@@ -502,47 +502,78 @@ def test_downloads_tap_selects_the_job_and_the_highlight_follows_it(app, rb, mon
 
 
 # (sel, scroll, rows asked to be fetched) on a 40-row list: _script(12), left/right paging, then A–Z jumps
-TRACE_GAMES = [(1, 0, (13,)), (2, 0, (14,)), (3, 0, (15,)), (4, 0, (16,)), (5, 0, (17,)), (6, 0, (18,)),
-               (7, 0, (19,)), (8, 0, (20,)), (9, 0, (21,)), (10, 0, (22,)), (11, 0, (23,)), (12, 1, (24,)),
-               (13, 2, (25,)), (25, 14, (37,)), (37, 26, (49,)), (39, 28, (51,)), (27, 27, (39,)),
-               (26, 26, (38,)), (25, 25, (37,)), (24, 24, (36,)), (36, 25, (48,)), (39, 28, (51,)),
-               (39, 28, (51,)), (39, 28, (51,)), (39, 28, (51,)), (27, 27, (39,)), (15, 15, (27,)),
-               (3, 3, (15,)), (0, 0, (12,)), (0, 0, (12,)), (0, 0, (12,)), (12, 1, (24,)), (24, 13, (36,)),
-               (36, 25, (48,)), (24, 24, (36,)), (12, 12, (24,)), (14, 14, (14, 26)), (31, 28, (31, 43)),
-               (30, 28, (42,)), (14, 14, (14, 26)), (0, 0, (0, 12)), (14, 14, (14, 26))]
-
-
 def test_game_list_moves_pages_jumps_and_fetches_ahead(app, rb, monkeypatch):
-    """Game lists page with L/R and left/right alike, ask for the page a screen
-    ahead after every move, and an A-Z jump puts the letter at the top."""
+    """A game list in the List look: down a row, left/right a page, L2/R2 to a letter's first game at
+    the top (asking for its page and the page a screen ahead after every move); LB/RB switch the
+    All / On this box / Not here tabs; a tap selects a row, a second opens it."""
     roms = [{"id": i, "name": "Game %02d" % i, "fs_name": "G%02d.gba" % i, "platform_id": 1, "fs_size_bytes": 1 << 20}
             for i in range(40)]
+    app.cfg["game_look"] = "list"
     scr = rb.GameListScreen(app, "Games", static=roms)
     asked = []
     monkeypatch.setattr(scr, "ensure", asked.append)
-    scr.starts = [(0, "G"), (14, "H"), (31, "K")]
     app.push(scr)
-    n, rows = 40, 12
+    grid = rb.gamebrowse.frame()[2]
+    rows, pitch = scr.ROWS, rb.theme.T(38) + 5
+    assert rows == 7
 
     def frame():
-        return [r for r in _frame(app, scr) if r[0] == 32 and r[2] == 676]
-    assert frame() == [(32, 120 + k * 44, 676, 40) for k in range(rows)]
-    seen = []
-    for a in _script(rows) + ["right", "right", "right", "left", "left", "r2", "r2", "up", "l2", "l2", "r2"]:
-        asked.clear()
-        scr.action(a)
-        rects = frame()
-        seen.append((scr.sel, scr.scroll, tuple(asked)))
-        assert scr.scroll <= scr.sel < scr.scroll + rows
-        assert rects == [(32, 120 + k * 44, 676, 40) for k in range(min(rows, n - scr.scroll))]
-    assert seen == TRACE_GAMES
+        return [r for r in _frame(app, scr) if r[0] == grid.left and r[2] == grid.width]
+    assert frame() == [(grid.left, grid.top + k * pitch, grid.width, rb.theme.T(38)) for k in range(rows)]
+    scr.action("down")
+    assert (scr.sel, scr.scroll, asked) == (1, 0, [1 + rows])
+    scr.action("right")
+    frame()
+    assert scr.sel == 1 + rows and scr.scroll <= scr.sel < scr.scroll + rows
+    scr.action("left")
+    assert scr.sel == 1
+    scr.starts = [(0, "G"), (14, "H"), (31, "K")]
+    monkeypatch.setattr(scr, "rail_starts", lambda: scr.starts)
+    asked.clear()
+    scr.action("r2")
+    assert scr.sel == 14 and scr.scroll == 14 and asked == [14, 14 + rows]
+    frame()
+    assert scr.scroll == 14                                    # the letter at the top
+    scr.action("l2")
+    assert scr.sel == 0
+    scr.action("r1")
+    assert scr.box_filter == "here"
+    scr.action("l1")
+    assert scr.box_filter == "all"
     opened = []
+    rects = frame()
     monkeypatch.setattr(scr, "action", opened.append)
-    pt = (300, 120 + 2 * 44 + 20)
+    pt = rects[2][0] + 300, rects[2][1] + 10
     app.tap(pt)
     assert scr.sel == scr.scroll + 2 and opened == []
     app.tap(pt)
     assert opened == ["ok"]
+
+
+def test_game_list_covers_move_a_cover_and_a_row(app, rb, monkeypatch):
+    """The Covers look: left/right a cover, up/down a row of ten, a short last row is reached from
+    the one above; the look is switched in X Actions and kept in Settings."""
+    roms = [{"id": i, "name": "Game %02d" % i, "fs_name": "G%02d.gba" % i, "platform_id": 1, "fs_size_bytes": 1 << 20}
+            for i in range(25)]
+    app.cfg["game_look"] = "list"
+    scr = rb.GameListScreen(app, "Games", static=roms)
+    app.push(scr)
+    scr.action("x")
+    view = next(e for e in app.modal.entries if e and e[0] == "View")
+    assert view[3] == "List"
+    view[2]()
+    app.modal = None
+    assert app.cfg["game_look"] == "covers" and scr.ROWS == 20
+    _frame(app, scr)
+    for a, want in (("right", 1), ("down", 11), ("down", 21), ("down", 21), ("up", 11), ("left", 10)):
+        scr.action(a)
+        assert scr.sel == want, a
+    scr.sel = 15
+    scr.action("down")
+    assert scr.sel == 24                                       # onto the short last row
+    _frame(app, scr)
+    assert scr.scroll == 10                                    # a row of ten at a time
+
 
 
 # -- one way to pick several rows, A-Z / system jumps and paging on every list ----------------
@@ -615,7 +646,7 @@ def test_a_tap_picks_while_picking(app, rb, name, monkeypatch):
     app.push(scr)
     scr.picking = True
     _frame(app, scr)
-    rect = app.targets[0][0]                              # the first row
+    rect = app.targets[0][0]                              # the first row (drawn before a list's tab row)
     app.tap(rect.center)
     assert scr.pick_count() == 1 and scr.sel == scr.base
     app.tap(rect.center)

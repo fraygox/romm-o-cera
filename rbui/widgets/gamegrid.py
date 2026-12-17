@@ -1,0 +1,220 @@
+"""The parts of a list of games in the Spotlight language (a platform's games, a collection,
+Backlog, search results): the count of what's on this box with its meter and the Search pill at
+the right of the tab row, the letter rail, a game as a cover tile and as a list row, each marking
+only the exception (a tick where the game is here, a bar while it downloads, a red mark when it
+needs you). Logical units at scale 1; every height that holds text is theme.T(v)."""
+import pygame
+from rommlib import human_size, tr as _
+from rbui import theme
+from rbui.theme import mix, T, W
+from rbui.draw import button_glyph, circle, fit_line, marquee, measure, meter, rom_title, rrect, text, tick_box
+from rbui.widgets.spotlight import here_sentence, M, state_mark
+from rbui.widgets.tiles import cover, cover_tile, focus_ring
+
+RAIL_W = 42                 # the letter rail's column at the right (the grid stops this far before W - M)
+RAIL_X = W - M - 10         # the rail's letters are centred here
+RAIL_PITCH = 18             # between its letters (grows with the text)
+COUNT_METER = 140           # the "26 of 1,240 on this box" meter
+TILE_W, TILE_H, PER, TILE_ROWS, TILE_GAP = 100, 133, 10, 2, 14     # the Covers look
+ROW_H, ROW_GAP = 38, 5      # the List look (ROW_H grows with the text)
+SIZE_W, STATE_W = 96, 150   # the list's columns from the right: the size, then the exception
+
+
+def meter_color():
+    """The count meter's colour: neutral (GREEN is the tick's only)."""
+    return mix(theme.BG, theme.TEXT, 0.7)
+
+
+def count_width(f, here, total):
+    """How wide count_meter draws (the words, 16, the meter)."""
+    return measure(f.small, here_sentence(here, total)) + 16 + COUNT_METER
+
+
+def count_meter(c, f, y, here, total, right, meter_on=True):
+    """"26 of 1,240 on this box" (small DIM) and its meter 16 after it, ending at right, on the h3
+    line of a tab row at y. meter_on False: the words alone. Returns the left edge drawn."""
+    hh = f.h3.get_height() / theme.K
+    sh = f.small.get_height() / theme.K
+    words = here_sentence(here, total)
+    x = right
+    if meter_on:
+        x -= COUNT_METER
+        meter(c, (x, y + hh / 2 - 2, COUNT_METER, 4), [(here / max(1, total), meter_color())])
+        x -= 16
+    r = text(c, f.small, words, (x, y + hh - sh - 1), theme.DIM, "topright")
+    return r.left
+
+
+def search_pill_width(f, label):
+    return 30 + measure(f.small, label) + 22
+
+
+def search_pill(c, f, y, label, right, app=None, on_tap=None):
+    """The Search entry of a searchable list: a T(30) pill on BG2 with the Y glyph and its label
+    (small DIM), ending at right, centred on the h3 line of a tab row at y. Returns its rect."""
+    hh = f.h3.get_height() / theme.K
+    h = T(30)
+    w = search_pill_width(f, label)
+    r = pygame.Rect(round(right - w), round(y + hh / 2 - h / 2), round(w), h)
+    rrect(c, theme.BG2, r, h // 2)
+    button_glyph(c, f, "Y", r.left + 6, r.centery - 11)
+    text(c, f.small, label, (r.left + 34, r.centery), theme.DIM, "midleft")
+    if app is not None and on_tap:
+        app.hit(r, on_tap)
+    return r
+
+
+def rail_window(letters, cur, fit):
+    """The letters the rail shows: all when they fit, else `fit` of them around cur."""
+    if len(letters) <= fit:
+        return 0, letters
+    k = letters.index(cur) if cur in letters else 0
+    i0 = max(0, min(k - fit // 2, len(letters) - fit))
+    return i0, letters[i0:i0 + fit]
+
+
+def letter_rail(c, f, top, bottom, letters, cur, app=None, on_tap=None):
+    """L2/R2's letters down the right: tiny DIM, the current one TEXT on an ACCENT disc (r 10).
+    More than fit: a window around the current one. on_tap(letter) with app. Returns
+    [(letter, rect)] as drawn."""
+    pitch = T(RAIL_PITCH)
+    fit = max(1, int((bottom - top) // pitch))
+    _i0, shown = rail_window(list(letters), cur, fit)
+    out = []
+    for k, ch in enumerate(shown):
+        cy = top + pitch / 2 + k * pitch
+        if ch == cur:
+            circle(c, theme.ACCENT, (RAIL_X, cy), max(10, pitch * 0.55))
+        text(c, f.tiny, ch, (RAIL_X, cy), theme.TEXT if ch == cur else theme.DIM, "center")
+        r = pygame.Rect(RAIL_X - RAIL_W // 2, round(cy - pitch / 2), RAIL_W, round(pitch))
+        if app is not None and on_tap:
+            app.hit(r, lambda ch=ch: on_tap(ch))
+        out.append((ch, r))
+    return out
+
+
+def tab_top(hero):
+    """The tab row's y under a compact hero."""
+    return hero.bottom + 18
+
+
+def content_top(ty):
+    """Where the covers or rows start under a tab row at ty."""
+    return ty + T(44)
+
+
+# ------------------------------------------------------------------ the exception marks
+
+def busy_bar(c, rect, frac):
+    """A download's 4 px BLUE bar inside a cover's foot, on a quiet strip so it reads on any art."""
+    r = pygame.Rect(rect)
+    rrect(c, mix(theme.BG, theme.PANEL, 0.5), (r.left + 6, r.bottom - 14, r.width - 12, 8), 4)
+    meter(c, (r.left + 8, r.bottom - 12, r.width - 16, 4), [(max(0.0, min(1.0, frac or 0.0)), theme.BLUE)])
+
+
+def alert_mark(c, center, r=8):
+    """Needs you: a RED disc with a BG bar (a failed download)."""
+    x, y = center
+    circle(c, theme.RED, (x, y), r)
+    rrect(c, theme.BG, (x - 1, y - r * 0.6, 2, r * 0.7), 1)
+    rrect(c, theme.BG, (x - 1, y + r * 0.3, 2, 2), 1)
+
+
+def game_tile(c, app, rom, rect, focused, exc, picked=None):
+    """A game in the Covers look: its cover (lifted inside the focus ring when focused); the tick
+    when it's here (exc[0] == "here"), a bar while it downloads ("busy", frac), the red mark when
+    it failed ("failed"); picked True/False: a pick box at the top left."""
+    kind = exc[0] if exc else None
+    r = cover_tile(c, app, rom, rect, focused, on_box=kind == "here")
+    if kind == "busy":
+        busy_bar(c, r, exc[2] if len(exc) > 2 else 0)
+    elif kind == "failed":
+        alert_mark(c, (r.right - 12, r.bottom - 12))
+    if picked is not None:
+        tick_box(c, (r.left + 14, r.top + 14), picked)
+    return r
+
+
+def blank_tile(c, rect):
+    """A cover's place while its page loads."""
+    rrect(c, theme.BG2, rect, 8)
+
+
+def row_box(c, rect, focused, radius=8):
+    """A list row's box: PANEL; focused PANEL_HI inside the focus ring."""
+    rrect(c, theme.PANEL_HI if focused else theme.PANEL, rect, radius)
+    if focused:
+        focus_ring(c, rect, radius)
+
+
+def game_row(c, app, rom, rect, focused, exc, col="", picked=None, slot="game-row"):
+    """A game in the List look: a 24-wide cover, the title (body; it slides when focused and too
+    long), then from the right: the size (small DIM), the exception (the tick and "Here", a bar and
+    its percent, the red mark and why, or words such as "Waits for space" in exc[3]'s colour) and
+    col (the region or the platform's short name, small DIM). picked True/False: a pick box in the
+    cover's place."""
+    f = app.fonts
+    r = pygame.Rect(rect)
+    row_box(c, r, focused)
+    cy = r.centery
+    ch = min(r.height - 8, 32)
+    if picked is not None:
+        tick_box(c, (r.left + 18, cy), picked)
+    else:
+        cover(c, app, rom, (r.left + 6, cy - ch // 2, 24, ch), radius=3, label=False)
+    bg = theme.PANEL_HI if focused else theme.PANEL
+    size = human_size(app.rom_bytes(rom)) if rom.get("fs_size_bytes") is not None or app.details.get(rom["id"]) \
+        else ""
+    if size:
+        text(c, f.small, size, (r.right - 14, cy), theme.DIM, "midright")
+    sx = r.right - 14 - SIZE_W - STATE_W
+    kind = exc[0] if exc else None
+    if kind == "here":
+        state_mark(c, "here", (sx + 8, cy))
+        text(c, f.small, exc[1], (sx + 22, cy), theme.TEXT, "midleft", maxw=STATE_W - 26)
+    elif kind == "busy":
+        meter(c, (sx, cy - 2, 90, 4), [(max(0.0, min(1.0, exc[2] or 0.0)), theme.BLUE)])
+        fit_line(c, exc[1], (sx + 100, cy), theme.DIM, STATE_W - 104, (f.small, f.tiny), "midleft", bg=bg,
+                 slot=(slot, "busy", rom["id"]))
+    elif kind == "failed":
+        alert_mark(c, (sx + 8, cy), 7)
+        fit_line(c, exc[1], (sx + 22, cy), theme.RED, STATE_W - 26, (f.small, f.tiny), "midleft", bg=bg,
+                 slot=(slot, "failed", rom["id"]))
+    elif kind == "words":
+        fit_line(c, exc[1], (sx, cy), exc[3] if len(exc) > 3 else theme.DIM, STATE_W - 4, (f.small, f.tiny),
+                 "midleft", bg=bg, slot=(slot, "words", rom["id"]))
+    left = sx - 24
+    if col:
+        left = text(c, f.small, col, (sx - 24, cy), theme.DIM, "midright", maxw=260).left
+    tx = r.left + 44
+    marquee(c, f.body, rom_title(rom), (tx, cy), theme.TEXT, maxw=max(40, left - 24 - tx), focused=focused,
+            anchor="midleft", key=rom["id"], bg=bg, slot=slot)
+    return r
+
+
+def blank_row(c, f, rect):
+    """A row's place while its page loads."""
+    r = pygame.Rect(rect)
+    rrect(c, theme.PANEL, r, 8)
+    text(c, f.body, "…", (r.left + 44, r.centery), theme.FAINT, "midleft")
+
+
+def look_label(look):
+    """A look's name as the menu and Settings say it."""
+    return _("Covers") if look == "covers" else _("List")
+
+
+SHORT_PLATFORMS = {"Nintendo Entertainment System": "NES", "Super Nintendo Entertainment System": "SNES",
+                   "Family Computer": "Famicom", "Game Boy Advance": "GBA", "Game Boy Color": "GBC",
+                   "Sega Mega Drive/Genesis": "Mega Drive", "Sega Genesis/Mega Drive": "Mega Drive",
+                   "Sega Master System": "Master System", "TurboGrafx-16/PC Engine": "PC Engine",
+                   "PC Engine/TurboGrafx-16": "PC Engine", "Nintendo Switch": "Switch", "Nintendo 64": "N64",
+                   "Nintendo GameCube": "GameCube", "Nintendo DS": "DS", "Nintendo 3DS": "3DS",
+                   "Sony PlayStation": "PlayStation", "PlayStation Portable": "PSP", "Sega Dreamcast": "Dreamcast",
+                   "Sega Saturn": "Saturn", "Sega Game Gear": "Game Gear", "Neo Geo Pocket Color": "NGPC"}
+
+
+def short_platform(name):
+    """A platform's name short enough for a column or a pill ("NES", "GBA"); the name itself
+    when it's short already or has no common short form."""
+    return SHORT_PLATFORMS.get(name, name)

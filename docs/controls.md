@@ -86,6 +86,9 @@ Every list moves the same way:
   on the tiles above Space's list they move between the
   tiles; and the platform cards and theme cards are grids, where left/right
   move one card. On a game's page they go to the previous or next game.
+  In a list of games (a platform's, a collection, Backlog, search results)
+  **L/R** switch the All / On this box / Not here tabs instead; in its Covers
+  look left/right move one cover and up/down a row of ten.
 - **L2/R2** (`[` `]`) jump to the previous or next letter in a list sorted
   by name, or to the previous or next system in a list grouped by system.
   Where you land goes to the top of the list. Lists you can sort (a platform's
@@ -129,11 +132,11 @@ A question shows its buttons: **A** for what it offers ("Download",
 | Home | A game on the box: Play now; another game: its page; a collection, See all or place: Open | A game's Actions: more like this, the whole shelf | Game night | |
 | Platforms | Open (picking: pick) | Actions: Game night from this platform, pick several platforms (picking: download the selected platforms) | Search this platform (picking: pick all) | |
 | Collections | Open the collection (or a Browse by door) | A collection's Actions: open, Compare with RomM, Game night, download the rest | The kind as a wall, and back | |
-| Game lists | The game's page | Actions: more like this, Game night, download all, filters, sort, show (a collection's All / On this box / Not here pills), pick several | Search this platform or collection | A–Z |
+| Game lists | A game on the box: Play now; another: its page | Actions: the game's download (or Play now, delete), its page, more like this, Game night, download all (a collection: the rest), view (List / Covers), filters, sort, show, pick several. L/R: All / On this box / Not here | Search this platform, collection or list | A–Z |
 | A game's page | Download / Play now / Pause / Resume / Retry download, as the hint bar says | Actions: more like this, other versions, Game night, achievements, delete or download again (on the box) | The tab's own: other versions, next screenshot, all achievements | |
 | Game night | The pick's page | Actions: players, only what's on this box | Roll again | |
 | Compare with RomM | Get RomM's copy / the newer one | Actions | Filter | |
-| Backlog | The game's page | Actions: download my backlog, free up space | Download my backlog | |
+| Backlog | A game on the box: Play now; another: its page | Actions: download my backlog, the game's page, free up space, view, show. L/R: All / On this box / Not here | Find a game in the list | |
 | Search keyboard | Type the key | Delete | Space | |
 | Text fields | Type the key | Delete | Shift | |
 | Activity (downloads; LB RB: the tabs) | That download's options (a finished game: Play now; nothing downloading: Compress games) | Actions: pause or resume all, retry the failed, check the platforms downloaded to, clear finished, pick several | Clear finished | Conversions |

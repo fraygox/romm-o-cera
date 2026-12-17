@@ -6,9 +6,10 @@ import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import pads, theme
-from rbui.draw import (_wide, arc, circle, COVER_BOX, fit_line, focus_box, installed_mark, marquee, measure, rich_text,
-                       rom_title, rrect, scroll_text, text, wrap)
+from rbui.draw import (_wide, COVER_BOX, fit_line, focus_box, marquee, measure, rich_text, rom_title, rrect, scroll_text,
+                       text, wrap)
 from rbui.screens.base import letter_of, ListScreen
+from rbui.screens.gamebrowse import BOX_FILTERS, GameBrowse
 from rbui.screens.compare import compare_entry
 from rbui.screens.game import GameScreen, layout_facts
 from rbui.screens.gamenight import GameNightScreen, Scope
@@ -16,11 +17,11 @@ from rbui.screens.text_input import KeyboardScreen
 from rbui.screens.versions import also, also_line, versions_entry
 from rbui.widgets.keyboard import Keyboard
 from rbui.modals import ActionMenu, DownloadConfirm, InfoDialog, ManageMenu
-from rbui.widgets.chips import pill_row, tag
 from rbui.widgets.factsheet import facts
 from rbui.widgets.hero import game_verb, rom_year, verb_button, VERB_H
 from rbui.widgets.tiles import cover
-from rbui.widgets.layout import bubble_at, CONTENT, split
+from rbui.widgets.gamegrid import short_platform
+from rbui.widgets.layout import split
 
 
 REGION_ABBR = {"USA": "US", "Europe": "EU", "Japan": "JP", "World": "World", "Australia": "AU",
@@ -28,10 +29,7 @@ REGION_ABBR = {"USA": "US", "Europe": "EU", "Japan": "JP", "World": "World", "Au
                "Spain": "ES", "Italy": "IT", "UK": "UK", "Asia": "Asia"}
 
 
-GAME_LIST, GAME_PANEL = split(676)      # the rows (name, regions, size, platform tag) and RomM's record beside them
-PILLS_Y = 84                            # a collection's box filter pills; its rows start under them
-PILLS_AREA = pygame.Rect(CONTENT.left, 130, CONTENT.width, CONTENT.bottom - 130)   # 11 rows fit under its head
-BOX_FILTERS = [("all", N_("All")), ("here", N_("On this box")), ("away", N_("Not here"))]
+GAME_LIST, GAME_PANEL = split(676)      # a list beside RomM's record (Games from RomM on this box)
 
 JUNK_MARKERS = ("~hack~", "~unlicensed~", "~prototype~", "~demo~", "~homebrew~", "(proto",
                 "(beta", "(demo", "(sample", "(hack", "(pirate", "(unl)")
@@ -76,32 +74,40 @@ def more_like(app, rom):
     app.bg(lambda: app.api.similar(rom["id"]), done)
 
 
-class GameListScreen(ListScreen):
+class GameListScreen(GameBrowse, ListScreen):
+    """A list of games (a platform's, a collection's, search results, More like this, Recommended
+    for you, Recently added) in the Spotlight language (rbui/screens/gamebrowse.py): the focused
+    game in the hero, the All / On this box / Not here tabs (LB/RB), the count of what's on this
+    box with its meter and Search (Y), Covers or List, the letter rail (L2/R2) when the list is in
+    name order. Paged from RomM, a page at a time where the cursor is; a collection of HOLD_MAX
+    games or fewer, and a fixed list, are held whole and filtered here.
+
+    On this box and Not here for a paged list: RomM can't filter by what's on this box, so the box
+    answers. Once the first page is in, the whole list (with the list's own filters) is listed from
+    RomM in the background keeping only the games this box has (Library.is_installed, the rule the
+    ticks follow), each cut to what a row and a download need: that's the On this box tab, and its
+    length the count (no listing at all when no game folder of the list's systems holds a game;
+    for a list of more than SCAN_AUTO games across many platforms, only when the tab is chosen).
+    Not here is RomM's list with those left out, read page after page as the cursor moves (no
+    letter jumps there; when nothing is here it's the whole list, paged as All is)."""
     PAGE = 60
-    ROW_H = 44
-    rows_h = 12 * 44                # the room the rows have (12 at Default)
-
-    @property
-    def ROWS(self):
-        return max(1, self.rows_h // self.ROW_H)
-
     REGION_CHOICES = [(None, N_("All regions")), (["USA", "World"], N_("USA + World")),
                       (["Europe", "World"], N_("Europe + World")), (["Japan"], N_("Japan"))]
     PLAYER_CHOICES = [(0, N_("Any")), (2, "2+"), (3, "3+"), (4, "4+")]     # the party filter: n or more players
-    HOLD_MAX = 1000         # a collection this size or less is held whole, with the box pills (downloads: any size)
+    HOLD_MAX = 1000         # a collection this size or less is held whole and filtered here (downloads: any size)
+    SCAN_AUTO = 5000        # a list across many platforms this size or less is checked against the box at once
     PICKS, PICK_ALL, PICK_WHAT = True, False, "games"
     JUMP, JUMP_OFF = N_("A–Z"), N_("A–Z jump works in full lists sorted by name")
-    BUBBLE_AT = bubble_at(GAME_LIST)
-    lst, pan = GAME_LIST, GAME_PANEL  # the rows and the panel (lower, under the pills, for a whole collection)
+    KEEP = rommlib.BULK_FIELDS + ("rom_user", "platform_display_name", "has_notes")   # a game found on this box
 
     def __init__(self, app, title, platform=None, collection=None, search=None,
                  order_by="name", static=None, why=None, crumb=N_("More like this"), group=None, whole=False):
-        """collection with whole: every game of it is fetched (up to HOLD_MAX) and the list is held
-        here, with the box filter pills (All / On this box / Not here); without: paged from RomM
-        as a platform's list is. group: the collection's shelf, for the crumbs."""
+        """collection with whole: every game of it is fetched (up to HOLD_MAX) and held here;
+        without: paged from RomM as a platform's list is. group: the collection's shelf, for the
+        crumbs."""
         super().__init__(app)
         self.static = static          # a fixed list (e.g. "More like this"): no paging/filters
-        self.why = why or {}          # rom id -> why it's listed (Recommended for you), on the detail panel
+        self.why = why or {}          # rom id -> why it's listed (Recommended for you), the hero's lead
         self.crumb = crumb            # a fixed list's breadcrumb (marked with N_: translated when shown)
         self.group = group
         self.only_verified = False
@@ -115,16 +121,14 @@ class GameListScreen(ListScreen):
         self.order_by = order_by
         self.region_i = 0
         self.players = 0              # the party filter: only games for this many players or more (0: any)
-        self.hide_installed = False
-        self.box_filter = "all"       # the pills: "all", "here" (on this box), "away" (not here)
-        self.counts = {}              # the pills' counts, from the whole collection
+        self.box_filter = "all"       # the tabs: "all", "here" (on this box), "away" (not here)
+        self.counts = {}              # a held list's tab counts: {"all", "here", "away"}
+        self.counts_sig = None        # the queue they were counted against
+        self.all_total = None         # how many RomM lists with this list's filters (the All tab)
+        self.scan = {"sig": None, "state": None, "items": [], "redo": False}   # On this box, for a paged list
         self.bios = None              # [(missing, firmware)] RomM can supply
         self.ps4 = None               # RomM's zips of PS4 system modules worth installing
         self.whole = bool(collection and whole)
-        if self.whole:
-            self.lst, self.pan = split(676, content=PILLS_AREA)
-            self.BUBBLE_AT = bubble_at(self.lst)
-            self.rows_h = PILLS_AREA.height - 40       # under the pills: fewer rows fit
         self.fetching_whole = self.whole and static is None
         self.reset()
         if self.fetching_whole:
@@ -148,15 +152,34 @@ class GameListScreen(ListScreen):
 
     @property
     def pills(self):
-        """The box filter pills show: a whole collection, once its games are in."""
+        """A whole collection, once its games are in (Download the rest)."""
         return self.whole and self.static is not None
+
+    @property
+    def held(self):
+        """The list is in memory (a fixed list or a whole collection): filtered and counted here."""
+        return self.static is not None
+
+    @property
+    def hide_installed(self):
+        """(The Not here tab.)"""
+        return self.box_filter == "away"
 
     def box_ok(self, rom):
         return self.box_filter == "all" or (self.box_filter == "here") == self.installed(rom)
 
     def set_box_filter(self, i):
-        self.box_filter = BOX_FILTERS[i][0]
+        key = BOX_FILTERS[i][0]
+        if key == self.box_filter:
+            return
+        cur = self.focused_rom()
+        self.box_filter = key
         self.reset()
+        if cur is not None and self.held:                   # the same game keeps the focus when it's there
+            self.sel = next((k for k, r in enumerate(self.items) if r and r["id"] == cur["id"]), 0)
+        if key == "here" and not self.held:
+            self.want_scan(asked=True)
+            self.show_scan()
 
     def cycle_box_filter(self, step=1):
         keys = [k for k, _ in BOX_FILTERS]
@@ -166,11 +189,16 @@ class GameListScreen(ListScreen):
     def regions(self):
         return self.REGION_CHOICES[self.region_i][0]
 
+    def nothing_here(self):
+        """The box was asked and holds none of this list."""
+        sc = self.scan
+        return sc["state"] == "done" and sc["sig"] == self.scan_sig() and not sc["items"]
+
     @property
     def dense(self):
-        # hiding installed games can't use sparse paging (offsets shift as rows
-        # are filtered out), so that mode loads sequentially and filters
-        return self.hide_installed
+        """Not here on a paged list: RomM's pages read in order with the games here left out
+        (offsets shift as rows are dropped), unless nothing of the list is here."""
+        return self.box_filter == "away" and self.static is None and not self.nothing_here()
 
     def reset(self):
         # items is a sparse list (None = row not fetched yet) once total is known,
@@ -186,22 +214,145 @@ class GameListScreen(ListScreen):
         self.gen = getattr(self, "gen", 0) + 1
         self.bubble, self.bubble_until = None, 0.0
         self.server_off, self.server_total, self.exhausted = 0, None, False
+        self.__dict__.pop("_local_starts", None)
         if self.fetching_whole:
             return                    # the whole collection is on its way: nothing to page
         if self.static is not None:
-            if self.whole:
-                here = sum(1 for r in self.static if self.installed(r))
-                self.counts = {"all": len(self.static), "here": here, "away": len(self.static) - here}
-            self.items = [r for r in self.static if not (self.hide_installed and self.installed(r))
-                          and self.party_ok(r) and self.box_ok(r)]
+            self.count_held()
+            self.items = [r for r in self.static if self.party_ok(r) and self.box_ok(r)]
             self.total = self.server_total = len(self.items)
             self.exhausted = True
             return
+        if self.scan["sig"] != self.scan_sig():
+            self.scan.update(sig=None, state=None, items=[])
+            self.all_total = None
+        if self.box_filter == "here":
+            return self.show_scan()
         self.fetch_page(0)
 
+    def count_held(self):
+        """A held list's tab counts, against what's on the box now."""
+        here = sum(1 for r in self.static if self.party_ok(r) and self.installed(r))
+        n = sum(1 for r in self.static if self.party_ok(r))
+        self.counts = {"all": n, "here": here, "away": n - here}
+        self.counts_sig = self.queue_sig()
+
+    def queue_sig(self):
+        """What changes when a download lands or a game goes: the queue's length and what runs."""
+        d = self.app.downloader
+        return len(d.jobs), d.active_count(), sum(1 for j in d.jobs if j.state == rommlib.Job.DONE)
+
+    # -- On this box for a paged list (see the class)
+    def scan_sig(self):
+        """The list's filters as RomM is asked them: a change asks the box again."""
+        return (self.search, (self.platform or {}).get("id"), (self.collection or {}).get("id"), self.order_by,
+                tuple(self.regions or ()), self.only_verified, self.hide_junk, self.players)
+
+    def scan_systems(self):
+        """The systems whose folders this list's games would be in."""
+        if self.platform:
+            return [self.platform.get("_system")]
+        return [p.get("_system") for p in self.app.platforms]
+
+    def any_game_here(self):
+        """A quick look: does any folder of the list's systems hold a game at all?"""
+        for system in dict.fromkeys(filter(None, self.scan_systems())):
+            try:
+                if any(rommlib.is_game_name(n, system) for n in os.listdir(os.path.join(rommlib.ROMS_ROOT, system))):
+                    return True
+            except OSError:
+                continue
+        return False
+
+    def want_scan(self, asked=False, again=False):
+        """List what of this list is on the box (see the class); asked: the tab was chosen (a big
+        list across many platforms is listed only then); again: the box changed since."""
+        sc, sig = self.scan, self.scan_sig()
+        if self.static is not None or (self.all_total is None and not asked):
+            return
+        if sc["state"] == "busy":
+            sc["redo"] = sc["redo"] or again or sc["sig"] != sig
+            return
+        if sc["sig"] == sig and sc["state"] == "done" and not again:
+            return
+        big = not self.platform and (self.all_total or 0) > self.SCAN_AUTO
+        if big and not asked and self.box_filter != "here":
+            sc.update(sig=sig, state="skip", items=[])
+            return
+        if not self.any_game_here():
+            sc.update(sig=sig, state="done", items=[], redo=False)
+            self._scanned()
+            return
+        sc.update(sig=sig, state="busy", redo=False)
+        app, lib = self.app, self.app.library
+        query = lambda off, n: self._query(off, n)       # noqa: E731
+
+        def keep(r):
+            system = app.system_for(r)
+            return bool(system) and lib.is_installed(r, system)
+
+        def done(items):
+            if sc["sig"] != sig:
+                return
+            redo = sc["redo"]
+            sc.update(state="done", items=items or [], redo=False)
+            if redo:
+                return self.want_scan(again=True)
+            self._scanned()
+
+        def failed(e):
+            if sc["sig"] == sig:
+                sc.update(state="failed", error=str(e) or e.__class__.__name__, redo=False)
+                if self.box_filter == "here":
+                    self.show_scan()
+        app.bg(lambda: app.api.roms_all(limit=250, query=query, keep=keep, fields=self.KEEP), done, failed)
+
+    def _scanned(self):
+        self.scan["at"] = self.queue_sig()
+        if self.box_filter == "here":
+            cur = self.focused_rom()
+            self.show_scan()
+            if cur is not None:
+                self.sel = next((k for k, r in enumerate(self.items) if r and r["id"] == cur["id"]), self.sel)
+            self.clamp()
+        elif self.box_filter == "away" and self.nothing_here() and not self.starts:
+            self.reset()                                     # nothing here after all: Not here pages as All
+
+    def show_scan(self):
+        """The On this box tab of a paged list: the games the box has, once they're listed."""
+        sc = self.scan
+        self.exhausted = True
+        if sc["state"] == "done" and sc["sig"] == self.scan_sig():
+            self.items = [r for r in sc["items"] if self.installed(r)]
+            self.total = self.server_total = len(self.items)
+            self.load_error = None
+        elif sc["state"] == "failed":
+            self.items, self.total, self.load_error = [], 0, sc.get("error")
+        else:
+            self.items, self.total = [], None
+        self.__dict__.pop("_local_starts", None)
+
+    def check_box_changed(self):
+        """A download landed or a game went: a held list counts again; a paged list asks the box
+        again (a big one when you come back to it)."""
+        sig = self.queue_sig()
+        if self.static is not None:
+            if sig != self.counts_sig:
+                self.count_held()
+            return
+        sc = self.scan
+        if sc["state"] == "done" and sc.get("at") != sig and (self.all_total or 0) <= self.SCAN_AUTO:
+            sc["at"] = sig
+            self.want_scan(again=True)
+
+    def enter(self):
+        if self.static is None and self.scan["state"] in ("done", "failed"):
+            self.want_scan(again=True)
+
     def crumbs(self):
-        if self.collection:             # the full name is shown (unclipped) in the list header
-            return [_("Collections")] + ([_v(self.group)] if self.group else [])
+        if self.collection:             # the collection's own name is the last crumb
+            return [_("Collections")] + ([_v(self.group)] if self.group else []) + \
+                [self.collection.get("name") or self.title]
         if self.static is not None:
             return [_v(self.crumb)]
         out = []
@@ -264,8 +415,33 @@ class GameListScreen(ListScreen):
         system = self.app.system_for(rom)
         return bool(system) and self.app.library.is_installed(rom, system)
 
-    def letter_starts(self):
-        return self.starts if not self.dense else []      # RomM's char_index: rows not loaded yet jump too
+    def rail_starts(self):
+        """Where each letter starts: RomM's char_index for a paged list (rows not loaded yet jump
+        too); a held list (or the On this box tab) in name order, from its own names."""
+        if self.dense:
+            return []
+        if self.static is None and self.box_filter != "here":
+            return self.starts
+        if self.order_by != "name" or self.search:
+            return []
+        key = (id(self.items), len(self.items))
+        got = self.__dict__.get("_local_starts")
+        if got and got[0] == key:
+            return got[1]
+        out, seen = [], set()
+        for i, r in enumerate(self.items):
+            lab = letter_of(rom_title(r)) if r is not None else None
+            if lab is None:
+                out = []
+                break
+            if not out or out[-1][1] != lab:
+                if lab in seen:                         # not in name order: no jumps
+                    out = []
+                    break
+                seen.add(lab)
+                out.append((i, lab))
+        self.__dict__["_local_starts"] = (key, out)
+        return out
 
     def pick_key(self, rom):
         return rom["id"]
@@ -280,7 +456,7 @@ class GameListScreen(ListScreen):
         return list(self.picks.values())        # rows far from the cursor are dropped (forget_far): picks stay
 
     def fetch_page(self, offset):
-        if self.static is not None:
+        if self.static is not None or self.box_filter == "here":
             return
         if self.dense:
             return self._fetch_dense()
@@ -319,6 +495,9 @@ class GameListScreen(ListScreen):
                     if off < total and (lab not in merged or off < merged[lab]):
                         merged[lab] = off
                 self.starts = sorted((off, lab) for lab, off in merged.items())
+            if self.all_total != total:
+                self.all_total = total
+                self.want_scan()
 
         def err(e):
             if gen != self.gen:
@@ -352,12 +531,19 @@ class GameListScreen(ListScreen):
             self.items.extend(r for r in got if not self.installed(r))
             self.total = len(self.items)
             self.refresh_menu()
-            if not self.exhausted and len(self.items) < self.sel + 3 * self.ROWS:
+            if self.all_total != self.server_total:
+                self.all_total = self.server_total
+                self.want_scan()
+            if gen == self.gen and not self.exhausted and len(self.items) < self.sel + 3 * self.ROWS:
                 self._fetch_dense()
 
         def err(e):
+            if gen != self.gen:
+                return
             self.pending.discard("dense")
             self.exhausted = True
+            if not self.items:
+                self.load_error = str(e) or e.__class__.__name__
             self.total = len(self.items)
             app.toast(str(e), theme.RED)
         app.bg(lambda: self._query(off, 120), done, err)
@@ -368,7 +554,7 @@ class GameListScreen(ListScreen):
         """Drop loaded pages far from the cursor (paging a 60,000-game platform
         end to end kept every record: ~1 GB); ensure() fetches them again on
         the way back. Only the sparse, page-addressed lists."""
-        if self.static is not None or self.dense or len(self.items) <= 2 * self.KEEP_ROWS:
+        if self.static is not None or self.dense or self.box_filter == "here" or len(self.items) <= 2 * self.KEEP_ROWS:
             return
         lo = max(0, (self.sel - self.KEEP_ROWS) // self.PAGE * self.PAGE)
         hi = (self.sel + self.KEEP_ROWS) // self.PAGE * self.PAGE + self.PAGE
@@ -378,7 +564,7 @@ class GameListScreen(ListScreen):
 
     def ensure(self, i):
         """Make sure the page holding row i is loaded (or loading)."""
-        if self.static is not None:
+        if self.static is not None or self.box_filter == "here":
             return
         if self.dense:
             if i >= len(self.items) - self.ROWS:
@@ -390,30 +576,32 @@ class GameListScreen(ListScreen):
         if any(r is None for r in self.items[start:start + self.PAGE]):
             self.fetch_page(start)
 
+    def wants_page(self, i):
+        self.ensure(i)
+
     # -- actions ------------------------------------------------------------
     def action(self, a):
-        n = len(self.items)
-        if self.nav(a):
+        if a in ("l1", "r1"):
+            return self.cycle_box_filter(1 if a == "r1" else -1)
+        if a == "y":                                # Search, in every list of games
+            return self.open_search()
+        if self.browse_nav(a):
             if a in ("l2", "r2"):
                 self.ensure(self.sel)              # the letter's page (the top of the list now)
             self.ensure(self.sel + self.ROWS)
         elif self.pick_action(a):
             if a == "ok":
                 self.ensure(self.sel + self.ROWS)
-        elif a == "ok" and n and self.items[self.sel] is not None:
-            rom = self.items[self.sel]
-            self.app.push(GameScreen(self.app, rom, self.why.get(rom["id"]), source=self))
-        elif a == "y":                              # Search, in every list of games
-            self.app.push(SearchScreen(self.app, platform=self.platform, collection=self.collection))
+        elif a == "ok" and self.focused_rom() is not None:
+            self.open_game(self.focused_rom())
         else:
             super().action(a)
 
-    def panel_verb(self, rom):
-        """A tap on the panel's button: its dialog at once ({A} opens the game's page)."""
-        if self.picking:
-            return self.action("ok")
-        self.app.modal = ManageMenu(self.app, rom) if self.rom_status(rom)[0] == "installed" else \
-            DownloadConfirm(self.app, rom)
+    def open_search(self):
+        self.app.push(SearchScreen(self.app, platform=self.platform, collection=self.collection))
+
+    def game_why(self, rom):
+        return self.why.get(rom["id"])
 
     def page_rom(self, i):
         """Row i's game for the game page's previous/next (None while its page loads)."""
@@ -421,7 +609,7 @@ class GameListScreen(ListScreen):
         return self.items[i] if 0 <= i < len(self.items) else None
 
     def open_menu(self):
-        self.menu_rom = self.items[self.sel] if self.items and self.sel < len(self.items) else None
+        self.menu_rom = self.focused_rom()
         super().open_menu()
 
     def menu_title(self):
@@ -436,26 +624,50 @@ class GameListScreen(ListScreen):
         return [(_n("Download {:,} picked", "Download {:,} picked", len(roms)).format(len(roms)), human_size(size),
                  self._download_marked)]
 
+    def game_entries(self, rom):
+        """The focused game's rows at the top of X: its download (or, on the box, its own menu:
+        Play now, delete...), its page, More like this, its other versions."""
+        app = self.app
+        e = []
+        st = self.rom_status(rom)[0]
+        if st == "installed" and app.system_for(rom):
+            e += [x for x in ManageMenu(app, rom, then=lambda: self.want_scan(again=True)).entries if x]
+        elif app.system_for(rom):
+            dl = game_verb(app, rom)
+            e.append((dl["label"], dl.get("detail", ""), (lambda: setattr(app, "modal", DownloadConfirm(app, rom)))
+                      if dl["kind"] == "go" else None))
+        e.append((_("Open the game page"), _("Facts, screenshots and your RomM notes"), lambda: self.open_page(rom)))
+        e.append((_("More like this"), rom_title(rom), lambda: self._more_like(rom)))
+        e += versions_entry(app, rom, lambda r: app.push(GameScreen(app, r, source=self)))
+        return e
+
     def list_actions(self):
         """Actions first (they close the menu); list_controls() change the
         list in place while the menu stays open."""
         e = []
         cur = getattr(self, "menu_rom", None)
+        if self.pills:                              # a whole collection: what isn't here yet, first
+            away = [r for r in self.static if not self.installed(r)]
+            e.append((_("Download the rest"), _n("{n:,} game · {size}", "{n:,} games · {size}", len(away)).format(
+                n=len(away), size=human_size(sum(r.get("fs_size_bytes") or 0 for r in away)))
+                if away else _("Every game is on this box already"), self._download_rest if away else None))
         if cur is not None:
-            e.append((_("More like this"), rom_title(cur), lambda: self._more_like(cur)))
-            e += versions_entry(self.app, cur, lambda r: self.app.push(GameScreen(self.app, r, source=self)))
+            e += self.game_entries(cur)
         shown = self.total if self.dense or self.static is not None else self.server_total
         if shown != 0:
             e.append((_("Game night"), ((_n("Roll one of these {:,} games for tonight",
                                             "Roll one of these {:,} games for tonight", shown).format(shown)
                                          if shown != 1 else _("Roll the one game in this list")) if shown else
                                         _("Roll a game from this list for tonight")), self.game_night))
-        tot = self.server_total
+        tot = self.all_total if self.all_total is not None else self.server_total
         if self.pills:
-            away = [r for r in self.static if not self.installed(r)]
-            e.append((_("Download the rest"), _n("{n:,} game · {size}", "{n:,} games · {size}", len(away)).format(
-                n=len(away), size=human_size(sum(r.get("fs_size_bytes") or 0 for r in away)))
-                if away else _("Every game is on this box already"), self._download_rest if away else None))
+            pass
+        elif self.static is not None:
+            n = len([r for r in self.items if r])
+            if n:
+                e.append((_("Download every game in this list"),
+                          _n("{:,} game, skipped if it's already on this box",
+                             "{:,} games, skipping any already on this box", n).format(n), self._download_all))
         elif tot is None:
             e.append((_("Download every game in this list"), _("Counting games…"), None))
         elif tot:
@@ -480,18 +692,15 @@ class GameListScreen(ListScreen):
         return e
 
     def list_controls(self):
-        e = []
+        e = [self.look_control()]
         if self.static is None and not self.search and not self.collection:
             e.append((_("Sort"), "", lambda d=1: self._toggle_sort(),
                       _("Newest first") if self.order_by == "id_desc" else _("A to Z"), "choice"))
         if self.static is None:
             e.append((_("Region"), "", self._cycle_region, _v(self.REGION_CHOICES[self.region_i][1]), "choice"))
-        if self.pills:                              # a whole collection: what's here, what isn't (the pills too)
-            e.append((_("Show"), "", lambda d=1: self.cycle_box_filter(d), _v(dict(BOX_FILTERS)[self.box_filter]),
-                      "choice"))
+        e.append((_("Show"), "", lambda d=1: self.cycle_box_filter(d), _v(dict(BOX_FILTERS)[self.box_filter]),
+                  "choice"))
         e.append((_("Players"), "", self._cycle_players, self.player_label(), "choice"))
-        if not self.pills:                          # the pills do this on a whole collection
-            e.append((_("Hide games on this box"), "", self._toggle_hide, self.hide_installed, "switch"))
         if self.static is None:
             e.append((_("Hide prototypes, demos and hacks"), "", self._toggle_junk, self.hide_junk, "switch"))
             e.append((_("Only checksum-verified dumps"), "", self._toggle_verified, self.only_verified, "switch"))
@@ -545,10 +754,6 @@ class GameListScreen(ListScreen):
         self.order_by = "name" if self.order_by == "id_desc" else "id_desc"
         self.reset()
 
-    def _toggle_hide(self):
-        self.hide_installed = not self.hide_installed
-        self.reset()
-
     def player_label(self):
         return _v(next(lab for n, lab in self.PLAYER_CHOICES if n == self.players))
 
@@ -595,7 +800,7 @@ class GameListScreen(ListScreen):
         self._queue_many(self.picked(), _("Download picked games?"))
 
     def _download_rest(self):
-        """A whole collection: what isn't on the box yet, whatever the pills show."""
+        """A whole collection: what isn't on the box yet, whatever the tab shows."""
         self._queue_many([r for r in self.static if not self.installed(r)],
                          _("Download %s?") % (self.collection.get("full") or self.title))
 
@@ -607,7 +812,7 @@ class GameListScreen(ListScreen):
                                              or self.players or self.collection)
         what = (_("%s, every game.") if whole else _("%s, with this list's filters.")) % self.title
         app.bulk_download(_("Download this whole list?"), [(self.title, {"query": lambda off, n: self._query(off, n)},
-                                                         self.server_total)],
+                                                         self.all_total)],
                           whole=whole, after=self._unpick, what=what)
 
     def _look_for_ps4(self):
@@ -625,109 +830,83 @@ class GameListScreen(ListScreen):
         app.bg(lambda: rommlib.fetch_bios(app.api, offers, system), done)
 
     def hints(self):
-        return self.list_hints(("A", _("Open")), ("X", pads.ACTIONS), ("Y", _("Search")))
+        return self.browse_hints()
 
     def rom_status(self, rom):
         return self.app.rom_status(rom)
 
-    def draw_pills(self, c):
-        """The box filter pills of a whole collection, each with its count, the current one lit."""
-        labels = ["{} · {:,}".format(_v(lab), self.counts.get(k, 0)) for k, lab in BOX_FILTERS]
-        idx = [k for k, _ in BOX_FILTERS].index(self.box_filter)
-        pill_row(c, self.f.body, labels, CONTENT.left, CONTENT.right, PILLS_Y, focus=idx,
-                 dots=[None, theme.GREEN, theme.FAINT], app=self.app, on_tap=self.set_box_filter)
+    # -- what the hero and the tab row say (GameBrowse's hooks)
+    def browse_title(self):
+        return self.title if not self.search else _('Results for "%s"') % self.search
 
-    def draw(self, c):
-        app = self.app
-        if self.pills:
-            self.draw_pills(c)
-        lx, ly, lw = self.lst.left, self.lst.top, self.lst.width
-        # list header
-        if self.total is None:
-            cnt = _("Loading…")
-        elif self.dense:
-            cnt = (_n("{:,} not on this box", "{:,} not on this box", self.total) if self.exhausted else
-                   _n("{:,}+ not on this box", "{:,}+ not on this box", self.total)).format(self.total)
-        else:
-            cnt = _n("{:,} game", "{:,} games", self.total).format(self.total) if self.total else \
-                _("Couldn't load") if self.load_error else _("No games found")
+    def browse_meta(self):
+        if self.collection:
+            return _v(self.collection.get("kind") or self.group or "")
+        if self.platform and self.platform.get("_system") and not self.search:
+            return _("Its games go to roms/%s") % self.platform["_system"]
+        return ""
+
+    def here_total(self):
+        if self.static is not None:
+            if self.fetching_whole or not self.counts.get("all"):
+                return None
+            return self.counts["here"], self.counts["all"]
+        sc = self.scan
+        if sc["state"] == "done" and sc["sig"] == self.scan_sig() and self.all_total:
+            return min(len(sc["items"]), self.all_total), self.all_total
+        return None
+
+    def total_known(self):
+        return self.all_total if self.static is None else self.counts.get("all")
+
+    def filter_note(self):
         flt = [lab for on, lab in ((self.regions, _v(self.REGION_CHOICES[self.region_i][1])),
                                    (self.players, _("%d+ players") % self.players),
                                    (self.picks, _n("{:,} picked", "{:,} picked", len(self.picks)).format(len(self.picks))))
                if on]
-        if flt:
-            cnt = ", ".join(flt + [cnt])
-        title = self.title if not self.search else _('Results for "%s"') % self.search
-        failed = not self.total and self.load_error
-        # the title and the filters/count share the header: the title keeps at least 260
-        room = max(260, min(520, lw - 40 - int(measure(self.f.small, cnt))))
-        if measure(self.f.h3, title) <= room:
-            tw = measure(self.f.h3, title)
-            text(c, self.f.h3, title, (lx + 8, ly + 4), theme.TEXT)
-        else:
-            lines = wrap(self.f.small, title, room)[:2]
-            tw = max(measure(self.f.small, ln) for ln in lines)
-            for k, ln in enumerate(lines):
-                text(c, self.f.small, ln, (lx + 8, ly - 2 + k * theme.T(18)), theme.TEXT)
-        text(c, self.f.small, cnt, (lx + lw - 8, ly + 8), theme.RED if failed else theme.DIM, "topright",
-             maxw=300 if failed else lw - 40 - int(tw))
-        ly += 40
-        if failed:                      # the whole reason, where the rows would be
-            scroll_text(c, self.f.body, _("%s. Go back and open it again to try once more.") % self.load_error.rstrip("."),
-                        (lx + 8, ly + 8, lw - 16, 4 * 26), theme.DIM, bg=theme.BG, line_h=26, slot="load-error")
-        multi_plat = self.platform is None
-        for i, r, on in self.row_rects(ly, x=lx, w=lw):
-            rom = self.items[i]
-            if on:
-                focus_box(c, r)
-            if rom is None:
-                self.ensure(i)
-                text(c, self.f.row, "…", (r.left + 44, r.centery), theme.FAINT, "midleft")
-                continue
-            st, j = self.rom_status(rom)
-            ix = r.left + 24
-            if st != "installed" and self.draw_pick(c, rom, (ix, r.centery)):
-                pass
-            elif st == "installed":
-                installed_mark(c, (ix, r.centery))
-            elif st == "active":
-                frac = (j.done_bytes / j.total_bytes) if j.total_bytes else 0
-                circle(c, theme.LINE, (ix, r.centery), 9, 2)
-                if frac > 0:
-                    arc(c, theme.BLUE, (ix - 9, r.centery - 9, 18, 18),
-                                    1.5708 - 6.2832 * frac, 1.5708, 3)
-            elif st == "failed":
-                circle(c, theme.RED, (ix, r.centery), 9)
-                text(c, self.f.tiny, "!", (ix, r.centery), theme.BG, "center")
-            else:
-                circle(c, theme.LINE, (ix, r.centery), 4)
-            right_w = 0
-            size = human_size(app.rom_bytes(rom))
-            sr = text(c, self.f.small, size, (r.right - 14, r.centery), theme.DIM, "midright")
-            right_w = sr.width + 14
-            if multi_plat:
-                p = app.platform_by_id.get(rom.get("platform_id"))
-                tr = tag(c, self.f.tiny, p["_system"] if p else rom.get("platform_slug") or "?",
-                         (r.right - right_w - 12, r.centery), "midright", warn=not p)
-                right_w += tr.width + 12
-            name = rom_title(rom)
-            nr = marquee(c, self.f.row, name, (r.left + 44, r.centery), theme.TEXT if on else theme.DIM, focused=on,
-                         anchor="midleft", maxw=r.width - 44 - right_w - 70, key=rom["id"], slot="game-row")
-            regions = rom.get("regions") or []
-            if regions:
-                rg = "/".join(REGION_ABBR.get(x, x[:3]) for x in regions[:2])
-                text(c, self.f.tiny, rg, (nr.right + 8, r.centery + 1), theme.DIM, "midleft")
-        if self.loading:
-            text(c, self.f.body, _("Loading…"), (lx + lw // 2, ly + 120), theme.DIM, "center")
-        # scrollbar
-        self.draw_scrollbar(c, lx + lw + 6, ly, n=self.total or 0)
-        # detail panel
-        if self.items and self.items[self.sel] is not None:
-            self.draw_detail(c, self.items[self.sel])
-        elif self.items:
-            rrect(c, theme.PANEL, self.pan, 16)
-            text(c, self.f.body, _("Loading…"), self.pan.center, theme.DIM, "center")
+        if self.order_by == "id_desc" and not self.search:
+            flt.insert(0, _("Newest first"))
+        return ", ".join(flt)
 
+    def search_label(self):
+        if self.platform:
+            name = short_platform(self.platform.get("display_name") or self.platform.get("name") or "")
+            if name and measure(self.f.small, name) <= 150:
+                return _("Search %s") % name
+        return _("Search")
+
+    def is_loading(self):
+        return self.loading or self.fetching_whole or (
+            self.box_filter == "here" and self.static is None and self.scan["state"] in (None, "busy", "skip"))
+
+    def list_failed(self):
+        return self.load_error if not self.items else None
+
+    def empty_words(self):
+        filtered = self.regions or self.players or self.hide_junk or self.only_verified
+        if self.box_filter == "here":
+            return (_("None of these games is on this box yet"),
+                    _("Download one from its page, or the whole list from {X} Actions."))
+        if self.box_filter == "away":
+            return _("Every game is on this box already"), ""
+        if filtered:
+            return _("No games found"), _("Nothing matches the filters: {X} Actions changes them.")
+        if self.search:
+            return _("No games found"), _("No game in RomM has “%s” in its name.") % self.search
+        return _("No games found"), ""
+
+    def row_col(self, rom):
+        if self.platform is None:
+            p = self.app.platform_by_id.get(rom.get("platform_id")) or {}
+            return short_platform(p.get("display_name") or p.get("name") or rom.get("platform_display_name")
+                                  or rom.get("platform_slug") or "")
+        return ", ".join(rom.get("regions") or [])
+
+    def draw(self, c):
+        self.check_box_changed()
+        self.draw_browse(c)
+
+    # -- the old side panel's record (Games from RomM on this box draws it)
     def draw_detail(self, c, rom):
         app = self.app
         p = self.pan

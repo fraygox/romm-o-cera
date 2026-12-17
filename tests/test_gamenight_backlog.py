@@ -149,13 +149,14 @@ def test_backlog_lists_romms_backlog_and_what_fits(live, rb, monkeypatch):
     assert todo_ids == [r["id"] for r in bl.items if r["id"] in set(todo_ids)]      # RomM's order
     assert all(app.rom_status(r)[0] != "installed" and app.system_for(r) for r in p["todo"])
     assert sum(n for _, n, _ in p["platforms"]) == len(p["todo"])
-    assert ("Y", "Download my backlog") in bl.hints()
+    assert ("Y", "Search") in bl.hints()
     queued = []
     monkeypatch.setattr(app, "queue_many", lambda roms, title, after=None: queued.append(roms))
-    app.dispatch("y")
-    assert queued == [p["todo"]]
     app.dispatch("x")
-    assert [e[0] for e in app.modal.entries if e][1:3] == ["Download my backlog", "Free up space"]
+    labels = [e[0] for e in app.modal.entries if e]
+    assert labels[1] == "Download my backlog" and "Free up space" in labels
+    next(e for e in app.modal.entries if e and e[0] == "Download my backlog")[2]()
+    assert queued == [p["todo"]]
     app.modal = None
 
 

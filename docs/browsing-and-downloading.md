@@ -76,6 +76,41 @@
 - In any list, **L2/R2** jump letter by letter and **L/R** or left/right
   page ([Controls](controls.md#lists)).
 
+### A list of games
+
+A platform's games, an opened collection, search results, Backlog and your
+other RomM lists all look the same:
+
+- Across the top, the focused game: its name, platform, year and maker, its
+  description, and where it stands ("On this box, in roms/nes", "Not on this
+  box, 40 KB, 599.8 GB free here", or the download's progress), over its
+  screenshot. A note of yours in RomM, RomM's reason for recommending it, or
+  another version of it already on the box shows beside a thin rule.
+- Under it, the tabs **All**, **On this box** and **Not here** (**L/R**, or
+  tap one), and at the right how many of the list are on this box ("26 of
+  1,240 on this box") with a thin meter, then **Search** (**Y**: this
+  platform, this collection, or this list).
+- Then the games, in one of two looks: **List** (seven rows: a small cover,
+  the name, its region, or its platform in a list from many, and its size)
+  or **Covers** (ten across, two rows). Switch it in **X Actions › View** or
+  in Settings › **Game lists look**; List is the default, since names, regions
+  and sizes are what you go through a long list by. Only what differs is
+  marked: a tick on a game that's here, a bar on one downloading, a red mark
+  on a failed download.
+- Down the right, the letters (when the list is in name order): **L2/R2**
+  jumps to the next or previous one, or tap a letter.
+- **A** plays a game that's on this box and opens the page of one that
+  isn't. **X Actions** has the game's own rows first (Download, or Play now
+  and Delete for one on the box, its page, More like this, other versions),
+  then the whole list's.
+
+On this box and Not here in a platform's list (or any list RomM pages): RomM
+can't filter by what's on your box, so the app lists the whole list from
+RomM in the background once, keeping only the games this box has (by the
+same rule as the ticks), and counts those. When no folder of the list's
+systems holds a game, it doesn't need to ask. Not here is RomM's list with
+those left out, read as you scroll (no letter jumps there).
+
 ### Game night
 
 ![Game night: a random game, shown big](../screenshots/game-night.png)
@@ -110,13 +145,14 @@ with an older RomM the app picks from the list's pages.
 ### Backlog
 
 **Collections › Browse by › Backlog** lists the games you marked
-Backlogged in RomM, in RomM's order: a cover, on-the-box tick or size, and
-**Waits for space** in amber for those that won't fit yet. The panel sums up
-**Download my backlog** (**Y**): the total, how many aren't here yet, what
-fits now and what waits (against the space left once the queue has landed,
-keeping Settings' keep-free space), and a line per platform. Everything is
-queued in that order, however many there are; the ones that don't fit wait for room.
-**X Actions** has Free up space. **A** opens the selected game's page.
+Backlogged in RomM, in RomM's order, as [a list of games](#a-list-of-games):
+**Waits for space** in amber on those that won't fit yet. **X Actions ›
+Download my backlog** says the total, how many aren't here yet and what
+waits for space (against the space left once the queue has landed, keeping
+Settings' keep-free space). Everything is queued in that order, however
+many there are; the ones that don't fit wait for room. **X Actions** also
+has Free up space and Reload from RomM. **Y** finds a game in the list by
+its name.
 
 ### Your RomM lists
 
@@ -124,8 +160,8 @@ Beside Backlog, **Collections › Browse by** has **Now playing** (the games
 you marked Now Playing in RomM, last played first) and **Your status**,
 which offers RomM's statuses: Incomplete, Finished, Completed 100%, Retired
 and Never Playing. Each opens a list that works like Backlog: the same rows,
-**Download all** (**Y**) with what fits now and what waits for room, Free
-up space under **X Actions**, and **A** for a game's page. A status you gave
+**Download all** under **X Actions** with what waits for room, Free
+up space, and **A** for a game's page (Play now when it's on this box). A status you gave
 no game says so ("No games marked Retired"); a list RomM couldn't send says
 why, and opening it again tries once more.
 
@@ -147,10 +183,10 @@ its games are on this box, the number and size of the rest, whether that
 fits in the space left, and its platforms (the size and platforms appear a
 moment after a tile gets the focus, once its games have been read).
 
-- **A** opens the collection: its games as a list, with pills across the
-  top, **All / On this box / Not here**, each with its count (tap one, or
-  **X** › Show). **A** on a game opens its page, and **Y** searches, as in
-  every list of games.
+- **A** opens the collection as [a list of games](#a-list-of-games), its
+  name the last step at the top: **All / On this box / Not here** (**L/R**,
+  a tap, or **X** › Show), "3 of 68 on this box" at the right, and **Y**
+  searches in it. **X Actions › Download the rest** comes first.
 - **X Actions**: Open, [Compare with RomM](#compare-with-romm), Game night
   from this collection, and **Download the rest** (how many and how big,
   skipping what's here already).
@@ -314,14 +350,15 @@ and the menu stays open; the actions close it.
 - **Other versions**: rom hacks, translations, revisions and other regions of the
   selected game, when RomM has any (see [Other versions](#other-versions-of-a-game)).
 - **Game night**: roll a game from the list (see [Game night](#game-night)).
-- **Filters**: hide games already on the box, pick a region (USA + World,
+- **View**: List or Covers (Settings › Game lists look keeps the same).
+- **Show**: All, On this box or Not here (the tabs, **L/R**).
+- **Filters**: pick a region (USA + World,
   Europe + World, Japan), hide prototypes/demos/hacks, show only
   checksum-verified dumps; in a platform's list and Recently added, sort by
   name or newest first.
 - **Players** (the party filter): only games for 2+, 3+ or 4+ players, going
   by the player counts in RomM's game info (games without one are left out).
-  The list's header shows it while it's on ("2+ players, 312 games"), next
-  to the region. Like the other filters it applies to that list until you
+  The tab row says it while it's on ("2+ players"), next to the region. Like the other filters it applies to that list until you
   leave it.
 - **Pick several games**: **A** then picks games, and **Download … picked**
   in this menu downloads them together (see

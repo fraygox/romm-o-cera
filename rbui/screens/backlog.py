@@ -2,20 +2,19 @@
 RomM status (Finished, Retired...), each in RomM's order, and what downloading all of it would
 fetch: what fits in the space left now and what waits for room. Your status is the chooser of
 the status lists."""
+import time
+
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v
-from rbui import pads, theme
-from rbui.theme import H, T, W
-from rbui.draw import rom_title, scroll_text, text
+from rbui import theme
+from rbui.draw import rom_title
 from rbui.screens.base import ListScreen
-from rbui.screens.game import GameScreen
+from rbui.screens.gamebrowse import BOX_FILTERS, GameBrowse
+from rbui.screens.games import GameListScreen, SearchScreen
 from rbui.screens.space import FreeUpScreen
 from rbui.modals import ActionMenu
+from rbui.widgets.gamegrid import short_platform
 from rbui.widgets.hero import meta_line, press_verb
-from rbui.widgets.layout import Panel, ROWS_TOP, bubble_at, list_head, list_row, need_width, split
-from rbui.widgets.tiles import cover
-
-THUMB = 40                  # the cover thumbnail's width in a row, for need_width
 
 
 def backlog_plan(app, roms, fit):
@@ -49,11 +48,13 @@ def status_chooser(app):
     app.modal = ActionMenu(app, _("Your status"), entries)
 
 
-class MyListScreen(ListScreen):
-    """One of your RomM lists (rommlib.USER_LISTS: "backlog", "playing", "finished"...). A plays
-    or downloads the game, Y downloads the whole list (what fits first, the rest waits for
-    room), X: the actions (Free up space among them)."""
-    ROWS, ROW_H = 9, 56
+class MyListScreen(GameBrowse, ListScreen):
+    """One of your RomM lists (rommlib.USER_LISTS: "backlog", "playing", "finished"...) in the
+    Spotlight language (rbui/screens/gamebrowse.py): the focused game in the hero, All / On this box
+    / Not here (LB/RB), how much of it is here, Search (Y: in this list), Covers or List. A plays a
+    game that's here and opens one that isn't; X: its Actions, downloading the whole list there
+    (what fits first, the rest waits for room: a game that waits says so in its row), Free up
+    space, reload."""
     PAGE = 100
     # every game on the list, each kept to what a download and these rows need (a whole
     # record is ~14 KB: 5,000 of them would be 70 MB; this, about 4 KB each)
@@ -63,6 +64,7 @@ class MyListScreen(ListScreen):
         super().__init__(app)
         self.name = name
         self.gen = 0
+        self.box_filter = "all"
         self.load()
 
     def title(self):
@@ -92,6 +94,7 @@ class MyListScreen(ListScreen):
 
     def enter(self):
         self.plan_sig = None                        # back from Free up space: the room changed
+        self.__dict__.pop("_view", None)
 
     # -- loading: RomM's pages, then the fit
     def load(self):
@@ -130,6 +133,11 @@ class MyListScreen(ListScreen):
         d = self.app.downloader
         return (len(d.jobs), d.active_count())
 
+    def box_sig(self):
+        """What changes the tabs' answers: a download landing or a game going."""
+        d = self.app.downloader
+        return len(d.jobs), d.active_count(), sum(1 for j in d.jobs if j.state == rommlib.Job.DONE)
+
     def replan(self):
         """What fits, worked out again (the queue or the space changed): exact sizes from
         backlog_fit_listed, against the space left once the queue has landed."""
@@ -152,13 +160,54 @@ class MyListScreen(ListScreen):
                 app.toast(str(e), theme.RED)
         app.bg(lambda: rommlib.backlog_fit_listed(app.api, items, app.cfg, free=free, on_box=on_box), done, err)
 
+    # -- the tabs: the list as RomM orders it, filtered here
+    def here_ids(self):
+        """Ids of the list's games on this box, worked out again when the box changes."""
+        key = (id(self.items), len(self.items), self.box_sig())
+        got = self.__dict__.get("_here")
+        if got and got[0] == key:
+            return got[1]
+        app = self.app
+        ids = {r["id"] for r in self.items if app.system_for(r) and app.library.is_installed(r, app.system_for(r))}
+        self.__dict__["_here"] = (key, ids)
+        return ids
+
+    def listed(self):
+        items = self.items or []
+        if self.box_filter == "all":
+            return items
+        here = self.here_ids()
+        key = (id(items), len(items), self.box_filter, id(here))
+        got = self.__dict__.get("_view")
+        if got and got[0] == key:
+            return got[1]
+        view = [r for r in items if (r["id"] in here) == (self.box_filter == "here")]
+        self.__dict__["_view"] = (key, view)
+        return view
+
+    def set_box_filter(self, i):
+        key = BOX_FILTERS[i][0]
+        if key == self.box_filter:
+            return
+        cur = self.current()
+        self.box_filter = key
+        rows = self.listed()
+        self.sel = next((k for k, r in enumerate(rows) if cur is not None and r["id"] == cur["id"]), 0)
+        self.scroll = 0
+
+    def cycle_box_filter(self, step=1):
+        keys = [k for k, _l in BOX_FILTERS]
+        self.set_box_filter((keys.index(self.box_filter) + step) % len(keys))
+
     # -- input
     def current(self):
-        return self.items[self.sel] if self.items and self.sel < len(self.items) else None
+        rows = self.listed()
+        return rows[self.sel] if rows and 0 <= self.sel < len(rows) else None
 
     def page_rom(self, i):
         """Row i's game for the game page's previous/next."""
-        return self.items[i] if 0 <= i < len(self.items) else None
+        rows = self.listed()
+        return rows[i] if 0 <= i < len(rows) else None
 
     def verb_label(self, rom):
         st = self.app.rom_status(rom)[0]
@@ -173,6 +222,17 @@ class MyListScreen(ListScreen):
             return
         self.app.queue_many(p["todo"], self.words()["ask"])
 
+    def plan_detail(self):
+        """What downloading the whole list would do, in one line: how many, how big, what waits."""
+        p = self.plan
+        out = _n("{n:,} games, {size}", "{n:,} games, {size}", len(p["todo"])).format(
+            n=len(p["todo"]), size=human_size(p["fit_bytes"] + p["wait_bytes"]))
+        nw = len(p["wait"])
+        if nw:
+            out += "; " + _n("%(n)d waits for space · %(size)s", "%(n)d wait for space · %(size)s", nw) % {
+                "n": nw, "size": human_size(p["wait_bytes"])}
+        return out
+
     def menu_entries(self):
         app, rom, p = self.app, self.current(), self.plan
         verb = self.words()["all"]
@@ -182,36 +242,83 @@ class MyListScreen(ListScreen):
         if p is None:
             e.append((verb, _("Working out what fits…"), None))
         elif p["todo"]:
-            e.append((verb, _n("{n:,} games, {size}", "{n:,} games, {size}", len(p["todo"])).format(
-                n=len(p["todo"]), size=human_size(p["fit_bytes"] + p["wait_bytes"])), self.download_all))
+            e.append((verb, self.plan_detail(), self.download_all))
+        if rom is not None:
+            e.append((_("Open the game page"), _("Facts, screenshots and your RomM notes"), lambda: self.open_page(rom)))
         e.append((_("Free up space"), _("Pick games on this box to delete"), lambda: app.push(FreeUpScreen(app))))
         e.append((_("Reload from RomM"), "", self.load))
-        return e
+        return e + [None, self.look_control(),
+                    (_("Show"), "", lambda d=1: self.cycle_box_filter(d), _v(dict(BOX_FILTERS)[self.box_filter]),
+                     "choice")]
 
     def hints(self):
-        rom = self.current()
-        h = [("A", _("Open"))] if rom is not None else []
-        h.append(("X", pads.ACTIONS))
-        if self.plan and self.plan["todo"]:
-            h.append(("Y", self.words()["all"]))
-        return self.list_hints(*h)
+        return self.browse_hints()
 
     def action(self, a):
         rom = self.current()
-        if self.nav(a):
+        if a in ("l1", "r1"):
+            return self.cycle_box_filter(1 if a == "r1" else -1)
+        if a == "y":
+            return self.open_search()
+        if self.browse_nav(a):
             return
         if a == "ok" and rom is not None:
-            self.app.push(GameScreen(self.app, rom, source=self))
+            self.open_game(rom)
         elif a == "x":
-            self.app.modal = ActionMenu(self.app, self.title(), self.menu_entries())
-        elif a == "y":
-            self.download_all()
+            self.app.modal = ActionMenu(self.app, self.title(), self.menu_entries(), refresh=self.menu_entries)
         else:
             super().action(a)
 
-    # -- drawing
+    def open_search(self):
+        """Y: find a game in this list by its name."""
+        self.app.push(ListSearchScreen(self.app, self.title(), list(self.items or [])))
+
+    # -- what the hero and the tab row say (GameBrowse's hooks)
+    def browse_title(self):
+        return self.title()
+
+    def browse_meta(self):
+        return _("Your list in RomM")
+
+    def here_total(self):
+        if self.loading or not self.items:
+            return None
+        n = len(self.items)
+        return len(self.here_ids()), n
+
+    def is_loading(self):
+        return self.loading
+
+    def empty_words(self):
+        w = self.words()
+        if self.loading:
+            return w["loading"], ""
+        if self.items and self.box_filter == "here":
+            return _("None of these games is on this box yet"), _("{X} Actions downloads the whole list.")
+        if self.items and self.box_filter == "away":
+            return w["here"], ""
+        return w["empty"], w["how"]
+
+    def row_col(self, rom):
+        p = self.app.platform_by_id.get(rom.get("platform_id")) or {}
+        return short_platform(p.get("display_name") or p.get("name") or rom.get("platform_display_name") or "")
+
+    def extra_exception(self, rom):
+        if not self.app.system_for(rom):
+            return "words", _("No Batocera system"), None, theme.DIM
+        p = self.plan
+        if p and rom["id"] in p["wait"]:
+            return "words", _("Waits for space"), None, theme.AMBER
+        return None
+
+    def game_state(self, rom):
+        p = self.plan
+        if p and rom["id"] in p["wait"] and self.app.rom_status(rom)[0] not in ("installed", "active"):
+            return "absent", _("Waits for space · %s") % human_size(rom.get("fs_size_bytes")), None
+        return GameBrowse.game_state(self, rom)
+
     def row(self, rom):
-        """(label, sub, status, colour, tick) for a row."""
+        """(label, sub, status, colour, tick) for a row, as words (tests, and what the row marks)."""
         app, p = self.app, self.plan
         size = human_size(rom.get("fs_size_bytes"))
         if not app.system_for(rom):
@@ -228,97 +335,48 @@ class MyListScreen(ListScreen):
         return rom_title(rom), meta_line(app, rom), status, col, tick
 
     def draw(self, c):
-        app, f = self.app, self.f
-        if self.draw_load_error(c):
-            return
-        if not self.items:
-            w = self.words()
-            text(c, f.h2, w["loading"] if self.loading else w["empty"], (W // 2, H // 2 - 20), theme.DIM, "center",
-                 maxw=W - 96)
-            if not self.loading:
-                text(c, f.body, w["how"], (W // 2, H // 2 + 20), theme.FAINT, "center", maxw=W - 96)
-            return
         if not self.loading and self.plan_sig != self.queue_sig():
             self.replan()
-        rows = [self.row(r) for r in self.items[:200]]
-        lst, pan = split(need_width(f, [r[:3] for r in rows]) + THUMB)
-        self.BUBBLE_AT = bubble_at(lst)
-        p = self.plan
-        n = len(self.items)
-        listed = self.total if not self.filtered else n
-        note = _("{listed:,} in RomM · {here:,} on this box").format(listed=listed, here=p["here"]) if p else \
-            _("{:,} in RomM").format(listed)
-        list_head(c, f, lst, self.title(), note)
-        for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width):
-            rom = self.items[i]
-            label, sub, status, col, tick = rows[i] if i < len(rows) else self.row(rom)
-            list_row(c, f, r, on, label, sub, status, col, mark=None, slot="backlog", status_tick=tick,
-                     thumb=lambda tr, rom=rom: cover(c, app, rom, tr, radius=4, label=False))
-        self.draw_scrollbar(c, lst.right + 6, ROWS_TOP)
-        self.draw_panel(c, pan)
+        self.draw_browse(c)
 
-    def draw_panel(self, c, pan):
-        f, p = self.f, self.plan
-        rom = self.current()
-        w = self.words()
-        pn = Panel(c, f, pan, app=self.app, key=self.sel, slot="backlog-panel")
-        pn.title(w["all"], lines=1)
-        if p is None:
-            pn.prose(w["listing"] if self.loading else _("Working out what fits…"), color=theme.DIM, lines=2)
-            return
-        todo = p["todo"]
-        if not todo:
-            pn.prose(w["here"] if self.items else "", lines=3)
-            return self.draw_game(pn, rom)
-        total = p["fit_bytes"] + p["wait_bytes"]
-        nf, nw = len(todo) - len(p["wait"]), len(p["wait"])
-        pn.figure(human_size(total), _n("{:,} game not on this box yet", "{:,} games not on this box yet",
-                                        len(todo)).format(len(todo)))
-        share = p["fit_bytes"] / total if total else (1.0 if not nw else 0.0)
-        pn.bar([(share, theme.ACCENT), (1 - share, theme.AMBER)] if nw else [(1.0, theme.ACCENT)])
-        keep = rommlib.keep_free_bytes(self.app.cfg) or rommlib.space_margin(total)
-        legend = [(theme.ACCENT, _n("%(n)d fits now · %(size)s", "%(n)d fit now · %(size)s", nf) % {
-            "n": nf, "size": human_size(p["fit_bytes"])})] if nf else []
-        if nw:
-            legend.append((theme.AMBER, _n("%(n)d waits for space · %(size)s", "%(n)d wait for space · %(size)s", nw) % {
-                "n": nw, "size": human_size(p["wait_bytes"])}))
-        legend.append((None, _("%s free after the queue") % human_size(max(0, p["free"]))))
-        legend.append((None, _("Keeping %s free (Settings)") % human_size(keep)))
-        pn.legend(legend)
-        pn.verb(_("Download {:,}").format(len(todo)), "go", human_size(total), glyph="Y", fn=self.download_all, foot=False)
-        if nw:
-            note = _("Starting now: {fit:,}. Waiting for room: {wait:,}.").format(fit=nf, wait=nw) if nf else \
-                _("All of them wait for room.")
-            note += " " + _("{X} %s has Free up space.") % pads.ACTIONS
-        else:
-            note = w["order"]
-        pn.prose(note, color=theme.FAINT, lines=2, line_h=21)
-        room = int((pn.room() - T(96)) // 24)
-        for name, n, b in p["platforms"][:max(0, room)]:
-            pn.pair(name, "%d · %s" % (n, human_size(b)))
-        self.draw_game(pn, rom)
 
-    def draw_game(self, pn, rom):
-        if rom is None or pn.room() < T(70):
+class ListSearchScreen(SearchScreen):
+    """Y on one of your lists: its games whose names hold every word typed, live beside the
+    keyboard; Search lists them all."""
+
+    def __init__(self, app, where, pool):
+        super().__init__(app)
+        self.list_name, self.pool = where, pool
+
+    def where(self):
+        return self.list_name
+
+    def crumbs(self):
+        return [_("Search"), self.list_name]
+
+    def matches(self, q):
+        words = [w for w in q.lower().split() if w]
+        return [r for r in self.pool if all(w in rom_title(r).lower() for w in words)]
+
+    def live_preview(self):
+        if self.pending_at and time.time() >= self.pending_at:
+            self.pending_at = None
+            q = self.query.strip()
+            if len(q) < 2:
+                self.preview, self.preview_total = [], None
+                return
+            got = self.matches(q)
+            self.preview, self.preview_total, self.preview_error = got[:8], len(got), None
+            if self.pick is not None:
+                self.pick = min(self.pick, len(self.preview) - 1) if self.preview else None
+
+    def go(self):
+        q = self.query.strip()
+        if len(q) < 2:
+            self.app.toast(_("Type at least 2 characters"), theme.AMBER)
             return
-        pn.space(4)
-        pn.rule()
-        app = self.app
-        pn.line(rom_title(rom), theme.TEXT, self.f.h3, h=28)
-        st = app.rom_status(rom)[0]
-        p = self.plan
-        if not app.system_for(rom):
-            s = _("Its platform has no Batocera system, so it can't come to this box.")
-        elif st == "installed":
-            s = _("Already on this box. Playing it is a press away.")
-        elif st == "active":
-            s = _("In the download queue.")
-        elif p and rom["id"] in p["wait"]:
-            s = _("Waits for space: it starts once there's room.")
-        else:
-            s = _("Fits now: %s to download.") % human_size(rom.get("fs_size_bytes"))
-        scroll_text(pn.c, self.f.small, s, (pn.x, pn.y, pn.w, min(pn.room(), 2 * T(21))), theme.DIM, key=rom["id"],
-                    line_h=21, slot="backlog-game")
+        self.app.push(GameListScreen(self.app, _('Results for "%s"') % q, static=self.matches(q),
+                                     crumb=self.list_name))
 
 
 class BacklogScreen(MyListScreen):

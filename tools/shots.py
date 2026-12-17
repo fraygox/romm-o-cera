@@ -1018,7 +1018,7 @@ def collections_at(row, col, wall=False, menu=False, inside=None, size="medium",
         elif inside:
             gl = scr.list_of(it)
             if inside == "away":
-                gl.box_filter = "away"
+                gl.set_box_filter(2)
             app.push(gl)
     app._after = after
 
@@ -1211,6 +1211,67 @@ def device_pair(error=None):
     app.push(scr)
 
 
+def game_list_at(system="nes", look="list", tab=0, sel=2, here=(1, 4), busy=6, failed=None, search=None,
+                 rows=None, fail_load=False, sort=None, my=None, menu=False):
+    """A list of games in the Spotlight language: a platform's (system), its rows here (here: indexes of
+    the first games by name put on the box, busy: one downloading at 42 %, failed: one whose download
+    failed), in a look ("list" / "covers"), on a tab (0 All, 1 On this box, 2 Not here), sel focused;
+    search: results for that query instead; rows: a fixed list of these games; fail_load: RomM can't
+    be reached; sort: "id_desc" (Recently added); my: one of your RomM lists (Backlog's screen);
+    menu: X Actions open."""
+    app.cfg["game_look"] = look
+    plat = show_platform(system)
+    sy = plat["_system"]
+    first = app.api.roms(platform_ids=[plat["id"]], limit=12)["items"]
+    lib = app.library
+    for i in here:
+        r = first[i]
+        p = os.path.join(R, sy, r["fs_name_no_ext"] + CART_EXT.get(sy, ".chd"))
+        mk(os.path.relpath(p, R), int(r.get("fs_size_bytes") or MB))
+        lib.mark(r, sy, [p])
+    jobs = []
+    if busy is not None:
+        j = J(first[busy], sy)
+        j.state, j.total_bytes, j.done_bytes, j.speed = J.DOWNLOADING, 1000 * MB, 420 * MB, 12 * MB
+        jobs.append(j)
+    if failed is not None:
+        j = J(first[failed], sy)
+        j.state, j.message = J.FAILED, T("Checksum doesn't match RomM after 2 tries")
+        jobs.append(j)
+    app.downloader.jobs[:] = jobs
+    if fail_load:
+        def boom(*a, **k):
+            raise rommlib.RommError("RomM error HTTP 503 on /api/roms")
+        app.api.roms = boom
+        app.api.get = boom
+    if my:
+        scr = rb.MyListScreen(app, my)
+    elif rows is not None:
+        scr = rb.GameListScreen(app, T("More like this"), static=[first[i] for i in rows])
+    elif search:
+        scr = rb.GameListScreen(app, T("Search"), search=search)
+    elif sort:
+        scr = rb.GameListScreen(app, T("Recently added"), order_by=sort)
+    else:
+        scr = show_list(plat)
+    app.push(scr)
+
+    def after():
+        if tab:
+            scr.set_box_filter(tab)
+        app._after = lambda: (setattr(scr, "sel", min(sel, max(0, len(scr.listed()) - 1))),
+                              menu and scr.action("x"))
+    app._after = after
+
+
+def game_list_restore():
+    """Puts back what game_list_at stood in for."""
+    for k in ("roms", "get"):
+        app.api.__dict__.pop(k, None)
+    app.downloader.jobs[:] = [j for j in app.downloader.jobs if j.state not in (J.DOWNLOADING, J.FAILED)
+                              or j.rom["id"] == PS4_ROM["id"]]
+
+
 SCENES = [
     ("home", lambda: (install_some(), app.stack[0].enter())),          # a few games the app put here: On this box has a count
     ("platforms", lambda: app.push(rb.PlatformScreen(app))),
@@ -1252,7 +1313,7 @@ SCENES = [
                            setattr(app, "_after", lambda: app.stack[-1].action("x")))),
     ("list-picking", lambda: (app.push(show_list()),
                               setattr(app, "_after", lambda: (setattr(app.stack[-1], "picking", True),
-                                                              [app.dispatch(k) for k in ("r1", "ok", "down", "ok")])))),
+                                                              [app.dispatch(k) for k in ("down", "down", "down", "down", "ok")])))),
     ("game-list-party", lambda: party_list(2)),
     ("list-menu-party", lambda: party_list(4, menu=True)),
     ("game-night", lambda: game_night()),
@@ -1630,6 +1691,31 @@ SCENES += [
 ]
 
 
+
+SCENES += [
+    ("games-list", lambda: game_list_at()),
+    ("games-covers", lambda: game_list_at(look="covers")),
+    ("games-here", lambda: game_list_at(tab=1, sel=1)),
+    ("games-away", lambda: game_list_at(tab=2, sel=0)),
+    ("games-away-covers", lambda: game_list_at(look="covers", tab=2, sel=3)),
+    ("games-failed-row", lambda: game_list_at(failed=3, sel=3)),
+    ("games-none-here", lambda: game_list_at(rows=(5, 7, 8, 9), here=(), busy=None, tab=1)),
+    ("games-load-failed", lambda: game_list_at(fail_load=True)),
+    ("games-menu", lambda: game_list_at(sel=1, menu=True)),
+    ("games-menu-away", lambda: game_list_at(sel=0, menu=True)),
+    ("games-search", lambda: game_list_at(search="amber", sel=0)),
+    ("games-search-none", lambda: game_list_at(search="zzq")),
+    ("games-recent", lambda: game_list_at(sort="id_desc", sel=0, look="covers")),
+    ("games-fixed", lambda: game_list_at(rows=(0, 1, 2, 3, 4, 5, 6, 7, 8))),
+    ("games-collection-covers", lambda: collections_at(1, 4, inside=True) or app.cfg.update(game_look="covers")),
+    ("mylist-backlog-covers", lambda: (install_backlog(), app.cfg.update(game_look="covers"),
+                                       app.push(rb.BacklogScreen(app)))),
+    ("mylist-backlog-away", lambda: (install_backlog(), app.push(rb.BacklogScreen(app)),
+                                     setattr(app, "_after", lambda: app.stack[-1].set_box_filter(2)))),
+    ("mylist-search", lambda: (install_backlog(), app.push(rb.BacklogScreen(app)),
+                               setattr(app, "_after", lambda: (app.dispatch("y"), setattr(app.stack[-1], "query", "an"),
+                                                               setattr(app.stack[-1], "pending_at", time.time() - 1))))),
+]
 wanted = set(filter(None, args.scenes.split(",")))
 # The Themes page's examples: a theme each, on one of the main screens (screenshots/themes/).
 THEME_SCENES = {"synthwave": ("synthwave", "home"), "brick": ("dmg", "collections"),
@@ -1669,6 +1755,8 @@ def reset():
     app.downloader.hold = True
     app.cfg["keep_free_gb"] = KEEP_FREE
     app.cfg["collection_tiles"] = "medium"
+    app.cfg["game_look"] = rommlib.DEFAULT_CONFIG["game_look"]     # the game list scenes' look
+    game_list_restore()
     app.cfg["menu_music"] = False                 # the Music scenes' state
     app.cfg["sounds"] = app.cfg["popup_sounds"] = "normal"    # settings-sounds' Quiet and Off
     for p in (rommlib.music_state_path(), rommlib.music_sources_path()):

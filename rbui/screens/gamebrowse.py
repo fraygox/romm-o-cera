@@ -1,0 +1,473 @@
+"""What every list of games shares (a platform's games, an opened collection, search results,
+Backlog and your status lists), in the Spotlight language: a compact hero showing the focused game,
+the tab row with the All / On this box / Not here filters (LB/RB) and, at its right, how much of
+the list is on this box with its meter and the Search pill (Y); under it the games in one of two
+looks, Covers or List (Settings › Game lists look, or X › View), with the letter rail (L2/R2) at
+the right when the list is in name order. A plays a game that's on this box and opens the page of
+one that isn't; X: Actions.
+
+GameBrowse is a mix-in for a ListScreen: the screen keeps its rows (listed(): a list, None for a
+row whose page is still loading) and says what the tab row and the hero need through the hooks
+under "the screen's"."""
+import os
+import time
+
+import pygame
+import rommlib
+from rommlib import tr as _, trv as _v, N_
+from rbui import draw, pads, theme
+from rbui.theme import T, W
+from rbui.draw import rom_title
+from rbui.screens.game import GameScreen
+from rbui.widgets import gamegrid as gg
+from rbui.screens.base import letter_jump
+from rbui.widgets.spotlight import (a_verb, game_art, game_lead, game_mark, game_meta, here_sentence, hero_rect,
+                                    hero_words, M, set_mark, shelf_message, shot_strip, tab_row)
+
+BOX_FILTERS = [("all", N_("All")), ("here", N_("On this box")), ("away", N_("Not here"))]
+LOOKS = ("covers", "list")
+CONTENT_BOTTOM = 662        # 12 above the hint bar's rule
+
+
+def frame():
+    """(hero, tab row y, the content's rect): the compact hero, the tab row under it, the covers or
+    rows from tab row + T(44) to CONTENT_BOTTOM, stopping before the letter rail."""
+    hero = hero_rect("compact")
+    ty = gg.tab_top(hero)
+    top = gg.content_top(ty)
+    return hero, ty, pygame.Rect(M, top, W - 2 * M - gg.RAIL_W, CONTENT_BOTTOM - top)
+
+
+def tile_geometry(grid):
+    """The Covers look in grid: (tile w, tile h, x gap, rows): 10 across, 2 rows, 3:4 covers, as
+    tall as TILE_H when there's room."""
+    rows = gg.TILE_ROWS
+    th = min(gg.TILE_H, (grid.height - (rows - 1) * gg.TILE_GAP - 10) // rows)
+    tw = th * 3 // 4
+    gap = (grid.width - gg.PER * tw) / (gg.PER - 1)
+    return tw, th, gap, rows
+
+
+class GameBrowse:
+    """The mix-in (see the module). The screen keeps box_filter ("all", "here", "away")."""
+    DETAIL_WAIT = 0.25              # seconds a game keeps the focus before its whole record is asked
+    JUMP = N_("A–Z")
+    JUMP_OFF = None
+    box_filter = "all"
+    pending_at = None
+
+    # ---------------------------------------------------------------- the screen's
+    def browse_title(self):
+        """The list's name (the hero's title when no game has the focus)."""
+        return ""
+
+    def browse_meta(self):
+        """What the list is, under its name in the hero."""
+        return ""
+
+    def here_total(self):
+        """(here, total) for the count at the tab row's right; None while it isn't known."""
+        return None
+
+    def total_known(self):
+        """How many games the whole list holds (the count while what's here isn't known), or None."""
+        return None
+
+    def filter_note(self):
+        """The list's own filters in words (a small note after the tabs), or ""."""
+        return ""
+
+    def search_label(self):
+        return _("Search")
+
+    def open_search(self):
+        pass
+
+    def cycle_box_filter(self, step=1):
+        pass
+
+    def set_box_filter(self, i):
+        pass
+
+    def rail_starts(self):
+        """[(index, letter)] where each letter starts, when the list is in name order; else []."""
+        return []
+
+    def list_failed(self):
+        """Why the list couldn't load, or None."""
+        return getattr(self, "load_error", None)
+
+    def is_loading(self):
+        return bool(getattr(self, "loading", False))
+
+    def empty_words(self):
+        """(title, words) for an empty list (or filter tab)."""
+        return _("No games found"), ""
+
+    def row_col(self, rom):
+        """The List look's column beside the exception: the region, or the platform in a list of many."""
+        return ""
+
+    def extra_exception(self, rom):
+        """An exception of the screen's own for a game not here and not downloading (Backlog's
+        "Waits for space"), as gamegrid's exc tuple, or None."""
+        return None
+
+    def game_why(self, rom):
+        """RomM's reason it recommends this game, or None."""
+        return None
+
+    def open_page(self, rom):
+        self.app.push(GameScreen(self.app, rom, self.game_why(rom), source=self))
+
+    def wants_page(self, i):
+        """Make sure row i's page is loaded or loading (a paged list)."""
+
+    # ---------------------------------------------------------------- the look
+    @property
+    def look(self):
+        v = self.app.cfg.get("game_look")
+        return v if v in LOOKS else rommlib.DEFAULT_CONFIG.get("game_look", "list")
+
+    def set_look(self, look):
+        """Covers or List, kept in config.json (Settings shows the same)."""
+        if look not in LOOKS or look == self.look:
+            return
+        self.app.cfg["game_look"] = look
+        rommlib.save_config(self.app.cfg)
+        self.scroll = 0
+        self.visible()
+
+    def toggle_look(self, step=1):
+        self.set_look(LOOKS[(LOOKS.index(self.look) + step) % len(LOOKS)])
+
+    def look_control(self):
+        """The X menu's row that switches the look in place."""
+        return (_("View"), "", lambda d=1: self.toggle_look(d), gg.look_label(self.look), "choice")
+
+    @property
+    def ROW_H(self):
+        """The pitch from one row of the list (or of covers) to the next."""
+        if self.look == "covers":
+            return tile_geometry(frame()[2])[1] + gg.TILE_GAP
+        return T(gg.ROW_H) + gg.ROW_GAP
+
+    @property
+    def ROWS(self):
+        """How many games one screen shows: a page."""
+        grid = frame()[2]
+        if self.look == "covers":
+            return gg.PER * tile_geometry(grid)[3]
+        return max(1, (grid.height + gg.ROW_GAP) // (T(gg.ROW_H) + gg.ROW_GAP))
+
+    def visible(self, rows=None):
+        """The indexes on screen (scrolled so sel's is one of them); covers scroll a row of 10 at a time."""
+        n = len(self.listed())
+        if self.look != "covers":
+            rows = rows or self.ROWS
+            k = max(0, self.sel)
+            if k < self.scroll:
+                self.scroll = k
+            elif k >= self.scroll + rows:
+                self.scroll = k - rows + 1
+            self.scroll = max(0, min(self.scroll, max(0, n - rows)))
+            return range(self.scroll, min(n, self.scroll + rows))
+        per, nrows = gg.PER, tile_geometry(frame()[2])[3]
+        srow, row = self.scroll // per, max(0, self.sel) // per
+        if row < srow:
+            srow = row
+        elif row >= srow + nrows:
+            srow = row - nrows + 1
+        last = max(0, (n - 1) // per - nrows + 1)
+        srow = max(0, min(srow, last))
+        self.scroll = srow * per
+        return range(self.scroll, min(n, self.scroll + per * nrows))
+
+    # ---------------------------------------------------------------- input
+    def focused_rom(self):
+        rows = self.listed()
+        return rows[self.sel] if rows and 0 <= self.sel < len(rows) else None
+
+    def browse_nav(self, a):
+        """The d-pad over the list: the List look moves a row (left/right a page), Covers a cover
+        (up/down a row of them); L2/R2 jump by letter. True when a was one of those."""
+        n = len(self.listed())
+        if a in ("l1", "r1"):
+            return False
+        if self.look == "covers" and n and a in ("up", "down", "left", "right"):
+            d = {"up": -gg.PER, "down": gg.PER, "left": -1, "right": 1}[a]
+            if a == "down" and self.sel + d >= n:
+                if self.sel // gg.PER == (n - 1) // gg.PER:
+                    return True                         # the last row already
+                d = n - 1 - self.sel                    # a short last row: onto its last cover
+            self.move(d)
+            return True
+        return self.nav(a)
+
+    def jump_to_letter(self, letter):
+        """The rail's letter tapped: to where it starts."""
+        hit = next((s for s in self.rail_starts() if s[1] == letter), None)
+        if hit:
+            self.sel = hit[0]
+            self.scroll = hit[0] if self.look != "covers" else hit[0] // gg.PER * gg.PER
+            self.wants_page(self.sel)
+
+    def letter_starts(self):
+        return self.rail_starts()
+
+    def jump(self, forward):
+        """L2/R2: to the next or previous letter, its first game at the top."""
+        hit = letter_jump(self.rail_starts(), self.sel, forward)
+        if hit:
+            self.sel = hit[0]
+            self.scroll = hit[0] if self.look != "covers" else hit[0] // gg.PER * gg.PER
+            self.bubble, self.bubble_until = hit[1], time.time() + 0.7
+        return hit
+
+    def open_game(self, rom):
+        """A on a game: Play now when it's on this box (or why it can't start), else its page."""
+        app = self.app
+        if app.rom_status(rom)[0] == "installed" and app.system_for(rom):
+            label, why, fn = app.play_entry(rom)
+            if fn:
+                return fn()
+            return app.toast(why, theme.AMBER)
+        self.open_page(rom)
+
+    def tap_tab(self, key):
+        keys = [k for k, _l in BOX_FILTERS]
+        if key in keys:
+            self.set_box_filter(keys.index(key))
+
+    def tap_shot(self, rom, i):
+        self.__dict__.setdefault("_shown_shot", {})[rom["id"]] = i
+
+    def browse_hints(self, *own):
+        """A (what it does to the focused game), X Actions, Y Search, L2 R2 when the list jumps,
+        B: Back (while picking, A picks and X acts on the picks)."""
+        rom = self.focused_rom()
+        h = [("A", a_verb(self.app, rom))] if rom is not None else []
+        h += [("X", pads.ACTIONS), ("Y", _("Search"))] + list(own)
+        back = _("Back")
+        if getattr(self, "picking", False):
+            n = self.pick_count()
+            # i18n: Pick: the A button's hint that ticks the focused item, to act on several at once
+            h = [("A", _("Pick")), ("X", rommlib.trn("Act on {:,}", "Act on {:,}", n).format(n) if n else pads.ACTIONS)] \
+                + [x for x in h if x[0] not in ("A", "X")]
+            back = _("Stop picking")
+        if len(self.rail_starts()) > 1:
+            h.append(("L2 R2", _v(self.JUMP)))
+        return h + [("B", back)]
+
+    # ---------------------------------------------------------------- the focused game's record
+    def record(self, rom):
+        """(record, pending): the row's record merged with RomM's whole one once it's here (asked
+        when the game has kept the focus DETAIL_WAIT seconds; kept in app.details). pending: a note
+        of yours may still come (nothing is drawn under the meta until it's in)."""
+        app, rid = self.app, rom["id"]
+        since = self.__dict__.get("_focus_since", (None, 0.0))
+        if since[0] != rid:
+            since = self.__dict__["_focus_since"] = (rid, draw.NOW)
+        d = app.details.get(rid)
+        if d is None:
+            if draw.NOW - since[1] >= self.DETAIL_WAIT:
+                d = app.detail(rom) or app.details.get(rid)
+            else:
+                self.pending_at = since[1] + self.DETAIL_WAIT
+        if d:
+            return dict(rom, **d), False
+        return rom, d is None and rom.get("has_notes") is True
+
+    def free_here(self):
+        """Bytes free in the roms folder, read at most every few seconds."""
+        at, free = self.__dict__.get("_free", (0.0, None))
+        now = time.time()
+        if now - at > 5:
+            try:
+                st = os.statvfs(rommlib.ROMS_ROOT)
+                free = st.f_bavail * st.f_frsize
+            except OSError:
+                free = None
+            self.__dict__["_free"] = (now, free)
+        return free
+
+    def game_state(self, rom):
+        """The hero's state line for a game: where it stands (a failed download says why)."""
+        mark, words, frac = game_mark(self.app, rom, free=self.free_here())
+        if mark == "failed":
+            j = self.app.rom_status(rom)[1]
+            if j is not None and getattr(j, "message", ""):
+                words = "%s: %s" % (words, j.message)
+        return mark, words, frac
+
+    def exception(self, rom):
+        """What marks a game in the list: only what differs from the list's norm. ("here", "Here")
+        (not on the On this box tab, where every one is), ("busy", "42%", frac), ("failed", why),
+        the screen's own (extra_exception), or None."""
+        st, j = self.app.rom_status(rom)
+        if st == "installed":
+            return None if self.box_filter == "here" else ("here", _("Here"))
+        if st == "active":
+            frac = (j.done_bytes / j.total_bytes) if j.total_bytes else 0.0
+            if j.state == rommlib.Job.DOWNLOADING:
+                return "busy", "%d%%" % (frac * 100), frac
+            return "busy", _v(j.state), frac
+        if st == "failed":
+            return "failed", _("Failed")
+        return self.extra_exception(rom)
+
+    # ---------------------------------------------------------------- drawing
+    def draw_browse(self, c):
+        app, f = self.app, self.f
+        self.pending_at = None
+        hero, ty, grid = frame()
+        rows = self.listed()
+        rom = self.focused_rom()
+        if rom is not None:
+            self.draw_game_hero(c, hero, rom)
+        else:
+            self.draw_list_hero(c, hero)
+        failed = self.list_failed()
+        if failed:
+            shelf_message(c, f, grid, _v(self.LOAD_ERROR_HEAD),
+                          _("%s. Go back and open it again to try once more.") % failed.rstrip("."), theme.RED)
+        elif not rows:
+            if self.is_loading():
+                self.draw_placeholders(c, grid)
+            else:
+                title, words = self.empty_words()
+                shelf_message(c, f, grid, title, words)
+        elif self.look == "covers":
+            self.draw_covers(c, grid, rows)
+        else:
+            self.draw_rows(c, grid, rows)
+        starts = self.rail_starts()
+        if len(starts) > 1 and rows:
+            cur = next((lab for i, lab in reversed(starts) if i <= self.sel), starts[0][1])
+            letters = list(dict.fromkeys(lab for _i, lab in starts))
+            gg.letter_rail(c, f, grid.top, grid.bottom, letters, cur, app=app, on_tap=self.jump_to_letter)
+        self.draw_head(c, ty)                  # (after the rows: a row is the first tap target)
+
+    def draw_placeholders(self, c, grid):
+        if self.look == "covers":
+            tw, th, gap, nrows = tile_geometry(grid)
+            for i in range(gg.PER * nrows):
+                gg.blank_tile(c, (round(grid.left + (i % gg.PER) * (tw + gap)), grid.top + (i // gg.PER) * (th + gg.TILE_GAP),
+                                  tw, th))
+        else:
+            pitch = T(gg.ROW_H) + gg.ROW_GAP
+            for k in range(self.ROWS):
+                draw.rrect(c, theme.BG2, (grid.left, grid.top + k * pitch, grid.width, T(gg.ROW_H)), 8)
+
+    def picked_state(self, rom):
+        """True/False (its pick box) while picks show, else None."""
+        if not (getattr(self, "PICKS", False) and self.showing_picks()):
+            return None
+        return self.pick_key(rom) in self.picks
+
+    def draw_covers(self, c, grid, rows):
+        app = self.app
+        tw, th, gap, nrows = tile_geometry(grid)
+        shown = list(self.visible())
+        focus = None
+        for i in shown:
+            k = i - self.scroll
+            r = pygame.Rect(round(grid.left + (k % gg.PER) * (tw + gap)), grid.top + (k // gg.PER) * (th + gg.TILE_GAP),
+                            tw, th)
+            app.hit(r, lambda i=i: self.tap_row(i))
+            rom = rows[i]
+            if rom is None:
+                self.wants_page(i)
+                gg.blank_tile(c, r)
+                continue
+            if i == self.sel:
+                focus = (rom, r)
+                continue
+            gg.game_tile(c, app, rom, r, False, self.exception(rom), self.picked_state(rom))
+        if focus:
+            gg.game_tile(c, app, focus[0], focus[1], True, self.exception(focus[0]), self.picked_state(focus[0]))
+
+    def draw_rows(self, c, grid, rows):
+        app = self.app
+        pitch = T(gg.ROW_H) + gg.ROW_GAP
+        focus = None
+        for i in self.visible():
+            r = pygame.Rect(grid.left, grid.top + (i - self.scroll) * pitch, grid.width, T(gg.ROW_H))
+            app.hit(r, lambda i=i: self.tap_row(i))
+            rom = rows[i]
+            if rom is None:
+                self.wants_page(i)
+                gg.blank_row(c, self.f, r)
+                continue
+            if i == self.sel:
+                focus = (rom, r)
+                continue
+            gg.game_row(c, app, rom, r, False, self.exception(rom), self.row_col(rom), self.picked_state(rom))
+        if focus:
+            gg.game_row(c, app, focus[0], focus[1], True, self.exception(focus[0]), self.row_col(focus[0]),
+                        self.picked_state(focus[0]))
+
+    def draw_head(self, c, ty):
+        """The tab row: the filters at the left, the count with its meter and the Search pill at the right."""
+        app, f = self.app, self.f
+        right = W - M
+        pill = gg.search_pill(c, f, ty, self.search_label(), right, app=app, on_tap=self.open_search)
+        right = pill.left - 24
+        ht = self.here_total()
+        if ht is not None and ht[1] > 0:
+            room = right - (M + 420)
+            words_w = gg.count_width(f, *ht)
+            right = gg.count_meter(c, f, ty, ht[0], ht[1], right, meter_on=words_w <= room) - 24
+        else:
+            n = self.total_known()
+            if n:
+                hh, sh = f.h3.get_height() / theme.K, f.small.get_height() / theme.K
+                right = draw.text(c, f.small, rommlib.trn("{:,} game", "{:,} games", n).format(n),
+                                  (right, ty + hh - sh - 1), theme.DIM, "topright").left - 24
+        tabs = [(k, _v(lab), "") for k, lab in BOX_FILTERS]
+        self.tab_rects = tab_row(c, f, ty, tabs, self.box_filter, self.filter_note(), app=app, on_tap=self.tap_tab,
+                                 x1=max(M + 200, right))
+
+    def draw_list_hero(self, c, hero):
+        """No game has the focus (the list loads, or it's empty): the list's own words."""
+        f = self.f
+        ht = self.here_total()
+        state = None
+        if ht is not None and ht[1] > 0:
+            state = (set_mark(*ht), here_sentence(*ht), None)
+        meta = self.browse_meta()
+        if self.is_loading() and not self.list_failed():
+            meta = _("Loading…")
+        hero_words(c, f, hero, self.browse_title(), meta, state=state, size="compact")
+
+    def draw_game_hero(self, c, hero, rom):
+        app, f = self.app, self.f
+        rec, pending = self.record(rom)
+        paths = rommlib.screenshot_paths(rec)
+        known = "merged_screenshots" in rec or app.details.get(rom["id"]) is not None
+        shots = len(paths) if known else None
+        shown = self.__dict__.get("_shown_shot", {}).get(rom["id"], 0)
+        game_art(c, app, rom, hero, shots, shown)
+        shot_strip(c, app, rom, shots or 0, shown, hero, on_tap=lambda i: self.tap_shot(rom, i))
+        lead = game_lead(rec, None, self.game_why(rom))
+        if lead is None:
+            lead = self.variants_lead(rom)
+        hero_words(c, f, hero, rom_title(rom), game_meta(app, rec), lead=lead, body=rec.get("summary") or "",
+                   state=self.game_state(rom), size="compact", pending=pending)
+
+    def variants_lead(self, rom):
+        """Other versions of the game already on this box, as the hero's lead; None for none."""
+        system = self.app.system_for(rom)
+        if not system or self.app.rom_status(rom)[0] in ("installed", "active"):
+            return None
+        cache = self.__dict__.setdefault("_variants", {})
+        if rom["id"] not in cache:
+            if len(cache) > 300:
+                cache.clear()
+            cache[rom["id"]] = self.app.library.variants(rom, system)
+        var = cache[rom["id"]]
+        if not var:
+            return None
+        return _("Already here"), (_("{name} +{n} more").format(name=var[0], n=len(var) - 1) if len(var) > 1
+                                   else var[0])
+

@@ -51,6 +51,7 @@ SOUND_STYLES = ("classic", "arcade", "wood", "glass", "deep", "laser")
 # Text size's choices (rbui/theme.py has each one's factor)
 TEXT_SIZES = ("default", "large", "xlarge")
 HOME_COLLECTIONS = ("recent", "favourites")     # Home's Collections tab order (home_collections)
+GAME_LOOKS = ("list", "covers")                 # how lists of games show them (game_look)
 
 SETTINGS = (
     Setting("url", "",                  # your RomM, e.g. https://romm.example.com
@@ -324,6 +325,13 @@ SETTINGS = (
             help=_i18n.N_("The order of the collections on Home's Collections tab. Recently opened puts the ones you "
                           "opened lately on this box first; Favourites first puts the ones you marked as favourites "
                           "in RomM first. The rest follow from A to Z.")),
+    Setting("game_look", "list",       # every list of games: list (rows, the densest) | covers (10 across)
+            row="gamelook", label=_i18n.N_("Game lists look"), sub=_i18n.N_("Rows of names, or covers"),
+            kind="choice", choices=GAME_LOOKS,
+            valid=lambda v: v in GAME_LOOKS,
+            help=_i18n.N_("How a platform's games, a collection, Backlog and search results show their games: List "
+                          "shows names with their region and size, seven at a time; Covers shows twenty covers at a "
+                          "time. X Actions in a list switches it too.")),
     Setting("text_size", "default",     # the app's text: default | large | xlarge (rbui/theme.py's TEXT_SCALES)
             row="textsize", label=_i18n.N_("Text size"), sub=_i18n.N_("Larger text for reading from the couch"),
             kind="choice", choices=TEXT_SIZES, effects=("text_size",),
