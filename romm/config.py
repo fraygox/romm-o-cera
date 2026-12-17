@@ -80,7 +80,7 @@ SETTINGS = (
             help=_i18n.N_("The box keeps one connection open to RomM, and RomM says at once when a game is sent to it. "
                           "The box does the calling: nothing connects to it. Off, or when that connection can't be kept, "
                           "the box asks RomM every 30 seconds instead. It needs Install from RomM's web page.")),
-    Setting("remote_background", False,   # take the games sent from RomM while the app is closed too (rb_watch.py)
+    Setting("remote_background", True,    # take the games sent from RomM while the app is closed too (rb_watch.py)
             row="remotebg", label=_i18n.N_("Receive games with the app closed"),
             sub=_i18n.N_("A game sent from RomM arrives by itself"),
             kind="onoff", effects=("remote_background",),

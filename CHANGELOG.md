@@ -3,6 +3,11 @@
 Every stable release. Nightly builds: the commits on main since the last one.
 Releases up to v0.8.0: [GitHub Releases](https://github.com/fraygox/romm-o-cera/releases).
 
+## Unreleased
+
+### Good to know
+- A box that is already paired by scanning a code gets a Batocera service named `romm_o_cera` the first time this version connects: it starts the small helper that takes games sent from RomM while the app is closed. It is listed under EmulationStation's System Settings › Services. Settings › RomM server › Receive games with the app closed turns it off and removes the service.
+
 ## v0.19.0 (2026-12-16)
 
 Send games to the box from RomM's web page, sign in by scanning a code, and sound styles

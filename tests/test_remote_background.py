@@ -187,3 +187,24 @@ def test_leaving_the_app_starts_the_watcher(closed, app, monkeypatch):   # noqa:
     spawned.clear()
     app.on_exit()
     assert "rb_watch.py" not in spawned
+
+
+def test_the_service_follows_the_settings(isolated, tmp_path, monkeypatch):
+    """At each connect: in place for a paired box with both settings on, gone otherwise, and left
+    alone when it's right already (nothing run, nothing written)."""
+    monkeypatch.setattr(rommlib, "USERDATA", str(tmp_path))
+    monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/" + name)
+    ran = []
+    run = lambda cmd, **kw: ran.append(cmd[1])           # noqa: E731
+    on = dict(rommlib.DEFAULT_CONFIG, url="http://romm.example", token="t", device_id="d")
+    assert rommlib.DEFAULT_CONFIG["remote_background"] is True and rommlib.remote_background(on)
+    assert rommlib.remote_service_sync(dict(on, device_id=""), "/app", run) is None and ran == []     # not paired
+    assert rommlib.remote_service_sync(on, "/app", run) is None and ran == ["enable"]
+    assert rommlib.remote_service_sync(on, "/app", run) is None and ran == ["enable"]                 # right already
+    rommlib.remote_service_sync(on, "/moved/app", run)                                                  # the app moved
+    assert "/moved/app" in open(rommlib.remote_service_path()).read() and ran == ["enable", "enable"]
+    for off in (dict(on, remote_background=False), dict(on, remote_install=False), dict(on, device_id="")):
+        rommlib.remote_service_sync(on, "/app", run)
+        del ran[:]
+        assert rommlib.remote_service_sync(off, "/app", run) is None and ran == ["disable"]
+        assert not os.path.exists(rommlib.remote_service_path())

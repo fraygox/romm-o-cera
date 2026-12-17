@@ -59,8 +59,7 @@ open-source games plus invented "lorem ipsum" titles, with generated covers.</su
   as it's ready. Multi-disc games become one playlist entry.
 - **Send a game from RomM's web page.** Sign the box in by scanning a code,
   and it shows up under **Install on device** in RomM (5.4 or newer): pick a
-  game there and it downloads on the box: while the app is open, or with
-  the app closed too once you turn that on in Settings.
+  game there and it downloads on the box, whether the app is open or not.
   → [Connecting to RomM](docs/connecting.md#sending-a-game-from-romm)
 - **Keep a collection on the box.** Mark a RomM collection (a smart one too)
   and the games you add to it later download by themselves.

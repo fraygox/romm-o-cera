@@ -113,8 +113,9 @@ failed with the reason the box gave.
 
 ### With the app closed
 
-**Settings → RomM server → Receive games with the app closed** (off by
-default) makes a game sent from RomM arrive without opening the app.
+A game sent from RomM arrives without opening the app, once the box is paired
+by scanning a code. **Settings → RomM server → Receive games with the app
+closed** (on by default) turns that off.
 
 - A small helper asks RomM every 30 seconds whether a game was sent to the
   box. When one was, it starts the same background downloader that finishes
@@ -123,12 +124,18 @@ default) makes a game sent from RomM arrive without opening the app.
   comes as its whole set, and RomM hears how it went. Downloads keep to your
   download hours and speed limits, and a game being played slows them as
   usual. EmulationStation says when the game is ready.
-- Turning it on adds a Batocera service named `romm_o_cera`, so the helper
-  starts with the box; it is listed under EmulationStation's **System
-  Settings → Services**. Turning it off removes the service. On a system
-  without services the helper runs from when you leave the app until the box
-  restarts.
+- A Batocera service named `romm_o_cera` starts the helper with the box. The
+  app adds it the first time it connects as a paired device, and it is listed
+  under EmulationStation's **System Settings → Services**. Turning the
+  setting off, or **Install from RomM's web page** off, removes it. On a
+  system without services the helper runs from when you leave the app until
+  the box restarts.
 - While the app is open the app does this itself, and the helper waits.
+- The helper is small: waiting, it takes about 40 MB of memory and next to no
+  processor time (one short request every 30 seconds), and runs at low
+  priority. A download it starts is the ordinary background download, with
+  the same limits: **Download speed while playing** caps it, and
+  compression waits until the game ends.
 - As with everything else, the box does the calling: nothing connects to it.
 - With **Pause all** on, a game sent from RomM joins the queue and waits.
 

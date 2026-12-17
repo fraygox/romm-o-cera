@@ -407,6 +407,7 @@ class App:
             self.bg(about, told, lambda e: None)
             self.sync_music()
             self.sync_switch_keys()
+            self.remote_background_changed(asked=False)
 
         first, self.fetched = not self.fetched, True
 
@@ -867,15 +868,19 @@ class App:
         """Install from RomM's web page was switched: tell RomM now."""
         self.remote_told, self.remote_at = None, 0.0
 
-    def remote_background_changed(self):
-        """Receive games with the app closed was switched: its Batocera service is put in place
-        or taken away, off the UI thread, and said only when that couldn't be done."""
-        on = bool(self.cfg["remote_background"])
+    def remote_background_changed(self, asked=True):
+        """Receive games with the app closed: its Batocera service is put in place when the box takes
+        them (paired as a device, both settings on) and taken away when it doesn't, off the UI
+        thread. asked: the setting was just switched, so say when that couldn't be done; at each
+        connect it's only brought in line (a box paired since, an app folder that moved)."""
+        if self.headless:
+            return
+        cfg = dict(self.cfg)
 
         def done(why):
-            if why and on == bool(self.cfg["remote_background"]):
+            if why and asked and rommlib.remote_background(cfg):
                 self.toast(_("Receive games with the app closed: %s") % why, theme.AMBER)
-        self.bg(lambda: rommlib.remote_service_set(on, rommlib.APP_DIR), done, lambda e: done(str(e)))
+        self.bg(lambda: rommlib.remote_service_sync(cfg, rommlib.APP_DIR), done, lambda e: done(str(e)))
 
     def push_sync(self, want):
         """Listen to RomM for games sent to this box (Hear from RomM at once) while want, on the

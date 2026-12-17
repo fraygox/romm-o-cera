@@ -382,3 +382,18 @@ def remote_service_set(on, app_dir, run=None):
     if on and not tool:
         return _i18n.tr("this system has no services: it runs until the box restarts, then once the app has been opened")
     return None
+
+
+def remote_service_sync(cfg, app_dir, run=None):
+    """Make the service match the settings: in place and current when this box takes games with the
+    app closed (remote_background), gone when it doesn't. Does nothing when it's right already.
+    Returns remote_service_set's answer, None when nothing was needed."""
+    want, path = remote_background(cfg), remote_service_path()
+    try:
+        with open(path, encoding="utf-8") as f:
+            have = f.read()
+    except OSError:
+        have = None
+    if (have == remote_service_script(app_dir)) if want else have is None:
+        return None
+    return remote_service_set(want, app_dir, run)

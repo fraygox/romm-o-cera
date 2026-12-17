@@ -2216,9 +2216,9 @@
    "wake": 0
   },
   "bare/defaults/remotebg/left": {
-   "bg": 1,
+   "bg": 0,
    "cfg": {
-    "remote_background": true
+    "remote_background": false
    },
    "gone": [],
    "modal": null,
@@ -2231,19 +2231,15 @@
    "toasts": [
     [
      "config.json can't be read: this change is not saved (Settings, Reset settings)",
-     "AMBER"
-    ],
-    [
-     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
      "AMBER"
     ]
    ],
    "wake": 0
   },
   "bare/defaults/remotebg/ok": {
-   "bg": 1,
+   "bg": 0,
    "cfg": {
-    "remote_background": true
+    "remote_background": false
    },
    "gone": [],
    "modal": null,
@@ -2256,19 +2252,15 @@
    "toasts": [
     [
      "config.json can't be read: this change is not saved (Settings, Reset settings)",
-     "AMBER"
-    ],
-    [
-     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
      "AMBER"
     ]
    ],
    "wake": 0
   },
   "bare/defaults/remotebg/right": {
-   "bg": 1,
+   "bg": 0,
    "cfg": {
-    "remote_background": true
+    "remote_background": false
    },
    "gone": [],
    "modal": null,
@@ -2281,10 +2273,6 @@
    "toasts": [
     [
      "config.json can't be read: this change is not saved (Settings, Reset settings)",
-     "AMBER"
-    ],
-    [
-     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
      "AMBER"
     ]
    ],
@@ -5599,9 +5587,9 @@
    "wake": 0
   },
   "full/changed/remotebg/left": {
-   "bg": 1,
+   "bg": 0,
    "cfg": {
-    "remote_background": true
+    "remote_background": false
    },
    "gone": [],
    "modal": null,
@@ -5611,18 +5599,13 @@
    "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
-   "toasts": [
-    [
-     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
-     "AMBER"
-    ]
-   ],
+   "toasts": [],
    "wake": 0
   },
   "full/changed/remotebg/ok": {
-   "bg": 1,
+   "bg": 0,
    "cfg": {
-    "remote_background": true
+    "remote_background": false
    },
    "gone": [],
    "modal": null,
@@ -5632,18 +5615,13 @@
    "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
-   "toasts": [
-    [
-     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
-     "AMBER"
-    ]
-   ],
+   "toasts": [],
    "wake": 0
   },
   "full/changed/remotebg/right": {
-   "bg": 1,
+   "bg": 0,
    "cfg": {
-    "remote_background": true
+    "remote_background": false
    },
    "gone": [],
    "modal": null,
@@ -5653,12 +5631,7 @@
    "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
-   "toasts": [
-    [
-     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
-     "AMBER"
-    ]
-   ],
+   "toasts": [],
    "wake": 0
   },
   "full/changed/remoteinstall/left": {
@@ -8732,9 +8705,9 @@
    "wake": 0
   },
   "full/defaults/remotebg/left": {
-   "bg": 1,
+   "bg": 0,
    "cfg": {
-    "remote_background": true
+    "remote_background": false
    },
    "gone": [],
    "modal": null,
@@ -8744,18 +8717,13 @@
    "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
-   "toasts": [
-    [
-     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
-     "AMBER"
-    ]
-   ],
+   "toasts": [],
    "wake": 0
   },
   "full/defaults/remotebg/ok": {
-   "bg": 1,
+   "bg": 0,
    "cfg": {
-    "remote_background": true
+    "remote_background": false
    },
    "gone": [],
    "modal": null,
@@ -8765,18 +8733,13 @@
    "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
-   "toasts": [
-    [
-     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
-     "AMBER"
-    ]
-   ],
+   "toasts": [],
    "wake": 0
   },
   "full/defaults/remotebg/right": {
-   "bg": 1,
+   "bg": 0,
    "cfg": {
-    "remote_background": true
+    "remote_background": false
    },
    "gone": [],
    "modal": null,
@@ -8786,12 +8749,7 @@
    "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
-   "toasts": [
-    [
-     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
-     "AMBER"
-    ]
-   ],
+   "toasts": [],
    "wake": 0
   },
   "full/defaults/remoteinstall/left": {
@@ -11764,9 +11722,9 @@
    "wake": 0
   },
   "full/odd/remotebg/left": {
-   "bg": 1,
+   "bg": 0,
    "cfg": {
-    "remote_background": true
+    "remote_background": false
    },
    "gone": [],
    "modal": null,
@@ -11775,18 +11733,13 @@
    "reconnect": false,
    "sfx": [],
    "sfx_level": [],
-   "toasts": [
-    [
-     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
-     "AMBER"
-    ]
-   ],
+   "toasts": [],
    "wake": 0
   },
   "full/odd/remotebg/ok": {
-   "bg": 1,
+   "bg": 0,
    "cfg": {
-    "remote_background": true
+    "remote_background": false
    },
    "gone": [],
    "modal": null,
@@ -11795,18 +11748,13 @@
    "reconnect": false,
    "sfx": [],
    "sfx_level": [],
-   "toasts": [
-    [
-     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
-     "AMBER"
-    ]
-   ],
+   "toasts": [],
    "wake": 0
   },
   "full/odd/remotebg/right": {
-   "bg": 1,
+   "bg": 0,
    "cfg": {
-    "remote_background": true
+    "remote_background": false
    },
    "gone": [],
    "modal": null,
@@ -11815,12 +11763,7 @@
    "reconnect": false,
    "sfx": [],
    "sfx_level": [],
-   "toasts": [
-    [
-     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
-     "AMBER"
-    ]
-   ],
+   "toasts": [],
    "wake": 0
   },
   "full/odd/remoteinstall/left": {
@@ -14816,9 +14759,9 @@
    "wake": 0
   },
   "tools/changed/remotebg/left": {
-   "bg": 1,
+   "bg": 0,
    "cfg": {
-    "remote_background": true
+    "remote_background": false
    },
    "gone": [],
    "modal": null,
@@ -14828,18 +14771,13 @@
    "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
-   "toasts": [
-    [
-     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
-     "AMBER"
-    ]
-   ],
+   "toasts": [],
    "wake": 0
   },
   "tools/changed/remotebg/ok": {
-   "bg": 1,
+   "bg": 0,
    "cfg": {
-    "remote_background": true
+    "remote_background": false
    },
    "gone": [],
    "modal": null,
@@ -14849,18 +14787,13 @@
    "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
-   "toasts": [
-    [
-     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
-     "AMBER"
-    ]
-   ],
+   "toasts": [],
    "wake": 0
   },
   "tools/changed/remotebg/right": {
-   "bg": 1,
+   "bg": 0,
    "cfg": {
-    "remote_background": true
+    "remote_background": false
    },
    "gone": [],
    "modal": null,
@@ -14870,12 +14803,7 @@
    "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
-   "toasts": [
-    [
-     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
-     "AMBER"
-    ]
-   ],
+   "toasts": [],
    "wake": 0
   },
   "tools/changed/remoteinstall/left": {
@@ -17985,9 +17913,9 @@
    "wake": 0
   },
   "tools/defaults/remotebg/left": {
-   "bg": 1,
+   "bg": 0,
    "cfg": {
-    "remote_background": true
+    "remote_background": false
    },
    "gone": [],
    "modal": null,
@@ -17997,18 +17925,13 @@
    "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
-   "toasts": [
-    [
-     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
-     "AMBER"
-    ]
-   ],
+   "toasts": [],
    "wake": 0
   },
   "tools/defaults/remotebg/ok": {
-   "bg": 1,
+   "bg": 0,
    "cfg": {
-    "remote_background": true
+    "remote_background": false
    },
    "gone": [],
    "modal": null,
@@ -18018,18 +17941,13 @@
    "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
-   "toasts": [
-    [
-     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
-     "AMBER"
-    ]
-   ],
+   "toasts": [],
    "wake": 0
   },
   "tools/defaults/remotebg/right": {
-   "bg": 1,
+   "bg": 0,
    "cfg": {
-    "remote_background": true
+    "remote_background": false
    },
    "gone": [],
    "modal": null,
@@ -18039,12 +17957,7 @@
    "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
-   "toasts": [
-    [
-     "Receive games with the app closed: this system has no services: it runs until the box restarts, then once the app has been opened",
-     "AMBER"
-    ]
-   ],
+   "toasts": [],
    "wake": 0
   },
   "tools/defaults/remoteinstall/left": {
@@ -20544,7 +20457,7 @@
    [
     "remotebg",
     "Receive games with the app closed",
-    "Off",
+    "On",
     "A game sent from RomM arrives by itself"
    ],
    [
@@ -20990,7 +20903,7 @@
    [
     "remotebg",
     "Receive games with the app closed",
-    "Off",
+    "On",
     "A game sent from RomM arrives by itself"
    ],
    [
@@ -21436,7 +21349,7 @@
    [
     "remotebg",
     "Receive games with the app closed",
-    "Off",
+    "On",
     "A game sent from RomM arrives by itself"
    ],
    [
@@ -21882,7 +21795,7 @@
    [
     "remotebg",
     "Receive games with the app closed",
-    "Off",
+    "On",
     "A game sent from RomM arrives by itself"
    ],
    [
@@ -22322,7 +22235,7 @@
    [
     "remotebg",
     "Receive games with the app closed",
-    "Off",
+    "On",
     "A game sent from RomM arrives by itself"
    ],
    [
@@ -22762,7 +22675,7 @@
    [
     "remotebg",
     "Receive games with the app closed",
-    "Off",
+    "On",
     "A game sent from RomM arrives by itself"
    ],
    [
@@ -23202,7 +23115,7 @@
    [
     "remotebg",
     "Receive games with the app closed",
-    "Off",
+    "On",
     "A game sent from RomM arrives by itself"
    ],
    [
@@ -23642,7 +23555,7 @@
    [
     "remotebg",
     "Receive games with the app closed",
-    "Off",
+    "On",
     "A game sent from RomM arrives by itself"
    ],
    [
