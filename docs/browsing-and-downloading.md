@@ -64,12 +64,15 @@
 
   ![Recommended for you on the home screen](../screenshots/recommended.png)
 
-- **Search** (on the home screen) looks through every platform, with an
-  on-screen keyboard and the top matches shown as you type (or just type on
-  a keyboard). Move right past the keyboard to open a match straight away
-  with the pad or arrow keys, or press Start for the full list of results
-  ([Controls](controls.md#on-each-screen)). **Y** in a game list searches
-  just that list's platform or collection.
+- **Search** (on the home screen) looks through every platform. What you
+  type is the page's title, with what is searched under it; the on-screen
+  keyboard is below (or just type on a keyboard), and the top matches show
+  beside it as you type: each with its cover, platform and size, and a tick
+  when it's on this box. When nothing matches, it says what it looked for
+  and what to try. Move right past the keyboard to open a match straight
+  away with the pad or arrow keys, or press Start for the full list of
+  results ([Controls](controls.md#on-each-screen)). **Y** in a game list
+  searches just that list's platform or collection.
 - In any list, **L2/R2** jump letter by letter and **L/R** or left/right
   page ([Controls](controls.md#lists)).
 
@@ -517,22 +520,24 @@ before starting a game (a system with missing BIOS files), it asks then too.
 
 ### Activity: downloads and compressing
 
-**Select** opens it from anywhere (Home's Activity pill too). The card on top says
-what's going on on the left (Downloading, Unpacking, Compressing, Downloads wait
-for space, Compressing waits for space; once nothing is left, All done or how
-many downloads failed), and on its own on the right when everything is done
-(downloads at the pace the queue has kept over the last minute, the time between
-small files included, or at their transfer speed for the first few seconds; plus
-the running conversion and the ones queued behind it). Under them: how many are
-in the queue and compressing, and one bar for all of it, with how far along it
-is in % at its end: games this run already finished stay in it until nothing is
-left to download, so on a big run it fills up. What's going on changes
-only once the new state has lasted a couple of seconds, so fast downloads don't
-make it flicker; a pause or a wait for space shows at once. The pace is measured
-from the start of the queue even while Activity is closed, so it has a time as
-soon as you open it.
-Downloads are on the left, what this box is compressing on the right;
-**left/right** moves between them.
+**Select** opens it from anywhere (Home's Activity pill too). Two tabs,
+**Downloads** and **Compressing** (**LB**/**RB**; **left/right** page through
+the list). On top, the game that has the focus: its picture, platform and
+folder, and one line saying how it's going (Downloading 62%, 7 s left,
+38.0 MB/s, with a bar; waiting, paused, done and where it went, or why it
+failed). With nothing downloading it says how much room downloads have.
+
+At the right of the tabs, one line: what needs you, on its own and in its
+colour (Downloads are paused, Downloads wait for space, how many failed),
+or else how many are in the queue, how much is left to download, paused,
+compressing and picked, and when everything is done ("Done in 6 min").
+Downloads at the pace the queue has kept over the last minute, the time
+between small files included, or at their transfer speed for the first few
+seconds; plus the running conversion and the ones queued behind it. A
+change shows only once it has lasted a couple of seconds, so fast downloads
+don't make it flicker; a pause or a wait for space shows at once. The pace
+is measured from the start of the queue even while Activity is closed, so it
+has a time as soon as you open it.
 
 A download that gets nothing from RomM for ten seconds says **Stalled**
 instead of a speed. If RomM turns the token away while the queue runs, the
@@ -540,16 +545,20 @@ whole queue goes on hold with one line saying so, and nothing is marked
 failed: pair again in Settings, then resume from the **X** menu. A game
 downloaded again takes the place of its earlier finished row.
 
-On the left, the queue comes first, in the order it
-runs, then finished downloads, newest first. **A** on a download gives its
+Downloads lists the queue first, in the order it
+runs, then finished downloads, newest first. Each row says only what's out of
+the ordinary: progress while it downloads or unpacks, what it waits for,
+paused, done and where it went, or failed and why; a queued one says
+nothing. **A** on a download gives its
 options: move it to the top, up or down, Download now (outside the download
 hours), pause, resume, cancel, retry, or remove it from the list. The **X**
 menu pauses or resumes everything (a pause of everything ends by itself once
 nothing is left waiting or paused, so the next downloads you queue start), retries every failed download at once,
 runs a full [check](on-this-box.md#check-games) of the platforms the downloads
 went to (reading every file against RomM's checksums), and clears finished
-ones (so does **Y**). With 20 or more waiting, the line on top also says how
-far along the queue is ("12 of 4,411 done") and what's left by platform.
+ones (so does **Y**). With 20 or more waiting, the line by the tabs also says how
+far along the queue is ("12 of 4,411 done") and, when there's room, what's
+left by platform.
 Pick several (X › Pick several) to pause, resume, cancel, retry or remove
 them at once; cancelling (one or several, active or paused) asks first, since it
 deletes the partial files and any file the download had already finished
@@ -557,19 +566,21 @@ deletes the partial files and any file the download had already finished
 replace cancelled halfway keeps the old copy whole. Each game shows what it's being compressed to (CHD,
 RVZ, squashfs, .zcci, .zar, .wux, .wua, a `.ps3` folder) and when that's done. A
 finished game's menu has [Play now](#play-now). A failed download says why
-under its name. The list, finished ones too (the last 50), is still there
+in its row (in a few words) and in full above the list when it has the
+focus. The list, finished ones too (the last 50), is still there
 after the app closes or the box restarts, until you clear it. A finished game
 you've deleted since says **Deleted** instead of Ready to play. An Xbox
 360 disc that only starts a package says **Getting it ready** until it has
 been [set up for xenia](disc-compression.md#xbox-360-to-zar-off-by-default):
 it can't start before.
 
-On the right, **Compressing**: the running conversion with its progress and time
+**Compressing**: the running conversion with its progress and time
 left (**A** pauses or resumes it, **X** stops it: what's made so far goes, the
 original stays, and Conversions can queue it again), the queue (**A** converts
 it next, **X** takes it out; one that waits for room says so), what finished
-lately, and **Compress games…**
-(**Y**) to pick games already on the box. A pause lasts until you resume, even
+lately, and **Compress games already here** (**Y**) to pick games already on
+the box (it says how many could be smaller). With nothing downloading,
+Downloads has the same way in. A pause lasts until you resume, even
 across restarts; conversions also pause by themselves while a game runs. L2/R2
 opens **Conversions** ([On this box](on-this-box.md#conversions)). A
 conversion whose worker was killed or crashed halfway shows as queued again
@@ -581,8 +592,8 @@ next time the app starts or closes).
 **Keep free on disk** (Settings, default 20 GB): downloads and conversions
 never leave less than this free. A download that doesn't fit waits ("Waiting
 for space") and starts once there's room; smaller ones behind it keep going.
-Activity shows the space free, or the same "waiting for … of space" as the
-download that waits, or else how much more the whole queue needs, and
+Activity shows the space free for downloads when nothing downloads, and the
+download that waits says "Waiting for … of space" in its row, and
 adding a game the queue can't fit warns you. An archive counts what it
 really unpacks to: RomM's list of its contents, or, when RomM has none (Wii U,
 for one), the zip's own list, read from RomM in the background before the

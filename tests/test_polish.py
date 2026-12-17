@@ -248,7 +248,7 @@ def test_activity_counts_the_queue_as_the_header_does(app, rb, monkeypatch):
     monkeypatch.setattr(app, "downloader", Downloads)
     drawn = _drawn(rb, monkeypatch)
     scr.draw_head(app.canvas, {"live": 3, "convs": 1, "secs": None, "dl_secs": None, "frac": 0.0})
-    assert "2 in the queue · 1 paused · 1 compressing" in drawn
+    assert "2 in the queue, 1 paused, 1 compressing" in drawn
     assert not any("downloading" in s for s in drawn)
 
 

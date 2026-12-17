@@ -1,7 +1,7 @@
-"""Activity: downloads on the left, compressing on this box on the right. The panel takes the
-focus with left/right, pauses, resumes and stops the running conversion, reorders or takes
-out a queued one and opens Compress; the line on top says when everything's done. The
-worker (rb_chd) honours the pause and the stop."""
+"""Activity: a Downloads tab and a Compressing tab (LB RB) under a hero for what has the focus. The
+Compressing tab pauses, resumes and stops the running conversion, reorders or takes out a queued
+one and opens Compress; the tab row's note says when everything's done. The worker (rb_chd)
+honours the pause and the stop."""
 import json
 import os
 import time
@@ -62,13 +62,13 @@ def _screen(rb, app):
     return scr
 
 
-def test_left_and_right_move_between_the_downloads_and_the_panel(rb, app):
+def test_lb_and_rb_move_between_the_downloads_and_compressing_tabs(rb, app):
     _convs()
     _job(app, "Lorem (USA)", rommlib.Job.DOWNLOADING, 100 * MB, speed=10 * MB)
     scr = _screen(rb, app)
     assert scr.crumbs() == ["Activity"] and scr.focus == "list"
-    assert ("X", "Actions") in scr.hints() and ("LEFT RIGHT", "Compressing") in scr.hints()
-    scr.action("right")
+    assert ("X", "Actions") in scr.hints() and ("L R", "Tabs") in scr.hints()
+    scr.action("r1")
     assert scr.focus == "panel" and scr.panel_item()["kind"] == "running"
     assert scr.hints()[:3] == [("A", "Pause"), ("X", "Stop this one"), ("Y", "Compress games")]
     scr.action("down")
@@ -77,19 +77,24 @@ def test_left_and_right_move_between_the_downloads_and_the_panel(rb, app):
     assert scr.panel_item()["kind"] == "more" and scr.hints()[0] == ("A", "Compress games")
     scr.action("down")
     assert scr.panel_item()["kind"] == "more"                  # stays on the last
-    scr.action("left")
+    scr.action("l1")
     assert scr.focus == "list"
     scr.action("ok")
     assert isinstance(app.modal, rb.ActionMenu)                # the download's own menu, as before
 
 
-def test_with_no_downloads_the_panel_has_the_focus(rb, app):
+def test_with_nothing_at_all_the_downloads_tab_leads_to_compress(rb, app):
+    """Nothing downloading or compressing: the Downloads tab says so, and its one row is the way into
+    Compress; with only conversions, the Compressing tab is the one shown."""
     scr = _screen(rb, app)
-    assert scr.focus == "panel" and [it["kind"] for it in scr.panel_items()] == ["more"]
+    assert scr.focus == "list" and [it["kind"] for it in scr.panel_items()] == ["more"]
+    assert scr.hints()[0] == ("A", "Compress games")
     scr.action("left")
-    assert scr.focus == "panel"
+    assert scr.focus == "list"
     scr.action("ok")
     assert isinstance(app.stack[-1], rb.CompressScreen)
+    _convs()
+    assert rb.DownloadsScreen(app).focus == "panel"
 
 
 def test_pause_and_resume_the_running_conversion(rb, app):
@@ -134,22 +139,25 @@ def test_y_in_the_panel_opens_compress(rb, app):
     scr = _screen(rb, app)
     scr.action("y")                                            # in the list: clear finished
     assert app.stack[-1] is scr
-    scr.action("right")
+    scr.action("r1")
     scr.action("y")
     assert isinstance(app.stack[-1], rb.CompressScreen)
 
 
-def test_tapping_a_panel_card_focuses_it_then_presses_it(rb, app):
+def test_tapping_a_compressing_row_focuses_it_then_presses_it(rb, app):
     _convs()
     _job(app, "Lorem (USA)", rommlib.Job.QUEUED)
     scr = _screen(rb, app)
+    hero, ty, top = scr.layout()
+    tab = [r for r, _ in app.targets if r.top < ty + 20 and r.bottom > ty and r.left > rb.W // 6]
+    app.tap(tab[0].center)                                     # the Compressing tab
+    assert scr.focus == "panel"
     app.targets = []
     scr.draw(app.canvas)
-    pan = rb.split(None, rb.ACT_BODY)[1]
-    more = [r for r, _ in app.targets if r.left < pan.left + 20 and r.left > pan.left and r.bottom > pan.bottom - 40]
-    app.tap(more[0].center)
+    door = rb.row_rect(top, 2)                                 # running, queued, then the way into Compress
+    app.tap(door.center)
     assert scr.focus == "panel" and scr.panel_item()["kind"] == "more" and app.stack[-1] is scr
-    app.tap(more[0].center)
+    app.tap(door.center)
     assert isinstance(app.stack[-1], rb.CompressScreen)
 
 

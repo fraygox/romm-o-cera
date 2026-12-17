@@ -1,4 +1,4 @@
-"""On this box: the overview screen."""
+"""On this box: the drive as the hero, its sections as tabs (LB/RB) over their lists."""
 import os
 import time
 
@@ -6,44 +6,62 @@ import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
 from rbui import theme
-from rbui.draw import (card, circle, fit_line, fitting_font, focus_box, hline, marquee, measure, meter, progress_bar, rich_text,
-                       rich_width, rrect, scroll_text, state_stripe, text)
-from rbui.theme import W
-from rbui.widgets.layout import list_row
-from rbui.widgets.chips import status_chip, tag
+from rbui.theme import T, W
+from rbui.draw import card, fit_line, hatch, leading, meter, rrect, text
 from rbui.screens.base import Screen
-from rbui.screens.box_data import (RESULT_LABELS, bios_pill, bios_rows, conversion_rows, conversion_status,
-                                   disk_space, games_count, installed_games, pending_roms, space_bar, space_parts,
-                                   storage_by_system)
-from rbui.screens.compress import compress_by_system, compress_scan, CompressScreen
+from rbui.screens.box_data import (bios_pill, bios_rows, conversion_rows, conversion_status, disk_space,
+                                   games_count, installed_games, pending_roms, RESULT_LABELS, short_reason, space_bar,
+                                   space_parts, storage_by_system)
+from rbui.screens.compress import (cant_convert_rows, compress_by_system, compress_scan, CantConvertScreen,
+                                   CompressSystemScreen, needs)
 from rbui.screens.installed import ConversionsScreen, InstalledScreen
-from rbui.screens.space import SpaceScreen
+from rbui.screens.space import FreeUpScreen, LeftoversScreen
 from rbui.screens.bios import BiosScreen
-from rbui.screens.check import CheckScreen, check_counts, not_fully_checked
+from rbui.screens.check import (AuditScreen, CheckScreen, check_counts, DOOR, not_fully_checked, unmatched_line,
+                                unverified_line)
 from rbui.modals import InfoDialog
 from rbui.widgets.hero import day
+from rbui.widgets.spotlight import hero_rect, hero_words, M, tab_row, whole_sentences
+from rbui.widgets.spotlist import (cover_lead, door_h, door_row, list_message, list_top, needs_mark, row_pitch,
+                                   row_rect, rows_fit, spot_row, tab_y, CONTENT_BOTTOM)
+
+COL2 = 624                    # the second column (Space, Game info)
+LEFT_W = 540                  # the first column's width: the hero's words column
+DRIVE = pygame.Rect(640, 0, W - M - 640, 20)       # the drive's bar in the hero's art area (top: hero top + 26)
 
 
 class OnThisBoxScreen(Screen):
-    """What's on the box, one section each: games from RomM, space, BIOS,
-    checks, conversions, game info. Each line under a section is its live
-    state, coloured only when something wants attention; the panel on the
-    right previews the selected section, A opens it."""
+    """What's on the box. The hero is the drive: what's free, what uses it, what needs you. Under
+    it a tab for each section, LB/RB between them: Games (from RomM, biggest first), Space (the
+    biggest systems and the ways to clean up), Compress (by system), BIOS, Checks (what the last
+    check found), Conversions, Game info. Up/down move along a tab's list; A opens the row in its
+    section's own screen, focused on it: every action (delete, compress, fetch, download again)
+    and its confirmation is there, as before."""
     ITEMS = [("games", N_("Games from RomM")), ("space", N_("Space")), ("compress", N_("Compress games already here")),
              ("bios", N_("BIOS files")), ("check", N_("Check games")), ("conv", N_("Conversions")),
              ("info", N_("Fill in game info"))]                     # (_v() where drawn)
-    TILE_H, STEP = 70, 80
+    TABS = [("games", N_("Games")), ("space", N_("Space")), ("compress", N_("Compress")), ("bios", N_("BIOS")),
+            ("check", N_("Checks")), ("conv", N_("Conversions")), ("info", N_("Game info"))]
 
     def __init__(self, app):
         super().__init__(app)
-        self.sel = 0
+        self.sel = 0                        # the tab, as an index of TABS (ITEMS: the same order)
         self.games = self.storage = self.leftovers = self.bios = self.counts = None
         self.audit, self.convs, self.conv_at = None, [], 0
         self.compress = None
+        self.cant = []                      # systems with disc images no converter takes
+        self.row = {}                       # tab -> the focused row's index
+        self.scroll = {}                    # tab -> the first row shown
+        self.col = {}                       # tab -> 0 or 1: the column (Space, Game info)
 
     def enter(self):
         app = self.app
-        app.bg(compress_scan, lambda v: setattr(self, "compress", v), lambda e: setattr(self, "compress", []))
+
+        def scanned():
+            skipped = []
+            return compress_scan(skipped), cant_convert_rows(skipped)
+        app.bg(scanned, lambda v: (setattr(self, "compress", v[0]), setattr(self, "cant", v[1])),
+               lambda e: (setattr(self, "compress", []), setattr(self, "cant", [])))
         app.bg(lambda: installed_games(app.library), lambda v: setattr(self, "games", v),
                lambda e: setattr(self, "games", []))
         app.bg(lambda: storage_by_system(app.library), lambda v: setattr(self, "storage", v),
@@ -58,36 +76,182 @@ class OnThisBoxScreen(Screen):
     def crumbs(self):
         return [_("On this box")]
 
+    def nav_key(self):
+        return self.sel, self.row.get(self.tab), self.col.get(self.tab)
+
+    @property
+    def tab(self):
+        return self.TABS[self.sel][0]
+
+    # ---------------------------------------------------------------- each tab's rows
+
+    def rows(self, tab=None):
+        """The focusable rows of a tab: [(kind, item)]; None while it's still being measured."""
+        tab = tab or self.tab
+        if tab == "games":
+            return None if self.games is None else [("game", g) for g in self.games]
+        if tab == "space":
+            return [("leftovers", None), ("free", None)] + \
+                [("system", r) for r in (self.storage or []) if not r.get("hidden")]
+        if tab == "compress":
+            if self.compress is None:
+                return None
+            return [("sys", r) for r in compress_by_system(self.compress)] + [("cant", r) for r in self.cant]
+        if tab == "bios":
+            return None if self.bios is None else [("bios", r) for r in self.bios]
+        if tab == "check":
+            a = self.audit
+            if not a:
+                return [("checknow", None)]
+            return [("finding", f) for f in AuditScreen.order(a["findings"])] + [("unseen", DOOR)] + \
+                ([("notes", None)] if self.check_notes() else [])
+        if tab == "conv":
+            return [("conv", r) for r in self.convs]
+        return [("infoall", None)] + [("infosys", s) for s in self.info_systems()]
+
+    def check_notes(self):
+        st = (self.audit or {}).get("stats") or {}
+        return [x for x in (unverified_line(st), unmatched_line(st)) if x]
+
+    def info_systems(self):
+        """Systems with games here that RomM has a platform for, the most games first: [(system, n)]."""
+        romm = {pl["_system"] for pl in self.app.platforms}
+        return sorted(((k, v) for k, v in (self.counts or {}).items() if not romm or k in romm), key=lambda kv: -kv[1])
+
+    @staticmethod
+    def column_of(kind):
+        """Space and Game info have two columns: which one a row is in."""
+        return 1 if kind in ("free", "leftovers", "infosys") else 0
+
+    def focus_index(self, rows=None):
+        rows = self.rows() if rows is None else rows
+        if not rows:
+            return None
+        i = max(0, min(self.row.get(self.tab, 0), len(rows) - 1))
+        if self.tab in ("space", "info"):
+            col = self.col.get(self.tab, 1 if self.tab == "space" else 0)
+            mine = [k for k, (kind, _it) in enumerate(rows) if self.column_of(kind) == col] or list(range(len(rows)))
+            if i not in mine:
+                i = mine[0]
+        return i
+
+    def focused(self):
+        rows = self.rows()
+        i = self.focus_index(rows)
+        return (None, None) if i is None else rows[i]
+
+    # ---------------------------------------------------------------- input
+
     def hints(self):
-        return [("A", _c("verb", "Open")), ("B", _("Back"))]
+        kind, it = self.focused()
+        verb = {"system": _("Free up space here"), "infoall": _("Fill in"), "infosys": _("Fill in"),
+                "notes": None, "checknow": _("Quick check")}.get(kind, _c("verb", "Open"))
+        h = [("A", verb)] if kind and verb else []
+        return h + [("B", _("Back"))]
 
     def action(self, a):
-        app = self.app
-        if a == "up":
-            self.sel = (self.sel - 1) % len(self.ITEMS)
-        elif a == "down":
-            self.sel = (self.sel + 1) % len(self.ITEMS)
-        elif a == "ok":
-            key = self.ITEMS[self.sel][0]
-            if key == "games":
-                app.push(InstalledScreen(app))
-            elif key == "space":
-                app.push(SpaceScreen(app))
-            elif key == "compress":
-                app.push(CompressScreen(app))
-            elif key == "bios":
-                app.push(BiosScreen(app))
-            elif key == "check":
-                app.push(CheckScreen(app))
-            elif key == "conv":
-                app.push(ConversionsScreen(app))
-            elif key == "info":
-                InfoDialog.start_all(app)
+        if a in ("l1", "r1"):
+            self.sel = (self.sel + (1 if a == "r1" else -1)) % len(self.TABS)
+            return
+        rows = self.rows()
+        if a in ("up", "down", "left", "right"):
+            if rows:
+                self.move(a, rows)
+            elif a in ("left", "right"):
+                self.action("l1" if a == "left" else "r1")
+        elif a == "ok" and rows:
+            self.open(*rows[self.focus_index(rows)])
         else:
             super().action(a)
 
-    # -- the line under each section: (text, colour or None)
+    def move(self, a, rows):
+        tab = self.tab
+        i = self.focus_index(rows)
+        if tab in ("space", "info"):
+            col = self.column_of(rows[i][0])
+            if a in ("left", "right"):
+                want = 0 if a == "left" else 1
+                other = [k for k, (kind, _it) in enumerate(rows) if self.column_of(kind) == want]
+                if want == col or not other:     # past the edge: the next tab, as LB/RB
+                    return self.action("l1" if a == "left" else "r1")
+                self.col[tab], self.row[tab] = want, other[0]
+                return
+            mine = [k for k, (kind, _it) in enumerate(rows) if self.column_of(kind) == col]
+            p = mine.index(i) + (1 if a == "down" else -1)
+            self.row[tab], self.col[tab] = mine[max(0, min(len(mine) - 1, p))], col
+            return
+        if a in ("left", "right"):          # one column: left/right move between the tabs, as LB/RB
+            return self.action("l1" if a == "left" else "r1")
+        self.row[tab] = max(0, min(len(rows) - 1, i + (1 if a == "down" else -1)))
+
+    def tap_row(self, tab, i):
+        """Touch: a first tap focuses the row, a second opens it."""
+        rows = self.rows(tab)
+        if tab != self.tab or not rows or i >= len(rows):
+            return
+        if self.focus_index(rows) == i:
+            return self.open(*rows[i])
+        self.row[tab] = i
+        if tab in ("space", "info"):
+            self.col[tab] = self.column_of(rows[i][0])
+
+    def tap_tab(self, key):
+        self.sel = next(i for i, (k, _l) in enumerate(self.TABS) if k == key)
+
+    def open(self, kind, it):
+        """A on a row: its section's own screen, on that row (the same screen and actions as before)."""
+        app = self.app
+        if kind == "game":
+            scr = InstalledScreen(app)
+            scr.want = lambda g, gid=it["id"]: g.get("id") == gid
+            app.push(scr)
+        elif kind == "free":
+            app.push(FreeUpScreen(app))
+        elif kind == "leftovers":
+            app.push(LeftoversScreen(app))
+        elif kind == "system":
+            app.push(FreeUpScreen(app, [it["system"]]))
+        elif kind == "sys":
+            app.push(CompressSystemScreen(app, it["system"]))
+        elif kind == "cant":
+            app.push(CantConvertScreen(app, it["system"], it["skipped"], it.get("sizes")))
+        elif kind == "bios":
+            scr = BiosScreen(app)
+            scr.want = lambda r, sysn=it["system"]: r.get("system") == sysn
+            app.push(scr)
+        elif kind == "checknow":
+            scr = CheckScreen(app)
+            app.push(scr)
+            scr.start(False)
+        elif kind in ("finding", "unseen", "notes"):
+            scr = CheckScreen(app)
+            app.push(scr)
+            listed = scr.listed()
+            for k, f in enumerate(listed):
+                if (kind == "unseen" and f is DOOR) or (kind == "notes" and k == len(listed) - 1) or \
+                        (kind == "finding" and f.get("path") and f.get("path") == it.get("path")):
+                    scr.sel = k
+                    break
+        elif kind == "conv":
+            scr = ConversionsScreen(app)
+            app.push(scr)
+            for k, r in enumerate(scr.listed()):
+                if r.get("name") == it.get("name") and r.get("kind") == it.get("kind"):
+                    scr.sel = k
+                    break
+        elif kind == "infoall":
+            InfoDialog.start_all(app)
+        elif kind == "infosys":
+            pids = [p["id"] for p in app.platforms if p["_system"] == it[0]]
+            if pids:
+                InfoDialog.start(app, [(it[0], pids)])
+            else:
+                InfoDialog.start_all(app)          # (no platform list yet: it asks for it, and says so)
+
+    # ---------------------------------------------------------------- the words
+
     def verdict(self, key):
+        """The line a section's state comes to: (text, colour or None)."""
         app = self.app
         if key == "games":
             if self.games is None:
@@ -160,8 +324,8 @@ class OnThisBoxScreen(Screen):
             return _("Nothing waiting"), None
         return _("Art, videos, descriptions from RomM"), None
 
-    # -- the short value at the right of each row: (text, colour when it needs you, or None)
     def glance(self, key):
+        """A section's short count, and its colour when it needs you."""
         if key == "games":
             return ("" if self.games is None else games_count(len(self.games))), None
         if key == "space":
@@ -191,278 +355,373 @@ class OnThisBoxScreen(Screen):
         return "", None
 
     def summary(self):
-        """The card's headline: what needs you, else what's running, else all's well."""
-        need = [(k, self.glance(k)) for k, _lab in self.ITEMS]
-        if any(k == "check" and g[1] == theme.RED for k, g in need):
-            dmg, unread, dif = check_counts((self.audit or {}).get("findings", []))
-            n = dmg or unread                   # (what the check row's red value counts)
-            return _n("%s game needs you", "%s games need you", n) % "{:,}".format(n), theme.RED
-        if any(g[1] in (theme.AMBER, theme.ACCENT_HI) or (g[1] == theme.RED) for k, g in need):
-            return _("A few things to look at"), theme.AMBER
+        """The hero's state line: (mark, words): what needs you first (what the last check found,
+        BIOS files RomM has, a conversion that failed, the drive under its kept-free room), else
+        what's running, else all's well. mark: "needs", "busy" or "here"."""
+        a = self.audit or {}
+        if a.get("findings"):
+            n = len(a["findings"])
+            head = _n("%s game needs you", "%s games need you", n) % "{:,}".format(n)
+            return "needs", "%s: %s" % (head, self.verdict("check")[0])
+        for key in ("bios", "conv", "space"):
+            line, col = self.verdict(key)
+            if col in (theme.ACCENT_HI, theme.RED, theme.AMBER) and (key != "space" or disk_space(self.app.cfg)[0]):
+                return "needs", line
         if any(r["kind"] == "running" for r in self.convs):
-            return _("Compressing in the background"), theme.TEXT
-        return _("Everything here looks fine"), theme.TEXT
+            return "busy", _("Compressing in the background")
+        return "here", _("Everything here looks fine")
 
-    HEAD = pygame.Rect(32, 80, W - 64, 76)
-    LIST = pygame.Rect(32, 168, 584, 0)
-    ROW_H = 70
+    def counts_for(self, key):
+        """A tab's count, where it helps: games here, games to compress, BIOS systems missing files,
+        findings, conversions running or waiting."""
+        n = 0
+        if key == "games":
+            n = len(self.games or [])
+        elif key == "compress":
+            n = sum(1 for c in self.compress or [] if c["enabled"])
+        elif key == "check":
+            n = len((self.audit or {}).get("findings") or [])
+        elif key == "conv":
+            n = sum(1 for r in self.convs if r["kind"] in ("running", "queued"))
+        elif key == "bios":
+            n = sum(1 for r in self.bios or [] if r.get("here") and r["missing"])
+        return "{:,}".format(n) if n else ""
+
+    def tab_note(self, key):
+        """The small note at the tab row's right about the tab shown."""
+        if key == "games":
+            return _("Biggest first") if self.games else ""
+        if key == "compress":
+            return self.verdict("compress")[0] if self.compress else ""
+        if key == "bios":
+            return _("Files go to %s") % "/userdata/bios"
+        if key == "check":
+            a = self.audit
+            if not a:
+                return ""
+            k = (a.get("stats") or {}).get("checked", 0)
+            return (_n("Full check, %(date)s · %(n)s checked", "Full check, %(date)s · %(n)s checked", k) if a.get("deep")
+                    else _n("Quick check, %(date)s · %(n)s checked", "Quick check, %(date)s · %(n)s checked", k)) % {
+                "date": day(a.get("time")), "n": "{:,}".format(k)}
+        if key == "conv":
+            return _("Runs while nothing is playing")
+        return ""
+
+    # ---------------------------------------------------------------- drawing
 
     def draw(self, c):
         if time.time() - self.conv_at > 1.0:
             self.convs, self.conv_at = conversion_rows(), time.time()
-        hr = self.HEAD
-        card(c, hr)
-        line, col = self.summary()
-        total, free, keep = disk_space(self.app.cfg)
-        run = sum(1 for r in self.convs if r["kind"] == "running")
-        meta = (_("%(free)s free of %(total)s") % {"free": human_size(free), "total": human_size(total)} if total else "") + \
-            (" · " + _n("%s converting", "%s converting", run) % "{:,}".format(run) if run else "")
-        mr = text(c, self.f.small, meta, (hr.right - 20, hr.top + 20), theme.DIM, "topright", maxw=hr.width // 2)
-        text(c, self.f.h2, line, (hr.left + 20, hr.top + 12), col, maxw=mr.left - 40 - hr.left)
-        if total and self.storage is not None:
-            space_bar(c, self.f, (hr.left + 20, hr.bottom - 22, hr.width - 40, 8),
-                      space_parts(self.storage, total, free), total, free, keep, legend=False)
-        for i, (key, label) in enumerate(self.ITEMS):
-            label = _v(label)
-            r = pygame.Rect(self.LIST.left, self.LIST.top + i * self.ROW_H, self.LIST.width, self.ROW_H - 6)
-            self.app.hit(r, lambda i=i: self.tap_now(i))
-            on = i == self.sel
-            sub, scol = self.verdict(key)
-            val, vcol = self.glance(key)
-            stripe = scol or vcol
-            list_row(c, self.f, r, on, label, sub, val, vcol or theme.DIM, sub_color=scol, slot="box-row",
-                     box=theme.PANEL, chevron=True)
-            if val and vcol:                          # what needs you: the value as a chip, over the plain one
-                status_chip(c, self.f.small, val, (r.right - 38, r.centery), vcol, "midright", h=26)
-            state_stripe(c, r, stripe or theme.LINE)
-        p = pygame.Rect(640, self.LIST.top, W - 32 - 640, self.ROW_H * len(self.ITEMS) - 6)
-        rrect(c, theme.PANEL, p, 16)
-        getattr(self, "panel_" + self.ITEMS[self.sel][0])(c, p)
+        hero = hero_rect("compact")
+        self.draw_hero(c, hero)
+        ty = tab_y(hero)
+        tabs = [(k, _v(lab), self.counts_for(k)) for k, lab in self.TABS]
+        tab_row(c, self.f, ty, tabs, self.tab, self.tab_note(self.tab), app=self.app, on_tap=self.tap_tab)
+        getattr(self, "draw_" + self.tab)(c, list_top(ty))
 
-    def foot(self, c, p, s, col=None):
-        col = theme.DIM if col is None else col
-        hline(c, theme.LINE, (p.left + 28, p.bottom - 74), (p.right - 28, p.bottom - 74))
-        if rich_width(self.f, self.f.body, s) <= p.width - 56:
-            rich_text(c, self.f, self.f.body, s, (p.left + 28, p.bottom - 38), col, "midleft")
-        else:                                   # two lines under the rule (more scroll there)
-            scroll_text(c, self.f.body, s, (p.left + 28, p.bottom - 64, p.width - 56, 48), col, line_h=24,
-                        slot="box-foot")
-
-    def head(self, c, p, title, right=""):
-        """The panel's title, and a note at its right: the note gets at least 280 px, more when the
-        title leaves it room."""
-        w = p.width - 56
-        nw = min(measure(self.f.small, right), max(280, w - 24 - measure(self.f.h2, title))) if right else 0
-        tw = min(w - 204, w - 24 - nw)
-        text(c, fitting_font(title, tw, self.f.h2, self.f.h3), title, (p.left + 28, p.top + 22), theme.TEXT, maxw=tw)
-        if right:                               # (too long: it slides)
-            marquee(c, self.f.small, right, (p.right - 28 - nw, p.top + 28), theme.FAINT, maxw=nw, bg=theme.PANEL,
-                    slot="box-head-note")
-
-    def waiting(self, c, p, s):
-        self.prose(c, p, s, p.top + 72)
-
-    def prose(self, c, p, s, top):
-        """A panel's text, from top down to its foot; a long one scrolls."""
-        if p.bottom - 84 - top >= 26:
-            scroll_text(c, self.f.body, s, (p.left + 28, top, p.width - 56, p.bottom - 84 - top), theme.DIM,
-                        key=self.sel, line_h=26, slot="box-prose")
-
-    def panel_games(self, c, p):
-        x = p.left + 28
-        self.head(c, p, _("Games from RomM"), _("biggest first"))
-        if self.games is None:
-            return self.waiting(c, p, _("Measuring…"))
-        if not self.games:
-            self.prose(c, p, _("Nothing downloaded with RomM-o-Cera yet. Games copied over "
-                               "another way are in Space, under Free up space."), p.top + 72)
-            return
-        yy = p.top + 72
-        for g in self.games[:7]:
-            tr = tag(c, self.f.tiny, self.app.system_name(g["system"]) if g["system"] else "?",
-                     (p.right - 128, yy + 3), "topright", color=theme.DIM)
-            text(c, self.f.row, g["name"], (x, yy), theme.DIM, maxw=max(80, tr.left - 12 - x))   # clear of a long system tag
-            text(c, self.f.small, human_size(g["size"]), (p.right - 28, yy + 3), theme.DIM, "topright")
-            yy += 44
-        if len(self.games) > 7:
-            text(c, self.f.small, and_more(len(self.games) - 7), (x, yy), theme.FAINT)
-        self.foot(c, p, _("Delete any of them; saves and states are kept."))
-
-    def panel_space(self, c, p):
-        x, w = p.left + 28, p.width - 56
+    def draw_hero(self, c, hero):
+        f = self.f
         total, free, keep = disk_space(self.app.cfg)
         if not total:
-            return self.head(c, p, _("Space"), _("can't read the drive"))
-        text(c, self.f.h1, _("%s free") % human_size(free), (x, p.top + 20), theme.AMBER if free < keep else theme.TEXT)
-        text(c, self.f.small, _("of %s") % human_size(total), (p.right - 28, p.top + 36), theme.FAINT, "topright")
+            hero_words(c, f, hero, _("Can't read the drive"), "roms/", size="compact",
+                       body=_("The games folder's drive didn't answer. Check that it's plugged in, then come back here."),
+                       state=("failed", _("Space unknown"), None))
+            return
+        if free < keep:
+            body = _("Downloads wait until there's room: %s is kept free.") % human_size(keep)
+        else:
+            body = _("Downloads wait rather than fill it: %s stays free.") % human_size(keep)
+        kind, words = self.summary()
+        mark = {"needs": "failed", "busy": "busy", "here": "here"}[kind]
+        y = hero_words(c, f, hero, _("%s free") % human_size(free), _("of %s on this box") % human_size(total),
+                       body=body, size="compact", state=(mark, words, None))
+        if kind == "needs":                     # the needs-you mark over state_line's plain red dot
+            bh = f.body.get_height() / theme.K
+            needs_mark(c, (M + 6, y - bh / 2), 8)
+        bar = DRIVE.move(0, hero.top + 26)
         if self.storage is None:
-            return self.waiting(c, p, _("Measuring every system…"))
-        yy = space_bar(c, self.f, (x, p.top + 82, w, 26), space_parts(self.storage, total, free),
-                       total, free, keep) + 16
-        if self.storage:
-            text(c, self.f.h3, _("Biggest systems"), (x, yy), theme.TEXT)
-            yy += 34
-            big = self.storage[0]["total"] or 1
-            for r in self.storage[:3]:
-                if yy + 30 > p.bottom - (84 if self.leftovers is not None else 20):   # stops above the foot's rule
-                    break
-                text(c, self.f.body, self.app.system_name(r["system"]), (x, yy), theme.DIM, maxw=170)
-                meter(c, (x + 180, yy + 8, w - 290, 8), [(r[k] / big, col) for k, col, _lab in theme.SPACE_PARTS],
-                      track=theme.PANEL, least=4)
-                text(c, self.f.small, human_size(r["total"]), (p.right - 28, yy + 1), theme.DIM, "topright")
-                yy += 30
-        if self.leftovers:
-            n = sum(i["size"] for i in self.leftovers)
-            k = len(self.leftovers)
-            self.foot(c, p, _("%s of leftovers to clean up") % human_size(n) if n else
-                      _n("%s empty leftover to clean up", "%s empty leftovers to clean up", k) % "{:,}".format(k),
-                      theme.AMBER)
-        elif self.leftovers is not None:
-            self.foot(c, p, _("No leftovers to clean up."))
+            meter(c, bar, [((total - free) / total, theme.SYSTEM_COL)], track=theme.BG2, least=3,
+                  reserve=min(keep, total) / total)
+            text(c, f.small, _("Measuring every system…"), (bar.left, bar.bottom + 16), theme.DIM)
+            return
+        parts = space_parts(self.storage, total, free)
+        space_bar(c, f, bar, parts, total, free, keep, legend=False)
+        drive_legend(c, f, pygame.Rect(bar.left, bar.bottom + 14, bar.width, hero.bottom - 14 - bar.bottom - 14),
+                     parts, free, keep, total)
 
-    def panel_bios(self, c, p):
-        x = p.left + 28
-        self.head(c, p, _("BIOS files"), _("systems with games here") if self.app.platforms else _("RomM offline"))
-        if self.bios is None:
-            return self.waiting(c, p, _("Checking BIOS files…"))
-        here = [r for r in self.bios if r.get("here")]
-        if not here:
-            return self.waiting(c, p, _("None of the systems with games on this box needs BIOS files."))
-        yy = p.top + 70
-        for it in here[:6]:
-            pill, col, sub = bios_pill(it)
-            pr = status_chip(c, self.f.small, pill, (p.right - 28, yy + 6), col, "topright", h=30)
-            text(c, self.f.row, it["name"], (x, yy), theme.DIM, maxw=pr.left - 34 - x)
-            text(c, self.f.small, sub, (x, yy + 26), theme.FAINT, maxw=pr.left - 34 - x)
-            yy += 64
-        others = len(self.bios) - len(here)
-        k = len(here) - 6
-        more = ([_n("%s system more", "%s systems more", k) % "{:,}".format(k)] if k > 0 else []) + \
-            ([_n("%s without games here", "%s without games here", others) % "{:,}".format(others)] if others else [])
-        if more:
-            text(c, self.f.small, _("Also: %s") % ", ".join(more), (x, yy), theme.FAINT)
-        if any(r["offers"] for r in here):
-            self.foot(c, p, _("Files RomM has: get one, or all at once."))
-        else:
-            self.foot(c, p, _("Files go to %s") % "/userdata/bios")
+    def window(self, key, i, n, count):
+        """The first row shown of a list of count rows with room for n, row i in view."""
+        s = self.scroll.get(key, 0)
+        if i is not None:
+            s = max(0, min(s, i, count - n), i - n + 1)
+        self.scroll[key] = s
+        return s
 
-    def panel_check(self, c, p):
-        x, a = p.left + 28, self.audit
-        if not a:
-            self.head(c, p, _("Check games"), _("not checked yet"))
-            yy = p.top + 72
-        else:
-            when = day(a.get("time"), clock=True)
-            self.head(c, p, _("Check games"), (_("full check, %s") if a.get("deep") else _("quick check, %s")) % when)
-            yy = p.top + 66
-            for f in a["findings"][:3]:
-                col = theme.RED if f["severity"] == "damaged" else theme.AMBER
-                r = pygame.Rect(x, yy, p.width - 56, 70)
-                rrect(c, theme.BG2, r, 10)
-                state_stripe(c, r, col)
-                name = (f.get("rom") or {}).get("name") or os.path.basename(f["path"])
-                sr = text(c, self.f.tiny, self.app.system_name(f["system"]), (r.right - 16, r.top + 14), theme.DIM, "topright")
-                text(c, self.f.row, name, (r.left + 20, r.top + 10), theme.TEXT,
-                     maxw=min(r.width - 120, sr.left - 12 - r.left - 20))
-                text(c, self.f.small, f["problem"], (r.left + 20, r.top + 40), col, maxw=r.width - 40)
-                yy += 82
-            st = a.get("stats") or {}
-            more = len(a["findings"]) - 3
-            line = (and_more(more) + ". " if more > 0 else "") + \
-                _("%(checked)d checked, %(matched)d matched to RomM.") % {"checked": st.get("checked", 0), "matched": st.get("matched", 0)}
-            text(c, self.f.body, line, (x, yy + 4), theme.GREEN if not a["findings"] else theme.DIM)
-            yy += 40
-        if not a:
-            self.prose(c, p, _("A quick check looks for missing tracks, damaged zips and cut-short discs, and "
-                               "compares sizes with RomM. It takes a few minutes."), yy)
-        self.foot(c, p, _("Damaged games can be downloaded again; saves follow."))
+    def track(self, c, x, top, h, s, n, count):
+        """Where the window is in a list longer than it: a thin track at x."""
+        if count > n:
+            th = max(24, h * n // count)
+            y = top + (h - th) * s // max(1, count - n)
+            rrect(c, theme.LINE, (x, top, 3, h), 1)
+            rrect(c, theme.ACCENT, (x, y, 3, th), 1)
 
-    def panel_compress(self, c, p):
-        x = p.left + 28
-        self.head(c, p, _("Compress"), _("not compressed yet, by system"))
-        if self.compress is None:
-            return self.waiting(c, p, _("Looking through every system…"))
-        rows = compress_by_system(self.compress)
+    # -- one column of List-look rows (Games, Compress, BIOS, Checks, Conversions)
+    def draw_list(self, c, top, rows, draw_row, empty=None):
+        """rows from top, the focused one in view; draw_row(r, kind, it, on). empty: (title, body)
+        when there are none; rows None (still loading): "Measuring…"."""
+        tab, f = self.tab, self.f
+        if rows is None:
+            list_message(c, f, M, top + 4, LEFT_W, _("Measuring…"))
+            return
         if not rows:
-            self.prose(c, p, _("Every disc game here that a converter supports is "
-                               "compressed already (or queued)."), p.top + 72)
+            title, body = empty or ("", "")
+            list_message(c, f, M, top + 4, W - 2 * M, title, body)
             return
-        yy = p.top + 70
-        for r in rows[:7]:
-            col = theme.DIM if r["enabled"] else theme.FAINT
-            text(c, self.f.row, self.app.system_name(r["system"]), (x, yy), col, maxw=170)
-            text(c, self.f.small, _n("%(n)s game, %(size)s", "%(n)s games, %(size)s", r["n"]) % {"n": "{:,}".format(r["n"]), "size": human_size(r["size"])},
-                 (x + 180, yy + 3), theme.FAINT, maxw=220)
-            text(c, self.f.small, _("to %s") % r["label"] if r["enabled"] else _("needs a setting"),
-                 (p.right - 28, yy + 3), theme.ACCENT_HI if r["enabled"] else theme.FAINT, "topright")
-            yy += 40
-        if len(rows) > 7:
-            text(c, self.f.small, more_systems(len(rows) - 7), (x, yy), theme.FAINT)
-        self.foot(c, p, _("One game, or a whole system (that can take hours)."))
+        n = rows_fit(top)
+        i = self.focus_index(rows)
+        s = self.window(tab, i, n, len(rows))
+        for k in range(s, min(len(rows), s + n)):
+            r = row_rect(top, k - s)
+            self.app.hit(r, lambda k=k: self.tap_row(tab, k))
+            if k != i:
+                draw_row(r, rows[k][0], rows[k][1], False)
+        if s <= i < s + n:
+            draw_row(row_rect(top, i - s), rows[i][0], rows[i][1], True)
+        self.track(c, W - M + 8, top, n * row_pitch() - 5, s, n, len(rows))
 
-    def panel_conv(self, c, p):
-        x = p.left + 28
-        run = next((r for r in self.convs if r["kind"] == "running"), None)
-        queued = [r for r in self.convs if r["kind"] == "queued"]
-        done = [r for r in self.convs if r["kind"] not in ("running", "queued")]
-        mode = lambda r: _v(ConversionsScreen.MODES.get((r.get("task") or {}).get("mode") or r.get("mode"), ""))  # noqa: E731
-        if not self.convs:
-            self.head(c, p, _("Conversions"), _("nothing to convert"))
-            self.prose(c, p, _("Disc games are compressed in the background after they "
-                               "download, while nothing is playing."), p.top + 72)
+    def draw_games(self, c, top):
+        app = self.app
+        rows = self.rows("games")
+        if rows:                                 # the covers of the rows in view: RomM's records, one at a time
+            n, i = rows_fit(top), self.focus_index(rows)
+            s = self.window("games", i, n, len(rows))
+            for k in [i] + list(range(s, min(len(rows), s + n))):
+                if rows[k][1]["id"] not in app.details:
+                    app.detail({"id": rows[k][1]["id"]})
+                    break
+
+        def row(r, kind, g, on):
+            rec = app.details.get(g["id"])       # (a cover asked before its record is in would stay missing)
+            lead = cover_lead(app, dict(rec, id=g["id"])) if rec else quiet_lead
+            spot_row(c, self.f, r, on, g["name"], lead=lead, size=human_size(g["size"]),
+                     meta=app.system_name(g["system"]) if g["system"] else "", slot="box-game")
+        self.draw_list(c, top, rows, row, (_("Nothing downloaded with RomM-o-Cera yet"),
+                                           _("Games copied over another way are in Space, under Free up space.")))
+
+    def draw_compress(self, c, top):
+        app = self.app
+
+        def row(r, kind, it, on):
+            name = app.system_name(it["system"])
+            if kind == "cant":
+                n = len(it.get("skipped") or [])
+                spot_row(c, self.f, r, on, name, meta=games_count(n), state=("words", _("can't convert"), theme.AMBER),
+                         chevron_on=True, slot="box-compress")
+                return
+            meta = _n("%(n)s game, %(size)s", "%(n)s games, %(size)s", it["n"]) % {"n": "{:,}".format(it["n"]),
+                                                                                  "size": human_size(it["size"])}
+            if it["enabled"]:
+                st = ("words", _("to %s") % it["label"], theme.TEXT)
+            else:
+                st = ("words", _("needs a setting") if needs(app, it)[0] == "setting" else _("needs its tool"),
+                      theme.DIM)
+            spot_row(c, self.f, r, on, name, meta=meta, state=st, chevron_on=True, slot="box-compress")
+        self.draw_list(c, top, self.rows("compress"), row,
+                       (_("Nothing left to compress"), _("Every disc game here that a converter supports is "
+                                                          "compressed already (or queued).")))
+
+    def draw_bios(self, c, top):
+        def row(r, kind, it, on):
+            pill, col, sub = bios_pill(it)
+            if not it.get("here"):
+                st = ("words", _("No games here"), theme.DIM)
+            elif col == theme.GREEN:
+                st = ("mark", "here", pill, theme.DIM)
+            elif col == theme.AMBER:
+                st = ("words", pill, theme.AMBER)
+            else:
+                st = ("mark", "absent", pill, theme.TEXT)
+            spot_row(c, self.f, r, on, it["name"], sub=sub, state=st, state_w=300, slot="box-bios")
+        self.draw_list(c, top, self.rows("bios"), row,
+                       (_("No BIOS needed"), _("None of the systems with games on this box needs BIOS files.")))
+
+    def draw_check(self, c, top):
+        app, f = self.app, self.f
+        rows = self.rows("check")
+
+        def row(r, kind, it, on):
+            if kind == "unseen":
+                spot_row(c, f, r, on, _("Games ES can't see"),
+                         sub=_("Archives a system doesn't take, games in the wrong folder"), chevron_on=True,
+                         slot="box-unseen")
+            elif kind == "notes":
+                spot_row(c, f, r, on, _("Not fully checked"), sub=" · ".join(self.check_notes()), slot="box-notes")
+            else:
+                name = (it.get("rom") or {}).get("name") or os.path.splitext(os.path.basename(it["path"]))[0]
+                problem = it["problem"].split(" · ")[0]
+                bad = it["severity"] == "damaged" or it.get("io_error")
+                st = ("mark", "needs", problem, theme.RED) if bad else ("words", problem, theme.AMBER)
+                spot_row(c, f, r, on, name, meta=app.system_name(it["system"]), state=st, state_w=440,
+                         meta_w=170, slot="box-finding")
+        if rows and rows[0][0] == "checknow":
+            r = pygame.Rect(M, top, LEFT_W, door_h())
+            self.app.hit(r, lambda: self.tap_row("check", 0))
+            door_row(c, f, r, True, _("Check now"), _("A quick check takes a few minutes"), slot="box-check")
+            list_message(c, f, COL2, top, W - M - COL2, _("Not checked yet"),
+                         _("A quick check looks for missing tracks, damaged zips and cut-short discs, and "
+                           "compares sizes with RomM. It takes a few minutes."))
             return
-        yy = p.top + 66
-        if run:
-            self.head(c, p, _("Conversions"), _("runs while nothing is playing"))
-            r = pygame.Rect(x, yy, p.width - 56, 92)
-            rrect(c, theme.BG2, r, 12)
-            st, frac = conversion_status(run)
-            text(c, self.f.row, run["title"], (r.left + 20, r.top + 12), theme.TEXT, maxw=r.width - 40)
-            text(c, self.f.small, "%s · %s" % (mode(run), st), (r.left + 20, r.top + 40), theme.BLUE, maxw=r.width - 40)
-            progress_bar(c, (r.left + 20, r.bottom - 22, r.width - 40, 8), frac, theme.BLUE)
-            yy = r.bottom + 26
+        if self.audit and not self.audit.get("findings"):
+            fit_line(c, self.verdict("check")[0], (M, top + 4), theme.TEXT, W - 2 * M, (f.body, f.small),
+                     bg=theme.BG, slot="box-check-ok")
+            top += int(f.body.get_height() / theme.K + 22)
+        self.draw_list(c, top, rows, row)
+
+    def draw_conv(self, c, top):
+        def row(r, kind, it, on):
+            mode = _v(rommlib.CONVERT_LABELS.get((it.get("task") or {}).get("mode") or it.get("mode"), ""))
+            k = it["kind"]
+            size = human_size(it["size"]) if it.get("size") else ""
+            if k == "running":
+                words, frac = conversion_status(it)
+                st = ("bar", frac, words, theme.DIM)
+            elif k == "queued" and it.get("wait") == "space":
+                st = ("words", _("Waiting for space"), theme.AMBER)
+            elif k == "queued" and it.get("tool"):
+                st = ("words", _("Waiting for %s") % it["tool"], theme.AMBER)
+            elif k == "queued":
+                st = ("words", "", theme.DIM)
+            elif k == "ok":
+                st = ("mark", "here", _v(RESULT_LABELS["ok"]), theme.DIM)
+                sizes = it.get("sizes")
+                size = human_size(sizes[1]) if sizes else ""
+            elif k == "failed":
+                why = short_reason(it.get("message") or "")
+                st = ("mark", "needs", why[:1].upper() + why[1:] if why else _v(RESULT_LABELS["failed"]), theme.RED)
+            else:
+                st = ("words", _v(RESULT_LABELS.get(k, k or "")), theme.AMBER)
+            spot_row(c, self.f, r, on, ConversionsScreen.title(it), meta=mode, state=st, size=size, state_w=420,
+                     slot="box-conv")
+        self.draw_list(c, top, self.rows("conv"), row,
+                       (_("Nothing to convert"), _("Disc games are compressed in the background after they "
+                                                   "download, while nothing is playing.")))
+
+    # -- two columns: Space, Game info
+    def column_label(self, c, x, y, s):
+        text(c, self.f.small, s, (x, y), theme.DIM)
+        return y + T(26)
+
+    def draw_space(self, c, top):
+        app, f = self.app, self.f
+        rows = self.rows("space")
+        i = self.focus_index(rows)
+        y = self.column_label(c, COL2, top, _("To clean up"))         # the ways to clean up, at the right
+        lo = self.leftovers
+        size = sum(x["size"] for x in lo) if lo else 0
+        if lo is None:
+            lo_line = _("Looking…")
+        elif not lo:
+            lo_line = _("No leftovers to clean up.")
+        elif size:
+            lo_line = _("%s of leftovers to clean up") % human_size(size)
         else:
-            self.head(c, p, _("Conversions"), _("runs while nothing is playing"))
-        for title, rows in ((_("Waiting"), queued[:3]), (_("Recent"), done[:3])):
-            if not rows:
-                continue
-            text(c, self.f.h3, title, (x, yy), theme.TEXT)
-            yy += 32
-            for r in rows:
-                if r["kind"] == "queued" and r.get("tool"):
-                    s, col = _("Waiting for %s") % r["tool"], theme.AMBER
-                elif r["kind"] == "queued":
-                    s, col = "%s · %s" % (mode(r), human_size(r["size"])), theme.FAINT
-                else:
-                    s = _v(RESULT_LABELS.get(r["kind"], r["kind"] or ""))
-                    col = {"ok": theme.GREEN, "failed": theme.RED}.get(r["kind"], theme.AMBER)
-                # the state gets at least 220 px, more when the game's name leaves it room
-                sw = min(measure(self.f.small, s), max(220, p.width - 56 - 16 - measure(self.f.body, r["title"])))
-                text(c, self.f.body, r["title"], (x, yy), theme.DIM, maxw=min(p.width - 300, p.width - 56 - 16 - sw))
-                fit_line(c, s, (p.right - 28, yy + 2), col, sw, (self.f.small, self.f.tiny), "topright", bg=theme.PANEL,
-                         slot=("box-conv", r["title"]))
-                yy += 32
-            yy += 18
-        self.foot(c, p, _("Activity shows them too, beside the downloads."))
+            lo_line = _n("%s empty leftover to clean up", "%s empty leftovers to clean up", len(lo)) % "{:,}".format(len(lo))
+        for k, (name, line) in enumerate(((_("Clean up leftovers"), lo_line),
+                                          (_("Free up space"), _("Every game on the box, least played first")))):
+            r = pygame.Rect(COL2, y, W - M - COL2, door_h())
+            self.app.hit(r, lambda k=k: self.tap_row("space", k))
+            door_row(c, f, r, k == i, name, line, slot="box-space-door")
+            y = r.bottom + 8
+        y = self.column_label(c, M, top, _("Biggest systems"))         # the systems, at the left
+        if self.storage is None:
+            text(c, f.body, _("Measuring every system…"), (M, y), theme.DIM)
+            return
+        systems = [(k, it) for k, (kind, it) in enumerate(rows) if kind == "system"]
+        if not systems:
+            text(c, f.body, _("No games on this box yet."), (M, y), theme.DIM)
+            return
+        pitch = T(34)
+        n = max(1, int((CONTENT_BOTTOM - y + 4) // pitch))
+        sk = next((p for p, (k, _it) in enumerate(systems) if k == i), None)
+        s = self.window("space", sk, n, len(systems))
+        big = systems[0][1]["total"] or 1
+        bh = f.body.get_height() / theme.K
+        for p in range(s, min(len(systems), s + n)):
+            k, it = systems[p]
+            on = k == i
+            r = pygame.Rect(M - 10, y + (p - s) * pitch, LEFT_W + 20, pitch - 4)
+            card(c, r, on, 8, bg=theme.BG)
+            self.app.hit(r, lambda k=k: self.tap_row("space", k))
+            fit_line(c, app.system_name(it["system"]), (M, r.centery - bh / 2), theme.TEXT if on else theme.DIM, 188,
+                     (f.body, f.small), bg=theme.PANEL_HI if on else theme.BG, slot=("box-sys", it["system"]))
+            meter(c, (M + 200, r.centery - 2, 236, 4), [(it[key] / big, col) for key, col, _lab in theme.SPACE_PARTS],
+                  track=theme.LINE, least=3)
+            text(c, f.small, human_size(it["total"]), (M + LEFT_W, r.centery), theme.DIM, "midright")
+        self.track(c, M + LEFT_W + 18, y, n * pitch - 4, s, n, len(systems))
 
-    def panel_info(self, c, p):
-        x = p.left + 28
-        self.head(c, p, _("Fill in game info"), _("systems RomM can fill in"))
-        yy = p.top + 70
-        counts = self.counts or {}
-        romm = {pl["_system"] for pl in self.app.platforms}
-        systems = sorted(((k, v) for k, v in counts.items() if not romm or k in romm), key=lambda kv: -kv[1])
-        for sysn, n in systems[:6]:
-            text(c, self.f.row, sysn, (x, yy), theme.DIM)
-            text(c, self.f.small, games_count(n), (p.right - 28, yy + 3), theme.DIM, "topright")
-            yy += 38
-        if len(systems) > 6:
-            text(c, self.f.small, more_systems(len(systems) - 6), (x, yy), theme.FAINT)
-            yy += 26
-        self.prose(c, p, _("Descriptions, screenshots, box art, logos, videos and manuals from RomM, matched by "
-                           "file name. Only what's empty is filled: your own scrapes and edits are never replaced."),
-                   yy + 18)
-        self.foot(c, p, _("To do one system: its game list, then {X}"))
+    def draw_info(self, c, top):
+        app, f = self.app, self.f
+        rows = self.rows("info")
+        i = self.focus_index(rows)
+        step = leading(f.body, 28)               # what it does, and the way to do every system, at the left
+        lines = whole_sentences(f.body, _("Descriptions, screenshots, box art, logos, videos and manuals from RomM, "
+                                          "matched by file name. Only what's empty is filled: your own scrapes and "
+                                          "edits are never replaced."), LEFT_W, 4)
+        for k, ln in enumerate(lines):
+            text(c, f.body, ln, (M, top + k * step), theme.DIM)
+        y = top + (step * (len(lines) - 1) + f.body.get_height() / theme.K + 18 if lines else 0)
+        r = pygame.Rect(M, y, LEFT_W, door_h())
+        self.app.hit(r, lambda: self.tap_row("info", 0))
+        door_row(c, f, r, i == 0, _("Fill in game info"), _("Every system RomM has, in one go"), slot="box-info-door")
+        y = self.column_label(c, COL2, top, _("Systems RomM can fill in"))     # the systems, at the right
+        if self.counts is None:
+            text(c, f.body, _("Looking…"), (COL2, y), theme.DIM)
+            return
+        systems = [(k, it) for k, (kind, it) in enumerate(rows) if kind == "infosys"]
+        if not systems:
+            text(c, f.body, _("No games on this box yet."), (COL2, y), theme.DIM)
+            return
+        pitch = row_pitch()
+        n = max(1, int((CONTENT_BOTTOM - y + 5) // pitch))
+        sk = next((p for p, (k, _it) in enumerate(systems) if k == i), None)
+        s = self.window("info", sk, n, len(systems))
+        for p in range(s, min(len(systems), s + n)):
+            k, (sysn, cnt) = systems[p]
+            r = row_rect(y, p - s, COL2)
+            self.app.hit(r, lambda k=k: self.tap_row("info", k))
+            spot_row(c, f, r, k == i, app.system_name(sysn), size=games_count(cnt), slot="box-info")
+        self.track(c, W - M + 8, y, n * pitch - 5, s, n, len(systems))
+
+
+def drive_legend(c, f, rect, parts, free, keep, total):
+    """The drive bar's key in two columns (rows T(26) apart, as many as rect holds): a swatch, the
+    label in small DIM (a size smaller, then sliding, when long), the size small TEXT at the right."""
+    items = [(_v(lab), n, col) for _key, col, lab, n in parts if n] + \
+        [(_("Free for downloads"), max(0, free - keep), None), (_("Kept free"), min(keep, total), "hatch")]
+    colw = (rect.width - 32) // 2
+    pitch = T(26)
+    rows = max(1, int(rect.height // pitch))
+    sh = f.small.get_height() / theme.K
+    for i, (lab, n, col) in enumerate(items[:2 * rows]):
+        x, y = rect.left + (i % 2) * (colw + 32), rect.top + (i // 2) * pitch
+        sw = pygame.Rect(x, y + (sh - 12) / 2, 12, 12)
+        if col == "hatch":
+            rrect(c, theme.BG2, sw, 3)
+            hatch(c, sw, theme.DIM, 5)
+        elif col is None:
+            rrect(c, theme.BG2, sw, 3)
+            rrect(c, theme.LINE, sw, 3, 1)
+        else:
+            rrect(c, col, sw, 3)
+        size = human_size(n)
+        sr = text(c, f.small, size, (x + colw, y), theme.TEXT, "topright")
+        fit_line(c, lab, (x + 22, y), theme.DIM, sr.left - 12 - (x + 22), (f.small, f.tiny), bg=theme.BG,
+                 slot=("drive-legend", i))
+
+
+def quiet_lead(c, r):
+    """A row's cover while RomM's record of the game is still on its way: a quiet box."""
+    rrect(c, theme.BG2, (r.left + 6, r.top + 4, 24, r.height - 8), 3)
 
 
 def and_more(n):

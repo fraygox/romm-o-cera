@@ -7,7 +7,7 @@ import re
 import pygame
 from rommlib import tr as _, trc as _c
 from rbui import pads, theme
-from rbui.draw import hline, marquee, measure, polyline, rrect, text
+from rbui.draw import focus_box, hline, marquee, measure, polyline, rrect, text
 
 UNIT_GAP = 0.2          # the space between the grid and the context column, in key pitches
 CONTEXT_SPAN = 1.6      # a context key's width, in key pitches
@@ -247,13 +247,12 @@ class Keyboard:
                 hit(kr, lambda ri=ri, ci=ci: self.tap(ri, ci))
             on = focused and (ri, ci) == (self.r, self.c)
             hot = k.kind == "primary" or (k.kind == "shift" and self.shift) or (k.kind == "sym" and self.sym)
-            if on:
-                fill = theme.ACCENT
-            elif k.kind == "context":
-                fill = theme.BG2
+            if on:                              # the one focus treatment (Home's pills and cards)
+                fill = theme.PANEL_HI
+                focus_box(c, kr, 10)
             else:
-                fill = theme.PANEL_HI if hot else theme.PANEL
-            rrect(c, fill, kr, 10)
+                fill = theme.BG2 if k.kind == "context" else theme.PANEL_HI if hot else theme.PANEL
+                rrect(c, fill, kr, 10)
             if k.kind == "context" and not on:
                 rrect(c, theme.LINE, kr, 10, 1)
             col = theme.TEXT if on or hot else theme.DIM
@@ -264,7 +263,8 @@ class Keyboard:
             else:
                 font = f.key if len(k.label) <= 3 and k.kind != "primary" else f.h3
                 if measure(font, k.label) > kr.width - 12 and font is f.h3:
-                    font = f.tiny               # a long word on a key (another language's): smaller letters
+                    # a long word on a key (another language's, larger text): smaller letters
+                    font = next((ft for ft in (f.small, f.tiny) if measure(ft, k.label) <= kr.width - 12), f.tiny)
                 if measure(font, k.label) <= kr.width - 12:
                     text(c, font, k.label, kr.center, col, "center")
                 else:                           # still too long: cut, and sliding on the focused key

@@ -1,12 +1,41 @@
 # On this box
 
-**On this box** (home menu) opens with one line about the whole box ("1 game
-needs you", or "Everything here looks fine") over the drive's space bar, then
-its seven sections, always in the same order. Each section shows how it is
-right now: a short value on the right, and a line under its name that is only
-coloured, with a mark at its edge, when something needs a look (red: a damaged
-game; amber or violet: something to fetch or fix; blue: compressing now). The
-panel on the right previews the selected section; press A to open it.
+**On this box** (home menu) shows the drive across the top: how much is free
+(and of how much), how much of it downloads keep free, and one line that says
+what needs you first ("2 games need you: 1 damaged, 1 differ from RomM", a
+BIOS file RomM has, a conversion that failed), else "Compressing in the
+background" or "Everything here looks fine". Beside it, the drive as one bar
+with its key: games from RomM-o-Cera, games added another way, media,
+Batocera and saves, what's free for downloads and the striped part kept free.
+
+Under it, the seven sections are tabs: **Games**, **Space**, **Compress**,
+**BIOS**, **Checks**, **Conversions** and **Game info**. LB and RB (or left
+and right) move between them; a count beside a tab's name says how many rows
+want a look (games here, games that could be smaller, systems missing BIOS
+files, what the last check found, conversions running or waiting), and the
+note at the right of the row says something about the tab shown. Up and down
+move along a tab's list, and **A** opens the row in that section's own screen,
+on that row: the deleting, compressing, fetching and downloading again are all
+done there, each asking first, as described below.
+
+- **Games**: the games from RomM, biggest first, each with its cover, system
+  and size. A opens Games from RomM on that game.
+- **Space**: the biggest systems at the left (a bar each, in the drive's
+  colours), the two ways to get room back at the right: Clean up leftovers and
+  Free up space. A on a system frees up space in just that one.
+- **Compress**: each system with games that could be smaller, how many and how
+  big, and what they become ("to CHD"), or what they need first. A opens that
+  system's games; systems whose games can't be converted say so, and A says why.
+- **BIOS**: each system's BIOS files: complete, missing ones RomM has, missing
+  everywhere. A opens BIOS files on that system.
+- **Checks**: what the last check found, damaged first (with the needs-you
+  mark), then Games ES can't see and what it couldn't fully check. Never
+  checked: **Check now** starts a quick check.
+- **Conversions**: the one running (with its bar), the queue, and what finished
+  lately. A opens Conversions on that row.
+- **Game info**: what Fill in game info does, a way to do every system in one
+  go, and each system with games here: A on one fills in just that system
+  (it asks first, as from a game list's menu).
 
 ## Games from RomM
 

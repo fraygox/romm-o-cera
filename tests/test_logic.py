@@ -1256,8 +1256,8 @@ def test_on_this_box_sections(isolated, rb, monkeypatch):
     assert hub.verdict("games") == ("2.0 GB in all", None) and hub.glance("games") == ("1 game", None)
     hub.bios = []
     assert hub.verdict("bios") == ("No BIOS needed", None)
-    hub.bios = [{"name": "Saturn", "offers": [({}, {})], "missing": [{}], "required": [{}], "fetched": {}, "here": True},
-                {"name": "3DO", "offers": [({}, {})], "missing": [{}], "required": [{}], "fetched": {}, "here": False}]
+    hub.bios = [{"system": "saturn", "name": "Saturn", "offers": [({}, {})], "missing": [{}], "required": [{}], "fetched": {}, "here": True},
+                {"system": "3do", "name": "3DO", "offers": [({}, {})], "missing": [{}], "required": [{}], "fetched": {}, "here": False}]
     assert hub.verdict("bios") == ("Saturn is missing 1 file RomM has", rb.ACCENT_HI)
     hub.audit = None
     assert hub.verdict("check")[0] == "Not checked yet"
@@ -1268,16 +1268,39 @@ def test_on_this_box_sections(isolated, rb, monkeypatch):
     assert hub.verdict("conv") == ("Converting, 1 waiting", rb.BLUE)
     hub.convs = [{"kind": "failed"}]
     assert hub.verdict("conv")[1] == rb.RED
-    for i, cls in enumerate([rb.InstalledScreen, rb.SpaceScreen, rb.CompressScreen, rb.BiosScreen, rb.CheckScreen,
-                             rb.ConversionsScreen]):
-        hub.sel = i
+    # each tab's rows: A opens the row in its section's own screen, focused on it
+    hub.convs = []
+    hub.compress, hub.cant = [], []
+    hub.storage = [{"system": "psx", "ours": 0, "other": 1, "media": 0, "total": 1}]
+    hub.counts = {}
+    hub.audit = None
+    for tab, rows_down, cls in (("games", 0, rb.InstalledScreen), ("space", 0, rb.LeftoversScreen),
+                                ("space", 1, rb.FreeUpScreen), ("bios", 1, rb.BiosScreen),
+                                ("check", 0, rb.CheckScreen)):
+        hub.sel = [k for k, _l in hub.ITEMS].index(tab)
+        hub.row.clear()
+        hub.col.clear()
+        for _ in range(rows_down):
+            hub.action("down")
         hub.action("ok")
-        assert isinstance(app.stack[-1], cls)
+        assert isinstance(app.stack[-1], cls), (tab, app.stack[-1])
         assert app.stack[-1].crumbs()[0] == "On this box"
-        app.stack.pop()
+        if cls is rb.BiosScreen:
+            assert app.stack[-1].want({"system": hub.bios[1].get("system")})
+        del app.stack[1:]
+    hub.sel = [k for k, _l in hub.ITEMS].index("space")
+    hub.row.clear()
+    hub.col.clear()
+    hub.action("left")                             # the systems' column
+    assert hub.focused() == ("system", hub.storage[0])
+    hub.action("ok")
+    assert isinstance(app.stack[-1], rb.FreeUpScreen)
+    del app.stack[1:]
     hub.sel = 0
-    hub.action("up")
-    assert hub.sel == len(hub.ITEMS) - 1           # wraps, like Home
+    hub.action("l1")
+    assert hub.sel == len(hub.ITEMS) - 1           # LB from the first tab wraps to the last, like Home
+    hub.action("r1")
+    assert hub.sel == 0
     # Space: tiles side by side, then the systems
     sp = rb.SpaceScreen(app)
     sp.rows = [{"system": s, "ours": 0, "other": 1, "media": 0, "total": 1} for s in ("psx", "gba")]

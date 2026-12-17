@@ -790,20 +790,18 @@ def test_deleting_many_games_shows_how_far_along_it_is_and_always_stops_saying_i
 
 
 def test_a_batch_says_so_where_downloads_are_listed_and_before_quitting(app, rb, monkeypatch):
-    """#13: a batch delete has no rows in Activity, so with no downloads the list says where it
-    is followed, not "No downloads yet"; it runs in the app, so quitting asks first, and then
+    """#13: a batch delete has no rows in Activity, so with no downloads the hero says it, with
+    its bar; it runs in the app, so quitting asks first, and then
     waits for it to stop after the game it's on: never one left half deleted."""
-    import rbui.screens.downloads as dl
     app.downloader.jobs.clear()
     drawn = []
-    real = dl.text
-    monkeypatch.setattr(dl, "text", lambda c, f, s, *a, **k: (drawn.append(s), real(c, f, s, *a, **k))[1])
+    real = rb.draw.text
+    rb.patch(monkeypatch, "text", lambda c, f, s, *a, **k: (drawn.append(s), real(c, f, s, *a, **k))[1])
     scr = rb.DownloadsScreen(app)
     app.push(scr)
     app.work = {"verb": "Deleting", "n": 2, "total": 40, "what": "game"}
     app.draw()
-    assert "Nothing downloading" in drawn and "No downloads yet" not in drawn
-    assert "Deleting games shows in the card above. Downloads show here." in drawn
+    assert "Nothing downloading" in drawn and "Deleting 2 of 40 games" in drawn     # the hero follows it
     quit = []
     monkeypatch.setattr(app, "_quit", lambda: quit.append(1))
     app.request_quit()
@@ -819,7 +817,7 @@ def test_a_batch_says_so_where_downloads_are_listed_and_before_quitting(app, rb,
     assert quit == [1] and app.when_idle is None
     app.modal, app.work, drawn[:] = None, None, []
     app.draw()
-    assert "No downloads yet" in drawn
+    assert "Nothing failed or finished lately." in drawn and not any("Deleting" in s for s in drawn)
     app.request_quit()
     assert quit == [1, 1]                                     # nothing running: no question
 

@@ -226,13 +226,12 @@ MULTIDISC_STEPS = (
     "act:start," + RAIL + "act:right,act:right,act:right,act:right,act:ok,wait:2,act:x,wait:0.3,act:ok,wait:4,"
     "act:back,act:back,act:right,act:ok,wait:1," + ",".join(["act:down"] * 8) + ",act:right,act:left,"
     "act:down,act:ok,wait:0.3,act:back,act:back,"
-    # Home (Settings focused; one more Back would quit) -> left to On this box: every section in
-    # turn (games, space + a system, compress, BIOS, check + quick check, conversions, game info), then out
-    "act:left,act:ok,wait:1,shot:hub,act:ok,wait:1,shot:games,act:back,act:down,act:ok,wait:2,act:right,act:down,act:down,"
-    "act:up,act:up,shot:space,act:back,act:down,act:ok,wait:2,shot:compress,act:back,"
-    "act:down,act:ok,wait:2,act:back,act:down,act:ok,act:right,act:left,"
-    "act:ok,wait:4,act:back,shot:check,act:back,act:down,act:ok,wait:0.5,act:back,act:down,act:ok,wait:2,"
-    "act:back,act:back,shot:end")
+    # Home (Settings focused; one more Back would quit) -> left to On this box: every tab in turn
+    # (RB; A opens the first row of games, space, check now = a quick check and game info;
+    # compress, BIOS and conversions are only looked at), then out
+    "act:left,act:ok,wait:1,shot:hub,act:ok,wait:1,shot:games,act:back,act:r1,act:ok,wait:2,shot:space,act:back,"
+    "act:r1,shot:compress,act:r1,shot:bios,act:r1,act:ok,wait:4,shot:check,act:back,"
+    "act:r1,shot:conv,act:r1,act:ok,wait:2,shot:info,act:back,shot:end")
 
 
 def test_ui_multidisc_queue_and_audit(isolated, mock_url, tmp_path):

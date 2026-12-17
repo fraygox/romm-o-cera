@@ -10,7 +10,7 @@ from rbui.draw import progress_bar, text
 from rbui.screens.base import letter_of, ListScreen
 from rbui.screens.game import GameScreen
 from rbui.screens.games import GAME_LIST, GAME_PANEL, GameListScreen
-from rbui.screens.box_data import (RESULT_LABELS, conversion_rows, conversion_status, installed_games,
+from rbui.screens.box_data import (RESULT_LABELS, conversion_rows, conversion_status, focus_wanted, installed_games,
                                    work_begin, work_end, work_step,
                                    reason, result_line, room_note)
 from rbui.modals import ActionMenu, Confirm, ManageMenu, playlists_note
@@ -48,6 +48,7 @@ class InstalledScreen(ListScreen):
         self.items = items
         self.resort()
         self.clamp(scroll=True)
+        focus_wanted(self)
 
     def resort(self):
         if self.items is None:

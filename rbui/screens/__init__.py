@@ -3,7 +3,8 @@
   base         Screen, ListScreen: what every screen builds on
   home         Home, the platform list
   collection   collections (RomM's own and the virtual ones)
-  games        a game list, Search
+  games        a game list (search results too)
+  search       Search: the keyboard and the top matches
   compare      Compare with RomM, inside a platform or a collection
   game         a game's own page and its RetroAchievements
   gamenight    Game night: a random game for tonight's players

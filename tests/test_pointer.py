@@ -333,7 +333,7 @@ def test_tapping_a_match_opens_its_game_page(make_app, rb, monkeypatch):
     app = make_app()
     sc, opened = _search(rb, app, monkeypatch, installed={0})
     app.draw()
-    hits = [(r, fn) for r, fn in app.targets if r.left == sc.PANEL.left + 12]
+    hits = [(r, fn) for r, fn in app.targets if r.left == sc.match_rect(0).left]
     assert len(hits) == 5
     app.tap(hits[0][0].center)
     assert opened == [0]

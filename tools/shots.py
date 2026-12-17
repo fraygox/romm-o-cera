@@ -186,9 +186,29 @@ J = rommlib.Job
 
 
 def fake_jobs():
+    pools = {}
+
+    def real(system):
+        """The mock library's next game on system's platform (its cover and screenshots show), or None."""
+        if system not in pools:
+            plat = next((p for p in app.platforms if p["_system"] == system), None)
+            pools[system] = list(app.api.roms(platform_ids=[plat["id"]], limit=12)["items"]) if plat else []
+        return dict(pools[system].pop(0)) if pools[system] else None
+
     def job(name, system, state, **kw):
-        j = J({"id": abs(hash(name)) % 100000, "name": name, "fs_name": name + ".zip",
-               "fs_size_bytes": kw.pop("size", 700 * MB)}, system)
+        rec = real(system)
+        size = kw.pop("size", None)
+        if rec:                                     # (Activity's rows and hero: a game from the mock library)
+            if size:
+                rec["fs_size_bytes"] = size
+            j = J(rec, system)
+            if state == J.DONE:                     # on the box, as a finished download is
+                f = os.path.join(R, system, (rec.get("fs_name_no_ext") or rec["name"]) + ".chd")
+                mk(os.path.relpath(f, R), 2 * MB)
+                app.library.mark(rec, system, [f])
+        else:
+            j = J({"id": abs(hash(name)) % 100000, "name": name, "fs_name": name + ".zip",
+                   "fs_size_bytes": size or 700 * MB}, system)
         j.state = state
         for k, v in kw.items():
             setattr(j, k, v)
@@ -461,11 +481,15 @@ def game_night(players=0, here=False, rolls=4, scope=None, then=None):
     app._after = more
 
 
-def search_ready():
-    sc = rb.SearchScreen(app)
+def search_ready(query="land", platform=None, pick=None, failed=None):
+    sc = rb.SearchScreen(app, platform=platform)
     app.push(sc)
-    sc.query = "land"
+    sc.query = query
     sc.pending_at = time.time() - 1          # run the live search now
+    if failed:                               # the look for matches failed: the error state
+        sc.pending_at, sc.preview_error = None, failed
+    if pick is not None:
+        app._after = lambda: setattr(sc, "pick", pick)
 
 
 def first_platform():
@@ -1263,6 +1287,12 @@ SCENES = [
     ("home-actions", lambda: setattr(app, "_after", lambda: app.dispatch("x"))),
     ("recommended", lambda: setattr(app, "_after", lambda: app.stack[0].open_recs())),
     ("search", search_ready),
+    ("search-empty", lambda: search_ready("")),
+    ("search-none", lambda: search_ready("zzq")),
+    ("search-platform", lambda: search_ready("an", platform=show_platform())),
+    ("search-platform-none", lambda: search_ready("zzq", platform=show_platform())),
+    ("search-pick", lambda: search_ready(pick=1)),
+    ("search-failed", lambda: search_ready("land", failed=T("RomM didn't answer in time"))),
     ("download-confirm", lambda: setattr(app, "modal", rb.DownloadConfirm(app, a_rom()))),
     ("bulk-listing", lambda: bulk("listing")),
     ("bulk-fits", lambda: bulk("fits")),
@@ -1278,11 +1308,29 @@ SCENES = [
                            fake_conversions(), app.push(rb.DownloadsScreen(app)))),
     ("downloads-compress", lambda: (app.downloader.jobs.__init__(fake_jobs()), setattr(app.downloader, "hold", False),
                                     fake_conversions(), app.push(rb.DownloadsScreen(app)),
-                                    setattr(app, "_after", lambda: app.dispatch("right")))),
+                                    setattr(app, "_after", lambda: app.dispatch("r1")))),
     ("downloads-paused", lambda: (app.downloader.jobs.__init__(fake_jobs()), setattr(app.downloader, "hold", True),
                                   fake_conversions(), rommlib.hold_conversions(True),
-                                  app.push(rb.DownloadsScreen(app)),
-                                  setattr(app, "_after", lambda: app.dispatch("right")))),
+                                  app.push(rb.DownloadsScreen(app)))),
+    # Activity's Compressing tab while compressing is paused (by you)
+    ("downloads-compress-paused", lambda: (app.downloader.jobs.__init__(fake_jobs()),
+                                           setattr(app.downloader, "hold", True), fake_conversions(),
+                                           rommlib.hold_conversions(True), app.push(rb.DownloadsScreen(app)),
+                                           setattr(app, "_after", lambda: app.dispatch("r1")))),
+    # a failed download has the focus: the hero says why
+    ("downloads-failed", lambda: (app.downloader.jobs.__init__(fake_jobs()), setattr(app.downloader, "hold", False),
+                                  no_conversions(), app.push(rb.DownloadsScreen(app)),
+                                  setattr(app, "_after", lambda: [app.dispatch("down") for _ in range(5)]))),
+    # picking several downloads: the pick boxes take the covers' place
+    ("downloads-picking", lambda: (app.downloader.jobs.__init__(fake_jobs()), setattr(app.downloader, "hold", False),
+                                   no_conversions(), app.push(rb.DownloadsScreen(app)),
+                                   setattr(app, "_after", lambda: (setattr(app.stack[-1], "picking", True),
+                                                                   [app.dispatch(k) for k in ("ok", "ok")])))),
+    # the Compressing tab with nothing compressing: what it's for, and the way into Compress
+    ("downloads-compress-empty", lambda: (app.downloader.jobs.__init__(fake_jobs()),
+                                          setattr(app.downloader, "hold", False), no_conversions(),
+                                          app.push(rb.DownloadsScreen(app)),
+                                          setattr(app, "_after", lambda: app.dispatch("r1")))),
     ("downloads-picked", lambda: (app.downloader.jobs.__init__(fake_jobs()), setattr(app.downloader, "hold", False),
                                   rommlib.hold_conversions(False),
                                   app.push(rb.DownloadsScreen(app)),
@@ -1372,6 +1420,16 @@ SCENES = [
     ("on-this-box-check", lambda: (fake_audit(), app.push(rb.OnThisBoxScreen(app)), setattr(app.stack[-1], "sel", 4))),
     ("on-this-box-conversions", lambda: (fake_conversions(), app.push(rb.OnThisBoxScreen(app)),
                                          setattr(app.stack[-1], "sel", 5))),
+    ("on-this-box-info", lambda: (app.push(rb.OnThisBoxScreen(app)), setattr(app.stack[-1], "sel", 6))),
+    ("on-this-box-space-systems", lambda: (app.push(rb.OnThisBoxScreen(app)), setattr(app.stack[-1], "sel", 1),
+                                           setattr(app, "_after", lambda: app.dispatch("left")))),
+    ("on-this-box-games-down", lambda: (install_some(), app.push(rb.OnThisBoxScreen(app)),
+                                        setattr(app, "_after", lambda: [app.dispatch("down") for _ in range(2)]))),
+    ("on-this-box-never-checked", lambda: (no_audit(), app.push(rb.OnThisBoxScreen(app)),
+                                           setattr(app.stack[-1], "sel", 4))),
+    ("on-this-box-loading", lambda: (app.push(rb.OnThisBoxScreen(app)),
+                                     setattr(app, "_after", lambda: app.stack[-1].__dict__.update(
+                                         games=None, storage=None)))),
     ("games-from-romm", lambda: (install_some(), app.push(rb.OnThisBoxScreen(app)), app.push(rb.InstalledScreen(app)))),
     ("games-from-romm-menu", lambda: (install_some(), app.push(rb.OnThisBoxScreen(app)),
                                       app.push(rb.InstalledScreen(app)),

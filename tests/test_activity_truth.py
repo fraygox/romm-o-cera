@@ -122,10 +122,11 @@ def test_the_downloads_note_says_the_waiting_rows_number(rb, app, monkeypatch):
     j.short_space = 85 * MB
     scr = _screen(rb, app)
     assert scr.status(j)[0] == "Waiting for 85.0 MB of space"
+    assert scr.row_state(j) == ("words", "Waiting for 85.0 MB of space", rb.AMBER)
     seen = []
-    rb.patch(monkeypatch, "list_head", lambda c, f, r, title, note, *a, **k: seen.append(note))
-    scr.draw_list(app.canvas, rb.split(None, rb.ACT_BODY)[0], scr.view())
-    assert seen == ["waiting for 85.0 MB of space"]
+    monkeypatch.setattr(scr, "note_at", lambda c, s, *a: seen.append(s))
+    scr.draw_head(app.canvas, scr.outlook())
+    assert seen == ["Downloads wait for space"]              # the tab row: no second number beside the row's
 
 
 def test_already_queued_says_where_it_stands(rb, app):

@@ -5,23 +5,21 @@ import time
 import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
-from rbui import pads, theme
-from rbui.theme import T
-from rbui.draw import card, circle, installed_mark, marquee, measure, progress_bar, state_stripe, text, wrapped
+from rbui import draw, pads, theme
+from rbui.theme import T, W
+from rbui.draw import fit_line, glyph_width, measure, rich_width, scrollbar, text
 from rbui.screens.base import ListScreen
-from rbui.screens.box_data import (RESULT_LABELS, conversion_left, conversion_rows, conversion_status,
-                                   work_label, work_text,
-                                   result_line, time_left)
+from rbui.screens.box_data import (RESULT_LABELS, conversion_left, conversion_rows, conversion_status, games_count, short_reason,
+                                   room_note, work_label, result_line, time_left)
 from rbui.screens.compress import CompressScreen
 from rbui.screens.installed import ConversionsScreen
 from rbui.screens.check import AuditScreen
 from rbui.modals import ActionMenu, Confirm
-from rbui.widgets.chips import button_chip
-from rbui.widgets.layout import CONTENT, Panel, list_head, list_row, split
-from rbui.widgets.tiles import cover
+from rbui.widgets.spotlight import game_art, hero_rect, hero_words, M, tab_row, TEXT_W
+from rbui.widgets.spotlist import (CONTENT_BOTTOM, COVER_W, cover_lead, door_h, door_row, list_top, mark_lead, ROW_GAP,
+                                   ROW_H, row_pitch, row_rect, rows_fit, spot_row, STATE_W, tab_y)
 
-ACT_HEAD = pygame.Rect(CONTENT.left, CONTENT.top, CONTENT.width, 96)       # what's going on, the time, the counts
-ACT_BODY = pygame.Rect(CONTENT.left, ACT_HEAD.bottom + 16, CONTENT.width, CONTENT.bottom - ACT_HEAD.bottom - 16)
+STATE_W_ACT = 300           # Activity's state column: a bar and its words, or why it waits or failed
 SPEED_TAU = 5.0             # seconds: the headline's speed is smoothed over about this long
 RATE_WINDOW = 60.0          # seconds: once it has RATE_MIN of them, the bytes that came in over this long
 LABEL_HOLD = 2.0            # seconds a new headline must last before it replaces the one shown
@@ -108,9 +106,18 @@ class DownloadsScreen(ListScreen):
         self.time_shown = None               # (line, when) last drawn on the right
         self.time_est = None                 # (secs, when): the last time for all of it
         self.time_w = 0                      # the time's room, kept while it's said
+        self.compressible = None             # what Compress could make smaller (its door's line), once looked
         self.refresh()
-        if not self.view():
+        if not self.view() and self.converting():
             self.focus = "panel"
+
+    def enter(self):
+        cfg = dict(self.app.cfg)
+
+        def scan():                              # (with the app's settings: compress_scan would read config.json,
+            import rb_chd_plan                   # which sets the language again, from a worker thread)
+            return rb_chd_plan.candidates(cfg=cfg)
+        self.app.bg(scan, lambda v: setattr(self, "compressible", v), lambda e: setattr(self, "compressible", []))
 
     def crumbs(self):
         return [_("Activity")]
@@ -171,21 +178,12 @@ class DownloadsScreen(ListScreen):
     def queued(self):
         return [r for r in self.convs if r["kind"] == "queued"]
 
-    def queue_room(self, top):
-        """How many queued conversions the panel lists under its top card (the rest: "+N more")."""
-        _r, pan = split(None, ACT_BODY)
-        room = pan.height - 2 * Panel.PAD - 40 - (58 + 12) - ((114 if top == "running" else 58) + 8 if top else 0)
-        n = len(self.queued())
-        fit = max(0, room // 66)
-        return n if n <= fit else max(0, (room - 26) // 66)
-
     def panel_items(self):
-        """The panel's focusable cards, top down: the running conversion (or "paused" while the
-        worker waits), the queue that fits, then Compress games."""
+        """The Compressing tab's rows, top down: the running conversion (or "held" while you've
+        paused compressing), the whole queue, then the way into Compress ("more")."""
         run = self.running()
         top = [run] if run else [{"kind": "held"}] if self.held else []
-        q = self.queued()
-        return top + q[:self.queue_room(top[0]["kind"] if top else None)] + [{"kind": "more"}]
+        return top + self.queued() + [{"kind": "more"}]
 
     def panel_item(self):
         items = self.panel_items()
@@ -230,15 +228,13 @@ class DownloadsScreen(ListScreen):
         self.app.push(CompressScreen(self.app))
 
     def panel_action(self, a):
-        """A button while the panel has the focus; False when it isn't one it takes."""
+        """A button on the Compressing tab; False when it isn't one it takes."""
         items = self.panel_items()
         it = self.panel_item()
         k = it["kind"]
-        if a in ("up", "down"):
-            self.psel = max(0, min(len(items) - 1, self.psel + (1 if a == "down" else -1)))
-        elif a == "left":
-            if self.view():
-                self.focus = "list"
+        step = {"up": -1, "down": 1, "left": -self.ROWS, "right": self.ROWS}.get(a)
+        if step is not None:
+            self.psel = max(0, min(len(items) - 1, self.psel + step))
         elif a == "ok":
             if k in ("running", "held"):
                 self.toggle_hold()
@@ -252,7 +248,7 @@ class DownloadsScreen(ListScreen):
             self.take_out(it)
         elif a == "y":
             self.compress()
-        elif a in ("l1", "r1", "right", "x"):
+        elif a == "x":
             pass
         else:
             return False
@@ -264,8 +260,11 @@ class DownloadsScreen(ListScreen):
         else:
             self.focus, self.psel = "panel", i
 
+    TAB_HINT = ("L R", N_("Tabs"))
+
     def hints(self):
         d = self.app.downloader
+        tabs = [] if self.picking else [(self.TAB_HINT[0], _v(self.TAB_HINT[1]))]
         if self.focus == "panel":
             k = self.panel_item()["kind"]
             h = {"running": [("A", _("Resume") if self.held else _("Pause")), ("X", _("Stop this one"))],
@@ -273,15 +272,16 @@ class DownloadsScreen(ListScreen):
                  "queued": [("A", _("Convert next")), ("X", _("Take out"))]}.get(k, [("A", _("Compress games"))])
             if k != "more":
                 h.append(("Y", _("Compress games")))
-            if d.jobs:                                 # (what view() lists: every job)
-                h.append(("LEFT RIGHT", _("Downloads")))
-            return h + [("L2 R2", _("Conversions")), ("B", _("Back"))]
-        h = [("A", _("Manage")), ("X", pads.ACTIONS)] if d.jobs else []
+            return h + tabs + [("L2 R2", _("Conversions")), ("B", _("Back"))]
+        if not d.jobs:
+            return [("A", _("Compress games"))] + tabs + [("L2 R2", _("Conversions")), ("B", _("Back"))]
+        h = [("A", _("Manage")), ("X", pads.ACTIONS)]
         P = rommlib.Job.PAUSED
         if any(not (j.active or j.state == P) for j in d.jobs):
             h.append(("Y", _("Clear finished")))
-        h += [] if self.picking else [("LEFT RIGHT", _("Compressing"))]
-        return self.list_hints(*h + [("L2 R2", _("Conversions"))])
+        own = self.list_hints(*h)
+        own = [x for x in own if x[0] not in ("L", "R")]          # LB RB are the tabs here; left/right page
+        return own[:-1] + tabs + [("L2 R2", _("Conversions"))] + own[-1:]
 
     def pick_key(self, j):
         return (j.rom.get("id"), j.system)
@@ -410,19 +410,22 @@ class DownloadsScreen(ListScreen):
         self.follow(jobs)
         if a in ("l2", "r2"):
             app.push(ConversionsScreen(app))
+        elif a in ("l1", "r1"):
+            self.set_tab("list" if a == "l1" else "panel")
         elif self.focus == "panel" and (self.panel_action(a) or a != "back"):
             pass
-        elif a == "right" and not self.picking:
-            self.focus = "panel"
-        elif a == "left":
-            pass
+        elif not jobs:
+            if a == "ok":
+                self.compress()
+            elif a == "back":
+                super().action(a)
         elif self.nav(a):
             self.sel_job = jobs[min(self.sel, len(jobs) - 1)]
-        elif jobs and self.pick_action(a):
+        elif self.pick_action(a):
             jobs = self.view()
             if jobs:
                 self.sel_job = jobs[min(self.sel, len(jobs) - 1)]
-        elif a == "ok" and jobs:
+        elif a == "ok":
             self.menu(jobs[min(self.sel, len(jobs) - 1)])
         elif a == "y":
             self.clear_finished()
@@ -591,17 +594,6 @@ class DownloadsScreen(ListScreen):
                                                  self.conv_state)
         return cache[id(j)]
 
-    def aside(self, c, j, col):
-        """Under a row's status: its progress bar, the on-this-box tick, or nothing."""
-        J = rommlib.Job
-        if j.state == J.DONE:
-            return lambda r: installed_mark(c, (r.right - 10, r.centery), 8)
-        if j.state in (J.EXTRACTING, J.VERIFYING):
-            return (1.0, col)
-        if (j.active and j.state != J.QUEUED) or j.state == J.PAUSED:
-            return ((j.done_bytes / j.total_bytes) if j.total_bytes else 0, col)
-        return ""
-
     # -- the line on top
     def smoothed(self, raw, now):
         """The downloads' total speed, smoothed over about SPEED_TAU seconds (None: not moving)."""
@@ -651,7 +643,7 @@ class DownloadsScreen(ListScreen):
                 cv = left + len(queue) * (el + left)
         secs = dl + cv if dl is not None and cv is not None and not after else None
         allb = total + ctotal
-        return {"live": len(live), "convs": len(convs), "secs": secs, "dl_secs": dl,
+        return {"live": len(live), "convs": len(convs), "secs": secs, "dl_secs": dl, "left": max(0, total - done),
                 "frac": (done + cdone) / allb if allb else 0.0, "running": bool(run),
                 "conv_space": bool(queue) and queue[0].get("wait") == "space"}
 
@@ -750,19 +742,60 @@ class DownloadsScreen(ListScreen):
         self.time_shown = None
         return None
 
-    def draw_head(self, c, o, now=None):
-        """The card on top (#6): what's going on, left; when it's all done, on its own on the right;
-        the counts under it; one bar for all of it."""
-        now = time.time() if now is None else now
-        f = self.f
-        rr = pygame.Rect(ACT_HEAD)
-        card(c, rr)
-        jobs = self.app.downloader.jobs
-        queued = self.app.downloader.active_count()          # as the header counts them
+    # -- drawing: a compact hero for what has the focus, the tabs (Downloads, Compressing), one list
+
+    DETAIL_WAIT = 0.6            # seconds a download keeps the focus before its game's whole record is asked
+    TABS = (("list", N_("Downloads")), ("panel", N_("Compressing")))     # (_v() where drawn)
+    chose_tab = False            # LB/RB (or a tap) chose the tab: an empty one stays shown
+    pscroll = 0
+
+    def layout(self):
+        """(hero, tab row y, the list's top)."""
+        hero = hero_rect("compact")
+        ty = tab_y(hero)
+        return hero, ty, list_top(ty)
+
+    def set_tab(self, key):
+        if self.picking:
+            return
+        self.focus, self.chose_tab = key, True
+
+    def converting(self):
+        """Something to show on the Compressing tab: one running, held or queued."""
+        return bool(self.running() or self.held or self.queued())
+
+    def draw(self, c):
+        now = time.time()
+        if now - self.conv_at > 1.0:
+            self.refresh()
+        jobs = self._drawing = self.view()
+        try:
+            self.follow(jobs)
+            if not jobs and self.focus == "list" and not self.chose_tab and self.converting():
+                self.focus = "panel"
+            hero, ty, top = self.layout()
+            o = self.outlook(now)
+            if self.focus == "list":                # (first: its rows are the first tap targets)
+                self.draw_list(c, top, jobs)
+            else:
+                self.draw_panel(c, top)
+            self.draw_hero(c, hero, jobs)
+            self.draw_head(c, o, now, ty, jobs)
+        finally:
+            self._drawing = None
+
+    # -- the tab row and its note: what's going on, how much is left, when it's all done
+    def counts(self, o):
+        """The queue's counts for the tab row's note: "5 in the queue", "1.2 GB to go", "2 paused",
+        "2 compressing", "3 picked"; a big run says how far along it is first (run_counts)."""
+        d = self.app.downloader
+        queued = d.active_count()                  # as the header counts them
         P = rommlib.Job.PAUSED
-        paused = sum(1 for j in jobs if j.state == P)
+        paused = sum(1 for j in d.jobs if j.state == P)
         nc = o["convs"]
+        left = o.get("left", 0)
         parts = ([_n("%s in the queue", "%s in the queue", queued) % "{:,}".format(queued)] if queued else []) + \
+            ([_("%s to go") % human_size(left)] if queued and left else []) + \
             ([_n("%s paused", "%s paused", paused) % "{:,}".format(paused)] if paused else []) + \
             ([_n("%s compressing", "%s compressing", nc) % "{:,}".format(nc)] if nc and o.get("running", True) else
              [_n("%s to compress", "%s to compress", nc) % "{:,}".format(nc)] if nc else [])   # none running: they only wait
@@ -772,156 +805,356 @@ class DownloadsScreen(ListScreen):
         run = getattr(self, "_run", "")
         if run:                                    # a big run: how far along, and what's left by platform
             parts = [run] + (parts[1:] if queued else parts)       # (it says the queue's count itself)
-        right = rr.right - 20
+        return parts
+
+    def draw_head(self, c, o, now=None, y=None, jobs=None):
+        """The tab row, and at its right one note: what needs you (paused, waiting for space,
+        failed: in its colour), else the counts and, last, when it's all done ("Done in 6 min", in
+        TEXT, kept in a box as wide as the widest time so far, so a time ticking down only changes
+        its end, #12). On the Compressing tab: why compressing is paused, or that it pauses while
+        you play."""
+        now = time.time() if now is None else now
+        f = self.f
+        y = self.layout()[1] if y is None else y
+        jobs = list(self.app.downloader.jobs) if jobs is None else jobs     # (only its count is read)
+        on = self.focus
+        live = self.converting()
+        tabs = [("list", _v(self.TABS[0][1]), "{:,}".format(len(jobs)) if jobs else ""),
+                ("panel", _v(self.TABS[1][1]), "{:,}".format(len(([self.running()] if self.running() else []) +
+                                                                     self.queued())) if live else "")]
+        rects = tab_row(c, f, y, tabs, on, app=self.app, on_tap=self.set_tab)
+        x0 = max(r.right for r in rects.values()) + glyph_width(f, "R") + 32
+        x1 = W - M
+        hh = f.h3.get_height() / theme.K
+        base = y + hh - f.small.get_height() / theme.K - 1
+        said, col = self.steady(self.state_line(o), now)
         when = self.steady_time(self.time_line(o, now), now)
+        if on == "panel":
+            run = self.running()
+            why = "hold" if self.held else ((run or {}).get("cur") or {}).get("paused") or ""
+            note = _v(PAUSED_WHY.get(why)) or (_("pauses while you play") if run or self.queued() else "")
+            self.time_w = 0
+            if note:
+                self.note_at(c, note, x1, base, x1 - x0, theme.AMBER if why else theme.DIM)
+            return
+        if col in (theme.AMBER, theme.RED):       # what needs you says it alone, in its colour
+            self.time_w = 0
+            self.note_at(c, said, x1, base, x1 - x0, col)
+            return
+        right = x1
         if when:
-            # it starts where the widest time so far did, so a time ticking down (19 s, 18 s:
-            # digits differ in width) only changes the end of it (#12)
-            w = max(min(int(measure(f.h2, when)) + 1, rr.width // 2), self.time_w)
+            w = max(min(int(measure(f.small, when)) + 1, (x1 - x0) // 2), self.time_w)
             self.time_w = w
-            text(c, f.h2, when, (right - w, rr.top + 10), theme.TEXT, maxw=w)
-            right -= w + 24
+            fit_line(c, when, (x1 - w, base), theme.TEXT, w, (f.small, f.tiny), bg=theme.BG, slot="act-time")
+            right -= w + 16
         else:
             self.time_w = 0
-        line, col = self.steady(self.state_line(o), now)
-        text(c, f.h2, line, (rr.left + 20, rr.top + 10), col, maxw=right - rr.left - 20)
-        counts = " · ".join(parts)
-        if counts:
-            marquee(c, f.small, counts, (rr.left + 20, rr.top + 46), theme.DIM, maxw=rr.width - 40, bg=theme.PANEL,
-                    slot="activity-head")
-        w = getattr(self.app, "work", None)
-        frac = o["frac"] if o["live"] or o["convs"] else w["n"] / w["total"] if w and w["total"] else None
-        if frac is not None:                     # the queue's bar (only a batch: its own), how far, in %
-            pct = "%.1f%%" % (frac * 100) if frac < 0.1 else "%d%%" % min(100, frac * 100)   # a big run's start moves too
-            pw = int(measure(f.small, "100%")) + 1
-            text(c, f.small, pct, (rr.right - 20 - int(measure(f.small, pct)) - 1, rr.bottom - 26), theme.DIM)
-            progress_bar(c, (rr.left + 20, rr.bottom - 18, rr.width - 52 - pw, 8), frac,
-                         theme.AMBER if col == theme.AMBER and (o["live"] or o["convs"]) else theme.ACCENT)
+        parts = self.counts(o)
+        if self.work_said and jobs:                # a batch in the background (with no rows, the hero says it)
+            parts = [said] + parts
+        quiet = not jobs and not o["convs"]            # (nothing at all: the hero says so)
+        room = right - x0
+        if parts and parts[0] == getattr(self, "_run", None) and rich_width(f, f.small, ", ".join(parts)) > room:
+            parts[0] = parts[0].split(" · ")[0]          # a big run short of room: how far along, not by platform
+        while len(parts) > 1 and rich_width(f, f.small, ", ".join(parts)) > room:
+            parts.pop()                                  # the least of the counts first
+        note = ", ".join(parts) or ("" if when or quiet else said)
+        if note and room > 40:
+            self.note_at(c, note, right, base, room, theme.DIM)
 
-    def draw(self, c):
-        now = time.time()
-        if now - self.conv_at > 1.0:
-            self.refresh()
-        jobs = self._drawing = self.view()
-        try:
-            self.follow(jobs)
-            if not jobs and self.focus == "list":
-                self.focus = "panel"
-            self.draw_head(c, self.outlook(now), now)
-            lst, pan = split(None, ACT_BODY)
-            self.draw_list(c, lst, jobs)
-            self.draw_panel(c, pan)
-        finally:
-            self._drawing = None
+    def note_at(self, c, s, right, y, room, color):
+        """s ending at right (small; tiny, then sliding, when it needs more than room)."""
+        f = self.f
+        w = rich_width(f, f.small, s)
+        x = right - w if w <= room else right - room
+        fit_line(c, s, (x, y), color, room, (f.small, f.tiny), bg=theme.BG, slot=("act-note", right))
 
-    def draw_list(self, c, lst, jobs):
-        f, fc = self.f, self._fc
-        # a download waiting for space says the same number as its row; otherwise the
-        # whole queue's shortfall, said as the queue's
-        Q = rommlib.Job.QUEUED
-        waits = max((j.short_space for j in jobs if j.state == Q and j.short_space), default=0)
-        note, ncol = (_("waiting for %s of space") % human_size(waits), theme.AMBER) if waits else \
-            (_("%s free") % human_size(fc["free"]), theme.FAINT) if fc["fits"] else \
-            (_("the queue needs %s more space") % human_size(fc["short"]), theme.AMBER)
-        on_list = self.focus == "list"
-        list_head(c, f, lst, _("Downloads"), note, ncol, color=theme.TEXT if on_list else theme.DIM)
-        y0 = lst.top + 44
-        if not jobs:
-            w = getattr(self.app, "work", None)     # (read once: the batch's thread ends it any time)
-            if w:                                   # a batch has no rows here: the card follows it (#13)
-                head = _("Nothing downloading")
-                body = work_text(w, "card")
+    # -- the hero
+    def record(self, j):
+        """The download's game: its list record, merged with RomM's whole one once that's here
+        (asked when the row has kept the focus DETAIL_WAIT seconds, one at a time; never per frame)."""
+        app, rom = self.app, j.rom
+        rid = rom.get("id")
+        if rid is None:
+            return rom
+        if self.__dict__.get("focus_since", (None,))[0] != rid:
+            self.focus_since = (rid, draw.NOW)
+        d = app.details.get(rid)
+        if d is None and app.platforms and draw.NOW - self.focus_since[1] >= self.DETAIL_WAIT:
+            d = app.detail(rom)
+        return dict(rom, **d) if d else rom
+
+    def job_meta(self, j):
+        """"PlayStation, to roms/psx" (and a multi-disc game's discs)."""
+        pl = self.app.platform_by_id.get(j.rom.get("platform_id")) or {}
+        parts = [pl.get("display_name") or pl.get("name") or self.app.system_name(j.system), _("to roms/%s") % j.system]
+        if j.group:
+            n = len(j.group.get("rom_ids") or [])
+            parts.append(_n("%d disc", "%d discs", n) % n)
+        return ", ".join(parts)
+
+    def extras(self, j):
+        """What detail() says beyond where the game goes and its discs (download hours, a retry's
+        reason, checksum OK, compressed): plain parts for the hero's state line."""
+        sub, scol = self.detail(j)
+        if scol != theme.FAINT:
+            return []
+        parts = sub.split(" · ")[1:]
+        return parts[1:] if j.group else parts
+
+    def job_state(self, j):
+        """(body or None, the hero's state line (mark, words, frac)) for a download: its progress,
+        speed and time while it downloads; what it waits for; where it went; why it failed (the
+        reason, or a warning, is the body then: it's what matters most)."""
+        J, d = rommlib.Job, self.app.downloader
+        st, col = self.status(j)
+        sub, scol = self.detail(j)
+        body = None
+        if scol in (theme.AMBER, theme.RED) and sub:
+            body = sub if sub[-1:] in ".!?" else sub + "."
+        frac = (j.done_bytes / j.total_bytes) if j.total_bytes else 0.0
+        more = self.extras(j)
+        if j.state == J.DOWNLOADING:
+            if col == theme.AMBER:                 # stalled
+                return body, ("busy", st, frac)
+            words = [_("Downloading %d%%") % (frac * 100)]
+            if j.speed:
+                if j.total_bytes:
+                    words.append(_("%s left") % time_left(max(0, j.total_bytes - j.done_bytes) / j.speed, about=False))
+                words.append((_("%s (slowed)") if d.speed_limit() else "%s") % ("%s/s" % human_size(j.speed)))
+            return body, ("busy", ", ".join(words), frac)
+        if j.state in (J.VERIFYING, J.EXTRACTING):
+            return body, ("busy", st, None)
+        if j.state == J.QUEUED:
+            return body, ("absent", ", ".join([st] + more), None)
+        if j.state == J.PAUSED:
+            return body, ("absent", _("Paused at %d%%") % (frac * 100), frac)
+        if j.state == J.DONE:
+            if st == _("Deleted"):
+                return body, ("absent", st, None)
+            if col == theme.GREEN:
+                return body, ("here", ", ".join([_("On this box, in roms/%s") % j.system] + more), None)
+            if st == _("Getting it ready"):
+                return body, ("busy", st, None)
+            return body, ("failed" if st == _("Not playable") else "here", st, None)
+        if j.state == J.FAILED:
+            return body, ("failed", _("Download failed"), None)
+        return body, ("absent", st, None)
+
+    def draw_hero(self, c, hero, jobs):
+        if self.focus == "list":
+            if jobs:
+                return self.hero_job(c, hero, jobs[min(self.sel, len(jobs) - 1)])
+            return self.hero_empty(c, hero)
+        self.hero_conv(c, hero, self.panel_item())
+
+    def hero_job(self, c, hero, j):
+        app = self.app
+        rec = self.record(j)
+        known = "merged_screenshots" in rec or app.details.get(j.rom.get("id")) is not None
+        shots = len(rommlib.screenshot_paths(rec)) if known else None
+        if j.rom.get("id") is not None:
+            game_art(c, app, j.rom, hero, shots, 0)
+        body, state = self.job_state(j)
+        title = (j.group.get("title") or j.label) if j.group else j.label
+        hero_words(c, self.f, hero, title, self.job_meta(j), body=body or rec.get("summary") or "", state=state,
+                   size="compact", slot="act-hero")
+
+    def hero_empty(self, c, hero):
+        """Nothing downloading: what Activity is for, and the room there is (or the batch running)."""
+        w = getattr(self.app, "work", None)        # (read once: the batch's thread ends it any time)
+        if w:
+            state = ("busy", work_label(w), w["n"] / w["total"] if w["total"] else None)
+        else:
+            room = max(0, rommlib.free_bytes() - rommlib.keep_free_bytes(self.app.cfg))
+            state = ("absent", _("%s free for downloads") % human_size(room), None)
+        hero_words(c, self.f, hero, _("Nothing downloading"), _("Games you download from RomM line up here"),
+                   body=_("They keep going while you play, and wait when the drive is short of room."),
+                   state=state, size="compact", slot="act-hero")
+
+    def compress_line(self):
+        """The door's line: how much Compress could make smaller, once the look is in."""
+        ok = [x for x in (self.compressible or []) if x.get("enabled")]
+        if ok:
+            return games_count(len(ok)) + ", " + _("%s could be smaller") % human_size(sum(x["size"] for x in ok))
+        return _("Pick games already here to make smaller")
+
+    def hero_conv(self, c, hero, it):
+        """The Compressing tab's focus: the conversion (what it becomes, how far), or the way into Compress."""
+        k = it["kind"]
+        f = self.f
+        if k == "more":
+            return hero_words(c, f, hero, _("Compress games already here"), self.compress_line(),
+                              body=_("Disc games are compressed here after they download, while nothing is playing."),
+                              size="compact", slot="act-hero")
+        if k == "held":
+            nq = len(self.queued())
+            return hero_words(c, f, hero, _("Compressing is paused"),
+                              _n("%s game waiting · {A} resumes", "%s games waiting · {A} resumes", nq) % "{:,}".format(nq),
+                              state=("absent", _("Compressing paused — it carries on where it stopped"), None),
+                              size="compact", slot="act-hero")
+        system = (it.get("task") or {}).get("system")
+        meta = ", ".join(([self.app.system_name(system)] if system else []) + [_("to %s") % self.mode(it)] +
+                         ([human_size(it["size"])] if it.get("size") else []))
+        if k == "running":
+            st, frac = conversion_status(it)
+            if self.held or ((it.get("cur") or {}).get("paused")):
+                state = ("absent", _("Paused at %d%%") % (frac * 100), frac)
             else:
-                head, body = _("No downloads yet"), _("Pick a game and press {A} to download it here.")
-            text(c, f.h3, head, (lst.centerx, y0 + 120), theme.DIM, "center")
-            for k, ln in enumerate(wrapped(f.body, body, lst.width - 40)[:3]):      # (a long one: lines under it)
-                text(c, f.body, ln, (lst.centerx, y0 + 160 + 26 * k), theme.FAINT, "center", maxw=lst.width - 40)
+                state = ("busy", st, frac)
+            body = None
+        else:
+            state = ("absent", sentence(self.wait_words(it)), None)
+            body = room_note(it) if it.get("wait") == "space" else None
+        hero_words(c, f, hero, self.conv_title(it), meta, body=body or "", state=state, size="compact",
+                   slot="act-hero")
+
+    @staticmethod
+    def wait_words(it):
+        return _("waits for %s") % it["tool"] if it.get("tool") else \
+            _("waits for space") if it.get("wait") == "space" else _("waits its turn")
+
+    # -- the Downloads tab
+    def row_state(self, j):
+        """A download's state column (spotlist.spot_row's state), exceptions only: a bar and how
+        far while it runs or unpacks; a wait in AMBER; a queued one nothing; the tick and where it
+        went when done; the needs-you mark and why when it failed."""
+        J, d = rommlib.Job, self.app.downloader
+        st, col = self.status(j)
+        if j.state == J.DOWNLOADING:
+            if col == theme.AMBER:                 # stalled
+                return ("words", st, theme.AMBER)
+            frac = (j.done_bytes / j.total_bytes) if j.total_bytes else 0.0
+            words = "%d%%" % (frac * 100)
+            if j.speed and j.total_bytes:
+                words += ", " + _("%s left") % time_left(max(0, j.total_bytes - j.done_bytes) / j.speed)
+            return ("bar", frac, _("%s (slowed)") % words if d.speed_limit() else words, theme.DIM)
+        if j.state in (J.VERIFYING, J.EXTRACTING):
+            if col == theme.AMBER and getattr(j, "unpack_wait", False):
+                return ("words", st, theme.AMBER)
+            return ("bar", 1.0, st, theme.DIM)
+        if j.state == J.QUEUED:
+            return ("words", st, theme.AMBER) if col == theme.AMBER else ()      # (queued: the norm, nothing said)
+        if j.state == J.PAUSED:
+            frac = (j.done_bytes / j.total_bytes) if j.total_bytes else 0.0
+            return ("words", _("Paused at %d%%") % (frac * 100), theme.DIM)
+        if j.state == J.DONE:
+            if col == theme.GREEN:
+                if self.chd_state(j) == "compressing":
+                    return ("words", _("Compressing"), theme.DIM)
+                return ("mark", "here", _("Done, in roms/%s") % j.system, theme.DIM)
+            return ("words", st, theme.AMBER if col == theme.AMBER else theme.DIM)
+        if j.state == J.FAILED:
+            why = _("Failed: %s") % short_reason(j.message) if j.message else ""
+            f = self.f
+            if not why or measure(f.small, why) > STATE_W_ACT - 22:     # (a long reason: the hero says it whole)
+                why = _("Failed")
+            return ("mark", "needs", why, theme.RED)
+        return ("words", st, theme.DIM)
+
+    def draw_list(self, c, top, jobs):
+        f, app = self.f, self.app
+        n = self.ROWS = rows_fit(top)
+        if not jobs:
+            text(c, f.body, _("Nothing failed or finished lately."), (M, top), theme.DIM)
+            r = pygame.Rect(M, top + f.body.get_height() / theme.K + 16, TEXT_W, door_h())
+            app.hit(r, self.compress)
+            door_row(c, f, r, True, _("Compress games already here"), self.compress_line(), slot="act-door")
             return
         self.sel = min(self.sel, len(jobs) - 1)
-        over = len(jobs) > self.ROWS
-        for i, r, on in self.row_rects(y0, x=lst.left, w=lst.width - (12 if over else 0), gap=6):
+        over = len(jobs) > n
+        for k, i in enumerate(self.visible(n)):
+            r = row_rect(top, k, x1=W - M - (12 if over else 0))
+            app.hit(r, lambda i=i: self.tap_row(i))
             j = jobs[i]
-            st, col = self.status(j)
-            sub, scol = self.detail(j)
 
-            def thumb(ctr, j=j, r=r):
-                return self.draw_pick(c, j, ctr) or bool(cover(c, self.app, j.rom, (ctr[0] - 17, r.top + 6, 34,
-                                                                                   r.height - 12), radius=4,
-                                                               label=False))
-            list_row(c, f, r, on and on_list, j.label, sub, st, col, sub_color=scol, mark=thumb, mark_w=62,
-                     box=theme.PANEL, aside=self.aside(c, j, col), slot="act-dl",
-                     label_color=None if on_list else (theme.TEXT if on else theme.DIM))
-            state_stripe(c, r, col)
+            def lead(c_, rr, j=j):
+                if not self.draw_pick(c_, j, (rr.left + 6 + COVER_W // 2, rr.centery)):
+                    cover_lead(app, j.rom)(c_, rr)
+            size = j.total_bytes or j.rom.get("fs_size_bytes") or 0
+            spot_row(c, f, r, i == self.sel, j.label, lead=lead, size=human_size(size) if size else "",
+                     meta=app.system_name(j.system), state=self.row_state(j), state_w=STATE_W_ACT, slot="act-dl")
         if over:
-            self.draw_scrollbar(c, lst.right - 4, y0)
+            scrollbar(c, (W - M - 4, top, 4, n * row_pitch() - ROW_GAP), n / len(jobs), self.sel / max(1, len(jobs) - 1))
 
-    def draw_panel(self, c, pan):
+    # -- the Compressing tab
+    def draw_panel(self, c, top):
         f, app = self.f, self.app
-        on_panel = self.focus == "panel"
         items = self.panel_items()
         self.psel = max(0, min(self.psel, len(items) - 1))
-        p = Panel(c, f, pan, app=app, key=self.psel, slot="act-panel")
-        last = len(items) - 1
-        p.card(_("Compress games…"), _("Pick games already here to make smaller"), on=on_panel and self.psel == last,
-               bottom=True, chevron=True, tap=lambda: self.tap_panel(last))
-        run = self.running()
-        cu = (run or {}).get("cur") or {}
-        why = "hold" if self.held else cu.get("paused") or ""
-        note = _v(PAUSED_WHY.get(why)) or (_("pauses while you play") if run or self.queued() else "")
-        p.head(_("Compressing"), note, theme.AMBER if why else theme.FAINT, color=theme.TEXT if on_panel else theme.DIM)
-        for i, it in enumerate(items[:-1]):
-            on = on_panel and i == self.psel
-            tap = lambda i=i: self.tap_panel(i)
-            k = it["kind"]
-            if k == "running":
-                st, frac = conversion_status(it)
-                if why:
-                    st = _("Paused at %d%%") % (frac * 100)
-                _r, room = p.card(self.conv_title(it), _("to %(format)s · %(state)s") % {"format": self.mode(it), "state": st}, on=on, h=62, more=52,
-                                 tap=tap, sub_color=theme.AMBER if why else theme.ACCENT_HI)
-                progress_bar(c, (room.left, room.top - 2, room.width, 6), frac, theme.AMBER if why else theme.ACCENT)
-                x = room.left
-                for tok, lab, fn in (("A", _("Resume") if self.held else _("Pause"), self.toggle_hold),
-                                     ("X", _("Stop"), lambda it=it: self.ask_stop(it))):
-                    cr = button_chip(c, f, (x, room.top + 10), tok, lab, hot=on)
-                    app.hit(cr, fn)
-                    x = cr.right + 8
-            elif k == "held":
-                nq = len(self.queued())
-                p.card(_("Compressing is paused"), _n("%s game waiting · {A} resumes", "%s games waiting · {A} resumes",
-                                                      nq) % "{:,}".format(nq),
-                       on=on, tap=tap, sub_color=theme.AMBER)
-            else:
-                wait = _("waits for %s") % it["tool"] if it.get("tool") else \
-                    _("waits for space") if it.get("wait") == "space" else _("waits its turn")
-                p.card(self.conv_title(it), _("to %(format)s · %(size)s · %(state)s") % {"format": self.mode(it), "size": human_size(it["size"]), "state": wait},
-                       on=on, tap=tap)
-        more = len(self.queued()) - sum(1 for it in items if it["kind"] == "queued")
-        if more > 0:
-            p.label(_n("+%s more waiting · {L2 R2} Conversions", "+%s more waiting · {L2 R2} Conversions", more)
-                    % "{:,}".format(more))
-        if len(items) == 1:
-            p.space(4)
-            p.prose(_("Nothing compressing. Disc games are compressed here after they download, while nothing "
-                      "is playing."), color=theme.FAINT, lines=3)
-        self.draw_lately(c, p)
-
-    def draw_lately(self, c, p):
-        done = [r for r in self.convs if r["kind"] in RESULT_COLOURS]
-        if not done or p.room() < T(24) + T(48):
+        n = rows_fit(top)
+        if len(items) == 1:                        # nothing compressing: say so, then the way into Compress
+            text(c, f.body, _("Nothing compressing."), (M, top), theme.DIM)
+            r = pygame.Rect(M, top + f.body.get_height() / theme.K + 16, TEXT_W, door_h())
+            app.hit(r, lambda: self.tap_panel(0))
+            door_row(c, f, r, True, _("Compress games already here"), self.compress_line(), slot="act-door")
+            self.draw_lately(c, r.bottom + 24, n - 2)
             return
-        p.space(4)
-        p.label(_("Lately"))
-        for r in done:
-            if p.room() < T(48):
+        if self.psel < self.pscroll:
+            self.pscroll = self.psel
+        elif self.psel >= self.pscroll + n:
+            self.pscroll = self.psel - n + 1
+        self.pscroll = max(0, min(self.pscroll, len(items) - n)) if len(items) > n else 0
+        shown = items[self.pscroll:self.pscroll + n]
+        for k, it in enumerate(shown):
+            i = self.pscroll + k
+            r = row_rect(top, k, x1=W - M - (12 if len(items) > n else 0))
+            app.hit(r, lambda i=i: self.tap_panel(i))
+            self.conv_row(c, r, it, i == self.psel)
+        if len(items) > n:
+            scrollbar(c, (W - M - 4, top, 4, n * row_pitch() - ROW_GAP), n / len(items),
+                      self.psel / max(1, len(items) - 1))
+        else:
+            self.draw_lately(c, top + len(items) * row_pitch() + 10, n - len(items))
+
+    def conv_row(self, c, r, it, on):
+        f, k = self.f, it["kind"]
+        if k == "more":
+            spot_row(c, f, r, on, _("Compress games already here"), sub=self.compress_line(), chevron_on=True,
+                     slot="act-conv")
+            return
+        if k == "held":
+            nq = len(self.queued())
+            spot_row(c, f, r, on, _("Compressing is paused"), lead=mark_lead("absent"),
+                     state=("words", _n("%s game waiting", "%s games waiting", nq) % "{:,}".format(nq), theme.AMBER),
+                     state_w=STATE_W_ACT, slot="act-conv")
+            return
+        system = (it.get("task") or {}).get("system")
+        meta = _("to %s") % self.mode(it)
+        if k == "running":
+            st, frac = conversion_status(it)
+            paused = self.held or (it.get("cur") or {}).get("paused")
+            left = conversion_left(it)
+            words = "%d%%" % (frac * 100) + (", " + _("%s left") % time_left(left) if left is not None else "")
+            state = ("words", _("Paused at %d%%") % (frac * 100), theme.AMBER) if paused else \
+                ("bar", frac, words, theme.DIM)
+        else:
+            wait = it.get("tool") or it.get("wait") == "space"
+            state = ("words", sentence(self.wait_words(it)), theme.AMBER if wait else theme.DIM)
+        spot_row(c, f, r, on, self.conv_title(it), lead=mark_lead("busy" if k == "running" else "absent"),
+                 size=human_size(it["size"]) if it.get("size") else "",
+                 meta=", ".join(([self.app.system_name(system)] if system else []) + [meta]),
+                 state=state, state_w=STATE_W_ACT, slot="act-conv")
+
+    def draw_lately(self, c, y, room):
+        """What finished lately (done, failed, skipped), under the queue while there's room: rows
+        that only say (Conversions, L2 R2, acts on them)."""
+        done = [r for r in self.convs if r["kind"] in RESULT_COLOURS]
+        if not done or room < 2:
+            return
+        f = self.f
+        text(c, f.small, _("Lately"), (M, y), theme.DIM)
+        y += f.small.get_height() / theme.K + 8
+        for k, r in enumerate(done[:room - 1]):
+            rr = pygame.Rect(M, y + k * row_pitch(), W - 2 * M, T(ROW_H))
+            if rr.bottom > CONTENT_BOTTOM:
                 break
-            word, col = _v(RESULT_LABELS[r["kind"]]), getattr(theme, RESULT_COLOURS[r["kind"]])
-            sub = result_line(r, self.mode(r))
-            box = pygame.Rect(p.x - 12, p.y, p.w + 24, T(48) - 2)
-            list_row(c, self.f, box, False, self.conv_title(r), sub, word, col, mark_w=40,
-                     mark=lambda ctr, col=col: circle(c, col, (ctr[0] + 2, ctr[1] - T(10)), 5) or True,
-                     slot="act-lately")
-            p.space(T(48))
+            kind = r["kind"]
+            word, col = _v(RESULT_LABELS[kind]), getattr(theme, RESULT_COLOURS[kind])
+            spot_row(c, f, rr, False, self.conv_title(r), lead=mark_lead({"ok": "here", "failed": "needs"}.get(kind, "absent")),
+                     meta=result_line(r, self.mode(r)), state=("words", word, col if kind != "ok" else theme.DIM),
+                     state_w=STATE_W, slot="act-lately")
+
 
     @staticmethod
     def conv_title(r):

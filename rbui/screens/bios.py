@@ -7,7 +7,7 @@ from rbui import theme
 from rbui.theme import H, W
 from rbui.draw import measure, text
 from rbui.screens.base import ListScreen
-from rbui.screens.box_data import bios_pill, bios_rows
+from rbui.screens.box_data import bios_pill, bios_rows, focus_wanted
 from rbui.modals import Confirm
 from rbui.widgets.layout import Panel, ROWS_TOP, hint_actions, list_row, need_width, split
 from rbui.widgets.hero import day
@@ -33,6 +33,7 @@ class BiosScreen(ListScreen):
         def loaded(rows):
             self.items = rows
             self.clamp(scroll=True)
+            focus_wanted(self)
         self.load_error = None
         app.bg(lambda: bios_rows(app), loaded, self.load_failed("items"))
 

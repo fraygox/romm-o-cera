@@ -124,6 +124,64 @@ def test_search_hints_follow_the_input(app, rb, monkeypatch):
     assert ("TYPE", "Letters") in sc.hints()
 
 
+def test_search_lives_in_its_own_module_and_game_lists_still_find_it(rb):
+    import rbui.screens.games as games
+    import rbui.screens.search as search
+    assert games.SearchScreen is search.SearchScreen is rb.SearchScreen
+
+
+def test_search_says_what_it_shows_in_every_state(app, rb, monkeypatch):
+    """Under 2 characters, asked, the matches, none found, a failed look, RomM offline: each its
+    own words, the failure never shown as "none found"."""
+    sc = rb.SearchScreen(app)
+    app.push(sc)
+    assert sc.state() == "short" and sc.searching() == "Searching all games in RomM"
+    sc.query, sc.pending_at = "zzq", 1
+    assert sc.state() == "waiting"
+    monkeypatch.setattr(app.api, "roms", lambda **kw: {"items": [], "total": 0})
+    sc.live_preview()
+    assert sc.state() == "none" and sc.preview_q == "zzq"
+    app.draw()
+
+    def boom(**kw):
+        raise rommlib.RommError("RomM didn't answer in time")
+    monkeypatch.setattr(app.api, "roms", boom)
+    sc.pending_at = 1
+    sc.live_preview()
+    assert sc.state() == "failed" and "answer" in sc.preview_error
+    app.draw()
+    monkeypatch.setattr(app.api, "roms", lambda **kw: {"items": [_rom(1, "Zzq Racer")], "total": 1})
+    sc.pending_at = 1
+    sc.live_preview()
+    assert sc.state() == "matches" and sc.preview_q == "zzq" and sc.preview_error is None
+    app.draw()
+    sc.preview, sc.preview_total = [], None
+    app.platforms, app.error = [], "Connection refused"
+    assert sc.state() == "offline"
+    app.draw()
+
+
+def test_a_platform_search_says_where_it_looks(app, rb):
+    sc = rb.SearchScreen(app, platform=app.platform_by_id[7])
+    assert sc.searching() == "Searching PlayStation" and sc.crumbs() == ["Search", "PlayStation"]
+
+
+def test_search_shows_fewer_matches_at_larger_text_and_focus_stays_on_one_shown(app, rb, monkeypatch):
+    sc = rb.SearchScreen(app)
+    app.push(sc)
+    sc.query = "lorem"
+    sc.preview, sc.preview_total = [_rom(i, "Lorem %d" % i) for i in range(8)], 8
+    assert sc.fit_n() == 8
+    monkeypatch.setattr(rb.theme, "TEXT_SCALE", 1.3)
+    n = sc.fit_n()
+    assert 1 <= n < 8 and sc.match_y(n - 1) + rb.theme.T(48) <= 662
+    sc.match_n = n
+    sc.pick = 0
+    for _ in range(10):
+        sc.action("down")
+    assert sc.pick == n - 1
+
+
 # ------------------------------------------------------------ the menu of a game on the box
 
 def test_manage_menu_deletes_after_a_confirm_or_downloads_again(app, rb, monkeypatch):

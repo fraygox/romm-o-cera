@@ -7,6 +7,7 @@ import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import theme
+from rbui.theme import T
 from rbui.draw import hatch, measure, meter, rrect, text
 from rbui.widgets.hero import day, time_left
 
@@ -218,7 +219,7 @@ def space_bar(surf, fonts, rect, parts, total, free, keep, cols=2, legend=True):
     ly = y + h + 16
     for i, (lab, n, col) in enumerate(items):
         colw = widths[i % cols]
-        lx, yy = x + starts[i % cols], ly + (i // cols) * 28
+        lx, yy = x + starts[i % cols], ly + (i // cols) * T(28)
         sw = pygame.Rect(lx, yy + 3, 14, 14)
         if col == "hatch":
             rrect(surf, theme.BG2, sw, 4)
@@ -231,7 +232,7 @@ def space_bar(surf, fonts, rect, parts, total, free, keep, cols=2, legend=True):
         size = human_size(n)
         text(surf, fonts.small, size, (lx + colw - 28, yy), theme.TEXT, "topright")
         text(surf, fonts.small, lab, (lx + 24, yy), theme.DIM, maxw=colw - 64 - measure(fonts.small, size))
-    return ly + ((len(items) + cols - 1) // cols) * 28
+    return ly + ((len(items) + cols - 1) // cols) * T(28)
 
 
 def bios_rows(app):
@@ -310,6 +311,20 @@ def bios_pill(it):
                 ", ".join(os.path.basename(m["file"]) for m, _o in it["offers"][:4]))
     return (_n("%d missing, not in RomM", "%d missing, not in RomM", nmiss) % nmiss, theme.AMBER,
             ", ".join(os.path.basename(m["file"]) for m in it["missing"][:4]))
+
+
+def focus_wanted(scr):
+    """A list opened on one of its rows (On this box's A): once its rows are in, sel on the first
+    that scr.want(row) is true of, in view; then want is forgotten."""
+    want = getattr(scr, "want", None)
+    if want is None:
+        return
+    scr.want = None
+    for i, row in enumerate(scr.listed()):
+        if want(row):
+            scr.sel = scr.base + i
+            scr.scroll = max(0, i - 2)
+            return
 
 
 def games_count(n):

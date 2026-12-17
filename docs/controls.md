@@ -57,7 +57,7 @@ L/R do, Esc goes back. The letters type there, so **F2** stands in for Y
   dialog's button, a setting in the section you opened) is ignored for a
   moment, so a double tap never deletes or changes anything by itself.
 - Everything else takes one tap: Home's pills (Search, Platforms, Settings…),
-  platform cards, On this box's rows, Space's tiles, Settings' sections and
+  platform cards, On this box's tabs, Space's tiles, Settings' sections and
   rows, menu entries, keyboard keys and dialog buttons.
 - Tap a button in the hint bar to press it, including **Home** and
   **Activity** at its right end.
@@ -136,10 +136,10 @@ A question shows its buttons: **A** for what it offers ("Download",
 | Backlog | The game's page | Actions: download my backlog, free up space | Download my backlog | |
 | Search keyboard | Type the key | Delete | Space | |
 | Text fields | Type the key | Delete | Shift | |
-| Activity (downloads) | That download's options (a finished game: Play now) | Actions: pause or resume all, retry the failed, check the platforms downloaded to, clear finished, pick several | Clear finished | Conversions |
-| Activity (compressing) | Pause or resume; a queued one: convert next; Compress games | Stop this one; a queued one: take it out | Compress games | Conversions |
+| Activity (downloads; LB RB: the tabs) | That download's options (a finished game: Play now; nothing downloading: Compress games) | Actions: pause or resume all, retry the failed, check the platforms downloaded to, clear finished, pick several | Clear finished | Conversions |
+| Activity (compressing; LB RB: the tabs) | Pause or resume; a queued one: convert next; Compress games | Stop this one; a queued one: take it out | Compress games | Conversions |
 | Conversions | Options: convert next, remove from the queue, try again | Start now | Clear finished | |
-| On this box | Open | | | |
+| On this box | Open the row in its section's screen (LB RB: the tabs) | | | |
 | Games from RomM | The game's page (play now; X: delete, download again, more like this) | Actions: sort, pick several | Sort | A–Z (by name) |
 | Space | Open / free up space in that system | | | |
 | Free up space | Pick | Actions: delete picked, pick enough to free 10–100 GB, sort | Sort | A–Z (by name) |
@@ -173,8 +173,8 @@ A few screens use more buttons:
   On a keyboard, just type, and Enter does the verb.
 - **Search**: move right past the end of a keyboard row (or left past its
   start) to reach the top matches beside it; there up/down pick one, A
-  opens it (a game already on the box opens its menu: play now, delete or
-  download again), and B or left/right go back to the keyboard.
+  opens its page, and B or left/right go back to the keyboard. A tap on a
+  match opens it too.
 - **Text fields** (server address, API token): Y is Shift, **Start** saves
   and B cancels. The pairing code has no Shift, and **Start** pairs.
 - **Home**: **L** and **R** switch the tabs (Playing, For you, New in RomM,
