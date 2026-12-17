@@ -55,3 +55,43 @@ def test_without_fallback_fonts_text_still_draws(rb):
     f = pygame.font.Font(os.path.join(rb.APP_DIR, "fonts", "Rubik-Regular.ttf"), 20)
     assert rb._runs(f, "배틀 Λ") == [(f, "배틀 Λ")]   # never made by Fonts: as is
     assert rb.render(f, "배틀", (255, 255, 255)).get_width() > 0
+
+
+def test_hangul_comes_from_the_korean_font_before_another_that_claims_it(fonts, monkeypatch):
+    """Droid (the CJK fallback, before the Korean font) has some Hangul syllables and draws
+    several wrong: 감 as 가 and a loose ㅁ."""
+    rb, main, fb, free = fonts
+    import pygame
+    medium = os.path.join(rb.APP_DIR, "fonts", "Rubik-Medium.ttf")
+    korean = pygame.font.Font(medium, 20)
+    rb.FONT_PATH[korean] = medium
+    monkeypatch.setattr(rb.draw, "HANGUL_FONTS", [medium])
+    rb.draw._HAS.update({(rb.FONT_PATH[main], "감"): False, (free, "감"): True, (medium, "감"): True,
+                         (free, "日"): True, (medium, "日"): False})
+    assert rb.draw._font_for(main, [fb, korean], "감") is korean
+    assert rb.draw._font_for(main, [fb, korean], "日") is fb
+
+
+def test_a_cjk_sentence_wraps_between_characters_and_keeps_numbers_and_words_whole(fonts):
+    """whole_words keeps a Latin word whole (or cuts it with "…"), but a CJK run has no spaces: it
+    breaks between characters, never inside "RomM" or "542.5 MB", and no line starts with 、 or 。"""
+    rb, main, fb, free = fonts
+    s = "Amber Rallyを削除します。約542.5 MB空きます。すべてのファイルがroms/から削除され、RomMのセーブは保持されます。"
+    for width in (120, 160, 200, 260, 330):
+        lines = rb.draw.wrap(main, s, width, whole_words=True)
+        assert "".join(lines).replace(" ", "") == s.replace(" ", ""), (width, lines)    # nothing cut
+        assert all(rb.measure(main, ln) <= width for ln in lines), (width, lines)
+        assert all(ln[0] not in "、。" for ln in lines), (width, lines)
+        joined = "\n".join(lines)
+        assert "Rom\nM" not in joined and "542.5\nMB" not in joined and "542\n" not in joined, (width, lines)
+    assert rb.draw.join_lines(["すべてのファイ", "ルが", "Amber", "Rally"]) == "すべてのファイルが Amber Rally"
+
+
+def test_korean_wraps_by_words(fonts):
+    """Korean puts spaces between its words: it wraps there, never inside one (검|사에서)."""
+    rb, main, fb, free = fonts
+    s = "확인이 필요한 게임 2개: 손상 1개, 1개가 RomM과 다릅니다. 검사에서 할 일을 안내합니다."
+    for width in (150, 220, 300):
+        lines = rb.draw.wrap(main, s, width, whole_words=True)
+        assert " ".join(lines) == s, (width, lines)
+    assert rb.draw.join_lines(["다릅니다.", "검사에서"]) == "다릅니다. 검사에서"

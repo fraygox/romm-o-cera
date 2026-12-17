@@ -8,7 +8,7 @@ import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import APP_NAME, pads, server, theme
 from rbui.theme import S, T, THEMES, W
-from rbui.draw import hline, measure, rich_text, scrollbar, text
+from rbui.draw import fit_line, hline, measure, rich_text, scrollbar, text
 from rbui.pads import style_from_names, STYLE_NAMES
 from rbui.sfx import STYLES as SOUND_STYLES
 from rbui.screens.base import Screen
@@ -72,7 +72,7 @@ class SettingsScreen(Screen):
         "Downloads": (N_("When, how fast and how much room"), "hours"),
         "Metadata": (N_("What EmulationStation gets for a game"), "esimage"),
         "Disc compression": (N_("CHD, RVZ, 3DS, Xbox, Wii U, PS3 and PS4"), None),
-        "Appearance": (N_("Theme, and the size of the text and tiles"), "theme"),
+        "Appearance": (N_("Theme, text size and how lists look"), "theme"),
         "Sounds": (N_("Their style, and how loud they are"), "soundstyle"),
         "Performance": (N_("GPU, frame rate and the cover cache"), ""),
         "Help": (N_("BIOS check, documentation, credits, reset"), ""),
@@ -106,7 +106,7 @@ class SettingsScreen(Screen):
             return self.frame_items
         cfg = self.app.cfg
         tok = cfg["token"] or ""
-        masked = (tok[:4] + "…" + tok[-4:]) if len(tok) > 10 else (_("set") if tok else _("not set"))
+        masked = (tok[:4] + "…" + tok[-4:]) if len(tok) > 10 else (_("Set") if tok else _("Not set"))
         tls = rommlib.norm_verify(cfg["verify_tls"])
         tls_s = switch_value("on" if tls else "off") if isinstance(tls, bool) else _("CA: %s") % os.path.basename(tls)
         arcade = dict(cfg["platform_map"] or {}).get("arcade") or rommlib.PLATFORM_MAP["arcade"]
@@ -935,8 +935,8 @@ class SettingsScreen(Screen):
             rommlib.PROJECT_URL.replace("https://", "")
         text(c, f.small, upd, (x, y + step), theme.BLUE if self.app.update_tag else theme.DIM, maxw=x1 - x)
         n = len(self.app.platforms)
-        text(c, f.small, _n("%(status)s · %(n)d platform", "%(status)s · %(n)d platforms", n) % {"status": self.app.error or self.app.status_label(), "n": n},
-             (x, y + 2 * step), theme.DIM, maxw=x1 - x)
+        fit_line(c, _n("%(status)s · %(n)d platform", "%(status)s · %(n)d platforms", n) % {"status": self.app.error or self.app.status_label(), "n": n},
+                 (x, y + 2 * step), theme.DIM, x1 - x, (f.small, f.tiny), bg=theme.BG, slot=("about", "state"))
         rich_text(c, self.f, f.small, _("Alt+F4 exits") if pads.INPUT_MODE["kb"] else _("Hotkey + {START} exits"),
                   (x, y + 3 * step), theme.DIM)
         return a - 16

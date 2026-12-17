@@ -328,111 +328,7 @@ def test_audit_moves_only_once_the_check_is_done(app, rb):
     assert scr.cancel.is_set() and app.stack[-1] is not scr
 
 
-# -- tiles above a list (Space, Check), Downloads, Collections, game lists ----------------
-
-def _tile_script(rows):
-    return (["left", "left", "right", "l1", "r1", "up", "down"] + ["down"] * (rows + 1) + ["r1"] * 3 +
-            ["left", "l1"] + ["up"] * 3 + ["l1"] * 4 + ["up", "up", "right", "down", "up"])
-
-
-def _systems(n):
-    return [{"system": "s%02d" % i, "ours": n - i, "other": 1, "media": 0, "total": n - i + 1} for i in range(n)]
-
-
-def _space(rb, app, n):
-    scr = rb.SpaceScreen(app)
-    app.push(scr)
-    scr.leftovers = []
-    scr._loaded(_systems(n))
-    return scr
-
-
-def _check(rb, app, n, monkeypatch):
-    found = _findings(n)
-    monkeypatch.setattr(rb.rommlib, "load_audit", lambda: {"findings": found, "stats": {"checked": n},
-                                                           "time": 0, "deep": False})
-    scr = rb.CheckScreen(app)
-    app.push(scr)
-    return scr
-
-
-# name: (tiles, ROWS, first row's y, ROW_H, gap)
-TILED = {"SpaceScreen": (2, 6, 326, 54, 4)}
-
-# (sel, scroll) after each step of _tile_script, on 3 * ROWS + 2 rows
-TRACE_TILED = {
-    "SpaceScreen": [(1, 0), (0, 0), (1, 0), (1, 0), (1, 0), (1, 0), (2, 0), (3, 0), (4, 0), (5, 0), (6, 0),
-                    (7, 0), (8, 1), (9, 2), (15, 8), (21, 14), (21, 14), (15, 13), (9, 7), (8, 6),
-                    (7, 5), (6, 4), (2, 0), (2, 0), (2, 0), (2, 0), (0, 0), (0, 0), (1, 0), (2, 0), (0, 0)],
-    "CheckScreen": [(0, 0), (0, 0), (1, 0), (1, 0), (1, 0), (1, 0), (3, 0), (4, 0), (5, 0), (6, 0), (7, 0),
-                    (8, 0), (9, 0), (10, 1), (11, 2), (18, 9), (25, 16), (25, 16), (18, 15), (11, 8),
-                    (10, 7), (9, 6), (8, 5), (3, 0), (3, 0), (3, 0), (3, 0), (0, 0), (0, 0), (1, 0),
-                    (3, 0), (0, 0)],
-}
-
-
-@pytest.mark.parametrize("name", sorted(TILED))
-def test_tiles_then_rows_move_page_and_scroll(app, rb, name, monkeypatch):
-    """Left/right among the tiles (Space's two swap, Check's three stop at the
-    ends), down into the rows, up from the first row to tile 0, L/R (and
-    left/right in the rows) page only in the rows; rows tap at i + tiles,
-    the first tap selecting."""
-    tiles, rows, y0, rh, gap = TILED[name]
-    n = 3 * rows + 2
-    scr = _space(rb, app, n) if name == "SpaceScreen" else _check(rb, app, n, monkeypatch)
-    rects = _frame(app, scr)
-    assert rects[tiles:] == [(48, y0 + k * rh, rb.W - 96, rh - gap) for k in range(rows)]
-    seen = []
-    for a in _tile_script(rows):
-        scr.action(a)
-        rects = _frame(app, scr)
-        seen.append((scr.sel, scr.scroll))
-        assert 0 <= scr.sel <= tiles + n - 1
-        if scr.sel >= tiles:
-            assert scr.scroll <= scr.sel - tiles < scr.scroll + rows
-        vis = min(rows, n - scr.scroll)
-        assert rects[tiles:] == [(48, y0 + k * rh, rb.W - 96, rh - gap) for k in range(vis)]
-    assert seen == TRACE_TILED[name]
-    opened = []
-    monkeypatch.setattr(scr, "action", opened.append)
-    pt = (rb.W // 2, y0 + 2 * rh + rh // 2)
-    app.tap(pt)
-    assert scr.sel == tiles + scr.scroll + 2 and opened == []
-    app.tap(pt)
-    assert opened == ["ok"]
-    app.tap((rects[1][0] + 5, rects[1][1] + 5))
-    assert scr.sel == 1 and opened == ["ok", "ok"]          # a tile opens at once
-
-
-@pytest.mark.parametrize("name", sorted(TILED))
-def test_tiles_reload_and_empty_rows(app, rb, name, monkeypatch):
-    """A shorter list after a reload: sel onto its last row, or onto the last
-    tile when nothing's left; then only the tiles move."""
-    tiles, rows = TILED[name][:2]
-    if name == "SpaceScreen":
-        scr = _space(rb, app, 3 * rows)
-        reload = lambda m: scr._loaded(_systems(m))
-    else:
-        scr = _check(rb, app, 3 * rows, monkeypatch)
-
-        def reload(m):
-            found = _findings(m)
-            monkeypatch.setattr(rb.rommlib, "load_audit", lambda: {"findings": found, "stats": {}, "time": 0})
-            scr.enter()
-    for a in ["down"] + ["r1"] * 4:
-        scr.action(a)
-    _frame(app, scr)
-    assert scr.sel == tiles + 3 * rows - 1
-    reload(5)
-    assert scr.sel == tiles + 4
-    reload(0)
-    assert scr.sel == tiles - 1
-    for a in ("down", "r1", "l1"):
-        scr.action(a)
-        assert scr.sel == tiles - 1
-    scr.action("up")
-    assert scr.sel == tiles - 1                              # on a tile: up stays
-
+# -- Downloads, Collections, game lists ----------------
 
 def _jobs(rb, app, n, paused=0):
     J = rb.rommlib.Job
@@ -616,7 +512,7 @@ def test_every_list_picks_several_the_same_way(app, rb, name, monkeypatch):
     scr = _picking(rb, app, name, 12, monkeypatch)
     app.push(scr)
     _frame(app, scr)
-    assert ("X", "Actions") in scr.hints() and not scr.picking
+    assert dict(scr.hints())["X"] in ("Actions", "Actions · View") and not scr.picking     # (a list with looks names View)
     scr.action("x")
     labels = [e[0] for e in app.modal.entries if e]
     k = next(i for i, e in enumerate(app.modal.entries) if e and e[0].startswith("Pick several"))
@@ -819,9 +715,9 @@ def test_games_from_romm_sorts_and_offers_the_game_list_menu(app, rb, monkeypatc
     assert [i["id"] for i in scr.items] == [0, 1, 2] and ("Y", "Newest first") in scr.hints()
     scr.action("ok")                                      # RomM's record not here yet: delete only
     m = app.modal
-    assert [(e[0], bool(e[2])) for e in m.entries if e] == [("More like this", False), ("Delete from this box", True),
-                                                             ("Download again", False)]
-    assert m.entries[3][1] == "Looking it up in RomM…"
+    assert [(e[0], bool(e[2])) for e in m.entries if e] == [("More like this", False), ("Download again", False),
+                                                             ("Delete from this box", True)]
+    assert m.entries[1][1] == "Looking it up in RomM…"
     app.modal = None
     _frame(app, scr)
     recs[0] = {"id": 0, "name": "Game B", "fs_name": "Game B.gba", "platform_id": 1, "fs_size_bytes": 5}

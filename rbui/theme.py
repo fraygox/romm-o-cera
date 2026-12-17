@@ -223,12 +223,32 @@ MUTED_FLOORS = {"DIM": (8.0, 5.5), "FAINT": (5.5, 4.5)}
 # keeps the theme's hue) while TEXT on it keeps FOCUS_FLOOR[1]; a light theme's fill differs by hue
 # and is kept as it is.
 FOCUS_FLOOR = (1.6, 7.0)
+# A light theme's rows: a step darker than the page (PANEL at least LIGHT_ROWS[0] off BG, toward
+# TEXT), so a list reads as rows from across a room; the focused fill then a step deeper again
+# (PANEL_HI at LIGHT_ROWS[1] off PANEL, toward ACCENT) while TEXT on it keeps FOCUS_FLOOR[1].
+LIGHT_ROWS = (1.12, 1.2)
 
 
 def focusable(p):
-    """Palette p with its PANEL_HI at FOCUS_FLOOR (a dark theme's; a light theme's as it is)."""
+    """Palette p with its PANEL_HI at FOCUS_FLOOR (a dark theme's; a light theme's rows a step
+    under the page, LIGHT_ROWS)."""
     p = dict(p)
     if luminance(p["BG"]) > 0.5:
+        for _i in range(60):
+            if luminance(p["PANEL"]) < luminance(p["BG"]) and contrast(p["PANEL"], p["BG"]) >= LIGHT_ROWS[0]:
+                break
+            nxt = mix(p["PANEL"], p["TEXT"], 0.01)
+            if contrast(p["TEXT"], nxt) < 12 or min(contrast(p[k], nxt) for k in ("RED", "GREEN", "AMBER", "BLUE")) < 4.5:
+                break                           # (never at the cost of the text or a status colour on a row)
+            p["PANEL"] = nxt
+        for _i in range(60):
+            if luminance(p["PANEL_HI"]) < luminance(p["PANEL"]) and \
+                    contrast(p["PANEL_HI"], p["PANEL"]) >= LIGHT_ROWS[1]:
+                break
+            nxt = mix(p["PANEL_HI"], p["ACCENT"], 0.04)
+            if contrast(p["TEXT"], nxt) < FOCUS_FLOOR[1]:
+                break
+            p["PANEL_HI"] = nxt
         return p
     for _i in range(60):
         if contrast(p["PANEL_HI"], p["PANEL"]) >= FOCUS_FLOOR[0]:
@@ -461,7 +481,7 @@ def hue_name(hue):
 
 
 def _muted_to_floors():
-    """Every theme's DIM and FAINT at MUTED_FLOORS (stored in its palette, so a theme reads the
+    """Every theme's DIM and FAINT at MUTED_FLOORS, its rows at LIGHT_ROWS (stored in its palette, so a theme reads the
     same wherever it's drawn: the app, the picker's cards)."""
     global _DEFAULT_PALETTE
     _DEFAULT_PALETTE = readable(_DEFAULT_PALETTE)
@@ -469,7 +489,7 @@ def _muted_to_floors():
     for _key, (_label, own) in THEMES.items():
         full = dict(_DEFAULT_PALETTE, **own)
         got = readable(full)
-        own.update({k: got[k] for k in tuple(MUTED_FLOORS) + ("PANEL_HI",) if got[k] != full[k]})
+        own.update({k: got[k] for k in tuple(MUTED_FLOORS) + ("PANEL", "PANEL_HI") if got[k] != full[k]})
 
 
 _muted_to_floors()

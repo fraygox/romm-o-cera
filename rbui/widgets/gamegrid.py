@@ -211,6 +211,10 @@ def game_row(c, app, rom, rect, focused, exc, col="", picked=None, slot="game-ro
         if exc[1]:
             text(c, f.small, exc[1], (sx + mark_room(), cy), theme.TEXT if kind == "here" else theme.DIM, "midleft",
                  maxw=STATE_W - mark_room() - 4)
+    elif kind == "busy" and (len(exc) < 3 or exc[2] is None):      # busy with no measure: the mark, its words
+        state_mark(c, "busy", (sx + mark_r(), cy))
+        fit_line(c, exc[1], (sx + mark_room(), cy), theme.DIM, STATE_W - mark_room() - 4, (f.small, f.tiny), "midleft",
+                 bg=bg, slot=(slot, "busy", rom["id"]))
     elif kind == "busy":
         meter(c, (sx, cy - 2, 90, 4), [(max(0.0, min(1.0, exc[2] or 0.0)), theme.BLUE)])
         fit_line(c, exc[1], (sx + 100, cy), theme.DIM, STATE_W - 104, (f.small, f.tiny), "midleft", bg=bg,
@@ -251,7 +255,10 @@ SHORT_PLATFORMS = {"Nintendo Entertainment System": "NES", "Super Nintendo Enter
                    "Sega Master System": "Master System", "TurboGrafx-16/PC Engine": "PC Engine",
                    "PC Engine/TurboGrafx-16": "PC Engine", "Nintendo Switch": "Switch", "Nintendo 64": "N64",
                    "Nintendo GameCube": "GameCube", "Nintendo DS": "DS", "Nintendo 3DS": "3DS",
-                   "Sony PlayStation": "PlayStation", "PlayStation Portable": "PSP", "Sega Dreamcast": "Dreamcast",
+                   "Sony PlayStation": "PS1", "PlayStation": "PS1", "PlayStation 2": "PS2",
+                   "Sony PlayStation 2": "PS2", "PlayStation 3": "PS3", "Sony PlayStation 3": "PS3",
+                   "PlayStation 4": "PS4", "Sony PlayStation 4": "PS4", "PlayStation Vita": "PS Vita",
+                   "PlayStation Portable": "PSP", "Sony PlayStation Portable": "PSP", "Sega Dreamcast": "Dreamcast",
                    "Sega Saturn": "Saturn", "Sega Game Gear": "Game Gear", "Neo Geo Pocket Color": "NGPC"}
 
 

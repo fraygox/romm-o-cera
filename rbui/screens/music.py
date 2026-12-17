@@ -288,7 +288,7 @@ class MusicScreen(ListScreen):
         res = m["result"] or {}
         cap = app.cfg["menu_music_cap_gb"]
         if not app.cfg["menu_music"] and not st["tracks"]:
-            head = (_("Off. Batocera's own songs play in the menus"), theme.DIM)
+            head = (_("Batocera's own songs play in the menus"), theme.DIM)
         elif cap:
             head = (_("%(tracks)s in the menus · %(size)s of %(limit)s") % {"tracks": plural_tracks(st["tracks"]), "size": human_size(st["bytes"]), "limit": cap_label(cap)},
                     theme.DIM)

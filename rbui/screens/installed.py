@@ -14,7 +14,7 @@ from rbui.screens.versions import also, also_line
 from rbui.screens.box_data import (RESULT_LABELS, conversion_rows, conversion_status, focus_wanted, installed_games,
                                    work_begin, work_end, work_step,
                                    reason, result_line, room_note)
-from rbui.modals import ActionMenu, Confirm, danger_row, deletes_sentence, ManageMenu, playlists_note
+from rbui.modals import ActionMenu, again_row, Confirm, danger_row, ManageMenu, playlists_note, what_goes
 from rbui.widgets import toolpage
 from rbui.widgets.toolpage import message, row as list_row, ROW_GAP, ROWS_TOP, Side, split
 from rbui.widgets.hero import day, rom_year
@@ -145,9 +145,9 @@ class InstalledScreen(ListScreen):
             app.space_freed()
             self.load()
         app.modal = Confirm(app, _n("Delete %s game?", "Delete %s games?", len(items)) % "{:,}".format(len(items)),
-                            deletes_sentence([it.get("name") for it in items]) +
-                            _("Frees about %s. Every file and disc of them goes from roms/; saves and states are "
-                              "kept.") % human_size(size), _("Delete %s") % "{:,}".format(len(items)),
+                            _("Deletes %(names)s from this box (%(size)s). Saves and states are kept; download them "
+                              "again any time.") % {"names": what_goes([it.get("name") for it in items]),
+                                                    "size": human_size(size)}, _("Delete %s") % "{:,}".format(len(items)),
                             lambda: work_begin(app, "Deleting", len(items)) and
                             app.bg(run, done, lambda e: (app.toast(str(e), theme.RED), self.load())), danger=True)
 
@@ -182,7 +182,7 @@ class InstalledScreen(ListScreen):
         app.modal = ActionMenu(app, it["name"], [
             (_("More like this"), why, None),
             danger_row(_("Delete from this box"), _("Frees %s") % human_size(it["size"]), lambda: self.ask_delete(it)),
-            danger_row(_("Download again"), why, None)])
+            again_row(_("Download again"), why, None)])
 
     def action(self, a):
         if not self.items:

@@ -205,6 +205,12 @@ def _wide(ch):
     return ord(ch) >= 0x2E80        # CJK, kana, hangul, fullwidth forms
 
 
+def _unspaced(ch):
+    """A character of a script written without spaces (Chinese, Japanese): a line may break
+    beside it. Korean has spaces between its words."""
+    return _wide(ch) and not any(a <= ord(ch) <= b for a, b in HANGUL)
+
+
 _HAS = {}       # (font file, char) -> it has a glyph for it
 _PROBE = {}     # font file -> (a small Font of it, its "missing glyph" pixels)
 
@@ -231,6 +237,10 @@ def _has_glyph(path, ch):
 def _font_for(font, chain, ch):
     if ch.isascii() or ch.isspace() or _has_glyph(FONT_PATH[font], ch):
         return font
+    if any(a <= ord(ch) <= b for a, b in HANGUL):
+        # Hangul from the Korean font first: Droid has some syllables, and draws several of them
+        # wrong (감 as 가 and a loose ㅁ)
+        chain = [f for f in chain if FONT_PATH[f] in HANGUL_FONTS] + [f for f in chain if FONT_PATH[f] not in HANGUL_FONTS]
     # the first fallback that has it; none does (an emoji): the font's own box
     return next((f for f in chain if _has_glyph(FONT_PATH[f], ch)), font)
 
@@ -613,10 +623,43 @@ def text(surf, font, s, pos, color=None, anchor="topleft", maxw=None):
 NUMBER_UNIT = re.compile(r"(?<=\d) (?=[^\s\d,]{1,4}(?:[\s,.;:)/]|$))")    # a number and its unit ("3 min", "4.1 GB")
 
 
+_NO_START = set("、。,.)」』】〕〉》!?:;ー〜…・ゃゅょっャュョッァィゥェォ") | \
+    {chr(0xFF00 + k) for k in (0x01, 0x09, 0x0C, 0x0E, 0x1A, 0x1B, 0x1F)}     # ...and their fullwidth forms: never open a CJK line
+
+
+_LATIN = re.compile(r"\d[\d.,]*(?: ?[A-Za-z%]{1,4}(?![A-Za-z]))?|[A-Za-z][A-Za-z0-9.'\-]*")   # a number and its unit, a word
+
+
+def _break_at(s, k):
+    """Where to break a CJK run s that fits up to k characters: never inside a Latin word or a
+    number and its unit ("RomM", "542.5 MB" in a Japanese sentence), nor before a mark that never
+    opens a line (、。), when that leaves at least half the line; k otherwise."""
+    j = k
+    for m in _LATIN.finditer(s):
+        if m.start() >= j:
+            break
+        if j < m.end():
+            j = m.start()
+            break
+    for _ in range(3):
+        if 0 < j < len(s) and s[j] in _NO_START:
+            j -= 1
+    return j if j >= max(1, k // 2) else k
+
+
+def join_lines(lines):
+    """Wrapped lines put back together: a space between words, none inside a CJK run."""
+    out = ""
+    for ln in lines:
+        out += ("" if not out or (_unspaced(out[-1]) and ln and _unspaced(ln[0])) else " ") + ln
+    return out
+
+
 def wrap(font, s, width, max_lines=None, whole_words=False):
     """s wrapped to width by word; a word wider than the line is split where it stops fitting
-    (a CJK run has no spaces), or with whole_words kept whole and cut with "…" (a name in a
-    narrow box reads better short than broken mid-word). max_lines: the last line ends in "…"."""
+    (a CJK run has no spaces, and breaks between characters even with whole_words), or with
+    whole_words kept whole and cut with "…" (a name in a narrow box reads better short than
+    broken mid-word). max_lines: the last line ends in "…"."""
     s = audit(s)
     mine = bool(rommlib.FIT_CHECK["on"] and s and rommlib.AUDIT in s)
     lines = []
@@ -628,19 +671,20 @@ def wrap(font, s, width, max_lines=None, whole_words=False):
             if measure(font, t) <= width:
                 cur = t
                 continue
-            if cur:
+            cjk = any(_unspaced(ch) for ch in w)
+            if cur and not cjk:
                 lines.append(cur)
-            cur = w
-            if whole_words:
+            cur = t if cur and cjk else w           # a CJK run fills the line, then breaks between characters
+            if whole_words and not cjk:
                 if measure(font, cur) > width:
                     if mine:
                         fit_note("cut", s, font, width, measure(font, cur))
                     cur = _fit(font, cur, width, "…", 1).rstrip() + "…"
                 continue
             while measure(font, cur) > width and len(_starts(cur)) > 2:   # unbreakable (CJK) run
-                k = len(_fit(font, cur, width, "", 1))
-                lines.append(cur[:k])
-                cur = cur[k:]
+                k = _break_at(cur, len(_fit(font, cur, width, "", 1)))
+                lines.append(cur[:k].rstrip())
+                cur = cur[k:].lstrip()
         lines.append(cur)
     # drop blank paragraph gaps beyond one
     lines = [l for i, l in enumerate(lines) if l or (i and lines[i - 1])]

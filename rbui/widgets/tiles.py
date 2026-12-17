@@ -46,13 +46,17 @@ def _trim(app, keep):
             total -= size(app.scaled_covers.pop(rid))
 
 
-def crop_to(img, size):
-    """img scaled to cover size (physical px) whole, the overflow cropped evenly."""
+def crop_to(img, size, upper=False):
+    """img scaled to cover size (physical px) whole, the overflow cropped evenly; upper: of the
+    height cut, a fifth off the top and the rest off the foot (a wide hero: heads and titles,
+    not only feet)."""
     iw, ih = img.get_size()
     f = max(size[0] / iw, size[1] / ih)
     scaled = smooth_scale(img, (max(1, int(iw * f + 0.5)), max(1, int(ih * f + 0.5))))
     crop = pygame.Rect((0, 0), size)
     crop.center = scaled.get_rect().center
+    if upper:
+        crop.top = int((scaled.get_height() - size[1]) * 0.2)
     return scaled.subsurface(crop.clip(scaled.get_rect())).copy()
 
 

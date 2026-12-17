@@ -7,7 +7,7 @@ import re
 import pygame
 from rommlib import tr as _, trc as _c
 from rbui import pads, theme
-from rbui.draw import circle, fit_line, focus_box, hline, marquee, measure, polyline, rrect, text
+from rbui.draw import circle, fit_line, hline, marquee, measure, polyline, rrect, text
 
 UNIT_GAP = 0.2          # the space between the grid and the context column, in key pitches
 CONTEXT_SPAN = 1.6      # a context key's width, in key pitches
@@ -283,16 +283,18 @@ class Keyboard:
             if hit:
                 hit(kr, lambda ri=ri, ci=ci: self.tap(ri, ci))
             on = focused and (ri, ci) == (self.r, self.c)
-            hot = k.kind == "primary" or (k.kind == "shift" and self.shift) or (k.kind == "sym" and self.sym)
-            if on:                              # the one focus treatment (rows, cards, pills)
+            hot = (k.kind == "shift" and self.shift) or (k.kind == "sym" and self.sym)
+            if on:                              # the focus: the lifted fill and a firm ring, the loudest key
                 fill = theme.PANEL_HI
-                focus_box(c, kr, 10)
+                rrect(c, fill, kr, 10)
+                rrect(c, theme.ACCENT, kr, 10, 3)
             else:
                 fill = theme.BG2 if k.kind == "context" else theme.PANEL_HI if hot else theme.PANEL
                 rrect(c, fill, kr, 10)
             if k.kind == "context" and not on:
                 rrect(c, theme.LINE, kr, 10, 1)
-            col = theme.TEXT if on or hot else theme.DIM
+            # the primary key (Search, Connect) is marked by its label's tint alone until it has the focus
+            col = theme.TEXT if on or hot else theme.ACCENT_HI if k.kind == "primary" else theme.DIM
             if k.kind == "shift":
                 key_icon(c, f, "shift", kr.center, col)
             elif k.kind in WORD_KEYS:

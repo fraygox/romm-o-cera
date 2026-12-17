@@ -973,7 +973,7 @@ msgid "%(playlist)s and %(more)d more playlists still point at it: they are kept
 msgid_plural "%(playlist)s and %(more)d more playlists still point at it: they are kept."
 msgstr[0] "%(playlist)s 及另外 %(more)d 个播放列表仍指向它：它们会保留。"
 
-#: rbui/modals.py rbui/screens/box.py rbui/screens/platforms.py rbui/screens/space.py
+#: rbui/modals.py rbui/screens/box.py rbui/screens/platforms.py
 msgid "%s free"
 msgstr "可用 %s"
 
@@ -2091,7 +2091,7 @@ msgstr[0] "%s 款有差异"
 #: rbui/screens/box.py
 msgid "%s differs from RomM"
 msgid_plural "%s differ from RomM"
-msgstr[0] "%s 与 RomM 不同"
+msgstr[0] "%s 款与 RomM 不同"
 
 #: rbui/screens/box.py
 msgid "%s empty leftover to clean up"
@@ -2188,7 +2188,7 @@ msgstr "检查中…"
 msgid "Checks"
 msgstr "检查"
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "Clean up leftovers"
 msgstr "清理残留文件"
 
@@ -2233,7 +2233,7 @@ msgstr "有足够空间前，下载会等待：保持 %s 可用。"
 msgid "Every disc game here that a converter supports is compressed already (or queued)."
 msgstr "这里转换器支持的光盘游戏都已压缩（或已排队）。"
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "Every game on the box, least played first"
 msgstr "本机的每款游戏，最少玩的排前面"
 
@@ -2253,7 +2253,7 @@ msgstr "获取 %s"
 msgid "Free for downloads"
 msgstr "可用于下载"
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "Free up space here"
 msgstr "在这里释放空间"
 
@@ -2282,11 +2282,11 @@ msgstr "来自 RomM 的游戏"
 msgid "Kept free"
 msgstr "保留的空间"
 
-#: rbui/screens/box.py rbui/screens/check.py rbui/screens/compress.py rbui/screens/space.py
+#: rbui/screens/box.py rbui/screens/check.py rbui/screens/compress.py
 msgid "Looking…"
 msgstr "查看中…"
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "Measuring every system…"
 msgstr "正在测量每个系统…"
 
@@ -2298,7 +2298,7 @@ msgstr "测量中…"
 msgid "No games here"
 msgstr "这里没有游戏"
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "No games on this box yet."
 msgstr "本机上还没有游戏。"
 
@@ -2347,7 +2347,7 @@ msgstr[0] "%(date)s 未发现问题 · %(n)s 款未完整检查"
 msgid "Nothing wrong found on %s (quick check)"
 msgstr "%s 未发现问题（快速检查）"
 
-#: rbui/screens/box.py rbui/screens/check.py rbui/screens/installed.py rbui/screens/space.py
+#: rbui/screens/box.py rbui/screens/check.py rbui/screens/installed.py
 msgctxt "verb"
 msgid "Open"
 msgstr "打开"
@@ -2365,8 +2365,7 @@ msgstr[0] "快速检查，%(date)s · %(n)s 款"
 msgid "Runs while nothing is playing"
 msgstr "在没有游戏运行时进行"
 
-#. a screen's name: the drive's space, and freeing some
-#: rbui/screens/box.py rbui/screens/music.py rbui/screens/space.py
+#: rbui/screens/box.py rbui/screens/music.py
 msgid "Space"
 msgstr "空间"
 
@@ -4613,6 +4612,10 @@ msgid "That couldn't be saved (%s)"
 msgstr "无法保存（%s）"
 
 #: rbui/screens/game.py
+msgid "The download keeps going if you leave this page"
+msgstr "离开此页面后下载仍会继续"
+
+#: rbui/screens/game.py
 msgid "To earn"
 msgstr "待获得"
 
@@ -4669,8 +4672,8 @@ msgid "on this box, in roms/%s"
 msgstr "在本机，roms/%s"
 
 #: rbui/screens/game.py
-msgid "on this box, in roms/{folder}, played {when}"
-msgstr "在本机，roms/{folder}，{when}玩过"
+msgid "on this box, played {when}"
+msgstr "在本机，{when}玩过"
 
 #: rbui/screens/game.py
 msgid "{:,} in hardcore"
@@ -4736,7 +4739,7 @@ msgstr "{size}，放得下（可用 {free}）"
 msgid "{size}, fits ({free} free), becomes {format}"
 msgstr "{size}，放得下（可用 {free}），将转为 {format}"
 
-#: rbui/screens/game.py rbui/screens/home.py
+#: rbui/screens/game.py rbui/screens/gamenight.py rbui/screens/home.py
 msgid "{size}, more than the {free} free here"
 msgstr "{size}，超过这里的可用空间 {free}"
 
@@ -4897,10 +4900,6 @@ msgstr "你的游戏库"
 #: rbui/screens/gamenight.py
 msgid "{Y} rolls again"
 msgstr "{Y} 再抽一次"
-
-#: rbui/screens/gamenight.py
-msgid "{Y} rolls again · the ones you pass on stay on the left"
-msgstr "{Y} 再抽一次 · 你跳过的会留在左边"
 
 #: rbui/screens/games.py rbui/screens/jukebox.py
 msgid "\"%s\""
@@ -5416,6 +5415,10 @@ msgid_plural "Deleted %(n)s games — %(size)s freed. Saves are kept."
 msgstr[0] "已删除 %(n)s 款游戏 — 释放了 %(size)s。存档已保留。"
 
 #: rbui/screens/installed.py
+msgid "Deletes %(names)s from this box (%(size)s). Saves and states are kept; download them again any time."
+msgstr "从本机删除 %(names)s（%(size)s）。存档和即时存档会保留，随时可以重新下载。"
+
+#: rbui/screens/installed.py
 msgid "Disc games are compressed here in the background after they download."
 msgstr "光盘游戏下载后会在后台压缩，进度显示在这里。"
 
@@ -5432,10 +5435,6 @@ msgstr "释放 %s"
 #: rbui/screens/installed.py
 msgid "Frees %s, after you confirm"
 msgstr "确认后释放 %s"
-
-#: rbui/screens/installed.py
-msgid "Frees about %s. Every file and disc of them goes from roms/; saves and states are kept."
-msgstr "约释放 %s。它们的每个文件和光盘都会从 roms/ 删除；存档和即时存档会保留。"
 
 #: rbui/screens/installed.py
 msgid "It pauses by itself while a game runs"
@@ -5949,6 +5948,10 @@ msgid "Artist"
 msgstr "艺人"
 
 #: rbui/screens/music.py
+msgid "Batocera's own songs play in the menus"
+msgstr "菜单里播放 Batocera 自带的歌曲"
+
+#: rbui/screens/music.py
 msgid "By game genre, music genre, artist, platform or decade"
 msgstr "按游戏类型、音乐风格、艺人、平台或年代"
 
@@ -6075,10 +6078,6 @@ msgstr "这里没有可选的"
 #: rbui/screens/music.py
 msgid "Now switch on what should play: favourites, a playlist, your games"
 msgstr "现在打开想播放的内容：收藏、播放列表、你的游戏"
-
-#: rbui/screens/music.py
-msgid "Off. Batocera's own songs play in the menus"
-msgstr "关闭。菜单里播放 Batocera 自带的歌曲"
 
 #: rbui/screens/music.py
 msgid "Pick a game from the ones RomM has a soundtrack for. Its page in the game lists offers the same."
@@ -6683,6 +6682,10 @@ msgid "No disc keys yet: put the keys for games you own in bios/ps3keys, or add 
 msgstr "还没有光盘密钥：请把你自己游戏的密钥放进 bios/ps3keys，或添加到 RomM 的 PS3 固件里"
 
 #: rbui/screens/settings.py
+msgid "Not set"
+msgstr "未设置"
+
+#: rbui/screens/settings.py
 msgid "Nothing (fill the disk)"
 msgstr "不保留（用满磁盘）"
 
@@ -6807,6 +6810,10 @@ msgid "Screenshot"
 msgstr "截图"
 
 #: rbui/screens/settings.py
+msgid "Set"
+msgstr "已设置"
+
+#: rbui/screens/settings.py
 msgid "Set the server address first, then pair"
 msgstr "请先设置服务器地址，再配对"
 
@@ -6873,11 +6880,11 @@ msgstr "RomM-o-Cera 使用或下载的软件"
 
 #: rbui/screens/settings.py
 msgid "Their style, and how loud they are"
-msgstr "它们的风格和音量"
+msgstr "音效风格和音量"
 
 #: rbui/screens/settings.py
-msgid "Theme, and the size of the text and tiles"
-msgstr "主题，以及文字和方块的大小"
+msgid "Theme, text size and how lists look"
+msgstr "主题、文字大小和列表外观"
 
 #: rbui/screens/settings.py
 msgid "This version's release notes from GitHub: what changed, in a minute's read."
@@ -7029,10 +7036,6 @@ msgid "not set"
 msgstr "未设置"
 
 #: rbui/screens/settings.py
-msgid "set"
-msgstr "已设置"
-
-#: rbui/screens/settings.py
 msgid "v%(version)s · %(date)s · by %(author)s"
 msgstr "v%(version)s · %(date)s · 作者 %(author)s"
 
@@ -7081,11 +7084,6 @@ msgid_plural "%(n)s picked: frees %(size)s"
 msgstr[0] "已选 %(n)s 个：释放 %(size)s"
 
 #: rbui/screens/space.py
-msgid "%s empty leftover"
-msgid_plural "%s empty leftovers"
-msgstr[0] "%s 个空的残留文件"
-
-#: rbui/screens/space.py
 msgid "%s kept: they changed since the list was made"
 msgid_plural "%s kept: they changed since the list was made"
 msgstr[0] "保留了 %s 个：它们在生成列表后有变动"
@@ -7094,10 +7092,6 @@ msgstr[0] "保留了 %s 个：它们在生成列表后有变动"
 msgid "%s leftover"
 msgid_plural "%s leftovers"
 msgstr[0] "%s 个残留文件"
-
-#: rbui/screens/space.py
-msgid "%s to clean up"
-msgstr "%s 待清理"
 
 #: rbui/screens/space.py rbui/screens/unseen.py
 msgid "%s, after you confirm"
@@ -7307,10 +7301,6 @@ msgid "Nothing picked yet"
 msgstr "还没有选择"
 
 #: rbui/screens/space.py
-msgid "Nothing to clean up"
-msgstr "没有需要清理的"
-
-#: rbui/screens/space.py
 msgid "Nothing to clean up."
 msgstr "没有需要清理的。"
 
@@ -7354,10 +7344,6 @@ msgstr "游玩次数"
 #: rbui/screens/space.py
 msgid "Why it's here"
 msgstr "为何在这里"
-
-#: rbui/screens/space.py
-msgid "of %(total)s   Keep free on disk: %(keep)s (Settings)"
-msgstr "共 %(total)s   磁盘需保留可用：%(keep)s（设置）"
 
 #: rbui/screens/text_input.py
 msgid "Cancel"
@@ -8568,7 +8554,7 @@ msgstr "不在本机：需下载 {size}，可用 {free}"
 
 #: rbui/widgets/spotlight.py
 msgid "Open to download"
-msgstr "打开后下载"
+msgstr "打开即可下载"
 
 #: rbui/widgets/spotlight.py
 msgid "Up to %d player"

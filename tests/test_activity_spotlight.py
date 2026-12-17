@@ -43,7 +43,7 @@ def test_the_state_column_says_only_the_exceptions(rb, app):
     assert scr.row_state(queued)[:2] == ("mark", "waiting")       # the norm: its mark, quiet words
     assert scr.row_state(waits) == ("mark", "waiting", "Waiting for 3.0 GB of space", rb.AMBER)   # needs you: amber
     assert scr.row_state(paused) == ("mark", "paused", "Paused at 25%", rb.DIM)
-    assert scr.row_state(unpack)[:3] == ("bar", 1.0, "Unpacking")
+    assert scr.row_state(unpack)[:3] == ("mark", "busy", "Unpacking")
     unpack.unpack_wait = True
     assert scr.row_state(unpack) == ("mark", "waiting", "Waiting to unpack", rb.DIM)         # routine: neutral
     assert scr.row_state(failed) == ("mark", "needs", "Failed: the checksum is wrong", rb.RED)

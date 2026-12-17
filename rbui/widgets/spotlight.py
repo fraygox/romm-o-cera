@@ -288,14 +288,14 @@ def mark_r(r=None):
 def state_mark(c, mark, center, r=None, frac=None):
     """A state's mark: one set of glyphs, each its own shape at any size, so no state rests on
     colour alone (or on a blank: an absent game keeps its ring). "here" a filled disc with a tick
-    (GREEN); "absent" an empty ring; "some" a ring with its left half filled (part of a set here);
+    (GREEN); "absent" an empty ring; "some" a GREEN disc with only its left half filled (part of a set here);
     "busy" a ring filling clockwise round a dot (BLUE; frac, else a quarter); "waiting" a ring with
     clock hands (queued, waiting for space or to unpack); "paused" a ring with two bars; "failed" a
     triangle with an exclamation mark (RED); "warn" a diamond with one (AMBER: what may well be
     fine); "none" a ring struck through (no system for it). r: at least mark_r()."""
     r = mark_r(r)
     x, y = center
-    w = 2 if r < 9 else 2.5                     # the ring's line
+    w = (2 if r < 9 else 2.5) + (0.5 if theme.light_theme() else 0)    # the ring's line (firmer on a pale ground)
     if mark == "here":
         installed_mark(c, center, r + 1)
     elif mark == "busy":
@@ -326,12 +326,12 @@ def state_mark(c, mark, center, r=None, frac=None):
         d = r + 2
         polygon(c, theme.AMBER, [(S(x), S(y - d)), (S(x + d), S(y)), (S(x), S(y + d)), (S(x - d), S(y))])
         _bang(c, x, y, r + 1)
-    elif mark == "some":
-        circle(c, theme.DIM, center, r, w)
-        k = 12                                  # the left half, filled
+    elif mark == "some":                        # a half-filled disc: the here tick's green, half of it
+        rr = r + 1                              # (as big as the here mark)
+        circle(c, theme.GREEN, center, rr, w)
+        k = 16                                  # the left half, solid to the edge
         ang = [math.pi / 2 + math.pi * i / k for i in range(k + 1)]
-        ri = r - w - 1
-        polygon(c, theme.GREEN, [(S(x + ri * math.cos(a)), S(y + ri * math.sin(a))) for a in ang])
+        polygon(c, theme.GREEN, [(S(x + rr * math.cos(a)), S(y + rr * math.sin(a))) for a in ang])
     elif mark == "none":
         circle(c, theme.DIM, center, r, w)
         polyline(c, theme.DIM, [(x - r * 0.7, y + r * 0.7), (x + r * 0.7, y - r * 0.7)], 2)
@@ -378,6 +378,12 @@ def a_lead_w(f, verb):
     return glyph_width(f, "A") + 8 + measure(f.body, verb + " · ")
 
 
+def hang_w(f, verb=None):
+    """Where a state line's second line starts: under the verb (after the A glyph) when led by
+    one, else under the words (after the mark)."""
+    return glyph_width(f, "A") + 8 if verb else mark_room()
+
+
 def a_lead(c, f, x, y, verb):
     """A state line's lead: the A glyph (the pad's own, as in the hint bar), what A does in body
     TEXT, then " · " before the facts behind it. y: the line's top. Returns its width."""
@@ -396,9 +402,10 @@ def state_lines(f, words, width=TEXT_W, verb=None):
     return 2 if two_lines(f.body, no_lone_clause(f.body, words, width - mark_room()), width - mark_room()) else 1
 
 
-def state_line(c, f, x, y, mark, words, frac=None, width=TEXT_W, verb=None):
+def state_line(c, f, x, y, mark, words, frac=None, width=TEXT_W, verb=None, one_line=False):
     """The state line: its mark, then the words in body (TEXT when the game is here, else DIM),
-    onto a second line by whole words when they're too long for one (state_lines); a download's
+    onto a second line by whole words when they're too long for one (state_lines; one_line: a
+    size down instead, where the place has room for one line only, the Compact look's strip); a download's
     bar 16 right of the words on the last line (shorter, or none, when the words leave little
     room), so no state moves what's under it. Returns the line's rect."""
     lh = f.body.get_height() / theme.K
@@ -409,11 +416,11 @@ def state_line(c, f, x, y, mark, words, frac=None, width=TEXT_W, verb=None):
         tx = mark_room()
     col = theme.TEXT if mark == "here" else theme.DIM
     words = no_lone_clause(f.body, words, width - tx)
-    rows = two_lines(f.body, words, width - tx)
+    rows = None if one_line else two_lines(f.body, words, width - tx)
     if rows:
         L = leading(f.body, 28)
         text(c, f.body, rows[0], (x + tx, y), col)
-        r = text(c, f.body, rows[1], (x + tx, y + L), col)
+        r = text(c, f.body, rows[1], (x + hang_w(f, verb), y + L), col)      # under the verb, not hanging
         if frac is not None:
             room = x + width - (r.right + 16)
             if room >= 48:
@@ -434,7 +441,9 @@ def state_chip(c, f, label, pos, h=None):
     h = T(CHIP_H) if h is None else h
     w = int(measure(f.small, label)) + 2 * CHIP_PAD
     r = pygame.Rect(int(pos[0]), int(pos[1]), w, h)
-    rrect(c, mix(theme.BG, theme.ACCENT, 0.25), r, h // 2)
+    # a tint and an outline, never focus's lifted fill: a label, not something to press
+    rrect(c, mix(theme.BG, theme.ACCENT, 0.10), r, h // 2)
+    rrect(c, theme.ACCENT_HI if theme.light_theme() else mix(theme.BG, theme.ACCENT_HI, 0.55), r, h // 2, 1)
     text(c, f.small, label, r.center, theme.ACCENT_HI, "center")
     return r
 
@@ -628,7 +637,7 @@ def _faded(img, size, left=ART_FADE_LEFT, bottom=ART_FADE_BOTTOM):
     (on a light theme over less of it: a long fade into a pale ground reads as the art washed out)."""
     if theme.light_theme():
         left, bottom = min(left, 0.42), min(bottom, 64)
-    out = crop_to(img, size)
+    out = crop_to(img, size, upper=True)
     w, h = out.get_size()
     if left:
         _fade(out, theme.BG, pygame.Rect(0, 0, max(1, int(w * left)), h), "left")
@@ -781,7 +790,7 @@ def tab_row_need(f, tabs, door=None, glyphs=True, smallest=False):
 
 
 def tab_row(c, f, y, tabs, active, note="", door=None, app=None, on_tap=None, x0=M, x1=W - M, glyphs=True,
-            door_on=False):
+            door_on=False, min_gap=0):
     """The tab row at y: the L glyph, the tabs (h3; DIM, the active one TEXT with an ACCENT
     underline under its name and count), a count in small 8 after a name, the R glyph; at the
     right a small DIM note about the active tab, and door (label, count): a way to another
@@ -791,7 +800,8 @@ def tab_row(c, f, y, tabs, active, note="", door=None, app=None, on_tap=None, x0
     in TEXT). Returns {key: rect}."""
     small = f.small
     font, gap = f.h3, TAB_GAP
-    for font, gap in tab_fonts(f):
+    for font, gap in tab_fonts(f):              # (min_gap: tabs never closer than that, the caller fits them)
+        gap = max(gap, min_gap)
         if _tab_widths(f, tabs, font, gap, door, glyphs) <= x1 - x0:
             break
     fh = font.get_height() / theme.K

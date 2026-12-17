@@ -61,6 +61,7 @@ PLAYING, STATUSES = N_("Now Playing"), N_("Your status")     # your RomM lists' 
 ALL, KEPT_TAB, OTHERS, LISTS = N_("All"), N_("Kept"), N_("Others"), N_("Your lists")
 ROMM = N_("Browse by RomM")         # the screen of RomM's own groupings
 ROMM_TAB = N_("RomM's lists")       # the last tab: RomM's own groupings and your RomM lists, as doors
+TAB_MIN_GAP = 24                    # tabs never closer than this (a count never touches the next name)
 MAX_TABS = 7                        # more kinds than this: the ones after Series share one tab, Others
 # a collection's kind in the hero ("Series, 64 games, 12 platforms"), one of its shelf
 KIND_ONE = {"top": N_("Top list"), "theme": N_("Theme"), "series": N_("Series"), "yours": N_("Your collection"),
@@ -289,7 +290,7 @@ class CollectionScreen(Screen):
         self._busy = None               # the collection whose games are being fetched
         self._tabs = (None, [])         # (what the tabs were made from, the tabs)
         self._rail = {}                 # tab key -> (its items' id, [(index, label)])
-        self._major = {}                # tab key -> (its items' id, the kind most of them are)
+        self._major = {}                # tab key -> (its items' id, whether they mix kinds)
         self._free = (0.0, None)        # (when, free bytes after the queue): asked once a second
         self.rects = {}                 # index -> rect of the cells drawn (taps, tests)
         self.tab_rects = {}
@@ -391,9 +392,9 @@ class CollectionScreen(Screen):
         made = (id(self.kinds), len(self.kinds), tuple(len(k["items"]) for k in self.kinds), id(self.f.h3))
         if self._tabs[0] != made:
             tabs = collection_tabs(self.kinds)
-            for most in range(len(tabs) - 2, 2, -1):       # too wide even in tab_row's smallest font: fewer
+            for most in range(len(tabs) - 2, 2, -1):       # too wide in body with 24 between tabs: fewer
                 if tab_width(self.f, [(t["key"], shown(t["label"]), "{:,}".format(len(t["items"]))) for t in tabs],
-                             None, self.f.small, 14) <= W - 2 * M:
+                             None, self.f.body, TAB_MIN_GAP) <= W - 2 * M:
                     break
                 tabs = collection_tabs(self.kinds, most)
             self._tabs = (made, tabs)
@@ -547,7 +548,7 @@ class CollectionScreen(Screen):
             return [("A", _("Open")), ("Y", _("Search")), ("B", _("Back"))]
         if it is None:
             return [("B", _("Back"))]
-        h = [("A", _("Open")), ("X", pads.ACTIONS), ("Y", _("Search"))]
+        h = [("A", _("Open")), ("X", "%s · %s" % (pads.ACTIONS, _("View"))), ("Y", _("Search"))]   # (X › View: the looks)
         if len(self.rail()) > 1:
             h.append(("L2 R2", _("A–Z")))
         return h + [("B", _("Back"))]
@@ -753,19 +754,16 @@ class CollectionScreen(Screen):
         return foot_words(self.state(it)["here"], it["count"])
 
     def kind_line(self, it, tab):
-        """The small line over a name where a tab mixes kinds (All, Kept, Others): the kind of a
-        collection not of the tab's most common one (on a library of Series, only the few
-        Themes say so)."""
-        if tab not in ("all", "kept", "others") or it.get("shelf") == "yours":
+        """The small line over a name where a tab mixes kinds (All, Kept, Others): every
+        collection's kind (kind_one), so the column reads the same on every row; none where
+        the tab's collections are all of one kind."""
+        if tab not in ("all", "kept", "others"):
             return ""
         items = self.current_tab()["items"] or []
         got = self._major.get(tab)
         if not got or got[0] != (id(items), len(items)):
-            counts = {}
-            for x in items:
-                counts[x.get("group")] = counts.get(x.get("group"), 0) + 1
-            got = self._major[tab] = ((id(items), len(items)), max(counts, key=counts.get) if counts else None)
-        return "" if it.get("group") == got[1] else shown(it.get("group") or "")
+            got = self._major[tab] = ((id(items), len(items)), len({kind_one(x) for x in items}) > 1)
+        return kind_one(it) if got[1] else ""
 
     def draw(self, c):
         hero, ty, area = frame()
@@ -815,7 +813,7 @@ class CollectionScreen(Screen):
             search_pill(c, f, W - M, ty, pill, self.app, self.search)
             x1 = W - M - pw - 24
         self.tab_rects = tab_row(c, f, ty, tabs, None if self.at_door else k["key"], self.tab_note(k), door=door_,
-                                 app=self.app, on_tap=self.tap_tab, x1=x1, door_on=self.at_door)
+                                 app=self.app, on_tap=self.tap_tab, x1=x1, door_on=self.at_door, min_gap=TAB_MIN_GAP)
 
     def draw_grid(self, c, k):
         app, f = self.app, self.f
@@ -860,14 +858,15 @@ class CollectionScreen(Screen):
         cells_ = self.art.cells(it)
         kept = app.kept(it) is not None
         foot = self.foot(it)
+        fav = bool(it.get("fav")) and bool(self.rail()) and self.rail()[0][1] == FAV   # (the rail's star leads to them)
         if look == "covers":
-            set_cover(c, app, r, it["name"], cells_, foot, on, slot, kept)
+            set_cover(c, app, r, it["name"], cells_, foot, on, slot, kept, fav=fav)
         elif look == "list":
             st = self.state(it)
             set_row(c, app, r, it["name"], cells_, self.kind_line(it, tab), foot,
-                    st["here"] / it["count"] if it["count"] else 0, on, slot, kept)
+                    st["here"] / it["count"] if it["count"] else 0, on, slot, kept, fav=fav)
         else:
-            set_card(c, app, r, it["name"], cells_, self.kind_line(it, tab), foot, on, slot, kept)
+            set_card(c, app, r, it["name"], cells_, self.kind_line(it, tab), foot, on, slot, kept, fav=fav)
 
     def draw_empty(self, c, k, area):
         if self.vtype and k["key"] in VIRTUAL_ABOUT:

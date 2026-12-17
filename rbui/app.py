@@ -9,8 +9,8 @@ import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v
 from rbui import APP_NAME, draw, gpu, pads, theme
 from rbui.theme import apply_theme, FPS, H, ink_on, S, set_custom, T, W
-from rbui.draw import (as_rgba, button_glyph, circle, COVER_DECODES, COVER_ENTRIES, cover_fit, Fonts, glyph_width,
-                       hline, marquee, measure, play_mark, rich_width, rom_title, rrect, shot_fit, surface_bytes, text)
+from rbui.draw import (as_rgba, button_glyph, circle, COVER_DECODES, COVER_ENTRIES, cover_fit, fit_line, Fonts,
+                       glyph_width, hline, marquee, measure, play_mark, rich_width, rom_title, rrect, shot_fit, surface_bytes, text)
 from rbui.pads import FACE, style_from_names, theme_for, TOKEN_ACTION, TOKEN_BACK
 from rbui.sfx import Sfx, SOUND_FOR
 from rbui.perf import Perf
@@ -24,6 +24,7 @@ from rbui.screens.jukebox import JukeboxScreen, TracksScreen
 from rbui.screens.whatsnew import notes_at_start, WhatsNewScreen
 from rbui.screens.welcome import WelcomeScreen, welcome_due, welcome_on_rejected
 from rbui.modals import ActionMenu, BulkDownload, Confirm
+from rbui.widgets.gamegrid import short_platform
 from rbui.startup import gpu_works, open_display, read_marker, write_marker
 
 
@@ -2110,10 +2111,14 @@ class App:
         if x + width(crumbs) > room - 24:
             tries = [["…"] + crumbs[k:] for k in range(1, len(crumbs))]
             crumbs = next((t for t in tries if x + width(t) <= room - 24), tries[-1] if tries else crumbs)
-        for crumb in crumbs:
+        for k, crumb in enumerate(crumbs):
             text(c, self.fonts.h3, "›", (x, 32), theme.FAINT, "midleft")
             x += 18
-            r = text(c, self.fonts.h3, crumb, (x, 33), theme.DIM, "midleft", maxw=max(0, min(T(380), rx - 24 - x)))
+            mw = max(0, min(T(380), rx - 24 - x))
+            if measure(self.fonts.h3, crumb) > mw:          # never cut with "…": a platform's short name,
+                crumb = short_platform(crumb)               # then a size down, then it slides
+            r = fit_line(c, crumb, (x, 33), theme.DIM, mw, (self.fonts.h3, self.fonts.body), "midleft", bg=theme.BG2,
+                         slot=("crumb", k))
             x = r.right + 12
         top.draw(c)
         if isinstance(top, ListScreen):

@@ -74,7 +74,7 @@ def test_the_screen_lists_the_switch_the_cap_and_every_source(app, rb):
     assert keys == ["on", "favourites", "on_box", "playlist:1", "playlist:2", "add_game", "new_mix", "cap"]
     assert row(scr, "favourites")[2].endswith("you starred in RomM") and row(scr, "playlist:1")[2] == "Playlist · 12 tracks · shared by sam"
     assert row(scr, "playlist:2")[2].endswith("private")
-    assert scr.summary()[0][0].startswith("Off") and scr.crumbs()[-1] == "Menu music"
+    assert scr.summary()[0][0] == "Batocera's own songs play in the menus" and scr.crumbs()[-1] == "Menu music"
     import pygame
     canvas = pygame.Surface((1280, 720))
     scr.draw(canvas)                                                # the switch's card, the rows and the panel draw

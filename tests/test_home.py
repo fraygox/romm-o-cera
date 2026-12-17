@@ -592,7 +592,8 @@ def test_on_this_box_and_activity_counts_on_the_places_row(home, monkeypatch):
 
 def test_every_tab_empty_says_so_once_at_the_heros_size(home, rb, monkeypatch):
     """A first run (nothing on any tab): one message, the hero's title in its usual size, and
-    neither a table of "Nothing yet" beside it nor the same words again where the shelf goes."""
+    neither a table of "Nothing yet" beside it nor the same words again where the shelf goes: the
+    shelf says what fills this tab."""
     app = home.app
     app.recs = []
     for k in ("playing", "backlog"):
@@ -605,4 +606,4 @@ def test_every_tab_empty_says_so_once_at_the_heros_size(home, rb, monkeypatch):
     monkeypatch.setattr(rb.home, "fact_table", lambda *a, **k: tables.append(a))
     monkeypatch.setattr(rb.home, "shelf_message", lambda *a, **k: said.append(a[3]))
     app.draw()
-    assert said == ["Nothing on these tabs yet"] and tables == []
+    assert said == ["Nothing on these tabs yet", "Nothing marked Playing in RomM yet"] and tables == []

@@ -14,8 +14,8 @@ font's own height, so Large and Extra large text need nothing of the caller."""
 import pygame
 from rbui import draw, theme
 from rbui.theme import mix, T, W
-from rbui.draw import (card, chevron as draw_chevron, fit_line, leading, marquee, measure, rich_width, rrect,
-                       scroll_text, text, wrap)
+from rbui.draw import (card, chevron as draw_chevron, fit_line, join_lines, leading, marquee, measure, rich_width,
+                       rrect, scroll_text, text, wrap)
 
 M = 48                      # the margin, both sides (as spotlight.M)
 ROW_H, ROW_GAP = 50, 6      # a row, at Default, and the gap under it
@@ -71,9 +71,7 @@ def _sub_lines(f, sub, lw, n):
     words = wrap(f.small, sub, lw, whole_words=True)
     if len(words) <= n:
         return words
-    head = words[:n - 1]
-    rest = " ".join(sub.split()[len(" ".join(head).split()):])
-    return head + [rest]
+    return words[:n - 1] + [join_lines(words[n - 1:])]
 
 
 def row_height(f, w, name, sub="", value="", chevron=False, steps=False, value_room=None, lines=2):

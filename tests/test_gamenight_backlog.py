@@ -197,7 +197,7 @@ def test_backlog_empty_and_error(live, rb, monkeypatch):
     app.push(bl)
     _pump(app, lambda: not bl.loading)
     app.draw()
-    assert bl.items == [] and bl.plan is None and ("X", rb.pads.ACTIONS) in bl.hints()
+    assert bl.items == [] and bl.plan is None and ("X", "Actions · View") in bl.hints()
 
     def boom(*a, **k):
         raise rommlib.RommError("RomM rejected the token (HTTP 403)")

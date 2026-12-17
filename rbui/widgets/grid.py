@@ -18,7 +18,7 @@ import pygame
 from rommlib import trn as _n
 from rbui import theme
 from rbui.theme import mix, S, T, W
-from rbui.draw import (button_glyph, card, fit_line, glyph_width, kept_mark, leading, marquee, measure,
+from rbui.draw import (button_glyph, card, circle, fit_line, glyph_width, kept_mark, leading, marquee, measure,
                        meter, polygon, rrect, scroll_text, text, tick_box, wrap)
 from rbui.widgets.spotlight import here_count, hero_frame, M, mark_r, mark_room, set_mark, state_mark
 from rbui.widgets.gamegrid import rail
@@ -143,6 +143,13 @@ def starts_of(labels):
     return out
 
 
+def fav_mark(c, center, r=7):
+    """A favourite's star on its art's corner: the rail's star, so the star at the rail's top
+    names what it leads to."""
+    circle(c, theme.BG, center, r + 3)
+    _star(c, center, r, theme.ACCENT_HI)
+
+
 def _star(c, center, r, color):
     x, y = center
     pts = []
@@ -228,9 +235,10 @@ def _foot(c, f, x, y, w, foot, bg, slot):
     fit_line(c, words, (x, y), color, w, (f.small, f.tiny), bg=bg, slot=(slot, "foot"))
 
 
-def set_card(c, app, rect, name, cells_, kind="", foot=None, focused=False, slot=None, kept=False, pick=None):
+def set_card(c, app, rect, name, cells_, kind="", foot=None, focused=False, slot=None, kept=False, pick=None,
+             fav=False):
     """A set as a card (Cards look): its 2x2 mosaic at the left, card height - 16 square (at most
-    so wide the words keep 230), then kind (small FAINT) over the name (body, whole words, two
+    so wide the words keep 230), then kind (small DIM) over the name (body, whole words, two
     lines; three when the card is tall enough; the focused one scrolls when it needs more) and
     the foot at the card's foot (mark and "4 of 12 here", or "12 games"). kept: the kept-on-this-
     box mark on the mosaic's corner; pick (True/False): a pick's box there instead."""
@@ -244,6 +252,8 @@ def set_card(c, app, rect, name, cells_, kind="", foot=None, focused=False, slot
         tick_box(c, (m.left + 13, m.top + 13), pick, 20)
     elif kept:
         kept_mark(c, (m.left + 13, m.top + 13), 9)
+    if fav:
+        fav_mark(c, (m.right - 13, m.top + 13))
     tx = m.right + 14
     tw = rect.right - tx - 12
     sh = f.small.get_height() / theme.K
@@ -274,17 +284,17 @@ def set_card(c, app, rect, name, cells_, kind="", foot=None, focused=False, slot
 
 
 def badge(c, f, rect, words, mark=None):
-    """A count on art ("4 of 12 here"): small TEXT on a dark pill at rect's bottom right, the
-    tick before it when all are here."""
+    """A count on art ("4 of 12 here"): small TEXT on a dark pill at rect's bottom right, its
+    state mark before it (all, part or none here), as on the cards and rows."""
     sh = f.small.get_height() / theme.K
     h = int(sh + 6)
-    w = int(measure(f.small, words)) + 16 + (mark_room() - 2 if mark == "here" else 0)
+    w = int(measure(f.small, words)) + 16 + (mark_room() - 2 if mark else 0)
     w = min(w, rect.width - 8)
     r = pygame.Rect(rect.right - w - 5, rect.bottom - h - 5, w, h)
     rrect(c, mix(theme.BG, theme.PANEL, 0.4), r, h // 2)
     x = r.left + 8
-    if mark == "here":
-        state_mark(c, "here", (x + mark_r(), r.centery))
+    if mark:                                    # the mark the cards and rows give it: all, part or none here
+        state_mark(c, mark, (x + mark_r(), r.centery))
         x += mark_room() - 2
     fit_line(c, words, (x, r.centery), theme.TEXT, r.right - 8 - x, (f.small, f.tiny), "midleft",
              bg=mix(theme.BG, theme.PANEL, 0.4), slot=("badge", r.left, r.top))
@@ -307,15 +317,14 @@ def cover_row(c, app, rect, cells_, n=COVER_EACH, gap=3, radius=6):
             cover(c, app, cell, r, radius=radius, label=False)
 
 
-def set_cover(c, app, rect, name, cells_, foot=None, focused=False, slot=None, kept=False):
+def set_cover(c, app, rect, name, cells_, foot=None, focused=False, slot=None, kept=False, fav=False):
     """A set as a Covers tile: COVER_EACH covers side by side across the top (lifted inside the
-    focus ring when focused), the count on them (badge), the name under them in body, two
-    lines of whole words (the focused one scrolls when it needs more)."""
+    focus ring when focused), the count on them (badge), the name under them in body on one
+    line, on the same line focused or not (the focused one slides when it's too long)."""
     rect = pygame.Rect(rect)
     f = app.fonts
     bh = f.body.get_height() / theme.K
-    L = leading(f.body, 21)
-    ah = max(40, int(rect.height - 6 - bh - L))
+    ah = max(40, int(rect.height - 8 - bh))
     a = pygame.Rect(rect.left, rect.top, rect.width, ah)
     if focused:
         a = a.inflate(8, 8)
@@ -324,17 +333,13 @@ def set_cover(c, app, rect, name, cells_, foot=None, focused=False, slot=None, k
         focus_ring(c, a, 6)
     if kept:
         kept_mark(c, (a.left + 13, a.top + 13), 9)
+    if fav:
+        fav_mark(c, (a.right - 13, a.top + 13))
     if foot:
         badge(c, f, a, foot[1], foot[0])
-    y = rect.top + ah + 6 + (4 if focused else 0)
-    lines = wrap(f.body, name, rect.width, whole_words=True)
-    n = max(1, min(2, int((rect.bottom - y - bh) // L) + 1))
-    if focused and len(lines) > n:
-        scroll_text(c, f.body, name, (rect.left, y, rect.width, L * n), theme.TEXT, line_h=21, bg=theme.BG,
-                    slot=("set-cover", slot) if slot else None)
-    else:
-        for k, ln in enumerate(wrap(f.body, name, rect.width, n, whole_words=True)):
-            text(c, f.body, ln, (rect.left, y + k * L), theme.TEXT if focused else theme.DIM)
+    y = rect.top + ah + 8                       # (the focused art grows inside the ring: its name doesn't move)
+    marquee(c, f.body, name, (rect.left, y), theme.TEXT if focused else theme.DIM, maxw=rect.width, focused=focused,
+            bg=theme.BG, slot=("set-cover", slot) if slot else None)
     return rect
 
 
@@ -342,7 +347,8 @@ LIST_COUNT_W = 170          # a List row's count column (right-aligned before th
 LIST_KIND_W = 150           # ... and its kind column before that (the All tab)
 
 
-def set_row(c, app, rect, name, cells_, kind="", foot=None, frac=None, focused=False, slot=None, kept=False):
+def set_row(c, app, rect, name, cells_, kind="", foot=None, frac=None, focused=False, slot=None, kept=False,
+            fav=False):
     """A set as a List row: a small mosaic, the name in body (one line; it slides when focused
     and longer), the kind in small DIM (the All tab), then at the right the count in small and a
     120x4 GREEN meter of how much is here (frac; None: no meter)."""
@@ -353,6 +359,8 @@ def set_row(c, app, rect, name, cells_, kind="", foot=None, frac=None, focused=F
     mosaic(c, app, cells_, (rect.left + 4, rect.top + 4, side, side), gap=1, radius=4)
     if kept:
         kept_mark(c, (rect.left + 4 + side, rect.top + 8), 6)
+    if fav:
+        fav_mark(c, (rect.left + 4 + side, rect.bottom - 9), 6)
     right = rect.right - 16
     sh = f.small.get_height() / theme.K
     cy = rect.centery

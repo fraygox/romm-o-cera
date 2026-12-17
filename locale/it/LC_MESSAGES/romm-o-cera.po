@@ -1004,7 +1004,7 @@ msgid_plural "%(playlist)s and %(more)d more playlists still point at it: they a
 msgstr[0] "%(playlist)s e %(more)d altra playlist puntano ancora a questo: restano."
 msgstr[1] "%(playlist)s e altre %(more)d playlist puntano ancora a questo: restano."
 
-#: rbui/modals.py rbui/screens/box.py rbui/screens/platforms.py rbui/screens/space.py
+#: rbui/modals.py rbui/screens/box.py rbui/screens/platforms.py
 msgid "%s free"
 msgstr "%s liberi"
 
@@ -2263,7 +2263,7 @@ msgstr "Controllo…"
 msgid "Checks"
 msgstr "Controlli"
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "Clean up leftovers"
 msgstr "Pulisci i residui"
 
@@ -2309,7 +2309,7 @@ msgstr "I download aspettano finché non c'è posto: restano liberi %s."
 msgid "Every disc game here that a converter supports is compressed already (or queued)."
 msgstr "Ogni gioco su disco qui che un convertitore supporta è già compresso (o in coda)."
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "Every game on the box, least played first"
 msgstr "Ogni gioco sul dispositivo, i meno giocati prima"
 
@@ -2329,7 +2329,7 @@ msgstr "Recupera %s"
 msgid "Free for downloads"
 msgstr "Liberi per i download"
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "Free up space here"
 msgstr "Libera spazio qui"
 
@@ -2359,11 +2359,11 @@ msgstr "Giochi da RomM"
 msgid "Kept free"
 msgstr "Tenuti liberi"
 
-#: rbui/screens/box.py rbui/screens/check.py rbui/screens/compress.py rbui/screens/space.py
+#: rbui/screens/box.py rbui/screens/check.py rbui/screens/compress.py
 msgid "Looking…"
 msgstr "Ricerca…"
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "Measuring every system…"
 msgstr "Misurazione di ogni sistema…"
 
@@ -2375,7 +2375,7 @@ msgstr "Misurazione…"
 msgid "No games here"
 msgstr "Nessun gioco qui"
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "No games on this box yet."
 msgstr "Ancora nessun gioco sul dispositivo."
 
@@ -2425,7 +2425,7 @@ msgstr[1] "Nessun problema trovato su %(date)s · %(n)s non controllati del tutt
 msgid "Nothing wrong found on %s (quick check)"
 msgstr "Nessun problema trovato su %s (controllo rapido)"
 
-#: rbui/screens/box.py rbui/screens/check.py rbui/screens/installed.py rbui/screens/space.py
+#: rbui/screens/box.py rbui/screens/check.py rbui/screens/installed.py
 msgctxt "verb"
 msgid "Open"
 msgstr "Apri"
@@ -2444,8 +2444,7 @@ msgstr[1] "Controllo rapido %(date)s · %(n)s"
 msgid "Runs while nothing is playing"
 msgstr "Parte quando non si sta giocando"
 
-#. a screen's name: the drive's space, and freeing some
-#: rbui/screens/box.py rbui/screens/music.py rbui/screens/space.py
+#: rbui/screens/box.py rbui/screens/music.py
 msgid "Space"
 msgstr "Spazio"
 
@@ -4775,6 +4774,10 @@ msgid "That couldn't be saved (%s)"
 msgstr "Impossibile salvare (%s)"
 
 #: rbui/screens/game.py
+msgid "The download keeps going if you leave this page"
+msgstr "Il download continua anche se esci da questa pagina"
+
+#: rbui/screens/game.py
 msgid "To earn"
 msgstr "Da ottenere"
 
@@ -4832,8 +4835,8 @@ msgid "on this box, in roms/%s"
 msgstr "sul dispositivo, in roms/%s"
 
 #: rbui/screens/game.py
-msgid "on this box, in roms/{folder}, played {when}"
-msgstr "sul dispositivo, in roms/{folder}, giocato {when}"
+msgid "on this box, played {when}"
+msgstr "sul dispositivo, giocato {when}"
 
 #: rbui/screens/game.py
 msgid "{:,} in hardcore"
@@ -4903,7 +4906,7 @@ msgstr "{size}, ci sta ({free} liberi)"
 msgid "{size}, fits ({free} free), becomes {format}"
 msgstr "{size}, ci sta ({free} liberi), diventa {format}"
 
-#: rbui/screens/game.py rbui/screens/home.py
+#: rbui/screens/game.py rbui/screens/gamenight.py rbui/screens/home.py
 msgid "{size}, more than the {free} free here"
 msgstr "{size}, più dei {free} liberi qui"
 
@@ -5070,10 +5073,6 @@ msgstr "la tua libreria"
 #: rbui/screens/gamenight.py
 msgid "{Y} rolls again"
 msgstr "{Y} tira di nuovo"
-
-#: rbui/screens/gamenight.py
-msgid "{Y} rolls again · the ones you pass on stay on the left"
-msgstr "{Y} tira di nuovo · quelli che scarti restano a sinistra"
 
 #: rbui/screens/games.py rbui/screens/jukebox.py
 msgid "\"%s\""
@@ -5606,6 +5605,10 @@ msgstr[0] "Eliminato %(n)s gioco — liberati %(size)s. I salvataggi restano."
 msgstr[1] "Eliminati %(n)s giochi — liberati %(size)s. I salvataggi restano."
 
 #: rbui/screens/installed.py
+msgid "Deletes %(names)s from this box (%(size)s). Saves and states are kept; download them again any time."
+msgstr "Elimina %(names)s dal dispositivo (%(size)s). Salvataggi e stati restano; puoi riscaricarli quando vuoi."
+
+#: rbui/screens/installed.py
 msgid "Disc games are compressed here in the background after they download."
 msgstr "I giochi su disco vengono compressi qui in background dopo il download."
 
@@ -5622,10 +5625,6 @@ msgstr "Libera %s"
 #: rbui/screens/installed.py
 msgid "Frees %s, after you confirm"
 msgstr "Libera %s, dopo la tua conferma"
-
-#: rbui/screens/installed.py
-msgid "Frees about %s. Every file and disc of them goes from roms/; saves and states are kept."
-msgstr "Libera circa %s. Ogni file e disco viene eliminato da roms/; salvataggi e stati restano."
 
 #: rbui/screens/installed.py
 msgid "It pauses by itself while a game runs"
@@ -6146,6 +6145,10 @@ msgid "Artist"
 msgstr "Artista"
 
 #: rbui/screens/music.py
+msgid "Batocera's own songs play in the menus"
+msgstr "Nei menu suonano le canzoni di Batocera"
+
+#: rbui/screens/music.py
 msgid "By game genre, music genre, artist, platform or decade"
 msgstr "Per genere di gioco, genere musicale, artista, piattaforma o decennio"
 
@@ -6272,10 +6275,6 @@ msgstr "Niente da scegliere qui"
 #: rbui/screens/music.py
 msgid "Now switch on what should play: favourites, a playlist, your games"
 msgstr "Ora attiva ciò che deve suonare: preferiti, una playlist, i tuoi giochi"
-
-#: rbui/screens/music.py
-msgid "Off. Batocera's own songs play in the menus"
-msgstr "Disattivata. Nei menu suonano le canzoni di Batocera"
 
 #: rbui/screens/music.py
 msgid "Pick a game from the ones RomM has a soundtrack for. Its page in the game lists offers the same."
@@ -6889,6 +6888,10 @@ msgid "No disc keys yet: put the keys for games you own in bios/ps3keys, or add 
 msgstr "Ancora nessuna chiave dei dischi: metti le chiavi dei giochi che possiedi in bios/ps3keys, oppure aggiungile al firmware PS3 di RomM"
 
 #: rbui/screens/settings.py
+msgid "Not set"
+msgstr "Non impostato"
+
+#: rbui/screens/settings.py
 msgid "Nothing (fill the disk)"
 msgstr "Niente (riempi il disco)"
 
@@ -7013,6 +7016,10 @@ msgid "Screenshot"
 msgstr "Screenshot"
 
 #: rbui/screens/settings.py
+msgid "Set"
+msgstr "Impostato"
+
+#: rbui/screens/settings.py
 msgid "Set the server address first, then pair"
 msgstr "Prima imposta l'indirizzo del server, poi associa"
 
@@ -7082,8 +7089,8 @@ msgid "Their style, and how loud they are"
 msgstr "Lo stile e il volume"
 
 #: rbui/screens/settings.py
-msgid "Theme, and the size of the text and tiles"
-msgstr "Tema, e dimensione di testo e tessere"
+msgid "Theme, text size and how lists look"
+msgstr "Tema, dimensione del testo e aspetto delle liste"
 
 #: rbui/screens/settings.py
 msgid "This version's release notes from GitHub: what changed, in a minute's read."
@@ -7236,10 +7243,6 @@ msgid "not set"
 msgstr "non impostato"
 
 #: rbui/screens/settings.py
-msgid "set"
-msgstr "impostato"
-
-#: rbui/screens/settings.py
 msgid "v%(version)s · %(date)s · by %(author)s"
 msgstr "v%(version)s · %(date)s · di %(author)s"
 
@@ -7292,12 +7295,6 @@ msgstr[0] "%(n)s selezionato: libera %(size)s"
 msgstr[1] "%(n)s selezionati: libera %(size)s"
 
 #: rbui/screens/space.py
-msgid "%s empty leftover"
-msgid_plural "%s empty leftovers"
-msgstr[0] "%s residuo vuoto"
-msgstr[1] "%s residui vuoti"
-
-#: rbui/screens/space.py
 msgid "%s kept: they changed since the list was made"
 msgid_plural "%s kept: they changed since the list was made"
 msgstr[0] "%s tenuto: è cambiato dopo che la lista è stata creata"
@@ -7308,10 +7305,6 @@ msgid "%s leftover"
 msgid_plural "%s leftovers"
 msgstr[0] "%s residuo"
 msgstr[1] "%s residui"
-
-#: rbui/screens/space.py
-msgid "%s to clean up"
-msgstr "%s da pulire"
 
 #: rbui/screens/space.py rbui/screens/unseen.py
 msgid "%s, after you confirm"
@@ -7526,10 +7519,6 @@ msgid "Nothing picked yet"
 msgstr "Ancora niente selezionato"
 
 #: rbui/screens/space.py
-msgid "Nothing to clean up"
-msgstr "Niente da pulire"
-
-#: rbui/screens/space.py
 msgid "Nothing to clean up."
 msgstr "Niente da pulire."
 
@@ -7574,10 +7563,6 @@ msgstr "Partite"
 #: rbui/screens/space.py
 msgid "Why it's here"
 msgstr "Perché è qui"
-
-#: rbui/screens/space.py
-msgid "of %(total)s   Keep free on disk: %(keep)s (Settings)"
-msgstr "di %(total)s   Tieni libero su disco: %(keep)s (Impostazioni)"
 
 #: rbui/screens/text_input.py
 msgid "Cancel"
@@ -8160,7 +8145,7 @@ msgstr "Associato a RomM (%s)"
 
 #: rbui/screens/welcome.py
 msgid "Pick a platform"
-msgstr "Seleziona una piattaforma"
+msgstr "Scegli una piattaforma"
 
 #: rbui/screens/welcome.py
 msgid "Put your CA bundle's path in config.json as verify_tls first"

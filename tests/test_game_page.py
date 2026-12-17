@@ -118,7 +118,7 @@ def test_on_the_box_a_plays_and_the_facts_compare_the_copies(rb, app, monkeypatc
     (word, stars, note, play), ra = page.your_romm(page.record())
     assert play["playcount"] == 4
     assert page.hints()[0] == ("A", "Play now")
-    assert page.state()[2:4] == ("here", "on this box, in roms/psx, played 3 days ago")
+    assert page.state()[2:4] == ("here", "on this box, played 3 days ago")
     page.action("ok")
     assert played == [1]
     _draw(app, page)
@@ -220,6 +220,12 @@ def test_actions_menu_is_the_games_menu(rb, app):
     page.action("x")
     assert [e and e[0] for e in app.modal.entries] == ["More like this", "Game night", None, "Download again",
                                                        None, "Delete from this box"]     # delete: last, set apart
+    app.modal = None
+    app.stack.pop()
+    gl.action("x")                                     # the list's Actions: the same order rule
+    labels = [e and e[0] for e in app.modal.entries]
+    assert labels[0] == "Play now" and labels[-3:] == ["Download again", None, "Delete from this box"]
+    assert labels.count("Download again") == 1
 
 
 def test_games_from_romm_rows_open_the_page(rb, app, monkeypatch):
@@ -444,6 +450,13 @@ def test_the_crumbs_collapse_the_same_whether_or_not_a_download_runs(rb, app, mo
             seen.append(s)
         return real(c, font, s, pos, *a, **k)
     monkeypatch.setattr(app_mod, "text", spy)
+    real_fit = app_mod.fit_line
+
+    def fit_spy(c, s, pos, *a, **k):            # (a crumb: fit_line, a size down before it slides)
+        if pos[1] == 33:
+            seen.append(s)
+        return real_fit(c, s, pos, *a, **k)
+    monkeypatch.setattr(app_mod, "fit_line", fit_spy)
     app.draw()
     calm, seen[:] = list(seen), []
     monkeypatch.setattr(app.downloader, "active_count", lambda: 3)

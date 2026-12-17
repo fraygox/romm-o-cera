@@ -250,7 +250,7 @@ def test_a_delete_of_several_names_what_goes(rb, ui):
     scr.ask_delete_many(items)
     m = app.modal
     assert m.title == "Delete 5 games?" and m.danger and m.ok_label == "Delete 5"
-    assert m.body.startswith("Deletes Game 1, Game 2, Game 3 and 2 more. Frees about 5.0 MB.")
-    assert "saves and states are kept" in m.body
+    assert m.body == ("Deletes Game 1, Game 2, Game 3 and 2 more from this box (5.0 MB). Saves and states are kept; "
+                      "download them again any time.")
     m.action("back")
     assert app.modal is None

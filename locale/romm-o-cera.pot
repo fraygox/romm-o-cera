@@ -1002,7 +1002,7 @@ msgid_plural "%(playlist)s and %(more)d more playlists still point at it: they a
 msgstr[0] ""
 msgstr[1] ""
 
-#: rbui/modals.py rbui/screens/box.py rbui/screens/platforms.py rbui/screens/space.py
+#: rbui/modals.py rbui/screens/box.py rbui/screens/platforms.py
 msgid "%s free"
 msgstr ""
 
@@ -2261,7 +2261,7 @@ msgstr ""
 msgid "Checks"
 msgstr ""
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "Clean up leftovers"
 msgstr ""
 
@@ -2307,7 +2307,7 @@ msgstr ""
 msgid "Every disc game here that a converter supports is compressed already (or queued)."
 msgstr ""
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "Every game on the box, least played first"
 msgstr ""
 
@@ -2327,7 +2327,7 @@ msgstr ""
 msgid "Free for downloads"
 msgstr ""
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "Free up space here"
 msgstr ""
 
@@ -2357,11 +2357,11 @@ msgstr ""
 msgid "Kept free"
 msgstr ""
 
-#: rbui/screens/box.py rbui/screens/check.py rbui/screens/compress.py rbui/screens/space.py
+#: rbui/screens/box.py rbui/screens/check.py rbui/screens/compress.py
 msgid "Looking…"
 msgstr ""
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "Measuring every system…"
 msgstr ""
 
@@ -2373,7 +2373,7 @@ msgstr ""
 msgid "No games here"
 msgstr ""
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "No games on this box yet."
 msgstr ""
 
@@ -2423,7 +2423,7 @@ msgstr[1] ""
 msgid "Nothing wrong found on %s (quick check)"
 msgstr ""
 
-#: rbui/screens/box.py rbui/screens/check.py rbui/screens/installed.py rbui/screens/space.py
+#: rbui/screens/box.py rbui/screens/check.py rbui/screens/installed.py
 msgctxt "verb"
 msgid "Open"
 msgstr ""
@@ -2442,8 +2442,7 @@ msgstr[1] ""
 msgid "Runs while nothing is playing"
 msgstr ""
 
-#. a screen's name: the drive's space, and freeing some
-#: rbui/screens/box.py rbui/screens/music.py rbui/screens/space.py
+#: rbui/screens/box.py rbui/screens/music.py
 msgid "Space"
 msgstr ""
 
@@ -4771,6 +4770,10 @@ msgid "That couldn't be saved (%s)"
 msgstr ""
 
 #: rbui/screens/game.py
+msgid "The download keeps going if you leave this page"
+msgstr ""
+
+#: rbui/screens/game.py
 msgid "To earn"
 msgstr ""
 
@@ -4828,7 +4831,7 @@ msgid "on this box, in roms/%s"
 msgstr ""
 
 #: rbui/screens/game.py
-msgid "on this box, in roms/{folder}, played {when}"
+msgid "on this box, played {when}"
 msgstr ""
 
 #: rbui/screens/game.py
@@ -4899,7 +4902,7 @@ msgstr ""
 msgid "{size}, fits ({free} free), becomes {format}"
 msgstr ""
 
-#: rbui/screens/game.py rbui/screens/home.py
+#: rbui/screens/game.py rbui/screens/gamenight.py rbui/screens/home.py
 msgid "{size}, more than the {free} free here"
 msgstr ""
 
@@ -5065,10 +5068,6 @@ msgstr ""
 
 #: rbui/screens/gamenight.py
 msgid "{Y} rolls again"
-msgstr ""
-
-#: rbui/screens/gamenight.py
-msgid "{Y} rolls again · the ones you pass on stay on the left"
 msgstr ""
 
 #: rbui/screens/games.py rbui/screens/jukebox.py
@@ -5602,6 +5601,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: rbui/screens/installed.py
+msgid "Deletes %(names)s from this box (%(size)s). Saves and states are kept; download them again any time."
+msgstr ""
+
+#: rbui/screens/installed.py
 msgid "Disc games are compressed here in the background after they download."
 msgstr ""
 
@@ -5617,10 +5620,6 @@ msgstr ""
 
 #: rbui/screens/installed.py
 msgid "Frees %s, after you confirm"
-msgstr ""
-
-#: rbui/screens/installed.py
-msgid "Frees about %s. Every file and disc of them goes from roms/; saves and states are kept."
 msgstr ""
 
 #: rbui/screens/installed.py
@@ -6142,6 +6141,10 @@ msgid "Artist"
 msgstr ""
 
 #: rbui/screens/music.py
+msgid "Batocera's own songs play in the menus"
+msgstr ""
+
+#: rbui/screens/music.py
 msgid "By game genre, music genre, artist, platform or decade"
 msgstr ""
 
@@ -6267,10 +6270,6 @@ msgstr ""
 
 #: rbui/screens/music.py
 msgid "Now switch on what should play: favourites, a playlist, your games"
-msgstr ""
-
-#: rbui/screens/music.py
-msgid "Off. Batocera's own songs play in the menus"
 msgstr ""
 
 #: rbui/screens/music.py
@@ -6885,6 +6884,10 @@ msgid "No disc keys yet: put the keys for games you own in bios/ps3keys, or add 
 msgstr ""
 
 #: rbui/screens/settings.py
+msgid "Not set"
+msgstr ""
+
+#: rbui/screens/settings.py
 msgid "Nothing (fill the disk)"
 msgstr ""
 
@@ -7009,6 +7012,10 @@ msgid "Screenshot"
 msgstr ""
 
 #: rbui/screens/settings.py
+msgid "Set"
+msgstr ""
+
+#: rbui/screens/settings.py
 msgid "Set the server address first, then pair"
 msgstr ""
 
@@ -7078,7 +7085,7 @@ msgid "Their style, and how loud they are"
 msgstr ""
 
 #: rbui/screens/settings.py
-msgid "Theme, and the size of the text and tiles"
+msgid "Theme, text size and how lists look"
 msgstr ""
 
 #: rbui/screens/settings.py
@@ -7232,10 +7239,6 @@ msgid "not set"
 msgstr ""
 
 #: rbui/screens/settings.py
-msgid "set"
-msgstr ""
-
-#: rbui/screens/settings.py
 msgid "v%(version)s · %(date)s · by %(author)s"
 msgstr ""
 
@@ -7288,12 +7291,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: rbui/screens/space.py
-msgid "%s empty leftover"
-msgid_plural "%s empty leftovers"
-msgstr[0] ""
-msgstr[1] ""
-
-#: rbui/screens/space.py
 msgid "%s kept: they changed since the list was made"
 msgid_plural "%s kept: they changed since the list was made"
 msgstr[0] ""
@@ -7304,10 +7301,6 @@ msgid "%s leftover"
 msgid_plural "%s leftovers"
 msgstr[0] ""
 msgstr[1] ""
-
-#: rbui/screens/space.py
-msgid "%s to clean up"
-msgstr ""
 
 #: rbui/screens/space.py rbui/screens/unseen.py
 msgid "%s, after you confirm"
@@ -7522,10 +7515,6 @@ msgid "Nothing picked yet"
 msgstr ""
 
 #: rbui/screens/space.py
-msgid "Nothing to clean up"
-msgstr ""
-
-#: rbui/screens/space.py
 msgid "Nothing to clean up."
 msgstr ""
 
@@ -7569,10 +7558,6 @@ msgstr ""
 
 #: rbui/screens/space.py
 msgid "Why it's here"
-msgstr ""
-
-#: rbui/screens/space.py
-msgid "of %(total)s   Keep free on disk: %(keep)s (Settings)"
 msgstr ""
 
 #: rbui/screens/text_input.py

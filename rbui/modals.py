@@ -22,11 +22,12 @@ class ActionMenu:
       kind "switch": value True/False drawn as a switch, A/◀▶ flip it in place;
       kind "choice": value drawn as ‹ value ›, A/▶ next, ◀ previous, in place;
       kind "danger": an action that deletes or replaces what's on the box (danger_row): its name
-        in RED, after a divider of its own.
+        in RED, after a divider of its own;
+      kind "last": an ordinary action that goes last before that divider (again_row: Download again).
     In-place rows need `refresh` (returns fresh entries) so values update."""
     ROW, ROW_SUB, CTRL, GAP = 46, 56, 46, 14      # (a row and the 6 under it: the List look's rows)
     WIDTH = 680
-    ACTS = ("action", "danger")                   # the kinds A runs and closes on
+    ACTS = ("action", "danger", "last")           # the kinds A runs and closes on
 
     def __init__(self, app, title, entries, refresh=None):
         self.app, self.title, self.refresh = app, title, refresh
@@ -36,16 +37,19 @@ class ActionMenu:
     @classmethod
     def set_apart(cls, entries):
         """entries with the danger rows (a delete) moved to the end, set apart by a divider: what
-        removes something is always last and never beside another action."""
-        rest = [e for e in entries if not (e and cls.kind(e) == "danger")]
+        removes something is always last and never beside another action. Just before that divider,
+        the "last" rows (Download again), so every game's menu has one order: ..., Download again,
+        then Delete."""
+        rest = [e for e in entries if not (e and cls.kind(e) in ("danger", "last"))]
+        last = [e for e in entries if e and cls.kind(e) == "last"]
         danger = [e for e in entries if e and cls.kind(e) == "danger"]
-        while rest and rest[-1] is None:
-            rest.pop()
         out = []
-        for e in rest:                        # (no two dividers in a row, none first)
+        for e in rest + last:                 # (no two dividers in a row, none first, none last)
             if e is None and (not out or out[-1] is None):
                 continue
             out.append(e)
+        while out and out[-1] is None:
+            out.pop()
         return out + ([None] if out and danger else []) + danger
 
     @staticmethod
@@ -200,6 +204,11 @@ def danger_row(label, sub, fn):
     return (label, sub, fn, None, "danger")
 
 
+def again_row(label, sub, fn):
+    """An ActionMenu row that downloads a game on the box again: kind "last", the last ordinary row."""
+    return (label, sub, fn, None, "last")
+
+
 def what_goes(names, shown=3):
     """The first few of what a delete takes, for its confirmation: "A, B, C" (all of them, up to
     shown), else "A, B, C and 4 more". As a sentence: deletes_sentence."""
@@ -280,8 +289,8 @@ class ManageMenu(ActionMenu):
                 app.play_entry(rom, system, title),
                 danger_row(_n("Delete all {:,} discs", "Delete all {:,} discs", n).format(n), _("Frees %s. Saves are kept; download them again any time") % human_size(gsize),
                            delete_set if allp else None),
-                (_("Download this disc again"), _("Replaces this disc only"),
-                 lambda: app.start_download(rom, group=group)),
+                again_row(_("Download this disc again"), _("Replaces this disc only"),
+                          lambda: app.start_download(rom, group=group)),
             ])
             return
 
@@ -305,7 +314,7 @@ class ManageMenu(ActionMenu):
                 app.play_entry(rom, system, name),
                 danger_row(_("Delete from this box"), _("Not downloaded by RomM-o-Cera, or changed since: frees %(size)s (%(files)s)") % {
                     "size": human_size(tsize), "files": plural_files(len(theirs))}, delete_theirs if theirs else None),
-                (_("Download again"), _("Replaces these files with RomM's copy"), (lambda: setattr(
+                again_row(_("Download again"), _("Replaces these files with RomM's copy"), (lambda: setattr(
                     app, "modal", DownloadConfirm(app, rom, replace=list(theirs)))) if theirs else None),
             ])
             return
@@ -327,7 +336,7 @@ class ManageMenu(ActionMenu):
                        delete if paths else None),
             # (the app's own copy: the download replaces what of it is still as it wrote it, checked
             # when it runs, never a file put in its place meanwhile)
-            (_("Download again"), _("Replaces what's on the box"), lambda: setattr(
+            again_row(_("Download again"), _("Replaces what's on the box"), lambda: setattr(
                 app, "modal", DownloadConfirm(app, rom))),
         ])
 

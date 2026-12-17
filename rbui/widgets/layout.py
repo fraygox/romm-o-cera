@@ -65,7 +65,7 @@ def list_head(c, f, lst, title, note="", note_color=None, color=None, bg=None):
     marquee(c, f.h3, title, (lst.left + 8, lst.top + 6), color or theme.TEXT, maxw=lst.width - 16 - (nw + 20 if nw else 0),
             bg=bg, slot=("head-title", lst.left, lst.top))
     if note:
-        marquee(c, font, note, (lst.right - 8 - nw, lst.top + 10), note_color or theme.FAINT, maxw=nw, bg=bg,
+        marquee(c, font, note, (lst.right - 8 - nw, lst.top + 10), note_color or theme.DIM, maxw=nw, bg=bg,
                 slot=("head-note", lst.left, lst.top))
 
 
@@ -235,7 +235,7 @@ class Panel:
         else:
             center = False
             if note:
-                nr = text(self.c, self.f.small, note, (self.x + self.w, self.y + 6), theme.FAINT, "topright",
+                nr = text(self.c, self.f.small, note, (self.x + self.w, self.y + 6), theme.DIM, "topright",
                           maxw=self.w // 2)
                 w = nr.left - 16 - self.x
             self.y = scroll_text(self.c, font, s, (self.x, self.y, w, lines * lh), theme.TEXT, key=self.key,
@@ -424,7 +424,7 @@ class Panel:
         left = self.x + self.w
         if right and rich_width(self.f, self.f.small, s) + 16 + measure(self.f.small, right) > self.w:
             # both don't fit on one line: the second goes on a line of its own under the first
-            text(self.c, self.f.small, right, (self.x + self.w, y), right_color or theme.FAINT, "midright",
+            text(self.c, self.f.small, right, (self.x + self.w, y), right_color or theme.DIM, "midright",
                  maxw=self.w)
             right, y = "", y - T(24)
         if not right and rich_width(self.f, self.f.small, s) > self.w:      # a long one: two lines (more scroll)
@@ -435,7 +435,7 @@ class Panel:
         hline(self.c, theme.LINE, (self.x, y - T(20)), (self.x + self.w, y - T(20)))
         if right:
             room = max(self.w * 2 // 5, self.w - 16 - measure(self.f.small, s))
-            left = text(self.c, self.f.small, right, (self.x + self.w, y), right_color or theme.FAINT, "midright",
+            left = text(self.c, self.f.small, right, (self.x + self.w, y), right_color or theme.DIM, "midright",
                         maxw=room).left - 16
         if s:
             rich_text(self.c, self.f, self.f.small, s, (self.x, y), color or theme.DIM, "midleft", maxw=left - self.x)

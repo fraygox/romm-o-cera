@@ -973,7 +973,7 @@ msgid "%(playlist)s and %(more)d more playlists still point at it: they are kept
 msgid_plural "%(playlist)s and %(more)d more playlists still point at it: they are kept."
 msgstr[0] "%(playlist)s 외 플레이리스트 %(more)d개가 아직 이 파일을 가리킵니다: 유지됩니다."
 
-#: rbui/modals.py rbui/screens/box.py rbui/screens/platforms.py rbui/screens/space.py
+#: rbui/modals.py rbui/screens/box.py rbui/screens/platforms.py
 msgid "%s free"
 msgstr "%s 여유"
 
@@ -2188,7 +2188,7 @@ msgstr "확인 중…"
 msgid "Checks"
 msgstr "검사"
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "Clean up leftovers"
 msgstr "잔여 파일 정리"
 
@@ -2223,17 +2223,17 @@ msgstr "디스크 게임은 다운로드 후 플레이 중이 아닐 때 백그�
 
 #: rbui/screens/box.py
 msgid "Downloads wait rather than fill it: %s stays free."
-msgstr "다운로드는 가득 채우지 않고 기다립니다. %s는 비워 둡니다."
+msgstr "%s는 비워 두고, 다운로드는 가득 채우지 않고 기다립니다."
 
 #: rbui/screens/box.py
 msgid "Downloads wait until there's room: %s is kept free."
-msgstr "다운로드는 공간이 생길 때까지 기다립니다. %s는 비워 둡니다."
+msgstr "%s는 비워 두고, 다운로드는 공간이 생길 때까지 기다립니다."
 
 #: rbui/screens/box.py
 msgid "Every disc game here that a converter supports is compressed already (or queued)."
 msgstr "변환기가 지원하는 이곳의 디스크 게임은 모두 압축되었거나 대기열에 있습니다."
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "Every game on the box, least played first"
 msgstr "기기의 모든 게임, 적게 플레이한 순"
 
@@ -2253,7 +2253,7 @@ msgstr "%s 가져오기"
 msgid "Free for downloads"
 msgstr "다운로드용 여유"
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "Free up space here"
 msgstr "여기서 공간 확보"
 
@@ -2282,11 +2282,11 @@ msgstr "RomM의 게임"
 msgid "Kept free"
 msgstr "유지할 여유"
 
-#: rbui/screens/box.py rbui/screens/check.py rbui/screens/compress.py rbui/screens/space.py
+#: rbui/screens/box.py rbui/screens/check.py rbui/screens/compress.py
 msgid "Looking…"
 msgstr "살펴보는 중…"
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "Measuring every system…"
 msgstr "모든 시스템 용량 재는 중…"
 
@@ -2298,7 +2298,7 @@ msgstr "용량 재는 중…"
 msgid "No games here"
 msgstr "여기에 게임 없음"
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "No games on this box yet."
 msgstr "아직 이 기기에 게임이 없습니다."
 
@@ -2347,7 +2347,7 @@ msgstr[0] "%(date)s 이상 없음 · %(n)s개는 완전히 검사하지 못함"
 msgid "Nothing wrong found on %s (quick check)"
 msgstr "%s 이상 없음 (빠른 검사)"
 
-#: rbui/screens/box.py rbui/screens/check.py rbui/screens/installed.py rbui/screens/space.py
+#: rbui/screens/box.py rbui/screens/check.py rbui/screens/installed.py
 msgctxt "verb"
 msgid "Open"
 msgstr "열기"
@@ -2365,8 +2365,7 @@ msgstr[0] "빠른 검사, %(date)s · %(n)s개"
 msgid "Runs while nothing is playing"
 msgstr "플레이 중이 아닐 때 실행됩니다"
 
-#. a screen's name: the drive's space, and freeing some
-#: rbui/screens/box.py rbui/screens/music.py rbui/screens/space.py
+#: rbui/screens/box.py rbui/screens/music.py
 msgid "Space"
 msgstr "저장 공간"
 
@@ -4613,6 +4612,10 @@ msgid "That couldn't be saved (%s)"
 msgstr "저장하지 못했습니다 (%s)"
 
 #: rbui/screens/game.py
+msgid "The download keeps going if you leave this page"
+msgstr "이 페이지를 나가도 다운로드는 계속됩니다"
+
+#: rbui/screens/game.py
 msgid "To earn"
 msgstr "달성할 것"
 
@@ -4669,8 +4672,8 @@ msgid "on this box, in roms/%s"
 msgstr "이 기기의 roms/%s"
 
 #: rbui/screens/game.py
-msgid "on this box, in roms/{folder}, played {when}"
-msgstr "이 기기의 roms/{folder}, {when} 플레이"
+msgid "on this box, played {when}"
+msgstr "이 기기에 있음, {when} 플레이"
 
 #: rbui/screens/game.py
 msgid "{:,} in hardcore"
@@ -4736,7 +4739,7 @@ msgstr "{size}, 들어감 (여유 {free})"
 msgid "{size}, fits ({free} free), becomes {format}"
 msgstr "{size}, 들어감 (여유 {free}), {format}(으)로 변환"
 
-#: rbui/screens/game.py rbui/screens/home.py
+#: rbui/screens/game.py rbui/screens/gamenight.py rbui/screens/home.py
 msgid "{size}, more than the {free} free here"
 msgstr "{size}, 여기 여유 {free}보다 큼"
 
@@ -4897,10 +4900,6 @@ msgstr "내 라이브러리"
 #: rbui/screens/gamenight.py
 msgid "{Y} rolls again"
 msgstr "{Y}로 다시 뽑기"
-
-#: rbui/screens/gamenight.py
-msgid "{Y} rolls again · the ones you pass on stay on the left"
-msgstr "{Y}로 다시 뽑기 · 건너뛴 게임은 왼쪽에 남습니다"
 
 #: rbui/screens/games.py rbui/screens/jukebox.py
 msgid "\"%s\""
@@ -5416,6 +5415,10 @@ msgid_plural "Deleted %(n)s games — %(size)s freed. Saves are kept."
 msgstr[0] "게임 %(n)s개 삭제됨 - %(size)s 확보. 세이브는 유지됩니다."
 
 #: rbui/screens/installed.py
+msgid "Deletes %(names)s from this box (%(size)s). Saves and states are kept; download them again any time."
+msgstr "이 기기에서 %(names)s을(를) 삭제합니다 (%(size)s). 세이브와 스테이트는 유지되며 언제든 다시 다운로드할 수 있습니다."
+
+#: rbui/screens/installed.py
 msgid "Disc games are compressed here in the background after they download."
 msgstr "디스크 게임은 다운로드 후 백그라운드에서 여기서 압축됩니다."
 
@@ -5432,10 +5435,6 @@ msgstr "%s 확보"
 #: rbui/screens/installed.py
 msgid "Frees %s, after you confirm"
 msgstr "확인하면 %s 확보"
-
-#: rbui/screens/installed.py
-msgid "Frees about %s. Every file and disc of them goes from roms/; saves and states are kept."
-msgstr "공간을 약 %s 확보합니다. 해당 게임의 모든 파일과 디스크가 roms/에서 삭제되며 세이브와 스테이트는 유지됩니다."
 
 #: rbui/screens/installed.py
 msgid "It pauses by itself while a game runs"
@@ -5949,6 +5948,10 @@ msgid "Artist"
 msgstr "아티스트"
 
 #: rbui/screens/music.py
+msgid "Batocera's own songs play in the menus"
+msgstr "메뉴에서 Batocera 기본 음악이 재생됩니다"
+
+#: rbui/screens/music.py
 msgid "By game genre, music genre, artist, platform or decade"
 msgstr "게임 장르, 음악 장르, 아티스트, 플랫폼, 연대별"
 
@@ -6075,10 +6078,6 @@ msgstr "여기에 고를 항목 없음"
 #: rbui/screens/music.py
 msgid "Now switch on what should play: favourites, a playlist, your games"
 msgstr "이제 재생할 항목을 켜세요: 즐겨찾기, 플레이리스트, 내 게임"
-
-#: rbui/screens/music.py
-msgid "Off. Batocera's own songs play in the menus"
-msgstr "꺼짐. 메뉴에서 Batocera 기본 음악이 재생됩니다"
 
 #: rbui/screens/music.py
 msgid "Pick a game from the ones RomM has a soundtrack for. Its page in the game lists offers the same."
@@ -6683,6 +6682,10 @@ msgid "No disc keys yet: put the keys for games you own in bios/ps3keys, or add 
 msgstr "디스크 키가 아직 없습니다: 본인 소유 게임의 키를 bios/ps3keys에 넣거나 RomM의 PS3 펌웨어에 추가하세요"
 
 #: rbui/screens/settings.py
+msgid "Not set"
+msgstr "설정 안 됨"
+
+#: rbui/screens/settings.py
 msgid "Nothing (fill the disk)"
 msgstr "없음 (디스크 가득 채움)"
 
@@ -6807,6 +6810,10 @@ msgid "Screenshot"
 msgstr "스크린샷"
 
 #: rbui/screens/settings.py
+msgid "Set"
+msgstr "설정됨"
+
+#: rbui/screens/settings.py
 msgid "Set the server address first, then pair"
 msgstr "먼저 서버 주소를 설정한 뒤 페어링하세요"
 
@@ -6876,8 +6883,8 @@ msgid "Their style, and how loud they are"
 msgstr "스타일과 음량"
 
 #: rbui/screens/settings.py
-msgid "Theme, and the size of the text and tiles"
-msgstr "테마, 글자와 타일 크기"
+msgid "Theme, text size and how lists look"
+msgstr "테마, 글자 크기, 목록 보기 방식"
 
 #: rbui/screens/settings.py
 msgid "This version's release notes from GitHub: what changed, in a minute's read."
@@ -7029,10 +7036,6 @@ msgid "not set"
 msgstr "설정 안 됨"
 
 #: rbui/screens/settings.py
-msgid "set"
-msgstr "설정됨"
-
-#: rbui/screens/settings.py
 msgid "v%(version)s · %(date)s · by %(author)s"
 msgstr "v%(version)s · %(date)s · %(author)s 제작"
 
@@ -7081,11 +7084,6 @@ msgid_plural "%(n)s picked: frees %(size)s"
 msgstr[0] "%(n)s개 선택: %(size)s 확보"
 
 #: rbui/screens/space.py
-msgid "%s empty leftover"
-msgid_plural "%s empty leftovers"
-msgstr[0] "내용이 없는 잔여 파일 %s개"
-
-#: rbui/screens/space.py
 msgid "%s kept: they changed since the list was made"
 msgid_plural "%s kept: they changed since the list was made"
 msgstr[0] "목록을 만든 뒤 바뀌어 %s개 유지됨"
@@ -7094,10 +7092,6 @@ msgstr[0] "목록을 만든 뒤 바뀌어 %s개 유지됨"
 msgid "%s leftover"
 msgid_plural "%s leftovers"
 msgstr[0] "잔여 파일 %s개"
-
-#: rbui/screens/space.py
-msgid "%s to clean up"
-msgstr "정리할 %s"
 
 #: rbui/screens/space.py rbui/screens/unseen.py
 msgid "%s, after you confirm"
@@ -7307,10 +7301,6 @@ msgid "Nothing picked yet"
 msgstr "아직 선택한 항목 없음"
 
 #: rbui/screens/space.py
-msgid "Nothing to clean up"
-msgstr "정리할 항목 없음"
-
-#: rbui/screens/space.py
 msgid "Nothing to clean up."
 msgstr "정리할 항목이 없습니다."
 
@@ -7354,10 +7344,6 @@ msgstr "플레이 횟수"
 #: rbui/screens/space.py
 msgid "Why it's here"
 msgstr "여기 있는 이유"
-
-#: rbui/screens/space.py
-msgid "of %(total)s   Keep free on disk: %(keep)s (Settings)"
-msgstr "/ %(total)s   디스크 여유 공간 유지: %(keep)s (설정)"
 
 #: rbui/screens/text_input.py
 msgid "Cancel"
@@ -8568,7 +8554,7 @@ msgstr "이 기기에 없음: 다운로드 {size}, 여유 {free}"
 
 #: rbui/widgets/spotlight.py
 msgid "Open to download"
-msgstr "열어서 다운로드"
+msgstr "다운로드하려면 열기"
 
 #: rbui/widgets/spotlight.py
 msgid "Up to %d player"

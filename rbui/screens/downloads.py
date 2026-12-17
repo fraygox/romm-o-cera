@@ -431,9 +431,7 @@ class DownloadsScreen(ListScreen):
         app = self.app
         jobs = self.view()
         self.follow(jobs)
-        if a in ("l2", "r2"):
-            app.push(ConversionsScreen(app))
-        elif a in ("l1", "r1"):
+        if a in ("l1", "r1"):
             self.set_tab("list" if a == "l1" else "panel")
         elif self.focus == "panel" and (self.panel_action(a) or a != "back"):
             pass
@@ -1061,7 +1059,7 @@ class DownloadsScreen(ListScreen):
         if j.state in (J.VERIFYING, J.EXTRACTING):
             if getattr(j, "unpack_wait", False):
                 return ("mark", "waiting", st, theme.DIM)
-            return ("bar", 1.0, st, theme.DIM)
+            return ("mark", "busy", st, theme.DIM)       # (no bar: how far an unpack is isn't known)
         if j.state == J.QUEUED:          # routine waits in neutral words; AMBER only for what needs you (space)
             return ("mark", "waiting", st, col)
         if j.state == J.PAUSED:
@@ -1167,7 +1165,7 @@ class DownloadsScreen(ListScreen):
 
     def draw_lately(self, c, y, room):
         """What finished lately (done, failed, skipped), under the queue while there's room: rows
-        that only say (Conversions, L2 R2, acts on them)."""
+        that only say (Conversions, under X Actions, acts on them)."""
         done = [r for r in self.convs if r["kind"] in RESULT_COLOURS]
         if not done or room < 2:
             return

@@ -838,11 +838,9 @@ def test_space_skips_hidden_folders_in_roms(isolated, rb):
     rows = storage_by_system(SimpleNamespace(snapshot=lambda: {}))
     assert [r["system"] for r in rows if not r["hidden"]] == ["psx"]
     assert sum(r["other"] for r in rows) == 2000              # the bar still counts it, not as Batocera
-    app_rows = rb.SpaceScreen.__new__(rb.SpaceScreen)
-    app_rows._loaded = rb.SpaceScreen._loaded.__get__(app_rows)
-    app_rows.clamp = lambda: None
-    app_rows._loaded(rows)
-    assert [r["system"] for r in app_rows.rows] == ["psx"] and len(app_rows.all_rows) == 2
+    hub = rb.OnThisBoxScreen.__new__(rb.OnThisBoxScreen)
+    hub.storage = rows
+    assert [r["system"] for kind, r in hub.rows("space") if kind == "system"] == ["psx"]
 
 
 def test_play_now_during_a_batch_waits_for_it_to_stop(app, rb, monkeypatch):

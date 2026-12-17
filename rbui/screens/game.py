@@ -23,7 +23,7 @@ from rbui.screens.music import minutes, plural_tracks
 from rbui.screens.versions import also, open_versions, versions_entry
 from rbui.widgets.chips import stars
 from rbui.widgets.hero import day, press_verb, rom_year, time_ago, time_left
-from rbui.widgets.spotlight import (a_lead, a_lead_w, art_fits, players_fact, CHIP_H, hero_frame, lead_rule, facts_line, FOOT, game_art, game_facts, game_meta, GAP,
+from rbui.widgets.spotlight import (a_lead, a_lead_w, art_fits, hang_w, players_fact, CHIP_H, hero_frame, lead_rule, facts_line, FOOT, game_art, game_facts, game_meta, GAP,
                                     lead_block, lead_rows, M, mark_r, mark_room, PIN, plain,
                                     standing_covers, state_mark, tab_row, TEXT_W, whole_sentences)
 from rbui.widgets.tiles import art_variant, crop_to, focus_ring, shot
@@ -132,8 +132,8 @@ def page_state(app, rom, free=None, play=None, converting=None):
         words = _("on this box, in roms/%s") % system
         n = (play or {}).get("playcount") or 0
         if n and (play or {}).get("last_played"):
-            words = _("on this box, in roms/{folder}, played {when}").format(
-                folder=system, when=time_ago(play["last_played"]))
+            # (the folder is in About: the line stays one line)
+            words = _("on this box, played {when}").format(when=time_ago(play["last_played"]))
         if converting:
             words = "%s, %s" % (words, converting)
         return "play", _("Play now"), "here", words, None
@@ -150,10 +150,11 @@ def page_state(app, rom, free=None, play=None, converting=None):
             else:
                 words = _("downloading %d%%") % (frac * 100)
             return "pause", _("Pause"), "busy", words, frac
+        # (no bar for these: how far a check or an unpack is isn't known, and a bar always says how far)
         if j.state == J.VERIFYING:
-            return "pause", _("Pause"), "busy", _("Checking the file…"), 1.0
+            return "pause", _("Pause"), "busy", _("Checking the file…"), None
         if j.state == J.EXTRACTING:
-            return "pause", _("Pause"), "busy", _("Waiting to unpack") if j.unpack_wait else _("Unpacking"), 1.0
+            return "pause", _("Pause"), "busy", _("Waiting to unpack") if j.unpack_wait else _("Unpacking"), None
         return "pause", _("Pause"), "waiting", queue_words(app, j), None
     j = j or app.downloader.job_for(rom["id"])
     if j is not None and j.state == J.PAUSED:
@@ -180,12 +181,14 @@ def page_state(app, rom, free=None, play=None, converting=None):
 def state_rows(f, words, width, frac=None, verb=None):
     """The state line's rows: its words wrapped by whole words in the room right of the mark (a
     bar's least room kept), at most two (the second slides when longer)."""
-    room = width - (a_lead_w(f, verb) if verb else mark_room()) - (16 + 64 if frac is not None else 0)
+    bar = 16 + 64 if frac is not None else 0
+    room = width - (a_lead_w(f, verb) if verb else mark_room()) - bar
+    room2 = width - hang_w(f, verb) - bar           # a second line starts under the verb (draw_state)
     rows = []
     for w in NUMBER_UNIT.sub("\x01", words or "").split():         # a number keeps its unit: "599.8 GB"
         w = w.replace("\x01", " ")
         t = (rows[-1] + " " + w) if rows else w
-        if rows and measure(f.body, t) <= room:
+        if rows and measure(f.body, t) <= (room if len(rows) == 1 else room2):
             rows[-1] = t
         else:
             rows.append(w)
@@ -230,7 +233,8 @@ def draw_state(c, f, x, y, width, mark, words, frac=None, slot="page-state", ver
     right = x + tx
     for k, ln in enumerate(rows):
         last = k == len(rows) - 1
-        r = fit_line(c, ln, (x + tx, y + k * L), col, width - tx - (80 if frac is not None and last else 0),
+        lx = tx if k == 0 else hang_w(f, verb)  # the second line under the verb (or the words), never hanging
+        r = fit_line(c, ln, (x + lx, y + k * L), col, width - lx - (80 if frac is not None and last else 0),
                      (f.body,), bg=theme.BG, slot=(slot, k))
         right = r.right
     if frac is not None:
@@ -250,9 +254,9 @@ def page_words(c, f, hero, title, meta="", lead=None, body="", chip=None, facts=
     the summary either whole or in whole sentences, the rest left to the caller (About). Top down
     from a pinned title; nothing moves when what's under it changes. state: (mark, words, frac).
     body_slides: a body with no whole sentence that fits slides in its room instead of going.
-    min_body: the summary always starts here, on at least that many lines (the lead, then the
-    facts line give way first); when not even its first sentence fits them, as many whole words
-    as do and "…", the rest left to the caller. Returns (the y under the last part, the summary's text not shown: "" when all of it was)."""
+    min_body: the summary gets at least that many lines here (the lead, then the facts line give
+    way first); when not even its first sentence fits them, none of it shows here and all of it
+    is left to the caller (About leads with it). Never a sentence cut with "…". Returns (the y under the last part, the summary's text not shown: "" when all of it was)."""
     x, width, gap = M, TEXT_W, GAP[size]
     y = hero.top + PIN[size]
     fit_line(c, title, (x, y), theme.TEXT, width, (f.h1, f.h2), bg=theme.BG, slot=(slot, "title"))
@@ -279,6 +283,7 @@ def page_words(c, f, hero, title, meta="", lead=None, body="", chip=None, facts=
     state_h = (gap + L * (max(1, len(srows)) - 1) + bh) if state else 0
 
     body_min = (gap + L * (min_body - 1) + bh) if body and min_body else 0
+    lead_n0, facts0 = lead_n, has_facts
 
     def need(n, facts_on):
         return (gap + L * (n - 1) + bh if n else 0) + (gap + chip_h if facts_on else 0) + state_h
@@ -297,17 +302,22 @@ def page_words(c, f, hero, title, meta="", lead=None, body="", chip=None, facts=
         whole = wrap(f.body, body, width, whole_words=True)
         if len(whole) <= n:
             return whole, n
-        got = whole_sentences(f.body, body, width, n)
-        if not got and min_body:                  # not one whole sentence: whole words and "…"
-            got = whole[:n]
-            words = got[-1].split()
-            while len(words) > 1 and measure(f.body, " ".join(words) + "…") > width:
-                words.pop()
-            got[-1] = " ".join(words) + "…"
-        return got, n
+        return whole_sentences(f.body, body, width, n), n     # whole sentences only, never cut with "…"
     if lead_n:
         lead_n = len(lead_rows(f, lead[0], lead[1], width, lead_n))
     rows, n = body_rows(lead_n)
+    if body and not rows and (lead_n, has_facts) != (lead_n0, facts0):
+        # not one whole sentence even in min_body's room: the summary goes to the caller whole, and
+        # the lead and facts line it made room for come back
+        lead_n, has_facts = lead_n0, facts0
+        while y + need(lead_n, has_facts) > bottom and (lead_n or has_facts):
+            if lead_n:
+                lead_n -= 1
+            else:
+                has_facts = False
+        if lead_n:
+            lead_n = len(lead_rows(f, lead[0], lead[1], width, lead_n))
+        rows, n = body_rows(lead_n)
     if body and not rows and lead_n == 2:
         rows2, n2 = body_rows(1)
         if rows2:
@@ -367,11 +377,12 @@ def _page_art(img, size, veil_top, soft=False):
         left = LIGHT_LEFT if theme.light_theme() else 0.6
     _fade(out, theme.BG, pygame.Rect(0, 0, max(1, int(w * left)), h), "left")
     rise = max(1, S(veil_rise() + VEIL_FALL))
+    full = 255 if theme.light_theme() else VEIL_A   # a pale ground: a hard stop, no milky art behind the tabs
     top = max(0, veil_top)
     if top < h:
         veil = pygame.Surface((w, h - top), pygame.SRCALPHA)
         for yy in range(h - top):
-            a = int(VEIL_A * min(1.0, (yy + 0.5) / rise))
+            a = int(full * min(1.0, (yy + 0.5) / rise))
             veil.fill(tuple(theme.BG) + (a,), (0, yy, w, 1))
         out.blit(veil, (0, top))
     return out
@@ -420,6 +431,8 @@ class GameScreen(Screen):
     recommended."""
     TABS = (("about", N_("About")), ("shots", N_("Screenshots")), ("ach", N_("Achievements")), ("notes", N_("Notes")))
     WIDE = (N_("Update & DLC"), N_("Soundtrack"), N_("On this box"), N_("In RomM"), N_("Developer"))
+    LABELS = (N_("Size"), N_("Format"), N_("Region"), N_("Manual"), N_("Released"), N_("Genre"), N_("Players"),
+              N_("Folder"), N_("Achievements"))     # About's other labels (facts), for one label column
 
     def __init__(self, app, rom, why=None, source=None, then=None):
         super().__init__(app)
@@ -913,6 +926,8 @@ class GameScreen(Screen):
         note = ""
         if tab == "shots" and shots and len(shots) > 1:
             note = _("{shown} of {total}").format(shown=self.shown + 1, total=len(shots))
+        elif key == "pause":                    # downloading or queued: leaving doesn't stop it
+            note = _("The download keeps going if you leave this page")
         tab_row(c, f, ty, [(k, label, "") for k, label in tabs], tab, note, app=app, on_tap=self.tap_tab,
                 glyphs=len(tabs) > 1)
         self.thumbs, self.door = [], None
@@ -940,19 +955,23 @@ class GameScreen(Screen):
         small = [x for x in facts if x[0] not in wide]
         big = [x for x in facts if x[0] in wide]
         a, b = small[0::2], small[1::2]
-        lw_a = max([measure(f.small, x[0]) for x in a + big] or [0])
+        # every label a page can show sets the label column, so the values sit at one x whether
+        # the game is here or not (and whatever facts this one has)
+        every = [measure(f.small, _v(k)) for k in self.LABELS + self.WIDE] + [measure(f.small, _("Versions"))]
+        lw_a = max(every)
         vw_a = max([measure(f.body, x[1]) for x in a] or [0])
         col2 = max(COL, lw_a + 16 + vw_a + 40)
-        lw_b = max([measure(f.small, x[0]) for x in b] or [0])
+        lw_b = max(measure(f.small, _v(k)) for k in self.LABELS)
         vw_b = max([measure(f.body, x[1]) for x in b] or [0])
         if b and col2 + lw_b + 16 + vw_b <= width:
             for k in range(len(a)):
                 out.append(("pair", a[k], b[k] if k < len(b) else None))
         else:                                       # one to a row: every label in the one column
             out += [("one", x) for x in small]
-            lw_a = max([measure(f.small, x[0]) for x in small + big] or [0])
         out += [("one", x) for x in big]
-        if rest:                                    # the summary's rest, after what the hero shows of it
+        if rest and rest == plain(rec.get("summary") or ""):   # none of it in the hero: it leads About
+            out.insert(0, ("text", wrap(f.body, rest, width, whole_words=True)))
+        elif rest:                                  # the summary's rest, after what the hero shows of it
             out.append(("text", wrap(f.body, rest, width, whole_words=True)))
         return out, (lw_a, col2, lw_b)
 
@@ -998,8 +1017,17 @@ class GameScreen(Screen):
                     app.hit((M - 8, y - 6, width + 16, row), blk[1][2])
             y += step
             shown += 1
-        if self.about_max:
-            scrollbar(c, (right - 4, top + 2, 4, room - 4), shown / len(units), self.about_off / self.about_max)
+        if self.about_max:                          # beside what scrolls, not out at the QR
+            far = M
+            for kind, blk, _step, _ink in units:
+                if kind == "line":
+                    far = max(far, M + measure(f.body, blk))
+                elif kind == "pair" and blk[2]:
+                    far = max(far, M + col2 + lw_b + 16 + measure(f.body, blk[2][1]))
+                else:
+                    far = max(far, M + lw_a + 16 + measure(f.body, blk[1][1]))
+            sx = min(right - 4, far + 24)
+            scrollbar(c, (sx, top + 2, 4, room - 4), shown / len(units), self.about_off / self.about_max)
 
     def fact_cell(self, c, fact, x, lw, width, y, base):
         """A fact: its label in small DIM, its value in body TEXT 16 after the widest label, on one baseline."""
@@ -1255,7 +1283,10 @@ class AchievementsScreen(ListScreen):
         app, f = self.app, self.f
         rows = self.listed()
         rh, gap = T(38), 5
-        self.ROWS = max(1, int((PAGE_END - top + gap) // (rh + gap)))
+        hard = sum(1 for a in rows if a.get("hardcore") and a["earned"] is not None)
+        sh = f.small.get_height() / theme.K
+        end = PAGE_END - (sh + 10 if hard else 0)   # the diamond's key at the foot, when there's a diamond
+        self.ROWS = max(1, int((end - top + gap) // (rh + gap)))
         n = len(rows)
         self.sel = max(0, min(self.sel, n - 1)) if n else 0
         if self.sel < self.scroll:
@@ -1281,9 +1312,9 @@ class AchievementsScreen(ListScreen):
             state_mark(c, "here" if got else "absent", (r.left + 18, cy))
             right = r.right - 16
             if when_w:
-                wr = text(c, f.small, when, (right, cy), theme.DIM, "midright")
-                if rows[i]["hardcore"] and got:          # earned in hardcore: a small diamond before the day
-                    hard_mark(c, (wr.left - 10, cy))
+                text(c, f.small, when, (right, cy), theme.DIM, "midright")
+                if rows[i]["hardcore"] and got:          # earned in hardcore: a diamond in its own column
+                    hard_mark(c, (right - when_w - 14, cy))
                 right -= when_w + 24 + 16
             text(c, f.small, pts, (right, cy), theme.DIM, "midright")
             right -= pts_w + 24
@@ -1291,3 +1322,7 @@ class AchievementsScreen(ListScreen):
                      (f.body, f.small), "midleft", bg=bg, slot=("ach-list", i))
         if n > self.ROWS:
             scrollbar(c, (x1 + 6, top, 4, self.ROWS * (rh + gap) - gap), self.ROWS / n, self.sel / max(1, n - 1))
+        if hard:                                    # the key to the diamond: "◆ 1 in hardcore"
+            ky = PAGE_END - sh
+            hard_mark(c, (M + 18, ky + sh / 2))
+            text(c, f.small, _n("{:,} in hardcore", "{:,} in hardcore", hard).format(hard), (M + 40, ky), theme.DIM)

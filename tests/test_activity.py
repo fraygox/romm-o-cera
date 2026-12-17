@@ -83,6 +83,18 @@ def test_lb_and_rb_move_between_the_downloads_and_compressing_tabs(rb, app):
     assert isinstance(app.modal, rb.ActionMenu)                # the download's own menu, as before
 
 
+def test_l2_and_r2_open_nothing_on_activity(rb, app):
+    """Conversions is under X Actions; L2 R2 (the letter jump on lists) never opens a screen here."""
+    _convs()
+    _job(app, "Lorem (USA)", rommlib.Job.DOWNLOADING, 100 * MB, speed=10 * MB)
+    scr = _screen(rb, app)
+    for a in ("l2", "r2", "r1", "l2", "r2", "l1"):
+        scr.action(a)
+        assert app.stack[-1] is scr
+    scr.action("x")
+    assert any(e and e[0] == "Conversions" for e in app.modal.entries)
+
+
 def test_with_nothing_at_all_the_downloads_tab_leads_to_compress(rb, app):
     """Nothing downloading or compressing: the Downloads tab says so, and its one row is the way into
     Compress; with only conversions, the Compressing tab is the one shown."""

@@ -780,6 +780,8 @@ class HomeScreen(Screen):
         places = [(_v(label), counts.get(k, "")) for k, label, _about in self.RAIL]
         self.rail_rects = even_places_row(c, self.f, places, py, focus=self.rail_i if key == "rail" else None,
                                           app=self.app, on_tap=self.tap_rail)
+        if key != "rail" and self.rail_rects:     # Down reaches the places: a small cue beside them while it's up
+            draw.chevron(c, theme.DIM, (M // 2, self.rail_rects[0].centery), "down", span=12, depth=6)
 
     def draw_shelf(self, c, tab, y, focused):
         app = self.app
@@ -845,7 +847,9 @@ class HomeScreen(Screen):
             return shelf_message(c, f, r, _("Your games on this box still play"),
                                  _("On this box, below, lists them, and plays them without RomM."))
         to = self.pointer(tab)
-        if to is None:                          # (the hero says it, once: here a quiet empty shelf)
+        if to is None:                          # every tab empty (the hero says so): this tab's own words
+            if state == "empty":
+                return shelf_message(c, f, r, *self.empty_words(tab))
             rrect(c, theme.BG2, r, 12)
             return
         key, label, what = to
@@ -926,6 +930,15 @@ class HomeScreen(Screen):
             return hero_words(c, self.f, hero, _("Couldn't load %s") % name,
                               body=self.failed.get(key, "").rstrip(".") + ". " +
                               _("It's asked again when you come back to Home."), state=("failed", _("Not loaded"), None))
+        title, body = self.empty_words(key)
+        if state == "missing":
+            title = _("This RomM can't list them")
+            body = _("Recommendations came in RomM 5.4: update RomM to see them here.") if key == "recommended" else \
+                _("Your Playing and Backlog lists need RomM 5 or newer.")
+        hero_words(c, self.f, hero, title, body=body)
+
+    def empty_words(self, key):
+        """(title, what to do) for a tab with nothing in it."""
         said = {
             "playing": (_("Nothing marked Playing in RomM yet"),
                         _("Mark a game Now Playing on its page in RomM and it shows here, with your notes and "
@@ -941,12 +954,7 @@ class HomeScreen(Screen):
                             _("Make collections in RomM's web page: they show here, with how much of each is on "
                               "this box.")),
         }
-        title, body = said[key]
-        if state == "missing":
-            title = _("This RomM can't list them")
-            body = _("Recommendations came in RomM 5.4: update RomM to see them here.") if key == "recommended" else \
-                _("Your Playing and Backlog lists need RomM 5 or newer.")
-        hero_words(c, self.f, hero, title, body=body)
+        return said[key]
 
     def other_tabs(self, c, hero, key):
         """In the hero's art area of a tab with nothing: what the other tabs hold."""

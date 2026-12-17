@@ -12,7 +12,7 @@ import sys
 import pytest
 
 SCENES = ("home,home-rail,game-list,game-page,downloads,on-this-box,settings,settings-theme,welcome-language,"
-          "welcome-server,confirm-long-verb,whats-new,storage,bios")
+          "welcome-server,confirm-long-verb,whats-new,on-this-box-space,bios")
 
 @pytest.fixture
 def fonts(rb, monkeypatch):

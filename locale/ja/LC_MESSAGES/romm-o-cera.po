@@ -271,7 +271,7 @@ msgstr "ディスクキーがありません（bios/cemuのCemuのkeys.txt、ま
 
 #: rb_chd.py
 msgid "not a GameCube/Wii disc image (dolphin-tool verify failed)"
-msgstr "GameCube/Wiiのディスクイメージではありません（dolphin-toolの検証に失敗）"
+msgstr "GameCube/Wiiのディスクではない（dolphin-tool検証失敗）"
 
 #: rb_chd.py romm/wiiu.py
 msgid "not a Wii U disc image"
@@ -973,7 +973,7 @@ msgid "%(playlist)s and %(more)d more playlists still point at it: they are kept
 msgid_plural "%(playlist)s and %(more)d more playlists still point at it: they are kept."
 msgstr[0] "%(playlist)sほか%(more)d件のプレイリストがまだこれを指しています。残します。"
 
-#: rbui/modals.py rbui/screens/box.py rbui/screens/platforms.py rbui/screens/space.py
+#: rbui/modals.py rbui/screens/box.py rbui/screens/platforms.py
 msgid "%s free"
 msgstr "空き%s"
 
@@ -2091,7 +2091,7 @@ msgstr[0] "相違%s件"
 #: rbui/screens/box.py
 msgid "%s differs from RomM"
 msgid_plural "%s differ from RomM"
-msgstr[0] "%sがRomMと異なります"
+msgstr[0] "%s件がRomMと異なります"
 
 #: rbui/screens/box.py
 msgid "%s empty leftover to clean up"
@@ -2188,7 +2188,7 @@ msgstr "チェック中…"
 msgid "Checks"
 msgstr "チェック"
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "Clean up leftovers"
 msgstr "残留ファイルを片付ける"
 
@@ -2223,17 +2223,17 @@ msgstr "ディスクのゲームは、ダウンロード後、プレイ中でな
 
 #: rbui/screens/box.py
 msgid "Downloads wait rather than fill it: %s stays free."
-msgstr "ダウンロードは容量を埋めずに待機します。%sは空けておきます。"
+msgstr "%sは空けたまま、ダウンロードは待機します。"
 
 #: rbui/screens/box.py
 msgid "Downloads wait until there's room: %s is kept free."
-msgstr "空きができるまでダウンロードは待機します。%sは空けておきます。"
+msgstr "%sは空けたまま、空きができるまでダウンロードは待機します。"
 
 #: rbui/screens/box.py
 msgid "Every disc game here that a converter supports is compressed already (or queued)."
 msgstr "変換に対応しているディスクのゲームは、すべて圧縮済み（またはキュー待ち）です。"
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "Every game on the box, least played first"
 msgstr "本体のすべてのゲーム、プレイ回数の少ない順"
 
@@ -2253,7 +2253,7 @@ msgstr "%sを取得"
 msgid "Free for downloads"
 msgstr "ダウンロードに使える空き"
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "Free up space here"
 msgstr "ここで容量を空ける"
 
@@ -2282,11 +2282,11 @@ msgstr "RomMのゲーム"
 msgid "Kept free"
 msgstr "確保する空き"
 
-#: rbui/screens/box.py rbui/screens/check.py rbui/screens/compress.py rbui/screens/space.py
+#: rbui/screens/box.py rbui/screens/check.py rbui/screens/compress.py
 msgid "Looking…"
 msgstr "確認中…"
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "Measuring every system…"
 msgstr "すべてのシステムを計測中…"
 
@@ -2298,7 +2298,7 @@ msgstr "計測中…"
 msgid "No games here"
 msgstr "ここにゲームはありません"
 
-#: rbui/screens/box.py rbui/screens/space.py
+#: rbui/screens/box.py
 msgid "No games on this box yet."
 msgstr "本体にまだゲームがありません。"
 
@@ -2347,7 +2347,7 @@ msgstr[0] "%(date)sに問題は見つかりませんでした · %(n)s件は完�
 msgid "Nothing wrong found on %s (quick check)"
 msgstr "%sに問題は見つかりませんでした（クイックチェック）"
 
-#: rbui/screens/box.py rbui/screens/check.py rbui/screens/installed.py rbui/screens/space.py
+#: rbui/screens/box.py rbui/screens/check.py rbui/screens/installed.py
 msgctxt "verb"
 msgid "Open"
 msgstr "開く"
@@ -2365,8 +2365,7 @@ msgstr[0] "クイックチェック、%(date)s · %(n)s件済み"
 msgid "Runs while nothing is playing"
 msgstr "プレイ中でないときに実行"
 
-#. a screen's name: the drive's space, and freeing some
-#: rbui/screens/box.py rbui/screens/music.py rbui/screens/space.py
+#: rbui/screens/box.py rbui/screens/music.py
 msgid "Space"
 msgstr "容量"
 
@@ -4613,6 +4612,10 @@ msgid "That couldn't be saved (%s)"
 msgstr "保存できませんでした（%s）"
 
 #: rbui/screens/game.py
+msgid "The download keeps going if you leave this page"
+msgstr "このページを離れてもダウンロードは続きます"
+
+#: rbui/screens/game.py
 msgid "To earn"
 msgstr "未獲得"
 
@@ -4669,8 +4672,8 @@ msgid "on this box, in roms/%s"
 msgstr "本体のroms/%s"
 
 #: rbui/screens/game.py
-msgid "on this box, in roms/{folder}, played {when}"
-msgstr "本体のroms/{folder}、{when}にプレイ"
+msgid "on this box, played {when}"
+msgstr "本体にあり、{when}にプレイ"
 
 #: rbui/screens/game.py
 msgid "{:,} in hardcore"
@@ -4736,7 +4739,7 @@ msgstr "{size}、収まります（空き{free}）"
 msgid "{size}, fits ({free} free), becomes {format}"
 msgstr "{size}、収まります（空き{free}）、{format}になります"
 
-#: rbui/screens/game.py rbui/screens/home.py
+#: rbui/screens/game.py rbui/screens/gamenight.py rbui/screens/home.py
 msgid "{size}, more than the {free} free here"
 msgstr "{size}、ここの空き{free}を超えています"
 
@@ -4897,10 +4900,6 @@ msgstr "ライブラリ"
 #: rbui/screens/gamenight.py
 msgid "{Y} rolls again"
 msgstr "{Y} でもう一度回す"
-
-#: rbui/screens/gamenight.py
-msgid "{Y} rolls again · the ones you pass on stay on the left"
-msgstr "{Y} でもう一度回す · パスしたゲームは左に残ります"
 
 #: rbui/screens/games.py rbui/screens/jukebox.py
 msgid "\"%s\""
@@ -5416,6 +5415,10 @@ msgid_plural "Deleted %(n)s games — %(size)s freed. Saves are kept."
 msgstr[0] "%(n)s本のゲームを削除しました — %(size)s空きました。セーブは保持されます。"
 
 #: rbui/screens/installed.py
+msgid "Deletes %(names)s from this box (%(size)s). Saves and states are kept; download them again any time."
+msgstr "%(names)sをこの本体から削除します（%(size)s）。セーブとステートは保持されます。いつでも再ダウンロードできます。"
+
+#: rbui/screens/installed.py
 msgid "Disc games are compressed here in the background after they download."
 msgstr "ディスクのゲームは、ダウンロード後にここでバックグラウンド圧縮されます。"
 
@@ -5432,10 +5435,6 @@ msgstr "%s空きます"
 #: rbui/screens/installed.py
 msgid "Frees %s, after you confirm"
 msgstr "確認後に%s空きます"
-
-#: rbui/screens/installed.py
-msgid "Frees about %s. Every file and disc of them goes from roms/; saves and states are kept."
-msgstr "約%s空きます。それらのすべてのファイルとディスクがroms/から削除され、セーブとステートは保持されます。"
 
 #: rbui/screens/installed.py
 msgid "It pauses by itself while a game runs"
@@ -5949,6 +5948,10 @@ msgid "Artist"
 msgstr "アーティスト"
 
 #: rbui/screens/music.py
+msgid "Batocera's own songs play in the menus"
+msgstr "メニューではBatocera標準の曲が流れます"
+
+#: rbui/screens/music.py
 msgid "By game genre, music genre, artist, platform or decade"
 msgstr "ゲームのジャンル、音楽のジャンル、アーティスト、プラットフォーム、年代で"
 
@@ -6075,10 +6078,6 @@ msgstr "ここには選べるものがありません"
 #: rbui/screens/music.py
 msgid "Now switch on what should play: favourites, a playlist, your games"
 msgstr "次に、流したいものをオンにしてください: お気に入り、プレイリスト、ゲーム"
-
-#: rbui/screens/music.py
-msgid "Off. Batocera's own songs play in the menus"
-msgstr "オフ。メニューではBatocera標準の曲が流れます"
 
 #: rbui/screens/music.py
 msgid "Pick a game from the ones RomM has a soundtrack for. Its page in the game lists offers the same."
@@ -6683,6 +6682,10 @@ msgid "No disc keys yet: put the keys for games you own in bios/ps3keys, or add 
 msgstr "ディスクキーがまだありません。所有するゲームのキーをbios/ps3keysに置くか、RomMのPS3ファームウェアに追加してください"
 
 #: rbui/screens/settings.py
+msgid "Not set"
+msgstr "未設定"
+
+#: rbui/screens/settings.py
 msgid "Nothing (fill the disk)"
 msgstr "なし（ディスクを使い切る）"
 
@@ -6736,7 +6739,7 @@ msgstr "RomMとペアリング"
 
 #: rbui/screens/settings.py
 msgid "Paired as a device"
-msgstr "デバイスとしてペアリング済み"
+msgstr "デバイス登録済み"
 
 #: rbui/screens/settings.py
 msgid "Pairing code from RomM"
@@ -6805,6 +6808,10 @@ msgstr "スキャンして、RomMでこの本体を承認してください"
 #: rbui/screens/settings.py
 msgid "Screenshot"
 msgstr "スクリーンショット"
+
+#: rbui/screens/settings.py
+msgid "Set"
+msgstr "設定済み"
 
 #: rbui/screens/settings.py
 msgid "Set the server address first, then pair"
@@ -6876,8 +6883,8 @@ msgid "Their style, and how loud they are"
 msgstr "スタイルと音量"
 
 #: rbui/screens/settings.py
-msgid "Theme, and the size of the text and tiles"
-msgstr "テーマと、文字とタイルの大きさ"
+msgid "Theme, text size and how lists look"
+msgstr "テーマ、文字サイズ、一覧の表示"
 
 #: rbui/screens/settings.py
 msgid "This version's release notes from GitHub: what changed, in a minute's read."
@@ -7029,10 +7036,6 @@ msgid "not set"
 msgstr "未設定"
 
 #: rbui/screens/settings.py
-msgid "set"
-msgstr "設定済み"
-
-#: rbui/screens/settings.py
 msgid "v%(version)s · %(date)s · by %(author)s"
 msgstr "v%(version)s · %(date)s · 作者: %(author)s"
 
@@ -7081,11 +7084,6 @@ msgid_plural "%(n)s picked: frees %(size)s"
 msgstr[0] "%(n)s件選択: %(size)s空きます"
 
 #: rbui/screens/space.py
-msgid "%s empty leftover"
-msgid_plural "%s empty leftovers"
-msgstr[0] "空の残留ファイル%s個"
-
-#: rbui/screens/space.py
 msgid "%s kept: they changed since the list was made"
 msgid_plural "%s kept: they changed since the list was made"
 msgstr[0] "%s件は保持: リスト作成後に変更されました"
@@ -7094,10 +7092,6 @@ msgstr[0] "%s件は保持: リスト作成後に変更されました"
 msgid "%s leftover"
 msgid_plural "%s leftovers"
 msgstr[0] "残留ファイル%s個"
-
-#: rbui/screens/space.py
-msgid "%s to clean up"
-msgstr "片付ける分%s"
 
 #: rbui/screens/space.py rbui/screens/unseen.py
 msgid "%s, after you confirm"
@@ -7307,10 +7301,6 @@ msgid "Nothing picked yet"
 msgstr "まだ何も選択していません"
 
 #: rbui/screens/space.py
-msgid "Nothing to clean up"
-msgstr "片付けるものはありません"
-
-#: rbui/screens/space.py
 msgid "Nothing to clean up."
 msgstr "片付けるものはありません。"
 
@@ -7354,10 +7344,6 @@ msgstr "プレイ回数"
 #: rbui/screens/space.py
 msgid "Why it's here"
 msgstr "ここにある理由"
-
-#: rbui/screens/space.py
-msgid "of %(total)s   Keep free on disk: %(keep)s (Settings)"
-msgstr "/ %(total)s   空き容量の確保: %(keep)s（設定）"
 
 #: rbui/screens/text_input.py
 msgid "Cancel"
@@ -8568,7 +8554,7 @@ msgstr "本体にありません: ダウンロード{size}、空き{free}"
 
 #: rbui/widgets/spotlight.py
 msgid "Open to download"
-msgstr "開いてダウンロード"
+msgstr "ダウンロードするには開く"
 
 #: rbui/widgets/spotlight.py
 msgid "Up to %d player"

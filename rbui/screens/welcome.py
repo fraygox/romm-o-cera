@@ -13,7 +13,7 @@ from rbui import server, theme
 from rommlib import tr as _, trv as _v, N_
 from rbui.theme import T, W
 from rbui.draw import (button_glyph, card, fit_line, hline, installed_mark, leading, marquee, measure, rich_text, rich_width,
-                       rrect, scroll_text, text, text_lines, wrap)
+                       join_lines, rrect, scroll_text, text, text_lines, wrap)
 from rbui.screens.about import draw_qr
 from rbui.screens.base import Screen
 from rbui.screens.devicepair import BOTTOM, DevicePairFlow, pair_words, problem, TOP
@@ -651,7 +651,7 @@ def mark_row(c, f, r, name, sub, mark, on=False, lifted=False, name_color=None, 
     if two:                                     # whole lines, the rest on the last (sliding if need be)
         for k in range(n - 1):
             text(c, f.small, lines[k], (x, r.top + gap + bh - 3 + k * L), theme.DIM)
-        marquee(c, f.small, " ".join(lines[n - 1:]), (x, r.top + gap + bh - 3 + (n - 1) * L), theme.DIM, maxw=w,
+        marquee(c, f.small, join_lines(lines[n - 1:]), (x, r.top + gap + bh - 3 + (n - 1) * L), theme.DIM, maxw=w,
                 focused=on, bg=fill, slot=(slot, "sub2"))
     elif sub:
         marquee(c, f.small, sub, (x, r.top + gap + bh - 3), theme.DIM, maxw=w, focused=on, bg=fill, slot=(slot, "sub"))

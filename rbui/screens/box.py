@@ -697,20 +697,23 @@ class OnThisBoxScreen(Screen):
 
 def drive_legend(c, f, rect, parts, free, keep, total):
     """The drive bar's key in two columns (rows T(26) apart, as many as rect holds): a swatch, the
-    label in small DIM (sliding, when long), the size small TEXT at the right. The columns share
+    label in small DIM (every label in tiny when one would not fit; sliding, when still long), the size small TEXT at the right. The columns share
     the width as their words need it. Returns the bottom of the last row."""
     items = [(_v(lab), n, col) for _key, col, lab, n in parts if n] + \
         [(_("Free for downloads"), max(0, free - keep), None), (_("Kept free"), min(keep, total), "hatch")]
     pitch = T(26)
     rows = max(1, int(rect.height // pitch))
     items = items[:2 * rows]
-    sh = f.small.get_height() / theme.K
-    need = [max([22 + measure(f.small, lab) + 12 + measure(f.small, human_size(n))
-                 for k, (lab, n, _c) in enumerate(items) if k % 2 == side] or [1]) for side in (0, 1)]
     room = rect.width - 24
+    for lf in (f.small, f.tiny):        # every label a size down when one doesn't fit (a long language, larger text)
+        need = [max([22 + measure(lf, lab) + 12 + measure(f.small, human_size(n))
+                     for k, (lab, n, _c) in enumerate(items) if k % 2 == side] or [1]) for side in (0, 1)]
+        if sum(need) <= room:
+            break
     w0 = int(min(max(room * need[0] / sum(need), room - need[1]), need[0])) if sum(need) > room else \
         (room // 2 if max(need) <= room // 2 else need[0])
     colws = (w0, room - w0)
+    sh = f.small.get_height() / theme.K
     for i, (lab, n, col) in enumerate(items):
         x, y = rect.left + (i % 2) * (colws[0] + 24), rect.top + (i // 2) * pitch
         colw = colws[i % 2]
@@ -725,8 +728,8 @@ def drive_legend(c, f, rect, parts, free, keep, total):
             rrect(c, col, sw, 3)
         size = human_size(n)
         sr = text(c, f.small, size, (x + colw, y), theme.TEXT, "topright")
-        fit_line(c, lab, (x + 22, y), theme.DIM, sr.left - 12 - (x + 22), (f.small,), bg=theme.BG,
-                 slot=("drive-legend", i))
+        fit_line(c, lab, (x + 22, y + (sh - lf.get_height() / theme.K) / 2), theme.DIM, sr.left - 12 - (x + 22), (lf,),
+                 bg=theme.BG, slot=("drive-legend", i))
     return rect.top + ((len(items) + 1) // 2 - 1) * pitch + sh
 
 

@@ -29,8 +29,8 @@ and is tested against **RomM 5.5** (5.3 and 5.4 work too). Draws natively at any
 | ![Collections: download a whole collection](screenshots/collections.png) | ![Activity: queue, unpacking, waiting for space](screenshots/downloads.png) |
 | ![Conversions: CHD and RVZ in the background](screenshots/conversions.png) | ![Settings in sections, with help](screenshots/settings.png) |
 | ![On this box](screenshots/on-this-box.png) | ![Manage a game on the box](screenshots/manage.png) |
-| ![Space: the whole drive, then each system](screenshots/storage.png) | ![Free up space](screenshots/free-up.png) |
-| ![Compress games already on the box, one system at a time](screenshots/compress.png) | ![Credits and licenses](screenshots/credits.png) |
+| ![Free up space](screenshots/free-up.png) | ![Compress games already on the box, one system at a time](screenshots/compress.png) |
+| ![Credits and licenses](screenshots/credits.png) | |
 | ![Music: your RomM soundtracks on shelves you can regroup](screenshots/music.png) | ![A soundtrack playing in the app](screenshots/music-playing.png) |
 | ![Signing in: scan a code, approve the box in RomM](screenshots/pair.png) | ![Sounds: a style for the clicks and chimes](screenshots/sounds.png) |
 

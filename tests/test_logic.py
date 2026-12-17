@@ -1243,8 +1243,8 @@ def test_last_check_kept_until_its_files_change(isolated):
 
 def test_on_this_box_sections(isolated, rb, monkeypatch):
     """The hub: each section's line reflects its state (coloured only when it
-    wants attention), A opens the right screen, and the two-tile screens
-    move between tiles and rows."""
+    wants attention), A opens the right screen, and Check games moves
+    between its tiles and rows."""
     import pygame
     monkeypatch.setenv("ROMM_URL", "http://127.0.0.1:9")
     monkeypatch.setenv("ROMM_TOKEN", "x")
@@ -1301,19 +1301,6 @@ def test_on_this_box_sections(isolated, rb, monkeypatch):
     assert hub.sel == len(hub.ITEMS) - 1           # LB from the first tab wraps to the last, like Home
     hub.action("r1")
     assert hub.sel == 0
-    # Space: tiles side by side, then the systems
-    sp = rb.SpaceScreen(app)
-    sp.rows = [{"system": s, "ours": 0, "other": 1, "media": 0, "total": 1} for s in ("psx", "gba")]
-    sp.action("right")
-    assert sp.sel == 1
-    sp.action("down")
-    assert sp.sel == 2
-    sp.action("down")
-    sp.action("down")
-    assert sp.sel == 3                             # last system: stays
-    sp.action("up")
-    sp.action("up")
-    assert sp.sel == 0
     # Check games: kept findings below the two tiles
     ck = rb.CheckScreen(app)
     app.push(ck)
@@ -1337,9 +1324,9 @@ def test_kept_check_survives_odd_files_and_missing_tracks(isolated):
         assert d is None or (d["findings"] == [] and d["stats"] == {})
 
 
-def test_check_needs_romm_and_empty_lists_stay_put(isolated, rb, monkeypatch):
+def test_check_needs_romm(isolated, rb, monkeypatch):
     """Offline, Quick check refuses instead of overwriting the last result with
-    "all good"; Down on the tiles with nothing below doesn't jump sideways."""
+    "all good"."""
     import pygame
     monkeypatch.setenv("ROMM_URL", "http://127.0.0.1:9")
     monkeypatch.setenv("ROMM_TOKEN", "x")
@@ -1353,10 +1340,6 @@ def test_check_needs_romm_and_empty_lists_stay_put(isolated, rb, monkeypatch):
     assert app.stack[-1] is ck                      # no check started
     ck.action("y")
     assert app.stack[-1] is ck
-    sp = rb.SpaceScreen(app)
-    sp.rows = []
-    sp.action("down")
-    assert sp.sel == 0
 
 
 def test_one_converter_per_file_and_the_planner_knows_every_system():

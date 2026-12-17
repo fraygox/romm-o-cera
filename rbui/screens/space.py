@@ -1,136 +1,18 @@
-"""Storage: space by system, Free up space, Leftovers."""
+"""Free up space and Clean up leftovers (both opened from On this box › Space)."""
 import os
 
-import pygame
 import rommlib
-from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
+from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import pads, theme
-from rbui.theme import H, T, W
-from rbui.draw import circle, focus_box, hline, marquee, measure, rrect, scroll_text, text
+from rbui.theme import H, W
+from rbui.draw import scroll_text, text
 from rbui.screens.base import letter_of, ListScreen
-from rbui.screens.box_data import (disk_space, pending_roms, space_bar, space_parts, storage_by_system,
-                                   work_begin, work_end, work_step)
+from rbui.screens.box_data import pending_roms, work_begin, work_end, work_step
 from rbui.screens.installed import _lastplayed_label, deleted_some, delete_outcome
 from rbui.widgets.hero import day
 from rbui.modals import Confirm, danger_row, deletes_sentence
 from rbui.widgets import toolpage as tp
 from rbui.widgets.layout import bubble_at, need_width
-
-
-class SpaceScreen(ListScreen):
-    """The whole drive as one bar (what's used, what downloads may use, the
-    keep-free reserve), the two ways to get space back, then space per
-    system. A on a system: free up space there."""
-    ROWS, ROW_H, TOP = 6, 54, 326
-    TILES = (("free", N_("Free up space")), ("leftovers", N_("Clean up leftovers")))      # (_v() where drawn)
-    base = 2
-
-    def __init__(self, app):
-        super().__init__(app)
-        self.rows = self.leftovers = None
-        self.sel = self.scroll = 0          # 0, 1: the tiles; 2…: systems
-
-    def listed(self):
-        return self.rows or []
-
-    def enter(self):
-        app = self.app
-        app.bg(lambda: storage_by_system(app.library), self._loaded,
-               lambda e: (setattr(self, "rows", []), app.toast(str(e), theme.RED)))
-        app.bg(lambda: rommlib.find_leftovers(pending_roms(app)), lambda v: setattr(self, "leftovers", v),
-               lambda e: setattr(self, "leftovers", []))
-
-    def _loaded(self, rows):
-        self.all_rows = rows                     # the bar counts every folder; the list, the systems
-        self.rows = [r for r in rows if not r.get("hidden")]
-        self.clamp()
-
-    def crumbs(self):
-        return self.trail(_("Space"))    # i18n: a screen's name: the drive's space, and freeing some
-
-    def hints(self):
-        if self.sel < 2:
-            return [("A", _c("verb", "Open")), ("B", _("Back"))]
-        return self.list_hints(("A", _("Free up space here")))
-
-    def action(self, a):
-        app = self.app
-        n = len(self.rows or [])
-        if self.tile_nav(a, wrap=True):
-            return
-        if a == "ok":
-            if self.sel == 0:
-                app.push(FreeUpScreen(app))
-            elif self.sel == 1:
-                app.push(LeftoversScreen(app))
-            elif n:
-                app.push(FreeUpScreen(app, [self.rows[self.sel - 2]["system"]]))
-        else:
-            super().action(a)
-
-    def tap_tile(self, i):
-        self.sel = i
-        self.action("ok")
-
-    def draw(self, c):
-        total, free, keep = disk_space(self.app.cfg)
-        low = free < keep
-        text(c, self.f.h1, _("%s free") % human_size(free), (56, 78), theme.AMBER if low else theme.TEXT)
-        text(c, self.f.small, _("of %(total)s   Keep free on disk: %(keep)s (Settings)") % {"total": human_size(total), "keep": human_size(keep)},
-             (W - 56, 94), theme.FAINT, "topright")
-        if self.rows is None:
-            text(c, self.f.h2, _("Measuring every system…"), (W // 2, H // 2), theme.DIM, "center")
-            return
-        parts = space_parts(getattr(self, "all_rows", None) or self.rows, total, free)
-        lb = space_bar(c, self.f, (56, 82 + T(46), W - 112, 26), parts, total, free, keep, cols=3)
-        ty = max(240, lb + 8)               # the tiles under the legend, however many lines larger text gives it
-        self.TOP = ty + T(64) + 22
-        lo = self.leftovers
-        subs = [_("Every game on the box, least played first"),
-                _("Looking…") if lo is None else _("Nothing to clean up") if not lo else
-                _("%s to clean up") % human_size(sum(i["size"] for i in lo))
-                if sum(i["size"] for i in lo) else
-                _n("%s empty leftover", "%s empty leftovers", len(lo)) % "{:,}".format(len(lo))]
-        tw = (W - 96 - 16) // 2
-        for i, (key, label) in enumerate(self.TILES):
-            r = pygame.Rect(48 + i * (tw + 16), ty, tw, T(64))
-            self.app.hit(r, lambda i=i: self.tap_tile(i))
-            on = self.sel == i
-            if on:
-                focus_box(c, r, 12)
-            else:
-                rrect(c, theme.PANEL, r, 12)
-            text(c, self.f.h3, _v(label), (r.left + 22, r.top + 10), theme.TEXT if on else theme.DIM)
-            marquee(c, self.f.small, subs[i], (r.left + 22, r.top + 10 + T(27)),
-                    theme.AMBER if key == "leftovers" and lo else theme.FAINT, maxw=r.width - 44, focused=on,
-                    bg=theme.PANEL_HI if on else theme.PANEL, slot=("space-tile", i))
-        hline(c, theme.LINE, (56, ty + T(64) + 12), (W - 56, ty + T(64) + 12))
-        if not self.rows:
-            text(c, self.f.body, _("No games on this box yet."), (56, self.TOP + 10), theme.DIM)
-            return
-        big = self.rows[0]["total"] or 1
-        for i, r, on in self.row_rects(self.TOP):
-            r_ = self.rows[i]
-            if on:
-                focus_box(c, r)
-            text(c, self.f.row, self.app.system_name(r_["system"]), (r.left + 22, r.top + 4), theme.TEXT if on else theme.DIM)
-            bx, bw = r.left + 600, r.width - 760
-            x, ty = r.left + 22, r.top + T(28)   # each part's dot is its colour in the bar: the legend
-            for key, col, lab in theme.SPACE_PARTS:
-                room = bx - 20 - (x + 13)        # the legend ends short of the bar
-                if r_[key] and room > 60:
-                    circle(c, col, (x + 5, ty + T(9)), 5)
-                    lab = "%s %s" % (_v(lab), human_size(r_[key]))
-                    if measure(self.f.small, lab) > room:      # its dot names it (the bar's key above): the size alone
-                        lab = human_size(r_[key])
-                    x = text(c, self.f.small, lab, (x + 13, ty), theme.FAINT, maxw=room).right + 18
-            x = bx
-            for key, col, _lab in theme.SPACE_PARTS:
-                w = int(bw * r_[key] / big)
-                if w:
-                    rrect(c, col, (x, r.centery - 5, w, 10), 4)
-                    x += w
-            text(c, self.f.small, human_size(r_["total"]), (r.right - 20, r.centery), theme.DIM, "midright")
 
 
 def freeable_games(library, systems=None):

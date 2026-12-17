@@ -95,7 +95,9 @@ Every list moves the same way:
   only when there's somewhere to jump.
 - **X** opens the list's Actions menu: what you can do with the whole list, its
   sort and filters, and picking. A few lists have just one such action, and
-  X does it straight away (the hint bar names it).
+  X does it straight away (the hint bar names it). On game lists and
+  Collections the hint reads **Actions · View**: the menu's View row switches
+  the list's look.
 
 ### Picking several
 
@@ -137,7 +139,7 @@ tapped.
 | Home | A game on the box: Play now; another game: its page; a collection, See all or place: Open | A game's Actions: more like this, the whole shelf | Game night | |
 | Platforms | Open (picking: pick) | Actions: Game night from this platform, pick several platforms (picking: download the selected platforms) | Search this platform (picking: pick all) | |
 | Collections | Open the collection (or, on RomM's lists, a grouping or your list) | A collection's Actions: open, Compare with RomM, Game night, download the rest, keep on this box, View (Cards, Covers or List) | Search the collection | A–Z |
-| Game lists | A game on the box: Play now; another: its page | Actions: the game's download (or Play now, delete), its page, more like this, Game night, download all (a collection: the rest), view (List / Covers), filters, sort, show, pick several. L/R: All / On this box / Not here | Search this platform, collection or list | A–Z |
+| Game lists | A game on the box: Play now; another: its page | Actions: the game's download (or Play now, delete), its page, more like this, Game night, download all (a collection: the rest), view (List, Compact or Covers), filters, sort, show, pick several. L/R: All / On this box / Not here | Search this platform, collection or list | A–Z |
 | A game's page | Download / Play now / Pause / Resume / Retry download, as the hint bar says | Actions: more like this, other versions, Game night, achievements, delete or download again (on the box) | The tab's own: other versions, next screenshot, all achievements | |
 | Game night | The pick's page | Actions: players, only what's on this box | Roll again | |
 | Compare with RomM | Get RomM's copy / the newer one | Actions | Filter | |

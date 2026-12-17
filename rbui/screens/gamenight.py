@@ -5,10 +5,10 @@ import random
 
 import pygame
 import rommlib
-from rommlib import tr as _, trn as _n, trv as _v, N_
+from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import pads, theme
 from rbui.theme import T, W
-from rbui.draw import leading, rich_text, rom_title, rrect, scroll_text
+from rbui.draw import leading, rich_text, rom_title, rrect, scroll_text, wrap
 from rbui.screens.base import Screen
 from rbui.modals import ActionMenu
 from rbui.widgets.chips import switch_pill, switch_pill_width
@@ -363,8 +363,16 @@ class GameNightScreen(Screen):
         game_art(c, app, rom, hero, len(rommlib.screenshot_paths(rec)) if known else None, 0)
         app.hit(art_rect(hero), self.open_page)               # A (or a tap on its art): its page
         facts, _progress = game_facts(rec)
+        verb = _("Open") if a_verb(app, rom) == _("Play now") else a_verb(app, rom)    # (what A does here: hints)
+        mark, words, frac = game_mark(app, rom)
+        if mark == "absent":                    # as Home's: "(A) Open to download · 512 KB"
+            if getattr(self, "_free", None) is None:          # (read once a visit, not every frame)
+                self._free = rommlib.free_bytes()
+            size, free = app.rom_bytes(rom), self._free
+            words = human_size(size) if not (free and size and size > free) else \
+                _("{size}, more than the {free} free here").format(size=human_size(size), free=human_size(free))
         hero_words(c, f, hero, rom_title(rom), game_meta(app, rec), body=rec.get("summary") or "", facts=facts,
-                   state=game_mark(app, rom), slot="night-hero")
+                   state=(mark, words, frac, verb), slot="night-hero")
 
     def draw_empty(self, c, hero):
         """No pick: what happened and what to do, in the hero's words."""
@@ -427,13 +435,17 @@ class GameNightScreen(Screen):
                 s, col = _("Couldn't roll: %s") % self.error, theme.RED
             elif self.why:
                 s, col = _("%s. {Y} tries again.") % self.nothing()[0], theme.AMBER
-            else:
-                s, col = _("{Y} rolls again · the ones you pass on stay on the left"), theme.DIM
-            L = leading(f.body, 28)
-            yy = scroll_text(c, f.body, s, (x, yy, w, 2 * L), col, line_h=28, bg=theme.BG,
-                             slot="night-status").bottom + 12
+            else:                               # (Y Roll again is in the hint bar: not said twice)
+                s, col = "", theme.DIM
+            if s:
+                L = leading(f.body, 28)
+                yy = scroll_text(c, f.body, s, (x, yy, w, 2 * L), col, line_h=28, bg=theme.BG,
+                                 slot="night-status").bottom + 12
         line = self.rolling_from()
         if line:
-            L = leading(f.small, 24)
-            scroll_text(c, f.small, line, (x, yy, w, max(L, min(3 * L, BOTTOM - yy))), theme.DIM, line_h=24,
+            L = leading(f.body, 28)
+            if yy == y and rects:               # alone beside the rolls: level with their middle
+                n = min(2, len(wrap(f.body, line, w)))
+                yy = max(y, rects[0].centery - (L * (n - 1) + f.body.get_height() / theme.K) / 2)
+            scroll_text(c, f.body, line, (x, yy, w, max(L, min(3 * L, BOTTOM - yy))), theme.DIM, line_h=28,
                         bg=theme.BG, slot="night-from")

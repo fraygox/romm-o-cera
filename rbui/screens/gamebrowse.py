@@ -265,7 +265,8 @@ class GameBrowse:
         B: Back (while picking, A picks and X acts on the picks)."""
         rom = self.focused_rom()
         h = [("A", a_verb(self.app, rom))] if rom is not None else []
-        h += [("X", pads.ACTIONS), ("Y", _("Search"))] + list(own)
+        # (X › View switches the look: the hint names it, so a first-timer sees where the looks are)
+        h += [("X", "%s · %s" % (pads.ACTIONS, _("View"))), ("Y", _("Search"))] + list(own)
         back = _("Back")
         if getattr(self, "picking", False):
             n = self.pick_count()
@@ -330,7 +331,7 @@ class GameBrowse:
             frac = (j.done_bytes / j.total_bytes) if j.total_bytes else 0.0
             if j.state == rommlib.Job.DOWNLOADING:
                 return "busy", "%d%%" % (frac * 100), frac
-            return "busy", _v(j.state), frac
+            return "busy", _v(j.state), None        # (queued, unpacking: the busy mark, no bar without a number)
         if st == "failed":
             return "failed", _("Failed")
         return self.extra_exception(rom) or ("absent", "")
@@ -487,7 +488,7 @@ class GameBrowse:
         y = hero.top + 22
         fit_line(c, title, (M, y), theme.TEXT, TEXT_W, (f.h2, f.h3), bg=theme.BG, slot=("strip", "title"))
         if state:
-            state_line(c, f, M, y + T(32) + 4, *state, width=TEXT_W)
+            state_line(c, f, M, y + T(32) + 4, *state, width=TEXT_W, one_line=True)     # (the strip holds one)
 
     def draw_list_hero(self, c, hero):
         """No game has the focus (the list loads, or it's empty): the list's own words."""
