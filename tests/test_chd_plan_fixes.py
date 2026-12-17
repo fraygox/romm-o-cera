@@ -1282,3 +1282,21 @@ def test_two_editions_in_one_folder_are_a_playlist_each():
     proto = root + "/Lorem Saga (Japan) (Disc 1) (Prototype).cue"
     assert sorted(rb_chd_plan._flat(root, plain + [proto], False), key=lambda x: x[0]) == [
         (root, plain, "Lorem Saga (Japan)"), (proto, [proto], None)]
+
+
+def test_two_editions_in_disc_folders_are_a_playlist_each(isolated):
+    """"Game/Game (Disc 1)/", "Game/Game (Disc 1) (Genteiban)/"…: each edition's disc folders are
+    a set, never one playlist with every disc number twice."""
+    import rb_chd_plan
+    root = os.path.join(rommlib.ROMS_ROOT, "psx", "Lorem Saga (Japan)")
+    made = {}
+    for tag in ("", " (Genteiban)"):
+        for n in (1, 2):
+            name = "Lorem Saga (Japan) (Disc %d)%s" % (n, tag)
+            os.makedirs(os.path.join(root, name))
+            made[name] = os.path.join(root, name, name + ".cue")
+            open(made[name], "w").write('FILE "x.bin" BINARY\n')
+    got = sorted((name, [os.path.basename(f) for f in files]) for r, files, name, _ in rb_chd_plan._games("psx"))
+    assert got == [("Lorem Saga (Japan)", ["Lorem Saga (Japan) (Disc 1).cue", "Lorem Saga (Japan) (Disc 2).cue"]),
+                   ("Lorem Saga (Japan) (Genteiban)", ["Lorem Saga (Japan) (Disc 1) (Genteiban).cue",
+                                                       "Lorem Saga (Japan) (Disc 2) (Genteiban).cue"])]

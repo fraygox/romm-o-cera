@@ -205,6 +205,19 @@ def _games(system):
         else:
             key = (d, None)
         games.setdefault(key, []).append((d, files, title))
+    for key in [k for k, parts in games.items() if k[1] is not None and len(parts) > 1]:
+        # two editions' disc folders under one title ("Game (Disc 1)", "Game (Disc 1) (Limited Edition)"):
+        # a set each, named with what tells them apart (as _flat does for sheets in one folder)
+        names = {os.path.basename(d): d for d, _, _ in games[key]}
+        if len(names) < len(games[key]) or any(rb_chd.BARE_DISC.match(n) for n in names):
+            continue
+        editions = rb_chd.disc_editions(sorted(names))
+        if len(editions) < 2:
+            continue
+        parts = {d: (d, files, title) for d, files, title in games.pop(key)}
+        for tags, members in editions.items():
+            title = (parts[names[members[0]]][2] + " " + tags).strip()
+            games[(key[0], title.lower())] = [(names[n], parts[names[n]][1], title) for n in members]
     for key in [k for k, parts in games.items() if k[1] is not None and len(parts) == 1]:
         # one disc folder on its own: its game is that folder, never the one around it
         # (that holds other things: manuals, covers, other games' folders)

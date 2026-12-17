@@ -355,7 +355,8 @@ read in the background; **B** stops it. **Compare again** is in the X menu.
   `(Prototype)`, a region or languages) keeps sets separate, except that a
   disc RomM has in one revision only is shared: `(Disc 1) (Rev 1)` plays with
   the one `(Disc 2)`. Two editions of a game in RomM (a plain one beside
-  `(Disc 1) (Limited Edition)`, `(Disc 2) (Limited Edition)`) are a set each.
+  `(Disc 1) (Limited Edition)`, `(Disc 2) (Limited Edition)`) are a set each,
+  also when compressing a folder that holds both, as files or as disc folders.
 - **Switch games with an update or DLC in RomM** offer **Download with its
   update and DLC** or **Only the game** (see
   [Switch updates and DLC](#switch-updates-and-dlc)).
