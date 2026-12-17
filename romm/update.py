@@ -375,7 +375,7 @@ def install_staged(staged_app, app_dir=rommlib.APP_DIR, backup=None):
 
 # The background helpers this app starts (spawn_detached: each its own session).
 # An update stops them first, so no old copy keeps running beside the new one.
-HELPERS = ("rb_dl.py", "rb_chd.py", "rb_finalize.py")
+HELPERS = ("rb_dl.py", "rb_chd.py", "rb_finalize.py", "rb_watch.py")
 
 
 def helper_pids(app_dir=rommlib.APP_DIR, proc="/proc"):

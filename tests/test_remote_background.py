@@ -75,7 +75,7 @@ def test_a_second_watcher_leaves_at_once(closed, monkeypatch):
         assert fd is not None and _watch(monkeypatch, 5) == 0
 
 
-def test_a_pairing_romm_turns_away_is_asked_once(closed, romm, monkeypatch):
+def test_a_pairing_romm_turns_away_is_not_asked_every_round(closed, romm, monkeypatch):
     import rb_watch
     cfg, rom = closed
     asked = []
@@ -226,3 +226,71 @@ def test_a_game_sent_while_a_game_is_played_waits_until_it_ends(closed, romm, mo
     assert _watch(monkeypatch) == 1
     each(d, True)
     assert [j.rom["id"] for j in d.jobs] == [rom["id"]] and rommlib.remote_load()
+
+
+def test_a_refused_pairing_is_asked_again_after_an_hour(closed, monkeypatch):
+    import rb_watch
+    asked, clock = [], [1000.0]
+
+    def refused(cfg, unsettled):
+        asked.append(1)
+        e = rommlib.RommError("proxy says 404")
+        e.status = 404
+        raise e
+    monkeypatch.setattr(rb_watch, "look", refused)
+    monkeypatch.setattr(rb_watch.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(rb_watch, "work", lambda: None)
+    rb_watch.main(sleep=lambda s: clock.__setitem__(0, clock[0] + s), rounds=3)
+    assert len(asked) == 1                                   # 90 seconds on: still waiting
+    clock[0] += rb_watch.AFTER_REFUSAL
+    rb_watch.main(sleep=lambda s: clock.__setitem__(0, clock[0] + s), rounds=1)
+    assert len(asked) == 2
+
+
+def test_a_game_no_worker_can_queue_starts_one_less_and_less_often(closed, romm, monkeypatch):
+    """RomM keeps holding a request a worker can't settle: not a worker every 30 seconds for days."""
+    import rb_watch
+    cfg, rom = closed
+    assert mock(romm, "install", rom_id=rom["id"])[0] == 201
+    slept = []
+    monkeypatch.setattr(rb_watch, "work", lambda: None)
+    rb_watch.main(sleep=slept.append, rounds=9)
+    assert slept == [30, 60, 120, 240, 480, 960, 1920, 3600, 3600]
+
+
+def test_keep_downloading_after_exit_off_means_nothing_comes_while_closed(closed, romm, monkeypatch):
+    """With that setting off the queue left behind must not start because a game was sent."""
+    cfg, rom = closed
+    assert mock(romm, "install", rom_id=rom["id"])[0] == 201
+    off = dict(cfg, background_downloads=False)
+    assert not rommlib.remote_background(off) and rommlib.remote_hook(off) is None
+    rommlib.save_config(off)
+    assert _watch(monkeypatch, 3) == 0
+
+
+def test_a_worker_the_watcher_started_leaves_when_the_app_is_open(closed, romm, monkeypatch):
+    import rb_dl
+    cfg, rom = closed
+    assert mock(romm, "install", rom_id=rom["id"])[0] == 201
+    ran = []
+    monkeypatch.setattr(rb_dl, "download", lambda cfg: ran.append(1))
+    monkeypatch.setattr(rb_dl, "after_downloads", lambda cfg, notes: None)
+    monkeypatch.setenv("ROMM_DL_FROM_WATCH", "1")
+    with rommlib.try_lock(rommlib.app_lock_path()) as fd:
+        assert fd is not None
+        rb_dl.main()
+    assert ran == []
+    rb_dl.main()
+    assert ran == [1]
+
+
+def test_a_full_disk_does_not_end_the_worker(closed, romm, monkeypatch):
+    cfg, rom = closed
+    assert mock(romm, "install", rom_id=rom["id"])[0] == 201
+
+    def full(records):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(rommlib, "remote_save", full)
+    d = rommlib.Downloader(rommlib.Api.from_config(cfg), rommlib.Library(), cfg)
+    d.hold = True
+    rommlib.remote_hook(cfg)(d, True)                        # logged, not raised

@@ -164,6 +164,10 @@ def main():
     with rommlib.try_lock(rommlib.DL_LOCK) as fd:
         if fd is None:
             return                               # another worker is already on it
+        # started by rb_watch.py for a game sent from RomM, and the app opened meanwhile: the queue is
+        # the app's (it looked for a worker before this one had the lock). next release: rommlib.app_running
+        if os.environ.get("ROMM_DL_FROM_WATCH") and getattr(rommlib, "app_running", lambda: False)():
+            return
         if os.path.exists(rommlib.DL_STOP):
             os.remove(rommlib.DL_STOP)
         cfg = rommlib.load_config()

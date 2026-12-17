@@ -17,6 +17,9 @@ import rommlib  # noqa: E402
 
 IDLE = 5                    # seconds between looks while the app is open or a worker is downloading
 AFTER_ERROR = 120           # RomM couldn't be asked: not again before this
+AFTER_REFUSAL = 3600        # RomM turned this box's pairing away (or a proxy answered for it): asked again after this
+SLOWEST = 3600              # a worker that keeps ending with the game still unqueued is started less and less often
+FROM_WATCH = "ROMM_DL_FROM_WATCH"   # set for the worker started here: it leaves if the app opened meanwhile
 
 
 def downloading():
@@ -34,6 +37,7 @@ def work():
     """Start the download worker (it exits at once when another one, or the app, holds the
     queue). Not waited for: once its downloads are in, it waits for EmulationStation to be idle,
     and a game sent meanwhile starts another."""
+    os.environ[FROM_WATCH] = "1"
     rommlib.spawn_detached("rb_dl.py", "/usr/bin/python3" if os.path.exists("/usr/bin/python3") else None)
 
 
@@ -43,16 +47,19 @@ def main(sleep=time.sleep, rounds=None):
     with rommlib.try_lock(rommlib.watch_lock_path()) as fd:
         if fd is None:
             return                               # one is running already
-        rommlib.atomic_write_text(rommlib.watch_pid_path(), str(os.getpid()))
+        try:
+            rommlib.atomic_write_text(rommlib.watch_pid_path(), str(os.getpid()))
+        except OSError:
+            pass                                 # a full disk: it only names this process to who looks
         rommlib.log("watch: started")
-        unsettled, off = True, None
+        unsettled, off, streak = True, None, 0
         try:
             while rounds is None or rounds > 0:
                 if rounds is not None:
                     rounds -= 1
                 cfg = rommlib.load_config()
                 if not rommlib.remote_background(cfg):
-                    rommlib.log("watch: not wanted any more (the setting is off, or the box isn't paired); ending")
+                    rommlib.log("watch: not wanted any more (a setting is off, or the box isn't paired); ending")
                     return
                 if rommlib.app_running() or downloading():
                     unsettled = True             # the app (or a worker) is at the queue: it runs the rounds
@@ -62,20 +69,30 @@ def main(sleep=time.sleep, rounds=None):
                     sleep(rommlib.REMOTE_EVERY)
                     continue
                 key = (cfg["url"], cfg["device_id"], cfg["token"])
-                if off == key:                   # RomM turned this pairing away: nothing to ask until it changes
-                    sleep(rommlib.REMOTE_EVERY)
+                if off and off[0] == key and time.monotonic() < off[1]:
+                    sleep(rommlib.REMOTE_EVERY)  # RomM turned this pairing away: not asked again for a while
                     continue
+                wait = rommlib.REMOTE_EVERY
                 try:
                     if look(cfg, unsettled):
                         work()
-                    unsettled = False
+                        # a game RomM keeps holding that a worker can't queue (RomM failing on it, a
+                        # full disk) would start one every round for days: each start waits longer
+                        streak += 1
+                        wait = min(SLOWEST, rommlib.REMOTE_EVERY * 2 ** (streak - 1))
+                    else:
+                        streak = 0
+                    unsettled, off = False, None
                 except rommlib.RommError as e:
                     if getattr(e, "status", None) in (401, 403, 404):
-                        off = key
-                        rommlib.log("watch: RomM doesn't take this box's pairing (%s); waiting for a new one" % e)
+                        off = (key, time.monotonic() + AFTER_REFUSAL)
+                        rommlib.log("watch: RomM doesn't take this box's pairing (%s); asking again in an hour" % e)
                     else:
-                        sleep(AFTER_ERROR - rommlib.REMOTE_EVERY)
-                sleep(rommlib.REMOTE_EVERY)
+                        wait = AFTER_ERROR
+                except OSError as e:
+                    rommlib.log("watch: %r" % e)
+                    wait = AFTER_ERROR
+                sleep(wait)
         finally:
             try:
                 os.remove(rommlib.watch_pid_path())

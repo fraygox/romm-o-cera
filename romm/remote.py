@@ -272,9 +272,12 @@ def app_running():
 
 def remote_background(cfg):
     """True when this box takes games sent from RomM while the app is closed: paired as a device,
-    Install from RomM's web page on, and Receive games with the app closed on."""
+    Install from RomM's web page on, Receive games with the app closed on, and Keep downloading
+    after exit on (off, nothing downloads while the app is closed: a game sent then would start
+    the whole queue the player left waiting)."""
     get = lambda k: cfg.get(k, _config.DEFAULT_CONFIG[k])        # noqa: E731
-    return bool(get("url") and get("device_id") and get("remote_install") and get("remote_background"))
+    return bool(get("url") and get("device_id") and get("remote_install") and get("remote_background")
+                and get("background_downloads"))
 
 
 def remote_playing():
@@ -327,6 +330,9 @@ def remote_hook(cfg):
                 _core.log("remote installs: off for this run (%s)" % e)
             else:
                 _core.log("remote installs: %s" % e)
+            return
+        except OSError as e:             # a full disk: its record can't be written; the next round tries again
+            _core.log("remote installs: %r" % e)
             return
         for ev in events:
             if ev[0] == "cancelled":

@@ -227,7 +227,7 @@ SETTINGS = (
     Setting("background_downloads", True,  # keep downloading after the app exits
             row="bgdl", label=_i18n.N_("Keep downloading after exit"),
             sub=_i18n.N_("Finishes the queue while you play"),
-            kind="onoff",
+            kind="onoff", effects=("remote_background",),      # (Receive games with the app closed needs it)
             help=_i18n.N_("When you leave RomM-o-Cera, the queue keeps going in the background, also while you play.")),
     Setting("download_speed", 0,        # MB/s cap for every download (0 = no cap); the lower of this and the one below counts
             row="speedall", label=_i18n.N_("Download speed limit"),
