@@ -660,7 +660,11 @@ class HomeScreen(Screen):
             here = self.played.get(rom["id"])
             if here and here.get("last_played"):
                 words = _("%(where)s, played here %(when)s") % {"where": words, "when": time_ago(here["last_played"])}
-        return mark, words, frac
+        elif mark == "absent":                  # "(A) Open to download · 512 KB": the page says the rest
+            size = self.app.rom_bytes(rom)
+            words = human_size(size) if not (self.free and size and size > self.free) else \
+                _("{size}, more than the {free} free here").format(size=human_size(size), free=human_size(self.free))
+        return mark, words, frac, a_verb(self.app, rom)
 
     def coll_state(self, it, fetch=False):
         """A collection's side on this box: {"here", "rest", "plats"}: here at once (RomM's game

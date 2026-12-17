@@ -39,8 +39,9 @@
     platform, year and developer. Under those come your newest RomM note (or why RomM
     recommends it) and its description, cut only after a whole sentence. Last come
     your status, its genres, how many play, your RetroAchievements and how far you've
-    got, then where it stands: on this box (and when it was last played here), not on
-    this box (with its size and the free space), or downloading (with a bar). Its
+    got, then what **A** does and where the game stands, led by the A button: "Play now
+    · On this box, in roms/nes" (and when it was last played here), "Open to download ·
+    512 KB", or "Open · Downloading 31%" (with a bar). Its
     other screenshots sit at the corner, and a tap shows one.
   - **On a place**, the spotlight shows what's behind it.
   - **On a collection**, it shows the collection's description and how much of it
@@ -281,18 +282,18 @@ description, your status (Playing, On your backlog, Finished…), genres, how ma
 play, how far you've got, your rating in stars, and one line saying where the
 game stands. Anything RomM doesn't have is left out.
 
-The state line gives the facts behind what **A** does, and the hint bar names
-it; there is no button for it on the page:
+The state line starts with what **A** does, the A button and its word, then the
+facts behind it (the hint bar names it too); there is no button for it on the page:
 
 | The state line says | A |
 |---|---|
-| Not on this box: 512 KB to download into roms/nes, 599.8 GB free (or "…as CHD" for a game converted after the download, or "…more than the 2.0 GB free here") | **Download** (A again in the prompt downloads it) |
-| In the download queue, 2 ahead of it (or why it waits: on hold, the download hours, space, a retry) | **Pause** |
-| Downloading 42%, 1 min left, 5.0 MB/s, with its bar | **Pause** |
-| Unpacking, or Checking the file… | **Pause** |
-| Paused at 42% | **Resume** |
-| Download failed: and RomM's reason | **Retry download** |
-| On this box, in roms/nes, played 3 days ago, 4 plays (and "compressing to CHD…" while that runs) | **Play now** |
+| (A) Download · 512 KB, fits (599.8 GB free) (or "…, becomes CHD" for a game converted after the download, or "…, more than the 2.0 GB free here") | **Download** (A again in the prompt downloads it) |
+| (A) Pause · In the download queue, 2 ahead of it (or why it waits: on hold, the download hours, space, a retry) | **Pause** |
+| (A) Pause · downloading 42%, 1 min left, with its bar | **Pause** |
+| (A) Pause · Unpacking, or Checking the file… | **Pause** |
+| (A) Resume · Paused at 42% | **Resume** |
+| (A) Retry download · Download failed: and RomM's reason | **Retry download** |
+| (A) Play now · on this box, in roms/nes, played 3 days ago (and "compressing to CHD…" while that runs) | **Play now** |
 | No Batocera system for this platform | nothing |
 
 Under it, tabs (**LB/RB**, or tap one), each shown only when there's

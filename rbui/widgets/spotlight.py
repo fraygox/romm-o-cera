@@ -373,21 +373,41 @@ def mark_room():
     return round(2 * mark_r() + 9)
 
 
-def state_lines(f, words, width=TEXT_W):
+def a_lead_w(f, verb):
+    """How wide a_lead draws: the A glyph, 8, the verb and " · "."""
+    return glyph_width(f, "A") + 8 + measure(f.body, verb + " · ")
+
+
+def a_lead(c, f, x, y, verb):
+    """A state line's lead: the A glyph (the pad's own, as in the hint bar), what A does in body
+    TEXT, then " · " before the facts behind it. y: the line's top. Returns its width."""
+    bh = f.body.get_height() / theme.K
+    g = button_glyph(c, f, "A", x, y + bh / 2 - 11)
+    r = text(c, f.body, verb, (x + g + 8, y), theme.TEXT)
+    text(c, f.body, " · ", (r.right, y), theme.DIM)
+    return a_lead_w(f, verb)
+
+
+def state_lines(f, words, width=TEXT_W, verb=None):
     """How many lines state_line takes for words (1, or 2 when they wrap by whole words)."""
+    if verb:
+        room = width - a_lead_w(f, verb)
+        return 2 if two_lines(f.body, no_lone_clause(f.body, words, room), room) else 1
     return 2 if two_lines(f.body, no_lone_clause(f.body, words, width - mark_room()), width - mark_room()) else 1
 
 
-def state_line(c, f, x, y, mark, words, frac=None, width=TEXT_W):
+def state_line(c, f, x, y, mark, words, frac=None, width=TEXT_W, verb=None):
     """The state line: its mark, then the words in body (TEXT when the game is here, else DIM),
     onto a second line by whole words when they're too long for one (state_lines); a download's
     bar 16 right of the words on the last line (shorter, or none, when the words leave little
     room), so no state moves what's under it. Returns the line's rect."""
     lh = f.body.get_height() / theme.K
-    mr = mark_r()
-    state_mark(c, mark, (x + mr, y + lh / 2), frac=frac)
+    if verb:                                    # led by what A does: "(A) Play now · on this box, …"
+        tx = a_lead(c, f, x, y, verb)
+    else:
+        state_mark(c, mark, (x + mark_r(), y + lh / 2), frac=frac)
+        tx = mark_room()
     col = theme.TEXT if mark == "here" else theme.DIM
-    tx = mark_room()
     words = no_lone_clause(f.body, words, width - tx)
     rows = two_lines(f.body, words, width - tx)
     if rows:
@@ -516,7 +536,7 @@ def hero_words(c, f, hero, title, meta="", lead=None, body="", chip=None, facts=
     chip_h = T(CHIP_H)
     has_facts = bool(chip or facts or progress)
     lead_lines = 2 if lead else 0
-    state_h = (bh + L * (state_lines(f, state[1], width) - 1)) if state else 0
+    state_h = (bh + L * (state_lines(f, state[1], width, *state[3:4]) - 1)) if state else 0
 
     def need(lead_n, facts_on):
         h = (gap + L * (lead_n - 1) + bh if lead_n else 0) + (gap + chip_h if facts_on else 0) + \
@@ -565,7 +585,7 @@ def hero_words(c, f, hero, title, meta="", lead=None, body="", chip=None, facts=
         y += chip_h
     if state:
         y += gap
-        state_line(c, f, x, y, *state, width=width)
+        state_line(c, f, x, y, *state[:3], width=width, verb=state[3] if len(state) > 3 else None)
         y += state_h
     return y
 

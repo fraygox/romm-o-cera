@@ -118,7 +118,7 @@ def test_on_the_box_a_plays_and_the_facts_compare_the_copies(rb, app, monkeypatc
     (word, stars, note, play), ra = page.your_romm(page.record())
     assert play["playcount"] == 4
     assert page.hints()[0] == ("A", "Play now")
-    assert page.state()[2:4] == ("here", "On this box, in roms/psx, played 3 days ago, 4 plays")
+    assert page.state()[2:4] == ("here", "on this box, in roms/psx, played 3 days ago")
     page.action("ok")
     assert played == [1]
     _draw(app, page)
@@ -293,14 +293,14 @@ def test_a_and_the_state_line_agree_in_every_state(rb, app, monkeypatch):
     app.push(page)
     monkeypatch.setattr(rommlib, "free_bytes", lambda *a, **k: 600 << 30)
     page.__dict__.pop("_free", None)
-    assert page.state()[1:4] == ("Download", "absent", "Not on this box: 300.0 MB to download into roms/psx, 600.0 GB free")
+    assert page.state()[1:4] == ("Download", "absent", "300.0 MB, fits (600.0 GB free)")
     d = app.downloader
     j = J(rom, "psx")
     j.state, j.done_bytes, j.total_bytes, j.speed = J.DOWNLOADING, 150 << 20, 300 << 20, 5 << 20
     j.last_data = time.time()
     d.jobs.append(j)
     key, verb, mark, words, frac = page.state()
-    assert (verb, mark, frac) == ("Pause", "busy", 0.5) and words == "Downloading 50%, 30 s left, 5.0 MB/s"
+    assert (verb, mark, frac) == ("Pause", "busy", 0.5) and words == "downloading 50%, 30 s left"
     assert page.hints()[0] == ("A", "Pause")
     paused = []
     monkeypatch.setattr(d, "pause_job", lambda job: paused.append(job) or setattr(job, "state", J.PAUSED))
@@ -449,3 +449,19 @@ def test_the_crumbs_collapse_the_same_whether_or_not_a_download_runs(rb, app, mo
     monkeypatch.setattr(app.downloader, "active_count", lambda: 3)
     app.draw()
     assert calm == seen and "…" in calm
+
+
+def test_the_state_line_leads_with_the_a_glyph_and_its_verb(rb, app, monkeypatch):
+    """No button on the page: the state line itself says what A does, with the pad's own A glyph
+    (the glyph helper), then " · " and the facts behind it; Home says "Open to download"."""
+    rom = _rom()
+    monkeypatch.setattr(rommlib, "free_bytes", lambda *a, **k: 600 << 30)
+    page = rb.GameScreen(app, rom)
+    app.push(page)
+    glyphs, said = [], []
+    real_g, real_t = rb.spotlight.button_glyph, rb.spotlight.text
+    monkeypatch.setattr(rb.spotlight, "button_glyph", lambda c, f, lab, x, y: glyphs.append(lab) or real_g(c, f, lab, x, y))
+    monkeypatch.setattr(rb.spotlight, "text", lambda c, font, s, *a, **k: said.append(s) or real_t(c, font, s, *a, **k))
+    _draw(app, page)
+    assert "A" in glyphs and "Download" in said and " · " in said
+    assert page.state()[3] == "300.0 MB, fits (600.0 GB free)"

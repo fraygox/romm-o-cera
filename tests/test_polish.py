@@ -129,16 +129,16 @@ def test_the_space_legend_goes_single_column_when_its_labels_dont_fit(rb, fonts)
 # ---- the game page
 
 def test_the_state_line_says_where_a_download_goes_and_keeps_numbers_whole(rb, app, monkeypatch):
-    """The state line carries what the old verb's note said (the folder, what it becomes), and a
-    number never wraps away from its unit."""
+    """The state line, after "(A) Download · ", says the size, that it fits and what it becomes
+    (the folder is among About's facts), and a number never wraps away from its unit."""
     rom = {"id": 1, "name": "Lorem", "platform_id": 7, "fs_name": "Lorem.zip", "fs_extension": "zip",
            "fs_size_bytes": 1 << 20}
     monkeypatch.setattr(app, "layout", lambda rom: {"convert": "CHD", "label": "CUE/BIN", "unpacked": 0,
                                                     "estimated": False, "discs": 1})
     key, verb, mark, words, frac = rb.page_state(app, rom, free=600 << 30)
     assert (key, verb, mark) == ("download", "Download", "absent")
-    assert words == "Not on this box: 1.0 MB to download into roms/psx as CHD, 600.0 GB free"
-    rows = rb.state_rows(app.fonts, words, 300)
+    assert words == "1.0 MB, fits (600.0 GB free), becomes CHD"
+    rows = rb.state_rows(app.fonts, words, 200, verb=verb)
     assert len(rows) == 2 and all(not r.endswith(("600.0", "1.0")) for r in rows)
 
 

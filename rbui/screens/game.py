@@ -23,7 +23,7 @@ from rbui.screens.music import minutes, plural_tracks
 from rbui.screens.versions import also, open_versions, versions_entry
 from rbui.widgets.chips import stars
 from rbui.widgets.hero import day, press_verb, rom_year, time_ago, time_left
-from rbui.widgets.spotlight import (art_fits, players_fact, CHIP_H, hero_frame, lead_rule, facts_line, FOOT, game_art, game_facts, game_meta, GAP,
+from rbui.widgets.spotlight import (a_lead, a_lead_w, art_fits, players_fact, CHIP_H, hero_frame, lead_rule, facts_line, FOOT, game_art, game_facts, game_meta, GAP,
                                     lead_block, lead_rows, M, mark_r, mark_room, PIN, plain,
                                     standing_covers, state_mark, tab_row, TEXT_W, whole_sentences)
 from rbui.widgets.tiles import art_variant, crop_to, focus_ring, shot
@@ -128,15 +128,12 @@ def page_state(app, rom, free=None, play=None, converting=None):
     if not system:
         return None, None, "none", _("No Batocera system for this platform"), None
     if st == "installed":
-        words = _("On this box, in roms/%s") % system
+        # (after "(A) Play now · ": the facts behind it, lower case)
+        words = _("on this box, in roms/%s") % system
         n = (play or {}).get("playcount") or 0
         if n and (play or {}).get("last_played"):
-            words = _n("On this box, in roms/{folder}, played {when}, {n:,} play",
-                       "On this box, in roms/{folder}, played {when}, {n:,} plays", n).format(
-                folder=system, when=time_ago(play["last_played"]), n=n)
-        elif n:
-            words = _n("On this box, in roms/{folder}, played {n:,} time", "On this box, in roms/{folder}, played {n:,} times",
-                       n).format(folder=system, n=n)
+            words = _("on this box, in roms/{folder}, played {when}").format(
+                folder=system, when=time_ago(play["last_played"]))
         if converting:
             words = "%s, %s" % (words, converting)
         return "play", _("Play now"), "here", words, None
@@ -145,14 +142,13 @@ def page_state(app, rom, free=None, play=None, converting=None):
         if j.state == J.DOWNLOADING:
             gone = getattr(j, "stalled", lambda: 0)()
             if gone:
-                words = _("Downloading %(percent)d%%, stalled: nothing from RomM for %(seconds)s s") % {
+                words = _("downloading %(percent)d%%, stalled: nothing from RomM for %(seconds)s s") % {
                     "percent": frac * 100, "seconds": "{:,}".format(int(gone))}
-            elif j.speed and j.total_bytes:
-                words = _("Downloading %(percent)d%%, %(left)s left, %(speed)s/s") % {
-                    "percent": frac * 100, "left": time_left((j.total_bytes - j.done_bytes) / j.speed, about=False),
-                    "speed": human_size(j.speed)}
+            elif j.speed and j.total_bytes:               # (the speed: in the top bar)
+                words = _("downloading %(percent)d%%, %(left)s left") % {
+                    "percent": frac * 100, "left": time_left((j.total_bytes - j.done_bytes) / j.speed, about=False)}
             else:
-                words = _("Downloading %d%%") % (frac * 100)
+                words = _("downloading %d%%") % (frac * 100)
             return "pause", _("Pause"), "busy", words, frac
         if j.state == J.VERIFYING:
             return "pause", _("Pause"), "busy", _("Checking the file…"), 1.0
@@ -171,23 +167,20 @@ def page_state(app, rom, free=None, play=None, converting=None):
     lay = app.layout(rom)
     conv = _v(lay["convert"]) if lay and lay["convert"] else None
     if not free:
-        words = _("Not on this box: {size} to download into roms/{folder}").format(size=size, folder=system)
+        words = _("{size} into roms/{folder}").format(size=size, folder=system)
     elif app.rom_bytes(rom) > free:
-        words = _("Not on this box: {size} to download, more than the {free} free here").format(
-            size=size, free=human_size(free))
+        words = _("{size}, more than the {free} free here").format(size=size, free=human_size(free))
     elif conv:
-        words = _("Not on this box: {size} to download into roms/{folder} as {format}, {free} free").format(
-            size=size, folder=system, format=conv, free=human_size(free))
+        words = _("{size}, fits ({free} free), becomes {format}").format(size=size, free=human_size(free), format=conv)
     else:
-        words = _("Not on this box: {size} to download into roms/{folder}, {free} free").format(
-            size=size, folder=system, free=human_size(free))
+        words = _("{size}, fits ({free} free)").format(size=size, free=human_size(free))
     return "download", _("Download"), "absent", words, None
 
 
-def state_rows(f, words, width, frac=None):
+def state_rows(f, words, width, frac=None, verb=None):
     """The state line's rows: its words wrapped by whole words in the room right of the mark (a
     bar's least room kept), at most two (the second slides when longer)."""
-    room = width - mark_room() - (16 + 64 if frac is not None else 0)
+    room = width - (a_lead_w(f, verb) if verb else mark_room()) - (16 + 64 if frac is not None else 0)
     rows = []
     for w in NUMBER_UNIT.sub("\x01", words or "").split():         # a number keeps its unit: "599.8 GB"
         w = w.replace("\x01", " ")
@@ -202,6 +195,8 @@ def state_rows(f, words, width, frac=None):
         head, _sep, last = words.rpartition(", ")
         if rows[1] == last and measure(f.body, head) <= room:
             rows = [head]
+        elif len(rows[1].split()) == 1 and measure(f.body, head + ",") <= room and measure(f.body, last) <= room:
+            rows = [head + ",", last]               # a word alone on the second line: its whole clause goes there
     return rows
 
 
@@ -219,16 +214,19 @@ def about_scroll_max(units, room):
     return max(0, len(units) - 1)
 
 
-def draw_state(c, f, x, y, width, mark, words, frac=None, slot="page-state"):
+def draw_state(c, f, x, y, width, mark, words, frac=None, slot="page-state", verb=None):
     """The state line, as Home's: the mark, the words in body (TEXT when the game is here, else
     DIM), wrapped onto a second line rather than cut; a download's bar 16 after the words on the
     last line (DIM while paused). Returns its height."""
     bh = f.body.get_height() / theme.K
     L = leading(f.body, 28)
-    state_mark(c, mark, (x + mark_r(), y + bh / 2), frac=frac)
+    if verb:                                    # led by what A does: "(A) Download · 512 KB, fits (…)"
+        tx = a_lead(c, f, x, y, verb)
+    else:
+        state_mark(c, mark, (x + mark_r(), y + bh / 2), frac=frac)
+        tx = mark_room()
     col = theme.TEXT if mark == "here" else theme.DIM
-    rows = state_rows(f, words, width, frac)
-    tx = mark_room()
+    rows = state_rows(f, words, width, frac, verb)
     right = x + tx
     for k, ln in enumerate(rows):
         last = k == len(rows) - 1
@@ -277,7 +275,7 @@ def page_words(c, f, hero, title, meta="", lead=None, body="", chip=None, facts=
     chip_h = T(CHIP_H)
     has_facts = bool(chip or facts or progress or rating)
     lead_n = 2 if lead else 0
-    srows = state_rows(f, state[1], width, state[2]) if state else []
+    srows = state_rows(f, state[1], width, state[2], *state[3:4]) if state else []
     state_h = (gap + L * (max(1, len(srows)) - 1) + bh) if state else 0
 
     body_min = (gap + L * (min_body - 1) + bh) if body and min_body else 0
@@ -346,7 +344,7 @@ def page_words(c, f, hero, title, meta="", lead=None, body="", chip=None, facts=
         y += chip_h
     if state:
         y += gap
-        y += draw_state(c, f, x, y, width, *state, slot=(slot, "state"))
+        y += draw_state(c, f, x, y, width, *state[:3], slot=(slot, "state"), verb=state[3] if len(state) > 3 else None)
     return y, rest
 
 
@@ -908,7 +906,8 @@ class GameScreen(Screen):
         lead = (_("Why"), self.why) if self.why else None
         _y, rest = page_words(c, f, hero, rom_title(rec), game_meta(app, rec), lead=lead, body=rec.get("summary") or "",
                               chip=word, facts=facts, progress=progress, rating=rating or 0,
-                              state=(mark, words, frac), pending=not self.settled(), min_body=2)
+                              state=(mark, words, frac, verb if key else None), pending=not self.settled(),
+                              min_body=2)
         tabs = self.tabs(rec)
         tab = self.current_tab(rec)
         note = ""
