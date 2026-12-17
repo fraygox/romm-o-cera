@@ -10600,6 +10600,14 @@ msgid "RomM has no such game for this box's token"
 msgstr "RomM n'a pas ce jeu pour le jeton de cet appareil"
 
 #: romm/remote.py
+msgid "Sent from RomM: %(game)s can't be downloaded. %(why)s"
+msgstr "Envoyé depuis RomM : %(game)s ne peut pas être téléchargé. %(why)s"
+
+#: romm/remote.py
+msgid "Sent from RomM: %s is already on this box"
+msgstr "Envoyé depuis RomM : %s est déjà sur cet appareil"
+
+#: romm/remote.py
 msgid "The download failed"
 msgstr "Le téléchargement a échoué"
 
@@ -10610,6 +10618,10 @@ msgstr "Cet appareil n'a aucun système qui lance les jeux %s"
 #: romm/remote.py
 msgid "This box has no system that plays these games"
 msgstr "Cet appareil n'a aucun système qui lance ces jeux"
+
+#: romm/remote.py
+msgid "a game"
+msgstr "un jeu"
 
 #: romm/remote.py
 msgid "this system has no services: it runs until the box restarts, then once the app has been opened"

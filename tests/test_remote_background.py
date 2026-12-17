@@ -342,3 +342,19 @@ def test_hear_from_romm_off_means_the_watcher_only_looks(closed, monkeypatch):
     monkeypatch.setattr(rb_watch, "work", lambda: None)
     rb_watch.main(sleep=lambda s: None, rounds=2)
     assert made == []
+
+
+def test_a_game_already_here_is_said_on_the_box_too(closed, romm, monkeypatch):
+    """RomM is told "already installed", and so is the player: a line in the log and a popup in ES."""
+    import rb_dl
+    cfg, rom = closed
+    notes = []
+    monkeypatch.setattr(rommlib, "es_notify", lambda text: notes.append(text) or True)
+    assert mock(romm, "install", rom_id=rom["id"])[0] == 201
+    rb_dl.download(cfg)                                      # it comes
+    notes.clear()
+    assert mock(romm, "install", rom_id=rom["id"])[0] == 201         # sent again
+    rb_dl.download(cfg)
+    assert [e["status"] for e in mock(romm, "state")[1]["ended"]] == ["done", "already_installed"]
+    assert any("already on this box" in n for n in notes)
+    assert "already on this box" in open(rommlib.LOG_PATH, encoding="utf-8").read()

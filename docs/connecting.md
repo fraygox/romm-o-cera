@@ -148,6 +148,9 @@ closed** (on by default) turns that off.
   compression waits until the game ends.
 - As with everything else, the box does the calling: nothing connects to it.
 - With **Pause all** on, a game sent from RomM joins the queue and waits.
+- A game that can't come says why on the box too, in a popup in
+  EmulationStation and in the app's log: it is already on the box (a file of
+  that name is there, whatever its extension), or the box has no system for it.
 
 This is the one thing the app writes to RomM: its own device record (the
 app's version, and whether it takes installs) and the outcome of each install

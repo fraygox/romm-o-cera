@@ -10349,6 +10349,14 @@ msgid "RomM has no such game for this box's token"
 msgstr "この本体のトークンに該当するゲームがRomMにありません"
 
 #: romm/remote.py
+msgid "Sent from RomM: %(game)s can't be downloaded. %(why)s"
+msgstr "RomMから送信: %(game)s はダウンロードできません。%(why)s"
+
+#: romm/remote.py
+msgid "Sent from RomM: %s is already on this box"
+msgstr "RomMから送信: %s はすでにこの本体にあります"
+
+#: romm/remote.py
 msgid "The download failed"
 msgstr "ダウンロードに失敗しました"
 
@@ -10359,6 +10367,10 @@ msgstr "この本体には%sのゲームを動かすシステムがありませ�
 #: romm/remote.py
 msgid "This box has no system that plays these games"
 msgstr "この本体にはこれらのゲームを動かすシステムがありません"
+
+#: romm/remote.py
+msgid "a game"
+msgstr "ゲーム"
 
 #: romm/remote.py
 msgid "this system has no services: it runs until the box restarts, then once the app has been opened"

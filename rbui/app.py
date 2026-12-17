@@ -949,6 +949,9 @@ class App:
                     self.toast(_("Cancelled in RomM: %s") % ev[1].label, theme.AMBER)
                 elif ev[0] == "unrecorded":
                     self.toast(str(ev[1]), theme.AMBER)
+                elif ev[0] == "answered":
+                    rommlib.log("remote installs: %s" % rommlib.remote_answer(*ev[1:]))
+                    self.toast(rommlib.remote_answer(*ev[1:]), theme.AMBER)
                 elif ev[0] == "set":
                     self.toast_as("queued", _("Sent from RomM: %(game)s — all %(n)d discs queued")
                                   % {"game": ev[1]["title"], "n": ev[2]} + self.hours_note(), color)

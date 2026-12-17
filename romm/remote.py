@@ -154,7 +154,9 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
     again, while cancels and the ends of earlier ones are still dealt with.
 
     Returns what happened, for whoever tells the player: [("cancelled", job), ("game", rom),
-    ("set", group, discs queued), ("unrecorded", error)]. RommError: RomM couldn't be asked
+    ("set", group, discs queued), ("unrecorded", error), ("answered", rom or None, status, reason):
+    a game sent that isn't downloaded, RomM told "already_installed" or "failed" with the reason;
+    remote_answer has the sentence]. RommError: RomM couldn't be asked
     (its status 401/403/404: this box isn't its device any more, or installs are off there)."""
     alive = alive or (lambda: True)
     events = []
@@ -204,6 +206,7 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
         what = remote_first(req, rom, system, j, here)
         if what[0] == "report":
             reports.append((req["id"],) + tuple(what[1:]))
+            events.append(("answered", rom, what[1], what[2]))      # nothing downloads: the box says why too
             continue
         if what[0] == "queue" and req["id"] in sets:
             discs = sets[req["id"]]
@@ -280,6 +283,15 @@ def remote_background(cfg):
                 and get("background_downloads"))
 
 
+def remote_answer(rom, status, reason):
+    """The sentence for a game sent from RomM that the box doesn't download (remote_round's
+    "answered"): it's here already, or why it can't come."""
+    name = (rom or {}).get("name") or (rom or {}).get("fs_name_no_ext") or _i18n.tr("a game")
+    if status == "already_installed":
+        return _i18n.tr("Sent from RomM: %s is already on this box") % name
+    return _i18n.tr("Sent from RomM: %(game)s can't be downloaded. %(why)s") % {"game": name, "why": reason or ""}
+
+
 def remote_playing():
     """Is a game being played? Then the background takes no new game sent from RomM: a download
     starting by itself in the middle of someone's game isn't what they asked for. It waits at
@@ -344,6 +356,10 @@ def remote_hook(cfg):
                 _core.log("remote installs: sent from RomM: %s, all %d discs queued" % (ev[1]["title"], ev[2]))
             elif ev[0] == "game":
                 _core.log("remote installs: sent from RomM: %s queued" % (ev[1].get("name") or ev[1].get("fs_name")))
+            elif ev[0] == "answered":
+                said = remote_answer(*ev[1:])
+                _core.log("remote installs: %s" % said)
+                _es.es_notify("RomM-o-Cera: " + said)        # (no game is running: a round takes nothing new then)
     return each
 
 

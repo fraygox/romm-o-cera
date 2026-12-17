@@ -10349,6 +10349,14 @@ msgid "RomM has no such game for this box's token"
 msgstr "用本机的令牌在 RomM 里找不到这款游戏"
 
 #: romm/remote.py
+msgid "Sent from RomM: %(game)s can't be downloaded. %(why)s"
+msgstr "从 RomM 发送：%(game)s 无法下载。%(why)s"
+
+#: romm/remote.py
+msgid "Sent from RomM: %s is already on this box"
+msgstr "从 RomM 发送：%s 已在本机上"
+
+#: romm/remote.py
 msgid "The download failed"
 msgstr "下载失败"
 
@@ -10359,6 +10367,10 @@ msgstr "本机没有能玩 %s 游戏的系统"
 #: romm/remote.py
 msgid "This box has no system that plays these games"
 msgstr "本机没有能玩这些游戏的系统"
+
+#: romm/remote.py
+msgid "a game"
+msgstr "一个游戏"
 
 #: romm/remote.py
 msgid "this system has no services: it runs until the box restarts, then once the app has been opened"

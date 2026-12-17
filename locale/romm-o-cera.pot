@@ -10598,6 +10598,14 @@ msgid "RomM has no such game for this box's token"
 msgstr ""
 
 #: romm/remote.py
+msgid "Sent from RomM: %(game)s can't be downloaded. %(why)s"
+msgstr ""
+
+#: romm/remote.py
+msgid "Sent from RomM: %s is already on this box"
+msgstr ""
+
+#: romm/remote.py
 msgid "The download failed"
 msgstr ""
 
@@ -10607,6 +10615,10 @@ msgstr ""
 
 #: romm/remote.py
 msgid "This box has no system that plays these games"
+msgstr ""
+
+#: romm/remote.py
+msgid "a game"
 msgstr ""
 
 #: romm/remote.py
