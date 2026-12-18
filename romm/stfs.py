@@ -254,10 +254,10 @@ def package_header(path):
     return int.from_bytes(head[0x344:0x348], "big"), int.from_bytes(head[0x360:0x364], "big")
 
 
-def x360_game_packages(root, limit=20000):
+def x360_game_packages(root, limit=20000, most=None):
     """The digital games in the folder root: [their package's path], each at
     .../<title id>/<type>/<name> where its header says that type and title (a game on demand
-    with its .data folder beside it). Walks at most limit files."""
+    with its .data folder beside it). Walks at most limit files; stops at most games found."""
     out, seen = [], 0
     for dp, dns, fns in os.walk(root):
         dns[:] = sorted(d for d in dns if not d.lower().endswith(".data"))
@@ -273,6 +273,8 @@ def x360_game_packages(root, limit=20000):
             if package_header(p) == (typ, int(title, 16)) \
                     and (typ != 0x00007000 or os.path.isdir(p + ".data")):
                 out.append(p)
+                if most and len(out) >= most:
+                    return out
     return out
 
 
@@ -299,7 +301,11 @@ def x360_not_playable(paths):
     folders = [p for p in paths if os.path.isdir(p)]
     if not folders or any(x360_listed(p) for p in folders):
         return None
-    games = [g for p in folders for g in x360_game_packages(p)]
+    games = []
+    for p in folders:                        # (two are enough to say there are several)
+        games += x360_game_packages(p, most=2 - len(games))
+        if len(games) > 1:
+            break
     if len(games) > 1:
         return _i18n.tr("its folder holds several digital games: write a .xbox360 file for the one to play (see the docs)")
     if games:

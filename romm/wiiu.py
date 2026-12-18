@@ -403,22 +403,32 @@ def _cemu_lines():
     return data.splitlines(keepends=True), path
 
 
-def _names(paths):
+def _discs_and_names(paths):
+    """(wiiu_discs(paths), every file name among paths in lower case), the folders walked once."""
+    discs, names = [], set()
     for p in paths:
         if os.path.isdir(p):
-            for _dp, _dns, fs in os.walk(p):
-                yield from (n.lower() for n in fs)
+            hidden = set()                    # (a disc in a hidden folder isn't one, as wiiu_discs says)
+            for dp, dns, fs in os.walk(p):
+                h = dp in hidden
+                hidden.update(os.path.join(dp, d) for d in dns if h or d.startswith("."))
+                names.update(n.lower() for n in fs)
+                if not h:
+                    discs += [os.path.join(dp, n) for n in sorted(fs)
+                              if n.lower().endswith(WIIU_DISC_EXTS) and not n.startswith(".")]
         else:
-            yield os.path.basename(p).lower()
+            names.add(os.path.basename(p).lower())
+            if p.lower().endswith(WIIU_DISC_EXTS) and os.path.isfile(p):
+                discs.append(p)
+    return discs, names
 
 
 def wiiu_not_playable(paths):
     """Why a Wii U game's paths don't start: an eShop title still in its packages (title.tmd,
     encrypted .app files: ES lists none of them), or a .wud/.wux with no key in Cemu's
     keys.txt. None when they start, or when it can't be told (no cryptography module here)."""
-    discs = wiiu_discs(paths)
+    discs, names = _discs_and_names(paths)
     if not discs:
-        names = set(_names(paths))
         if "title.tmd" in names and not any(n.endswith(WIIU_PLAYS) for n in names):
             return _i18n.tr("an eShop package (title.tmd), which ES doesn't list: install it through Cemu")
         return None

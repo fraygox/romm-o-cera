@@ -1,5 +1,6 @@
 """Activity: the downloads, and the conversions on this box, on one screen."""
 import math
+import os
 import time
 
 import pygame
@@ -25,6 +26,8 @@ SPEED_TAU = 5.0             # seconds: the headline's speed is smoothed over abo
 RATE_WINDOW = 60.0          # seconds: once it has RATE_MIN of them, the bytes that came in over this long
 LABEL_HOLD = 2.0            # seconds a new headline must last before it replaces the one shown
 RATE_MIN = 3.0              # set the pace (many small files: the time between them counts too)
+NOT_PLAYABLE_TTL = 30       # seconds: a finished row's "not playable" is asked again this often when it hangs on files
+                            # outside the game's own (and at once when those change)
 RESULT_COLOURS = {"ok": "GREEN", "failed": "RED", "stopped": "AMBER", "skipped": "AMBER", "waiting": "AMBER"}
 PAUSED_WHY = {"hold": N_("paused by you"), "game": N_("paused while you play"),      # (_v() where drawn)
               "es": N_("paused while ES is busy")}
@@ -83,6 +86,15 @@ class RateMeter:
         pace = None if now - t0 < RATE_MIN or self.total <= b0 else (self.total - b0) / (now - t0)
         self.last = (now, going, pace)
         return pace
+
+
+def _stamp(path):
+    """What changes when a file or folder (its entries) changes: its modification time and size."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return st.st_mtime_ns, st.st_size
 
 
 class DownloadsScreen(ListScreen):
@@ -615,9 +627,30 @@ class DownloadsScreen(ListScreen):
             return None
         cache = self.__dict__.setdefault("_packed", {})
         if id(j) not in cache:
-            cache[id(j)] = rommlib.not_unpacked(j.system, self.app.library.paths_for(j.rom, j.system), self.app.cfg,
-                                                 self.conv_state)
+            # asked again only when it can have changed (a Wii U or Xbox 360 check walks the whole folder):
+            # the game's files or the folder beside them (a .xbox360 written there); what lies elsewhere
+            # (Vita3K's installs, Cemu's keys, PS4's unpacking and settings) every NOT_PLAYABLE_TTL
+            paths = self.app.library.paths_for(j.rom, j.system)
+            key = (tuple(paths), tuple(_stamp(p) for p in dict.fromkeys(paths + [os.path.dirname(p) for p in paths])),
+                   int(time.time() // NOT_PLAYABLE_TTL) if j.system in ("ps4", "wiiu", "psvita") else 0,
+                   self._conv_sig() if j.system == "ps4" else None)
+            memo = self.__dict__.setdefault("_packed_memo", {})
+            held = memo.get(id(j))
+            if held and held[0] is j and held[1] == key:
+                cache[id(j)] = held[2]
+            else:
+                cache[id(j)] = rommlib.not_unpacked(j.system, paths, self.app.cfg, self.conv_state)
+                memo[id(j)] = (j, key, cache[id(j)])
         return cache[id(j)]
+
+    def _conv_sig(self):
+        """What of the conversion state a PS4 row's answer follows (what's queued, the latest result), once a refresh."""
+        st = self.conv_state
+        if getattr(self, "_conv_sig_of", None) is not st:
+            last = st["results"][-1] if st["results"] else None
+            self._conv_sig_of, self._conv_sig_v = st, (tuple(n for n, _ in st["queue"]), len(st["results"]),
+                                                      repr(last) if last else None)
+        return self._conv_sig_v
 
     # -- the line on top
     def smoothed(self, raw, now):

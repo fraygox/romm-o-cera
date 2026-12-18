@@ -275,3 +275,26 @@ def test_retried_download_starts_the_converter_when_it_finishes(rb, app):
     j.state, j.chd_queued = rommlib.Job.DONE, True
     app.tick_downloads()                      # the retry's success must start rb_chd again
     assert ("rb_chd.py",) in spawned
+
+
+def test_a_finished_rows_not_playable_check_runs_once_until_its_files_change(rb, app, monkeypatch):
+    """Activity refreshes once a second; a finished Xbox 360 or Wii U row's check walks the game's folder,
+    so it's asked again only when the game's files change (or, for what lies outside them, now and then)."""
+    folder = os.path.join(rommlib.ROMS_ROOT, "xbox360", "Lorem")
+    os.makedirs(folder)
+    open(os.path.join(folder, "readme.txt"), "w").close()
+    rom = {"id": 77, "name": "Lorem", "fs_name": "Lorem"}
+    app.library.mark(rom, "xbox360", [folder])
+    j = rommlib.Job(rom, "xbox360")
+    j.state = rommlib.Job.DONE
+    app.downloader.jobs.append(j)
+    asked, real = [], rommlib.not_unpacked
+    monkeypatch.setattr(rommlib, "not_unpacked", lambda *a, **k: asked.append(a) or real(*a, **k))
+    scr = _screen(rb, app)
+    for _ in range(3):
+        scr.refresh()
+        assert "none of its files" in scr.not_unpacked(j)
+    assert len(asked) == 1
+    open(os.path.join(folder, "default.xex"), "w").close()     # the game's files changed: asked again
+    scr.refresh()
+    assert scr.not_unpacked(j) is None and len(asked) == 2
