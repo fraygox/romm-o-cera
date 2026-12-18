@@ -2,7 +2,10 @@
 
 ## Finding games
 
-- **Platforms**: only those with a Batocera system. RomM's own folder names
+- **Platforms**: only those with a Batocera system (RomM's Windows platform
+  `win` goes to `windows`; Nintendo DSi to `nds`; all Amiga games go to
+  `amiga500`, so a library of AGA games wants `{"amiga": "amiga1200"}` in
+  `platform_map`, or the Amiga model set per game in Batocera). RomM's own folder names
   (`ps1`, `genesis`, `arcade`, or its short ones: `ngc`, `tg16`, `acpc`...) and
   Batocera's (`psx`, `megadrive`, `fbneo`...)
   both work, as does a folder bound to a platform in RomM's `config.yml`. A
@@ -494,6 +497,31 @@ read in the background; **B** stops it. **Compare again** is in the X menu.
   the one `(Disc 2)`. Two editions of a game in RomM (a plain one beside
   `(Disc 1) (Limited Edition)`, `(Disc 2) (Limited Edition)`) are a set each,
   also when compressing a folder that holds both, as files or as disc folders.
+  The sides of a disk or tape count as discs when the name has only the side:
+  `Game (Side A)` and `Game (Side B)` are one playlist, A first. A disk number
+  with a side (`(Disk 1) (Side A)`, `(Disk 1 Side B)`) isn't told apart by side
+  yet: the second side of a disk isn't in the playlist (and `(Disk 1 Side A)`,
+  with the side inside the brackets, isn't a disc tag at all, so each side
+  downloads as a game of its own). Only systems whose EmulationStation list
+  takes `.m3u` get a playlist (Amiga, C64, MSX, Atari ST and 8-bit, Amstrad CPC,
+  PC-88/98, X68000, FM Towns, DOS...); on the others the discs stay separate.
+- **Games RomM keeps as a folder** (a DOS, Windows, ScummVM or EasyRPG game)
+  are named so EmulationStation lists them: `Game.pc` for DOS and Windows,
+  `Game.scummvm`, `Game.easyrpg` (EasyRPG only for a folder that holds
+  `RPG_RT.ldb`). The rename is of the folder the download made, and only when
+  every file in it is one the download wrote; with your own files in it, or the
+  new name taken, it stays as it is and the finished download says so. The game
+  is found, checked and deleted under the new name; folders downloaded before
+  this keep their names (rename them by hand to list them). What the app can't
+  know is the program to start: a DOS folder without a `dosbox.bat` (or
+  `dosbox.cfg`) opens at a DOS prompt in its folder, and a Windows `.pc` folder
+  without an `autorun.cmd` (`CMD=program.exe`) opens Wine's file browser; the
+  download says so, and the file is yours to add. ScummVM and EasyRPG find the
+  game by themselves. A DOS game that is one `.zip` stays a `.zip` (DOSBox Pure
+  plays it). Windows games that are a `.zip` or `.7z` are unpacked into a folder
+  (then named as above); a lone `.exe` is listed as it is, and a `.iso` or
+  installer is not played from the `windows` system (Batocera keeps those in
+  `windows_installers`).
 - **Switch games with an update or DLC in RomM** offer **Download with its
   update and DLC** or **Only the game** (see
   [Switch updates and DLC](#switch-updates-and-dlc)).
