@@ -4717,6 +4717,10 @@ msgstr ""
 msgid "Previous / next game"
 msgstr ""
 
+#: rbui/screens/game.py
+msgid "Rating"
+msgstr ""
+
 #: rbui/screens/game.py rbui/screens/games.py
 msgid "Region"
 msgstr ""
@@ -9510,6 +9514,10 @@ msgstr ""
 msgid "Game partition only; .xiso renamed to .iso"
 msgstr ""
 
+#: romm/config.py
+msgid "Game ratings"
+msgstr ""
+
 #: romm/config.py romm/tools.py
 msgid "GameCube and Wii to RVZ"
 msgstr ""
@@ -9685,11 +9693,19 @@ msgid "Region, language and series"
 msgstr ""
 
 #: romm/config.py
+msgid "RomM's score out of 100, after a game's name"
+msgstr ""
+
+#: romm/config.py
 msgid "Rows, compact rows or covers"
 msgstr ""
 
 #: romm/config.py rbui/screens/settings.py rbui/screens/welcome.py
 msgid "Server address"
+msgstr ""
+
+#: romm/config.py
+msgid "Shows RomM's rating after a game's name: a number out of 100 in a box, the average of the scores your RomM has for it. A game's About tab lists each source's score. Your own rating stays the stars on its page."
 msgstr ""
 
 #: romm/config.py

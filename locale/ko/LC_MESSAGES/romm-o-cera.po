@@ -4559,6 +4559,10 @@ msgstr "플레이 중"
 msgid "Previous / next game"
 msgstr "이전 / 다음 게임"
 
+#: rbui/screens/game.py
+msgid "Rating"
+msgstr "평점"
+
 #: rbui/screens/game.py rbui/screens/games.py
 msgid "Region"
 msgstr "지역"
@@ -9266,6 +9270,10 @@ msgstr "게임 목록 보기 방식"
 msgid "Game partition only; .xiso renamed to .iso"
 msgstr "게임 파티션만; .xiso는 .iso로 이름 변경"
 
+#: romm/config.py
+msgid "Game ratings"
+msgstr "게임 평점"
+
 #: romm/config.py romm/tools.py
 msgid "GameCube and Wii to RVZ"
 msgstr "GameCube와 Wii를 RVZ로"
@@ -9441,12 +9449,20 @@ msgid "Region, language and series"
 msgstr "지역, 언어, 시리즈"
 
 #: romm/config.py
+msgid "RomM's score out of 100, after a game's name"
+msgstr "게임 이름 뒤에 RomM 점수(100점 만점) 표시"
+
+#: romm/config.py
 msgid "Rows, compact rows or covers"
 msgstr "줄, 간략한 줄 또는 커버"
 
 #: romm/config.py rbui/screens/settings.py rbui/screens/welcome.py
 msgid "Server address"
 msgstr "서버 주소"
+
+#: romm/config.py
+msgid "Shows RomM's rating after a game's name: a number out of 100 in a box, the average of the scores your RomM has for it. A game's About tab lists each source's score. Your own rating stays the stars on its page."
+msgstr "게임 이름 뒤에 RomM의 평점을 표시합니다. 상자 안의 100점 만점 숫자이며, 사용 중인 RomM에 있는 점수들의 평균입니다. 게임의 '정보' 탭에는 출처별 점수가 나옵니다. 내 평점은 그대로 게임 페이지의 별로 표시됩니다."
 
 #: romm/config.py
 msgid "Skips chdman's FLAC codec, which leaks memory on some builds: CD audio comes out a bit bigger, still lossless. Auto turns it on under 4 GB of RAM."

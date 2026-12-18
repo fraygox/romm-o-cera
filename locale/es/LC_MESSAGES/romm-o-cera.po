@@ -4721,6 +4721,10 @@ msgstr "Jugando"
 msgid "Previous / next game"
 msgstr "Juego anterior / siguiente"
 
+#: rbui/screens/game.py
+msgid "Rating"
+msgstr "Valoración"
+
 #: rbui/screens/game.py rbui/screens/games.py
 msgid "Region"
 msgstr "Región"
@@ -9514,6 +9518,10 @@ msgstr "Aspecto de las listas de juegos"
 msgid "Game partition only; .xiso renamed to .iso"
 msgstr "Solo la partición del juego; .xiso renombrado a .iso"
 
+#: romm/config.py
+msgid "Game ratings"
+msgstr "Valoraciones de los juegos"
+
 #: romm/config.py romm/tools.py
 msgid "GameCube and Wii to RVZ"
 msgstr "GameCube y Wii a RVZ"
@@ -9689,12 +9697,20 @@ msgid "Region, language and series"
 msgstr "Región, idioma y serie"
 
 #: romm/config.py
+msgid "RomM's score out of 100, after a game's name"
+msgstr "La nota de RomM sobre 100, tras el nombre del juego"
+
+#: romm/config.py
 msgid "Rows, compact rows or covers"
 msgstr "Filas, filas compactas o portadas"
 
 #: romm/config.py rbui/screens/settings.py rbui/screens/welcome.py
 msgid "Server address"
 msgstr "Dirección del servidor"
+
+#: romm/config.py
+msgid "Shows RomM's rating after a game's name: a number out of 100 in a box, the average of the scores your RomM has for it. A game's About tab lists each source's score. Your own rating stays the stars on its page."
+msgstr "Muestra la valoración de RomM tras el nombre de un juego: un número sobre 100 en un recuadro, la media de las notas que tu RomM tiene de él. La pestaña «Acerca de» de un juego muestra la nota de cada fuente. Tu propia valoración siguen siendo las estrellas de su página."
 
 #: romm/config.py
 msgid "Skips chdman's FLAC codec, which leaks memory on some builds: CD audio comes out a bit bigger, still lossless. Auto turns it on under 4 GB of RAM."

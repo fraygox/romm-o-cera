@@ -4559,6 +4559,10 @@ msgstr "游玩中"
 msgid "Previous / next game"
 msgstr "上一个 / 下一个游戏"
 
+#: rbui/screens/game.py
+msgid "Rating"
+msgstr "评分"
+
 #: rbui/screens/game.py rbui/screens/games.py
 msgid "Region"
 msgstr "地区"
@@ -9266,6 +9270,10 @@ msgstr "游戏列表外观"
 msgid "Game partition only; .xiso renamed to .iso"
 msgstr "仅游戏分区；.xiso 改名为 .iso"
 
+#: romm/config.py
+msgid "Game ratings"
+msgstr "游戏评分"
+
 #: romm/config.py romm/tools.py
 msgid "GameCube and Wii to RVZ"
 msgstr "GameCube 和 Wii 转 RVZ"
@@ -9441,12 +9449,20 @@ msgid "Region, language and series"
 msgstr "地区、语言和系列"
 
 #: romm/config.py
+msgid "RomM's score out of 100, after a game's name"
+msgstr "在游戏名称后显示 RomM 的评分（满分 100）"
+
+#: romm/config.py
 msgid "Rows, compact rows or covers"
 msgstr "行、紧凑行或封面"
 
 #: romm/config.py rbui/screens/settings.py rbui/screens/welcome.py
 msgid "Server address"
 msgstr "服务器地址"
+
+#: romm/config.py
+msgid "Shows RomM's rating after a game's name: a number out of 100 in a box, the average of the scores your RomM has for it. A game's About tab lists each source's score. Your own rating stays the stars on its page."
+msgstr "在游戏名称后显示 RomM 的评分：方框中的一个满分 100 的数字，是你的 RomM 中该游戏各项得分的平均值。游戏的“简介”标签页会列出每个来源的得分。你自己的评分仍是游戏页面上的星星。"
 
 #: romm/config.py
 msgid "Skips chdman's FLAC codec, which leaks memory on some builds: CD audio comes out a bit bigger, still lossless. Auto turns it on under 4 GB of RAM."
