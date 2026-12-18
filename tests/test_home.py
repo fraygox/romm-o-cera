@@ -628,3 +628,15 @@ def test_the_quit_hotkey_does_not_ask_when_nothing_would_stop(home):
     app = home.app
     app.request_quit()
     assert not app.running and app.modal is None
+
+
+def test_the_quit_question_leaves_the_hint_bar_as_the_page_has_it(home, rb, monkeypatch):
+    """Backing into and out of the question changes nothing in the bar: its choices are on its own buttons."""
+    app = home.app
+    drawn = []
+    real = app.draw_footer
+    monkeypatch.setattr(app, "draw_footer", lambda c, top, modal_hints=None: (drawn.append(modal_hints), real(c, top, modal_hints)))
+    app.dispatch("back")
+    assert getattr(app.modal, "is_quit", False)
+    app.draw()
+    assert drawn == [None]                                # the page's own bar, once; none drawn for the dialog

@@ -2164,7 +2164,9 @@ class App:
             if self.modal is not None and not self.modal_hints:
                 own = getattr(self.modal, "hints", None)
                 self.modal_hints = (own() if callable(own) else None) or [("A", _("Choose")), ("B", _("Back"))]
-            if self.modal_hints:
+            # (the question before quitting says its two choices on its own buttons: the bar stays the
+            # page's, dimmed with it, so backing into and out of it changes nothing down there)
+            if self.modal_hints and not getattr(self.modal, "is_quit", False):
                 rrect(c, theme.BG, (0, H - 46, W, 46), 0)
                 self.draw_footer(c, top, self.modal_hints)
         self.draw_toasts(c)
