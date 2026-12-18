@@ -611,7 +611,7 @@ class DownloadsScreen(ListScreen):
         encrypted dump, a Vita game Vita3K hasn't installed, an Xbox 360 game with nothing xenia
         starts) can't start (rommlib.not_unpacked), None while its unpacking is queued or
         running (cached per refresh, as chd_state)."""
-        if j.system not in ("ps4", "wiiu", "3ds", "psvita", "xbox360") or self.chd_state(j) in ("queued", "compressing"):
+        if j.system not in ("ps4", "ps3", "wiiu", "3ds", "psvita", "xbox360") or self.chd_state(j) in ("queued", "compressing"):
             return None
         cache = self.__dict__.setdefault("_packed", {})
         if id(j) not in cache:
