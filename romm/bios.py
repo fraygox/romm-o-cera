@@ -44,9 +44,12 @@ def file_md5(path):
 
 def _md5s(b):
     """The checksums Batocera accepts for one BIOS entry, lower-case. Its list gives one as a
-    string, and from Batocera 44 a list of them where several dumps of a file are good."""
-    v = b.get("md5")
-    return [m.lower() for m in ([v] if isinstance(v, str) else v or []) if isinstance(m, str) and m]
+    string, and from Batocera 44 a list of them where several dumps of a file are good; an older
+    list may add "altmd5" for a second one."""
+    out = []
+    for v in (b.get("md5"), b.get("altmd5")):
+        out += [m.lower() for m in ([v] if isinstance(v, str) else v or []) if isinstance(m, str) and m]
+    return out
 
 
 def _accepted(m):
@@ -54,40 +57,91 @@ def _accepted(m):
     return m.get("md5s") or [m["md5"]]
 
 
-def missing_bios(system):
-    """BIOS files Batocera lists for this system that are absent or have the
-    wrong checksum. (Some systems list alternatives — any one works.) Each entry has
-    "md5s", every checksum accepted for the file, and "md5", the first of them."""
-    out, seen = [], set()
+def zip_ok(path, members):
+    """Batocera's own test of a BIOS zip: every file it lists inside the zip is there under
+    that exact name and, when the list gives checksums, matches one (no checksum: just there)."""
+    key = (path, os.stat(path).st_size, os.stat(path).st_mtime, tuple(sorted((n, tuple(h)) for n, h in members.items())))
+    if key not in _MD5:
+        import hashlib
+        import zipfile
+        ok = True
+        try:
+            with zipfile.ZipFile(path) as z:
+                names = set(z.namelist())
+                for name, want in members.items():
+                    if name not in names:
+                        ok = False
+                    elif want:
+                        h = hashlib.md5()
+                        with z.open(name) as f:
+                            for blk in iter(lambda: f.read(1 << 20), b""):
+                                h.update(blk)
+                        ok = h.hexdigest() in want
+                    if not ok:
+                        break
+        except (OSError, ValueError, EOFError, zipfile.BadZipFile, NotImplementedError, RuntimeError):
+            ok = False
+        _MD5[key] = ok
+    return _MD5[key]
+
+
+def _entries(system):
+    """What Batocera lists for this system, one per file: {"file", "md5s", "members"}. A zip's
+    "members" is {name inside: accepted checksums} (an entry with "zippedFile"); a plain file's
+    is None. Several lines of one zip become one entry."""
+    out = {}
     db = bios_requirements()
     for key in [system] + BIOS_ALIASES.get(system, []):
         for b in (db.get(key) or {}).get("biosFiles", []):
-            md5s = _md5s(b)
-            if b.get("zippedFile") or not b.get("file") or not md5s:
+            f, md5s, zipped = b.get("file"), _md5s(b), b.get("zippedFile")
+            if not f or (not zipped and not md5s):
                 continue
-            path = os.path.join(_core.USERDATA, b["file"])
-            if path in seen:
+            e = out.setdefault(f, {"file": f, "md5s": [] if zipped else md5s, "members": {} if zipped else None})
+            if zipped and e["members"] is not None:
+                e["members"].setdefault(zipped, md5s)
+    return list(out.values())
+
+
+def missing_bios(system):
+    """BIOS files Batocera lists for this system that are absent or have the
+    wrong checksum. (Some systems list alternatives — any one works.) Each entry has
+    "md5s", every checksum accepted for the file, and "md5", the first of them. A BIOS zip
+    is judged as Batocera does, by the files inside it: its entry has "members" ({name: md5s})
+    and no checksum of its own."""
+    out = []
+    for e in _entries(system):
+        path = os.path.join(_core.USERDATA, e["file"])
+        try:
+            if os.path.isfile(path) and (zip_ok(path, e["members"]) if e["members"] is not None
+                                         else file_md5(path) in e["md5s"]):
                 continue
-            seen.add(path)
-            try:
-                if os.path.isfile(path) and file_md5(path) in md5s:
-                    continue
-            except OSError:
-                pass
-            out.append({"path": path, "md5": md5s[0], "md5s": md5s, "file": b["file"]})
+        except OSError:
+            pass
+        out.append({"path": path, "md5": (e["md5s"] or [""])[0], "md5s": e["md5s"], "file": e["file"],
+                    "members": e["members"]})
     return out
 
 
+def _firmware_for(m, fws):
+    """The RomM firmware that would satisfy a missing entry, else None: a plain file by checksum,
+    a zip by its name (what is inside is checked once it is downloaded)."""
+    if m.get("members") is not None:
+        name = os.path.basename(m["file"]).lower()
+        return next((fw for fw in fws if (fw.get("file_name") or "").lower() == name), None)
+    by_md5 = {}
+    for fw in fws:
+        if fw.get("md5_hash"):
+            by_md5.setdefault(fw["md5_hash"].lower(), fw)
+    return next((by_md5[h] for h in _accepted(m) if h in by_md5), None)
+
+
 def bios_offer(api, system, platform_id):
-    """[(missing entry, RomM firmware)] that RomM can supply, matched by MD5."""
+    """[(missing entry, RomM firmware)] that RomM can supply (by MD5; a zip by name)."""
     missing = missing_bios(system)
     if not missing or not platform_id:
         return []
-    by_md5 = {}
-    for fw in api.firmware(platform_id):
-        if fw.get("md5_hash"):
-            by_md5.setdefault(fw["md5_hash"].lower(), fw)
-    return [(m, by_md5[h]) for m in missing for h in [next((h for h in _accepted(m) if h in by_md5), None)] if h]
+    fws = api.firmware(platform_id)
+    return [(m, fw) for m in missing for fw in [_firmware_for(m, fws)] if fw]
 
 
 def bios_fetched():
@@ -121,7 +175,7 @@ def bios_required(system):
     db = bios_requirements()
     for key in [system] + BIOS_ALIASES.get(system, []):
         for b in (db.get(key) or {}).get("biosFiles", []):
-            if b.get("zippedFile") or not b.get("file") or not _md5s(b) or b["file"] in seen:
+            if not b.get("file") or not (b.get("zippedFile") or _md5s(b)) or b["file"] in seen:
                 continue
             seen.add(b["file"])
             out.append(b["file"])
@@ -146,17 +200,16 @@ def bios_status(api, platforms_by_system, systems_with_games=()):
         missing = missing_in[system]
         offers, seen = [], set()
         if missing and api is not None:
-            want = {h: m for m in missing for h in _accepted(m)}
             for pid in platforms_by_system.get(system, []):
                 try:
                     fws = _api.fetched(firmware[pid])
                 except _core.RommError:
                     continue
-                for fw in fws:
-                    md5 = (fw.get("md5_hash") or "").lower()
-                    if md5 in want and want[md5]["file"] not in seen:
-                        seen.add(want[md5]["file"])
-                        offers.append((want[md5], fw))
+                for m in missing:
+                    fw = _firmware_for(m, fws)
+                    if fw and m["file"] not in seen:
+                        seen.add(m["file"])
+                        offers.append((m, fw))
         if system not in systems_with_games and not offers:
             continue
         name = next(((db.get(k) or {}).get("name") for k in [system] + BIOS_ALIASES.get(system, [])
@@ -189,7 +242,7 @@ def _fetch_bios_into(api, offers, system, written, record):
         part = m["path"] + ".part"
         api.download_firmware(fw["id"], fw["file_name"], part, _api.BIOS_MAX, "BIOS",
                               _i18n.tr("BIOS download larger than %s; refused.") % _core.human_size(_api.BIOS_MAX))
-        if file_md5(part) not in _accepted(m):
+        if not (zip_ok(part, m["members"]) if m.get("members") is not None else file_md5(part) in _accepted(m)):
             os.remove(part)
             raise _core.RommError(_i18n.tr("BIOS checksum mismatch for %s") % m["file"])
         if os.path.exists(m["path"]):

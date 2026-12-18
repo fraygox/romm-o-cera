@@ -172,6 +172,11 @@ missing that your RomM has, what's missing everywhere, and what was fetched
 when. **A** gets the missing files of one system from RomM, **X** all of
 them (after asking). Each file is matched and checked against Batocera's
 checksum; a wrong file already there is kept beside it as `.bak-romm`.
+Files go to `/userdata/bios`. A BIOS that Batocera lists as a zip (several
+systems of old computers and consoles) is judged the way Batocera judges it, by
+the files inside: every one must be there under its name and, where Batocera
+lists a checksum, match it. RomM's firmware is matched to such a zip by its
+name, and a zip whose files turn out wrong after downloading is thrown away.
 A platform's game list offers the same for its system (X › Get BIOS).
 
 ### PS4 system modules

@@ -235,8 +235,64 @@ def test_missing_bios_and_aliases(isolated):
                         {"md5": "2" * 32, "file": "bios/absent.bin"},
                         {"md5": "3" * 32, "file": "bios/x.zip", "zippedFile": "in.rom"}])
     miss = {m["file"] for m in rommlib.missing_bios("psx")}
-    assert miss == {"bios/wrong.bin", "bios/absent.bin"}       # zipped entries skipped
+    assert miss == {"bios/wrong.bin", "bios/absent.bin", "bios/x.zip"}
     assert [m["file"] for m in rommlib.missing_bios("megacd")] == ["bios/bios_CD_U.bin"]  # alias
+
+
+def _zip(path, files):
+    import zipfile
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with zipfile.ZipFile(path, "w") as z:
+        for n, data in files.items():
+            z.writestr(n, data)
+
+
+def test_a_bios_zip_is_judged_by_what_is_inside_it(isolated):
+    """Batocera lists a BIOS zip as one line per file inside it: the zip is right when every one is
+    there under its name with its checksum (or, with no checksum listed, just there)."""
+    import hashlib
+    h = lambda b: hashlib.md5(b).hexdigest()   # noqa: E731
+    path = os.path.join(rommlib.USERDATA, "bios", "box.zip")
+    entries = [{"md5": h(b"one"), "zippedFile": "a.rom", "file": "bios/box.zip"},
+               {"md5": [h(b"x"), h(b"two")], "zippedFile": "b.rom", "file": "bios/box.zip"},
+               {"md5": "", "zippedFile": "c.rom", "file": "bios/box.zip"}]
+    _bios_db(isolated, entries)
+    assert rommlib.bios_required("psx") == ["bios/box.zip"]
+    (m,) = rommlib.missing_bios("psx")                         # no zip at all
+    assert m["file"] == "bios/box.zip" and m["members"]["c.rom"] == [] and len(m["members"]["b.rom"]) == 2
+    _zip(path, {"a.rom": b"one", "b.rom": b"two", "c.rom": b"anything"})
+    assert rommlib.missing_bios("psx") == [] and rommlib.bios_all_missing("psx") == []
+    _zip(path, {"a.rom": b"one", "b.rom": b"WRONG", "c.rom": b"anything"})
+    assert len(rommlib.missing_bios("psx")) == 1               # a wrong member
+    _zip(path, {"a.rom": b"one", "b.rom": b"two"})
+    assert len(rommlib.missing_bios("psx")) == 1               # a member absent
+    open(path, "wb").write(b"not a zip")
+    assert len(rommlib.missing_bios("psx")) == 1
+    assert rommlib.bios_all_missing("psx") == ["bios/box.zip"]
+
+
+def test_a_bios_zip_is_fetched_from_romm_by_name_and_checked_inside(isolated, monkeypatch):
+    import hashlib
+    good, bad = {"a.rom": b"one"}, {"a.rom": b"nope"}
+    _bios_db(isolated, [{"md5": hashlib.md5(b"one").hexdigest(), "zippedFile": "a.rom", "file": "bios/box.zip"}])
+    made = {}
+
+    class Api:
+        def firmware(self, pid):
+            return [{"id": 1, "file_name": "other.zip", "md5_hash": "f" * 32},
+                    {"id": 2, "file_name": "Box.zip", "md5_hash": "e" * 32}]
+
+        def download_firmware(self, fid, name, part, *a):
+            _zip(part, made["files"])
+    (m, fw), = rommlib.bios_offer(Api(), "psx", 1)
+    assert fw["id"] == 2
+    made["files"] = bad
+    with pytest.raises(rommlib.RommError):                     # the zip's members are wrong: refused
+        rommlib.fetch_bios(Api(), [(m, fw)], "psx")
+    assert not os.path.exists(m["path"]) and not os.path.exists(m["path"] + ".part")
+    made["files"] = good
+    assert rommlib.fetch_bios(Api(), [(m, fw)], "psx") == ["bios/box.zip"]
+    assert rommlib.missing_bios("psx") == []
 
 
 def test_a_bios_file_with_several_good_checksums(isolated):
