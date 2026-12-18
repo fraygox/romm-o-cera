@@ -491,6 +491,11 @@ class ChecksumError(_core.RommError):
     """The file arrived but doesn't match RomM's checksum."""
 
 
+# Batocera's 7z (p7zip with its Rar codec) opens .rar; a box with only 7zr can't (raised as trv(NO_RAR))
+NO_RAR = _i18n.N_("It's a .rar archive, and this Batocera has no 7z that opens one: store the game unpacked, "
+                  "or as a .zip or .7z, in RomM")
+
+
 class DamagedArchive(_core.RommError):
     """The downloaded archive can't be listed or unpacked (a bad CRC, a cut-off
     stream, 7z failing): _post deletes the job's own copy so Retry downloads it again."""
@@ -2791,6 +2796,10 @@ class Downloader:
             with zipfile.ZipFile(path) as z:
                 names = [archive_member_path(i.filename) for i in z.infolist() if not i.is_dir()]
         else:
+            if path.lower().endswith(".rar") and os.path.basename(self._7z()) == "7zr":
+                # 7zr is 7-Zip's 7z-only build: it lists nothing in a .rar, and "empty" or "damaged"
+                # would send it to be downloaded again for nothing
+                raise _core.RommError(_i18n.trv(NO_RAR))
             out = subprocess.run([self._7z(), "l", "-slt", "-ba", path],
                                  capture_output=True, text=True).stdout
             names = [archive_member_path(l[7:]) for l in out.splitlines() if l.startswith("Path = ")]

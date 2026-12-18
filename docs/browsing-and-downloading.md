@@ -554,6 +554,10 @@ read in the background; **B** stops it. **Compare again** is in the X menu.
   mupen64plus, can't, so N64 games are unzipped); disc archives are
   extracted, and disc games can be compressed in the background (see
   [Disc compression](disc-compression.md)).
+- `.zip`, `.7z` and `.rar` (RAR4 and RAR5) are unpacked; `.7z` and `.rar`
+  with Batocera's own 7z. A box that has only `7zr` (7-Zip's build for `.7z`
+  alone) can't open a `.rar`: that download fails and says so. Keep such a
+  game unpacked, or as a `.zip` or `.7z`, in RomM.
 - An archive never unpacks over anything already there. If its name is
   already taken by a file, a link or a folder game (a `.ps3` folder, say)
   that isn't this download's, the download stops with "… is already on the
