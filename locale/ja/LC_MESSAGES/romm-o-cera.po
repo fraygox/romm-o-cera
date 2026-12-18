@@ -906,6 +906,10 @@ msgid "unpacked for shadPS4 in %s"
 msgstr "shadPS4用に%sへ解凍しました"
 
 #: rbui/app.py
+msgid "unpacked for xenia in %s"
+msgstr "xenia用に%sへ解凍しました"
+
+#: rbui/app.py
 msgid "up to %s once unpacked"
 msgstr "解凍後は最大%s"
 
@@ -4668,6 +4672,21 @@ msgstr "%sに配置済み"
 #: rbui/screens/game.py
 msgid "in Eden"
 msgstr "Edenに配置済み"
+
+#. a 3DS game's update and DLC, in RomM: the app doesn't install them, Azahar does
+#: rbui/screens/game.py
+msgid "in RomM: install them through Azahar"
+msgstr "RomMにあります。Azaharでインストールしてください"
+
+#. a Wii U game's update and DLC, in RomM: the app doesn't install them, Cemu does
+#: rbui/screens/game.py
+msgid "in RomM: install them through Cemu"
+msgstr "RomMにあります。Cemuでインストールしてください"
+
+#. a PS3 game's update and DLC, in RomM: RPCS3 installs them
+#: rbui/screens/game.py
+msgid "in RomM: install them through RPCS3"
+msgstr "RomMにあります。RPCS3でインストールしてください"
 
 #: rbui/screens/game.py
 msgid "not on this box yet: Actions gets them"
@@ -9708,6 +9727,10 @@ msgid "Compressed file damaged: %s"
 msgstr "圧縮ファイルが破損しています: %s"
 
 #: romm/convert.py
+msgid "ES doesn't list a .vpk: install it in Vita3K first (see the docs)"
+msgstr "ESは.vpkを一覧に表示しません。先にVita3Kでインストールしてください（ドキュメント参照）"
+
+#: romm/convert.py
 msgid "Not a readable %(format)s: %(why)s"
 msgstr "読み取れる%(format)sではありません: %(why)s"
 
@@ -9740,6 +9763,10 @@ msgid "Packed from a different file than RomM's (%(size)s vs %(romm)s)"
 msgstr "RomMのものとは別のファイルからパックされています（%(size)s / %(romm)s）"
 
 #: romm/convert.py
+msgid "RPCS3 has to install it first (see the docs)"
+msgstr "先にRPCS3でインストールする必要があります（ドキュメント参照）"
+
+#: romm/convert.py
 msgid "The disc image inside is missing (%s)"
 msgstr "中のディスクイメージがありません（%s）"
 
@@ -9750,6 +9777,10 @@ msgstr "ランチャーが起動するファイルが、Xbox 360のパッケー�
 #: romm/convert.py
 msgid "The package its launcher starts is missing"
 msgstr "ランチャーが起動するパッケージがありません"
+
+#: romm/convert.py
+msgid "Vita3K has to install it first (see the docs)"
+msgstr "先にVita3Kでインストールする必要があります（ドキュメント参照）"
 
 #: romm/convert.py
 msgid "Waiting to be compressed to %s"
@@ -9768,8 +9799,20 @@ msgid "Waiting to be unpacked"
 msgstr "解凍待ち"
 
 #: romm/convert.py
+msgid "a .cia must be installed: start it, let Azahar install it, then open it from Azahar's list"
+msgstr ".ciaはインストールが必要です。起動してAzaharにインストールさせ、Azaharの一覧から開いてください"
+
+#: romm/convert.py
 msgid "a game was running from it"
 msgstr "ゲームがそこから実行されていました"
+
+#: romm/convert.py
+msgid "an encrypted .cia: Azahar installs decrypted ones only"
+msgstr "暗号化された.ciaです。Azaharがインストールできるのは復号済みのものだけです"
+
+#: romm/convert.py
+msgid "an encrypted dump: Azahar plays decrypted ones only"
+msgstr "暗号化されたダンプです。Azaharがプレイできるのは復号済みのものだけです"
 
 #: romm/convert.py
 msgid "being set up for Eden…"
@@ -9830,6 +9873,10 @@ msgstr "ファイルが届くまで判別できません"
 #: romm/convert.py
 msgid "it's queued: it plays once it's unpacked"
 msgstr "キュー待ち: 解凍後にプレイできます"
+
+#: romm/convert.py
+msgid "its name needs the title id in [brackets] once Vita3K has installed it (see the docs)"
+msgstr "Vita3Kでインストールした後、名前に[角かっこ]でタイトルIDを入れる必要があります（ドキュメント参照）"
 
 #: romm/convert.py romm/switch.py rbui/screens/settings.py
 msgid "libzstd isn't on this system"
@@ -10070,6 +10117,14 @@ msgid "%s is already on the box under that name and isn't this download's; not u
 msgstr "%sは既にその名前で本体にあり、このダウンロードのものではないため、上書きして解凍しません。移動または名前を変更してから、もう一度試してください"
 
 #: romm/downloader.py
+msgid "%s is already there, so this digital game has no file to start it"
+msgstr "%sが既にあるため、このダウンロード版ゲームには起動するファイルがありません"
+
+#: romm/downloader.py
+msgid "%s is already there: rename its folder to that so EmulationStation lists it"
+msgstr "%sが既にあります。EmulationStationに表示されるよう、フォルダ名をそれに変更してください"
+
+#: romm/downloader.py
 msgid "%s is in the way of the archive's file"
 msgstr "%sがあるため、アーカイブのファイルを置けません"
 
@@ -10140,6 +10195,10 @@ msgstr "エラー（%s）"
 #: romm/downloader.py rbui/screens/box_data.py rbui/screens/downloads.py rbui/screens/gamebrowse.py
 msgid "Failed"
 msgstr "失敗"
+
+#: romm/downloader.py
+msgid "It's a .rar archive, and this Batocera has no 7z that opens one: store the game unpacked, or as a .zip or .7z, in RomM"
+msgstr ".rarアーカイブですが、このBatoceraにはそれを開ける7zがありません。RomMには解凍した状態か、.zipまたは.7zで保存してください"
 
 #: romm/downloader.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/jukebox.py rbui/widgets/spotlight.py
 msgid "Paused"
@@ -10222,6 +10281,10 @@ msgid "Unpacking its DLC for shadPS4"
 msgstr "DLCをshadPS4用に解凍中"
 
 #: romm/downloader.py
+msgid "Unpacking its update and DLC for xenia"
+msgstr "xenia用にアップデートとDLCを解凍中"
+
+#: romm/downloader.py
 msgid "Unsafe archive layout: %s at the top"
 msgstr "安全でないアーカイブ構成: 最上位に%s"
 
@@ -10270,6 +10333,18 @@ msgid "it couldn't be renamed for xemu"
 msgstr "xemu用に名前を変更できませんでした"
 
 #: romm/downloader.py
+msgid "it has no autorun.cmd (CMD=its program), so Wine opens a file browser"
+msgstr "autorun.cmd（CMD=プログラム）がないため、Wineはファイルブラウザを開きます"
+
+#: romm/downloader.py
+msgid "it has no dosbox.bat naming its program, so it opens at a DOS prompt"
+msgstr "プログラムを指定するdosbox.batがないため、DOSプロンプトで開きます"
+
+#: romm/downloader.py
+msgid "its .xbox360 file couldn't be written"
+msgstr ".xbox360ファイルを書き込めませんでした"
+
+#: romm/downloader.py
 msgid "its DLC stays packed until Orbis is here (Unpack PS4 packages in Settings)"
 msgstr "Orbisが入るまでDLCはパックされたままです（設定の「PS4パッケージを解凍」）"
 
@@ -10280,6 +10355,18 @@ msgstr "アーカイブを削除できませんでした"
 #: romm/downloader.py
 msgid "its archive couldn't be unpacked: %s"
 msgstr "アーカイブを解凍できませんでした: %s"
+
+#: romm/downloader.py
+msgid "its archives hold files of the same name, so they stay packed"
+msgstr "アーカイブ内に同じ名前のファイルがあるため、圧縮されたままにします"
+
+#: romm/downloader.py
+msgid "its folder couldn't be renamed to %s for EmulationStation"
+msgstr "EmulationStation用にフォルダ名を%sに変更できませんでした"
+
+#: romm/downloader.py
+msgid "its folder holds other files, so it wasn't renamed to %s for EmulationStation"
+msgstr "フォルダにほかのファイルがあるため、EmulationStation用に%sへ名前を変更しませんでした"
 
 #: romm/downloader.py
 msgid "its game info couldn't be handed to the game list"
@@ -10359,6 +10446,14 @@ msgstr "アップデート"
 msgid "Update and {:,} DLC"
 msgid_plural "Update and {:,} DLC"
 msgstr[0] "アップデートとDLC{:,}件"
+
+#: romm/extras.py
+msgid "is in xenia already (%s)"
+msgstr "既にxeniaにあります（%s）"
+
+#: romm/extras.py
+msgid "isn't an update or an add-on"
+msgstr "アップデートでも追加コンテンツでもありません"
 
 #: romm/extras.py
 msgid "{:,} DLC"
@@ -10818,6 +10913,14 @@ msgid "is damaged (block %d doesn't match its SHA-1)"
 msgstr "破損しています（ブロック%dがSHA-1と一致しません）"
 
 #: romm/stfs.py
+msgid "it has no .xbox360 file to start it (see the docs)"
+msgstr "起動する.xbox360ファイルがありません（ドキュメント参照）"
+
+#: romm/stfs.py
+msgid "its folder holds several digital games: write a .xbox360 file for the one to play (see the docs)"
+msgstr "フォルダに複数のダウンロード版ゲームがあります。プレイするものの.xbox360ファイルを作成してください（ドキュメント参照）"
+
+#: romm/stfs.py
 msgid "its volume descriptor is damaged"
 msgstr "ボリュームディスクリプタが破損しています"
 
@@ -10828,6 +10931,10 @@ msgstr "ファイルの記載が、実際に含まれる量より多いです"
 #: romm/stfs.py
 msgid "names a block past its end"
 msgstr "末尾より先のブロックを指しています"
+
+#: romm/stfs.py
+msgid "none of its files is a game xenia starts (.iso, .xex, .zar or a digital game's package)"
+msgstr "xeniaが起動できるゲームのファイルがありません（.iso、.xex、.zar、またはダウンロード版ゲームのパッケージ）"
 
 #: romm/stfs.py
 msgid "not an STFS package (a game on demand's disc data)"
@@ -11366,6 +11473,10 @@ msgid "a .wux already"
 msgstr "既に.wuxです"
 
 #: romm/wiiu.py
+msgid "an eShop package (title.tmd), which ES doesn't list: install it through Cemu"
+msgstr "eShopのパッケージ（title.tmd）で、ESには表示されません。Cemuでインストールしてください"
+
+#: romm/wiiu.py
 msgid "cut short (its sector index isn't whole)"
 msgstr "途中で切れています（セクターインデックスが不完全）"
 
@@ -11384,3 +11495,7 @@ msgstr "破損（ディスクサイズがあり得ない値）"
 #: romm/wiiu.py
 msgid "isn't a .wux (no WUX0 header)"
 msgstr ".wuxではありません（WUX0ヘッダーなし）"
+
+#: romm/wiiu.py
+msgid "no disc key for it in Cemu's keys.txt (bios/cemu)"
+msgstr "Cemuのkeys.txt（bios/cemu）にディスクキーがありません"
