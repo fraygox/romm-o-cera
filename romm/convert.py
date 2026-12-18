@@ -1359,12 +1359,41 @@ def vita_not_installed(paths):
     return None
 
 
+def ps3_not_installed(paths):
+    """Why a PS3 game among paths can't be played yet, or None. ES lists .ps3 folders and .iso, .psn and
+    .squashfs files (Batocera 44). A PSN game comes as a .pkg (with its licence, a .rap), or as the folder
+    a package installs (PARAM.SFO and USRDIR, no PS3_GAME): RPCS3 boots it only from its own dev_hdd0, once
+    installed there, through a .psn file naming its title id. The app doesn't install: see docs/ps3.md."""
+    names, psn = [], False
+    for p in paths:
+        if not os.path.isdir(p):
+            names.append(p)
+            continue
+        try:
+            inside = os.listdir(p)
+        except OSError:
+            continue
+        if "PS3_GAME" in inside:
+            return None
+        if "USRDIR" in inside and "PARAM.SFO" in inside:
+            psn = True
+        elif _ext(p) == ".ps3":
+            return None
+        names += [os.path.join(p, n) for n in inside]
+    if any(_ext(n) in (".iso", ".psn", ".squashfs") for n in names):
+        return None
+    if psn or any(_ext(n) == ".pkg" for n in names):
+        return _i18n.tr("RPCS3 has to install it first (see the docs)")
+    return None
+
+
 def not_unpacked(system, paths, cfg, state=None):
     """Why a PS4 game among paths can't start: it's still a package, and what's in the way of
     unpacking it. None when it isn't one, or it's unpacked. state: conversions_state() read already.
     Wii U: an eShop title still in its packages, or a .wud/.wux Cemu's keys.txt has no key for.
     3DS: only encrypted dumps, or only a .cia (n3ds_not_playable).
-    A PS Vita game Vita3K hasn't installed is told the same way (vita_not_installed)."""
+    A PS Vita game Vita3K hasn't installed is told the same way (vita_not_installed), and a PSN game
+    RPCS3 hasn't (ps3_not_installed)."""
     paths = [p for p in paths if os.path.exists(p)]
     if system in _tools.WUA_SYSTEMS:
         return _wiiu.wiiu_not_playable(paths)
@@ -1372,6 +1401,8 @@ def not_unpacked(system, paths, cfg, state=None):
         return n3ds_not_playable(paths)
     if system == "psvita":
         return vita_not_installed(paths)
+    if system == "ps3":
+        return ps3_not_installed(paths)
     if system not in _pkg.PKG_SYSTEMS:
         return None
     inside = [n for p in paths if os.path.isdir(p) and _ext(p) not in (".ps4", _pkg.PKG_FOLDER) for n in os.listdir(p)]

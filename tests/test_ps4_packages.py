@@ -506,7 +506,8 @@ def test_what_a_package_that_stays_one_says(box, monkeypatch):
     assert rommlib.not_unpacked("ps4", [src], box.config, state).startswith("it's queued")     # (an old failure is over)
     monkeypatch.setattr(rommlib, "SHADPS4_BIN", "/nowhere")
     assert box.why(src) == "shadPS4 isn't on this box"
-    assert rommlib.not_unpacked("ps3", [src], box.config) is None        # a PS3 .pkg is none of its business
+    # a PS3 .pkg is none of the PS4 unpacker's business: RPCS3 installs it (test_ps3_folders.py)
+    assert rommlib.not_unpacked("ps3", [src], box.config) == "RPCS3 has to install it first (see the docs)"
 
 
 def test_activity_never_calls_a_package_ready(box, rb, monkeypatch):

@@ -22,10 +22,44 @@ RomM's `Game.zip` or `Game.iso` and checks the files RPCS3 boots it by; a full
 check reads every file.
 
 A disc that can't become a folder (encrypted with no key, damaged, or one with
-no game to boot) is left exactly as it is, and ES doesn't list it. Compress
-games already here lists it as **can't convert**, with the reason.
+no game to boot) is left exactly as it is. ES doesn't list a zip. Batocera 44
+lists a `.iso`, but RPCS3 starts an encrypted one only with its key beside it
+(`Game.key` or `Game.dkey` next to `Game.iso`). Compress games already here
+lists it as **can't convert**, with the reason.
 
 Setting: **PS3 games as folders**, on by default.
+
+## Game folders, PSN games, updates and DLC
+
+- **A disc's folder** that RomM keeps as a game (one holding `PS3_DISC.SFB`
+  and `PS3_GAME/`) is named `Game.ps3` when it's downloaded, the ending
+  EmulationStation lists, under the same rule as other
+  [games RomM keeps as a folder](browsing-and-downloading.md): only when every
+  file in it is one the download wrote, and the new name is free.
+- **A PSN game** (a `.pkg`, with its licence `.rap` or `.edat`, or the folder
+  a package installs: `PARAM.SFO` and `USRDIR/` with no `PS3_GAME/`) is
+  downloaded as it is, and the download says it isn't playable yet: RPCS3
+  boots it only once it's installed in its own storage. RomM-o-Cera doesn't
+  install it. On Batocera 44:
+    1. Open **rpcs3-config** from F1 → Applications.
+    2. **File → Install Packages/Raps/Edats**, and pick the game's `.rap` (or
+       `.edat`) and `.pkg` (the downloaded files are in `roms/ps3`). RPCS3
+       installs into `/userdata/saves/ps3/rpcs3/dev_hdd0`.
+    3. Make a text file `Game.psn` in `/userdata/roms/ps3` holding the game's
+       title id, such as `NPUB12345` (the 9 characters after the first dash in
+       the package's content id; RPCS3's game list shows it as the Serial).
+       EmulationStation lists it, and RPCS3 boots the installed game from it.
+
+    A PSN game's folder goes, as it is, in
+    `/userdata/saves/ps3/rpcs3/dev_hdd0/game/<title id>/`, its `.rap` in
+    `/userdata/saves/ps3/rpcs3/dev_hdd0/home/00000001/exdata/`, and a `.psn`
+    file as in step 3.
+- **Updates and DLC:** RomM keeps them (`.pkg` files) in the game's `update/`
+  and `dlc/` folders, and they stay on the server: the game's page lists them
+  ("Update & DLC: Update and 2 DLC · 300.0 MB · in RomM: install them through
+  RPCS3"). Install them as in step 2, updates in order of their version (a
+  later one may need the one before), with the DLC's `.rap` or `.edat` files
+  when it has them.
 
 ## Encrypted discs and disc keys
 
