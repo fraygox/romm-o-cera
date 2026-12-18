@@ -1330,16 +1330,48 @@ def conversion_reason(msg):
     return rest if sep and re.search(r"\.\w{1,5}$", head) else msg       # "Lorem (USA).cue: ..."
 
 
+def vita_installed(title_id):
+    """True when Vita3K has this title id installed: its folder under ux0/app, in the data folder
+    Batocera 44 gives it (saves/psvita) or where 43 kept it (system/configs/vita3k)."""
+    return any(os.path.isdir(os.path.join(root, "ux0", "app", title_id)) for root in (
+        os.path.join(_core.SAVES_ROOT, "psvita"), os.path.join(_core.USERDATA, "system", "configs", "vita3k")))
+
+
+def vita_not_installed(paths):
+    """Why a PS Vita game among paths can't be played yet, or None. ES lists .zip and .psvita
+    files, never a .vpk. Vita3K plays only what it has installed, found by the title id in
+    [brackets] in the file's name; a file that isn't installed (or has no id) only opens Vita3K's
+    installer. The app never installs: that's File > Install in Vita3K, a step it can't do for you."""
+    files = [p for p in paths if os.path.isfile(p)]
+    if not files:
+        return None
+    if all(_ext(p) == ".vpk" for p in files):
+        return _i18n.tr("ES doesn't list a .vpk: install it in Vita3K first (see the docs)")
+    for p in files:
+        if _ext(p) in (".zip", ".psvita"):
+            stem = os.path.splitext(os.path.basename(p))[0]
+            tid = stem[stem.find("[") + 1:stem.rfind("]")] if "[" in stem and "]" in stem else ""
+            if _ext(p) == ".psvita" or (tid and vita_installed(tid)):
+                return None
+            if not tid:
+                return _i18n.tr("its name needs the title id in [brackets] once Vita3K has installed it (see the docs)")
+            return _i18n.tr("Vita3K has to install it first (see the docs)")
+    return None
+
+
 def not_unpacked(system, paths, cfg, state=None):
     """Why a PS4 game among paths can't start: it's still a package, and what's in the way of
     unpacking it. None when it isn't one, or it's unpacked. state: conversions_state() read already.
     Wii U: an eShop title still in its packages, or a .wud/.wux Cemu's keys.txt has no key for.
-    3DS: only encrypted dumps, or only a .cia (n3ds_not_playable)."""
+    3DS: only encrypted dumps, or only a .cia (n3ds_not_playable).
+    A PS Vita game Vita3K hasn't installed is told the same way (vita_not_installed)."""
     paths = [p for p in paths if os.path.exists(p)]
     if system in _tools.WUA_SYSTEMS:
         return _wiiu.wiiu_not_playable(paths)
     if system in Z3DS_SYSTEMS:
         return n3ds_not_playable(paths)
+    if system == "psvita":
+        return vita_not_installed(paths)
     if system not in _pkg.PKG_SYSTEMS:
         return None
     inside = [n for p in paths if os.path.isdir(p) and _ext(p) not in (".ps4", _pkg.PKG_FOLDER) for n in os.listdir(p)]
