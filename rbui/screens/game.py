@@ -618,7 +618,7 @@ class GameScreen(Screen):
         if here:
             system = self.app.system_for(self.rom)
             # i18n: where the update and DLC are installed: in the emulator Eden, or in a folder
-            out += " · " + (_("in Eden") if system not in rommlib.PKG_SYSTEMS and self.app.eden_state() == "ready" else
+            out += " · " + (_("in Eden") if system == "switch" and self.app.eden_state() == "ready" else
                             _("in %s") % self.app.extras_where(system))      # i18n: %s is a folder ("saves/ps4/dlc")
         elif self.status()[0] == "installed":
             out += " · " + _("not on this box yet: Actions gets them")

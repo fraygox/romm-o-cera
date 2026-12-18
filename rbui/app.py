@@ -1132,12 +1132,16 @@ class App:
         it's unpacked to, the packages it came as being gone by then)."""
         if system in rommlib.PKG_SYSTEMS:
             return os.path.relpath(rommlib.ps4_dlc_root(), rommlib.USERDATA)
+        if system in rommlib.X360_SYSTEMS:
+            return os.path.relpath(rommlib.x360_content_root(), rommlib.USERDATA)
         return os.path.relpath(rommlib.extras_home(), rommlib.USERDATA)
 
     def extras_note(self, system=None):
         """What happens to the update and DLC on this box, for a menu's grey line."""
         if system in rommlib.PKG_SYSTEMS:
             return _("unpacked for shadPS4 in %s") % self.extras_where(system)
+        if system in rommlib.X360_SYSTEMS:
+            return _("unpacked for xenia in %s") % self.extras_where(system)
         st = self.eden_state()
         if st == "ready":
             return _("Eden loads them")
@@ -1149,7 +1153,7 @@ class App:
         """Before fetching a game's update and DLC: when Eden is here but doesn't load their
         folder yet, offer to add it to Eden's External Content folders, or to go on without.
         (A PS4 game's: straight on, shadPS4 always looks where they go.)"""
-        if system in rommlib.PKG_SYSTEMS or self.eden_state(fresh=True) != "found":
+        if system in rommlib.PKG_SYSTEMS or system in rommlib.X360_SYSTEMS or self.eden_state(fresh=True) != "found":
             go()
             return
         cfg, root = rommlib.eden_config(), rommlib.extras_root()

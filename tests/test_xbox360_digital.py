@@ -1,5 +1,8 @@
-"""Xbox 360 digital games (romm/stfs.py): an arcade title or a game on demand from RomM gets the
-".xbox360" file Batocera 44 starts it by. Every package is made up (tests/stfs_build.py)."""
+"""Xbox 360 digital games and add-ons (romm/stfs.py, romm/extras.py): an arcade title or a game on
+demand from RomM gets the ".xbox360" file Batocera 44 starts it by; a disc game's update and DLC
+from RomM are unpacked where xenia reads them (saves/xbox360/0000000000000000/<title>/<type>/<name>).
+Every package is made up (tests/stfs_build.py)."""
+import json
 import os
 import threading
 
@@ -147,3 +150,67 @@ def test_without_xbox360_in_es_nothing_is_written_and_it_isnt_ready(isolated):
     d, j, sysdir = _download(ARCADE_FILES, exts={".iso", ".xex"})
     assert os.listdir(sysdir) == ["Lorem Arcade"]
     assert j.message.startswith("Downloaded, not playable: it has no .xbox360 file")
+
+
+# ---------------------------------------------------------------- a disc game's update and DLC
+
+def _rec():
+    with open(os.path.join(rommlib.DATA_DIR, "extras.json")) as f:
+        return json.load(f)["5"]
+
+
+def test_an_update_and_an_addon_are_unpacked_where_xenia_reads_them(isolated):
+    rom = {"id": 5, "name": "Lorem"}
+    content = os.path.join(rommlib.USERDATA, "saves", "xbox360", "0000000000000000")
+    up = _put(rommlib.x360_root(), "Lorem/update/TU_0001", build_package({"default.xexp": b"p" * 900}, 0x000B0000, TITLE))
+    dlc = _put(rommlib.x360_root(), "Lorem/dlc/ABCD0001", build_package({"maps/a.dat": b"m" * 5000}, 2, TITLE,
+                                                                         folders=("maps",)))
+    for p in (up, dlc):
+        rommlib.record_extras(rom, [p])
+        rommlib.unpack_x360(rom, p)
+    assert os.listdir(rommlib.x360_root()) == []              # the packages are gone, then their folders
+    assert open(os.path.join(content, "4D2A0001", "000B0000", "TU_0001", "default.xexp"), "rb").read() == b"p" * 900
+    assert os.path.isfile(os.path.join(content, "4D2A0001", "00000002", "ABCD0001", "maps", "a.dat"))
+    assert rommlib.extras_have(rom, up) and rommlib.extras_have(rom, dlc)
+    assert len(_rec()["files"]) == 2
+    xenias = _put(content, "4D2A0001/00000002/OTHER/x.dat", b"theirs")     # installed from xenia's own menu
+    rommlib.remove_extras(rom)
+    assert os.listdir(os.path.join(content, "4D2A0001")) == ["00000002"]
+    assert os.listdir(os.path.join(content, "4D2A0001", "00000002")) == ["OTHER"] and os.path.isfile(xenias)
+
+
+def test_a_package_that_isnt_an_update_or_addon_or_is_there_already_stays(isolated):
+    rom = {"id": 5, "name": "Lorem"}
+    game = _put(rommlib.x360_root(), "Lorem/dlc/GAME", build_package({"a": b"x"}, ARCADE, TITLE))
+    try:
+        rommlib.unpack_x360(rom, game)
+        assert False
+    except rommlib.StfsError as e:
+        assert "isn't an update or an add-on" in str(e)
+    assert os.path.isfile(game)
+    theirs = _put(rommlib.x360_content_root(), "4D2A0001/00000002/ABCD0001/x.dat", b"theirs")
+    dlc = _put(rommlib.x360_root(), "Lorem/dlc/ABCD0001", build_package({"a": b"x"}, 2, TITLE))
+    try:
+        rommlib.unpack_x360(rom, dlc)
+        assert False
+    except rommlib.StfsError as e:
+        assert "is in xenia already" in str(e)
+    assert open(theirs, "rb").read() == b"theirs" and os.path.isfile(dlc)
+
+
+def test_a_disc_games_update_and_dlc_come_with_it(isolated):
+    tu = build_package({"default.xexp": b"p" * 900}, 0x000B0000, TITLE)
+    dlc = build_package({"a.dat": b"m" * 50}, 2, TITLE)
+    files = {"Lorem.iso": b"\0" * 4096}
+    rom = _rom(files, [("update/TU_0001", tu, "update"), ("dlc/ABCD0001", dlc, "dlc")])
+    rom["files"][0]["file_name"] = "Lorem.iso"
+    assert [f["file_name"] for f in rommlib.romm_extra_files(rom, "xbox360")] == ["TU_0001", "ABCD0001"]
+    d = _downloader(_Api(rom, {"TU_0001": tu, "ABCD0001": dlc, "Lorem.iso": files["Lorem.iso"]}))
+    j = rommlib.Job(dict(rom, _extras=True), "xbox360")
+    d.jobs.append(j)
+    d._post(j, d._process(j))
+    content = rommlib.x360_content_root()
+    assert os.path.isfile(os.path.join(content, "4D2A0001", "000B0000", "TU_0001", "default.xexp"))
+    assert os.path.isfile(os.path.join(content, "4D2A0001", "00000002", "ABCD0001", "a.dat"))
+    assert rommlib.extras_on_box(rom, rommlib.romm_extra_files(rom, "xbox360"), "xbox360")
+    assert j.message.startswith("Ready to play"), j.message

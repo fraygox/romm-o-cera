@@ -198,7 +198,7 @@ On this box › Compress games already here as "xenia launcher". To leave such
 discs alone, set `"x360_packages": false` in config.json.
 
 The old `xenia` emulator (not canary or edge) can't open `.zar`. A digital
-game (an arcade title, a game on demand) is under
+game, and a disc game's update and DLC from RomM, are under
 [Xbox 360 games](browsing-and-downloading.md#xbox-360-games). Check games checks a
 `.zar`'s footer (quick) or its whole SHA-256 (full).
 

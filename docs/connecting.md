@@ -103,8 +103,8 @@ failed with the reason the box gave.
   hears that it finished the next time the app is open.
 - Cancelling the request in RomM stops its download on the box. Cancelling the
   download on the box tells RomM it failed ("Cancelled on the box").
-- A Switch game's update and DLC, and a PS4 `.zar` game's DLC, come along when
-  RomM sends them with the game.
+- A Switch or Xbox 360 game's update and DLC, and a PS4 `.zar` game's DLC,
+  come along when RomM sends them with the game.
 - A disc of a multi-disc game brings the whole game: the box downloads every
   disc of that set and makes their playlist, as it does when you download the
   game on the box. RomM hears about the disc it sent; cancelling that request

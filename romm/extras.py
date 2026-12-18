@@ -10,16 +10,24 @@ on the box (extras_home). Only files the app wrote are ever deleted, as it wrote
 PS4: a game kept as .zar has its update inside already, so only its DLC is offered. Each add-on
 package is fetched to a folder of the app's (ps4_root), then unpacked where shadPS4 looks
 (roms/ps4/DLC/<title ID>/<label>, romm/pkg.py) and deleted: the files it unpacked to are what's
-recorded. A game kept as a package brings its DLC as it's unpacked (romm_game_files), not here."""
+recorded. A game kept as a package brings its DLC as it's unpacked (romm_game_files), not here.
+
+Xbox 360: the update and DLC are packages (STFS) that xenia (xenia, xenia-canary and xenia-edge on
+Batocera 44, whose content folder is saves/xbox360) reads only unpacked, from
+saves/xbox360/0000000000000000/<title id>/<content type>/<package's name>: 000B0000 an update, 00000002
+an add-on. Each package is fetched to a folder of the app's (x360_root), checked to be an update or an
+add-on by its header, unpacked there (romm/stfs.py: every block against its SHA-1) under the title id
+its header gives, and deleted: the files it unpacked to are what's recorded."""
 import json
 import os
 import re
 import shutil
 import threading
 
-from . import core as _core, es as _es, pkg as _pkg, switch as _switch, i18n as _i18n
+from . import core as _core, es as _es, pkg as _pkg, switch as _switch, stfs as _stfs, i18n as _i18n
 
-EXTRAS_SYSTEMS = {"switch", "ps4"}
+EXTRAS_SYSTEMS = {"switch", "ps4", "xbox360"}
+X360_SYSTEMS = {"xbox360"}
 EXTRAS_CATEGORIES = ("update", "dlc")
 # "[v131072]", or a bare "Update v1507328.nsp"
 _VERSION_RE = re.compile(r"(?:^|[\[\s_(])v(\d+)(?=[\])\s_.]|$)", re.I)
@@ -66,11 +74,24 @@ def ps4_dlc_root():
     return os.path.join(_core.ROMS_ROOT, "ps4", _pkg.PKG_DLC_FOLDER)
 
 
+def x360_root():
+    """Where an Xbox 360 game's update and DLC packages wait to be unpacked: saves/xbox360/dlc-packages."""
+    return os.path.join(_core.USERDATA, "saves", "xbox360", "dlc-packages")
+
+
+def x360_content_root():
+    """xenia's content every profile shares: saves/xbox360/0000000000000000 (its content_root on
+    Batocera, then the all-profiles id)."""
+    return os.path.join(_core.USERDATA, "saves", "xbox360", "0000000000000000")
+
+
 def extras_home(system=None):
-    """Where updates and DLC go on this box: for a PS4 game (system), the app's folder of packages;
-    else the Switch add-on's folder when it's in use, else the app's own."""
+    """Where updates and DLC go on this box: for a PS4 or Xbox 360 game (system), the app's folder of
+    packages; else the Switch add-on's folder when it's in use, else the app's own."""
     if system in _pkg.PKG_SYSTEMS:
         return ps4_root()
+    if system in X360_SYSTEMS:
+        return x360_root()
     return addon_root() if uses_addon() else extras_root()
 
 
@@ -90,7 +111,7 @@ def extras_folder(rom, category, home=None):
 def extras_parts(rom):
     """The unfinished downloads (.part) in the game's folders, wherever they were going."""
     out = []
-    for home in (extras_root(), addon_root(), ps4_root()):
+    for home in (extras_root(), addon_root(), ps4_root(), x360_root()):
         for c in EXTRAS_CATEGORIES:
             d = extras_folder(rom, c, home)
             names = os.listdir(d) if os.path.isdir(d) else []
@@ -101,9 +122,10 @@ def extras_parts(rom):
 
 def _root_of(p):
     """The folder of updates and DLC p is strictly inside (the app's own, the add-on's update or
-    dlc, the PS4 packages' or shadPS4's add-ons'), None for a path anywhere else."""
+    dlc, the PS4 packages' or shadPS4's add-ons', the Xbox 360 packages' or xenia's content), None
+    for a path anywhere else."""
     return next((r for r in [extras_root()] + [os.path.join(addon_root(), c) for c in EXTRAS_CATEGORIES]
-                 + [ps4_root(), ps4_dlc_root()] if _core._inside(p, r)), None)
+                 + [ps4_root(), ps4_dlc_root(), x360_root(), x360_content_root()] if _core._inside(p, r)), None)
 
 
 def _version(name):
@@ -114,7 +136,7 @@ def _version(name):
 def romm_extra_files(rom, system):
     """The update and DLC files RomM lists for a game (its detail record), [] for another
     system. Only the newest update ([vNNNN] in its name; Eden turns on one at a time), then
-    every DLC by name. PS4: a .zar game's add-on packages only (its update is in it already)."""
+    every DLC by name (Xbox 360 too). PS4: a .zar game's add-on packages only (its update is in it already)."""
     if system not in EXTRAS_SYSTEMS:
         return []
     files = [dict(f, category=str(f.get("category")).lower()) for f in rom.get("files") or []
@@ -223,9 +245,11 @@ def extras_have(rom, dest, here=None):
     its param.sfo, which shadPS4 knows it by, still as the app wrote it. A PS4 package still waiting
     to be unpacked isn't (shadPS4 can't use it yet: Get its update and DLC unpacks it)."""
     here = {os.path.normpath(p) for p in extras_here(rom)} if here is None else here
-    if os.path.normpath(dest) in here and not _core._inside(dest, ps4_root()):
+    if os.path.normpath(dest) in here and not _core._inside(dest, ps4_root()) and not _core._inside(dest, x360_root()):
         return True
     to = ((_load().get(str(rom["id"])) or {}).get("unpacked") or {}).get(os.path.normpath(dest))
+    if to and _core._inside(to, x360_content_root()):       # an Xbox 360 one: any file it unpacked to
+        return any(_core._inside(p, to) for p in here)
     return bool(to) and os.path.normpath(os.path.join(to, *_pkg.PKG_SFO.split("/"))) in here
 
 
@@ -285,6 +309,69 @@ def unpack_ps4_dlc(rom, path, exe, stop=None, paused=None):
     return to
 
 
+def _x360_mine(rec, to):
+    """The folder to in xenia's content is the app's to replace: every file in it is one the game's
+    record holds, as the app wrote it."""
+    files = rec.get("files") or {}
+    if os.path.islink(to):
+        return False
+    there = [os.path.normpath(os.path.join(dp, n)) for dp, _, ns in os.walk(to) for n in ns]
+    if not any(_core._inside(p, to) for p in files) and os.path.normpath(to) in (rec.get("unpacked") or {}).values():
+        return True                       # put there before a power cut, before its files were noted
+    return all(p in files and _still_ours(p, files[p]) for p in there)
+
+
+def unpack_x360(rom, path, pause=None):
+    """Unpack the Xbox 360 update or add-on package path (fetched for the game rom) where xenia looks
+    (x360_content_root()/<title id>/<type>/<its name>), every block checked against its SHA-1, record the
+    files it became, then delete it. Its folder there from an earlier time is replaced only when it's
+    still only the app's. Where it goes is recorded before anything's written. pause: stfs_unpack's.
+    Returns that folder; StfsError (the package stays) says why not."""
+    rid, src = str(rom["id"]), os.path.normpath(path)
+    info = _stfs.stfs_info(path)
+    if info["type"] not in (_stfs.STFS_UPDATE, _stfs.STFS_ADDON):
+        raise _stfs.StfsError(_i18n.tr("isn't an update or an add-on"))
+    to = os.path.normpath(os.path.join(x360_content_root(), "%08X" % info["title"], "%08X" % info["type"],
+                                       os.path.basename(src)))
+    with _lock:
+        got = _load()
+        rec = got.get(rid) or {"name": rom.get("name"), "files": {}}
+        if os.path.lexists(to) and not _x360_mine(rec, to):
+            raise _stfs.StfsError(_i18n.tr("is in xenia already (%s)") % os.path.relpath(to, _core.USERDATA))
+        got[rid] = dict(rec, unpacked=dict(rec.get("unpacked") or {}, **{src: to}))
+        _core.atomic_write_json(_store_path(), got)
+    work = to + ".unpacking"
+    shutil.rmtree(work, ignore_errors=True)
+    os.makedirs(os.path.dirname(to), exist_ok=True)
+    try:
+        _stfs.stfs_unpack(path, work, pause=pause)
+    except BaseException:
+        shutil.rmtree(work, ignore_errors=True)
+        raise
+    if os.path.lexists(to):
+        shutil.rmtree(to)                 # the app's own from before (checked above)
+    os.rename(work, to)
+    made = [os.path.join(dp, n) for dp, _, ns in os.walk(to) for n in ns]
+    with _lock:
+        got = _load()
+        rec = got.get(rid) or {"name": rom.get("name"), "files": {}}
+        files = {p: s for p, s in (rec.get("files") or {}).items()
+                 if os.path.normpath(p) != src and not _core._inside(p, to)}
+        for p in made:
+            files[os.path.normpath(p)] = _sig(p)
+        got[rid] = dict(rec, files=files)
+        _core.atomic_write_json(_store_path(), got)
+    os.remove(path)                       # its files recorded first: a power cut leaves a package to unpack again
+    d = os.path.dirname(path)
+    while _root_of(d):
+        try:
+            os.rmdir(d)
+        except OSError:
+            break
+        d = os.path.dirname(d)
+    return to
+
+
 def extras_files():
     """Every game's update and DLC files the app wrote (normalised paths)."""
     return {p for rec in _load().values() for p in (rec.get("files") or {})}
@@ -317,8 +404,8 @@ def remove_extras(rom):
                 _core.log("extras %s: %s" % (p, e))
                 left[p] = sig
         unpacked = rec.get("unpacked") or {}
-        for to in set(unpacked.values()):         # a PS4 add-on's half-made folder (a power cut while unpacking)
-            work = _pkg.dlc_work(to)
+        for to in set(unpacked.values()):         # a PS4 or Xbox 360 add-on's half-made folder (a power cut while unpacking)
+            work = to + ".unpacking" if _core._inside(to, x360_content_root()) else _pkg.dlc_work(to)
             if _root_of(work) and os.path.isdir(work) and not os.path.islink(work):
                 shutil.rmtree(work, ignore_errors=True)
         for d in {os.path.dirname(p) for p in rec.get("files") or {}} | set(unpacked.values()):

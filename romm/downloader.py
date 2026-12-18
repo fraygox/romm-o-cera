@@ -2027,11 +2027,32 @@ class Downloader:
 
     def _finish_extras(self, j):
         """Make each solid .nsz or .xcz playable for Eden (a PS4 add-on package: unpack it where shadPS4
-        looks), then record the files. A warning, or None."""
+        looks; an Xbox 360 update or add-on: where xenia looks), then record the files. A warning, or None."""
         warn = getattr(j, "extras_failed", "") or None
         if not warn and getattr(j, "extras_left", None):
             warn = _i18n.tr("%s was there already and was left as it is") % os.path.basename(j.extras_left[0])
         for p in j.extras_wrote:
+            if j.system in _extras.X360_SYSTEMS:
+                if not (os.path.isfile(p) and _core._inside(p, _extras.x360_root())):
+                    continue                       # unpacked already
+                # room for it unpacked beside its package (deleted once it's whole), and the reserve
+                need = os.path.getsize(p) + (_config.keep_free_bytes(self.cfg) or space_margin(os.path.getsize(p)))
+                free = self._free_bytes(_extras.x360_root())
+                if free < need:
+                    warn = warn or _i18n.tr("%(file)s stays packed: %(need)s more room is needed to unpack it") % {
+                        "file": os.path.basename(p), "need": _core.human_size(need - free)}
+                    continue
+                j.message = _i18n.tr("Unpacking its update and DLC for xenia")
+
+                def halt():
+                    if j.cancel.is_set():
+                        raise Cancelled()
+                try:
+                    _extras.unpack_x360(j.rom, p, pause=halt)
+                except (_stfs.StfsError, OSError) as e:    # the package stays, recorded: Remove takes it
+                    _core.log("extras %s: %r" % (p, e))
+                    warn = warn or _i18n.tr("%(file)s stays packed: %(why)s") % {"file": os.path.basename(p), "why": e}
+                continue
             if j.system in _pkg.PKG_SYSTEMS:
                 if not (p.lower().endswith(".pkg") and os.path.isfile(p)):
                     continue                       # unpacked already

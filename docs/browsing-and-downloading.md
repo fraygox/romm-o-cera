@@ -323,11 +323,12 @@ The other buttons:
   [Music](music.md#from-a-games-page)), and for a game on the box Delete and
   Download again (for one put here another way, the confirm says it wasn't
   downloaded by RomM-o-Cera and lists the files that go or get replaced). A
-  Switch game on the box whose update and DLC RomM has (or a PS4 `.zar` game
-  whose DLC it has) also gets **Get its update and DLC** and, once they're
-  here, **Remove its update and DLC** (see
-  [Switch updates and DLC](#switch-updates-and-dlc); for a PS4 game, **Get its
-  DLC** and **Remove its DLC**).
+  Switch or Xbox 360 game on the box whose update and DLC RomM has (or a PS4
+  `.zar` game whose DLC it has) also gets **Get its update and DLC** and, once
+  they're here, **Remove its update and DLC** (see
+  [Switch updates and DLC](#switch-updates-and-dlc) and
+  [Xbox 360 games](#xbox-360-games); for a PS4 game, **Get its DLC** and
+  **Remove its DLC**).
 - **Y** opens the game's other versions, when RomM has any (see below), on
   About and Notes.
 - **Left/right** go to the previous or next game of the list; **B** goes back.
@@ -523,9 +524,10 @@ read in the background; **B** stops it. **Compare again** is in the X menu.
   (then named as above); a lone `.exe` is listed as it is, and a `.iso` or
   installer is not played from the `windows` system (Batocera keeps those in
   `windows_installers`).
-- **Switch games with an update or DLC in RomM** offer **Download with its
-  update and DLC** or **Only the game** (see
-  [Switch updates and DLC](#switch-updates-and-dlc)).
+- **Switch and Xbox 360 games with an update or DLC in RomM** offer **Download
+  with its update and DLC** or **Only the game** (see
+  [Switch updates and DLC](#switch-updates-and-dlc) and
+  [Xbox 360 games](#xbox-360-games)).
 - Downloads are **resumable**, **checked against RomM's checksums** (zips
   member by member) and retried on network errors. When RomM (or the proxy
   in front of it) says it's busy, the app sends it fewer requests at once
@@ -628,7 +630,20 @@ folder's `default.xex`, and a digital game through a `.xbox360` file.
   is written and Activity shows the download as **Not playable** with the
   reason: write a `.xbox360` file yourself, whose first line is the package's
   path from the file's own folder (`Game/4D2A0001/000D0000/0123ABCD`). A
-  game's add-ons inside that same folder are not installed for xenia.
+  game's add-ons inside that same folder are not installed for xenia; the
+  ones RomM keeps in `dlc/` are (below).
+- **A game's update and DLC** in RomM's `update/` and `dlc/` folders are
+  packages that xenia reads only unpacked, from its content folder. The
+  download prompt asks whether to bring them along (the newest update and
+  every DLC), and the game's Actions has **Get its update and DLC**. Each is
+  fetched to `saves/xbox360/dlc-packages`, checked to be an update or an
+  add-on by its header, unpacked to
+  `saves/xbox360/0000000000000000/<title id>/000B0000/<name>` (update) or
+  `.../00000002/<name>` (add-on) with every block checked against the SHA-1
+  the package keeps, and the package is deleted. One xenia has under that name
+  already (installed from its own menu) is left as it is and the download
+  says so. **Remove its update and DLC**, and deleting the game, remove only
+  what the app unpacked.
 
 ### Play now
 
