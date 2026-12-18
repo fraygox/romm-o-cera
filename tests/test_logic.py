@@ -262,12 +262,15 @@ def test_a_bios_zip_is_judged_by_what_is_inside_it(isolated):
     assert m["file"] == "bios/box.zip" and m["members"]["c.rom"] == [] and len(m["members"]["b.rom"]) == 2
     _zip(path, {"a.rom": b"one", "b.rom": b"two", "c.rom": b"anything"})
     assert rommlib.missing_bios("psx") == [] and rommlib.bios_all_missing("psx") == []
+    # a zip that is here but doesn't match (Batocera: "untested") is listed on the BIOS screen, yet Play
+    # doesn't warn: that warning means none of the system's BIOS files is on the box
     _zip(path, {"a.rom": b"one", "b.rom": b"WRONG", "c.rom": b"anything"})
-    assert len(rommlib.missing_bios("psx")) == 1               # a wrong member
+    assert len(rommlib.missing_bios("psx")) == 1 and rommlib.bios_all_missing("psx") == []    # a wrong member
     _zip(path, {"a.rom": b"one", "b.rom": b"two"})
-    assert len(rommlib.missing_bios("psx")) == 1               # a member absent
+    assert len(rommlib.missing_bios("psx")) == 1 and rommlib.bios_all_missing("psx") == []    # a member absent
     open(path, "wb").write(b"not a zip")
-    assert len(rommlib.missing_bios("psx")) == 1
+    assert len(rommlib.missing_bios("psx")) == 1 and rommlib.bios_all_missing("psx") == []
+    os.remove(path)
     assert rommlib.bios_all_missing("psx") == ["bios/box.zip"]
 
 

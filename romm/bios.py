@@ -164,9 +164,12 @@ def _record_bios(entries):
 def bios_all_missing(system):
     """The BIOS files Batocera lists for this system when not one of them is here (as names:
     "bios/x.bin"), else []. Some systems list alternatives (a file per region: any one works),
-    so only "none at all" says a game there probably won't start."""
+    so only "none at all" says a game there probably won't start. A BIOS zip that is here counts as
+    here whatever is inside it (Batocera calls a zip whose files don't all match "untested", not
+    missing: the BIOS files screen still lists it)."""
     required = bios_required(system)
-    return required if required and len(missing_bios(system)) >= len(required) else []
+    absent = [m for m in missing_bios(system) if m.get("members") is None or not os.path.isfile(m["path"])]
+    return required if required and len(absent) >= len(required) else []
 
 
 def bios_required(system):
