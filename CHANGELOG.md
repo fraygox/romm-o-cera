@@ -3,7 +3,67 @@
 Every stable release. Nightly builds: the commits on main since the last one.
 Releases up to v0.8.0: [GitHub Releases](https://github.com/fraygox/romm-o-cera/releases).
 
-## Unreleased
+## v0.21.0 (2026-12-18)
+
+A rebuilt look on every screen, honest "Not playable" for games that need a step, and Xbox 360 updates and DLC
+
+### What moved, if you're updating from v0.20.0
+- **A** on a Home shelf or in a list of games plays a game that is on this box, and opens the page of one that isn't. A game's page has no Download button: A downloads, plays, pauses or resumes, as the line under the title and the hint bar say.
+- **Y** is Search in every list of games (a platform's, a collection, Backlog), and on Platforms and Collections. On Home, Y is still Game night.
+- How a list looks is under **X Actions › View** in the list itself, and in Settings › Appearance: **Game lists look** (List, Compact or Covers) and **Collections look** (Cards, Covers or List).
+- **Game night**: LB and RB change how many are playing (the tabs); Y rolls again.
+- A question that deletes or replaces something opens on **Keep**: move to the red choice, then press A. B always keeps.
+- **B on Home** asks before closing the app, with Quit focused: A leaves, B stays.
+- Activity's **Conversions** is under **X Actions**.
+- In Collections, each kind (Top lists, Themes, Series, your own) is a tab, and RomM's own groupings and your RomM lists (Backlog, Now Playing, Your status) are the last tab, **RomM's lists**.
+- Text is a little larger at the default size, and Settings › Appearance › **Text size** makes it larger still (Large, Extra large).
+
+### Features
+- **feat:** Every screen is rebuilt around a spotlight. Home shows the game, collection or place under the focus as a large hero over tabs for Playing, For you, New in RomM, Backlog and Collections (LB/RB), with the places row under the shelf. A game's page, lists of games, Collections, Platforms, On this box, Search, Activity, Settings, Game night, Music, Welcome and the tool screens take the same look: the focused thing shown large, sections as tabs, the same rows, marks and hints everywhere.
+- **feat:** A game's page says first what A does, then the facts: "Download · 512 KB, fits (599.8 GB free)", "Play now · on this box, in roms/nes", "Pause · downloading 42%, 1 min left". Its screenshot fills the right of the screen, and tabs (About, Screenshots, Achievements, Notes) hold the rest.
+- **feat:** Lists of games show the focused game on top, with All / On this box / Not here tabs, a letter rail and Search on Y. They come in three looks: List, Compact (twelve rows at a time) and Covers.
+- **feat:** A game's screenshots can be seen full screen, from View screenshots in its Actions or a second tap on the one shown: left and right step through them, B goes back, and the small strip of hints fades away so the picture is clean.
+- **feat:** A game's page lists its RetroAchievements, the ones you earned first, ticked and dated, with points and descriptions, and All, Earned and To earn tabs. With no RetroAchievements account linked in RomM the page shows no progress at all.
+- **feat:** RomM shows what you play on the box: after a game the app downloaded is played, the box sends your RomM a play session (which game, when, how long) and its last played. Settings › Tell RomM what I play turns it off.
+- **feat:** Collections' Browse by has Now playing beside Backlog, and Your status, which opens a list for each status you give games in RomM (Incomplete, Finished, Completed 100%, Retired, Never Playing). Each list downloads all of itself like Backlog, and Home's Playing shelf opens the whole Now playing list.
+- **feat:** A game sent from RomM with the app closed starts within a second or two: the background helper keeps the same connection open to RomM that the app does. Turning Receive games with the app closed on starts the helper at once, not at the next restart.
+- **feat:** A game sent from RomM that is not downloaded says why on the box too (already here, or no system that plays it): a popup in EmulationStation, a message in the app, and a line in the log.
+- **feat:** Settings › Appearance has Text size: Large and Extra large make the app's text bigger for reading from the couch.
+- **feat:** An Xbox 360 game's update and DLC in RomM can come with it, or later from its Actions: each is unpacked where xenia reads it, and Remove or deleting the game takes away only what the app put there.
+- **feat:** BIOS files that Batocera lists as a zip are checked by the files inside, and fetched from RomM when it has the zip.
+- **feat:** RomM's Windows, Nintendo DSi, Amstrad PCW, TRS-80, MC-10, Dragon, PC-6001, PC-8000, C16 and APF platforms go to their Batocera 44 systems.
+- **feat:** Everything new is translated into all ten languages.
+
+### Fixes
+Games that need a step before they play now say so, instead of "Ready to play":
+- **fix:** A Wii U disc kept as .wud or .wux gets its key into Cemu's keys.txt, fetched from your RomM when the box has none, and shows as not playable while Cemu has no key for it.
+- **fix:** A 3DS game downloaded as a .cia or as an encrypted dump, a PS Vita game Vita3K hasn't installed, a PSN game downloaded as a .pkg, and an Xbox 360 download with nothing xenia can start each show as Not playable in Activity, with what to do.
+- **fix:** A Wii U, 3DS or PS3 game's page says when RomM has its update or DLC, and which emulator installs them (Cemu, Azahar, RPCS3).
+
+Games that EmulationStation didn't list now are:
+- **fix:** DOS, Windows, ScummVM and EasyRPG games that RomM keeps as a folder are named so EmulationStation lists them, and the download says what the folder still needs.
+- **fix:** A PS3 disc that RomM keeps as a folder is named Game.ps3 when downloaded.
+- **fix:** An Xbox 360 arcade title or game on demand gets the .xbox360 file Batocera starts it by.
+- **fix:** A disc game whose archive holds only archives (a zip of each disc's zip), or that RomM keeps as a folder of one zip per disc, is unpacked to its discs.
+- **fix:** A game's Side A and Side B count as the parts of one playlist, like its discs.
+- **fix:** Compressing a folder that holds two editions of a multi-disc game as disc folders makes a playlist for each edition.
+- **fix:** A .rar game on a box whose only 7z can't open one says so, instead of calling the archive empty and downloading it again.
+
+Elsewhere:
+- **fix:** A confirmation that deletes or replaces something starts on Keep, so a stray press of A deletes nothing.
+- **fix:** A box paired by scanning a code is offered in RomM for Install on device even if the app was not opened since.
+- **fix:** After Update and restart, and for Play now, the app waits until EmulationStation has settled in its menus for a few seconds before starting anything, and says so in EmulationStation when the app did not reopen by itself. This eases a black screen seen once on Batocera 44 with an NVIDIA card; it takes effect from the update after this one.
+- **fix:** Play now doesn't warn that a system has no BIOS when its BIOS zip is there but its files don't all match Batocera's list.
+- **fix:** Korean, Japanese and Chinese text draws and wraps correctly, and with larger text and longer languages nothing is cut short.
+- **fix:** Music's shelves are sized so three whole shelves fill the screen at every text size.
+- **fix:** Installing over an app that is already set up says your settings, games and saves are as they were, instead of telling you to set it up again.
+
+### Good to know
+- **Collections look** replaces the Collections tile size setting. A tile size you had set is ignored, and Collections opens as Cards; pick another look in Settings › Appearance or X Actions › View.
+- **Tell RomM what I play** is on by default, but it needs RomM 5.5 or newer and a token allowed to write your game data. A box paired before this version doesn't have that permission: nothing is sent until you pair again by scanning a code (Settings › RomM server › Pair by scanning a code), and the Tell RomM what I play row says so meanwhile. A typed token needs the `roms.user.write` scope.
+- **Wii U keys:** the app adds a disc's key to Cemu's `keys.txt` (in `bios/cemu`) by itself, each on a line marked `# added by RomM-o-Cera`. It takes its own lines out again when the disc is gone, and never changes or removes a line it didn't add.
+- **Xbox 360 updates and DLC** are new and have been checked by tests only, not yet with a game running in xenia. Say so in an issue if one doesn't show up in a game.
+- **Not installed by the app:** 3DS .cia files, PS Vita games, PSN packages, and Wii U, 3DS and PS3 updates and DLC. The app downloads them and says which emulator's menu installs them.
 
 ### What moved, if you're updating from v0.20.0
 - **A** on a Home shelf or in a list of games plays a game that is on this box, and opens the page of one that isn't. A game's page has no Download button: A downloads, plays, pauses or resumes, as the line under the title and the hint bar say.
