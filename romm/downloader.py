@@ -1861,7 +1861,7 @@ class Downloader:
         rom, system = j.rom, j.system
         if post.get("kind") == "extras":
             return self._post_extras_only(j)
-        j.after_warn, j.pending_chd, j.move_markers = None, None, []
+        j.after_warn, j.pending_chd, j.move_markers, j.packed_why = None, None, [], None
         if post.get("kind") != "folder":
             j.wrote = []                         # (a folder game's were listed as it was fetched)
         j.defer_chd = True                       # its conversion is queued below, once it's recorded
@@ -1959,6 +1959,12 @@ class Downloader:
             warn = self._finish_extras(j) or warn
         # a PS4 package nothing here will unpack doesn't play: said instead of "Ready"
         left = None if j.chd_task else _convert.not_unpacked(system, results, self.cfg)
+        # an archive that stayed packed where nothing else plays (_unpack_folder, _unpack_inner)
+        if getattr(j, "packed_why", None):
+            if not left and not j.chd_task and not self._playable_paths(system, results):
+                left = j.packed_why
+            elif j.packed_why != left:
+                warn = warn or j.packed_why
         if left:
             j.message = _i18n.tr("Downloaded, not playable: %(what)s, but %(why)s") % {"what": left, "why": warn} if warn else \
                 _i18n.tr("Downloaded, not playable: %s") % left
@@ -2531,6 +2537,35 @@ class Downloader:
             if ext == ".zip":
                 self._zip_kept_ok(j, path)
             return [path]          # cart rom in a zip the core reads directly
+        out, target = self._unpack_here(j, path, members)
+        out = self._unpack_inner(j, out, target, members)
+        try:
+            out = self._xbox_names(system, out)
+        except OSError as e:
+            _core.log("xbox %s: %r" % (j.name, e))
+            j.after_warn = j.after_warn or _i18n.tr("it couldn't be renamed for xemu")
+        # only what this download wrote is compressed: a sheet of someone else's in the same
+        # folder (a translation, another release) is never joined to it
+        wrote = {os.path.normpath(p) for p in getattr(j, "wrote", None) or []}
+        # (PS4: the game's package alone, never with its update or add-ons as one set)
+        playable = [p for p in (self._game_package if system in _pkg.PKG_SYSTEMS else self._playable_paths)(system, out)
+                    if not wrote or os.path.normpath(p) in wrote]
+        try:
+            self._convert(j, system, playable, out)
+        except Exception as e:                   # not deferred (Unpack from Games ES can't see)
+            _core.log("convert %s: %r" % (j.name, e))
+            j.after_warn = j.after_warn or _i18n.tr("it couldn't be queued for compression")
+        if not getattr(j, "defer_chd", False):   # no _post to record it: the caller does
+            j.moving = False
+            _leftovers.drop_move_markers(j.move_markers)
+        return out
+
+    def _unpack_here(self, j, path, members, inner=False):
+        """Unpack the downloaded archive path (its members listed) beside it, as the system needs, and
+        delete it once its files are in place. Returns (what it became: [its folder] or [its one top
+        entry], the folder it unpacked into). inner: an archive that came out of the download's archive
+        (_unpack_inner): its move markers join the job's."""
+        system = j.system
         bad = next((m for m in members if archive_member_outside(m)), None)
         if bad is not None:
             raise _core.RommError(outside_message(bad))
@@ -2546,7 +2581,9 @@ class Downloader:
         sysdir = os.path.dirname(path)
         # a hack or translation from a game's folder (library.inner_versions) always gets a folder of its
         # own: inside its archive it's often called what the original is, and would land on it
-        boxed = len(top) > 1 or (j.rom.get("id") or 0) < 0
+        # (and an archive holding one file of its own name, zipped twice: it would land on itself)
+        boxed = len(top) > 1 or (j.rom.get("id") or 0) < 0 \
+            or os.path.join(sysdir, next(iter(top))).lower() == os.path.normpath(path).lower()
         if boxed:
             target = os.path.join(sysdir, stem)
         else:
@@ -2580,7 +2617,7 @@ class Downloader:
             # only the files this download writes are its own (recorded, compressed, deleted later)
             owner = new_owner = True
             _core.log("UNPACK %s: %s holds other files: unpacking beside them" % (j.name, lands))
-        j.move_markers = list(before)
+        j.move_markers = (list(getattr(j, "move_markers", None) or []) if inner else []) + list(before)
         os.makedirs(target, exist_ok=True)
         self._extract(path, target, j, lands=lands, keep_existing=new_owner, keep_lands=bool(owner),
                       resumed=resumed)
@@ -2593,26 +2630,60 @@ class Downloader:
         except OSError as e:
             _core.log("UNPACK %s: archive not removed: %r" % (j.name, e))
             j.after_warn = j.after_warn or _i18n.tr("its archive couldn't be deleted")
-        try:
-            out = self._xbox_names(system, out)
-        except OSError as e:
-            _core.log("xbox %s: %r" % (j.name, e))
-            j.after_warn = j.after_warn or _i18n.tr("it couldn't be renamed for xemu")
-        # only what this download wrote is compressed: a sheet of someone else's in the same
-        # folder (a translation, another release) is never joined to it
-        wrote = {os.path.normpath(p) for p in getattr(j, "wrote", None) or []}
-        # (PS4: the game's package alone, never with its update or add-ons as one set)
-        playable = [p for p in (self._game_package if system in _pkg.PKG_SYSTEMS else self._playable_paths)(system, out)
-                    if not wrote or os.path.normpath(p) in wrote]
-        try:
-            self._convert(j, system, playable, out)
-        except Exception as e:                   # not deferred (Unpack from Games ES can't see)
-            _core.log("convert %s: %r" % (j.name, e))
-            j.after_warn = j.after_warn or _i18n.tr("it couldn't be queued for compression")
-        if not getattr(j, "defer_chd", False):   # no _post to record it: the caller does
+        return out, target
+
+    def _unpack_inner(self, j, out, target, members):
+        """The download's archive held nothing but archives (a .zip with the disc's .7z in it, a zip of
+        each disc's zip): each is unpacked in turn where it came out, by the same rules as the download
+        (kept when the system opens it as it is and it holds no disc image), one level only. One that
+        can't be unpacked, or doesn't fit with the keep-free reserve, stays as it is with a warning.
+        Returns out with each unpacked one replaced by what it became."""
+        if any(_ext_of(m) not in _core.ARCHIVE_EXTS for m in members):
+            return out
+        inner = [os.path.join(target, archive_member_path(m).replace("/", os.sep)) for m in members]
+        inner = [p for p in inner if os.path.isfile(p) and not os.path.islink(p)]
+        if not inner:
+            return out
+        j.made = list(j.made) + [p for p in inner if p not in j.made]      # a cancel takes them
+        self.save_queue()
+        for p in inner:
+            # the files before it are in place (their marker says so): closing needn't wait for this unpack
             j.moving = False
-            _leftovers.drop_move_markers(j.move_markers)
+            try:
+                got = self._list_archive(p)
+                if not got or self._accepts(j.system, _ext_of(p)) \
+                        and not any(_ext_of(m) in _core.DISC_EXTS for m in got):
+                    continue                     # the emulator opens it as it is
+                need = self._archive_bytes(p)
+                short = need + (_config.keep_free_bytes(self.cfg) or space_margin(need)) - self._free_bytes(os.path.dirname(p))
+                if short > 0:
+                    j.packed_why = getattr(j, "packed_why", None) or _i18n.tr("%(file)s stays packed: %(need)s more room is needed to unpack it") % {
+                        "file": os.path.basename(p), "need": _core.human_size(short)}
+                    continue
+                had = len(getattr(j, "wrote", None) or [])
+                now, _ = self._unpack_here(j, p, got, inner=True)
+                j.made = list(j.made) + list(j.wrote[had:])    # (as its archive was: a cancel takes them)
+                self.save_queue()
+            except (_core.RommError, NotImplementedError, RuntimeError, OSError, zipfile.BadZipFile, zlib.error,
+                    EOFError) as e:
+                if isinstance(e, Cancelled):
+                    raise
+                _core.log("UNPACK %s: %s left as it came: %r" % (j.name, os.path.basename(p), e))
+                j.packed_why = getattr(j, "packed_why", None) or _i18n.tr("its archive couldn't be unpacked: %s") % (
+                    str(e).rstrip(".") or e.__class__.__name__)
+                continue
+            if os.path.normpath(p) in {os.path.normpath(o) for o in out}:      # (else it's in a folder out has)
+                out = [x for x in out if os.path.normpath(x) != os.path.normpath(p)] + now
+        j.moving = True                          # every file is in place: recording it is waited for again
         return out
+
+    def _archive_bytes(self, path):
+        """What an archive's files add up to, unpacked (0 when it doesn't say)."""
+        if path.lower().endswith(".zip"):
+            with zipfile.ZipFile(path) as z:
+                return sum(i.file_size for i in z.infolist() if not i.is_dir())
+        res = subprocess.run([self._7z(), "l", "-slt", "-ba", path], capture_output=True, text=True, errors="replace").stdout
+        return sum(int(l[7:]) for l in res.splitlines() if l.startswith("Size = ") and l[7:].strip().isdigit())
 
     def _ours(self, j, path):
         """path is this job's own (made by it) or the app's download of this game (its record,

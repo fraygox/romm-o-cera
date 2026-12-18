@@ -558,6 +558,11 @@ read in the background; **B** stops it. **Compare again** is in the X menu.
   with Batocera's own 7z. A box that has only `7zr` (7-Zip's build for `.7z`
   alone) can't open a `.rar`: that download fails and says so. Keep such a
   game unpacked, or as a `.zip` or `.7z`, in RomM.
+- **Archives in an archive.** When a download's archive holds nothing but
+  archives (a `.zip` of each disc's `.zip`, a `.zip` holding the disc's
+  `.7z`), those are unpacked too, by the same rules: kept when the system
+  plays them as they are, never more than one level deeper. One that doesn't
+  fit with **Keep free on disk** stays packed, and the download says so.
 - An archive never unpacks over anything already there. If its name is
   already taken by a file, a link or a folder game (a `.ps3` folder, say)
   that isn't this download's, the download stops with "… is already on the
