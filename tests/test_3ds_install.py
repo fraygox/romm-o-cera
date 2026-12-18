@@ -250,6 +250,17 @@ def test_it_is_never_installed_while_a_game_runs(box, monkeypatch):
     assert os.listdir(sysdir) == [NAME] and not os.path.exists(rommlib.azahar_home())
 
 
+def test_with_no_room_for_the_install_azahar_isnt_started(box, monkeypatch):
+    real = rommlib.Downloader._free_bytes
+    os.makedirs(rommlib.SAVES_ROOT, exist_ok=True)
+    monkeypatch.setattr(rommlib.Downloader, "_free_bytes", lambda self, path: (
+        100 if os.path.normpath(path).startswith(rommlib.SAVES_ROOT) else real(self, path)))
+    d, j, sysdir = _download(build_cia())
+    assert os.listdir(sysdir) == [NAME] and not os.path.exists(rommlib.azahar_home())
+    assert j.not_playable and "more room is needed to install it" in j.warn, j.message
+    assert not os.path.exists(os.path.join(rommlib.DATA_DIR, "azahar.json"))
+
+
 def test_a_link_name_thats_taken_is_left_and_said(box):
     sysdir = os.path.join(rommlib.ROMS_ROOT, "3ds")
     os.makedirs(sysdir)

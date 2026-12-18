@@ -2666,6 +2666,16 @@ class Downloader:
         nolink = _i18n.tr("this drive can't hold the link that starts it, so Azahar didn't install it")
         if not _azahar.azahar_one_drive(os.path.dirname(link)):
             return results, nolink
+        # room for the copy Azahar makes of it (the .cia stays), beside the reserve
+        size = os.path.getsize(cia)
+        need = size + (_config.keep_free_bytes(self.cfg) or space_margin(size))
+        there = _azahar.azahar_titles()
+        while not os.path.isdir(there) and there != os.path.dirname(there):
+            there = os.path.dirname(there)
+        free = self._free_bytes(there)
+        if free < need:
+            return results, _i18n.tr("Azahar couldn't install it (%s)") % (
+                _i18n.tr("%s more room is needed to install it") % _core.human_size(need - free))
         j.message = _i18n.tr("Installing it in Azahar")
         if not _azahar.azahar_wait(j.cancel.is_set):
             _core.log("azahar %s: not installed now (a game runs, the app is closing, or ES doesn't answer)" % j.name)

@@ -676,7 +676,8 @@ itself as soon as it's downloaded, with no window and nothing to press:
   nothing is installed and the download says so.
 
 When it isn't installed for you (the setting is off, the drive can't hold the
-link, Azahar refused the file, or the game is more than one `.cia`), Activity shows the download as **Not playable**
+link, there's no room for the installed copy beside **Keep free on disk**,
+Azahar refused the file, or the game is more than one `.cia`), Activity shows the download as **Not playable**
 with the reason, and you can install it by hand: start the `.cia` from
 EmulationStation (or with **Play now**), say Yes when Azahar asks, and open the
 game from Azahar's own list, under Installed Titles (the right stick moves the
