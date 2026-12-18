@@ -888,6 +888,10 @@ msgid "download hours: %s"
 msgstr ""
 
 #: rbui/app.py
+msgid "installed through RPCS3 in %s"
+msgstr ""
+
+#: rbui/app.py
 msgid "paused (Activity, {X} Actions resumes)"
 msgstr ""
 
@@ -9270,6 +9274,14 @@ msgid "3DS to .zcci"
 msgstr ""
 
 #: romm/config.py
+msgid "A 3DS game kept as a .cia is an installer. Azahar installs a decrypted one once it's downloaded, and EmulationStation lists the installed game. The .cia stays, hidden from the list. Deleting the game removes what was installed and keeps its saves."
+msgstr ""
+
+#: romm/config.py
+msgid "A PSN game you download is installed into RPCS3 and gets the file EmulationStation starts it by; a PS3 game's update and DLC in RomM can come with it. Needs Batocera 44. Never replaces a file RPCS3 already had. Off, packages stay as they are."
+msgstr ""
+
+#: romm/config.py
 msgid "A PlayStation, Xbox or Nintendo controller shows the theme made for it instead of yours. High contrast and Custom are always kept."
 msgstr ""
 
@@ -9316,6 +9328,10 @@ msgstr ""
 
 #: romm/config.py
 msgid "As downloads finish; problems always show"
+msgstr ""
+
+#: romm/config.py
+msgid "Azahar installs them as they arrive"
 msgstr ""
 
 #: romm/config.py
@@ -9572,6 +9588,14 @@ msgid "In RomM's web page, a game's menu can send it to this box: it downloads h
 msgstr ""
 
 #: romm/config.py
+msgid "Install 3DS .cia games"
+msgstr ""
+
+#: romm/config.py
+msgid "Install PS3 packages"
+msgstr ""
+
+#: romm/config.py
 msgid "Install from RomM's web page"
 msgstr ""
 
@@ -9666,6 +9690,10 @@ msgstr ""
 
 #: romm/config.py
 msgid "PS3 games as folders"
+msgstr ""
+
+#: romm/config.py
+msgid "PSN games, updates and DLC, through RPCS3"
 msgstr ""
 
 #: romm/config.py
@@ -10135,6 +10163,10 @@ msgid "it can't be told until the file is here"
 msgstr ""
 
 #: romm/convert.py
+msgid "it's in Azahar already: open it from Azahar's list"
+msgstr ""
+
+#: romm/convert.py
 msgid "it's queued: it plays once it's unpacked"
 msgstr ""
 
@@ -10356,6 +10388,10 @@ msgstr ""
 msgid "%(file)s stays packed: %(why)s"
 msgstr ""
 
+#: romm/downloader.py
+msgid "%(file)s wasn't installed: %(why)s"
+msgstr ""
+
 #: romm/downloader.py rbui/draw.py
 msgid "%(game)s (Disc %(disc)d)"
 msgstr ""
@@ -10381,6 +10417,10 @@ msgid "%s is already on the box under that name and isn't this download's; not u
 msgstr ""
 
 #: romm/downloader.py
+msgid "%s is already there, so this PSN game has no file to start it"
+msgstr ""
+
+#: romm/downloader.py
 msgid "%s is already there, so this digital game has no file to start it"
 msgstr ""
 
@@ -10394,6 +10434,10 @@ msgstr ""
 
 #: romm/downloader.py
 msgid "%s is in the way of the archive's folder"
+msgstr ""
+
+#: romm/downloader.py
+msgid "%s more room is needed to install it"
 msgstr ""
 
 #: romm/downloader.py
@@ -10414,6 +10458,10 @@ msgstr ""
 
 #: romm/downloader.py
 msgid "Archive listing interrupted (%s)."
+msgstr ""
+
+#: romm/downloader.py
+msgid "Azahar couldn't install it (%s)"
 msgstr ""
 
 #: romm/downloader.py rbui/screens/downloads.py
@@ -10461,6 +10509,18 @@ msgid "Failed"
 msgstr ""
 
 #: romm/downloader.py
+msgid "Installing it in Azahar"
+msgstr ""
+
+#: romm/downloader.py
+msgid "Installing it through RPCS3"
+msgstr ""
+
+#: romm/downloader.py
+msgid "Installing its update and DLC through RPCS3"
+msgstr ""
+
+#: romm/downloader.py
 msgid "It's a .rar archive, and this Batocera has no 7z that opens one: store the game unpacked, or as a .zip or .7z, in RomM"
 msgstr ""
 
@@ -10470,6 +10530,10 @@ msgstr ""
 
 #: romm/downloader.py rbui/screens/downloads.py rbui/screens/installed.py
 msgid "Queued"
+msgstr ""
+
+#: romm/downloader.py
+msgid "RPCS3 installed nothing to start from %s"
 msgstr ""
 
 #: romm/downloader.py rbui/screens/downloads.py
@@ -10605,6 +10669,10 @@ msgid "it has no dosbox.bat naming its program, so it opens at a DOS prompt"
 msgstr ""
 
 #: romm/downloader.py
+msgid "its .psn file couldn't be written"
+msgstr ""
+
+#: romm/downloader.py
 msgid "its .xbox360 file couldn't be written"
 msgstr ""
 
@@ -10654,6 +10722,10 @@ msgstr ""
 
 #: romm/downloader.py
 msgid "the old copy is still there"
+msgstr ""
+
+#: romm/downloader.py
+msgid "this drive can't hold the link that starts it, so Azahar didn't install it"
 msgstr ""
 
 #: romm/es.py
@@ -10713,6 +10785,10 @@ msgid "Update and {:,} DLC"
 msgid_plural "Update and {:,} DLC"
 msgstr[0] ""
 msgstr[1] ""
+
+#: romm/extras.py romm/rpcs3.py
+msgid "is in RPCS3 already (%s)"
+msgstr ""
 
 #: romm/extras.py
 msgid "is in xenia already (%s)"
@@ -11151,6 +11227,26 @@ msgstr ""
 
 #: romm/remote.py
 msgid "this system has no services: it runs until the box restarts, then once the app has been opened"
+msgstr ""
+
+#: romm/rpcs3.py
+msgid "RPCS3 couldn't be started (%s)"
+msgstr ""
+
+#: romm/rpcs3.py
+msgid "RPCS3 left no log"
+msgstr ""
+
+#: romm/rpcs3.py
+msgid "RPCS3 says: %s"
+msgstr ""
+
+#: romm/rpcs3.py
+msgid "RPCS3 took too long (a slow or failing drive?)"
+msgstr ""
+
+#: romm/rpcs3.py
+msgid "RPCS3's log doesn't say it was installed"
 msgstr ""
 
 #: romm/stfs.py rbui/screens/unseen.py

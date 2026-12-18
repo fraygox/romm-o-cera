@@ -870,6 +870,10 @@ msgid "download hours: %s"
 msgstr "下载时段：%s"
 
 #: rbui/app.py
+msgid "installed through RPCS3 in %s"
+msgstr "已通过 RPCS3 安装到 %s"
+
+#: rbui/app.py
 msgid "paused (Activity, {X} Actions resumes)"
 msgstr "已暂停（在“任务”按 {X} 操作可继续）"
 
@@ -9026,6 +9030,14 @@ msgid "3DS to .zcci"
 msgstr "3DS 转 .zcci"
 
 #: romm/config.py
+msgid "A 3DS game kept as a .cia is an installer. Azahar installs a decrypted one once it's downloaded, and EmulationStation lists the installed game. The .cia stays, hidden from the list. Deleting the game removes what was installed and keeps its saves."
+msgstr "保存为 .cia 的 3DS 游戏是安装包。已解密的 .cia 下载完成后由 Azahar 安装，EmulationStation 会列出已安装的游戏。.cia 会保留，但在列表中隐藏。删除游戏会移除已安装的内容，并保留其存档。"
+
+#: romm/config.py
+msgid "A PSN game you download is installed into RPCS3 and gets the file EmulationStation starts it by; a PS3 game's update and DLC in RomM can come with it. Needs Batocera 44. Never replaces a file RPCS3 already had. Off, packages stay as they are."
+msgstr "下载的 PSN 游戏会安装到 RPCS3，并生成 EmulationStation 用来启动它的文件；RomM 中 PS3 游戏的更新和 DLC 可以一并安装。需要 Batocera 44。绝不会替换 RPCS3 已有的文件。关闭后，安装包保持原样。"
+
+#: romm/config.py
 msgid "A PlayStation, Xbox or Nintendo controller shows the theme made for it instead of yours. High contrast and Custom are always kept."
 msgstr "PlayStation、Xbox 或任天堂手柄会显示为它专门设计的主题，而不是你选的主题。“高对比度”和“自定义”始终保持不变。"
 
@@ -9073,6 +9085,10 @@ msgstr "任何时间"
 #: romm/config.py
 msgid "As downloads finish; problems always show"
 msgstr "下载完成时提示；问题始终显示"
+
+#: romm/config.py
+msgid "Azahar installs them as they arrive"
+msgstr "Azahar 会在文件到达时安装"
 
 #: romm/config.py
 msgid "Brings each game's PDF manual from RomM; it opens from the game's menu in EmulationStation."
@@ -9328,6 +9344,14 @@ msgid "In RomM's web page, a game's menu can send it to this box: it downloads h
 msgstr "在 RomM 的网页上，游戏菜单可以把它发送到本机：像你亲自选的一样下载到这里，RomM 会收到结果。需要本机已用扫码配对（扫码配对）。"
 
 #: romm/config.py
+msgid "Install 3DS .cia games"
+msgstr "安装 3DS .cia 游戏"
+
+#: romm/config.py
+msgid "Install PS3 packages"
+msgstr "安装 PS3 安装包"
+
+#: romm/config.py
 msgid "Install from RomM's web page"
 msgstr "从 RomM 网页安装"
 
@@ -9423,6 +9447,10 @@ msgstr "来自 RomM 的 PDF，在 ES 的游戏菜单里"
 #: romm/config.py
 msgid "PS3 games as folders"
 msgstr "PS3 游戏转为文件夹"
+
+#: romm/config.py
+msgid "PSN games, updates and DLC, through RPCS3"
+msgstr "PSN 游戏、更新和 DLC，通过 RPCS3"
 
 #: romm/config.py
 msgid "Packed smaller; Batocera opens it at launch"
@@ -9891,6 +9919,10 @@ msgid "it can't be told until the file is here"
 msgstr "文件到位之前无法判断"
 
 #: romm/convert.py
+msgid "it's in Azahar already: open it from Azahar's list"
+msgstr "已在 Azahar 中：请从 Azahar 的列表打开"
+
+#: romm/convert.py
 msgid "it's queued: it plays once it's unpacked"
 msgstr "已排队：解包后即可游玩"
 
@@ -10112,6 +10144,10 @@ msgstr "%(file)s 保持打包状态：解包还需要 %(need)s 空间"
 msgid "%(file)s stays packed: %(why)s"
 msgstr "%(file)s 保持打包状态：%(why)s"
 
+#: romm/downloader.py
+msgid "%(file)s wasn't installed: %(why)s"
+msgstr "%(file)s 未能安装：%(why)s"
+
 #: romm/downloader.py rbui/draw.py
 msgid "%(game)s (Disc %(disc)d)"
 msgstr "%(game)s（光盘 %(disc)d）"
@@ -10137,6 +10173,10 @@ msgid "%s is already on the box under that name and isn't this download's; not u
 msgstr "%s 已在本机上用了这个名字，且不是这次下载的；不会覆盖解包。请移走或改名，然后重试"
 
 #: romm/downloader.py
+msgid "%s is already there, so this PSN game has no file to start it"
+msgstr "%s 已存在，所以这个 PSN 游戏没有可用来启动的文件"
+
+#: romm/downloader.py
 msgid "%s is already there, so this digital game has no file to start it"
 msgstr "%s 已存在，因此这款数字版游戏没有可启动的文件"
 
@@ -10151,6 +10191,10 @@ msgstr "%s 挡住了压缩包里的文件"
 #: romm/downloader.py
 msgid "%s is in the way of the archive's folder"
 msgstr "%s 挡住了压缩包里的文件夹"
+
+#: romm/downloader.py
+msgid "%s more room is needed to install it"
+msgstr "安装还需要 %s 空间"
 
 #: romm/downloader.py
 msgid "%s on the box is a link the app didn't make; not writing through it. Move or remove it, then try again"
@@ -10171,6 +10215,10 @@ msgstr "7z 解压失败（rc %d）"
 #: romm/downloader.py
 msgid "Archive listing interrupted (%s)."
 msgstr "列出压缩包内容时中断（%s）。"
+
+#: romm/downloader.py
+msgid "Azahar couldn't install it (%s)"
+msgstr "Azahar 无法安装（%s）"
 
 #: romm/downloader.py rbui/screens/downloads.py
 msgid "Cancelled"
@@ -10217,6 +10265,18 @@ msgid "Failed"
 msgstr "失败"
 
 #: romm/downloader.py
+msgid "Installing it in Azahar"
+msgstr "正在 Azahar 中安装"
+
+#: romm/downloader.py
+msgid "Installing it through RPCS3"
+msgstr "正在通过 RPCS3 安装"
+
+#: romm/downloader.py
+msgid "Installing its update and DLC through RPCS3"
+msgstr "正在通过 RPCS3 安装其更新和 DLC"
+
+#: romm/downloader.py
 msgid "It's a .rar archive, and this Batocera has no 7z that opens one: store the game unpacked, or as a .zip or .7z, in RomM"
 msgstr "这是 .rar 压缩包，而这台 Batocera 没有能打开它的 7z：请在 RomM 中以解包后的形式，或以 .zip 或 .7z 存放这款游戏"
 
@@ -10227,6 +10287,10 @@ msgstr "已暂停"
 #: romm/downloader.py rbui/screens/downloads.py rbui/screens/installed.py
 msgid "Queued"
 msgstr "已排队"
+
+#: romm/downloader.py
+msgid "RPCS3 installed nothing to start from %s"
+msgstr "RPCS3 没有安装任何可从 %s 启动的内容"
 
 #: romm/downloader.py rbui/screens/downloads.py
 msgid "Ready to play"
@@ -10361,6 +10425,10 @@ msgid "it has no dosbox.bat naming its program, so it opens at a DOS prompt"
 msgstr "它没有指明其程序的 dosbox.bat，所以会停在 DOS 提示符"
 
 #: romm/downloader.py
+msgid "its .psn file couldn't be written"
+msgstr "无法写入其 .psn 文件"
+
+#: romm/downloader.py
 msgid "its .xbox360 file couldn't be written"
 msgstr "无法写入它的 .xbox360 文件"
 
@@ -10411,6 +10479,10 @@ msgstr "下载的文件已损坏（不是可读取的 zip）"
 #: romm/downloader.py
 msgid "the old copy is still there"
 msgstr "旧副本仍在"
+
+#: romm/downloader.py
+msgid "this drive can't hold the link that starts it, so Azahar didn't install it"
+msgstr "这个驱动器放不下用来启动它的链接，所以 Azahar 没有安装"
 
 #: romm/es.py
 msgid "%(what)s, but %(why)s"
@@ -10466,6 +10538,10 @@ msgstr "更新"
 msgid "Update and {:,} DLC"
 msgid_plural "Update and {:,} DLC"
 msgstr[0] "更新和 {:,} 个 DLC"
+
+#: romm/extras.py romm/rpcs3.py
+msgid "is in RPCS3 already (%s)"
+msgstr "已在 RPCS3 中 (%s)"
 
 #: romm/extras.py
 msgid "is in xenia already (%s)"
@@ -10903,6 +10979,26 @@ msgstr "一个游戏"
 #: romm/remote.py
 msgid "this system has no services: it runs until the box restarts, then once the app has been opened"
 msgstr "此系统没有服务功能：会运行到本机重启为止，之后需打开一次应用才会继续"
+
+#: romm/rpcs3.py
+msgid "RPCS3 couldn't be started (%s)"
+msgstr "无法启动 RPCS3（%s）"
+
+#: romm/rpcs3.py
+msgid "RPCS3 left no log"
+msgstr "RPCS3 没有留下日志"
+
+#: romm/rpcs3.py
+msgid "RPCS3 says: %s"
+msgstr "RPCS3 提示：%s"
+
+#: romm/rpcs3.py
+msgid "RPCS3 took too long (a slow or failing drive?)"
+msgstr "RPCS3 耗时过长（驱动器慢或有故障？）"
+
+#: romm/rpcs3.py
+msgid "RPCS3's log doesn't say it was installed"
+msgstr "RPCS3 的日志没有说明已安装"
 
 #: romm/stfs.py rbui/screens/unseen.py
 msgid "can't be read (%s)"

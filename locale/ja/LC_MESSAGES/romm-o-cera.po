@@ -870,6 +870,10 @@ msgid "download hours: %s"
 msgstr "ダウンロード時間帯: %s"
 
 #: rbui/app.py
+msgid "installed through RPCS3 in %s"
+msgstr "%sにRPCS3でインストール済み"
+
+#: rbui/app.py
 msgid "paused (Activity, {X} Actions resumes)"
 msgstr "一時停止中（アクティビティで{X} アクションを押すと再開）"
 
@@ -9026,6 +9030,14 @@ msgid "3DS to .zcci"
 msgstr "3DSを.zcciに"
 
 #: romm/config.py
+msgid "A 3DS game kept as a .cia is an installer. Azahar installs a decrypted one once it's downloaded, and EmulationStation lists the installed game. The .cia stays, hidden from the list. Deleting the game removes what was installed and keeps its saves."
+msgstr ".ciaのまま保存した3DSゲームはインストーラーです。復号済みの.ciaは、ダウンロードが終わるとAzaharがインストールし、インストールされたゲームがEmulationStationに表示されます。.ciaは残り、一覧では非表示になります。ゲームを削除すると、インストールされたものは削除され、セーブデータは残ります。"
+
+#: romm/config.py
+msgid "A PSN game you download is installed into RPCS3 and gets the file EmulationStation starts it by; a PS3 game's update and DLC in RomM can come with it. Needs Batocera 44. Never replaces a file RPCS3 already had. Off, packages stay as they are."
+msgstr "ダウンロードしたPSNゲームはRPCS3にインストールされ、EmulationStationが起動に使うファイルが作られます。RomMにあるPS3ゲームのアップデートとDLCも一緒に入れられます。Batocera 44が必要です。RPCS3にすでにあるファイルは置き換えません。オフにすると、パッケージはそのままです。"
+
+#: romm/config.py
 msgid "A PlayStation, Xbox or Nintendo controller shows the theme made for it instead of yours. High contrast and Custom are always kept."
 msgstr "PlayStation、Xbox、Nintendoのコントローラーでは、選んだテーマの代わりにそれ専用のテーマを表示します。ハイコントラストとカスタムは常にそのまま使います。"
 
@@ -9073,6 +9085,10 @@ msgstr "いつでも"
 #: romm/config.py
 msgid "As downloads finish; problems always show"
 msgstr "ダウンロード完了ごと。問題は常に表示"
+
+#: romm/config.py
+msgid "Azahar installs them as they arrive"
+msgstr "届いたらAzaharがインストールします"
 
 #: romm/config.py
 msgid "Brings each game's PDF manual from RomM; it opens from the game's menu in EmulationStation."
@@ -9328,6 +9344,14 @@ msgid "In RomM's web page, a game's menu can send it to this box: it downloads h
 msgstr "RomMのWebページでは、ゲームのメニューからこの本体に送れます。自分で選んだときと同じようにダウンロードされ、結果はRomMに伝わります。スキャンするコードでのペアリング（コードをスキャンしてペアリング）が必要です。"
 
 #: romm/config.py
+msgid "Install 3DS .cia games"
+msgstr "3DSの.ciaゲームをインストール"
+
+#: romm/config.py
+msgid "Install PS3 packages"
+msgstr "PS3パッケージをインストール"
+
+#: romm/config.py
 msgid "Install from RomM's web page"
 msgstr "RomMのWebページからインストール"
 
@@ -9423,6 +9447,10 @@ msgstr "RomMのPDF。ESのゲームメニューで開く"
 #: romm/config.py
 msgid "PS3 games as folders"
 msgstr "PS3ゲームをフォルダに"
+
+#: romm/config.py
+msgid "PSN games, updates and DLC, through RPCS3"
+msgstr "PSNのゲーム、アップデート、DLC(RPCS3経由)"
 
 #: romm/config.py
 msgid "Packed smaller; Batocera opens it at launch"
@@ -9891,6 +9919,10 @@ msgid "it can't be told until the file is here"
 msgstr "ファイルが届くまで判別できません"
 
 #: romm/convert.py
+msgid "it's in Azahar already: open it from Azahar's list"
+msgstr "すでにAzaharにあります。Azaharの一覧から開いてください"
+
+#: romm/convert.py
 msgid "it's queued: it plays once it's unpacked"
 msgstr "キュー待ち: 解凍後にプレイできます"
 
@@ -10112,6 +10144,10 @@ msgstr "%(file)sはパックされたままです: 解凍にはあと%(need)sの
 msgid "%(file)s stays packed: %(why)s"
 msgstr "%(file)sはパックされたままです: %(why)s"
 
+#: romm/downloader.py
+msgid "%(file)s wasn't installed: %(why)s"
+msgstr "%(file)sをインストールできませんでした: %(why)s"
+
 #: romm/downloader.py rbui/draw.py
 msgid "%(game)s (Disc %(disc)d)"
 msgstr "%(game)s（ディスク%(disc)d）"
@@ -10137,6 +10173,10 @@ msgid "%s is already on the box under that name and isn't this download's; not u
 msgstr "%sは既にその名前で本体にあり、このダウンロードのものではないため、上書きして解凍しません。移動または名前を変更してから、もう一度試してください"
 
 #: romm/downloader.py
+msgid "%s is already there, so this PSN game has no file to start it"
+msgstr "%sがすでにあるため、このPSNゲームには起動用のファイルがありません"
+
+#: romm/downloader.py
 msgid "%s is already there, so this digital game has no file to start it"
 msgstr "%sが既にあるため、このダウンロード版ゲームには起動するファイルがありません"
 
@@ -10151,6 +10191,10 @@ msgstr "%sがあるため、アーカイブのファイルを置けません"
 #: romm/downloader.py
 msgid "%s is in the way of the archive's folder"
 msgstr "%sがあるため、アーカイブのフォルダを置けません"
+
+#: romm/downloader.py
+msgid "%s more room is needed to install it"
+msgstr "インストールするには、あと%sの空き容量が必要です"
 
 #: romm/downloader.py
 msgid "%s on the box is a link the app didn't make; not writing through it. Move or remove it, then try again"
@@ -10171,6 +10215,10 @@ msgstr "7zの解凍に失敗しました (rc %d)"
 #: romm/downloader.py
 msgid "Archive listing interrupted (%s)."
 msgstr "アーカイブの一覧取得が中断されました（%s）。"
+
+#: romm/downloader.py
+msgid "Azahar couldn't install it (%s)"
+msgstr "Azaharでインストールできませんでした(%s)"
 
 #: romm/downloader.py rbui/screens/downloads.py
 msgid "Cancelled"
@@ -10217,6 +10265,18 @@ msgid "Failed"
 msgstr "失敗"
 
 #: romm/downloader.py
+msgid "Installing it in Azahar"
+msgstr "Azaharにインストール中"
+
+#: romm/downloader.py
+msgid "Installing it through RPCS3"
+msgstr "RPCS3でインストール中"
+
+#: romm/downloader.py
+msgid "Installing its update and DLC through RPCS3"
+msgstr "アップデートとDLCをRPCS3でインストール中"
+
+#: romm/downloader.py
 msgid "It's a .rar archive, and this Batocera has no 7z that opens one: store the game unpacked, or as a .zip or .7z, in RomM"
 msgstr ".rarアーカイブですが、このBatoceraにはそれを開ける7zがありません。RomMには解凍した状態か、.zipまたは.7zで保存してください"
 
@@ -10227,6 +10287,10 @@ msgstr "一時停止中"
 #: romm/downloader.py rbui/screens/downloads.py rbui/screens/installed.py
 msgid "Queued"
 msgstr "キュー待ち"
+
+#: romm/downloader.py
+msgid "RPCS3 installed nothing to start from %s"
+msgstr "RPCS3は%sから起動できるものをインストールしませんでした"
 
 #: romm/downloader.py rbui/screens/downloads.py
 msgid "Ready to play"
@@ -10361,6 +10425,10 @@ msgid "it has no dosbox.bat naming its program, so it opens at a DOS prompt"
 msgstr "プログラムを指定するdosbox.batがないため、DOSプロンプトで開きます"
 
 #: romm/downloader.py
+msgid "its .psn file couldn't be written"
+msgstr ".psnファイルを書き込めませんでした"
+
+#: romm/downloader.py
 msgid "its .xbox360 file couldn't be written"
 msgstr ".xbox360ファイルを書き込めませんでした"
 
@@ -10411,6 +10479,10 @@ msgstr "ダウンロードが破損しています（読み取れるzipではあ
 #: romm/downloader.py
 msgid "the old copy is still there"
 msgstr "古いコピーがまだ残っています"
+
+#: romm/downloader.py
+msgid "this drive can't hold the link that starts it, so Azahar didn't install it"
+msgstr "このドライブには起動用のリンクを置けないため、Azaharはインストールしませんでした"
 
 #: romm/es.py
 msgid "%(what)s, but %(why)s"
@@ -10466,6 +10538,10 @@ msgstr "アップデート"
 msgid "Update and {:,} DLC"
 msgid_plural "Update and {:,} DLC"
 msgstr[0] "アップデートとDLC{:,}件"
+
+#: romm/extras.py romm/rpcs3.py
+msgid "is in RPCS3 already (%s)"
+msgstr "すでにRPCS3にあります(%s)"
 
 #: romm/extras.py
 msgid "is in xenia already (%s)"
@@ -10903,6 +10979,26 @@ msgstr "ゲーム"
 #: romm/remote.py
 msgid "this system has no services: it runs until the box restarts, then once the app has been opened"
 msgstr "このシステムにはサービス機能がありません。本体を再起動するまで動作し、その後はアプリを一度開くと再開します"
+
+#: romm/rpcs3.py
+msgid "RPCS3 couldn't be started (%s)"
+msgstr "RPCS3を起動できませんでした(%s)"
+
+#: romm/rpcs3.py
+msgid "RPCS3 left no log"
+msgstr "RPCS3のログが残っていません"
+
+#: romm/rpcs3.py
+msgid "RPCS3 says: %s"
+msgstr "RPCS3のメッセージ: %s"
+
+#: romm/rpcs3.py
+msgid "RPCS3 took too long (a slow or failing drive?)"
+msgstr "RPCS3に時間がかかりすぎました(ドライブが遅いか、故障?)"
+
+#: romm/rpcs3.py
+msgid "RPCS3's log doesn't say it was installed"
+msgstr "RPCS3のログにインストールされたとは書かれていません"
 
 #: romm/stfs.py rbui/screens/unseen.py
 msgid "can't be read (%s)"
