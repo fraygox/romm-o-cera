@@ -505,10 +505,11 @@ read in the background; **B** stops it. **Compare again** is in the X menu.
   downloads as a game of its own). Only systems whose EmulationStation list
   takes `.m3u` get a playlist (Amiga, C64, MSX, Atari ST and 8-bit, Amstrad CPC,
   PC-88/98, X68000, FM Towns, DOS...); on the others the discs stay separate.
-- **Games RomM keeps as a folder** (a DOS, Windows, ScummVM or EasyRPG game)
-  are named so EmulationStation lists them: `Game.pc` for DOS and Windows,
+- **Games RomM keeps as a folder** (a DOS, Windows, ScummVM, EasyRPG or PS3
+  game) are named so EmulationStation lists them: `Game.pc` for DOS and Windows,
   `Game.scummvm`, `Game.easyrpg` (EasyRPG only for a folder that holds
-  `RPG_RT.ldb`). The rename is of the folder the download made, and only when
+  `RPG_RT.ldb`), `Game.ps3` (PS3 only for a disc's folder, one that holds
+  `PS3_GAME/USRDIR/EBOOT.BIN`; see [PS3 games](ps3.md#game-folders-psn-games-updates-and-dlc)). The rename is of the folder the download made, and only when
   every file in it is one the download wrote; with your own files in it, or the
   new name taken, it stays as it is and the finished download says so. The game
   is found, checked and deleted under the new name; folders downloaded before

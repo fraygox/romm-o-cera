@@ -2373,8 +2373,8 @@ class Downloader:
     }
 
     def _es_folder_names(self, j, results):
-        """A game folder under the name ES lists: "Game/" -> "Game.pc" (dos, windows), "Game.scummvm", "Game.easyrpg"
-        (library.FOLDER_NAMES). Only a folder directly in roms/<system> whose every file this job wrote (never one
+        """A game folder under the name ES lists: "Game/" -> "Game.pc" (dos, windows), "Game.scummvm", "Game.easyrpg",
+        a PS3 disc's "Game.ps3" (library.FOLDER_NAMES). Only a folder directly in roms/<system> whose every file this job wrote (never one
         holding the owner's files), named without an ending ES lists, and where the new name is free. Returns
         (results, a warning or None): the warning says what a folder still needs, or why it couldn't be named."""
         ending = _library.FOLDER_NAMES.get(j.system)
@@ -2394,6 +2394,9 @@ class Downloader:
             if j.system == "easyrpg" and not any(f.lower() == "rpg_rt.ldb" for f in os.listdir(p)):
                 out.append(r)                  # (EasyRPG's game folder is the one holding RPG_RT.ldb)
                 continue
+            if j.system == "ps3" and not os.path.isfile(os.path.join(p, _ps3.PS3_EBOOT)):
+                out.append(r)                  # (RPCS3 boots a .ps3 folder's PS3_GAME/USRDIR/EBOOT.BIN: a disc's
+                continue                       # folder; a PSN game's isn't one, not_unpacked says so)
             if not files or any(f not in wrote for f in files):
                 out.append(r)
                 warn = warn or _i18n.tr("its folder holds other files, so it wasn't renamed to %s for EmulationStation") \

@@ -60,9 +60,9 @@ FOLDER_GAME_SYSTEMS = {"ps3", "psvita", "xbox360", "wiiu", "switch", "windows", 
 
 # Systems whose games are folders ES lists only when the folder's name ends in the system's own
 # ending (Batocera 44 es_systems.cfg: dos lists .pc/.dos, windows .pc/.wine, scummvm .scummvm,
-# easyrpg .easyrpg; a plain folder of files isn't a game there). A downloaded folder takes it
-# (Downloader._es_folder_names): the app finds, checks and deletes it under that name.
-FOLDER_NAMES = {"dos": ".pc", "windows": ".pc", "scummvm": ".scummvm", "easyrpg": ".easyrpg"}
+# easyrpg .easyrpg, ps3 .ps3 for a disc's PS3_GAME folder; a plain folder of files isn't a game there).
+# A downloaded folder takes it (Downloader._es_folder_names): the app finds, checks and deletes it under that name.
+FOLDER_NAMES = {"dos": ".pc", "windows": ".pc", "scummvm": ".scummvm", "easyrpg": ".easyrpg", "ps3": ".ps3"}
 
 
 def in_progress_name(name):
