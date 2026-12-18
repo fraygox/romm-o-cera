@@ -548,8 +548,8 @@ def _ps3_merge(rom, src, staged, base):
     with no version of its own (DLC) keeps the PARAM.SFO that's there. A file there that isn't the app's
     is never replaced: one with the same bytes stays as it is, any other refuses the whole package before
     anything moves (Rpcs3Error). What's about to move is recorded first, by the signature it keeps across
-    the move, so Remove knows every file even when the box goes off half way. Returns the title folders
-    that now hold it."""
+    the move, so Remove knows every file even when the box goes off half way; that the package is
+    installed is recorded last, once all of it is in. Returns the title folders that now hold it."""
     rid, src, games = str(rom["id"]), os.path.normpath(src), _rpcs3.rpcs3_games()
     with _lock:
         got = _load()
@@ -600,36 +600,30 @@ def _ps3_merge(rom, src, staged, base):
         files, was = dict(rec.get("files") or {}), {}
         taken = dict((got.get(other) or {}).get("files") or {})
         for s, d in moves:
-            for owner in (files, taken):
-                if d in owner and os.path.lexists(d):
+            # the file it replaces, as it is there now (an earlier move the box went off during never
+            # replaced it: its signature is still under that record's "was")
+            for owner in (rec.get("was") or {}, (got.get(other) or {}).get("was") or {}, taken, files):
+                if d in owner and os.path.lexists(d) and (d not in was or owner[d] == _sig(d)):
                     was[d] = owner[d]
             taken.pop(d, None)
             files[d] = _sig(s)
-        before = (rec.get("unpacked") or {}).get(src)
-        to = os.path.normpath(os.path.join(games, staged["title_id"]))
+        # before anything moves, only what undoing it needs: the files and the ones they replace. That
+        # the package is installed ("unpacked") is written once every file is in: a box that goes off
+        # half way leaves an update that isn't said to be there (Get, which moves the rest in)
         got[key] = dict(rec, name=rom.get("name") or rec.get("name"), files=files, was=was,
-                        dirs=sorted(set(rec.get("dirs") or []) | dirs),
-                        unpacked=dict(rec.get("unpacked") or {}, **{src: to}))
+                        dirs=sorted(set(rec.get("dirs") or []) | dirs))
         if got.get(other):
             got[other] = dict(got[other], files=taken)
         os.makedirs(os.path.dirname(_store_path()), exist_ok=True)
         _core.atomic_write_json(_store_path(), got)
-        try:
-            for d in sorted(dirs, key=len):
-                os.makedirs(d, exist_ok=True)
-            for s, d in moves:
-                os.replace(s, d)
-        except OSError:
-            got = _load()                         # what did move stays recorded; it isn't said to be installed
-            rec = got.get(key) or {}
-            unpacked = {k: v for k, v in (rec.get("unpacked") or {}).items() if k != src}
-            if before is not None:
-                unpacked[src] = before
-            got[key] = dict(rec, unpacked=unpacked)
-            _core.atomic_write_json(_store_path(), got)
-            raise
+        for d in sorted(dirs, key=len):
+            os.makedirs(d, exist_ok=True)
+        for s, d in moves:
+            os.replace(s, d)
         got = _load()
-        got[key] = {k: v for k, v in (got.get(key) or {}).items() if k != "was"}
+        rec = {k: v for k, v in (got.get(key) or {}).items() if k != "was"}
+        to = os.path.normpath(os.path.join(games, staged["title_id"]))
+        got[key] = dict(rec, unpacked=dict(rec.get("unpacked") or {}, **{src: to}))
         _core.atomic_write_json(_store_path(), got)
     _core.log("RPCS3 %s -> %s (%d files moved in)" % (os.path.basename(src), ", ".join(into), len(moves)))
     return into

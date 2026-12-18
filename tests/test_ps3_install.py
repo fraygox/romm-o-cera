@@ -274,6 +274,44 @@ def test_a_file_being_replaced_when_the_box_went_off_is_still_the_apps(rpcs3):
     assert not os.path.exists(_game())
 
 
+def test_an_update_cut_off_while_moving_in_isnt_said_to_be_installed(rpcs3, monkeypatch):
+    paths = _extras({"update/up.pkg": UP1})
+    real, moved = os.replace, []
+
+    class Cut(BaseException):
+        """The box going off."""
+
+    def replace(s, d):
+        if rommlib.RPCS3_STAGING in s and rommlib.rpcs3_games() in d:
+            moved.append(d)
+            if len(moved) == 2:
+                raise Cut()
+        return real(s, d)
+    monkeypatch.setattr(os, "replace", replace)
+    with pytest.raises(Cut):
+        rommlib.install_ps3(ROM, paths)
+    monkeypatch.setattr(os, "replace", real)
+    assert len(_tree(_game())) == 1 and os.path.isfile(paths[0])
+    assert not rommlib.extras_have(ROM, paths[0])          # Get, not Remove: it isn't all in
+    assert moved[0] in _store()["5"]["files"]               # what did move is known as the app's
+    more = _extras({"update/up2.pkg": UP2})                 # and a second cut, one file later, loses none
+    del moved[:]
+    monkeypatch.setattr(os, "replace", replace)
+    with pytest.raises(Cut):
+        rommlib.install_ps3(ROM, more)
+    monkeypatch.setattr(os, "replace", real)
+    del moved[:]
+    monkeypatch.setattr(os, "replace", replace)
+    with pytest.raises(Cut):
+        rommlib.install_ps3(ROM, more)
+    monkeypatch.setattr(os, "replace", real)
+    assert rommlib.install_ps3(ROM, more)[1] == [] and rommlib.extras_have(ROM, more[0])
+    assert rommlib.install_ps3(ROM, paths)[1] == [] and rommlib.extras_have(ROM, paths[0])
+    assert _read(_game("USRDIR", "EBOOT.BIN")) == b"SCE\0patch 1.02"
+    rommlib.remove_extras(ROM)
+    assert not os.path.exists(_game())
+
+
 # ---------------------------------------------------------------- downloads
 
 class _Resp:
