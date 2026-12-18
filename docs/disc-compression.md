@@ -13,7 +13,7 @@ Progress: **Activity** (its Compressing tab: A pauses or resumes the running one
 `/userdata/system/romm-browser/romm-browser.log` (older lines in
 `romm-browser.log.1` … `.9`; a new file starts every 10 MB).
 
-## CHD (CD systems, PS2, PSP) — on by default
+## CHD (CD systems, PS2, PSP) (on by default)
 
 **Compress disc games to CHD**: PlayStation, Saturn, Dreamcast, Mega CD, PC
 Engine CD, Neo Geo CD, 3DO and the other CD systems (32X CD and SuperGrafx
@@ -77,7 +77,7 @@ or another compressed form, its checksums aren't the disc's: a full check
 then only shows what dolphin-tool itself finds (data it can't read, Wii
 blocks whose hashes are wrong).
 
-## Make Xbox images bootable — on by default
+## Make Xbox images bootable (on by default)
 
 xemu boots only an Xbox disc's game partition (an "XISO"). A full disc image,
 the way Redump keeps them, shows "Please insert an Xbox disc". So Xbox
@@ -117,7 +117,7 @@ read decompresses a whole 1 MB block), which shows up as loading time.
 Needs **Make Xbox images bootable** for full disc images (a packed image xemu
 can't boot would be no use).
 
-## 3DS to .zcci — on by default
+## 3DS to .zcci (on by default)
 
 Compresses 3DS games (`.3ds`, `.cci`; `.cxi` becomes `.zcxi`) into Azahar's own
 compressed format, the one its "Compress ROM File" menu makes. Azahar opens
@@ -198,7 +198,7 @@ discs alone, set `"x360_packages": false` in config.json.
 The old `xenia` emulator (not canary) can't open `.zar`. Check games checks a
 `.zar`'s footer (quick) or its whole SHA-256 (full).
 
-## Wii U to .wux — on by default
+## Wii U to .wux (on by default)
 
 Compresses each Wii U disc image (`.wud`) into `Game.wux`, the lossless
 container Cemu opens directly: a disc is mostly empty space, and a `.wux`
@@ -276,7 +276,7 @@ keys then. Before the image is deleted:
 Check games checks a `.wua`'s footer (quick) or its whole SHA-256 (full).
 Titles from the eShop (NUS format: `.app`/`.tmd` folders) aren't handled yet.
 
-## Switch .nsz/.xcz for Eden — on by default
+## Switch .nsz/.xcz for Eden (on by default)
 
 Not compression: it makes a Switch game start. An `.nsz` is a compressed
 `.nsp`, and an `.xcz` a compressed `.xci` (a cartridge image). Both come in two
