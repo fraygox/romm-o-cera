@@ -17,11 +17,11 @@ import rommlib
 from rommlib import tr as _, trv as _v, N_
 from rbui import draw, pads, theme
 from rbui.theme import T, W
-from rbui.draw import fit_line, measure, rom_title
+from rbui.draw import measure, rom_title
 from rbui.screens.game import GameScreen
 from rbui.widgets import gamegrid as gg
 from rbui.screens.base import letter_jump
-from rbui.widgets.spotlight import (a_verb, game_art, game_lead, game_mark, game_meta, here_sentence, hero_frame,
+from rbui.widgets.spotlight import (a_verb, game_art, game_lead, game_mark, game_meta, game_score, scored_line, here_sentence, hero_frame,
                                     hero_rect, hero_words, M, set_mark, shelf_message, shot_strip, state_line,
                                     TAB_UNDER_HERO, tab_row, tab_row_need, TEXT_W)
 
@@ -478,15 +478,16 @@ class GameBrowse:
         """The Compact look's hero: the focused game's title and its state line (or the list's name
         and how much of it is here), its art at the right; the rest is on its page."""
         app, f = self.app, self.f
+        score = None
         if rom is not None:
             game_art(c, app, rom, hero, None, 0)
-            title, state = rom_title(rom), self.game_state(rom)
+            title, state, score = rom_title(rom), self.game_state(rom), game_score(app, rom)
         else:
             ht = self.here_total()
             title = self.browse_title()
             state = (set_mark(*ht), here_sentence(*ht), None) if ht is not None and ht[1] > 0 else None
         y = hero.top + 22
-        fit_line(c, title, (M, y), theme.TEXT, TEXT_W, (f.h2, f.h3), bg=theme.BG, slot=("strip", "title"))
+        scored_line(c, f, title, (M, y), theme.TEXT, TEXT_W, (f.h2, f.h3), ("strip", "title"), score)
         if state:
             state_line(c, f, M, y + T(32) + 4, *state, width=TEXT_W, one_line=True)     # (the strip holds one)
 
@@ -515,7 +516,7 @@ class GameBrowse:
         if lead is None:
             lead = self.variants_lead(rom)
         hero_words(c, f, hero, rom_title(rom), game_meta(app, rec), lead=lead, body=rec.get("summary") or "",
-                   state=self.game_state(rom), size="compact", pending=pending)
+                   state=self.game_state(rom), size="compact", pending=pending, score=game_score(app, rec))
 
     def variants_lead(self, rom):
         """Other versions of the game already on this box, as the hero's lead; None for none."""

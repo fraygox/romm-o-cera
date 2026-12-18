@@ -24,7 +24,7 @@ from rbui.screens.versions import also, open_versions, versions_entry
 from rbui.screens.viewer import ScreenshotViewer
 from rbui.widgets.chips import stars
 from rbui.widgets.hero import day, press_verb, rom_year, time_ago, time_left
-from rbui.widgets.spotlight import (a_lead, a_lead_w, art_fits, hang_w, players_fact, CHIP_H, hero_frame, lead_rule, facts_line, FOOT, game_art, game_facts, game_meta, GAP,
+from rbui.widgets.spotlight import (a_lead, a_lead_w, art_fits, hang_w, players_fact, CHIP_H, hero_frame, lead_rule, facts_line, FOOT, game_art, game_facts, game_score, scored_line, game_meta, GAP,
                                     lead_block, lead_rows, M, mark_r, mark_room, PIN, plain,
                                     standing_covers, state_mark, tab_row, TEXT_W, whole_sentences)
 from rbui.widgets.tiles import art_variant, crop_to, focus_ring, shot
@@ -249,9 +249,11 @@ def draw_state(c, f, x, y, width, mark, words, frac=None, slot="page-state", ver
 # ------------------------------------------------------------------ the hero's words
 
 def page_words(c, f, hero, title, meta="", lead=None, body="", chip=None, facts=(), progress=None, rating=0,
-               state=None, size="full", max_body=BODY_MAX, pending=False, body_slides=False, slot="page", min_body=0):
+               state=None, size="full", max_body=BODY_MAX, pending=False, body_slides=False, slot="page", min_body=0,
+               score=None):
     """The hero's words, as Home's (hero_words) with what a page adds: the meta on up to two
-    lines, your rating's stars after the facts, a state line that wraps rather than shrinks, and
+    lines, RomM's rating in its box after the title (score), your rating's stars after the
+    facts, a state line that wraps rather than shrinks, and
     the summary either whole or in whole sentences, the rest left to the caller (About). Top down
     from a pinned title; nothing moves when what's under it changes. state: (mark, words, frac).
     body_slides: a body with no whole sentence that fits slides in its room instead of going.
@@ -260,7 +262,7 @@ def page_words(c, f, hero, title, meta="", lead=None, body="", chip=None, facts=
     is left to the caller (About leads with it). Never a sentence cut with "…". Returns (the y under the last part, the summary's text not shown: "" when all of it was)."""
     x, width, gap = M, TEXT_W, GAP[size]
     y = hero.top + PIN[size]
-    fit_line(c, title, (x, y), theme.TEXT, width, (f.h1, f.h2), bg=theme.BG, slot=(slot, "title"))
+    scored_line(c, f, title, (x, y), theme.TEXT, width, (f.h1, f.h2), (slot, "title"), score)
     y += f.h1.get_height() / theme.K + 5
     bh = f.body.get_height() / theme.K
     L = leading(f.body, 28)
@@ -703,6 +705,7 @@ class GameScreen(Screen):
             (_("Released"), rom_year(rec)),
             (_("Genre"), ", ".join(genres[:3])),
             (_("Players"), players_fact(md.get("player_count")) or ""),
+            (_("Rating"), self.rating_fact(rec)),
             (_("Folder"), "roms/%s" % system if system else ""),
             (_("Developer"), ", ".join(devs[:2])),
             (_("Achievements"), (_("%(n)d · %(points)d points") % dict(zip(("n", "points"), ra)))
@@ -710,6 +713,13 @@ class GameScreen(Screen):
             (_("Update & DLC"), self.extras_fact(rec)),
             (_("Soundtrack"), self.soundtrack_fact(rec)),
         ]
+
+    def rating_fact(self, rec):
+        """About's Rating: the scores behind the hero's (RomM's average of them), each out of 100,
+        the source RomM prefers first: "IGDB 85 · ScreenScraper 80". "" with none, or the setting off."""
+        if not self.app.cfg.get("ratings", True):
+            return ""
+        return " · ".join("%s %d" % s for s in rommlib.rating_sources(rec, self.app.rating_order))
 
     def soundtrack_fact(self, rec):
         ost = self.soundtrack(rec)
@@ -950,7 +960,7 @@ class GameScreen(Screen):
         _y, rest = page_words(c, f, hero, rom_title(rec), game_meta(app, rec), lead=lead, body=rec.get("summary") or "",
                               chip=word, facts=facts, progress=progress, rating=rating or 0,
                               state=(mark, words, frac, verb if key else None), pending=not self.settled(),
-                              min_body=2)
+                              min_body=2, score=game_score(app, rec))
         tabs = self.tabs(rec)
         tab = self.current_tab(rec)
         note = ""

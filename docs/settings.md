@@ -179,6 +179,11 @@ description; Compact shows the same rows, twelve at a time, under a short strip 
 the focused game's name and where it stands; Covers shows twenty covers, ten across.
 **X Actions › View** in a list steps through them too. It takes effect at once.
 
+**Game ratings** (in Appearance, on by default) shows RomM's rating of a game, a number
+out of 100 in a small box after its name, on every row of a list, and source by source on
+the game's About tab ([Browsing](browsing-and-downloading.md) has the details). It comes
+with the lists RomM already sends: it costs no request. Off hides all of it.
+
 **Home collections** (in Appearance) is Recently opened (the default) or
 Favourites first: which collections the Collections tab on Home shows. Recently
 opened puts the ones you opened lately on this box first; Favourites first puts
@@ -282,6 +287,7 @@ file is saved in `/userdata/system/romm-browser/profiles/`.
 | `frame_counter` | `off` | a counter in the corner: `off`, `fps` (frames a second) or `profiler` (and what each frame's time goes on) |
 | `collections_look` | `cards` | the Collections screen's look: `covers` (three covers a tile, ten to a screen), `cards` (a mosaic beside the whole name, six to a screen at Default text size) or `list` (a row each); Actions on that screen switches it too |
 | `home_collections` | `recent` | the order of Home's Collections tab: `recent` (the ones opened lately on this box first) or `favourites` (your RomM favourites first); the rest follow from A to Z |
+| `ratings` | `true` | show RomM's rating of a game (its average of the sources that score it, out of 100) in a box beside the game's name, and each source's own score on a game's About tab; `false` hides both |
 | `game_look` | `list` | how every list of games shows them (a platform's games, a collection, Backlog, search results): `list` (rows with each game's name, region and size), `compact` (the same rows, more at once, under a short hero) or `covers` (ten covers across, two rows); X › View in a list switches it too |
 | `cache_limit_mb` | `1024` | cover cache cap in MB; least recently used covers are removed first (`0` = no cap) |
 | `platform_map` | `{}` | override the target system per RomM platform slug, e.g. `{"arcade": "mame", "msx": null}` (`null` hides it) |

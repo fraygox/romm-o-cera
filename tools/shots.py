@@ -1562,6 +1562,7 @@ SCENES = [
     ("docs", lambda: (app.push(rb.SettingsScreen(app)), app.push(rb.DocsScreen(app)))),
     ("settings-updates", lambda: app.push(settings_at("checkupdates"))),
     ("settings-theme", lambda: app.push(settings_at("theme"))),
+    ("settings-ratings", lambda: app.push(settings_at("ratings"))),
     ("theme-picker", lambda: picker_at(rb.theme_base(app.cfg["theme"]))),
     ("theme-picker-consoles", lambda: picker_at("famicom")),
     ("theme-picker-light", lambda: picker_at("dreamcast")),

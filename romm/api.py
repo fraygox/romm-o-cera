@@ -181,6 +181,15 @@ class Api:
         except (_core.RommError, AttributeError):
             return None
 
+    def metadata_priority(self):
+        """RomM's order of metadata sources (scan.priority.metadata, GET /api/config): slugs such
+        as ["igdb", "moby", "ss"], its preferred first; None when it doesn't say."""
+        try:
+            got = self.get("/api/config", timeout=8).get("SCAN_METADATA_PRIORITY")
+        except (_core.RommError, AttributeError):
+            return None
+        return [s for s in got if isinstance(s, str)] if isinstance(got, list) else None
+
     def collections(self):
         return self.get("/api/collections")
 
@@ -666,6 +675,53 @@ def max_players(count):
 def party_values(counts, n):
     """Of RomM's player count values (GET /api/roms/filters), those meaning n or more players."""
     return [c for c in counts or [] if isinstance(c, str) and max_players(c) >= n]
+
+
+# ------------------------------------------------------------- ratings
+
+# RomM's sources that score a game, in its default order: (its slug in scan.priority.metadata,
+# its name, the record's key, the score's field, what makes it out of 100). metadatum's
+# average_rating is the plain average of these (RomM's generated_average_rating).
+RATING_SOURCES = (("igdb", "IGDB", "igdb_metadata", "total_rating", 1),
+                  ("moby", "MobyGames", "moby_metadata", "moby_score", 10),
+                  ("ss", "ScreenScraper", "ss_metadata", "ss_score", 10),
+                  ("launchbox", "LaunchBox", "launchbox_metadata", "community_rating", 20),
+                  ("gamelist", "gamelist.xml", "gamelist_metadata", "rating", 100))
+
+
+def _score(v, times=1):
+    """A score of RomM's (a number, or one as a string: "85.5") out of 100, 1 to 100; None for
+    none (null, "", 0 or "0.0", which IGDB writes for a game nobody rated, or not a number)."""
+    if isinstance(v, bool):
+        return None
+    try:
+        n = float(v) * times
+    except (TypeError, ValueError):
+        return None
+    if not 0 < n < float("inf"):
+        return None
+    return max(1, min(100, int(n + 0.5)))
+
+
+def rating(rom):
+    """RomM's rating of a game, 1 to 100: its average of the sources that score it (what RomM
+    sorts and filters by), which every record carries, a list's too. None when it has none."""
+    md = rom.get("metadatum") if isinstance(rom, dict) else None
+    return _score(md.get("average_rating")) if isinstance(md, dict) else None
+
+
+def rating_sources(rom, priority=None):
+    """The scores behind rating(), [(source's name, 1 to 100)], from a game's full record: in
+    RomM's order of metadata sources (priority: Api.metadata_priority(); a source it doesn't
+    name goes after those it does), only the sources that score the game."""
+    order = [s for s in priority or () if isinstance(s, str)]
+    out = []
+    for k, (slug, name, key, field, times) in enumerate(RATING_SOURCES):
+        md = rom.get(key) if isinstance(rom, dict) else None
+        n = _score(md.get(field), times) if isinstance(md, dict) else None
+        if n is not None:
+            out.append((order.index(slug) if slug in order else len(order), k, name, n))
+    return [(name, n) for _at, _k, name, n in sorted(out)]
 
 
 # ----------------------------------------------------- recommendations

@@ -335,6 +335,12 @@ SETTINGS = (
             help=_i18n.N_("How lists of games show them. List: six rows under the focused game's description. "
                           "Compact: the same rows, twelve at a time, under its name alone. Covers: twenty covers. "
                           "Actions › View in a list switches it too.")),
+    Setting("ratings", True,           # each game's rating from RomM (its average of the sources that score it)
+            row="ratings", label=_i18n.N_("Game ratings"), sub=_i18n.N_("RomM's score out of 100, after a game's name"),
+            kind="onoff",
+            help=_i18n.N_("Shows RomM's rating after a game's name: a number out of 100 in a box, the average of the "
+                          "scores your RomM has for it. A game's About tab lists each source's score. Your own "
+                          "rating stays the stars on its page.")),
     Setting("text_size", "default",     # the app's text: default | large | xlarge (rbui/theme.py's TEXT_SCALES)
             row="textsize", label=_i18n.N_("Text size"), sub=_i18n.N_("Larger text for reading from the couch"),
             kind="choice", choices=TEXT_SIZES, effects=("text_size",),

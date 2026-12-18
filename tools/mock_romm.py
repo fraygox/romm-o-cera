@@ -368,6 +368,10 @@ def add_user_data(roms):
         r["_notes"] = notes
         if r["name"] == FEATURED and is_real(r):
             r.update(has_manual=True, path_manual="roms/%d/%d/manual/%d.pdf" % (r["platform_id"], r["id"], r["id"]))
+            # the scores behind its average, as RomM keeps them: strings, each source on its own scale
+            avg = r["metadatum"]["average_rating"]
+            r["igdb_metadata"] = {"total_rating": "%.1f" % (avg - 4)}
+            r["ss_metadata"] = {"ss_score": "%.1f" % ((avg + 4) / 10)}
         if r["name"] in RA_SETS and is_real(r):
             r.update(ra_id=1000 + r["id"], merged_ra_metadata={"achievements": [
                 {"ra_id": 50000 + 100 * r["id"] + i, "title": t, "description": d, "points": p,
@@ -832,6 +836,7 @@ class Handler(BaseHTTPRequestHandler):
     changed = {}                   # (smart, id) -> (collection, its game ids before /mock/collection changed them)
     music, music_favourites, music_playlists = [], set(), []
     ra = True                      # a RetroAchievements account linked (--no-ra, POST /mock/ra: switch it)
+    metadata_priority = ("igdb", "moby", "ss", "ra", "launchbox", "gamelist")    # RomM's scan.priority.metadata
     series = False                 # --series-library: the collections and virtual ones of a curated real server
     _many = {}
 
@@ -1227,6 +1232,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json([x for x in p["sessions"] if not rid or str(x["rom_id"]) == rid[0]])
         if path == "/api/heartbeat":                  # RomM's public status: its version
             return self._json({"SYSTEM": {"VERSION": "5.4.0", "SHOW_SETUP_WIZARD": False}})
+        if path == "/api/config":                     # RomM's settings: the order of its metadata sources
+            return self._json({"SCAN_METADATA_PRIORITY": list(self.metadata_priority)})
         if path == "/api/platforms":
             out = []
             for pid, slug, name in PLATFORMS:

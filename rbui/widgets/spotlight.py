@@ -212,6 +212,46 @@ def game_facts(rec, me=None):
     return out, progress
 
 
+SCORE_GAP = 12              # between a line's words and the score after them
+SCORE_PAD = 7               # a score's number to its box's sides
+
+
+def game_score(app, rec):
+    """RomM's rating of a game for score_box, 1 to 100 (rommlib.rating: the average of the sources
+    that score it, which a list's records carry too); None when it has none, or with Settings'
+    Game ratings off."""
+    return rommlib.rating(rec) if app.cfg.get("ratings", True) else None
+
+
+def score_width(f, score):
+    return measure(f.small, str(score)) + 2 * SCORE_PAD
+
+
+def score_box(c, f, score, x, cy):
+    """RomM's rating as it shows everywhere: the number out of 100 in small TEXT in an outlined
+    box (a critic's score card; never stars, which are your own rating), its left at x, centred
+    on cy. Returns its rect."""
+    sh = f.small.get_height() / theme.K
+    r = pygame.Rect(round(x), round(cy - (sh + 4) / 2), round(score_width(f, score)), round(sh + 4))
+    rrect(c, mix(theme.BG, theme.TEXT, 0.5), r, 5, 1)
+    text(c, f.small, str(score), r.center, theme.TEXT, "center")
+    return r
+
+
+def scored_line(c, f, s, pos, color, width, fonts, slot, score=None):
+    """fit_line(s) in width with the game's score (score_box) after its words: the words give
+    the box its room, so a long line shrinks or slides a little sooner. score None: the line alone."""
+    if score is None:
+        return fit_line(c, s, pos, color, width, fonts, bg=theme.BG, slot=slot)
+    room = width - SCORE_GAP - score_width(f, score)
+    font = next((ft for ft in fonts if measure(ft, s) <= room), None)
+    r = fit_line(c, s, pos, color, room, fonts, bg=theme.BG, slot=slot)
+    end = pos[0] + (measure(font, s) if font else room)
+    fh = (font or fonts[-1]).get_height() / theme.K
+    score_box(c, f, score, end + SCORE_GAP, pos[1] + fh / 2 + 1)
+    return r
+
+
 def game_lead(rec, user_id=None, why=None):
     """The hero's lead: (label, words): your newest RomM note on it, else RomM's reason it
     recommends it; None for neither."""
@@ -514,9 +554,10 @@ def lead_block(c, f, x, y, label, words, width=TEXT_W, lines=2):
 
 
 def hero_words(c, f, hero, title, meta="", lead=None, body="", chip=None, facts=(), progress=None, state=None,
-               size="full", max_body=None, pending=False, x=M, width=TEXT_W, slot="hero"):
+               size="full", max_body=None, pending=False, x=M, width=TEXT_W, slot="hero", score=None):
     """The hero's words, top down from a pinned title: title (h1, one line: a size smaller, then
-    sliding, when long), meta (body DIM), the lead (label, words) by an accent rule, the body in
+    sliding, when long; score: a game's rating in its box after it), meta (body DIM), the lead
+    (label, words) by an accent rule, the body in
     whole sentences in what room is left (at most max_body lines, default MAX_BODY[size]), the
     facts line (the state chip, plain facts, progress), the state line (mark, words, frac).
     pending: the record is still loading: title and meta only, the rest left blank (it comes in
@@ -526,7 +567,7 @@ def hero_words(c, f, hero, title, meta="", lead=None, body="", chip=None, facts=
     gap = GAP[size]
     y = hero.top + PIN[size]
     th = f.h1.get_height() / theme.K
-    fit_line(c, title, (x, y), theme.TEXT, width, (f.h1, f.h2), bg=theme.BG, slot=(slot, "title"))
+    scored_line(c, f, title, (x, y), theme.TEXT, width, (f.h1, f.h2), (slot, "title"), score)
     y += th + 5
     bh = f.body.get_height() / theme.K
     L = leading(f.body, 28)

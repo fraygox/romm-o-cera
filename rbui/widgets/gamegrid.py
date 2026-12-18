@@ -8,7 +8,7 @@ from rommlib import human_size, tr as _
 from rbui import theme
 from rbui.theme import mix, T, W
 from rbui.draw import button_glyph, circle, fit_line, marquee, measure, meter, rom_title, rrect, text, tick_box
-from rbui.widgets.spotlight import here_sentence, M, mark_r, mark_room, state_mark
+from rbui.widgets.spotlight import game_score, here_sentence, M, mark_r, mark_room, state_mark
 from rbui.widgets.tiles import cover, cover_badge_r, cover_tile, focus_ring
 
 RAIL_W = 42                 # the letter rail's column at the right (the grid stops this far before W - M)
@@ -19,6 +19,7 @@ TILE_W, TILE_H, PER, TILE_ROWS, TILE_GAP = 100, 133, 10, 2, 14     # the Covers 
 ROW_H, ROW_GAP = 38, 5      # the List look (ROW_H grows with the text)
 COMPACT_ROW_H, COMPACT_ROW_GAP = 30, 3      # the Compact look: the same rows, shorter, under a strip
 SIZE_W, STATE_W = 96, 150   # the list's columns from the right: the size, then the exception
+SCORE_W = 44                # then RomM's rating (with Settings' Game ratings on; grows with the text)
 
 
 def meter_color():
@@ -228,8 +229,13 @@ def game_row(c, app, rom, rect, focused, exc, col="", picked=None, slot="game-ro
         fit_line(c, exc[1], (sx + mark_room(), cy), exc[3] if len(exc) > 3 else theme.DIM,
                  STATE_W - mark_room() - 4, (f.small, f.tiny), "midleft", bg=bg, slot=(slot, "words", rom["id"]))
     left = sx - 24
+    if app.cfg.get("ratings", True):          # RomM's rating in a column of its own: the number alone, no box
+        score = game_score(app, rom)
+        if score is not None:
+            text(c, f.small, str(score), (left, cy), theme.DIM, "midright")
+        left -= T(SCORE_W)
     if col:
-        left = text(c, f.small, col, (sx - 24, cy), theme.DIM, "midright", maxw=260).left
+        left = text(c, f.small, col, (left, cy), theme.DIM, "midright", maxw=260).left
     tx = r.left + 44
     marquee(c, f.body, rom_title(rom), (tx, cy), theme.TEXT if focused else theme.DIM, maxw=max(40, left - 24 - tx),
             focused=focused,

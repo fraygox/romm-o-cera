@@ -304,6 +304,17 @@ description, your status (Playing, On your backlog, Finished…), genres, how ma
 play, how far you've got, your rating in stars, and one line saying where the
 game stands. Anything RomM doesn't have is left out.
 
+A number in a small box after a game's name is **RomM's rating** of it, out of
+100: the average of the scores your RomM scraped for it (IGDB, MobyGames,
+ScreenScraper, LaunchBox, a gamelist.xml), the number RomM itself sorts by.
+It's by the name wherever a game has the focus (Home, a list in any look, Game
+night, the game's page), and the List and Compact looks show it on every row,
+before the mark. The page's **About** tab has a **Rating** row with each
+source's own score, brought to the same scale, in the order of metadata
+sources set in your RomM (the one it prefers first): "IGDB 85 · ScreenScraper
+80". A game nobody scored shows nothing. It is not your own rating (the stars).
+Settings › Appearance › **Game ratings** turns it off.
+
 The state line starts with what **A** does, the A button and its word, then the
 facts behind it (the hint bar names it too); there is no button for it on the page:
 

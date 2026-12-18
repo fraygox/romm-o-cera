@@ -2404,6 +2404,69 @@
    ],
    "wake": 0
   },
+  "bare/defaults/ratings/left": {
+   "bg": 0,
+   "cfg": {
+    "ratings": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/ratings/ok": {
+   "bg": 0,
+   "cfg": {
+    "ratings": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/ratings/right": {
+   "bg": 0,
+   "cfg": {
+    "ratings": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
   "bare/defaults/remotebg/left": {
    "bg": 0,
    "cfg": {
@@ -5982,6 +6045,54 @@
    "toasts": [],
    "wake": 0
   },
+  "full/changed/ratings/left": {
+   "bg": 0,
+   "cfg": {
+    "ratings": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/ratings/ok": {
+   "bg": 0,
+   "cfg": {
+    "ratings": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/ratings/right": {
+   "bg": 0,
+   "cfg": {
+    "ratings": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/changed/remotebg/left": {
    "bg": 0,
    "cfg": {
@@ -9292,6 +9403,54 @@
    "toasts": [],
    "wake": 0
   },
+  "full/defaults/ratings/left": {
+   "bg": 0,
+   "cfg": {
+    "ratings": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/ratings/ok": {
+   "bg": 0,
+   "cfg": {
+    "ratings": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/ratings/right": {
+   "bg": 0,
+   "cfg": {
+    "ratings": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/defaults/remotebg/left": {
    "bg": 0,
    "cfg": {
@@ -12484,6 +12643,51 @@
     "Confirm",
     "Download Orbis?"
    ],
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/ratings/left": {
+   "bg": 0,
+   "cfg": {
+    "ratings": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/ratings/ok": {
+   "bg": 0,
+   "cfg": {
+    "ratings": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/ratings/right": {
+   "bg": 0,
+   "cfg": {
+    "ratings": false
+   },
+   "gone": [],
+   "modal": null,
    "prune": [],
    "pushed": [],
    "reconnect": false,
@@ -15716,6 +15920,54 @@
      "GREEN"
     ]
    ],
+   "wake": 0
+  },
+  "tools/changed/ratings/left": {
+   "bg": 0,
+   "cfg": {
+    "ratings": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/ratings/ok": {
+   "bg": 0,
+   "cfg": {
+    "ratings": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/ratings/right": {
+   "bg": 0,
+   "cfg": {
+    "ratings": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
    "wake": 0
   },
   "tools/changed/remotebg/left": {
@@ -19064,6 +19316,54 @@
    ],
    "wake": 0
   },
+  "tools/defaults/ratings/left": {
+   "bg": 0,
+   "cfg": {
+    "ratings": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/ratings/ok": {
+   "bg": 0,
+   "cfg": {
+    "ratings": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/ratings/right": {
+   "bg": 0,
+   "cfg": {
+    "ratings": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "tools/defaults/remotebg/left": {
    "bg": 0,
    "cfg": {
@@ -20495,6 +20795,7 @@
   "ps3decrypt": "Decrypts PS3 discs with the disc keys of games you own: put them in bios/ps3keys or RomM's PS3 firmware (none come with the app). A wrong key is never used.",
   "ps3folders": "Turns PS3 disc images (.iso, zipped or not) into .ps3 folders, the layout RPCS3 installs updates and DLC for. Checked before the image is deleted. Encrypted discs need Decrypt PS3 discs.",
   "ps4pkg": "Unpacks PS4 packages (.pkg) of your own games and homebrew, with their update and DLC, so shadPS4 can start them. Packages from the PlayStation Store are locked to their console and can't be. Downloads Orbis, a separate project, from its own GitHub page.",
+  "ratings": "Shows RomM's rating after a game's name: a number out of 100 in a box, the average of the scores your RomM has for it. A game's About tab lists each source's score. Your own rating stays the stars on its page.",
   "remotebg": "A small helper asks RomM every 30 seconds for games sent to this box and downloads them as the app does after you leave it. It starts with the box, as a Batocera service. The box does the calling: nothing connects to it. It needs Install from RomM's web page.",
   "remoteinstall": "In RomM's web page, a game's menu can send it to this box: it downloads here as if you had picked it, and RomM hears how it went. It needs the box paired with a code to scan (Pair by scanning a code).",
   "remotepush": "The box keeps one connection open to RomM, and RomM says at once when a game is sent to it. The box does the calling: nothing connects to it. Off, or when that connection can't be kept, the box asks RomM every 30 seconds instead. It needs Install from RomM's web page.",
@@ -21040,6 +21341,20 @@
    ]
   ],
   "ps4pkg": [
+   [
+    "A",
+    "Change"
+   ],
+   [
+    "LEFT RIGHT",
+    "Choose"
+   ],
+   [
+    "B",
+    "Back"
+   ]
+  ],
+  "ratings": [
    [
     "A",
     "Change"
@@ -21757,6 +22072,12 @@
     "Rows, compact rows or covers"
    ],
    [
+    "ratings",
+    "Game ratings",
+    "On",
+    "RomM's score out of 100, after a game's name"
+   ],
+   [
     "§",
     "Sounds",
     "",
@@ -22225,6 +22546,12 @@
     "Game lists look",
     "List",
     "Rows, compact rows or covers"
+   ],
+   [
+    "ratings",
+    "Game ratings",
+    "On",
+    "RomM's score out of 100, after a game's name"
    ],
    [
     "§",
@@ -22697,6 +23024,12 @@
     "Rows, compact rows or covers"
    ],
    [
+    "ratings",
+    "Game ratings",
+    "On",
+    "RomM's score out of 100, after a game's name"
+   ],
+   [
     "§",
     "Sounds",
     "",
@@ -23167,6 +23500,12 @@
     "Rows, compact rows or covers"
    ],
    [
+    "ratings",
+    "Game ratings",
+    "On",
+    "RomM's score out of 100, after a game's name"
+   ],
+   [
     "§",
     "Sounds",
     "",
@@ -23629,6 +23968,12 @@
     "Game lists look",
     "List",
     "Rows, compact rows or covers"
+   ],
+   [
+    "ratings",
+    "Game ratings",
+    "On",
+    "RomM's score out of 100, after a game's name"
    ],
    [
     "§",
@@ -24095,6 +24440,12 @@
     "Rows, compact rows or covers"
    ],
    [
+    "ratings",
+    "Game ratings",
+    "On",
+    "RomM's score out of 100, after a game's name"
+   ],
+   [
     "§",
     "Sounds",
     "",
@@ -24559,6 +24910,12 @@
     "Rows, compact rows or covers"
    ],
    [
+    "ratings",
+    "Game ratings",
+    "On",
+    "RomM's score out of 100, after a game's name"
+   ],
+   [
     "§",
     "Sounds",
     "",
@@ -25021,6 +25378,12 @@
     "Game lists look",
     "List",
     "Rows, compact rows or covers"
+   ],
+   [
+    "ratings",
+    "Game ratings",
+    "On",
+    "RomM's score out of 100, after a game's name"
    ],
    [
     "§",

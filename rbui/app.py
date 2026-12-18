@@ -212,6 +212,7 @@ class App:
         self.onbox_at = 0.0           # when its next look is due (time.monotonic)
         self.onbox_busy = False       # a look is under way
         self.onbox_hold = 0.0         # no look before this (RomM failed the last one)
+        self.rating_order = None      # RomM's order of metadata sources (its preferred first); None: not known, RomM's default
         self.music_total = None       # tracks in RomM's jukebox (Home shows Music when there are any); None: not asked yet
         # menu music: the sync in the background and what the last one did (the Music screen shows it)
         self.music = {"busy": False, "done": 0, "total": 0, "again": False, "stop": threading.Event(),
@@ -408,11 +409,15 @@ class App:
                                                        "they're switched off here"), theme.AMBER))
                 except (rommlib.RommError, OSError, TypeError, ValueError):
                     tracks, api.down = 0, was
-                return api.server_version(), tracks
+                version, was = api.server_version(), api.down
+                order = api.metadata_priority()
+                if order is None:                   # (a RomM that doesn't say: its default order, and no "Offline" for it)
+                    api.down = was
+                return version, tracks, order
 
             def told(v):
                 if gen == self.conn_gen:
-                    self.romm_version, self.music_total = v
+                    self.romm_version, self.music_total, self.rating_order = v
             self.bg(about, told, lambda e: None)
             self.sync_music()
             self.sync_switch_keys()
@@ -713,7 +718,7 @@ class App:
             self.forget_covers()
             self.details.clear()
             self.player.reset()                      # its queue, and what it was fetching, are the other server's
-            self.player_counts = self.recs = self.music_total = None
+            self.player_counts = self.recs = self.music_total = self.rating_order = None
             self.platforms, self.platform_by_id, self.loaded = [], {}, False
             self.onbox, self.onbox_gen = rommlib.OnBox(), None       # (the other server's: onbox_tick loads this one's)
             self.status, self.error, self.romm_version = "Connecting…", None, None

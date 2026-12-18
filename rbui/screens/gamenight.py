@@ -12,7 +12,7 @@ from rbui.draw import leading, rich_text, rom_title, rrect, scroll_text, wrap
 from rbui.screens.base import Screen
 from rbui.modals import ActionMenu
 from rbui.widgets.chips import switch_pill, switch_pill_width
-from rbui.widgets.spotlight import (a_verb, art_rect, GAP, game_art, game_facts, game_mark, game_meta, hero_frame,
+from rbui.widgets.spotlight import (a_verb, art_rect, GAP, game_art, game_facts, game_mark, game_meta, game_score, hero_frame,
                                     hero_words, M, shelf_rects, tab_row, TEXT_W)
 from rbui.screens.game import GameScreen
 from rbui.widgets.tiles import cover_tile
@@ -372,7 +372,7 @@ class GameNightScreen(Screen):
             words = human_size(size) if not (free and size and size > free) else \
                 _("{size}, more than the {free} free here").format(size=human_size(size), free=human_size(free))
         hero_words(c, f, hero, rom_title(rom), game_meta(app, rec), body=rec.get("summary") or "", facts=facts,
-                   state=(mark, words, frac, verb), slot="night-hero")
+                   state=(mark, words, frac, verb), slot="night-hero", score=game_score(app, rec))
 
     def draw_empty(self, c, hero):
         """No pick: what happened and what to do, in the hero's words."""

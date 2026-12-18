@@ -24,7 +24,7 @@ from rbui.screens.box_data import box_game_count
 from rbui.screens.music import plural_tracks
 from rbui.widgets.hero import game_verb, time_ago
 from rbui.widgets.spotlight import (a_verb, card_keeps_kind, hero_frame, shelf_message, art_rect, card_rects, collection_art, door_card, fact_table, game_art,
-                                    game_facts, game_lead, game_mark, game_meta, here_sentence,
+                                    game_facts, game_lead, game_mark, game_meta, game_score, here_sentence,
                                     hero_words, M, PIN, placeholder_shelf, even_places_row, set_mark,
                                     see_all_tile, shelf_slots, shot_strip, spot_card, SpotShelf, tab_row,
                                     TILE)
@@ -1001,7 +1001,7 @@ class HomeScreen(Screen):
         facts, progress = game_facts(rec, self.me)
         hero_words(c, f, hero, rom_title(rom), game_meta(app, rec), lead=lead, body=rec.get("summary") or "",
                    chip=self.chip_for(key, rec), facts=facts, progress=progress, state=self.game_state(rom),
-                   pending=pending)
+                   pending=pending, score=game_score(app, rec))
 
     def hero_list(self, c, hero, key):
         """A shelf's See all: the whole list, what it is and how much of it is here."""
