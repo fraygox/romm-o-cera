@@ -145,7 +145,8 @@ tapped.
 | Platforms | Open (picking: pick) | Actions: Game night from this platform, pick several platforms (picking: download the selected platforms) | Search this platform (picking: pick all) | |
 | Collections | Open the collection (or, on RomM's lists, a grouping or your list) | A collection's Actions: open, Compare with RomM, Game night, download the rest, keep on this box, View (Cards, Covers or List) | Search the collection | A–Z |
 | Game lists | A game on the box: Play now; another: its page | Actions: the game's download (or Play now, delete), its page, more like this, Game night, download all (a collection: the rest), view (List, Compact or Covers), filters, sort, show, pick several. L/R: All / On this box / Not here | Search this platform, collection or list | A–Z |
-| A game's page | Download / Play now / Pause / Resume / Retry download, as the hint bar says | Actions: more like this, other versions, Game night, achievements, delete or download again (on the box) | The tab's own: other versions, next screenshot, all achievements | |
+| A game's page | Download / Play now / Pause / Resume / Retry download, as the hint bar says | Actions: more like this, other versions, view screenshots, Game night, achievements, delete or download again (on the box) | The tab's own: other versions, next screenshot, all achievements | |
+| A game's screenshots, full screen (left/right: previous / next; B: back) | Hide the hints strip | | | |
 | Game night | The pick's page | Actions: players, only what's on this box | Roll again | |
 | Compare with RomM | Get RomM's copy / the newer one | Actions | Filter | |
 | Backlog | A game on the box: Play now; another: its page | Actions: download my backlog, the game's page, free up space, view, show. L/R: All / On this box / Not here | Find a game in the list | |

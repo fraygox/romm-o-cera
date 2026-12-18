@@ -302,7 +302,8 @@ something in it:
   top (or the text size is Large or Extra large), the rest of it starts the
   About tab, and **up/down** scroll it.
 - **Screenshots**: up to five; the one shown fills the right of the screen.
-  **Y** shows the next one, or tap one.
+  **Y** shows the next one, or tap one; tap the one shown again to see them
+  full screen.
 - **Achievements** (when your RomM profile has a RetroAchievements account
   linked): how many you've earned and your points, your newest three, and the
   way to the whole list (**Y**, or tap it). The list shows the selected one in
@@ -312,8 +313,8 @@ something in it:
 
 The other buttons:
 
-- **X** opens the game's Actions: More like this, Game night (from the list
-  it came from), **Achievements**, and for a game on the box Delete and
+- **X** opens the game's Actions: More like this, **View screenshots** (when
+  it has any), Game night (from the list it came from), **Achievements**, and for a game on the box Delete and
   Download again (for one put here another way, the confirm says it wasn't
   downloaded by RomM-o-Cera and lists the files that go or get replaced). A
   Switch game on the box whose update and DLC RomM has (or a PS4 `.zar` game
@@ -326,6 +327,20 @@ The other buttons:
 - **Left/right** go to the previous or next game of the list; **B** goes back.
 
 While picking several games, A still picks.
+
+### Screenshots full screen
+
+**View screenshots** in a game's Actions (or a second tap on the screenshot
+shown on its Screenshots tab) shows its screenshots one at a time over the
+whole screen, from the one on the page: the whole picture on black, never
+cropped or stretched. A small screenshot (an 8- or 16-bit game's) is blown up
+by whole pixels, so it stays sharp. **Left/right** (the d-pad or the stick)
+go to the previous or next one, round; **B** goes back to the page, which
+then shows the one you were on. A small strip at the foot says the buttons and
+which one this is ("2 of 3"); it fades away after a few seconds so the picture
+is clean, and any button brings it back (**A** hides it at once). On a touch
+screen, tap the left or right of the screen to step, and the middle to show or
+hide the strip.
 
 ### Other versions of a game
 

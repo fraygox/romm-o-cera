@@ -229,6 +229,7 @@ class App:
         self.lock = threading.Lock()
         self.covers = {}             # rom_id -> Surface | "loading" | None
         self.cover_bytes = 0         # what the covers' Surfaces take (trim_covers keeps it in budget)
+        self.big_picture = None      # (screen, shot, Surface, final): the one screen-sized picture held (hold_picture)
         self.cover_order = []
         self.cover_req = {}          # rom_id -> the request the app waits for (stale ones are ignored)
         self.also = {}               # rom_id -> (its detail record or None, its other versions' names): versions.also
@@ -619,12 +620,25 @@ class App:
         self.cover_loader.want(rid, load, done, failed, dropped, current)
         return None
 
+    def hold_picture(self, screen, shot, img, final):
+        """Keep img, a picture made for the whole screen (the screenshot viewer's), as the one such picture
+        in memory: it takes the place of the one held before, and counts in the covers' budget."""
+        self.big_picture = (screen, shot, img, final)
+        self.trim_covers()
+
+    def let_go_picture(self, screen=None):
+        """Drop the big picture screen holds (any, without screen)."""
+        if self.big_picture and (screen is None or self.big_picture[0] is screen):
+            self.big_picture = None
+
     def trim_covers(self, keep=None):
         """Least recently drawn covers out of memory past COVER_BUDGET (or
         COVER_ENTRIES; it can run over by the cover just loaded when every
         other one was drawn more recently); a load still on its way for one
-        is ignored. They come back from the disk cache when drawn again."""
-        while self.cover_order and (self.cover_bytes > draw.COVER_BUDGET or len(self.cover_order) > COVER_ENTRIES):
+        is ignored. They come back from the disk cache when drawn again.
+        The big picture held (hold_picture) counts in the budget."""
+        big = surface_bytes(self.big_picture[2]) if self.big_picture else 0
+        while self.cover_order and (self.cover_bytes + big > draw.COVER_BUDGET or len(self.cover_order) > COVER_ENTRIES):
             old = self.cover_order[0]
             if old == keep:
                 break
@@ -636,6 +650,7 @@ class App:
     def forget_covers(self):
         """Drop every cover in memory (new server, cache cleared); loads on their way are ignored."""
         self.cover_bytes = 0
+        self.big_picture = None
         self.covers.clear()
         self.cover_order.clear()
         self.cover_req.clear()
@@ -2052,10 +2067,16 @@ class App:
         draw.NOW = self.t                       # the scrolling texts' clock
         c = self.begin()
         self.targets, self.tapped = [], False
+        if self.big_picture and self.big_picture[0] not in self.stack:
+            self.big_picture = None             # its screen went (Menu took the app Home): so does the picture
+        top = self.stack[-1]
+        if getattr(top, "full_screen", False):  # the screen alone: no app bar, no hint bar
+            top.draw(c)
+            self.draw_over(c, top)
+            return
         # subtle top glow
         rrect(c, theme.BG2, (0, 0, W, 64), 0)
         hline(c, theme.LINE, (0, 64), (W, 64))
-        top = self.stack[-1]
         # logo
         rrect(c, theme.ACCENT, (24, 16, 34, 34), 9)
         text(c, self.fonts.h3, "R", (41, 33), ink_on(theme.ACCENT), "center")
@@ -2130,6 +2151,10 @@ class App:
         if isinstance(top, ListScreen):
             top.draw_bubble(c)                 # the letter (or system) an L2/R2 jump landed on
         self.draw_footer(c, top)
+        self.draw_over(c, top)
+
+    def draw_over(self, c, top):
+        """What's drawn over the screen: an open dialog (with its own hint bar), then the toasts."""
         self.modal_from = len(self.targets)
         if self.modal:
             self.modal_hints = None

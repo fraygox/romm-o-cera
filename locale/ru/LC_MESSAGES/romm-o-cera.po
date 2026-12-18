@@ -559,7 +559,7 @@ msgstr[2] "Добавлено в RomM в {n:,} хранимых коллекци
 msgid "All discs are already on this box"
 msgstr "Все диски уже на приставке"
 
-#: rbui/app.py rbui/modals.py rbui/screens/about.py rbui/screens/base.py rbui/screens/box.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/devicepair.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/gamebrowse.py rbui/screens/gamenight.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/platforms.py rbui/screens/search.py rbui/screens/settings.py rbui/screens/space.py rbui/screens/themes.py rbui/screens/unseen.py rbui/screens/welcome.py
+#: rbui/app.py rbui/modals.py rbui/screens/about.py rbui/screens/base.py rbui/screens/box.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/devicepair.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/gamebrowse.py rbui/screens/gamenight.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/platforms.py rbui/screens/search.py rbui/screens/settings.py rbui/screens/space.py rbui/screens/themes.py rbui/screens/unseen.py rbui/screens/viewer.py rbui/screens/welcome.py
 msgid "Back"
 msgstr "Назад"
 
@@ -4919,7 +4919,7 @@ msgstr "Выбрать случайную игру из списка, где э�
 msgid "Saved. Menu music is off: switch it on under Music on Home"
 msgstr "Сохранено. Музыка меню выключена: включите её в разделе «Музыка» на «Главной»"
 
-#: rbui/screens/game.py
+#: rbui/screens/game.py rbui/screens/viewer.py
 msgid "Screenshots"
 msgstr "Скриншоты"
 
@@ -4950,6 +4950,14 @@ msgstr "Обновление и DLC"
 #: rbui/screens/game.py
 msgid "Versions"
 msgstr "Версии"
+
+#. a game's Actions: its screenshots, one by one over the whole screen
+#: rbui/screens/game.py
+msgid "View screenshot"
+msgid_plural "View screenshots"
+msgstr[0] "Смотреть скриншот"
+msgstr[1] "Смотреть скриншоты"
+msgstr[2] "Смотреть скриншоты"
 
 #: rbui/screens/game.py
 msgid "Your newest of {:,} notes, written in RomM"
@@ -5032,6 +5040,13 @@ msgid "{format} in a {archive}"
 msgstr "{format} в архиве {archive}"
 
 #: rbui/screens/game.py
+msgid "{n:,} screenshot, full screen"
+msgid_plural "{n:,} screenshots, full screen"
+msgstr[0] "{n:,} скриншот, во весь экран"
+msgstr[1] "{n:,} скриншота, во весь экран"
+msgstr[2] "{n:,} скриншотов, во весь экран"
+
+#: rbui/screens/game.py
 msgid "{names} and {n:,} more"
 msgid_plural "{names} and {n:,} more"
 msgstr[0] "{names} и ещё {n:,}"
@@ -5053,7 +5068,7 @@ msgstr "{points} из {all} очков"
 msgid "{points} of {all} points, {hard} in hardcore"
 msgstr "{points} из {all} очков, {hard} в хардкоре"
 
-#: rbui/screens/game.py
+#: rbui/screens/game.py rbui/screens/viewer.py
 msgid "{shown} of {total}"
 msgstr "{shown} из {total}"
 
@@ -8255,6 +8270,11 @@ msgid_plural "{:,} more in RomM: regions, hacks, translations"
 msgstr[0] "Ещё в RomM: {:,} (регионы, хаки, переводы)"
 msgstr[1] "Ещё в RomM: {:,} (регионы, хаки, переводы)"
 msgstr[2] "Ещё в RomM: {:,} (регионы, хаки, переводы)"
+
+#. in the screenshot viewer: left/right shows the previous or next screenshot
+#: rbui/screens/viewer.py
+msgid "Previous / next"
+msgstr "Предыдущий / следующий"
 
 #: rbui/screens/welcome.py
 msgid "%(says)s Now: %(file)s"

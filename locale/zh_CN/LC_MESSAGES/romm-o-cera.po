@@ -535,7 +535,7 @@ msgstr[0] "已在 RomM 中添加到 {n:,} 个保留的合集：已排队 {games}
 msgid "All discs are already on this box"
 msgstr "所有光盘都已在本机上"
 
-#: rbui/app.py rbui/modals.py rbui/screens/about.py rbui/screens/base.py rbui/screens/box.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/devicepair.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/gamebrowse.py rbui/screens/gamenight.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/platforms.py rbui/screens/search.py rbui/screens/settings.py rbui/screens/space.py rbui/screens/themes.py rbui/screens/unseen.py rbui/screens/welcome.py
+#: rbui/app.py rbui/modals.py rbui/screens/about.py rbui/screens/base.py rbui/screens/box.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/devicepair.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/gamebrowse.py rbui/screens/gamenight.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/platforms.py rbui/screens/search.py rbui/screens/settings.py rbui/screens/space.py rbui/screens/themes.py rbui/screens/unseen.py rbui/screens/viewer.py rbui/screens/welcome.py
 msgid "Back"
 msgstr "返回"
 
@@ -4595,7 +4595,7 @@ msgstr "从这款游戏所在的列表里抽一款"
 msgid "Saved. Menu music is off: switch it on under Music on Home"
 msgstr "已保存。菜单音乐已关闭：请在主页的“音乐”里打开"
 
-#: rbui/screens/game.py
+#: rbui/screens/game.py rbui/screens/viewer.py
 msgid "Screenshots"
 msgstr "截图"
 
@@ -4626,6 +4626,12 @@ msgstr "更新和 DLC"
 #: rbui/screens/game.py
 msgid "Versions"
 msgstr "版本"
+
+#. a game's Actions: its screenshots, one by one over the whole screen
+#: rbui/screens/game.py
+msgid "View screenshot"
+msgid_plural "View screenshots"
+msgstr[0] "查看截图"
 
 #: rbui/screens/game.py
 msgid "Your newest of {:,} notes, written in RomM"
@@ -4702,6 +4708,11 @@ msgid "{format} in a {archive}"
 msgstr "{archive} 中的 {format}"
 
 #: rbui/screens/game.py
+msgid "{n:,} screenshot, full screen"
+msgid_plural "{n:,} screenshots, full screen"
+msgstr[0] "{n:,} 张截图，全屏查看"
+
+#: rbui/screens/game.py
 msgid "{names} and {n:,} more"
 msgid_plural "{names} and {n:,} more"
 msgstr[0] "{names} 等另外 {n:,} 个"
@@ -4719,7 +4730,7 @@ msgstr "{points}/{all} 分"
 msgid "{points} of {all} points, {hard} in hardcore"
 msgstr "{points}/{all} 分，其中硬核 {hard} 分"
 
-#: rbui/screens/game.py
+#: rbui/screens/game.py rbui/screens/viewer.py
 msgid "{shown} of {total}"
 msgstr "{shown}/{total}"
 
@@ -7791,6 +7802,11 @@ msgstr "在此页"
 msgid "{:,} more in RomM: regions, hacks, translations"
 msgid_plural "{:,} more in RomM: regions, hacks, translations"
 msgstr[0] "RomM 里另有 {:,} 个：地区版、魔改版、翻译版"
+
+#. in the screenshot viewer: left/right shows the previous or next screenshot
+#: rbui/screens/viewer.py
+msgid "Previous / next"
+msgstr "上一张 / 下一张"
 
 #: rbui/screens/welcome.py
 msgid "%(says)s Now: %(file)s"

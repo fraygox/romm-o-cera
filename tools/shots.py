@@ -652,6 +652,29 @@ def game_page_tab(tab, here=False, text=None):
     app.stack[-1].tab = tab
 
 
+def shot_viewer(name=None, hints=True):
+    """A game's screenshots full screen, opened from its page at its second one: name: the game
+    (the featured one's are NES pixel art, blown up by whole pixels); hints: the strip at the foot,
+    else faded away."""
+    if name:
+        plat = next(p for p in app.platforms if any(r["name"] == name for r in app.api.roms(
+            platform_ids=[p["id"]], limit=200)["items"]))
+        rom = next(r for r in app.api.roms(platform_ids=[plat["id"]], limit=200)["items"] if r["name"] == name)
+        gl = show_list(plat)
+        app.push(gl)
+        app.push(rb.GameScreen(app, rom, source=gl))
+    else:
+        game_page()
+
+    def after():
+        page = app.stack[-1]
+        page.shown = 1
+        page.view_shots()
+        v = app.stack[-1]
+        v.seen = v.now() + (10 ** 6 if hints else -10 ** 6)
+    app._after = after
+
+
 def game_page_nosystem():
     """The page of a game on a platform no Batocera system takes: A does nothing, the state line says why."""
     plat = next(p for p in app.unmapped if p.get("fs_slug") == "switch")     # (no Switch in the harness's ES)
@@ -1625,6 +1648,8 @@ SCENES = [
     ("game-achievements", lambda: game_achievements(sel=1)),
     ("game-achievements-unearned", lambda: game_achievements(sel=7)),
     ("game-page-shots", lambda: game_page_tab("shots")),
+    ("shot-viewer", lambda: shot_viewer("Gravity Wave")),
+    ("shot-viewer-clean", lambda: shot_viewer(hints=False)),
     ("game-page-achievements-tab", lambda: game_page_tab("ach")),
     ("game-page-notes", lambda: game_page_tab("notes")),
     ("game-page-downloading", lambda: game_page_job("downloading", tab="notes")),

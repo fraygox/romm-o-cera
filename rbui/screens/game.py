@@ -21,6 +21,7 @@ from rbui.screens.base import ListScreen, Screen
 from rbui.screens.jukebox import album_order, TracksScreen
 from rbui.screens.music import minutes, plural_tracks
 from rbui.screens.versions import also, open_versions, versions_entry
+from rbui.screens.viewer import ScreenshotViewer
 from rbui.widgets.chips import stars
 from rbui.widgets.hero import day, press_verb, rom_year, time_ago, time_left
 from rbui.widgets.spotlight import (a_lead, a_lead_w, art_fits, hang_w, players_fact, CHIP_H, hero_frame, lead_rule, facts_line, FOOT, game_art, game_facts, game_meta, GAP,
@@ -826,6 +827,12 @@ class GameScreen(Screen):
         app, rom = self.app, self.rom
         entries = [(_("More like this"), _("Games RomM says are like it"), self.more_like)] + \
             versions_entry(app, rom, self.show)
+        n = len(self.shot_count(self.known()) or [])
+        if n:
+            # i18n: a game's Actions: its screenshots, one by one over the whole screen
+            entries.append((_n("View screenshot", "View screenshots", n),
+                            _n("{n:,} screenshot, full screen", "{n:,} screenshots, full screen", n).format(n=n),
+                            self.view_shots))
         night = getattr(self.source, "game_night", None)
         if night:
             entries.append((_("Game night"), _("Roll a game from the list this one is in"), night))
@@ -863,6 +870,19 @@ class GameScreen(Screen):
         elif box:
             entries += [None] + box
         app.modal = ActionMenu(app, rom_title(rom), entries)
+
+    def view_shots(self):
+        """The screenshots full screen, from the one shown in the art."""
+        shots = self.shot_count(self.known()) or []
+        if shots:
+            self.app.push(ScreenshotViewer(self.app, self, shots[max(0, min(self.shown, len(shots) - 1))]))
+
+    def tap_shot(self, k):
+        """A thumbnail tapped: shown in the art; tapped again, full screen."""
+        if k == self.shown:
+            self.view_shots()
+        else:
+            self.shown = k
 
     def versions(self):
         """Y: RomM's other versions over the page; the one picked is shown on it, in this one's place."""
@@ -1069,7 +1089,8 @@ class GameScreen(Screen):
         return left
 
     def draw_shots(self, c, shots, top):
-        """The screenshots as thumbnails; the one shown in the art has a dot under it. A tap shows one."""
+        """The screenshots as thumbnails; the one shown in the art has a dot under it. A tap shows one,
+        a tap on the one shown opens them full screen."""
         app, rom = self.app, self.rom
         for k, i in enumerate(shots):
             r = pygame.Rect(M + k * (SHOT_W + SHOT_GAP), top, SHOT_W, SHOT_H)
@@ -1077,7 +1098,7 @@ class GameScreen(Screen):
             rrect(c, theme.LINE, r.inflate(2, 2), 9, 1)
             if k == self.shown:
                 rrect(c, theme.TEXT, (r.centerx - 3, r.bottom + 9, 6, 6), 3)
-            app.hit(r, lambda k=k: setattr(self, "shown", k))
+            app.hit(r, lambda k=k: self.tap_shot(k))
             self.thumbs.append((k, r))
 
     def draw_achievements(self, c, rec, ra, top):
