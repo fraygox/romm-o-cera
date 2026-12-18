@@ -59,8 +59,18 @@ disc itself. Cemu ignores those when it plays a `.wud` or `.wux`. When such a
 disc becomes a `.wua`, they go into the same `.wua`, each in its own folder as
 Cemu's own "Convert to .wua" packs them, so the game starts already updated.
 
-Not handled yet: eShop titles and separately downloaded updates or DLC (NUS
-packages). Install those through Cemu.
+RomM-o-Cera doesn't install a game's update or DLC from RomM (the files in its
+`update/` and `dlc/` folders). The game's page shows that RomM has them, and
+their size, under **Update & DLC**. Batocera's Cemu keeps installed titles in
+`/userdata/saves/wiiu` (its `mlc01`): an update goes in
+`usr/title/0005000e/<id>/`, DLC in `usr/title/0005000c/<id>/`, where `<id>` is
+the last 8 digits of the game's title ID. Each one holds the decrypted `code`,
+`content` and `meta` folders. Encrypted packages (`title.tmd`, `title.tik` and
+`.app` files) go through Cemu's own **File → Install game title, update or
+DLC** instead.
+
+Not handled yet: eShop games kept in RomM as encrypted packages. Install those
+through Cemu the same way.
 
 ## Where Cemu runs
 

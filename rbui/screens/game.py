@@ -602,7 +602,11 @@ class GameScreen(Screen):
     def extras_fact(self, rec):
         got = self.extras(rec)
         if not got:
-            return ""
+            shown = rommlib.romm_extras_shown(rec, self.app.system_for(self.rom)) if self.detail_loaded() else []
+            # (a Wii U title is many files: their size, not a count of them)
+            # i18n: a Wii U game's update and DLC, in RomM: the app doesn't install them, Cemu does
+            return "%s · %s" % (human_size(rommlib.extras_bytes(shown)), _("in RomM: install them through Cemu")) \
+                if shown else ""
         files, here = got
         out = "%s · %s" % (rommlib.extras_about(files), human_size(rommlib.extras_bytes(files)))
         if here:

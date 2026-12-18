@@ -511,3 +511,12 @@ def test_the_game_asked_for_meanwhile_is_saved(isolated, fast_mock_url):
     d.enqueue(dict(rom, _extras="only"), "switch")
     d.enqueue(rom, "switch")
     assert [e["rom"].get("_extras") for e in d.saved_queue()] == [True]
+
+
+def test_wiiu_update_and_dlc_are_shown_not_fetched():
+    rom = {"files": [{"id": 1, "file_name": "Lorem.wux", "category": "game"},
+                     {"id": 2, "file_name": "title.tmd", "category": "update", "file_size_bytes": 10},
+                     {"id": 3, "file_name": "00000001.app", "category": "DLC", "file_size_bytes": 5}]}
+    assert rommlib.romm_extra_files(rom, "wiiu") == []
+    assert [f["id"] for f in rommlib.romm_extras_shown(rom, "wiiu")] == [2, 3]
+    assert rommlib.romm_extras_shown(rom, "switch") == []

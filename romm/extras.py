@@ -132,6 +132,21 @@ def romm_extra_files(rom, system):
     return ([newest] if newest else []) + dlc
 
 
+# Systems whose update and DLC in RomM are only shown, never fetched: Wii U's install into Cemu's
+# own storage (saves/wiiu: usr/title/0005000e and 0005000c), decrypted; Cemu does that itself.
+EXTRAS_SHOWN = {"wiiu"}
+
+
+def romm_extras_shown(rom, system):
+    """The update and DLC files RomM lists for a game of EXTRAS_SHOWN (said on its page, not
+    fetched), by name; [] for another system."""
+    if system not in EXTRAS_SHOWN:
+        return []
+    return sorted((dict(f, category=str(f.get("category")).lower()) for f in rom.get("files") or []
+                   if str(f.get("category")).lower() in EXTRAS_CATEGORIES and f.get("file_name")),
+                  key=lambda f: (f["category"] != "update", f["file_name"].lower()))
+
+
 def extras_about(files):
     """"Update and 3 DLC" / "Update" / "2 DLC" for a list romm_extra_files gave."""
     up = any(f.get("category") == "update" for f in files)
