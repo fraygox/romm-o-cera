@@ -4981,6 +4981,10 @@ msgid "BIOS installed: %s"
 msgstr "설치된 BIOS: %s"
 
 #: rbui/screens/games.py
+msgid "Best rated first"
+msgstr "평점순"
+
+#: rbui/screens/games.py
 msgid "Counting games…"
 msgstr "게임 수 세는 중…"
 

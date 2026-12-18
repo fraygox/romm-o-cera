@@ -5157,6 +5157,10 @@ msgid "BIOS installed: %s"
 msgstr "BIOS installiert: %s"
 
 #: rbui/screens/games.py
+msgid "Best rated first"
+msgstr "Bestbewertete zuerst"
+
+#: rbui/screens/games.py
 msgid "Counting games…"
 msgstr "Spiele werden gezählt…"
 

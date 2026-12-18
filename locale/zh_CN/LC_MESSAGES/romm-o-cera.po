@@ -4981,6 +4981,10 @@ msgid "BIOS installed: %s"
 msgstr "已安装 BIOS：%s"
 
 #: rbui/screens/games.py
+msgid "Best rated first"
+msgstr "评分最高优先"
+
+#: rbui/screens/games.py
 msgid "Counting games…"
 msgstr "正在统计游戏…"
 
