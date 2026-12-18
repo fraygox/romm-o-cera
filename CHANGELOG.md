@@ -3,6 +3,18 @@
 Every stable release. Nightly builds: the commits on main since the last one.
 Releases up to v0.8.0: [GitHub Releases](https://github.com/fraygox/romm-o-cera/releases).
 
+## v0.21.1 (2026-12-18)
+
+Game ratings from RomM, and what's on this box counted ahead
+
+### Features
+- **feat:** Every game shows RomM's rating: a number out of 100 in a small box after its name, on Home, in every list of games, on Game night and on its page, and as a number on each row of a list. It is the average of the scores your RomM has for the game, and a game RomM has no score for shows nothing. A game's About tab has a Rating row with each source's score, in the order your RomM prefers its sources. Your own rating stays the stars on the game's page. Settings › Appearance › Game ratings turns it off.
+- **feat:** How much of a platform or collection is on this box is counted ahead and remembered. Platforms, Collections, Home's Collections tab and the count beside a list's tabs show the exact "4 of 12 here" without waiting for the focus, games you copied over by hand included. The app counts in the background a few seconds after it connects, one platform at a time, and keeps the answer: the next start shows the counts at once, and a platform is asked about again only when its folder on the box or its games in RomM changed. A download or a delete in the app changes the counts straight away.
+
+### Good to know
+- The first count after updating asks your RomM for the games of each platform that has games on the box, once. Until a platform has been counted, its cards show what they showed before.
+- Backlog, Now playing and Your status are as they were: they count once opened.
+
 ## v0.21.0 (2026-12-18)
 
 A rebuilt look on every screen, honest "Not playable" for games that need a step, and Xbox 360 updates and DLC
