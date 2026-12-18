@@ -34,7 +34,8 @@ with open(os.path.join(os.path.dirname(os.path.dirname(cfg)), "rpcs3-runs"), "a"
 for d in ("game/TEST12345/USRDIR", "game/＄locks", "home/00000001/exdata", "savedata"):
     os.makedirs(os.path.join(hdd, d), exist_ok=True)
 try:
-    data = json.load(open(pkg))
+    raw = open(pkg, "rb").read()
+    data = json.loads(raw[raw.index(b"{"):] if raw[:4] == b"\x7fPKG" else raw)
 except ValueError:
     log.write("·E 0:00:00.032412 PKG: Not a PKG file!\n·E 0:00:00.032415 GUI: Cannot install invalid package: ''\n")
     log.close()
@@ -258,6 +259,38 @@ def test_it_waits_for_a_running_game_and_stops_when_cancelled(rpcs3):
         rommlib.install_ps3(ROM, more, stop=stop, paused=lambda: True)
     assert os.path.isfile(more[0]) and not os.path.exists(rommlib.rpcs3_staging())
     assert _read(_game("USRDIR", "EBOOT.BIN")) == b"SCE\0patch 1.01"
+
+
+def headed(body, content_id=b"UP0001-" + TITLE.encode() + b"_00-LOREMIPSUM000001", folder=None):
+    """A package as far as RPCS3 reads where it goes: its header (the folder is characters 7 to 16 of
+    the content id at 0x30) and, for one that names its folder itself, entry 0xA of its metadata."""
+    h = bytearray(0x80)
+    h[0:4] = b"\x7fPKG"
+    h[0x30:0x30 + len(content_id)] = content_id
+    meta = b""
+    if folder is not None:
+        data = bytes(8) + folder + b"\0"
+        meta = struct.pack(">II", 0xA, len(data)) + data
+        h[8:16] = struct.pack(">II", 0x80, 1)
+    return bytes(h) + meta + body
+
+
+@pytest.mark.parametrize("bad", [dict(content_id=b"UP0001-../../../x_00-LOREMIPSUM000001"),
+                                 dict(content_id=b"UP0001-npxx12345_00-LOREMIPSUM000001"),
+                                 dict(content_id=b""), dict(folder=b"../../../../../../x"), dict(folder=b"A/B"),
+                                 dict(folder=b"..")])
+def test_a_package_naming_another_place_than_a_game_folder_never_reaches_rpcs3(rpcs3, bad):
+    paths = _extras({"update/up.pkg": headed(UP1, **bad)})
+    titles, failed = rommlib.install_ps3(ROM, paths)
+    assert titles == [] and failed[0][0] == paths[0] and failed[0][1].startswith("can't read it (")
+    assert not os.path.exists(rpcs3) and os.path.isfile(paths[0])          # RPCS3 was never started on it
+    assert not os.path.exists(rommlib.rpcs3_games())
+
+
+def test_a_package_with_a_title_id_of_its_own_is_installed(rpcs3):
+    paths = _extras({"update/up.pkg": headed(UP1), "dlc/pack.pkg": headed(DLC, folder=TITLE.encode())})
+    assert rommlib.install_ps3(ROM, paths)[1] == []
+    assert _read(_game("USRDIR", "EBOOT.BIN")) == b"SCE\0patch 1.01" and os.path.isfile(_game("USRDIR", "dlc", "pack.dat"))
 
 
 def test_two_games_installing_at_once_take_turns(rpcs3):

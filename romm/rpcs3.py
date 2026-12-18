@@ -144,6 +144,14 @@ def rpcs3_stage(path, stop=None, paused=None):
     "empty": {folder name: its empty folders}, "title_id", "version": RPCS3's words for it}.
     stop() is called every second and raises to end it; while paused() is true (a game runs) RPCS3
     is stopped and continued after. Rpcs3Error says why it wasn't installed."""
+    # the folder it installs to is the package's own word: one that isn't a plain name (a "../", a
+    # path) could put its files outside the app's folder, so RPCS3 is never started on it
+    try:
+        odd = _pkg.ps3_pkg_folders(path)
+    except OSError as e:
+        raise Rpcs3Error(_i18n.tr("can't read it (%s)") % (e.strerror or e)) from None
+    if odd:
+        raise Rpcs3Error(_i18n.tr("can't read it (%s)") % odd[0][:64])
     with _rpcs3_lock:
         home, root = _rpcs3_home(), rpcs3_staging()
         if os.path.islink(root):

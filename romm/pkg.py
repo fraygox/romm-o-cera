@@ -104,6 +104,45 @@ def pkg_info(path):
             "version": int(v.group(1) + v.group(2)) if v else 0, "delta": kind in PKG_DELTA, "data": kind not in PKG_NO_DATA}
 
 
+PS3_PKG_MAGIC = b"\x7fPKG"
+PS3_PKG_FOLDERS = 4096                   # metadata entries looked through for one naming a folder (a package has a dozen)
+_PS3_TITLE = re.compile(r"[A-Z0-9]{9}")
+_PS3_FOLDER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
+
+
+def ps3_pkg_folders(path):
+    """Where a PS3 package says it goes in RPCS3's game/, as RPCS3 reads it (Crypto/unpkg.cpp): the
+    nine characters at 55 in its header (its title id, inside the content id at 0x30), and the folder
+    its metadata names instead when it has an "install directory" entry (0xA: 8 bytes, then the name).
+    Returns the ones that aren't plain names (a title id: A-Z and 0-9, nine of them; a named folder:
+    letters, digits, - and _): [] for a package to hand to RPCS3. None for a file that isn't a PS3
+    package (RPCS3 turns that away itself). OSError when it can't be read."""
+    with open(path, "rb") as f:
+        h = f.read(0x80)
+        if h[:4] != PS3_PKG_MAGIC:
+            return None
+        title = h[55:64].decode("latin-1")
+        odd = [] if _PS3_TITLE.fullmatch(title) else [title]
+        if len(h) < 16:
+            return odd or [""]
+        at, count = struct.unpack_from(">II", h, 8)
+        if count > PS3_PKG_FOLDERS:
+            return odd + ["%d" % count]
+        f.seek(at)
+        for _ in range(count):
+            head = f.read(8)
+            if len(head) < 8:
+                break
+            kind, size = struct.unpack(">II", head)
+            if kind == 0xA and size > 8:
+                name = f.read(size)[8:].split(b"\0")[0].decode("latin-1")
+                if not _PS3_FOLDER.fullmatch(name):
+                    odd.append(name)
+            else:
+                f.seek(size, 1)
+    return odd
+
+
 def pkg_check(path):
     """pkg_info of a package that can become a game folder (as far as its header says: one locked
     to its console looks the same); PkgError, saying why, for any other."""
