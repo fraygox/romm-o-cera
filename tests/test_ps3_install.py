@@ -412,3 +412,17 @@ def test_a_psn_name_thats_taken_is_left_and_said(rpcs3):
     theirs = _put(os.path.join(rommlib.ROMS_ROOT, "ps3"), "Lorem.psn", b"NPYY00001\n")
     d, j, sysdir, rom = _download({"Lorem.pkg": GAME})
     assert _read(theirs) == b"NPYY00001\n" and "Lorem.psn is already there" in j.message
+
+
+def test_a_psn_file_the_owner_made_for_the_same_game_is_used_and_never_deleted(rpcs3):
+    sysdir = os.path.join(rommlib.ROMS_ROOT, "ps3")
+    for rel, b in json.loads(GAME)["files"].items():       # the same title, installed by hand in RPCS3
+        _put(rommlib.rpcs3_games(), TITLE + "/" + rel, base64.b64decode(b))
+    theirs = _put(sysdir, "Lorem.psn", (TITLE + "\n").encode())
+    d, j, sysdir, rom = _download({"Lorem.pkg": GAME})
+    assert j.message == "Ready to play", j.message
+    rec = d.library.snapshot()["5"]
+    assert theirs in rec["paths"] and theirs not in rec["files"]
+    assert rommlib.play_target(d.library, rom, "ps3", es={"ps3": PS3}) == (theirs, None)
+    d.library.uninstall(rom, "ps3")
+    assert os.listdir(sysdir) == ["Lorem.psn"] and _read(theirs) == (TITLE + "\n").encode()

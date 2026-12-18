@@ -1871,7 +1871,7 @@ class Downloader:
         rom, system = j.rom, j.system
         if post.get("kind") == "extras":
             return self._post_extras_only(j)
-        j.after_warn, j.pending_chd, j.move_markers, j.packed_why = None, None, [], None
+        j.after_warn, j.pending_chd, j.move_markers, j.packed_why, j.used = None, None, [], None, []
         if post.get("kind") != "folder":
             j.wrote = []                         # (a folder game's were listed as it was fetched)
         j.defer_chd = True                       # its conversion is queued below, once it's recorded
@@ -1935,7 +1935,9 @@ class Downloader:
             warn = warn or launched
             entry = None
             # what this download wrote: its unpacked or fetched files, and a file kept as it is
-            wrote = [r for r in results if os.path.isfile(r)] + list(getattr(j, "wrote", None) or [])
+            used = {os.path.normpath(p) for p in getattr(j, "used", None) or []}      # the owner's own launcher
+            wrote = [r for r in results if os.path.isfile(r) and os.path.normpath(r) not in used] \
+                + list(getattr(j, "wrote", None) or [])
             wrote = [p for p in dict.fromkeys(wrote) if os.path.lexists(p)]
             try:
                 entry = self._queue_gamelist(rom, system, results, files=wrote)
@@ -2558,15 +2560,18 @@ class Downloader:
                 if not failed:
                     warn = warn or _i18n.tr("RPCS3 installed nothing to start from %s") % os.path.basename(p)
                 continue
+            mine = True
             try:
                 if os.path.lexists(launcher):
-                    # the same file from this game's earlier download is taken as it is; anything else stays
+                    # one that starts this very game is used as it is (the app's own, from this game's
+                    # earlier download, stays the game's file; the owner's stays theirs); anything else stays
                     with open(launcher, errors="replace") as f:
                         same = not os.path.islink(launcher) and f.read(64).strip().upper() == boots[0]
                     if not same:
                         warn = warn or _i18n.tr("%s is already there, so this PSN game has no file to start it") \
                             % os.path.basename(launcher)
                         continue
+                    mine = self._ours(j, launcher)
                 else:
                     _core.atomic_write_text(launcher, boots[0] + "\n")
             except OSError as e:
@@ -2575,7 +2580,7 @@ class Downloader:
                 continue
             _core.log("launcher %s -> %s" % (launcher, boots[0]))
             out.insert(out.index(r), launcher)
-            j.wrote = list(getattr(j, "wrote", None) or []) + [launcher]
+            self._launcher(j, launcher, mine)
         return out, warn
 
     def _x360_launchers(self, j, results):
@@ -2597,13 +2602,16 @@ class Downloader:
                 continue                       # (none, or several: not_unpacked says so on its row)
             launcher = os.path.join(sysdir, _core.drive_name(sysdir, os.path.basename(p) + _stfs.X360_LAUNCHER_EXT))
             line = os.path.relpath(games[0], sysdir).replace(os.sep, "/")
+            mine = True
             try:
                 if os.path.lexists(launcher):
-                    # the same file from this game's earlier download is taken as it is; anything else stays
+                    # one that starts this very game is used as it is (the app's own, from this game's
+                    # earlier download, stays the game's file; the owner's stays theirs); anything else stays
                     if os.path.islink(launcher) or _convert.launcher_target(launcher) != os.path.join(sysdir, line):
                         warn = warn or _i18n.tr("%s is already there, so this digital game has no file to start it") \
                             % os.path.basename(launcher)
                         continue
+                    mine = self._ours(j, launcher)
                 else:
                     _core.atomic_write_text(launcher, line + "\n")
             except OSError as e:
@@ -2612,8 +2620,15 @@ class Downloader:
                 continue
             _core.log("launcher %s -> %s" % (launcher, games[0]))
             out.insert(out.index(r), launcher)
-            j.wrote = list(getattr(j, "wrote", None) or []) + [launcher]
+            self._launcher(j, launcher, mine)
         return out, warn
+
+    @staticmethod
+    def _launcher(j, launcher, mine):
+        """Note the file that starts the game: the game's own file (deleted with it) when the app wrote
+        it, for this download or an earlier one of this game; one the owner made is only used (j.used)."""
+        key = "wrote" if mine else "used"
+        setattr(j, key, list(getattr(j, key, None) or []) + [launcher])
 
     def _azahar_games(self, j, results):
         """A 3DS game that came as one decrypted .cia (an installer) is installed by Azahar itself
@@ -2644,7 +2659,8 @@ class Downloader:
         if info is None or info[0][:8] != _azahar.AZAHAR_GAME or _azahar.azahar_has(info[0]) and not _azahar.azahar_installed(j.rom):
             return results, None
         link, target = _azahar.azahar_launcher(cia), _azahar.azahar_app(info)
-        mine = _azahar.azahar_linked(link, target)      # this game's earlier download
+        # this game's earlier download: the app's own link, to the title the app itself installed
+        mine = _azahar.azahar_linked(link, target) and (self._ours(j, link) or target in _azahar.azahar_installed(j.rom))
         if os.path.lexists(link) and not mine:
             return results, _i18n.tr("%s is already there, so this digital game has no file to start it") % os.path.basename(link)
         nolink = _i18n.tr("this drive can't hold the link that starts it, so Azahar didn't install it")

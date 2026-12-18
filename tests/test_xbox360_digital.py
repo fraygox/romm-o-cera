@@ -273,3 +273,17 @@ def test_a_power_cut_after_unpacking_is_finished_only_when_the_folder_is_the_pac
             assert sorted(os.listdir(to)) == sorted(inside)
             shutil.rmtree(to)
             os.remove(up)
+
+
+def test_a_launcher_the_owner_made_for_the_same_game_is_used_and_never_deleted(isolated):
+    sysdir = os.path.join(rommlib.ROMS_ROOT, "xbox360")
+    os.makedirs(sysdir)
+    theirs = os.path.join(sysdir, "Lorem Arcade.xbox360")
+    with open(theirs, "w") as f:
+        f.write("Lorem Arcade/4D2A0001/000D0000/0123ABCD\n")
+    d, j, sysdir = _download(ARCADE_FILES)
+    assert j.message == "Ready to play", j.message
+    rec = d.library.snapshot()[str(j.rom["id"])]
+    assert theirs in rec["paths"] and theirs not in rec["files"]
+    d.library.uninstall(j.rom, "xbox360")
+    assert os.listdir(sysdir) == ["Lorem Arcade.xbox360"]
