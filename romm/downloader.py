@@ -2671,11 +2671,26 @@ class Downloader:
             return out
         j.made = list(j.made) + [p for p in inner if p not in j.made]      # a cancel takes them
         self.save_queue()
+        # two that would unpack a file of the same name (each disc's archive holding game.iso): one disc
+        # would land on the other, so all stay packed (as a folder of them does, _folder_archives)
+        listed, seen = {}, set()
+        for p in inner:
+            try:
+                listed[p] = got = self._list_archive(p)
+            except (_core.RommError, NotImplementedError, RuntimeError, OSError, zipfile.BadZipFile, zlib.error, EOFError):
+                continue                         # said in its turn below
+            if not got or self._accepts(j.system, _ext_of(p)) and not any(_ext_of(m) in _core.DISC_EXTS for m in got):
+                continue
+            names = {(os.path.dirname(p), _member_key(m)) for m in got}
+            if names & seen:
+                j.packed_why = _i18n.tr("its archives hold files of the same name, so they stay packed")
+                return out
+            seen |= names
         for p in inner:
             # the files before it are in place (their marker says so): closing needn't wait for this unpack
             j.moving = False
             try:
-                got = self._list_archive(p)
+                got = listed[p] if p in listed else self._list_archive(p)
                 if not got or self._accepts(j.system, _ext_of(p)) \
                         and not any(_ext_of(m) in _core.DISC_EXTS for m in got):
                     continue                     # the emulator opens it as it is

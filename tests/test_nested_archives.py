@@ -114,3 +114,16 @@ def test_a_rar_on_a_box_with_only_7zr_says_why(isolated, tmp_path, monkeypatch):
         d._postprocess_file(j, arc)
     assert not isinstance(e.value, rommlib.DamagedArchive) and ".rar" in str(e.value)
     assert not d._will_extract(j, arc)
+
+
+def test_discs_archives_holding_the_same_name_stay_packed(isolated):
+    """Each disc's archive holds game.iso (or a GAME/ folder): unpacked in turn, disc 2 would land on disc 1.
+    All stay packed and the download says why, as a folder of such archives does."""
+    for inner in ({"game.iso": DISC}, {"GAME/data.iso": DISC}):
+        outer = zipped({"Lorem (Disc 1).zip": zipped(inner),
+                        "Lorem (Disc 2).zip": zipped({k: v + b"2" for k, v in inner.items()})})
+        j, out, sysdir = landed("Lorem.zip", outer)
+        assert files_in(sysdir) == ["Lorem/Lorem (Disc 1).zip", "Lorem/Lorem (Disc 2).zip"]
+        assert j.packed_why == "its archives hold files of the same name, so they stay packed"
+        for n in os.listdir(sysdir):
+            rommlib.remove_game_path(os.path.join(sysdir, n), "ps2")
