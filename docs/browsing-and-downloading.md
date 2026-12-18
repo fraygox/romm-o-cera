@@ -589,6 +589,23 @@ they go, and how Eden loads them, is under
 DLC the same way, unpacked for shadPS4 (see
 [PS4 packages](on-this-box.md#ps4-packages)).
 
+### 3DS games
+
+A 3DS game kept as a decrypted `.3ds`, `.cci` or `.cxi` plays as it is (and is
+compressed to `.zcci`, see [3DS to .zcci](disc-compression.md#3ds-to-zcci-on-by-default)).
+Two kinds don't, and Activity shows their download as **Not playable** with the
+reason:
+
+- **A `.cia`** is an installer. Start it from EmulationStation (or with
+  **Play now**): Azahar asks whether to install it; say Yes, and once it's
+  installed, open the game from Azahar's own list, under Installed Titles. The
+  right stick moves the pointer and R3 clicks. Azahar keeps installed games in
+  `/userdata/saves/3ds/azahar-emu/sdmc`, and deleting the `.cia` here doesn't
+  remove the installed copy (remove that in Azahar). An encrypted `.cia` can't
+  be installed at all.
+- **An encrypted dump** doesn't start: Azahar runs decrypted ones only and
+  takes no keys for them. Decrypt it on your own 3DS first.
+
 ### Play now
 
 A game you've just downloaded can start straight away: **Play now** is in

@@ -80,6 +80,10 @@ class Z3dsError(Exception):
     pass
 
 
+class Z3dsEncrypted(Z3dsError):
+    """An encrypted dump: Azahar (Batocera 43.1 and 44) says "Encrypted applications are not supported"."""
+
+
 def _zstd():
     """The box's libzstd (ctypes), or None."""
     if not _ZSTD:
@@ -145,11 +149,71 @@ def z3ds_info(path):
     if len(f_ncch) < 0x200 or f_ncch[0x100:0x104] != b"NCCH":
         raise Z3dsError(_i18n.tr("not a 3DS cartridge image"))
     if not f_ncch[0x18F] & 0x04:
-        raise Z3dsError("an encrypted dump (Azahar runs decrypted ones only)")     # (English: audit.py keys on "encrypted")
+        raise Z3dsEncrypted("an encrypted dump (Azahar runs decrypted ones only)")     # (English: audit.py keys on "encrypted")
     unit = 0x200 << f_ncch[0x18E]
     pid, ver = f_ncch[0x118:0x120], f_ncch[0x112:0x114]
     size = int.from_bytes(f_ncch[0x104:0x108], "little") * unit
     return magic, pid + size.to_bytes(8, "little") + ver + b"\0" * 6
+
+
+# What ES starts for 3DS without anything more (Batocera 44's es_systems.cfg): .3ds/.cci/.cxi
+# (checked: decrypted or not) and these. A .cia/.zcia it lists too, but Azahar only offers to install
+# one and goes back to its own list: the game then opens from there (Batocera 43.1 and 44 alike).
+N3DS_PLAYS = (".zcci", ".zcxi", ".app", ".axf", ".elf", ".3dsx", ".squashfs")
+CIA_EXTS = (".cia", ".zcia")
+
+
+def cia_encrypted(path):
+    """True when a .cia's contents are encrypted (its TMD's content records say so): Azahar refuses
+    to install those. False when they aren't, or the file can't be read as a CIA."""
+    def up(n):
+        return (n + 63) // 64 * 64
+    try:
+        with open(path, "rb") as f:
+            h = f.read(0x20)
+            hsize, cert, tik, tmd = (int.from_bytes(h[o:o + 4], "little") for o in (0, 8, 12, 16))
+            f.seek(up(hsize) + up(cert) + up(tik))
+            t = f.read(min(tmd, 1 << 20))
+    except OSError:
+        return False
+    sig = {0x10003: 0x200, 0x10004: 0x100, 0x10005: 0x3C}.get(int.from_bytes(t[:4], "big"))
+    if len(h) < 0x20 or sig is None:
+        return False
+    hdr = 4 + sig + (-(4 + sig)) % 0x40                       # the TMD's header, after its signature
+    count, chunks = int.from_bytes(t[hdr + 0x9E:hdr + 0xA0], "big"), hdr + 0xC4 + 64 * 0x24
+    flags = [t[chunks + i * 0x30 + 6:chunks + i * 0x30 + 8] for i in range(count)]
+    return any(len(b) == 2 and b[1] & 0x01 for b in flags)      # content type bit 0: encrypted
+
+
+def n3ds_not_playable(paths):
+    """Why a 3DS game's paths don't start from ES: only encrypted dumps (Azahar runs decrypted
+    ones only, and takes no keys for them), or only a .cia (an installer: Azahar installs it, then
+    the game opens from Azahar's own list). None when something here plays, or it can't be told."""
+    files = []
+    for p in paths:
+        if os.path.isdir(p):
+            files += [os.path.join(p, n) for n in sorted(os.listdir(p)) if os.path.isfile(os.path.join(p, n))]
+        elif os.path.isfile(p):
+            files.append(p)
+    if any(_ext(p) in N3DS_PLAYS for p in files):
+        return None
+    carts = [p for p in files if _ext(p) in Z3DS_SOURCES]
+    for p in carts:
+        try:
+            z3ds_info(p)
+            return None
+        except Z3dsEncrypted:
+            continue
+        except (Z3dsError, OSError):
+            return None                                        # not one it can tell about
+    if carts:
+        return _i18n.tr("an encrypted dump: Azahar plays decrypted ones only")
+    cias = [p for p in files if _ext(p) in CIA_EXTS]
+    if not cias:
+        return None
+    if any(cia_encrypted(p) for p in cias):
+        return _i18n.tr("an encrypted .cia: Azahar installs decrypted ones only")
+    return _i18n.tr("a .cia must be installed: start it, let Azahar install it, then open it from Azahar's list")
 
 
 def _z3ds_metadata(items):
@@ -1269,10 +1333,13 @@ def conversion_reason(msg):
 def not_unpacked(system, paths, cfg, state=None):
     """Why a PS4 game among paths can't start: it's still a package, and what's in the way of
     unpacking it. None when it isn't one, or it's unpacked. state: conversions_state() read already.
-    Wii U: an eShop title still in its packages, or a .wud/.wux Cemu's keys.txt has no key for."""
+    Wii U: an eShop title still in its packages, or a .wud/.wux Cemu's keys.txt has no key for.
+    3DS: only encrypted dumps, or only a .cia (n3ds_not_playable)."""
     paths = [p for p in paths if os.path.exists(p)]
     if system in _tools.WUA_SYSTEMS:
         return _wiiu.wiiu_not_playable(paths)
+    if system in Z3DS_SYSTEMS:
+        return n3ds_not_playable(paths)
     if system not in _pkg.PKG_SYSTEMS:
         return None
     inside = [n for p in paths if os.path.isdir(p) and _ext(p) not in (".ps4", _pkg.PKG_FOLDER) for n in os.listdir(p)]

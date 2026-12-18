@@ -746,19 +746,21 @@ def ps4_noted(*notes):
     app.push(scr)
 
 
-def ps4_packages(why=None, confirm=False):
-    """Activity with a finished PS4 package that can't start (why), or the question Unpack PS4 packages asks."""
+def ps4_packages(why=None, confirm=False, system="ps4"):
+    """Activity with a finished PS4 package that can't start (why), or the question Unpack PS4 packages asks.
+    system="3ds": a 3DS .cia instead (why: what n3ds_not_playable says)."""
     rommlib.orbis_supported = lambda: True
     if confirm:
         s = settings_at("ps4pkg")
         app.push(s)
         s.action("ok")
         return
-    j = rommlib.Job(dict(PS4_ROM), "ps4")
+    rom = dict(PS4_ROM, fs_name="Lorem Loader.cia") if system == "3ds" else dict(PS4_ROM)
+    j = rommlib.Job(rom, system)
     j.state, j.message, j.restored = rommlib.Job.DONE, "Downloaded, not playable: " + why, False
     j.done_bytes = j.total_bytes = 6 << 20
     app.downloader.jobs.append(j)
-    rommlib.not_unpacked = lambda system, paths, cfg, state=None: why if system == "ps4" else None
+    rommlib.not_unpacked = lambda s, paths, cfg, state=None: why if s == system else None
     scr = rb.DownloadsScreen(app)
     scr.still_here = lambda j, now=None: True
     app.push(scr)
@@ -1525,6 +1527,8 @@ SCENES = [
         "one is needed (and 2 more); unpacked with its update 1.09 and 2 DLC", "with its update 1.09 and 2 DLC")),
     ("downloads-ps4-locked", lambda: ps4_packages(
         T("it's a locked PlayStation Store package: only homebrew and unlocked dumps of your own games can be unpacked"))),
+    ("downloads-3ds-cia", lambda: ps4_packages(
+        T("a .cia must be installed: start it, let Azahar install it, then open it from Azahar's list"), system="3ds")),
     ("settings-switchkeys", lambda: app.push(settings_at("switchkeys"))),
     ("settings-nszblock", lambda: app.push(settings_at("nszblock"))),
     ("settings-app", lambda: app.push(settings_at("credits"))),
