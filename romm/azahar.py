@@ -16,12 +16,13 @@ files this install made (azahar_remove); the title's saves (its data folder, bes
 never touched."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import threading
 import time
 
-from . import core as _core, es as _es
+from . import core as _core, es as _es, pkg as _pkg
 
 AZAHAR_APP_EXT = ".app"                 # what ES lists and Azahar boots: an installed title's content
 AZAHAR_GAME = "00040000"                # the title id's high half of a game (an update: 0004000e, DLC: 0004008c)
@@ -205,6 +206,49 @@ def azahar_installed(rom):
     return sorted(p for p, sig in (rec.get("files") or {}).items() if _az_ours(p, sig))
 
 
+def _az_cut_off(rec):
+    """The files that were in the title's place before an install of the app's that never ended (the
+    app was killed while Azahar ran: the record still says "installing"), None when there's none.
+    Everything else there is that install's: the app's own."""
+    if not isinstance(rec, dict) or not isinstance(rec.get("installing"), list) \
+            or not re.fullmatch(r"[0-9a-f]{16}", str(rec.get("title") or "")):
+        return None
+    return {p for p in rec["installing"] if isinstance(p, str)}
+
+
+def azahar_theirs(rom, title):
+    """True when Azahar holds content for the title that isn't the app's own install of this game
+    (it's never installed over): a file of another's, or one changed since. What an install of this
+    game left when it was cut off is the app's."""
+    rec = _az_load().get(str(rom["id"])) or {}
+    had = _az_walk(azahar_content(title))
+    if rec.get("title") != title:
+        return bool(had)
+    kept = _az_cut_off(rec)
+    if kept is not None:
+        return bool(had & kept)
+    mine = rec.get("files") or {}
+    return any(p not in mine or not _az_ours(p, mine[p]) for p in had)
+
+
+def _az_settle(got, rid):
+    """Take away what an install of this game left when it was cut off (exactly the files that
+    weren't there before it, then the folders it made, where empty), and its record from got.
+    Returns the bytes freed, None when no install was cut off."""
+    rec = got.get(rid)
+    kept = _az_cut_off(rec)
+    if kept is None:
+        return None
+    title = rec["title"]
+    left = [p for p in (_az_walk(azahar_content(title)) | _az_tiks(title)) - kept
+            if _core._inside(p, azahar_titles()) or _core._inside(p, azahar_tickets())]
+    freed = _az_drop(left, [d for d in rec.get("dirs") or [] if isinstance(d, str) and _core._inside(d, azahar_titles())])
+    got.pop(rid)
+    _core.atomic_write_json(_az_store(), got)
+    _core.log("AZAHAR %s: an install was cut off; what it left is gone (%d files)" % (rec.get("name"), len(left)))
+    return freed
+
+
 def _az_run(exe, cia):
     """(exit code, what Azahar printed last) of "azahar -i cia", with no window, on the folders
     Batocera gives Azahar."""
@@ -214,7 +258,8 @@ def _az_run(exe, cia):
                XDG_CACHE_HOME=os.path.join(_core.USERDATA, "system", "cache"))
     try:
         p = subprocess.Popen(["nice", "-n", "19", exe, "-i", cia], stdout=subprocess.PIPE,
-                             stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=env)
+                             stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=env,
+                             preexec_fn=_pkg._dlc_die_with_parent)      # it goes when the app goes
     except OSError as e:
         raise AzaharError(e.strerror or str(e)) from None
     try:
@@ -249,12 +294,17 @@ def azahar_install(rom, cia, exe, info):
     """Have Azahar install the decrypted game .cia for the game rom, and record every file and
     folder that made (azahar.json). Never over a title whose content isn't all the app's own
     install of this game (AzaharTheirs). A failed install leaves nothing of its own behind
-    (AzaharError says why, in Azahar's own words). info: cia_title(cia). The caller sees to it that
-    no game runs. Returns the .app ES starts."""
+    (AzaharError says why, in Azahar's own words). Before Azahar starts, the record says an install
+    is under way and what was there before it: when the app goes away meanwhile, what Azahar left is
+    known as the app's, and the next install (or deleting the game) takes exactly that away first.
+    info: cia_title(cia). The caller sees to it that no game runs. Returns the .app ES starts."""
     rid, title = str(rom["id"]), info[0]
     content, main = azahar_content(title), azahar_app(info)
     with _az_lock:
-        rec = _az_load().get(rid) or {}
+        got = _az_load()
+        if (got.get(rid) or {}).get("title") == title:
+            _az_settle(got, rid)
+        rec = got.get(rid) or {}
         mine = dict(rec.get("files") or {}) if rec.get("title") == title else {}
         had = _az_walk(content)
         if any(p not in mine or not _az_ours(p, mine[p]) for p in had):
@@ -264,6 +314,10 @@ def azahar_install(rom, cia, exe, info):
         while _core._inside(d, azahar_titles()) and not os.path.isdir(d):
             dirs.append(os.path.normpath(d))  # the folders this install makes: gone with it, once empty
             d = os.path.dirname(d)
+        os.makedirs(os.path.dirname(_az_store()), exist_ok=True)
+        _core.atomic_write_json(_az_store(), dict(got, **{rid: {
+            "name": rom.get("name"), "title": title, "files": mine, "dirs": sorted(set(dirs)),
+            "installing": sorted(before - set(mine))}}))
         try:
             rc, said = _az_run(exe, cia)
             after = _az_walk(content) | _az_tiks(title)
@@ -272,11 +326,11 @@ def azahar_install(rom, cia, exe, info):
                 raise AzaharError(why or "exit code %d" % rc)
         except AzaharError:
             _az_drop((_az_walk(content) | _az_tiks(title)) - before, [x for x in dirs if x not in (rec.get("dirs") or [])])
+            _core.atomic_write_json(_az_store(), got)         # as it was: no install under way
             raise
         files = {p: _az_sig(p) for p in after if p not in before or p in mine}
         got = _az_load()
         got[rid] = {"name": rom.get("name"), "title": title, "files": files, "dirs": sorted(set(dirs))}
-        os.makedirs(os.path.dirname(_az_store()), exist_ok=True)
         _core.atomic_write_json(_az_store(), got)
     _core.log("AZAHAR installed %s: title %s (%d files)" % (rom.get("name"), title, len(files)))
     return main
@@ -289,6 +343,9 @@ def azahar_remove(rom):
     rid = str(rom["id"])
     with _az_lock:
         got = _az_load()
+        freed = _az_settle(got, rid)          # an install that was cut off: what it left
+        if freed is not None:
+            return freed
         rec = got.pop(rid, None)
         if not isinstance(rec, dict):
             return 0

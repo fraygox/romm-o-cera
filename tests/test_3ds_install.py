@@ -221,7 +221,7 @@ def test_an_encrypted_cia_is_not_given_to_azahar(box):
 def test_a_failed_install_leaves_nothing_behind_and_says_why(box):
     d, j, sysdir = _download(build_cia(body=b"BROKEN"))
     assert os.listdir(sysdir) == [NAME]                    # the .cia is kept, no link
-    assert not os.path.exists(os.path.join(rommlib.DATA_DIR, "azahar.json"))
+    assert json.load(open(os.path.join(rommlib.DATA_DIR, "azahar.json"))) == {}
     assert not os.path.isdir(_content())
     assert j.not_playable and "a .cia must be installed" in j.message
     assert j.warn == "Azahar couldn't install it (CIA is invalid)" and j.warn in j.message
@@ -259,6 +259,50 @@ def test_with_no_room_for_the_install_azahar_isnt_started(box, monkeypatch):
     assert os.listdir(sysdir) == [NAME] and not os.path.exists(rommlib.azahar_home())
     assert j.not_playable and "more room is needed to install it" in j.warn, j.message
     assert not os.path.exists(os.path.join(rommlib.DATA_DIR, "azahar.json"))
+
+
+class _Killed(BaseException):
+    """The app going away while Azahar installs."""
+
+
+def _cut_off(monkeypatch, tmp_path, body=None):
+    """An install the app was killed during: Azahar had written the title's .tmd and its ticket."""
+    cia = tmp_path / "Lorem.cia"
+    cia.write_bytes(body or build_cia())
+    real = rommlib._az_run
+
+    def run(exe, path):
+        real(exe, path)
+        os.remove(os.path.join(_content(), CONTENT + ".app"))
+        raise _Killed()
+    monkeypatch.setattr(rommlib, "_az_run", run)
+    info = rommlib.cia_title(str(cia))
+    with pytest.raises(_Killed):
+        rommlib.azahar_install({"id": 7, "name": "Lorem"}, str(cia), rommlib.azahar_path(), info)
+    monkeypatch.setattr(rommlib, "_az_run", real)
+    assert os.listdir(_content()) == ["00000000.tmd"]
+    return str(cia), info
+
+
+def test_an_install_the_app_was_killed_during_is_known_as_its_own_and_done_again(box, monkeypatch, tmp_path):
+    rom = {"id": 7, "name": "Lorem"}
+    cia, info = _cut_off(monkeypatch, tmp_path)
+    assert not rommlib.azahar_theirs(rom, TITLE)           # what it left is the app's, not "in Azahar already"
+    assert rommlib.azahar_theirs({"id": 8}, TITLE)         # (to any other game it's somebody's)
+    main = rommlib.azahar_install(rom, cia, rommlib.azahar_path(), info)
+    assert open(main, "rb").read() == b"NCCH" * 200 and len(rommlib.azahar_installed(rom)) == 3
+    rommlib.azahar_remove(rom)
+    assert os.listdir(rommlib.azahar_titles()) == [] and os.listdir(rommlib.azahar_tickets()) == []
+
+
+def test_deleting_a_game_whose_install_was_cut_off_takes_what_it_left(box, monkeypatch, tmp_path):
+    theirs = os.path.join(rommlib.azahar_tickets(), TITLE + ".0004111122223333.tik")
+    os.makedirs(rommlib.azahar_tickets())
+    open(theirs, "wb").write(b"a ticket that was there")
+    _cut_off(monkeypatch, tmp_path)
+    assert rommlib.azahar_remove({"id": 7}) > 0
+    assert os.listdir(rommlib.azahar_titles()) == [] and os.listdir(rommlib.azahar_tickets()) == [os.path.basename(theirs)]
+    assert json.load(open(os.path.join(rommlib.DATA_DIR, "azahar.json"))) == {}
 
 
 def test_a_link_name_thats_taken_is_left_and_said(box):

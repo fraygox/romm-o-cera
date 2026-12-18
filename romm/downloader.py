@@ -2656,11 +2656,13 @@ class Downloader:
             return results, None               # (something here plays already, or it's said on its row)
         cia = cias[0]
         info = _azahar.cia_title(cia)
-        if info is None or info[0][:8] != _azahar.AZAHAR_GAME or _azahar.azahar_has(info[0]) and not _azahar.azahar_installed(j.rom):
+        if info is None or info[0][:8] != _azahar.AZAHAR_GAME or _azahar.azahar_theirs(j.rom, info[0]):
             return results, None
         link, target = _azahar.azahar_launcher(cia), _azahar.azahar_app(info)
         # this game's earlier download: the app's own link, to the title the app itself installed
-        mine = _azahar.azahar_linked(link, target) and (self._ours(j, link) or target in _azahar.azahar_installed(j.rom))
+        # (after an install that was cut off, the link is still the old title's file)
+        mine = os.path.isfile(link) and not os.path.islink(link) and (self._ours(j, link) or (
+            _azahar.azahar_linked(link, target) and target in _azahar.azahar_installed(j.rom)))
         if os.path.lexists(link) and not mine:
             return results, _i18n.tr("%s is already there, so this digital game has no file to start it") % os.path.basename(link)
         nolink = _i18n.tr("this drive can't hold the link that starts it, so Azahar didn't install it")
