@@ -163,3 +163,27 @@ def test_the_games_on_the_box_find_it_by_romms_name(isolated):
     d, j, sysdir = _download("scummvm", {".scummvm"}, {"data.bin": b"1234"})
     games = rommlib.local_games("scummvm")
     assert [g["key"] for g in games] == ["lorem quest"]
+
+
+def test_downloading_a_renamed_folder_again_refills_it(isolated):
+    """Check games' or Compare's Download again of a folder the app renamed (Game/ -> Game.pc) fetches
+    it back into Game.pc: no second, unlisted Game/ beside it, and its record still names Game.pc."""
+    files = {"GAME.EXE": b"MZ", "DATA.DAT": b"data"}
+    d, j, sysdir = _download("dos", DOS, files)
+    folder = os.path.join(sysdir, "Lorem Quest.pc")
+    broken = os.path.join(folder, "DATA.DAT")
+    with open(broken, "wb") as f:
+        f.write(b"da")                         # cut short
+    open(os.path.join(folder, "SAVE.DAT"), "w").close()     # what the game wrote keeps its place
+    again = rommlib.Job(_rom("dos", files), "dos")
+    again.replace = [broken]
+    d.jobs.append(again)
+    d._post(again, d._process(again))
+    assert sorted(os.listdir(sysdir)) == ["Lorem Quest.pc"]
+    assert sorted(os.listdir(folder)) == ["DATA.DAT", "GAME.EXE", "SAVE.DAT"]
+    assert open(broken, "rb").read() == b"data"
+    assert again.message.startswith("Ready to play")
+    rec = d.library.snapshot()["5"]
+    assert rec["paths"] == [folder]
+    assert [g["key"] for g in rommlib.local_games("dos")] == ["lorem quest"]
+    assert rommlib.remove_game_path(folder, "dos")[1] == [] and os.listdir(sysdir) == []

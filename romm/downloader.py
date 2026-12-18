@@ -1820,6 +1820,8 @@ class Downloader:
                 raise _core.RommError(_i18n.tr("%s on the box is a link the app didn't make; not writing through it. "
                                                "Move or remove it, then try again") % name)
             raise _core.RommError(_i18n.tr("RomM gave no usable file name for this game"))
+        if is_folder:
+            target = self._renamed_folder(j, target)
         self._never_over_theirs(j, target)
         # A RomM rom that is a *folder* (multi-file GDI/cue+bin set, or a folder
         # holding a single file) is pulled file by file, keeping its layout; the
@@ -2415,6 +2417,19 @@ class Downloader:
         "windows": ({"autorun.cmd"},
                     _i18n.N_("it has no autorun.cmd (CMD=its program), so Wine opens a file browser")),
     }
+
+    def _renamed_folder(self, j, target):
+        """Where a folder game downloaded again goes: the folder the app itself renamed for ES
+        (Game/ -> Game.pc, _es_folder_names) when that is this game's and Game/ isn't there, so it is
+        refilled in place, never fetched beside it into a second folder ES doesn't list."""
+        ending = _library.FOLDER_NAMES.get(j.system)
+        if not ending or os.path.lexists(target):
+            return target
+        where, name = os.path.split(os.path.normpath(target))
+        renamed = os.path.join(where, _core.drive_name(where, name + ending))
+        if os.path.isdir(renamed) and not os.path.islink(renamed) and self._ours(j, renamed):
+            return renamed
+        return target
 
     def _es_folder_names(self, j, results):
         """A game folder under the name ES lists: "Game/" -> "Game.pc" (dos, windows), "Game.scummvm", "Game.easyrpg",
