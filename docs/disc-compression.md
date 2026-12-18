@@ -142,7 +142,8 @@ hash to the original's CRC32 before the original is deleted.
 ## Xbox 360 to .zar — off by default
 
 Turns each Xbox 360 disc image into `Game.zar`, a compressed archive that
-xenia-canary (Batocera's default Xbox 360 emulator) opens directly. Often 40–60%
+xenia-edge (Batocera 44's default Xbox 360 emulator) and xenia-canary open
+directly. Often 40–60%
 smaller: a 7.8 GB image became 3.2 GB in under a minute on a Ryzen 5600X.
 
 A `.zar` holds the game's files, not the whole disc (the video partition and
@@ -178,7 +179,7 @@ box. You get what Batocera does start:
   each unpacked block against the SHA-1 its package keeps for it, before the
   image is deleted.
 
-The launcher starts the title's package. xenia-canary reads add-ons and
+The launcher starts the title's package. xenia reads add-ons and
 updates only as folders of files under its own content folder
 (`saves/xbox360/0000000000000000/<title id>/`), so each unpacked add-on and
 update is linked from there: content they hold (later episodes, for instance)
@@ -196,7 +197,9 @@ an `.iso` or as the `.zar` an earlier version made of it, is offered under
 On this box › Compress games already here as "xenia launcher". To leave such
 discs alone, set `"x360_packages": false` in config.json.
 
-The old `xenia` emulator (not canary) can't open `.zar`. Check games checks a
+The old `xenia` emulator (not canary or edge) can't open `.zar`. A digital
+game (an arcade title, a game on demand) is under
+[Xbox 360 games](browsing-and-downloading.md#xbox-360-games). Check games checks a
 `.zar`'s footer (quick) or its whole SHA-256 (full).
 
 ## Wii U to .wux (on by default)

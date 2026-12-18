@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 import rommlib
-from . import core as _core, config as _config, discs as _discs, tools as _tools, ps3 as _ps3, wiiu as _wiiu, switch as _switch, pkg as _pkg, i18n as _i18n
+from . import core as _core, config as _config, discs as _discs, tools as _tools, ps3 as _ps3, wiiu as _wiiu, switch as _switch, pkg as _pkg, stfs as _stfs, i18n as _i18n
 
 
 _CHDMAN = {}       # (path, mtime, size) -> whether it ran: asked once per chdman, not per frame
@@ -1392,8 +1392,8 @@ def not_unpacked(system, paths, cfg, state=None):
     unpacking it. None when it isn't one, or it's unpacked. state: conversions_state() read already.
     Wii U: an eShop title still in its packages, or a .wud/.wux Cemu's keys.txt has no key for.
     3DS: only encrypted dumps, or only a .cia (n3ds_not_playable).
-    A PS Vita game Vita3K hasn't installed is told the same way (vita_not_installed), and a PSN game
-    RPCS3 hasn't (ps3_not_installed)."""
+    A PS Vita game Vita3K hasn't installed is told the same way (vita_not_installed), a PSN game
+    RPCS3 hasn't (ps3_not_installed), and an Xbox 360 game with nothing ES lists (stfs.x360_not_playable)."""
     paths = [p for p in paths if os.path.exists(p)]
     if system in _tools.WUA_SYSTEMS:
         return _wiiu.wiiu_not_playable(paths)
@@ -1403,6 +1403,8 @@ def not_unpacked(system, paths, cfg, state=None):
         return vita_not_installed(paths)
     if system == "ps3":
         return ps3_not_installed(paths)
+    if system in _tools.ZAR_SYSTEMS:
+        return _stfs.x360_not_playable(paths)
     if system not in _pkg.PKG_SYSTEMS:
         return None
     inside = [n for p in paths if os.path.isdir(p) and _ext(p) not in (".ps4", _pkg.PKG_FOLDER) for n in os.listdir(p)]

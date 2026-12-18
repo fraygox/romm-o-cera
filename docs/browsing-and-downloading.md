@@ -612,6 +612,24 @@ RomM keeps a 3DS game's update and DLC (`.cia` files in its `update/` and
 Update and 2 DLC · 300.0 MB · in RomM: install them through Azahar"), and they
 are installed through Azahar the same way as a `.cia` game.
 
+### Xbox 360 games
+
+Batocera 44 plays Xbox 360 games with xenia-edge (its default), xenia-canary
+or xenia. EmulationStation lists a disc as `.iso`, `.zar` or an unpacked game
+folder's `default.xex`, and a digital game through a `.xbox360` file.
+
+- **Digital games** (an arcade title, or a game on demand) are a package with
+  no file ending, kept as the console keeps it: `<title id>/000D0000/<name>`,
+  or `<title id>/00007000/<name>` beside its `<name>.data` folder. RomM keeps
+  one as a folder (or a zip of that tree). Once it's downloaded, the app writes
+  `Game.xbox360` beside the game's folder, one line naming the package, which
+  is how Batocera starts one. It is checked and deleted with the game. When the
+  folder holds several digital games, or that name is taken already, nothing
+  is written and Activity shows the download as **Not playable** with the
+  reason: write a `.xbox360` file yourself, whose first line is the package's
+  path from the file's own folder (`Game/4D2A0001/000D0000/0123ABCD`). A
+  game's add-ons inside that same folder are not installed for xenia.
+
 ### Play now
 
 A game you've just downloaded can start straight away: **Play now** is in
@@ -687,8 +705,10 @@ in its row (in a few words) and in full above the list when it has the
 focus. The list, finished ones too (the last 50), is still there
 after the app closes or the box restarts, until you clear it. A finished game
 you've deleted since says **Deleted** instead of Ready to play. A PS4 package
-nothing here unpacks, and a PS Vita game Vita3K hasn't installed, say **Not
-playable** ([PS4 packages](on-this-box.md#ps4-packages), [PS Vita games](on-this-box.md#ps-vita-games)). An Xbox
+nothing here unpacks, a PS Vita game Vita3K hasn't installed, and an Xbox 360
+game with nothing xenia starts (only an update or add-ons, or several digital
+games in one folder) say **Not playable** ([PS4 packages](on-this-box.md#ps4-packages),
+[PS Vita games](on-this-box.md#ps-vita-games), [Xbox 360 games](#xbox-360-games)). An Xbox
 360 disc that only starts a package says **Getting it ready** until it has
 been [set up for xenia](disc-compression.md#xbox-360-to-zar-off-by-default):
 it can't start before.

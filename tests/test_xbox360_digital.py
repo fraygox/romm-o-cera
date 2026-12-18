@@ -1,0 +1,149 @@
+"""Xbox 360 digital games (romm/stfs.py): an arcade title or a game on demand from RomM gets the
+".xbox360" file Batocera 44 starts it by. Every package is made up (tests/stfs_build.py)."""
+import os
+import threading
+
+import rommlib
+from stfs_build import build_package
+
+TITLE = 0x4D2A0001
+ARCADE, GOD = 0x000D0000, 0x00007000
+X360 = {".iso", ".xbox360", ".xex", ".zar"}
+
+
+def _svod_header(kind=GOD, title=TITLE):
+    """A game on demand's header file: a signed package's header, nothing STFS after it."""
+    head = bytearray(0xA000)
+    head[:4] = b"LIVE"
+    head[0x344:0x348] = kind.to_bytes(4, "big")
+    head[0x360:0x364] = title.to_bytes(4, "big")
+    head[0x3A9:0x3AD] = (1).to_bytes(4, "big")
+    return bytes(head)
+
+
+def _put(root, rel, data):
+    p = os.path.join(root, *rel.split("/"))
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "wb") as f:
+        f.write(data)
+    return p
+
+
+# ---------------------------------------------------------------- what's a digital game
+
+def test_an_arcade_title_and_a_game_on_demand_are_found(tmp_path):
+    root = str(tmp_path)
+    arcade = _put(root, "A/4D2A0001/000D0000/0123ABCD", build_package({"default.xex": b"x"}, ARCADE, TITLE))
+    god = _put(root, "B/4D2A0001/00007000/89ABCDEF", _svod_header())
+    os.makedirs(god + ".data")
+    _put(root, "B/4D2A0001/00007000/89ABCDEF.data/Data0000", b"d" * 100)
+    assert rommlib.x360_game_packages(os.path.join(root, "A")) == [arcade]
+    assert rommlib.x360_game_packages(os.path.join(root, "B")) == [god]
+
+
+def test_a_package_whose_header_disagrees_with_its_place_isnt_a_game(tmp_path):
+    root = str(tmp_path)
+    _put(root, "4D2A0002/000D0000/0123ABCD", build_package({"a": b"x"}, ARCADE, TITLE))     # another title id
+    _put(root, "4D2A0001/000D0000/0123ABCE", build_package({"a": b"x"}, 0x00000002, TITLE))  # an add-on
+    _put(root, "4D2A0001/00007000/89ABCDEF", _svod_header())                                 # no .data beside it
+    _put(root, "4D2A0001/000D0000/readme.txt", b"hello")
+    assert rommlib.x360_game_packages(root) == []
+    assert "none of its files" in rommlib.x360_not_playable([root])
+
+
+def test_what_es_lists_plays_and_several_games_say_so(tmp_path):
+    root = str(tmp_path)
+    disc = _put(root, "Disc/default.xex", b"x")
+    assert rommlib.x360_not_playable([os.path.dirname(disc)]) is None
+    two = os.path.join(root, "Two")
+    for n, t in (("0123ABCD", TITLE), ("0123ABCE", TITLE + 1)):
+        _put(two, "%08X/000D0000/%s" % (t, n), build_package({"a": b"x"}, ARCADE, t))
+    assert "several digital games" in rommlib.x360_not_playable([two])
+    assert rommlib.not_unpacked("xbox360", [two], dict(rommlib.DEFAULT_CONFIG)) == rommlib.x360_not_playable([two])
+
+
+# ---------------------------------------------------------------- a download of one
+
+class _Resp:
+    def __init__(self, body):
+        self.body, self.status_code, self.headers = body, 200, {}
+
+    def iter_content(self, n):
+        for i in range(0, len(self.body), n or 1):
+            yield self.body[i:i + n]
+
+    def close(self):
+        pass
+
+
+class _Api:
+    base = "http://romm"
+
+    def __init__(self, detail, bodies):
+        self.detail, self.bodies, self.s = detail, bodies, self
+
+    def rom(self, rid):
+        return self.detail
+
+    def get(self, url, headers=None, **k):
+        return _Resp(next(b for n, b in self.bodies.items() if url.endswith(n.rsplit("/", 1)[-1])))
+
+
+def _downloader(api, exts=X360):
+    d = rommlib.Downloader.__new__(rommlib.Downloader)     # no worker thread
+    d.api, d.cfg, d.es, d.unopenable = api, dict(rommlib.DEFAULT_CONFIG), {"xbox360": set(exts)}, {}
+    d.library, d.persist, d.qlock, d.cv = rommlib.Library(), False, threading.Lock(), threading.Condition()
+    d.hold, d.rate_limit, d.unpacking_bytes, d.jobs, d._closed = False, 0, 0, [], False
+    return d
+
+
+def _rom(files, extra=()):
+    every = list(files.items()) + list(extra)
+    return {"id": 5, "name": "Lorem Arcade", "fs_name": "Lorem Arcade", "full_path": "xbox360/Lorem Arcade",
+            "has_multiple_files": True, "fs_size_bytes": sum(len(b) for b in files.values()),
+            "files": [{"id": 50 + i, "file_name": n.rsplit("/", 1)[-1], "full_path": "xbox360/Lorem Arcade/" + n,
+                       "file_size_bytes": len(b), "category": cat}
+                      for i, (n, b, cat) in enumerate([(n, b, None) for n, b in files.items()] + list(extra))]}
+
+
+def _download(files, exts=X360):
+    rom = _rom(files)
+    d = _downloader(_Api(rom, files), exts)
+    j = rommlib.Job(rom, "xbox360")
+    d.jobs.append(j)
+    d._post(j, d._process(j))
+    return d, j, os.path.join(rommlib.ROMS_ROOT, "xbox360")
+
+
+ARCADE_FILES = {"4D2A0001/000D0000/0123ABCD": build_package({"default.xex": b"x" * 300}, ARCADE, TITLE)}
+
+
+def test_an_arcade_title_gets_the_file_batocera_starts_it_by(isolated):
+    d, j, sysdir = _download(ARCADE_FILES)
+    assert sorted(os.listdir(sysdir)) == ["Lorem Arcade", "Lorem Arcade.xbox360"]
+    launcher = os.path.join(sysdir, "Lorem Arcade.xbox360")
+    assert open(launcher).read() == "Lorem Arcade/4D2A0001/000D0000/0123ABCD\n"
+    assert rommlib.launcher_audit(launcher) is None
+    assert j.message == "Ready to play" and not j.not_playable
+    rec = d.library.snapshot()["5"]
+    assert launcher in rec["paths"] and launcher in rec["files"]
+    rom = {"id": 5, "fs_name": "Lorem Arcade"}
+    assert rommlib.play_target(d.library, rom, "xbox360", es={"xbox360": X360}) == (launcher, None)
+    d.library.uninstall(rom, "xbox360")
+    assert os.listdir(sysdir) == []
+
+
+def test_a_launcher_name_thats_taken_is_left_and_said(isolated):
+    sysdir = os.path.join(rommlib.ROMS_ROOT, "xbox360")
+    os.makedirs(sysdir)
+    with open(os.path.join(sysdir, "Lorem Arcade.xbox360"), "w") as f:
+        f.write("Other/thing\n")
+    d, j, sysdir = _download(ARCADE_FILES)
+    assert open(os.path.join(sysdir, "Lorem Arcade.xbox360")).read() == "Other/thing\n"
+    assert "Lorem Arcade.xbox360 is already there" in j.message
+
+
+def test_without_xbox360_in_es_nothing_is_written_and_it_isnt_ready(isolated):
+    d, j, sysdir = _download(ARCADE_FILES, exts={".iso", ".xex"})
+    assert os.listdir(sysdir) == ["Lorem Arcade"]
+    assert j.message.startswith("Downloaded, not playable: it has no .xbox360 file")

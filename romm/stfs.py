@@ -225,3 +225,84 @@ def stfs_kind(path):
         return None, None
     return info["type"], info["title"]
 
+
+# A digital Xbox 360 game (an arcade title, or a disc game sold as a download: a game on demand)
+# is a package with no file ending, kept as the console does: <title id>/000D0000/<name> (arcade),
+# or <title id>/00007000/<name> beside a "<name>.data" folder of its disc data (game on demand).
+# EmulationStation lists neither; Batocera starts one through a ".xbox360" text file whose first
+# line is the package's path from that file's folder (its xenia, xenia-canary and xenia-edge).
+X360_GAME_TYPES = (0x000D0000, 0x00007000)      # arcade title, game on demand
+X360_LAUNCHER_EXT = ".xbox360"
+X360_LISTED = (".iso", ".xex", ".zar", X360_LAUNCHER_EXT)       # what ES lists for xbox360 (Batocera 44)
+_HEX8 = frozenset("0123456789abcdefABCDEF")
+
+
+def _hex8(s):
+    return len(s) == 8 and set(s) <= _HEX8
+
+
+def package_header(path):
+    """(content type, title id) from any signed package's header (STFS or a game on demand's
+    SVOD), or (None, None)."""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(0x364)
+    except OSError:
+        return None, None
+    if len(head) < 0x364 or head[:4] not in STFS_MAGICS:
+        return None, None
+    return int.from_bytes(head[0x344:0x348], "big"), int.from_bytes(head[0x360:0x364], "big")
+
+
+def x360_game_packages(root, limit=20000):
+    """The digital games in the folder root: [their package's path], each at
+    .../<title id>/<type>/<name> where its header says that type and title (a game on demand
+    with its .data folder beside it). Walks at most limit files."""
+    out, seen = [], 0
+    for dp, dns, fns in os.walk(root):
+        dns[:] = sorted(d for d in dns if not d.lower().endswith(".data"))
+        kind, title = os.path.basename(dp), os.path.basename(os.path.dirname(dp))
+        typ = int(kind, 16) if _hex8(kind) else None
+        for fn in sorted(fns):
+            seen += 1
+            if seen > limit:
+                return out
+            if typ not in X360_GAME_TYPES or "." in fn or not _hex8(title):
+                continue
+            p = os.path.join(dp, fn)
+            if package_header(p) == (typ, int(title, 16)) \
+                    and (typ != 0x00007000 or os.path.isdir(p + ".data")):
+                out.append(p)
+    return out
+
+
+def x360_listed(root, limit=20000):
+    """True when the folder root holds a file ES lists for xbox360 (X360_LISTED)."""
+    seen = 0
+    for dp, dns, fns in os.walk(root):
+        dns[:] = [d for d in dns if not d.lower().endswith(".data")]
+        for fn in fns:
+            if os.path.splitext(fn)[1].lower() in X360_LISTED:
+                return True
+            seen += 1
+            if seen > limit:
+                return True                  # (too big to tell: not called unplayable)
+    return False
+
+
+def x360_not_playable(paths):
+    """Why an Xbox 360 game made of paths can't start, or None: it has no file ES lists, only
+    packages that aren't a game (an update or add-ons), or several digital games in one folder."""
+    paths = [p for p in paths if os.path.exists(p)]
+    if not paths or any(os.path.isfile(p) and os.path.splitext(p)[1].lower() in X360_LISTED for p in paths):
+        return None
+    folders = [p for p in paths if os.path.isdir(p)]
+    if not folders or any(x360_listed(p) for p in folders):
+        return None
+    games = [g for p in folders for g in x360_game_packages(p)]
+    if len(games) > 1:
+        return _i18n.tr("its folder holds several digital games: write a .xbox360 file for the one to play (see the docs)")
+    if games:
+        return _i18n.tr("it has no .xbox360 file to start it (see the docs)")
+    return _i18n.tr("none of its files is a game xenia starts (.iso, .xex, .zar or a digital game's package)")
+

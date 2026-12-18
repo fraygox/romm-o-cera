@@ -19,7 +19,7 @@ import requests
 
 from . import (core as _core, config as _config, net as _net, discs as _discs, es as _es, ps3 as _ps3, convert as _convert,
                library as _library, leftovers as _leftovers, extras as _extras, switch as _switch, pkg as _pkg,
-               tools as _tools, wiiu as _wiiu, i18n as _i18n)
+               tools as _tools, wiiu as _wiiu, stfs as _stfs, i18n as _i18n)
 
 
 # Systems whose downloads are usually archives of disc images: extracting
@@ -1910,6 +1910,8 @@ class Downloader:
                 warn = self._replace_old(j, results) or warn
             results, named = self._es_folder_names(j, results)
             warn = warn or named
+            results, launched = self._x360_launchers(j, results)
+            warn = warn or launched
             entry = None
             # what this download wrote: its unpacked or fetched files, and a file kept as it is
             wrote = [r for r in results if os.path.isfile(r)] + list(getattr(j, "wrote", None) or [])
@@ -2425,6 +2427,43 @@ class Downloader:
             need = self._FOLDER_LAUNCHERS.get(j.system)
             if need and not {n.lower() for n in os.listdir(new)} & need[0]:
                 warn = warn or _i18n.trv(need[1])
+        return out, warn
+
+    def _x360_launchers(self, j, results):
+        """An Xbox 360 digital game (an arcade title or a game on demand: a package, stfs.x360_game_packages)
+        gets the ".xbox360" file Batocera starts it by, beside its folder and named after it: "Game/" ->
+        "Game.xbox360", whose one line is the package's path from there. Only for a folder directly in
+        roms/xbox360 holding nothing ES lists and exactly one such game, and only where that name is free.
+        The file joins the game's files (deleted with it). Returns (results, a warning or None)."""
+        sysdir = os.path.normpath(os.path.join(_core.ROMS_ROOT, j.system))
+        if j.system not in _tools.ZAR_SYSTEMS or not self._accepts(j.system, _stfs.X360_LAUNCHER_EXT):
+            return results, None
+        out, warn = list(results), None
+        for r in results:
+            p = os.path.normpath(r)
+            if os.path.islink(p) or not os.path.isdir(p) or os.path.dirname(p) != sysdir or _stfs.x360_listed(p):
+                continue
+            games = _stfs.x360_game_packages(p)
+            if len(games) != 1:
+                continue                       # (none, or several: not_unpacked says so on its row)
+            launcher = os.path.join(sysdir, _core.drive_name(sysdir, os.path.basename(p) + _stfs.X360_LAUNCHER_EXT))
+            line = os.path.relpath(games[0], sysdir).replace(os.sep, "/")
+            try:
+                if os.path.lexists(launcher):
+                    # the same file from this game's earlier download is taken as it is; anything else stays
+                    if os.path.islink(launcher) or _convert.launcher_target(launcher) != os.path.join(sysdir, line):
+                        warn = warn or _i18n.tr("%s is already there, so this digital game has no file to start it") \
+                            % os.path.basename(launcher)
+                        continue
+                else:
+                    _core.atomic_write_text(launcher, line + "\n")
+            except OSError as e:
+                _core.log("launcher %s: %r" % (launcher, e))
+                warn = warn or _i18n.tr("its .xbox360 file couldn't be written")
+                continue
+            _core.log("launcher %s -> %s" % (launcher, games[0]))
+            out.insert(out.index(r), launcher)
+            j.wrote = list(getattr(j, "wrote", None) or []) + [launcher]
         return out, warn
 
     def _convert(self, j, system, playable, roots):
