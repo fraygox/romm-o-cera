@@ -4,6 +4,7 @@ from RomM are unpacked where xenia reads them (saves/xbox360/0000000000000000/<t
 Every package is made up (tests/stfs_build.py)."""
 import json
 import os
+import shutil
 import threading
 
 import rommlib
@@ -214,3 +215,61 @@ def test_a_disc_games_update_and_dlc_come_with_it(isolated):
     assert os.path.isfile(os.path.join(content, "4D2A0001", "00000002", "ABCD0001", "a.dat"))
     assert rommlib.extras_on_box(rom, rommlib.romm_extra_files(rom, "xbox360"), "xbox360")
     assert j.message.startswith("Ready to play"), j.message
+
+
+def _damaged(pkg, data):
+    at = pkg.rfind(data)
+    return pkg[:at] + bytes([data[0] ^ 1]) + pkg[at + 1:]
+
+
+def test_an_update_that_failed_to_unpack_claims_no_folder(isolated):
+    """A damaged update fails to unpack; the user then installs it from xenia's menu: the app's next
+    Get update must not take that folder for its own (nor Remove delete it)."""
+    rom = {"id": 5, "name": "Lorem"}
+    data = b"p" * 9000
+    good = build_package({"default.xexp": data}, 0x000B0000, TITLE)
+    up = _put(rommlib.x360_root(), "Lorem/update/TU_0001", _damaged(good, data))
+    rommlib.record_extras(rom, [up])
+    try:
+        rommlib.unpack_x360(rom, up)
+        assert False
+    except rommlib.StfsError:
+        pass
+    to = os.path.join(rommlib.x360_content_root(), "4D2A0001", "000B0000", "TU_0001")
+    assert not os.path.lexists(to) and not os.path.lexists(to + ".unpacking")
+    assert not _rec().get("unpacked")
+    theirs = _put(to, "default.xexp", b"installed from xenia")
+    _put(rommlib.x360_root(), "Lorem/update/TU_0001", good)
+    try:
+        rommlib.unpack_x360(rom, up)
+        assert False
+    except rommlib.StfsError as e:
+        assert "is in xenia already" in str(e)
+    rommlib.remove_extras(rom)
+    assert open(theirs, "rb").read() == b"installed from xenia"
+
+
+def test_a_power_cut_after_unpacking_is_finished_only_when_the_folder_is_the_packages(isolated):
+    """Cut off after the folder took its name, before its files were noted: the folder is the app's
+    to unpack again when its files are the package's, never when they're anything else."""
+    rom = {"id": 5, "name": "Lorem"}
+    pkg = build_package({"default.xexp": b"p" * 900}, 0x000B0000, TITLE)
+    to = os.path.join(rommlib.x360_content_root(), "4D2A0001", "000B0000", "TU_0001")
+    for inside, mine in (({"default.xexp": b"p" * 900}, True), ({"default.xexp": b"other"}, False),
+                         ({"default.xexp": b"p" * 900, "theirs.txt": b"x"}, False)):
+        up = _put(rommlib.x360_root(), "Lorem/update/TU_0001", pkg)
+        rommlib.record_extras(rom, [up])
+        got = json.load(open(os.path.join(rommlib.DATA_DIR, "extras.json")))
+        got["5"]["unpacked"] = {os.path.normpath(up): to}
+        json.dump(got, open(os.path.join(rommlib.DATA_DIR, "extras.json"), "w"))
+        for n, b in inside.items():
+            _put(to, n, b)
+        try:
+            assert rommlib.unpack_x360(rom, up) == to and mine
+            assert sorted(os.listdir(to)) == ["default.xexp"]
+            rommlib.remove_extras(rom)
+        except rommlib.StfsError as e:
+            assert not mine and "is in xenia already" in str(e)
+            assert sorted(os.listdir(to)) == sorted(inside)
+            shutil.rmtree(to)
+            os.remove(up)

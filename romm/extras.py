@@ -309,15 +309,20 @@ def unpack_ps4_dlc(rom, path, exe, stop=None, paused=None):
     return to
 
 
-def _x360_mine(rec, to):
+def _x360_mine(rec, to, listing=None):
     """The folder to in xenia's content is the app's to replace: every file in it is one the game's
-    record holds, as the app wrote it."""
+    record holds, as the app wrote it. (Or, put there before a power cut, before its files were noted:
+    the record names it, and its files are exactly the package's, listing = stfs_listing's.)"""
     files = rec.get("files") or {}
     if os.path.islink(to):
         return False
     there = [os.path.normpath(os.path.join(dp, n)) for dp, _, ns in os.walk(to) for n in ns]
     if not any(_core._inside(p, to) for p in files) and os.path.normpath(to) in (rec.get("unpacked") or {}).values():
-        return True                       # put there before a power cut, before its files were noted
+        try:
+            return listing is not None and len(there) == len(listing) and all(
+                os.path.getsize(os.path.join(to, *n.split("/"))) == size for n, size in listing.items())
+        except OSError:
+            return False
     return all(p in files and _still_ours(p, files[p]) for p in there)
 
 
@@ -336,17 +341,39 @@ def unpack_x360(rom, path, pause=None):
     with _lock:
         got = _load()
         rec = got.get(rid) or {"name": rom.get("name"), "files": {}}
-        if os.path.lexists(to) and not _x360_mine(rec, to):
+        if os.path.lexists(to) and not _x360_mine(rec, to, _stfs.stfs_listing(path)):
             raise _stfs.StfsError(_i18n.tr("is in xenia already (%s)") % os.path.relpath(to, _core.USERDATA))
+        before = (rec.get("unpacked") or {}).get(src)
         got[rid] = dict(rec, unpacked=dict(rec.get("unpacked") or {}, **{src: to}))
         _core.atomic_write_json(_store_path(), got)
     work = to + ".unpacking"
     shutil.rmtree(work, ignore_errors=True)
+    made_dirs = []
+    d = os.path.dirname(to)
+    while _root_of(d) and not os.path.isdir(d):
+        made_dirs.append(d)
+        d = os.path.dirname(d)
     os.makedirs(os.path.dirname(to), exist_ok=True)
     try:
         _stfs.stfs_unpack(path, work, pause=pause)
     except BaseException:
+        # nothing of it stays: its half-made folder, the folders made for it, and its claim on to
+        # (a folder xenia's own menu puts there later is never taken for the app's)
         shutil.rmtree(work, ignore_errors=True)
+        for d in made_dirs:
+            try:
+                os.rmdir(d)
+            except OSError:
+                break
+        with _lock:
+            got = _load()
+            rec = got.get(rid)
+            if rec is not None:
+                unpacked = {k: v for k, v in (rec.get("unpacked") or {}).items() if k != src}
+                if before is not None:
+                    unpacked[src] = before
+                got[rid] = dict(rec, unpacked=unpacked)
+                _core.atomic_write_json(_store_path(), got)
         raise
     if os.path.lexists(to):
         shutil.rmtree(to)                 # the app's own from before (checked above)
