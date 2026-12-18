@@ -6023,12 +6023,12 @@ msgid "Games on this box"
 msgstr "이 기기의 게임"
 
 #: rbui/screens/music.py
-msgid "It joins the sources on the Music screen, switched off"
-msgstr "음악 화면의 소스에 꺼진 상태로 추가됩니다"
+msgid "It joins the sources on the Menu music screen, switched off"
+msgstr "메뉴 음악 화면의 소스에 꺼진 상태로 추가됩니다"
 
 #: rbui/screens/music.py
-msgid "It joins the sources on the Music screen, switched on"
-msgstr "음악 화면의 소스에 켜진 상태로 추가됩니다"
+msgid "It joins the sources on the Menu music screen, switched on"
+msgstr "메뉴 음악 화면의 소스에 켜진 상태로 추가됩니다"
 
 #: rbui/screens/music.py
 msgid "Its tracks leave the menus unless another source asks for them"
@@ -6163,8 +6163,8 @@ msgid "Sync now"
 msgstr "지금 동기화"
 
 #: rbui/screens/music.py
-msgid "The game's whole soundtrack joins the menu music, whether or not the game is on this box. Switch it off on the Music screen to drop it again."
-msgstr "게임이 이 기기에 있든 없든 게임의 사운드트랙 전체가 메뉴 음악에 포함됩니다. 다시 빼려면 음악 화면에서 끄세요."
+msgid "The game's whole soundtrack joins the menu music, whether or not the game is on this box. Switch it off on the Menu music screen to drop it again."
+msgstr "게임이 이 기기에 있든 없든 게임의 사운드트랙 전체가 메뉴 음악에 포함됩니다. 다시 빼려면 메뉴 음악 화면에서 끄세요."
 
 #: rbui/screens/music.py
 msgid "The most room these tracks take. When what you've chosen is bigger, every album keeps some of its tracks and this screen says how many were left out. Downloads also stop before the space to keep free on the drive (Settings, Downloads) is touched."
@@ -6219,8 +6219,8 @@ msgid "What plays in the menus"
 msgstr "메뉴에서 재생되는 음악"
 
 #: rbui/screens/music.py
-msgid "What the mix is called on the Music screen. Leave it empty to name it after what you pick."
-msgstr "음악 화면에 표시되는 믹스 이름입니다. 비워 두면 고른 항목으로 이름을 붙입니다."
+msgid "What the mix is called on the Menu music screen. Leave it empty to name it after what you pick."
+msgstr "메뉴 음악 화면에 표시되는 믹스 이름입니다. 비워 두면 고른 항목으로 이름을 붙입니다."
 
 #: rbui/screens/music.py
 msgid "up to %g min"

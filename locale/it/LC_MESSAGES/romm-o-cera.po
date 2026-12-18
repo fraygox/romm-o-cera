@@ -6222,12 +6222,12 @@ msgid "Games on this box"
 msgstr "Giochi sul dispositivo"
 
 #: rbui/screens/music.py
-msgid "It joins the sources on the Music screen, switched off"
-msgstr "Si aggiunge alle fonti nella schermata Musica, disattivata"
+msgid "It joins the sources on the Menu music screen, switched off"
+msgstr "Si aggiunge alle fonti nella schermata Musica dei menu, disattivata"
 
 #: rbui/screens/music.py
-msgid "It joins the sources on the Music screen, switched on"
-msgstr "Si aggiunge alle fonti nella schermata Musica, attivata"
+msgid "It joins the sources on the Menu music screen, switched on"
+msgstr "Si aggiunge alle fonti nella schermata Musica dei menu, attivata"
 
 #: rbui/screens/music.py
 msgid "Its tracks leave the menus unless another source asks for them"
@@ -6362,8 +6362,8 @@ msgid "Sync now"
 msgstr "Sincronizza ora"
 
 #: rbui/screens/music.py
-msgid "The game's whole soundtrack joins the menu music, whether or not the game is on this box. Switch it off on the Music screen to drop it again."
-msgstr "L'intera colonna sonora del gioco entra nella musica dei menu, che il gioco sia sul dispositivo o no. Disattivala nella schermata Musica per toglierla di nuovo."
+msgid "The game's whole soundtrack joins the menu music, whether or not the game is on this box. Switch it off on the Menu music screen to drop it again."
+msgstr "L'intera colonna sonora del gioco entra nella musica dei menu, che il gioco sia sul dispositivo o no. Disattivala nella schermata Musica dei menu per toglierla di nuovo."
 
 #: rbui/screens/music.py
 msgid "The most room these tracks take. When what you've chosen is bigger, every album keeps some of its tracks and this screen says how many were left out. Downloads also stop before the space to keep free on the drive (Settings, Downloads) is touched."
@@ -6418,8 +6418,8 @@ msgid "What plays in the menus"
 msgstr "Cosa suona nei menu"
 
 #: rbui/screens/music.py
-msgid "What the mix is called on the Music screen. Leave it empty to name it after what you pick."
-msgstr "Come si chiama il mix nella schermata Musica. Lascia vuoto per dargli il nome di ciò che scegli."
+msgid "What the mix is called on the Menu music screen. Leave it empty to name it after what you pick."
+msgstr "Come si chiama il mix nella schermata Musica dei menu. Lascia vuoto per dargli il nome di ciò che scegli."
 
 #: rbui/screens/music.py
 msgid "up to %g min"

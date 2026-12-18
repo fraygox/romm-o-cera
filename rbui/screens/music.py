@@ -231,7 +231,7 @@ class MusicScreen(ListScreen):
                 self.switch_source("game:%d" % v, True)
         app.push(MusicPickScreen(app, _("Add a game's soundtrack"), load, [], picked, single=True,
                                  about=_("The game's whole soundtrack joins the menu music, whether or not the game is "
-                                         "on this box. Switch it off on the Music screen to drop it again.")))
+                                         "on this box. Switch it off on the Menu music screen to drop it again.")))
 
     def switch_all(self, on):
         app = self.app
@@ -610,8 +610,8 @@ class MixScreen(Screen):
                 [decade(x) for x in sorted(v)] if key == "decade" else v
             out.append((key, _v(label), ", ".join(shown) if v else _("Any")))
         out.append(("length", _("Longest track"), _("%g min") % f["max_minutes"] if f.get("max_minutes") else _("Any length")))
-        out.append(("save", _("Save mix"), _("It joins the sources on the Music screen, switched on") if self.on else
-                    _("It joins the sources on the Music screen, switched off")))
+        out.append(("save", _("Save mix"), _("It joins the sources on the Menu music screen, switched on") if self.on else
+                    _("It joins the sources on the Menu music screen, switched off")))
         if self.was:
             out.append(("delete", _("Delete mix"), _("Its tracks leave the menus unless another source asks for them")))
         return out
@@ -689,7 +689,7 @@ class MixScreen(Screen):
                                                  "one of them. None ticked means any.") % _v(facet[3])))
             elif key == "name":
                 app.push(TextInputScreen(app, _("Name this mix"), self.name, self.rename,
-                                         help=_("What the mix is called on the Music screen. Leave it empty to name it "
+                                         help=_("What the mix is called on the Menu music screen. Leave it empty to name it "
                                                 "after what you pick.")))
             elif key == "length":
                 cur = self.filters.get("max_minutes") or 0

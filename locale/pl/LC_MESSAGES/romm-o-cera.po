@@ -6421,12 +6421,12 @@ msgid "Games on this box"
 msgstr "Gry z urządzenia"
 
 #: rbui/screens/music.py
-msgid "It joins the sources on the Music screen, switched off"
-msgstr "Dołącza do źródeł na ekranie Muzyka, wyłączone"
+msgid "It joins the sources on the Menu music screen, switched off"
+msgstr "Dołącza do źródeł na ekranie Muzyka w menu, wyłączone"
 
 #: rbui/screens/music.py
-msgid "It joins the sources on the Music screen, switched on"
-msgstr "Dołącza do źródeł na ekranie Muzyka, włączone"
+msgid "It joins the sources on the Menu music screen, switched on"
+msgstr "Dołącza do źródeł na ekranie Muzyka w menu, włączone"
 
 #: rbui/screens/music.py
 msgid "Its tracks leave the menus unless another source asks for them"
@@ -6561,8 +6561,8 @@ msgid "Sync now"
 msgstr "Synchronizuj teraz"
 
 #: rbui/screens/music.py
-msgid "The game's whole soundtrack joins the menu music, whether or not the game is on this box. Switch it off on the Music screen to drop it again."
-msgstr "Cały soundtrack gry dołącza do muzyki w menu, niezależnie od tego, czy gra jest na urządzeniu. Wyłącz go na ekranie Muzyka, aby go znów usunąć."
+msgid "The game's whole soundtrack joins the menu music, whether or not the game is on this box. Switch it off on the Menu music screen to drop it again."
+msgstr "Cały soundtrack gry dołącza do muzyki w menu, niezależnie od tego, czy gra jest na urządzeniu. Wyłącz go na ekranie Muzyka w menu, aby go znów usunąć."
 
 #: rbui/screens/music.py
 msgid "The most room these tracks take. When what you've chosen is bigger, every album keeps some of its tracks and this screen says how many were left out. Downloads also stop before the space to keep free on the drive (Settings, Downloads) is touched."
@@ -6617,8 +6617,8 @@ msgid "What plays in the menus"
 msgstr "Co gra w menu"
 
 #: rbui/screens/music.py
-msgid "What the mix is called on the Music screen. Leave it empty to name it after what you pick."
-msgstr "Nazwa miksu na ekranie Muzyka. Zostaw puste, aby nazwać go według wyboru."
+msgid "What the mix is called on the Menu music screen. Leave it empty to name it after what you pick."
+msgstr "Nazwa miksu na ekranie Muzyka w menu. Zostaw puste, aby nazwać go według wyboru."
 
 #: rbui/screens/music.py
 msgid "up to %g min"

@@ -6218,11 +6218,11 @@ msgid "Games on this box"
 msgstr ""
 
 #: rbui/screens/music.py
-msgid "It joins the sources on the Music screen, switched off"
+msgid "It joins the sources on the Menu music screen, switched off"
 msgstr ""
 
 #: rbui/screens/music.py
-msgid "It joins the sources on the Music screen, switched on"
+msgid "It joins the sources on the Menu music screen, switched on"
 msgstr ""
 
 #: rbui/screens/music.py
@@ -6358,7 +6358,7 @@ msgid "Sync now"
 msgstr ""
 
 #: rbui/screens/music.py
-msgid "The game's whole soundtrack joins the menu music, whether or not the game is on this box. Switch it off on the Music screen to drop it again."
+msgid "The game's whole soundtrack joins the menu music, whether or not the game is on this box. Switch it off on the Menu music screen to drop it again."
 msgstr ""
 
 #: rbui/screens/music.py
@@ -6414,7 +6414,7 @@ msgid "What plays in the menus"
 msgstr ""
 
 #: rbui/screens/music.py
-msgid "What the mix is called on the Music screen. Leave it empty to name it after what you pick."
+msgid "What the mix is called on the Menu music screen. Leave it empty to name it after what you pick."
 msgstr ""
 
 #: rbui/screens/music.py

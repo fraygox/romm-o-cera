@@ -6023,12 +6023,12 @@ msgid "Games on this box"
 msgstr "本机的游戏"
 
 #: rbui/screens/music.py
-msgid "It joins the sources on the Music screen, switched off"
-msgstr "它会加入“音乐”界面的来源，默认关闭"
+msgid "It joins the sources on the Menu music screen, switched off"
+msgstr "它会加入“菜单音乐”界面的来源，默认关闭"
 
 #: rbui/screens/music.py
-msgid "It joins the sources on the Music screen, switched on"
-msgstr "它会加入“音乐”界面的来源，默认开启"
+msgid "It joins the sources on the Menu music screen, switched on"
+msgstr "它会加入“菜单音乐”界面的来源，默认开启"
 
 #: rbui/screens/music.py
 msgid "Its tracks leave the menus unless another source asks for them"
@@ -6163,8 +6163,8 @@ msgid "Sync now"
 msgstr "立即同步"
 
 #: rbui/screens/music.py
-msgid "The game's whole soundtrack joins the menu music, whether or not the game is on this box. Switch it off on the Music screen to drop it again."
-msgstr "这款游戏的全部原声会加入菜单音乐，不论游戏是否在本机。在“音乐”界面关闭它即可撤下。"
+msgid "The game's whole soundtrack joins the menu music, whether or not the game is on this box. Switch it off on the Menu music screen to drop it again."
+msgstr "这款游戏的全部原声会加入菜单音乐，不论游戏是否在本机。在“菜单音乐”界面关闭它即可撤下。"
 
 #: rbui/screens/music.py
 msgid "The most room these tracks take. When what you've chosen is bigger, every album keeps some of its tracks and this screen says how many were left out. Downloads also stop before the space to keep free on the drive (Settings, Downloads) is touched."
@@ -6219,8 +6219,8 @@ msgid "What plays in the menus"
 msgstr "菜单里播放什么"
 
 #: rbui/screens/music.py
-msgid "What the mix is called on the Music screen. Leave it empty to name it after what you pick."
-msgstr "混合歌单在“音乐”界面里的名称。留空则按你的选择命名。"
+msgid "What the mix is called on the Menu music screen. Leave it empty to name it after what you pick."
+msgstr "混合歌单在“菜单音乐”界面里的名称。留空则按你的选择命名。"
 
 #: rbui/screens/music.py
 msgid "up to %g min"
