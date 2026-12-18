@@ -166,8 +166,14 @@ class PlatformScreen(Screen):
     # ---------------------------------------------------------------- drawing
 
     def foot(self, p):
-        here = self.app.onbox.count(p["id"])           # (None: not known yet, its card shows no count)
+        here = self.here(p)                            # (None: not known yet, its card shows no count)
         return foot_words(here or 0, p.get("rom_count") or 0, here is not None)
+
+    def here(self, p):
+        """How many of the platform's games are here, from the app's index; never more than RomM
+        says it holds (RomM lost games since the index looked). None: not known yet."""
+        here = self.app.onbox.count(p["id"])
+        return here if here is None else min(here, p.get("rom_count") or 0)
 
     def draw(self, c):
         app, f = self.app, self.f
@@ -210,7 +216,7 @@ class PlatformScreen(Screen):
         app = self.app
         collection_art(c, app, self.art.cells(p), hero)
         total = p.get("rom_count") or 0
-        here = app.onbox.count(p["id"])
+        here = self.here(p)
         free = self.free()
         free_s = human_size(free) if free else None
         if here is not None:

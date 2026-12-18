@@ -369,12 +369,15 @@ class CollectionScreen(Screen):
         self.box_ver = self.app.onbox.version
         self.here_ids = self.app.here_ids()
 
-    def recount(self):
-        """What's here changed: every collection counts again when it's next drawn (not each frame)."""
+    def recount(self, measure=False):
+        """What's here changed: a collection counted from RomM's ids counts again when it's next
+        drawn (not each frame). One whose games are in keeps what they said; measure (back from
+        a list, never mid-draw): each of those games is checked on the box again."""
         self.snapshot()
         for st in self.box.values():
-            st.pop("here", None)
-            if st.get("roms") is not None:
+            if st.get("roms") is None:
+                st.pop("here", None)
+            elif measure:
                 self.measure(st)
 
     def enter(self):
@@ -385,7 +388,7 @@ class CollectionScreen(Screen):
             self.at_door = False
             self.load()
             return
-        self.recount()
+        self.recount(measure=True)
         self.app.onbox_soon()
 
     def tabs(self):
@@ -444,7 +447,8 @@ class CollectionScreen(Screen):
             if st.get("roms") is not None:
                 self.measure(st)
             else:
-                st["here"] = len(self.here_ids.intersection(str(i) for i in it["rom_ids"]))
+                st["here"] = min(len(self.here_ids.intersection(str(i) for i in it["rom_ids"])),
+                                 it["count"] or len(it["rom_ids"]))
         return st
 
     def measure(self, st):

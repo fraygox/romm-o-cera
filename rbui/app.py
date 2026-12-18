@@ -961,6 +961,8 @@ class App:
         gen = self.conn_gen
         if self.onbox_gen != gen:
             self.onbox, self.onbox_gen = rommlib.OnBox(self.api.base).load(), gen
+            # (a platform whose folder changed since: its saved count was the old folder's)
+            self.onbox.keep_only({p["id"]: p.get("_system") for p in self.platforms})
             self.onbox_at, self.onbox_hold = now + rommlib.ONBOX_FIRST, 0.0
         if self.onbox_busy or now < max(self.onbox_at, self.onbox_hold):
             return

@@ -31,7 +31,7 @@ class FakeApi:
     base = SERVER
 
     def __init__(self, games):
-        self.games, self.asked, self.fail = games, [], ()
+        self.games, self.asked, self.fail, self.looked = games, [], (), []
 
     def roms(self, platform_ids=None, offset=0, limit=60, **kw):
         pid = platform_ids[0]
@@ -39,7 +39,19 @@ class FakeApi:
         if pid in self.fail:
             raise rommlib.RommError("Timed out")
         mine = [r for r in self.games if r["platform_id"] == pid]
+        return self.page(mine, offset, limit)
+
+    def page(self, mine, offset, limit):
         return {"items": mine[offset:offset + limit], "total": len(mine)}
+
+    def rom(self, rom_id):
+        self.looked.append(rom_id)
+        got = next((r for r in self.games if r["id"] == rom_id), None)
+        if got is None:
+            e = rommlib.RommError("HTTP 404")
+            e.status = 404
+            raise e
+        return got
 
 
 def _plats(games, extra=()):
@@ -213,6 +225,81 @@ def test_is_installed_and_its_batch_form_agree(box):
     assert lib.recorded(11) and not lib.recorded(10)
 
 
+# ------------------------------------------------ a game recorded under another folder than its platform's
+
+def test_a_game_installed_under_the_platforms_old_folder_is_counted_and_missed_when_it_goes(box):
+    lib, api, plats = box
+    old = _file("megadrive-old", "Away (World).md")             # downloaded before the platform's folder changed
+    lib.mark(api.games[2], "megadrive-old", [old])
+    index = rommlib.OnBox(SERVER)
+    _look(index, box)
+    assert index.ids(1) == {10, 11, 12}                         # the lists tick it: counted
+    assert _look(index, box) == (0, [])
+    os.remove(old)                                              # deleted from ES: nothing in megadrive changed
+    assert _look(index, box) == (1, [1]) and index.ids(1) == {10, 11}
+
+
+def test_a_platform_with_an_empty_folder_and_a_game_under_its_old_one_is_not_zero(box):
+    lib, api, plats = box
+    lib.mark(api.games[3], "gba-old", [_file("gba-old", "Lorem (World).gba")])
+    index = rommlib.OnBox(SERVER)
+    _look(index, box)
+    assert index.ids(2) == {20}                                 # roms/gba is empty, and it is here all the same
+    api.looked = []
+    assert _look(index, box) == (0, []) and api.looked == []    # whose game it is was asked once
+
+
+def test_a_game_recorded_in_another_platforms_folder_reaches_its_own_platform(box):
+    lib, api, plats = box
+    lib.mark(api.games[3], "megadrive", [_file("megadrive", "Lorem (World).gba.bin")])   # gba's game, megadrive's folder
+    lib.mark({"id": 99, "fs_name": "Gone.md"}, "megadrive", [_file("megadrive", "Gone.md")])   # no longer in RomM
+    index = rommlib.OnBox(SERVER)
+    _look(index, box)
+    assert index.ids(1) == {10, 11} and index.ids(2) == {20}
+    assert sorted(api.looked) == [20, 99]                       # the two records no list claimed, asked about once
+    api.looked = []
+    assert _look(index, box) == (0, []) and api.looked == []
+    assert rommlib.OnBox(SERVER).load().ids(2) == {20}
+
+
+# ------------------------------------------------------------ a listing RomM cut short is no answer
+
+@pytest.mark.parametrize("page", [
+    lambda mine, off, lim: {"items": mine[off:off + lim]} if off == 0 else {"items": []},          # no total, then nothing
+    lambda mine, off, lim: {"items": mine[off:off + lim] if off == 0 else [], "total": len(mine)},  # an empty page mid-list
+])
+def test_a_listing_cut_short_leaves_the_platform_unknown(box, monkeypatch, page):
+    lib, api, plats = box
+    monkeypatch.setattr(rommlib, "ONBOX_PAGE", 2)
+    api.page = page
+    index = rommlib.OnBox(SERVER)
+    if "total" in page([1, 2, 3], 2, 2):
+        with pytest.raises(rommlib.RommError):
+            _look(index, box)
+        assert index.count(1) is None                           # half an answer is none
+    else:
+        _look(index, box)                                       # no total: a short page is the end
+        assert api.asked == [(1, 0), (1, 2)] and index.ids(1) == {10, 11}
+
+
+def test_a_romm_that_gives_no_total_is_read_to_its_short_page(box, monkeypatch):
+    lib, api, plats = box
+    monkeypatch.setattr(rommlib, "ONBOX_PAGE", 1)
+    api.page = lambda mine, off, lim: {"items": mine[off:off + lim]}
+    index = rommlib.OnBox(SERVER)
+    _look(index, box)
+    assert api.asked == [(1, 0), (1, 1), (1, 2), (1, 3)] and index.ids(1) == {10, 11}
+
+
+def test_a_page_with_no_total_that_isnt_short_never_ends_the_listing_early(box, monkeypatch):
+    lib, api, plats = box
+    monkeypatch.setattr(rommlib, "ONBOX_PAGE", 2)
+    api.page = lambda mine, off, lim: {"items": mine[off:off + lim], "total": None}
+    index = rommlib.OnBox(SERVER)
+    _look(index, box)
+    assert api.asked == [(1, 0), (1, 2)] and index.ids(1) == {10, 11}      # (before: stopped after the first page)
+
+
 # ---------------------------------------------------------------- the app and its screens
 
 @pytest.fixture
@@ -343,3 +430,57 @@ def test_a_download_landing_and_a_delete_show_at_once(app):
     app.api.asked = []
     app.onbox_tick()
     assert app.api.asked == []                                      # and the look after it asks RomM nothing
+
+
+def test_a_saved_count_for_another_folder_is_not_shown_after_the_platform_moved(app, rb):
+    app.onbox_tick(now=0.0)
+    app.onbox_tick(now=10.0)
+    assert app.onbox.count(1) == 2
+    app.platforms[0]["_system"] = "megadrive-new"               # the platform map changed, and the app reconnected
+    app.conn_gen += 1
+    app.onbox_tick(now=20.0)
+    assert app.onbox.count(1) is None and app.onbox.count(2) == 0      # the old folder's number isn't this one's
+
+
+def test_a_stale_count_never_reads_more_than_the_platform_holds(app, rb):
+    app.onbox_tick(now=0.0)
+    app.onbox_tick(now=10.0)
+    app.platforms[0]["rom_count"] = 1                           # RomM lost games since the index looked
+    scr = rb.PlatformScreen(app)
+    assert scr.foot(app.platforms[0])[1] == rb.spotlight.here_count(1, 1)       # not "2 of 1 here"
+    drawn = []
+    app.push(scr)
+    import rbui.screens.platforms as pl
+    was = pl.hero_words
+    pl.hero_words = lambda *a, **k: drawn.append(k.get("state")) or was(*a, **k)
+    try:
+        app.draw()
+    finally:
+        pl.hero_words = was
+    assert drawn and "1 of 1 on this box" in drawn[0][1]
+    it = {"param": "collection_id", "id": 5, "full": "Lorem", "name": "Lorem", "count": 1, "rom_ids": [10, 11],
+          "group": "Your collections", "kind": "", "shelf": "yours", "fav": False, "path_covers_small": [], "about": ""}
+    cs = rb.CollectionScreen(app)
+    assert cs.state(it)["here"] == 1                            # RomM's count and its ids disagree: never "2 of 1"
+
+
+def test_an_index_change_never_checks_loaded_collections_game_by_game(app, rb, monkeypatch):
+    it = {"param": "collection_id", "id": 5, "full": "Lorem", "name": "Lorem", "count": 3, "rom_ids": [10, 11, 12],
+          "group": "Your collections", "kind": "", "shelf": "yours", "fav": False, "path_covers_small": [], "about": ""}
+    other = dict(it, id=6, full="Ipsum", name="Ipsum")
+    scr = rb.CollectionScreen(app)
+    scr.kinds = [{"key": "yours", "label": "Your collections", "items": [it, other]}]
+    scr.box[("collection_id", 5)] = {"roms": [dict(r) for r in app.api.games[:3]]}
+    scr.measure(scr.box[("collection_id", 5)])
+    assert scr.state(it)["here"] == 2 and scr.state(other)["here"] == 1
+    app.push(scr)
+    checked = []
+    real = app.library.is_installed
+    monkeypatch.setattr(app.library, "is_installed", lambda rom, system: checked.append(rom["id"]) or real(rom, system))
+    app.onbox_tick(now=0.0)
+    app.onbox_tick(now=10.0)                                    # the index changes under the screen
+    app.draw()
+    assert checked == []                                        # no game-by-game check on the UI thread, mid-draw
+    assert scr.state(other)["here"] == 2 and scr.state(it)["here"] == 2
+    scr.enter()                                                 # back from a list: measured again, as before
+    assert sorted(checked) == [10, 11, 12]

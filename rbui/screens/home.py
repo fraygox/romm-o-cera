@@ -676,7 +676,8 @@ class HomeScreen(Screen):
         key = (it.get("param"), it["id"])
         st = self.coll_box.setdefault(key, {})
         if "here" not in st:
-            st["here"] = len(self.here_ids.intersection(str(i) for i in it.get("rom_ids") or []))
+            ids = it.get("rom_ids") or []
+            st["here"] = min(len(self.here_ids.intersection(str(i) for i in ids)), it.get("count") or len(ids))
         if fetch and "roms" not in st and ("coll", key) not in self._busy:
             if self.focus_since[0] != ("coll", key):
                 self.focus_since = (("coll", key), draw.NOW)
