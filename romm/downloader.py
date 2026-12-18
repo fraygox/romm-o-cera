@@ -1908,6 +1908,8 @@ class Downloader:
                                 % os.path.basename(changed[0]))
             if j.replace:
                 warn = self._replace_old(j, results) or warn
+            results, named = self._es_folder_names(j, results)
+            warn = warn or named
             entry = None
             # what this download wrote: its unpacked or fetched files, and a file kept as it is
             wrote = [r for r in results if os.path.isfile(r)] + list(getattr(j, "wrote", None) or [])
@@ -2360,6 +2362,67 @@ class Downloader:
             else:
                 out.append(_discs.xiso_to_iso(r))
         return out
+
+    # what each system needs inside its game folder to start it without asking: the app can't know
+    # which program it is, so a folder without one says so (a warning on the finished job)
+    _FOLDER_LAUNCHERS = {
+        "dos": ({"dosbox.bat", "dosbox.cfg", "dosbox.conf", "dosbox.aut"},
+                _i18n.N_("it has no dosbox.bat naming its program, so it opens at a DOS prompt")),
+        "windows": ({"autorun.cmd"},
+                    _i18n.N_("it has no autorun.cmd (CMD=its program), so Wine opens a file browser")),
+    }
+
+    def _es_folder_names(self, j, results):
+        """A game folder under the name ES lists: "Game/" -> "Game.pc" (dos, windows), "Game.scummvm", "Game.easyrpg"
+        (library.FOLDER_NAMES). Only a folder directly in roms/<system> whose every file this job wrote (never one
+        holding the owner's files), named without an ending ES lists, and where the new name is free. Returns
+        (results, a warning or None): the warning says what a folder still needs, or why it couldn't be named."""
+        ending = _library.FOLDER_NAMES.get(j.system)
+        sysdir = os.path.normpath(os.path.join(_core.ROMS_ROOT, j.system))
+        if not ending or not self._accepts(j.system, ending):
+            return results, None
+        wrote = {os.path.normpath(p) for p in getattr(j, "wrote", None) or []}
+        out, warn = [], None
+        for r in results:
+            p = os.path.normpath(r)
+            name = os.path.basename(p)
+            if os.path.islink(p) or not os.path.isdir(p) or os.path.dirname(p) != sysdir \
+                    or self._accepts(j.system, os.path.splitext(name)[1]) and os.path.splitext(name)[1]:
+                out.append(r)
+                continue
+            files = [os.path.normpath(os.path.join(dp, f)) for dp, _, fns in os.walk(p) for f in fns]
+            if j.system == "easyrpg" and not any(f.lower() == "rpg_rt.ldb" for f in os.listdir(p)):
+                out.append(r)                  # (EasyRPG's game folder is the one holding RPG_RT.ldb)
+                continue
+            if not files or any(f not in wrote for f in files):
+                out.append(r)
+                warn = warn or _i18n.tr("its folder holds other files, so it wasn't renamed to %s for EmulationStation") \
+                    % (name + ending)
+                continue
+            new = os.path.join(sysdir, _core.drive_name(sysdir, name + ending))
+            if os.path.lexists(new):
+                out.append(r)
+                warn = warn or _i18n.tr("%s is already there: rename its folder to that so EmulationStation lists it") \
+                    % os.path.basename(new)
+                continue
+            try:
+                os.rename(p, new)
+            except OSError as e:
+                _core.log("name %s: %r" % (p, e))
+                out.append(r)
+                warn = warn or _i18n.tr("its folder couldn't be renamed to %s for EmulationStation") % os.path.basename(new)
+                continue
+            _core.log("folder %s -> %s" % (p, new))
+            swap = lambda x: new + x[len(p):] if isinstance(x, str) and (x == p or x.startswith(p + os.sep)) else x   # noqa: E731
+            j.wrote = [swap(os.path.normpath(x)) for x in getattr(j, "wrote", None) or []]
+            if getattr(j, "pending_chd", None):
+                sy, playable, roots = j.pending_chd
+                j.pending_chd = (sy, [swap(os.path.normpath(x)) for x in playable], [swap(os.path.normpath(x)) for x in roots])
+            out.append(new)
+            need = self._FOLDER_LAUNCHERS.get(j.system)
+            if need and not {n.lower() for n in os.listdir(new)} & need[0]:
+                warn = warn or _i18n.trv(need[1])
+        return out, warn
 
     def _convert(self, j, system, playable, roots):
         """Queue the game's conversion now, or (j.defer_chd: in _post) once it's recorded."""

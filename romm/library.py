@@ -48,13 +48,21 @@ NOT_GAME_EXTS = frozenset({
     ".ips", ".ups", ".bps", ".ppf", ".xdelta", ".aps", ".cht"})
 _STATE_RE = re.compile(r"\.state(?:\d+|\.auto)?$", re.I)        # .state, .state1, .state.auto
 # folders named like a file ("Game.ps3"): the folder "extensions" ES lists as one game
-FOLDER_GAME_EXTS = frozenset({".ps3", ".ps4", _pkg.PKG_FOLDER, ".xbox360", ".wiiu", ".pc", ".psvita", ".daphne", ".scummvm"})
+FOLDER_GAME_EXTS = frozenset({".ps3", ".ps4", _pkg.PKG_FOLDER, ".xbox360", ".wiiu", ".pc", ".psvita", ".daphne", ".scummvm",
+                              ".easyrpg"})
 # folders the app makes beside a game's entry and fills itself (an Xbox 360 package disc's
 # packages, unpacked: pictures and data files of any name): deleted whole with the game
 OWN_FOLDER_EXTS = frozenset({".packages"})
 # systems whose games are folders of files named anyhow (a PS3 game folder, a port)
 FOLDER_GAME_SYSTEMS = {"ps3", "psvita", "xbox360", "wiiu", "switch", "windows", "windows_installers",
                        "steam", "flatpak", "ports", "pygame", "lutris", "epic", "heroic", "vita3k"}
+
+
+# Systems whose games are folders ES lists only when the folder's name ends in the system's own
+# ending (Batocera 44 es_systems.cfg: dos lists .pc/.dos, windows .pc/.wine, scummvm .scummvm,
+# easyrpg .easyrpg; a plain folder of files isn't a game there). A downloaded folder takes it
+# (Downloader._es_folder_names): the app finds, checks and deletes it under that name.
+FOLDER_NAMES = {"dos": ".pc", "windows": ".pc", "scummvm": ".scummvm", "easyrpg": ".easyrpg"}
 
 
 def in_progress_name(name):

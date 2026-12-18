@@ -301,10 +301,10 @@ def _leftover_folder(sysdir, d):
     """An empty folder RomM-o-Cera could have left: a game folder directly in
     the system folder, or a "(Disc N)" folder a CHD conversion emptied —
     never a folder inside a game's own data (".ps3" etc.)."""
-    if os.path.splitext(d)[1].lower() in (".ps3", ".ps4", _pkg.PKG_FOLDER, ".xbox360", ".wiiu", ".pc", ".psvita", ".nsp"):
+    if os.path.splitext(d)[1].lower() in (".ps3", ".ps4", _pkg.PKG_FOLDER, ".xbox360", ".wiiu", ".pc", ".psvita", ".nsp", ".scummvm", ".easyrpg"):
         return False
     rel = os.path.relpath(d, sysdir).split(os.sep)
-    if any(os.path.splitext(x)[1].lower() in (".ps3", ".ps4", _pkg.PKG_FOLDER, ".xbox360", ".wiiu", ".pc", ".psvita") for x in rel):
+    if any(os.path.splitext(x)[1].lower() in (".ps3", ".ps4", _pkg.PKG_FOLDER, ".xbox360", ".wiiu", ".pc", ".psvita", ".scummvm", ".easyrpg") for x in rel):
         return False
     if rel[0] == _pkg.PKG_DLC_FOLDER and os.path.basename(sysdir) in _pkg.PKG_SYSTEMS:
         return False                             # shadPS4's own folder
