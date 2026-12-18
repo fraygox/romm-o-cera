@@ -164,6 +164,7 @@ class SettingsScreen(Screen):
             table("switchkeys"),
             table("bulkextras"),
             table("ciainstall"),
+            table("ps3install"),
             sec(N_("Metadata")),
             table("esimage"),
             table("esvideo"),

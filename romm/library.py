@@ -1241,10 +1241,10 @@ class Library:
 
     @staticmethod
     def remove_extras(rom):
-        """A deleted game's update and DLC go with it (only those the app wrote), and what the
-        app had Azahar install for it (a 3DS .cia). Bytes freed."""
+        """A deleted game's update and DLC go with it (only those the app wrote), what RPCS3
+        installed of a PSN game, and what the app had Azahar install for it (a 3DS .cia). Bytes freed."""
         freed = 0
-        for remove in (_extras.remove_extras, _azahar.azahar_remove):
+        for remove in (lambda r: _extras.remove_extras(r, game=True), _azahar.azahar_remove):
             try:
                 freed += remove(rom)
             except (OSError, ValueError) as e:

@@ -2410,6 +2410,69 @@
    ],
    "wake": 0
   },
+  "bare/defaults/ps3install/left": {
+   "bg": 0,
+   "cfg": {
+    "ps3_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/ps3install/ok": {
+   "bg": 0,
+   "cfg": {
+    "ps3_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/ps3install/right": {
+   "bg": 0,
+   "cfg": {
+    "ps3_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
   "bare/defaults/ps4pkg/left": {
    "bg": 0,
    "cfg": {},
@@ -6105,6 +6168,54 @@
    "toasts": [],
    "wake": 0
   },
+  "full/changed/ps3install/left": {
+   "bg": 0,
+   "cfg": {
+    "ps3_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/ps3install/ok": {
+   "bg": 0,
+   "cfg": {
+    "ps3_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/ps3install/right": {
+   "bg": 0,
+   "cfg": {
+    "ps3_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/changed/ps4pkg/left": {
    "bg": 0,
    "cfg": {},
@@ -9511,6 +9622,54 @@
    "toasts": [],
    "wake": 0
   },
+  "full/defaults/ps3install/left": {
+   "bg": 0,
+   "cfg": {
+    "ps3_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/ps3install/ok": {
+   "bg": 0,
+   "cfg": {
+    "ps3_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/ps3install/right": {
+   "bg": 0,
+   "cfg": {
+    "ps3_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/defaults/ps4pkg/left": {
    "bg": 0,
    "cfg": {},
@@ -12796,6 +12955,51 @@
    "bg": 0,
    "cfg": {
     "ps3_folders": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/ps3install/left": {
+   "bg": 0,
+   "cfg": {
+    "ps3_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/ps3install/ok": {
+   "bg": 0,
+   "cfg": {
+    "ps3_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/ps3install/right": {
+   "bg": 0,
+   "cfg": {
+    "ps3_install": false
    },
    "gone": [],
    "modal": null,
@@ -16099,6 +16303,54 @@
    "bg": 0,
    "cfg": {
     "ps3_folders": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/ps3install/left": {
+   "bg": 0,
+   "cfg": {
+    "ps3_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/ps3install/ok": {
+   "bg": 0,
+   "cfg": {
+    "ps3_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/ps3install/right": {
+   "bg": 0,
+   "cfg": {
+    "ps3_install": false
    },
    "gone": [],
    "modal": null,
@@ -19553,6 +19805,54 @@
    "toasts": [],
    "wake": 0
   },
+  "tools/defaults/ps3install/left": {
+   "bg": 0,
+   "cfg": {
+    "ps3_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/ps3install/ok": {
+   "bg": 0,
+   "cfg": {
+    "ps3_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/ps3install/right": {
+   "bg": 0,
+   "cfg": {
+    "ps3_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "tools/defaults/ps4pkg/left": {
    "bg": 0,
    "cfg": {
@@ -21095,6 +21395,7 @@
   "profile": "Times every frame for 5 seconds, then notes for 5 more which parts of the app the time goes to. Go to what's slow and use it meanwhile. The file goes to the profiles folder beside config.json: it holds times and the app's own function names, nothing about your server or games.",
   "ps3decrypt": "Decrypts PS3 discs with the disc keys of games you own: put them in bios/ps3keys or RomM's PS3 firmware (none come with the app). A wrong key is never used.",
   "ps3folders": "Turns PS3 disc images (.iso, zipped or not) into .ps3 folders, the layout RPCS3 installs updates and DLC for. Checked before the image is deleted. Encrypted discs need Decrypt PS3 discs.",
+  "ps3install": "A PSN game you download is installed into RPCS3 and gets the file EmulationStation starts it by; a PS3 game's update and DLC in RomM can come with it. Needs Batocera 44. Never replaces a file RPCS3 already had. Off, packages stay as they are.",
   "ps4pkg": "Unpacks PS4 packages (.pkg) of your own games and homebrew, with their update and DLC, so shadPS4 can start them. Packages from the PlayStation Store are locked to their console and can't be. Downloads Orbis, a separate project, from its own GitHub page.",
   "ratings": "Shows RomM's rating after a game's name: a number out of 100 in a box, the average of the scores your RomM has for it. A game's About tab lists each source's score. Your own rating stays the stars on its page.",
   "remotebg": "A small helper asks RomM every 30 seconds for games sent to this box and downloads them as the app does after you leave it. It starts with the box, as a Batocera service. The box does the calling: nothing connects to it. It needs Install from RomM's web page.",
@@ -21642,6 +21943,20 @@
    ]
   ],
   "ps3folders": [
+   [
+    "A",
+    "Change"
+   ],
+   [
+    "LEFT RIGHT",
+    "Choose"
+   ],
+   [
+    "B",
+    "Back"
+   ]
+  ],
+  "ps3install": [
    [
     "A",
     "Change"
@@ -22213,6 +22528,12 @@
     "Azahar installs them as they arrive"
    ],
    [
+    "ps3install",
+    "Install PS3 packages",
+    "On",
+    "PSN games, updates and DLC, through RPCS3"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -22693,6 +23014,12 @@
     "Install 3DS .cia games",
     "On",
     "Azahar installs them as they arrive"
+   ],
+   [
+    "ps3install",
+    "Install PS3 packages",
+    "On",
+    "PSN games, updates and DLC, through RPCS3"
    ],
    [
     "§",
@@ -23177,6 +23504,12 @@
     "Azahar installs them as they arrive"
    ],
    [
+    "ps3install",
+    "Install PS3 packages",
+    "On",
+    "PSN games, updates and DLC, through RPCS3"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -23659,6 +23992,12 @@
     "Azahar installs them as they arrive"
    ],
    [
+    "ps3install",
+    "Install PS3 packages",
+    "On",
+    "PSN games, updates and DLC, through RPCS3"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -24133,6 +24472,12 @@
     "Install 3DS .cia games",
     "On",
     "Azahar installs them as they arrive"
+   ],
+   [
+    "ps3install",
+    "Install PS3 packages",
+    "On",
+    "PSN games, updates and DLC, through RPCS3"
    ],
    [
     "§",
@@ -24611,6 +24956,12 @@
     "Azahar installs them as they arrive"
    ],
    [
+    "ps3install",
+    "Install PS3 packages",
+    "On",
+    "PSN games, updates and DLC, through RPCS3"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -25087,6 +25438,12 @@
     "Azahar installs them as they arrive"
    ],
    [
+    "ps3install",
+    "Install PS3 packages",
+    "On",
+    "PSN games, updates and DLC, through RPCS3"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -25561,6 +25918,12 @@
     "Install 3DS .cia games",
     "On",
     "Azahar installs them as they arrive"
+   ],
+   [
+    "ps3install",
+    "Install PS3 packages",
+    "On",
+    "PSN games, updates and DLC, through RPCS3"
    ],
    [
     "§",

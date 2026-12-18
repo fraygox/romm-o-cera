@@ -84,7 +84,9 @@ open-source games plus invented "lorem ipsum" titles, with generated covers.</su
   box can be compressed too. → [Disc compression](docs/disc-compression.md),
   [Wii U games](docs/wiiu.md)
 - **PS3 games as game folders** RPCS3 boots and updates; encrypted discs
-  use disc keys for games you own, which you provide (off by default).
+  use disc keys for games you own, which you provide (off by default). On
+  Batocera 44, PSN games and a game's update and DLC are installed into
+  RPCS3 for you.
   → [PS3 games](docs/ps3.md)
 - **Switch games for Eden**, on a box that has it: a game's update and DLC
   come from RomM with it and Eden loads them, and an `.nsz` or `.xcz`

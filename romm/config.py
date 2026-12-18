@@ -197,6 +197,13 @@ SETTINGS = (
             help=_i18n.N_("A 3DS game kept as a .cia is an installer. Azahar installs a decrypted one once it's "
                           "downloaded, and EmulationStation lists the installed game. The .cia stays, hidden from "
                           "the list. Deleting the game removes what was installed and keeps its saves.")),
+    Setting("ps3_install", True,        # PS3 packages (.pkg): a PSN game, an update, DLC -> installed through RPCS3 (Batocera 44)
+            row="ps3install", label=_i18n.N_("Install PS3 packages"),
+            sub=_i18n.N_("PSN games, updates and DLC, through RPCS3"),
+            kind="onoff", effects=("downloader",),
+            help=_i18n.N_("A PSN game you download is installed into RPCS3 and gets the file EmulationStation starts it "
+                          "by; a PS3 game's update and DLC in RomM can come with it. Needs Batocera 44. Never replaces a "
+                          "file RPCS3 already had. Off, packages stay as they are.")),
     Setting("zar", False,               # Xbox 360 images -> .zar for xenia-canary (downloads two small tools)
             row="zar", label=_i18n.N_("Xbox 360 to .zar"),
             help=_i18n.N_("Turns Xbox 360 images into .zar for xenia-canary, often 40-60% smaller. It keeps the game's "

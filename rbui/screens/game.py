@@ -585,7 +585,7 @@ class GameScreen(Screen):
         if not self.detail_loaded():
             return None
         system = self.app.system_for(self.rom)
-        files = rommlib.romm_extra_files(rec, system) if system else []
+        files = rommlib.romm_extra_files(rec, system, self.app.cfg) if system else []
         if not files:
             return None
         want = (self.rom["id"], self.status())

@@ -360,12 +360,13 @@ The other buttons:
   [Music](music.md#from-a-games-page)), and for a game on the box Delete and
   Download again (for one put here another way, the confirm says it wasn't
   downloaded by RomM-o-Cera and lists the files that go or get replaced). A
-  Switch or Xbox 360 game on the box whose update and DLC RomM has (or a PS4
+  Switch, Xbox 360 or PS3 game on the box whose update and DLC RomM has (or a PS4
   `.zar` game whose DLC it has) also gets **Get its update and DLC** and, once
   they're here, **Remove its update and DLC** (see
-  [Switch updates and DLC](#switch-updates-and-dlc) and
-  [Xbox 360 games](#xbox-360-games); for a PS4 game, **Get its DLC** and
-  **Remove its DLC**).
+  [Switch updates and DLC](#switch-updates-and-dlc),
+  [Xbox 360 games](#xbox-360-games) and
+  [PS3 games](ps3.md#game-folders-psn-games-updates-and-dlc); for a PS4 game,
+  **Get its DLC** and **Remove its DLC**).
 - **Y** opens the game's other versions, when RomM has any (see below), on
   About and Notes.
 - **Left/right** go to the previous or next game of the list; **B** goes back.
@@ -564,10 +565,11 @@ read in the background; **B** stops it. **Compare again** is in the X menu.
   (then named as above); a lone `.exe` is listed as it is, and a `.iso` or
   installer is not played from the `windows` system (Batocera keeps those in
   `windows_installers`).
-- **Switch and Xbox 360 games with an update or DLC in RomM** offer **Download
+- **Switch, Xbox 360 and PS3 games with an update or DLC in RomM** offer **Download
   with its update and DLC** or **Only the game** (see
-  [Switch updates and DLC](#switch-updates-and-dlc) and
-  [Xbox 360 games](#xbox-360-games)).
+  [Switch updates and DLC](#switch-updates-and-dlc),
+  [Xbox 360 games](#xbox-360-games) and, for PS3 on Batocera 44,
+  [PS3 games](ps3.md#game-folders-psn-games-updates-and-dlc)).
 - Downloads are **resumable**, **checked against RomM's checksums** (zips
   member by member) and retried on network errors. When RomM (or the proxy
   in front of it) says it's busy, the app sends it fewer requests at once
@@ -799,7 +801,8 @@ in its row (in a few words) and in full above the list when it has the
 focus. The list, finished ones too (the last 50), is still there
 after the app closes or the box restarts, until you clear it. A finished game
 you've deleted since says **Deleted** instead of Ready to play. A PS4 package
-nothing here unpacks, a PS Vita game Vita3K hasn't installed, and an Xbox 360
+nothing here unpacks, a PS Vita game Vita3K hasn't installed, a PSN game RPCS3
+hasn't ([PS3 games](ps3.md#game-folders-psn-games-updates-and-dlc)), and an Xbox 360
 game with nothing xenia starts (only an update or add-ons, or several digital
 games in one folder) say **Not playable** ([PS4 packages](on-this-box.md#ps4-packages),
 [PS Vita games](on-this-box.md#ps-vita-games), [Xbox 360 games](#xbox-360-games)). An Xbox

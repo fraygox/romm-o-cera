@@ -221,7 +221,7 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
             events.append(("set", group, len(discs)))
             queued = True
         elif what[0] == "queue":
-            extras = _extras.romm_extra_files(rom, system)
+            extras = _extras.romm_extra_files(rom, system, dl.cfg)
             both = bool({f["id"] for f in extras} & set(req.get("file_ids") or []))
             dl.enqueue(dict(rom, _extras=True) if both else rom, system)
             events.append(("game", rom))

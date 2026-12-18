@@ -17,17 +17,26 @@ Batocera 44, whose content folder is saves/xbox360) reads only unpacked, from
 saves/xbox360/0000000000000000/<title id>/<content type>/<package's name>: 000B0000 an update, 00000002
 an add-on. Each package is fetched to a folder of the app's (x360_root), checked to be an update or an
 add-on by its header, unpacked there (romm/stfs.py: every block against its SHA-1) under the title id
-its header gives, and deleted: the files it unpacked to are what's recorded."""
+its header gives, and deleted: the files it unpacked to are what's recorded.
+
+PS3 (Batocera 44): the update and DLC are packages RPCS3 installs into its dev_hdd0/game/<title id>, beside
+whatever is there. Each is fetched to a folder of the app's (ps3_root), installed by RPCS3 into an empty
+folder (romm/rpcs3.py), and its files moved into place by install_ps3: only where nothing of anyone else's
+is replaced, never an older version over a newer one. The files it put there are what's recorded. A PSN
+game's own package is installed the same way, under a record of its own ("<rom id>:game")."""
 import json
 import os
 import re
 import shutil
 import threading
+import time
 
-from . import core as _core, es as _es, pkg as _pkg, switch as _switch, stfs as _stfs, i18n as _i18n
+from . import (core as _core, config as _config, es as _es, pkg as _pkg, switch as _switch, stfs as _stfs, rpcs3 as _rpcs3,
+               i18n as _i18n)
 
-EXTRAS_SYSTEMS = {"switch", "ps4", "xbox360"}
+EXTRAS_SYSTEMS = {"switch", "ps4", "xbox360", "ps3"}
 X360_SYSTEMS = {"xbox360"}
+PS3_SYSTEMS = {"ps3"}
 EXTRAS_CATEGORIES = ("update", "dlc")
 # "[v131072]", or a bare "Update v1507328.nsp"
 _VERSION_RE = re.compile(r"(?:^|[\[\s_(])v(\d+)(?=[\])\s_.]|$)", re.I)
@@ -85,11 +94,18 @@ def x360_content_root():
     return os.path.join(_core.USERDATA, "saves", "xbox360", "0000000000000000")
 
 
+def ps3_root():
+    """Where a PS3 game's update and DLC packages wait for RPCS3 to install them: saves/ps3/dlc-packages."""
+    return os.path.join(_core.USERDATA, "saves", "ps3", "dlc-packages")
+
+
 def extras_home(system=None):
-    """Where updates and DLC go on this box: for a PS4 or Xbox 360 game (system), the app's folder of
+    """Where updates and DLC go on this box: for a PS4, Xbox 360 or PS3 game (system), the app's folder of
     packages; else the Switch add-on's folder when it's in use, else the app's own."""
     if system in _pkg.PKG_SYSTEMS:
         return ps4_root()
+    if system in PS3_SYSTEMS:
+        return ps3_root()
     if system in X360_SYSTEMS:
         return x360_root()
     return addon_root() if uses_addon() else extras_root()
@@ -111,7 +127,7 @@ def extras_folder(rom, category, home=None):
 def extras_parts(rom):
     """The unfinished downloads (.part) in the game's folders, wherever they were going."""
     out = []
-    for home in (extras_root(), addon_root(), ps4_root(), x360_root()):
+    for home in (extras_root(), addon_root(), ps4_root(), x360_root(), ps3_root()):
         for c in EXTRAS_CATEGORIES:
             d = extras_folder(rom, c, home)
             names = os.listdir(d) if os.path.isdir(d) else []
@@ -125,7 +141,8 @@ def _root_of(p):
     dlc, the PS4 packages' or shadPS4's add-ons', the Xbox 360 packages' or xenia's content), None
     for a path anywhere else."""
     return next((r for r in [extras_root()] + [os.path.join(addon_root(), c) for c in EXTRAS_CATEGORIES]
-                 + [ps4_root(), ps4_dlc_root(), x360_root(), x360_content_root()] if _core._inside(p, r)), None)
+                 + [ps4_root(), ps4_dlc_root(), x360_root(), x360_content_root(), ps3_root(), _rpcs3.rpcs3_games(),
+                    _rpcs3.rpcs3_exdata()] if _core._inside(p, r)), None)
 
 
 def _version(name):
@@ -133,14 +150,21 @@ def _version(name):
     return int(m.group(1)) if m else -1
 
 
-def romm_extra_files(rom, system):
+def romm_extra_files(rom, system, cfg=None):
     """The update and DLC files RomM lists for a game (its detail record), [] for another
     system. Only the newest update ([vNNNN] in its name; Eden turns on one at a time), then
-    every DLC by name (Xbox 360 too). PS4: a .zar game's add-on packages only (its update is in it already)."""
+    every DLC by name (Xbox 360 too). PS4: a .zar game's add-on packages only (its update is in it already).
+    PS3: every update and DLC package and their licences, and only where RPCS3 can install them
+    (Install PS3 packages on in cfg, Batocera 44); elsewhere they're only shown (romm_extras_shown)."""
     if system not in EXTRAS_SYSTEMS:
         return []
     files = [dict(f, category=str(f.get("category")).lower()) for f in rom.get("files") or []
              if str(f.get("category")).lower() in EXTRAS_CATEGORIES and f.get("id") and f.get("file_name")]
+    if system in PS3_SYSTEMS:
+        if not _config.config_value(cfg, "ps3_install") or not _rpcs3.rpcs3_ready():
+            return []
+        return sorted((f for f in files if f["file_name"].lower().endswith((".pkg",) + _rpcs3.RPCS3_LICENCES)),
+                      key=lambda f: (f["category"] != "update", f["file_name"].lower()))
     if system in _pkg.PKG_SYSTEMS:
         game = [(f.get("file_name") or "").lower() for f in rom.get("files") or []
                 if f.get("category") in (None, "game")]
@@ -157,7 +181,8 @@ def romm_extra_files(rom, system):
 # Systems whose update and DLC in RomM are only shown, never fetched: Wii U's install into Cemu's
 # own storage (saves/wiiu: usr/title/0005000e and 0005000c), decrypted; Cemu does that itself.
 # 3DS ones are .cia files Azahar installs into its own SD card (saves/3ds/azahar-emu/sdmc). PS3 ones
-# are .pkg files RPCS3 installs into its dev_hdd0 (saves/ps3/rpcs3/dev_hdd0 on Batocera 44).
+# are .pkg files RPCS3 installs into its dev_hdd0: fetched and installed on Batocera 44 (romm_extra_files),
+# shown where they can't be (an older Batocera, or Install PS3 packages off).
 EXTRAS_SHOWN = {"wiiu", "3ds", "ps3"}
 
 
@@ -173,6 +198,7 @@ def romm_extras_shown(rom, system):
 
 def extras_about(files):
     """"Update and 3 DLC" / "Update" / "2 DLC" for a list romm_extra_files gave."""
+    files = [f for f in files if not str(f.get("file_name") or "").lower().endswith(_rpcs3.RPCS3_LICENCES)]   # (a PS3 licence isn't one)
     up = any(f.get("category") == "update" for f in files)
     n = sum(1 for f in files if f.get("category") == "dlc")
     if up and n:
@@ -245,6 +271,11 @@ def extras_have(rom, dest, here=None):
     its param.sfo, which shadPS4 knows it by, still as the app wrote it. A PS4 package still waiting
     to be unpacked isn't (shadPS4 can't use it yet: Get its update and DLC unpacks it)."""
     here = {os.path.normpath(p) for p in extras_here(rom)} if here is None else here
+    if _core._inside(dest, ps3_root()):                     # a PS3 one: where RPCS3 has it is still there
+        got = _load()
+        to = next((t for t in (((got.get(k) or {}).get("unpacked") or {}).get(os.path.normpath(dest))
+                               for k in (str(rom["id"]), _ps3_game_key(rom))) if t), None)
+        return bool(to) and os.path.lexists(to)
     if os.path.normpath(dest) in here and not _core._inside(dest, ps4_root()) and not _core._inside(dest, x360_root()):
         return True
     to = ((_load().get(str(rom["id"])) or {}).get("unpacked") or {}).get(os.path.normpath(dest))
@@ -404,54 +435,304 @@ def extras_files():
     return {p for rec in _load().values() for p in (rec.get("files") or {})}
 
 
-def remove_extras(rom):
+def remove_extras(rom, game=False):
     """Delete the game's update and DLC the app wrote (never a file put there since, never
-    outside the folders of _root_of), then its emptied folders. Returns bytes freed."""
-    rid = str(rom["id"])
+    outside the folders of _root_of), then its emptied folders. game: what RPCS3 installed of a
+    PSN game too (deleting the game). Returns bytes freed."""
     with _lock:
         got = _load()
-        rec = got.get(rid)
-        if not rec:
+        keys = [k for k in [str(rom["id"])] + ([_ps3_game_key(rom)] if game else []) if got.get(k)]
+        if not keys:
             return 0
-        freed, left = 0, {}
-        for p, sig in (rec.get("files") or {}).items():
-            tmp = _switch.rewrite_temp(p)         # a rewrite the box went off during
-            if _root_of(p) and os.path.isfile(tmp):
-                try:
-                    os.remove(tmp)
-                except OSError:
-                    pass
-            if not _still_ours(p, sig):
-                continue                          # gone, or another file now: not the app's
-            try:
-                size = os.path.getsize(p)
-                os.remove(p)
-                freed += size
-            except OSError as e:
-                _core.log("extras %s: %s" % (p, e))
-                left[p] = sig
-        unpacked = rec.get("unpacked") or {}
-        for to in set(unpacked.values()):         # a PS4 or Xbox 360 add-on's half-made folder (a power cut while unpacking)
-            work = to + ".unpacking" if _core._inside(to, x360_content_root()) else _pkg.dlc_work(to)
-            if _root_of(work) and os.path.isdir(work) and not os.path.islink(work):
-                shutil.rmtree(work, ignore_errors=True)
-        for d in {os.path.dirname(p) for p in rec.get("files") or {}} | set(unpacked.values()):
-            while _root_of(d):                    # up to the shared folder, which stays
-                try:
-                    os.rmdir(d)                   # only when it's empty
-                except FileNotFoundError:
-                    pass
-                except OSError:
-                    break
-                d = os.path.dirname(d)
-        if left:
-            got[rid] = dict(rec, files=left, unpacked={k: v for k, v in unpacked.items()
-                                                        if any(_core._inside(p, v) for p in left)})
-        else:
-            got.pop(rid, None)
+        freed = sum(_remove_record(got, k) for k in keys)
         _core.atomic_write_json(_store_path(), got)
+    return freed
+
+
+def _remove_record(got, rid):
+    """remove_extras for one record of got (changed in place); bytes freed."""
+    rec = got[rid]
+    freed, left = 0, {}
+    was = rec.get("was") or {}                # a PS3 file being replaced when the box went off
+    for p, sig in (rec.get("files") or {}).items():
+        tmp = _switch.rewrite_temp(p)         # a rewrite the box went off during
+        if _root_of(p) and os.path.isfile(tmp):
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+        if not _still_ours(p, sig) and not (p in was and _still_ours(p, was[p])):
+            continue                          # gone, or another file now: not the app's
+        try:
+            size = os.path.getsize(p)
+            os.remove(p)
+            freed += size
+        except OSError as e:
+            _core.log("extras %s: %s" % (p, e))
+            left[p] = sig
+    unpacked = rec.get("unpacked") or {}
+    for to in set(unpacked.values()):         # a PS4 or Xbox 360 add-on's half-made folder (a power cut while unpacking)
+        if _core._inside(to, _rpcs3.rpcs3_hdd0()):
+            continue
+        work = to + ".unpacking" if _core._inside(to, x360_content_root()) else _pkg.dlc_work(to)
+        if _root_of(work) and os.path.isdir(work) and not os.path.islink(work):
+            shutil.rmtree(work, ignore_errors=True)
+    for d in sorted(rec.get("dirs") or [], key=len, reverse=True):     # folders a PS3 package made, when empty
+        if _root_of(d):
+            try:
+                os.rmdir(d)
+            except OSError:
+                pass
+    for d in {os.path.dirname(p) for p in rec.get("files") or {}} | set(unpacked.values()):
+        while _root_of(d):                    # up to the shared folder, which stays
+            try:
+                os.rmdir(d)                   # only when it's empty
+            except FileNotFoundError:
+                pass
+            except OSError:
+                break
+            d = os.path.dirname(d)
+    if left:
+        got[rid] = dict(rec, files=left, unpacked={k: v for k, v in unpacked.items()
+                                                    if any(_core._inside(p, v) for p in left)})
+    else:
+        got.pop(rid, None)
     _core.log("EXTRAS removed %s (%s)" % (rec.get("name"), _core.human_size(freed)))
     return freed
+
+
+# ---------------------------------------------------------- PS3 packages, through RPCS3 (romm/rpcs3.py)
+
+def _ps3_game_key(rom):
+    """The record of what RPCS3 installed of a PSN game itself, and of its update and DLC (they
+    replace its files, so they only go with it): not what Remove its update and DLC takes."""
+    return "%s:game" % rom["id"]
+
+
+def _ps3_ours(recs, p):
+    """p is a file the app put in RPCS3's storage, still as it put it (per the records recs)."""
+    try:
+        sig = _sig(p)
+    except OSError:
+        return False
+    return _root_of(p) is not None and any(sig in ((r.get("files") or {}).get(p), (r.get("was") or {}).get(p)) for r in recs)
+
+
+def _ps3_same(a, b):
+    """Two files hold the same bytes."""
+    try:
+        if os.path.getsize(a) != os.path.getsize(b):
+            return False
+        with open(a, "rb") as fa, open(b, "rb") as fb:
+            while True:
+                x, y = fa.read(1 << 20), fb.read(1 << 20)
+                if x != y:
+                    return False
+                if not x:
+                    return True
+    except OSError:
+        return False
+
+
+def _ps3_order(staged):
+    """Packages in the order they go in: what starts (a game, then its updates by version), then the rest."""
+    title = staged["title_id"]
+    boots = os.path.join("USRDIR", "EBOOT.BIN") in staged["titles"][title]
+    sfo = _rpcs3.rpcs3_sfo(os.path.join(staged["dir"], title, "PARAM.SFO"))
+    return (0 if boots else 1, _rpcs3.rpcs3_version(sfo.get("APP_VER")) or (0, 0))
+
+
+def _ps3_merge(rom, src, staged, base):
+    """Move what RPCS3 installed of the package src (rpcs3_stage's answer) into its storage, and record it.
+    Per title folder: an update older than the one there is left out (the newer one stays); a package
+    with no version of its own (DLC) keeps the PARAM.SFO that's there. A file there that isn't the app's
+    is never replaced: one with the same bytes stays as it is, any other refuses the whole package before
+    anything moves (Rpcs3Error). What's about to move is recorded first, by the signature it keeps across
+    the move, so Remove knows every file even when the box goes off half way. Returns the title folders
+    that now hold it."""
+    rid, src, games = str(rom["id"]), os.path.normpath(src), _rpcs3.rpcs3_games()
+    with _lock:
+        got = _load()
+        key = _ps3_game_key(rom) if base or got.get(_ps3_game_key(rom)) else rid
+        other = rid if key != rid else _ps3_game_key(rom)
+        recs = [got.get(key) or {}, got.get(other) or {}]
+        moves, dirs, into = [], set(), []
+        for t in sorted(staged["titles"]):
+            real, here = os.path.normpath(os.path.join(games, t)), os.path.join(staged["dir"], t)
+            if os.sep in t or t in (".", "..") or os.path.islink(real) or (os.path.lexists(real) and not os.path.isdir(real)):
+                raise _rpcs3.Rpcs3Error(_i18n.tr("is in RPCS3 already (%s)") % os.path.relpath(real, _core.USERDATA))
+            new = _rpcs3.rpcs3_version(_rpcs3.rpcs3_sfo(os.path.join(here, "PARAM.SFO")).get("APP_VER"))
+            has_sfo = os.path.isfile(os.path.join(real, "PARAM.SFO"))
+            old = _rpcs3.rpcs3_version(_rpcs3.rpcs3_sfo(os.path.join(real, "PARAM.SFO")).get("APP_VER"))
+            into.append(real)
+            if new is not None and old is not None and new < old:
+                _core.log("RPCS3 %s: %s has version %02d.%02d, older than the %02d.%02d installed: left out" % (
+                    (os.path.basename(src), t) + new + old))
+                continue
+            for rel in staged["titles"][t]:
+                if rel == "PARAM.SFO" and has_sfo and new is None:
+                    continue
+                d = os.path.join(real, rel)
+                up = os.path.dirname(d)
+                while up != real and not os.path.lexists(up):
+                    dirs.add(up)
+                    up = os.path.dirname(up)
+                if not _core._inside(up, games):          # (a link out of RPCS3's games: not followed)
+                    raise _rpcs3.Rpcs3Error(_i18n.tr("is in RPCS3 already (%s)") % os.path.relpath(d, _core.USERDATA))
+                if not os.path.isdir(up) and os.path.lexists(up):
+                    raise _rpcs3.Rpcs3Error(_i18n.tr("is in RPCS3 already (%s)") % os.path.relpath(up, _core.USERDATA))
+                if os.path.lexists(d):
+                    if os.path.islink(d) or not os.path.isfile(d):
+                        raise _rpcs3.Rpcs3Error(_i18n.tr("is in RPCS3 already (%s)") % os.path.relpath(d, _core.USERDATA))
+                    if not _ps3_ours(recs, d):
+                        if _ps3_same(os.path.join(here, rel), d):
+                            continue                  # RPCS3 has this very file: it stays its own
+                        raise _rpcs3.Rpcs3Error(_i18n.tr("is in RPCS3 already (%s)") % os.path.relpath(d, _core.USERDATA))
+                moves.append((os.path.join(here, rel), d))
+            for rel in staged["empty"].get(t) or []:
+                d = os.path.join(real, rel)
+                while d != real and not os.path.lexists(d):
+                    dirs.add(d)
+                    d = os.path.dirname(d)
+            if not os.path.lexists(real):
+                dirs.add(real)
+        rec = got.get(key) or {"name": rom.get("name"), "files": {}}
+        files, was = dict(rec.get("files") or {}), {}
+        taken = dict((got.get(other) or {}).get("files") or {})
+        for s, d in moves:
+            for owner in (files, taken):
+                if d in owner and os.path.lexists(d):
+                    was[d] = owner[d]
+            taken.pop(d, None)
+            files[d] = _sig(s)
+        before = (rec.get("unpacked") or {}).get(src)
+        to = os.path.normpath(os.path.join(games, staged["title_id"]))
+        got[key] = dict(rec, name=rom.get("name") or rec.get("name"), files=files, was=was,
+                        dirs=sorted(set(rec.get("dirs") or []) | dirs),
+                        unpacked=dict(rec.get("unpacked") or {}, **{src: to}))
+        if got.get(other):
+            got[other] = dict(got[other], files=taken)
+        os.makedirs(os.path.dirname(_store_path()), exist_ok=True)
+        _core.atomic_write_json(_store_path(), got)
+        try:
+            for d in sorted(dirs, key=len):
+                os.makedirs(d, exist_ok=True)
+            for s, d in moves:
+                os.replace(s, d)
+        except OSError:
+            got = _load()                         # what did move stays recorded; it isn't said to be installed
+            rec = got.get(key) or {}
+            unpacked = {k: v for k, v in (rec.get("unpacked") or {}).items() if k != src}
+            if before is not None:
+                unpacked[src] = before
+            got[key] = dict(rec, unpacked=unpacked)
+            _core.atomic_write_json(_store_path(), got)
+            raise
+        got = _load()
+        got[key] = {k: v for k, v in (got.get(key) or {}).items() if k != "was"}
+        _core.atomic_write_json(_store_path(), got)
+    _core.log("RPCS3 %s -> %s (%d files moved in)" % (os.path.basename(src), ", ".join(into), len(moves)))
+    return into
+
+
+def _ps3_licence(rom, src, base):
+    """Copy the licence src (.rap, .edat) into RPCS3's exdata, unless one of that name is there (it's
+    never replaced), and record the copy. Returns where RPCS3 has it."""
+    rid, src = str(rom["id"]), os.path.normpath(src)
+    dest = os.path.normpath(os.path.join(_rpcs3.rpcs3_exdata(), os.path.basename(src)))
+    with _lock:
+        got = _load()
+        key = _ps3_game_key(rom) if base or got.get(_ps3_game_key(rom)) else rid
+        rec = got.get(key) or {"name": rom.get("name"), "files": {}}
+        files = dict(rec.get("files") or {})
+        if not os.path.lexists(dest):
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            tmp = dest + ".romm-o-cera.tmp"
+            try:
+                shutil.copyfile(src, tmp)
+                os.replace(tmp, dest)
+            finally:
+                if os.path.lexists(tmp):
+                    os.remove(tmp)
+            files[dest] = _sig(dest)
+            _core.log("RPCS3 licence %s -> %s" % (os.path.basename(src), dest))
+        got[key] = dict(rec, files=files, unpacked=dict(rec.get("unpacked") or {}, **{src: dest}))
+        os.makedirs(os.path.dirname(_store_path()), exist_ok=True)
+        _core.atomic_write_json(_store_path(), got)
+    return dest
+
+
+def _ps3_done(rom, path):
+    """A fetched update or DLC file that's installed goes, with its emptied folders and its line in
+    the game's record (which goes too once it holds nothing)."""
+    os.remove(path)
+    d = os.path.dirname(path)
+    while _root_of(d):
+        try:
+            os.rmdir(d)
+        except OSError:
+            break
+        d = os.path.dirname(d)
+    with _lock:
+        got = _load()
+        rid = str(rom["id"])
+        rec = got.get(rid)
+        if rec and os.path.normpath(path) in (rec.get("files") or {}):
+            files = {k: v for k, v in rec["files"].items() if k != os.path.normpath(path)}
+            if files or rec.get("unpacked"):
+                got[rid] = dict(rec, files=files)
+            else:
+                got.pop(rid)
+            _core.atomic_write_json(_store_path(), got)
+
+
+def install_ps3(rom, paths, base=False, stop=None, paused=None, room=None):
+    """Install the PS3 packages among paths through RPCS3, and copy the licences among them to its
+    exdata. base: they're a PSN game's own files (kept where they are, recorded as the game's);
+    else its fetched update and DLC, each deleted once it's in. Updates (and all of a game's own)
+    are installed by RPCS3 first and moved in by their versions, oldest first; DLC one at a time.
+    stop, paused: rpcs3_stage's; nothing moves into RPCS3's storage while paused() (a game runs).
+    room(path) raises Rpcs3Error when there's no space to install it.
+    Returns (the title folders in RPCS3 that hold them, [(path, why it wasn't installed)])."""
+    titles, failed = [], []
+    for p in paths:
+        if p.lower().endswith(_rpcs3.RPCS3_LICENCES):
+            try:
+                _ps3_licence(rom, p, base)
+                if not base:
+                    _ps3_done(rom, p)
+            except OSError as e:
+                failed.append((p, e.strerror or str(e)))
+    pkgs = [p for p in paths if p.lower().endswith(".pkg")]
+    first = [p for p in pkgs if base or os.path.basename(os.path.dirname(p)) == "update"]
+    _rpcs3.rpcs3_clear()
+    try:
+        for group in [first] + [[p] for p in pkgs if p not in first]:
+            staged = []
+            for p in group:
+                try:
+                    if room:
+                        room(p)
+                    staged.append((p, _rpcs3.rpcs3_stage(p, stop=stop, paused=paused)))
+                except (_rpcs3.Rpcs3Error, OSError) as e:
+                    _core.log("RPCS3 %s: %s" % (p, e))
+                    failed.append((p, getattr(e, "strerror", None) or str(e)))
+            for p, st in sorted(staged, key=lambda x: _ps3_order(x[1])):
+                while paused and paused():
+                    if stop:
+                        stop()
+                    time.sleep(1)
+                try:
+                    titles += [t for t in _ps3_merge(rom, p, st, base) if t not in titles]
+                    if not base:
+                        _ps3_done(rom, p)
+                except (_rpcs3.Rpcs3Error, OSError) as e:
+                    _core.log("RPCS3 %s: %s" % (p, e))
+                    failed.append((p, getattr(e, "strerror", None) or str(e)))
+            _rpcs3.rpcs3_clear()
+    finally:
+        _rpcs3.rpcs3_clear()
+    return titles, failed
 
 
 def make_playable(path, pause=None, progress=None):

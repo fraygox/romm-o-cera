@@ -18,7 +18,7 @@ import zlib
 import requests
 
 from . import (core as _core, config as _config, net as _net, discs as _discs, es as _es, ps3 as _ps3, convert as _convert,
-               library as _library, leftovers as _leftovers, extras as _extras, switch as _switch, pkg as _pkg,
+               library as _library, leftovers as _leftovers, extras as _extras, switch as _switch, pkg as _pkg, rpcs3 as _rpcs3,
                tools as _tools, wiiu as _wiiu, stfs as _stfs, azahar as _azahar, i18n as _i18n)
 
 
@@ -1776,7 +1776,7 @@ class Downloader:
         j.rom = rom = dict({k: v for k, v in j.rom.items() if k != "_version"}, **detail)          # (j.rom: more asked for meanwhile, _ask)
         files = _library.romm_game_files(detail)
         # its update and DLC when asked for (rom["_extras"]: True with the game, "only" without it)
-        extras = _extras.romm_extra_files(detail, system) if rom.get("_extras") else []
+        extras = _extras.romm_extra_files(detail, system, self.cfg) if rom.get("_extras") else []
         if rom.get("_extras") == "only":
             if not extras:
                 raise _core.RommError(_i18n.tr("RomM lists no update or DLC for it"))
@@ -1931,6 +1931,8 @@ class Downloader:
             warn = warn or launched
             results, installed = self._azahar_games(j, results)
             warn = warn or installed
+            results, launched = self._psn_games(j, results)
+            warn = warn or launched
             entry = None
             # what this download wrote: its unpacked or fetched files, and a file kept as it is
             wrote = [r for r in results if os.path.isfile(r)] + list(getattr(j, "wrote", None) or [])
@@ -2056,7 +2058,16 @@ class Downloader:
         warn = getattr(j, "extras_failed", "") or None
         if not warn and getattr(j, "extras_left", None):
             warn = _i18n.tr("%s was there already and was left as it is") % os.path.basename(j.extras_left[0])
-        for p in j.extras_wrote:
+        ps3 = j.system in _extras.PS3_SYSTEMS
+        if ps3:                                    # RPCS3 installs them, by their versions (extras.install_ps3)
+            waiting = [p for p in j.extras_wrote if os.path.isfile(p) and _core._inside(p, _extras.ps3_root())]
+            if waiting:
+                j.message = _i18n.tr("Installing its update and DLC through RPCS3")
+                failed = self._ps3_install(j, waiting, False)[1]
+                if failed:                         # the file stays, recorded: Remove takes it
+                    warn = warn or _i18n.tr("%(file)s stays packed: %(why)s") % {
+                        "file": os.path.basename(failed[0][0]), "why": failed[0][1]}
+        for p in ([] if ps3 else j.extras_wrote):
             if j.system in _extras.X360_SYSTEMS:
                 if not (os.path.isfile(p) and _core._inside(p, _extras.x360_root())):
                     continue                       # unpacked already
@@ -2486,6 +2497,85 @@ class Downloader:
             need = self._FOLDER_LAUNCHERS.get(j.system)
             if need and not {n.lower() for n in os.listdir(new)} & need[0]:
                 warn = warn or _i18n.trv(need[1])
+        return out, warn
+
+    def _ps3_install(self, j, paths, base):
+        """extras.install_ps3 for the job: stopped by its cancel, held while a game runs, and each
+        package only with room for what it unpacks to beside the reserve."""
+        def stop():
+            if j.cancel.is_set():
+                raise Cancelled()
+
+        def room(p):
+            need = os.path.getsize(p) + (_config.keep_free_bytes(self.cfg) or space_margin(os.path.getsize(p)))
+            os.makedirs(_rpcs3.rpcs3_hdd0(), exist_ok=True)
+            free = self._free_bytes(_rpcs3.rpcs3_hdd0())
+            if free < need:
+                raise _rpcs3.Rpcs3Error(_i18n.tr("%s more room is needed to install it") % _core.human_size(need - free))
+        return _extras.install_ps3(j.rom, paths, base=base, stop=stop, paused=lambda: bool(_es.es_running_game()),
+                                   room=room)
+
+    def _psn_games(self, j, results):
+        """A PSN game (a .pkg directly in roms/ps3, or a folder there holding packages and nothing ES
+        lists) is installed into RPCS3 (Install PS3 packages, Batocera 44) and gets the ".psn" file
+        Batocera starts it by, named after it, whose one line is its title id. Its package stays where
+        it is (the game's file); what RPCS3 holds of it is recorded and goes when the game is deleted.
+        The file joins the game's files. Returns (results, a warning or None)."""
+        if j.system not in _extras.PS3_SYSTEMS or not _config.config_value(self.cfg, "ps3_install") \
+                or not self._accepts(j.system, _rpcs3.PSN_EXT) or not _rpcs3.rpcs3_ready():
+            return results, None
+        sysdir = os.path.normpath(os.path.join(_core.ROMS_ROOT, j.system))
+        out, warn = list(results), None
+        for r in results:
+            p = os.path.normpath(r)
+            if os.path.islink(p) or os.path.dirname(p) != sysdir:
+                continue
+            if os.path.isfile(p) and p.lower().endswith(".pkg"):
+                found, stem = [p], os.path.splitext(os.path.basename(p))[0]
+            elif os.path.isdir(p) and not p.lower().endswith(".ps3"):
+                names = sorted(os.listdir(p))
+                if "PS3_GAME" in names or any(n.lower().endswith((".iso", ".squashfs", _rpcs3.PSN_EXT)) for n in names):
+                    continue
+                found = [os.path.join(p, n) for n in names if n.lower().endswith((".pkg",) + _rpcs3.RPCS3_LICENCES)
+                         and os.path.isfile(os.path.join(p, n)) and not os.path.islink(os.path.join(p, n))]
+                stem = os.path.basename(p)
+            else:
+                continue
+            if not any(f.lower().endswith(".pkg") for f in found):
+                continue
+            launcher = os.path.join(sysdir, _core.drive_name(sysdir, stem + _rpcs3.PSN_EXT))
+            j.message = _i18n.tr("Installing it through RPCS3")
+            try:
+                titles, failed = self._ps3_install(j, found, True)
+            except OSError as e:
+                _core.log("RPCS3 %s: %r" % (p, e))
+                titles, failed = [], [(p, e.strerror or str(e))]
+            if failed:
+                warn = warn or _i18n.tr("%(file)s wasn't installed: %(why)s") % {
+                    "file": os.path.basename(failed[0][0]), "why": failed[0][1]}
+            boots = [os.path.basename(t) for t in titles if os.path.isfile(os.path.join(t, "USRDIR", "EBOOT.BIN"))]
+            if len(boots) != 1:
+                if not failed:
+                    warn = warn or _i18n.tr("RPCS3 installed nothing to start from %s") % os.path.basename(p)
+                continue
+            try:
+                if os.path.lexists(launcher):
+                    # the same file from this game's earlier download is taken as it is; anything else stays
+                    with open(launcher, errors="replace") as f:
+                        same = not os.path.islink(launcher) and f.read(64).strip().upper() == boots[0]
+                    if not same:
+                        warn = warn or _i18n.tr("%s is already there, so this PSN game has no file to start it") \
+                            % os.path.basename(launcher)
+                        continue
+                else:
+                    _core.atomic_write_text(launcher, boots[0] + "\n")
+            except OSError as e:
+                _core.log("launcher %s: %r" % (launcher, e))
+                warn = warn or _i18n.tr("its .psn file couldn't be written")
+                continue
+            _core.log("launcher %s -> %s" % (launcher, boots[0]))
+            out.insert(out.index(r), launcher)
+            j.wrote = list(getattr(j, "wrote", None) or []) + [launcher]
         return out, warn
 
     def _x360_launchers(self, j, results):

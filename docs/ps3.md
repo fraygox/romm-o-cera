@@ -36,30 +36,80 @@ Setting: **PS3 games as folders**, on by default.
   EmulationStation lists, under the same rule as other
   [games RomM keeps as a folder](browsing-and-downloading.md): only when every
   file in it is one the download wrote, and the new name is free.
-- **A PSN game** (a `.pkg`, with its licence `.rap` or `.edat`, or the folder
-  a package installs: `PARAM.SFO` and `USRDIR/` with no `PS3_GAME/`) is
-  downloaded as it is, and the download says it isn't playable yet: RPCS3
-  boots it only once it's installed in its own storage. RomM-o-Cera doesn't
-  install it. On Batocera 44:
-    1. Open **rpcs3-config** from F1 → Applications.
-    2. **File → Install Packages/Raps/Edats**, and pick the game's `.rap` (or
-       `.edat`) and `.pkg` (the downloaded files are in `roms/ps3`). RPCS3
-       installs into `/userdata/saves/ps3/rpcs3/dev_hdd0`.
-    3. Make a text file `Game.psn` in `/userdata/roms/ps3` holding the game's
-       title id, such as `NPUB12345` (the 9 characters after the first dash in
-       the package's content id; RPCS3's game list shows it as the Serial).
-       EmulationStation lists it, and RPCS3 boots the installed game from it.
+- **A PSN game** that RomM keeps as a package (a `.pkg` on its own, or a
+  folder holding it with its licence, a `.rap` or `.edat`) is **installed
+  into RPCS3 when it's downloaded**, on Batocera 44, and gets the file
+  EmulationStation starts it by: `Game.psn` in `roms/ps3`, a text file holding
+  the game's title id. Its row then says Ready to play.
+    - The package itself stays in `roms/ps3` (it is the game's file for Check
+      games and for downloading again), so a PSN game takes about twice its
+      size. Deleting the game in RomM-o-Cera takes the package, the `.psn`
+      file and what was installed.
+    - A licence is copied to RPCS3's `exdata` folder, and never replaces one
+      of that name already there.
+    - A game downloaded before this was added isn't installed by itself:
+      download it again, or use the manual steps below.
+- **Updates and DLC:** RomM keeps them (`.pkg` files, with their `.rap` or
+  `.edat` licences) in the game's `update/` and `dlc/` folders. On Batocera 44
+  a PS3 game's download offers **Download with its update and DLC**, and a
+  game already here has **Get its update and DLC** in its Actions; **Remove its
+  update and DLC** takes them out again. Every update is installed, oldest
+  first, then the DLC, and each fetched package is deleted once it's in. For
+  a PSN game they become part of the installed game and go when it's deleted.
 
-    A PSN game's folder goes, as it is, in
-    `/userdata/saves/ps3/rpcs3/dev_hdd0/game/<title id>/`, its `.rap` in
-    `/userdata/saves/ps3/rpcs3/dev_hdd0/home/00000001/exdata/`, and a `.psn`
-    file as in step 3.
-- **Updates and DLC:** RomM keeps them (`.pkg` files) in the game's `update/`
-  and `dlc/` folders, and they stay on the server: the game's page lists them
-  ("Update & DLC: Update and 2 DLC · 300.0 MB · in RomM: install them through
-  RPCS3"). Install them as in step 2, updates in order of their version (a
-  later one may need the one before), with the DLC's `.rap` or `.edat` files
-  when it has them.
+Setting: **Install PS3 packages** (Settings → Downloads), on by default. Off,
+or on Batocera 43.1, a package is downloaded as it is and says it isn't
+playable yet, and a game's page only lists its update and DLC ("in RomM:
+install them through RPCS3"): see the manual steps.
+
+### How packages are installed
+
+RPCS3 does the installing (`rpcs3 --headless --installpkg`), with no window.
+It never runs while a game is running: an install waits for the game to end.
+
+- **Where:** `/userdata/saves/ps3/rpcs3/dev_hdd0/game/<title id>/`, RPCS3's own
+  storage on Batocera 44. RPCS3 first installs each package into an empty
+  folder of the app's (`dev_hdd0/romm-o-cera-install`, removed afterwards) with
+  settings of the app's own, so your RPCS3 settings are never read or changed.
+  RomM-o-Cera then moves the files into place.
+- **Never over your files:** a file that was already in the game's folder and
+  that RomM-o-Cera didn't put there is never replaced. If a package holds a
+  different file of that name, the whole package is refused and stays
+  ("is in RPCS3 already"), and nothing is changed: install that one through
+  RPCS3's own menu. The usual case is an update fetched after the game has
+  already written its own data there.
+- **Never older over newer:** an update older than the one installed is left
+  out. DLC keeps the game's `PARAM.SFO` as it is.
+- **What Remove takes:** exactly the files RomM-o-Cera put there, while they
+  are still as it put them. Anything the game or you added stays.
+- **What can't be told:** RPCS3 refuses a package that is cut short or isn't
+  one, and the download says why. It does not check a package's contents, so
+  one damaged inside installs damaged; RomM's checksum is what guards that.
+  A game that needs a licence RomM doesn't have installs, but RPCS3 won't
+  start it.
+- **A box that came from Batocera 43:** nothing is installed until Batocera
+  has moved RPCS3's storage to `saves/ps3/rpcs3` (it does at the first PS3
+  game started on 44).
+
+### Installing by hand
+
+For Batocera 43.1, a package RomM-o-Cera refused, or a PSN game RomM keeps as
+the folder a package installs (`PARAM.SFO` and `USRDIR/` with no `PS3_GAME/`),
+which is downloaded as it is. On Batocera 44:
+
+1. Open **rpcs3-config** from F1 → Applications.
+2. **File → Install Packages/Raps/Edats**, and pick the game's `.rap` (or
+   `.edat`) and `.pkg` (a downloaded game's are in `roms/ps3`). Install
+   updates in order of their version, then DLC.
+3. Make a text file `Game.psn` in `/userdata/roms/ps3` holding the game's
+   title id, such as `NPUB12345` (the 9 characters after the first dash in
+   the package's content id; RPCS3's game list shows it as the Serial).
+   EmulationStation lists it, and RPCS3 boots the installed game from it.
+
+A PSN game's folder goes, as it is, in
+`/userdata/saves/ps3/rpcs3/dev_hdd0/game/<title id>/`, its `.rap` in
+`/userdata/saves/ps3/rpcs3/dev_hdd0/home/00000001/exdata/`, and a `.psn` file
+as in step 3.
 
 ## Encrypted discs and disc keys
 
