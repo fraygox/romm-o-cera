@@ -369,9 +369,9 @@ def sources_of(cue_or_gdi):
 
 # next release: rommlib.disc_info recognises the same tags; a local copy so a worker
 # loaded by an older rommlib (an in-app update) tells discs apart the same way.
-# "(Disc 1)", "(Disc 1 of 2)", "(Disk 2)", "(CD1)", "(CD 2)", "(DVD 2)", "(Disc A)" —
+# "(Disc 1)", "(Disc 1 of 2)", "(Disk 2)", "(CD1)", "(CD 2)", "(DVD 2)", "(Disc A)", "(Side B)" —
 # never "(CD32)" (Amiga CD32) or "(DVD5)"/"(DVD9)" (disc types).
-DISC_TAG = re.compile(r"\s*\((?!CD\s*32\)|DVD\s*[59]\))(?:Disc|Disk|CD|DVD)\s*([0-9]{1,2}|[A-H])"
+DISC_TAG = re.compile(r"\s*\((?!CD\s*32\)|DVD\s*[59]\))(?:Disc|Disk|Side|CD|DVD)\s*([0-9]{1,2}|[A-H])"
                       r"(?:\s*of\s*[0-9]{1,2})?\)", re.I)
 # a disc subfolder named only for its disc: "Game/Disc 1/", "Game/CD2/"
 BARE_DISC = re.compile(r"^(?:Disc|Disk|CD|DVD)\s*[0-9]{1,2}$", re.I)

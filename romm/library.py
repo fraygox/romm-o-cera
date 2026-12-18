@@ -1661,7 +1661,7 @@ def conversion_of(paths):
 # ----------------------------------------------------------- multi-disc
 
 # "(CD32)" is Amiga CD32's platform tag and "(DVD5)"/"(DVD9)" a disc's type, never a disc number
-DISC_RE = re.compile(r"\s*\((?:Disc|Disk|CD(?!32\))|DVD(?![59]\)))\s*([0-9]{1,2}|[A-H])(?:\s*of\s*[0-9]{1,2})?\)", re.I)
+DISC_RE = re.compile(r"\s*\((?:Disc|Disk|Side|CD(?!32\))|DVD(?![59]\)))\s*([0-9]{1,2}|[A-H])(?:\s*of\s*[0-9]{1,2})?\)", re.I)
 
 
 def romm_game_files(rom):
