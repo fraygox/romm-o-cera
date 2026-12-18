@@ -651,23 +651,47 @@ DLC the same way, unpacked for shadPS4 (see
 
 A 3DS game kept as a decrypted `.3ds`, `.cci` or `.cxi` plays as it is (and is
 compressed to `.zcci`, see [3DS to .zcci](disc-compression.md#3ds-to-zcci-on-by-default)).
-Two kinds don't, and Activity shows their download as **Not playable** with the
-reason:
 
-- **A `.cia`** is an installer. Start it from EmulationStation (or with
-  **Play now**): Azahar asks whether to install it; say Yes, and once it's
-  installed, open the game from Azahar's own list, under Installed Titles. The
-  right stick moves the pointer and R3 clicks. Azahar keeps installed games in
-  `/userdata/saves/3ds/azahar-emu/sdmc`, and deleting the `.cia` here doesn't
-  remove the installed copy (remove that in Azahar). An encrypted `.cia` can't
-  be installed at all.
+**A `.cia`** is an installer, not a game. With **Install 3DS .cia games** on
+(Settings → Downloads, the default), a decrypted one is installed by Azahar
+itself as soon as it's downloaded, with no window and nothing to press:
+
+- The game is installed where Azahar keeps its titles
+  (`/userdata/saves/3ds/azahar-emu/sdmc`), and `roms/3ds` gets a `Game.app`
+  beside `Game.cia`. EmulationStation lists and starts the `.app`; it is the
+  installed game's own file under a second name (a hard link), not another
+  copy. The `.cia` stays, hidden in EmulationStation's list.
+- Nothing is installed while a game is running: the install waits until it
+  ends.
+- A game that's in Azahar already (you installed it there yourself) is never
+  installed over. Its download says "it's in Azahar already: open it from
+  Azahar's list".
+- Deleting the game in the app removes the `.cia`, the `.app` and exactly the
+  files the install made. Its saves stay, and so does anything you installed
+  in Azahar yourself.
+- It needs `roms` and `saves` on the same drive, and a drive that can hold
+  hard links (Batocera's own ext4 or btrfs can; exFAT can't). Elsewhere
+  nothing is installed and the download says so.
+
+When it isn't installed for you (the setting is off, the drive can't hold the
+link, Azahar refused the file, or the game is more than one `.cia`), Activity shows the download as **Not playable**
+with the reason, and you can install it by hand: start the `.cia` from
+EmulationStation (or with **Play now**), say Yes when Azahar asks, and open the
+game from Azahar's own list, under Installed Titles (the right stick moves the
+pointer and R3 clicks). A copy installed by hand is Azahar's to remove.
+
+Two kinds never play, and Activity shows their download as **Not playable**:
+
+- **An encrypted `.cia`** can't be installed at all: Azahar installs decrypted
+  ones only.
 - **An encrypted dump** doesn't start: Azahar runs decrypted ones only and
   takes no keys for them. Decrypt it on your own 3DS first.
 
 RomM keeps a 3DS game's update and DLC (`.cia` files in its `update/` and
 `dlc/` folders) on the server: the game's page lists them ("Update & DLC:
-Update and 2 DLC · 300.0 MB · in RomM: install them through Azahar"), and they
-are installed through Azahar the same way as a `.cia` game.
+Update and 2 DLC · 300.0 MB · in RomM: install them through Azahar"). The app
+doesn't fetch or install those: they are installed through Azahar by hand, the
+way a `.cia` game is.
 
 ### Xbox 360 games
 

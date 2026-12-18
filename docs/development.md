@@ -280,6 +280,7 @@ The modules:
 | `romm/switchkeys.py` | the user's own Switch keys, copied from RomM's Switch firmware to where Eden reads them |
 | `romm/ps4.py` | the user's own PS4 system modules, from a zip in RomM's PS4 firmware to shadPS4's folder |
 | `romm/pkg.py` | PS4 packages: what one is, from its header, which update and DLC go with it, where they land, and the check of the `.ps4game` folder it becomes. Orbis, which unpacks them, is another project's program, downloaded from its own release when the switch is turned on; never bundle or mirror it |
+| `romm/azahar.py` | 3DS: a decrypted `.cia` installed by Azahar itself (`azahar -i`, no window), the `.app` hard link ES starts it by, and the record of exactly what each install made (`azahar.json`) |
 | `romm/extras.py` | a game's update and DLC from RomM (Switch, Xbox 360, and a PS4 game's DLC): which files, where they go (an Xbox 360 one unpacked into xenia's content folder), what's here, and Eden's External Content |
 | `romm/stfs.py` | Xbox 360 packages (STFS): what one holds, and its files unpacked with every block checked against the package's SHA-1; the digital games (arcade titles, games on demand) in a folder, which get a `.xbox360` file |
 | `romm/convert.py` | conversions: the Converter table, Z3DS, .zar checks, the conversion queue (the screens read what the worker publishes through `conversions_state()`, never its files) |

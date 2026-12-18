@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 import rommlib
-from . import core as _core, config as _config, discs as _discs, tools as _tools, ps3 as _ps3, wiiu as _wiiu, switch as _switch, pkg as _pkg, stfs as _stfs, i18n as _i18n
+from . import core as _core, config as _config, discs as _discs, tools as _tools, ps3 as _ps3, wiiu as _wiiu, switch as _switch, pkg as _pkg, stfs as _stfs, azahar as _azahar, i18n as _i18n
 
 
 _CHDMAN = {}       # (path, mtime, size) -> whether it ran: asked once per chdman, not per frame
@@ -159,6 +159,7 @@ def z3ds_info(path):
 # What ES starts for 3DS without anything more (Batocera 44's es_systems.cfg): .3ds/.cci/.cxi
 # (checked: decrypted or not) and these. A .cia/.zcia it lists too, but Azahar only offers to install
 # one and goes back to its own list: the game then opens from there (Batocera 43.1 and 44 alike).
+# An installed one starts from ES by the .app link the app puts beside it (romm/azahar.py).
 N3DS_PLAYS = (".zcci", ".zcxi", ".app", ".axf", ".elf", ".3dsx", ".squashfs")
 CIA_EXTS = (".cia", ".zcia")
 
@@ -188,7 +189,8 @@ def cia_encrypted(path):
 def n3ds_not_playable(paths):
     """Why a 3DS game's paths don't start from ES: only encrypted dumps (Azahar runs decrypted
     ones only, and takes no keys for them), or only a .cia (an installer: Azahar installs it, then
-    the game opens from Azahar's own list). None when something here plays, or it can't be told."""
+    the game opens from Azahar's own list; one the app had Azahar install has an .app link beside
+    it, which plays while the title is there). None when something here plays, or it can't be told."""
     files = []
     for p in paths:
         if os.path.isdir(p):
@@ -213,6 +215,8 @@ def n3ds_not_playable(paths):
         return None
     if any(cia_encrypted(p) for p in cias):
         return _i18n.tr("an encrypted .cia: Azahar installs decrypted ones only")
+    if any(t and _azahar.azahar_has(t[0]) for t in map(_azahar.cia_title, cias)):
+        return _i18n.tr("it's in Azahar already: open it from Azahar's list")
     return _i18n.tr("a .cia must be installed: start it, let Azahar install it, then open it from Azahar's list")
 
 

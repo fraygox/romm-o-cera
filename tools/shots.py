@@ -1555,6 +1555,7 @@ SCENES = [
         T("a .cia must be installed: start it, let Azahar install it, then open it from Azahar's list"), system="3ds")),
     ("settings-switchkeys", lambda: app.push(settings_at("switchkeys"))),
     ("settings-nszblock", lambda: app.push(settings_at("nszblock"))),
+    ("settings-ciainstall", lambda: app.push(settings_at("ciainstall"))),
     ("settings-app", lambda: app.push(settings_at("credits"))),
     ("settings-soundstyle", lambda: (app.cfg.update(sound_style="glass"), app.push(settings_at("soundstyle")))),
     ("settings-performance", lambda: app.push(settings_at("maxfps"))),

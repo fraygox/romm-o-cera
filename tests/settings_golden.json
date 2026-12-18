@@ -670,6 +670,69 @@
    ],
    "wake": 0
   },
+  "bare/defaults/ciainstall/left": {
+   "bg": 0,
+   "cfg": {
+    "azahar_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/ciainstall/ok": {
+   "bg": 0,
+   "cfg": {
+    "azahar_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/ciainstall/right": {
+   "bg": 0,
+   "cfg": {
+    "azahar_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
   "bare/defaults/colllook/left": {
    "bg": 0,
    "cfg": {
@@ -4647,6 +4710,54 @@
    "toasts": [],
    "wake": 0
   },
+  "full/changed/ciainstall/left": {
+   "bg": 0,
+   "cfg": {
+    "azahar_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/ciainstall/ok": {
+   "bg": 0,
+   "cfg": {
+    "azahar_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/ciainstall/right": {
+   "bg": 0,
+   "cfg": {
+    "azahar_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/changed/colllook/left": {
    "bg": 0,
    "cfg": {
@@ -7972,6 +8083,54 @@
    "bg": 0,
    "cfg": {
     "check_updates": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/ciainstall/left": {
+   "bg": 0,
+   "cfg": {
+    "azahar_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/ciainstall/ok": {
+   "bg": 0,
+   "cfg": {
+    "azahar_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/ciainstall/right": {
+   "bg": 0,
+   "cfg": {
+    "azahar_install": false
    },
    "gone": [],
    "modal": null,
@@ -11319,6 +11478,51 @@
    "toasts": [],
    "wake": 0
   },
+  "full/odd/ciainstall/left": {
+   "bg": 0,
+   "cfg": {
+    "azahar_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/ciainstall/ok": {
+   "bg": 0,
+   "cfg": {
+    "azahar_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/ciainstall/right": {
+   "bg": 0,
+   "cfg": {
+    "azahar_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/odd/colllook/left": {
    "bg": 0,
    "cfg": {
@@ -14500,6 +14704,54 @@
    "bg": 1,
    "cfg": {
     "check_updates": true
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/ciainstall/left": {
+   "bg": 0,
+   "cfg": {
+    "azahar_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/ciainstall/ok": {
+   "bg": 0,
+   "cfg": {
+    "azahar_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/ciainstall/right": {
+   "bg": 0,
+   "cfg": {
+    "azahar_install": false
    },
    "gone": [],
    "modal": null,
@@ -17885,6 +18137,54 @@
    "toasts": [],
    "wake": 0
   },
+  "tools/defaults/ciainstall/left": {
+   "bg": 0,
+   "cfg": {
+    "azahar_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/ciainstall/ok": {
+   "bg": 0,
+   "cfg": {
+    "azahar_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/ciainstall/right": {
+   "bg": 0,
+   "cfg": {
+    "azahar_install": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "tools/defaults/colllook/left": {
    "bg": 0,
    "cfg": {
@@ -20767,6 +21067,7 @@
   "chdlowmem": "Skips chdman's FLAC codec, which leaks memory on some builds: CD audio comes out a bit bigger, still lossless. Auto turns it on under 4 GB of RAM.",
   "chdthreads": "CPU threads conversions may use while nothing else runs. Auto leaves some for the menus.",
   "checkupdates": "Once a day, asks GitHub whether a newer version is out; the request says nothing about you. Off, Updates still checks when you select it.",
+  "ciainstall": "A 3DS game kept as a .cia is an installer. Azahar installs a decrypted one once it's downloaded, and EmulationStation lists the installed game. The .cia stays, hidden from the list. Deleting the game removes what was installed and keeps its saves.",
   "colllook": "How the Collections screen shows your collections. Covers shows three of each one's covers, ten to a screen; Cards a mosaic beside the whole name, six to a screen; List a row each, the most at once. Actions on the Collections screen switches it too.",
   "credits": "The people and projects RomM-o-Cera is built on or downloads, and their licenses.",
   "docs": "Point your phone's camera at the code to open the documentation. {A} shows it bigger.",
@@ -20959,6 +21260,20 @@
    ]
   ],
   "checkupdates": [
+   [
+    "A",
+    "Change"
+   ],
+   [
+    "LEFT RIGHT",
+    "Choose"
+   ],
+   [
+    "B",
+    "Back"
+   ]
+  ],
+  "ciainstall": [
    [
     "A",
     "Change"
@@ -21892,6 +22207,12 @@
     "Lists, collections and Backlog bring them too"
    ],
    [
+    "ciainstall",
+    "Install 3DS .cia games",
+    "On",
+    "Azahar installs them as they arrive"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -22366,6 +22687,12 @@
     "Updates and DLC with many games",
     "On",
     "Lists, collections and Backlog bring them too"
+   ],
+   [
+    "ciainstall",
+    "Install 3DS .cia games",
+    "On",
+    "Azahar installs them as they arrive"
    ],
    [
     "§",
@@ -22844,6 +23171,12 @@
     "Lists, collections and Backlog bring them too"
    ],
    [
+    "ciainstall",
+    "Install 3DS .cia games",
+    "On",
+    "Azahar installs them as they arrive"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -23320,6 +23653,12 @@
     "Lists, collections and Backlog bring them too"
    ],
    [
+    "ciainstall",
+    "Install 3DS .cia games",
+    "On",
+    "Azahar installs them as they arrive"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -23788,6 +24127,12 @@
     "Updates and DLC with many games",
     "On",
     "Lists, collections and Backlog bring them too"
+   ],
+   [
+    "ciainstall",
+    "Install 3DS .cia games",
+    "On",
+    "Azahar installs them as they arrive"
    ],
    [
     "§",
@@ -24260,6 +24605,12 @@
     "Lists, collections and Backlog bring them too"
    ],
    [
+    "ciainstall",
+    "Install 3DS .cia games",
+    "On",
+    "Azahar installs them as they arrive"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -24730,6 +25081,12 @@
     "Lists, collections and Backlog bring them too"
    ],
    [
+    "ciainstall",
+    "Install 3DS .cia games",
+    "On",
+    "Azahar installs them as they arrive"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -25198,6 +25555,12 @@
     "Updates and DLC with many games",
     "On",
     "Lists, collections and Backlog bring them too"
+   ],
+   [
+    "ciainstall",
+    "Install 3DS .cia games",
+    "On",
+    "Azahar installs them as they arrive"
    ],
    [
     "§",

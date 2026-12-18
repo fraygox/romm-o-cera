@@ -264,6 +264,7 @@ file is saved in `/userdata/system/romm-browser/profiles/`.
 | `nsz_block` | `true` | rewrite a solid Switch `.nsz` or `.xcz` block-compressed, which Eden can start ([Switch .nsz/.xcz for Eden](disc-compression.md#switch-nszxcz-for-eden-on-by-default)) |
 | `switch_keys` | `true` | copy your own `prod.keys` and `title.keys` from your RomM's Switch firmware to Eden; none come with the app, and key files you put there yourself are never replaced ([Your own keys](switch.md#your-own-keys)) |
 | `bulk_extras` | `true` | a Switch game downloaded as one of many (a list, a collection, Backlog, a collection kept on this box) brings its newest update and its DLC, and a PS4 `.zar` game its DLC; off, only the games come ([Updates and DLC](switch.md#updates-and-dlc)) |
+| `azahar_install` | `true` | a 3DS game kept as a decrypted `.cia` is installed by Azahar once it's downloaded, and gets an `.app` file EmulationStation starts ([3DS games](browsing-and-downloading.md#3ds-games)) |
 | `ps3_folders` | `true` | PS3 disc images (loose or zipped `.iso`) become `.ps3` game folders ([PS3 games](ps3.md)) |
 | `ps3_decrypt` | `false` | decrypt encrypted PS3 discs with disc keys for games you own, from `/userdata/bios/ps3keys` ([where disc keys go](ps3.md#where-disc-keys-go)) |
 | `ps4_pkg` | `false` | unpack PS4 packages (`.pkg`) of your own games and homebrew, with their update and DLC, into game folders; turning it on in Settings downloads Orbis, a separate project, from its own GitHub page ([PS4 packages](on-this-box.md#ps4-packages)) |

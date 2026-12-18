@@ -190,6 +190,13 @@ SETTINGS = (
             help=_i18n.N_("A Switch game downloaded as one of many (a list, a collection, Backlog, a kept collection) "
                           "brings its newest update and its DLC, which can be bigger than the game. Off, only the games "
                           "come: Get its update and DLC in a game's Actions fetches them later.")),
+    Setting("azahar_install", True,     # 3DS: a decrypted .cia is installed by Azahar and gets an .app link ES starts
+            row="ciainstall", label=_i18n.N_("Install 3DS .cia games"),
+            sub=_i18n.N_("Azahar installs them as they arrive"),
+            kind="onoff", effects=("downloader",),
+            help=_i18n.N_("A 3DS game kept as a .cia is an installer. Azahar installs a decrypted one once it's "
+                          "downloaded, and EmulationStation lists the installed game. The .cia stays, hidden from "
+                          "the list. Deleting the game removes what was installed and keeps its saves.")),
     Setting("zar", False,               # Xbox 360 images -> .zar for xenia-canary (downloads two small tools)
             row="zar", label=_i18n.N_("Xbox 360 to .zar"),
             help=_i18n.N_("Turns Xbox 360 images into .zar for xenia-canary, often 40-60% smaller. It keeps the game's "

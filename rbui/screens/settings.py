@@ -163,6 +163,7 @@ class SettingsScreen(Screen):
             ("arcade", N_("Arcade games go to"), "roms/" + arcade, _("fbneo (forgiving) or mame (exact sets)")),
             table("switchkeys"),
             table("bulkextras"),
+            table("ciainstall"),
             sec(N_("Metadata")),
             table("esimage"),
             table("esvideo"),

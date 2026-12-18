@@ -19,7 +19,7 @@ import requests
 
 from . import (core as _core, config as _config, net as _net, discs as _discs, es as _es, ps3 as _ps3, convert as _convert,
                library as _library, leftovers as _leftovers, extras as _extras, switch as _switch, pkg as _pkg,
-               tools as _tools, wiiu as _wiiu, stfs as _stfs, i18n as _i18n)
+               tools as _tools, wiiu as _wiiu, stfs as _stfs, azahar as _azahar, i18n as _i18n)
 
 
 # Systems whose downloads are usually archives of disc images: extracting
@@ -1929,6 +1929,8 @@ class Downloader:
             warn = warn or named
             results, launched = self._x360_launchers(j, results)
             warn = warn or launched
+            results, installed = self._azahar_games(j, results)
+            warn = warn or installed
             entry = None
             # what this download wrote: its unpacked or fetched files, and a file kept as it is
             wrote = [r for r in results if os.path.isfile(r)] + list(getattr(j, "wrote", None) or [])
@@ -2522,6 +2524,71 @@ class Downloader:
             out.insert(out.index(r), launcher)
             j.wrote = list(getattr(j, "wrote", None) or []) + [launcher]
         return out, warn
+
+    def _azahar_games(self, j, results):
+        """A 3DS game that came as one decrypted .cia (an installer) is installed by Azahar itself
+        (romm/azahar.py), and gets the file ES starts it by beside it: "Game.cia" -> "Game.app", a hard
+        link to the installed title. Only
+        where ES lists .app for 3DS and Azahar is on the box, never over a title in Azahar that isn't
+        the app's own install, never while a game runs (it waits for it to end), and only when the
+        link's name is free and roms and saves are on one drive that holds hard links. Anything else leaves the .cia as it came
+        (not_unpacked says what to do on its row). The link joins the game's files (deleted with it;
+        Library.remove_extras takes what Azahar installed). Returns (results, a warning or None)."""
+        if j.system not in _convert.Z3DS_SYSTEMS or not _config.config_value(self.cfg, "azahar_install") \
+                or _azahar.AZAHAR_APP_EXT not in (self.es.get(j.system) or ()):
+            return results, None
+        files = []
+        for r in results:
+            if os.path.isdir(r) and not os.path.islink(r):
+                files += [os.path.join(r, n) for n in sorted(os.listdir(r))]
+            else:
+                files.append(r)
+        files = [os.path.normpath(p) for p in files if os.path.isfile(p) and not os.path.islink(p)]
+        cias = [p for p in files if p.lower().endswith(".cia")]
+        files = [p for p in files if os.path.splitext(p)[0] not in {os.path.splitext(c)[0] for c in cias}] + cias
+        exe = _azahar.azahar_path()
+        if len(cias) != 1 or not exe or _convert.n3ds_not_playable(files) is None or _convert.cia_encrypted(cias[0]):
+            return results, None               # (something here plays already, or it's said on its row)
+        cia = cias[0]
+        info = _azahar.cia_title(cia)
+        if info is None or info[0][:8] != _azahar.AZAHAR_GAME or _azahar.azahar_has(info[0]) and not _azahar.azahar_installed(j.rom):
+            return results, None
+        link, target = _azahar.azahar_launcher(cia), _azahar.azahar_app(info)
+        mine = _azahar.azahar_linked(link, target)      # this game's earlier download
+        if os.path.lexists(link) and not mine:
+            return results, _i18n.tr("%s is already there, so this digital game has no file to start it") % os.path.basename(link)
+        nolink = _i18n.tr("this drive can't hold the link that starts it, so Azahar didn't install it")
+        if not _azahar.azahar_one_drive(os.path.dirname(link)):
+            return results, nolink
+        j.message = _i18n.tr("Installing it in Azahar")
+        if not _azahar.azahar_wait(j.cancel.is_set):
+            _core.log("azahar %s: not installed now (a game runs, the app is closing, or ES doesn't answer)" % j.name)
+            return results, None
+        was, j.moving = j.moving, True         # (a hand-over waits for it, as for files moving into place)
+        try:
+            _azahar.azahar_install(j.rom, cia, exe, info)
+            if mine:
+                os.remove(link)                # (the install wrote the title anew: its old name goes)
+            try:
+                os.link(target, link)
+            except OSError as e:               # a drive with no hard links: nothing of the install stays
+                _core.log("azahar %s: %r" % (link, e))
+                _azahar.azahar_remove(j.rom)
+                return results, nolink
+        except _azahar.AzaharTheirs:
+            return results, None               # (put there since it was looked at: its row says so)
+        except (_azahar.AzaharError, OSError) as e:
+            _core.log("azahar %s: %r" % (cia, e))
+            return results, _i18n.tr("Azahar couldn't install it (%s)") % e
+        finally:
+            j.moving = was
+        out = list(results)
+        if link not in out:
+            at = next((i for i, r in enumerate(out) if os.path.normpath(r) == cia), None)
+            if at is not None:
+                out.insert(at, link)           # (a .cia inside its game's folder: the link is inside it too)
+        j.wrote = list(getattr(j, "wrote", None) or []) + [link]
+        return out, None
 
     def _convert(self, j, system, playable, roots):
         """Queue the game's conversion now, or (j.defer_chd: in _post) once it's recorded."""
@@ -3182,7 +3249,13 @@ class Downloader:
         if theirs:
             entry["theirs_media"] = theirs
         os.makedirs(_core.DATA_DIR, exist_ok=True)
+        # a 3DS .cia Azahar installed: ES lists the installed game's link, and hides its installer
+        launched = _azahar.azahar_launched(files or paths) if system in _convert.Z3DS_SYSTEMS else {}
+        if launched:
+            entry["game"] = sorted(launched)[0]
         _core.append_gamelist(entry)
+        if launched:
+            _core.append_gamelist({"system": system, "hide": sorted(launched.values())})
         return entry
 
 

@@ -629,10 +629,10 @@ class DownloadsScreen(ListScreen):
         if id(j) not in cache:
             # asked again only when it can have changed (a Wii U or Xbox 360 check walks the whole folder):
             # the game's files or the folder beside them (a .xbox360 written there); what lies elsewhere
-            # (Vita3K's installs, Cemu's keys, PS4's unpacking and settings) every NOT_PLAYABLE_TTL
+            # (Vita3K's installs, Azahar's, Cemu's keys, PS4's unpacking and settings) every NOT_PLAYABLE_TTL
             paths = self.app.library.paths_for(j.rom, j.system)
             key = (tuple(paths), tuple(_stamp(p) for p in dict.fromkeys(paths + [os.path.dirname(p) for p in paths])),
-                   int(time.time() // NOT_PLAYABLE_TTL) if j.system in ("ps4", "wiiu", "psvita") else 0,
+                   int(time.time() // NOT_PLAYABLE_TTL) if j.system in ("ps4", "wiiu", "psvita", "3ds") else 0,
                    self._conv_sig() if j.system == "ps4" else None)
             memo = self.__dict__.setdefault("_packed_memo", {})
             held = memo.get(id(j))

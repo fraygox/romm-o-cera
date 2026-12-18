@@ -1,0 +1,306 @@
+"""A 3DS game kept as a decrypted .cia is installed by Azahar itself once it's downloaded
+(Batocera 44: "azahar -i", no window) and gets the "Game.app" link EmulationStation starts it by.
+Never over a title in Azahar the app didn't install, never while a game runs; deleting the game
+takes exactly what the install made, and leaves the title's saves."""
+import json
+import os
+import stat
+import sys
+import threading
+
+import pytest
+
+import rommlib
+
+N3DS = {".3ds", ".app", ".cci", ".cia", ".cxi", ".zcci", ".zcia", ".zcxi"}
+TITLE, CONTENT = "000400000f00d100", "0a1b2c3d"
+
+# What Azahar does with "-i file.cia", as seen on Batocera 44: the TMD and each content into
+# $XDG_DATA_HOME/azahar-emu/sdmc/.../title/<high>/<low>/content, a ticket into nand/dbs/ticket.db;
+# exit 0 "Installed CIA successfully.", 6 "CIA is invalid.", 7 "CIA is encrypted.", 4 "File not found."
+FAKE_AZAHAR = r'''#!%s
+import os, sys
+assert sys.argv[1] == "-i" and os.environ["QT_QPA_PLATFORM"] == "offscreen", sys.argv
+up = lambda n: (n + 63) // 64 * 64
+def fail(rc, why):
+    print("Failed to install CIA: %%s." %% why)
+    sys.exit(rc)
+try:
+    b = open(sys.argv[2], "rb").read()
+except OSError:
+    fail(4, "File not found")
+hsize, cert, tik, tmd = (int.from_bytes(b[o:o + 4], "little") for o in (0, 8, 12, 16))
+t = b[up(hsize) + up(cert) + up(tik):][:tmd]
+if int.from_bytes(t[:4], "big") != 0x10004 or b"BROKEN" in b:
+    fail(6, "CIA is invalid")
+chunks = 0x140 + 0xC4 + 64 * 0x24
+if t[chunks + 7] & 1:
+    fail(7, "CIA is encrypted")
+title, cid = t[0x140 + 0x4C:0x140 + 0x54].hex(), t[chunks:chunks + 4].hex()
+home = os.path.join(os.environ["XDG_DATA_HOME"], "azahar-emu")
+content = os.path.join(home, "sdmc", "Nintendo 3DS", "0" * 32, "0" * 32, "title", title[:8], title[8:], "content")
+os.makedirs(content, exist_ok=True)
+os.makedirs(os.path.join(home, "nand", "dbs", "ticket.db"), exist_ok=True)
+for n in os.listdir(content):
+    os.remove(os.path.join(content, n))
+open(os.path.join(content, "00000000.tmd"), "wb").write(t)
+open(os.path.join(content, cid + ".app"), "wb").write(b[up(hsize) + up(cert) + up(tik) + up(tmd):])
+open(os.path.join(home, "nand", "dbs", "ticket.db", title.upper() + ".0004AAAABBBBCCCC.tik"), "wb").write(b"t" * 848)
+print("Installed CIA successfully.")
+''' % sys.executable
+
+
+def build_cia(body=b"NCCH" * 200, title=TITLE, content=CONTENT, encrypted=False):
+    """A CIA as far as its header and TMD go: one content, RSA-2048 signed TMD."""
+    up = lambda n: (n + 63) // 64 * 64                      # noqa: E731
+    hdr, cert, tik = 0x2020, 0xA00, 0x350
+    chunks = 0x140 + 0xC4 + 64 * 0x24
+    tmd = bytearray(chunks + 0x30)
+    tmd[0:4] = (0x10004).to_bytes(4, "big")
+    tmd[0x140 + 0x4C:0x140 + 0x54] = bytes.fromhex(title)
+    tmd[0x140 + 0x9E:0x140 + 0xA0] = (1).to_bytes(2, "big")
+    tmd[chunks:chunks + 4] = bytes.fromhex(content)
+    tmd[chunks + 6:chunks + 8] = (1 if encrypted else 0).to_bytes(2, "big")
+    head = bytearray(up(hdr) + up(cert) + up(tik))
+    for off, v in ((0, hdr), (8, cert), (12, tik), (16, len(tmd))):
+        head[off:off + 4] = v.to_bytes(4, "little")
+    return bytes(head + tmd) + b"\0" * (up(len(tmd)) - len(tmd)) + body
+
+
+class _Resp:
+    def __init__(self, body):
+        self.body, self.status_code, self.headers = body, 200, {}
+
+    def iter_content(self, n):
+        for i in range(0, len(self.body), n or 1):
+            yield self.body[i:i + n]
+
+    def close(self):
+        pass
+
+
+class _Api:
+    base = "http://romm"
+
+    def __init__(self, detail, body):
+        self.detail, self.body, self.s = detail, body, self
+
+    def rom(self, rid):
+        return self.detail
+
+    def get(self, url, headers=None, **k):
+        return _Resp(self.body)
+
+
+NAME = "Lorem Ipsum (World).cia"
+
+
+def _rom(body):
+    return {"id": 7, "name": "Lorem Ipsum", "fs_name": NAME, "full_path": "3ds/" + NAME,
+            "has_multiple_files": False, "fs_size_bytes": len(body),
+            "files": [{"id": 70, "file_name": NAME, "full_path": "3ds/" + NAME, "file_size_bytes": len(body),
+                       "category": None}]}
+
+
+@pytest.fixture
+def box(isolated, tmp_path, monkeypatch):
+    """A box with Azahar on it and no game running."""
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    exe = bindir / "azahar"
+    exe.write_text(FAKE_AZAHAR)
+    exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
+    monkeypatch.setenv("PATH", "%s%s%s" % (bindir, os.pathsep, os.environ["PATH"]))
+    monkeypatch.setattr(rommlib, "es_running_game", lambda *a, **k: "")
+    monkeypatch.setattr(rommlib, "azahar_running", lambda: False)
+    return tmp_path
+
+
+def _download(body, exts=N3DS, cfg=None, cancel=False):
+    rom = _rom(body)
+    d = rommlib.Downloader.__new__(rommlib.Downloader)     # no worker thread
+    d.api, d.cfg, d.es, d.unopenable = _Api(rom, body), dict(rommlib.DEFAULT_CONFIG, **(cfg or {})), {"3ds": set(exts)}, {}
+    d.library, d.persist, d.qlock, d.cv = rommlib.Library(), False, threading.Lock(), threading.Condition()
+    d.hold, d.rate_limit, d.unpacking_bytes, d.jobs, d._closed = False, 0, 0, [], False
+    j = rommlib.Job(rom, "3ds")
+    d.jobs.append(j)
+    post = d._process(j)
+    if cancel:
+        j.cancel.set()
+    d._post(j, post)
+    return d, j, os.path.join(rommlib.ROMS_ROOT, "3ds")
+
+
+def _content():
+    return rommlib.azahar_content(TITLE)
+
+
+def _queued():
+    with open(rommlib.GAMELIST_QUEUE) as f:
+        return [json.loads(ln) for ln in f]
+
+
+def test_the_title_id_and_the_main_content_come_from_the_tmd(tmp_path):
+    p = tmp_path / "a.cia"
+    p.write_bytes(build_cia())
+    assert rommlib.cia_title(str(p)) == (TITLE, CONTENT)
+    p.write_bytes(b"\0" * 40)
+    assert rommlib.cia_title(str(p)) is None and rommlib.cia_title(str(tmp_path / "none.cia")) is None
+
+
+def test_a_decrypted_cia_is_installed_and_es_gets_a_link_to_start_it(box):
+    body = build_cia()
+    d, j, sysdir = _download(body)
+    link, cia = os.path.join(sysdir, "Lorem Ipsum (World).app"), os.path.join(sysdir, NAME)
+    assert sorted(os.listdir(sysdir)) == ["Lorem Ipsum (World).app", NAME]      # the .cia is kept
+    assert not os.path.islink(link) and os.path.samefile(link, os.path.join(_content(), CONTENT + ".app"))
+    assert open(link, "rb").read() == b"NCCH" * 200
+    assert j.message == "Ready to play" and not j.not_playable
+    rec = d.library.snapshot()["7"]
+    assert sorted(rec["paths"]) == [link, cia] and link in rec["files"] and cia in rec["files"]
+    rom = {"id": 7, "fs_name": NAME}
+    assert rommlib.play_target(d.library, rom, "3ds", es={"3ds": N3DS}) == (link, None)
+    assert rommlib.not_unpacked("3ds", [link, cia], {}) is None
+    # ES is told the link is the game, and to hide its installer
+    entry, hide = _queued()
+    assert entry["game"] == link and hide == {"system": "3ds", "hide": [cia]}
+    # what the install made is recorded, file by file
+    made = rommlib.azahar_installed(rom)
+    assert sorted(os.path.basename(p) for p in made) == sorted(
+        ["00000000.tmd", CONTENT + ".app", TITLE.upper() + ".0004AAAABBBBCCCC.tik"])
+
+
+def test_deleting_the_game_takes_only_what_the_install_made(box):
+    d, j, sysdir = _download(build_cia())
+    title = os.path.dirname(_content())
+    save = os.path.join(title, "data", "00000001", "save.bin")
+    os.makedirs(os.path.dirname(save))
+    open(save, "wb").write(b"s" * 9)                       # the game's save, beside its content
+    other = os.path.join(rommlib.azahar_titles(), "00040000", "0aaaaa00", "content", "11111111.app")
+    os.makedirs(os.path.dirname(other))
+    open(other, "wb").write(b"theirs")                     # another title, installed in Azahar itself
+    put = os.path.join(_content(), "cmd", "00000001.cmd")
+    os.makedirs(os.path.dirname(put))
+    open(put, "wb").write(b"later")                        # something put into the title's content since
+    d.library.uninstall({"id": 7, "fs_name": NAME}, "3ds")
+    assert os.listdir(sysdir) == []
+    left = sorted(os.path.relpath(os.path.join(dp, n), rommlib.azahar_home())
+                  for dp, _, ns in os.walk(rommlib.azahar_home()) for n in ns)
+    assert left == sorted(os.path.relpath(p, rommlib.azahar_home()) for p in (save, other, put))
+    assert rommlib.azahar_installed({"id": 7}) == []
+    assert json.load(open(os.path.join(rommlib.DATA_DIR, "azahar.json"))) == {}
+
+
+def test_with_no_saves_the_titles_folders_go_too(box):
+    d, j, sysdir = _download(build_cia())
+    d.library.uninstall({"id": 7, "fs_name": NAME}, "3ds")
+    assert os.listdir(rommlib.azahar_titles()) == []       # the folders the install made, emptied
+    assert os.path.isdir(rommlib.azahar_tickets())         # Azahar's own folders stay
+
+
+def test_a_title_installed_in_azahar_already_is_never_installed_over(box):
+    theirs = os.path.join(_content(), CONTENT + ".app")
+    os.makedirs(_content())
+    open(theirs, "wb").write(b"their install")
+    d, j, sysdir = _download(build_cia())
+    assert os.listdir(sysdir) == [NAME]
+    assert open(theirs, "rb").read() == b"their install" and os.listdir(_content()) == [CONTENT + ".app"]
+    assert j.not_playable and "it's in Azahar already" in j.message
+    assert not os.path.exists(os.path.join(rommlib.DATA_DIR, "azahar.json"))
+    # deleting the game leaves their install alone
+    d.library.uninstall({"id": 7, "fs_name": NAME}, "3ds")
+    assert open(theirs, "rb").read() == b"their install"
+
+
+def test_an_encrypted_cia_is_not_given_to_azahar(box):
+    d, j, sysdir = _download(build_cia(encrypted=True))
+    assert os.listdir(sysdir) == [NAME] and not os.path.exists(rommlib.azahar_home())
+    assert j.not_playable and "an encrypted .cia" in j.message
+
+
+def test_a_failed_install_leaves_nothing_behind_and_says_why(box):
+    d, j, sysdir = _download(build_cia(body=b"BROKEN"))
+    assert os.listdir(sysdir) == [NAME]                    # the .cia is kept, no link
+    assert not os.path.exists(os.path.join(rommlib.DATA_DIR, "azahar.json"))
+    assert not os.path.isdir(_content())
+    assert j.not_playable and "a .cia must be installed" in j.message
+    assert j.warn == "Azahar couldn't install it (CIA is invalid)" and j.warn in j.message
+
+
+@pytest.mark.parametrize("why", ["off", "no .app in ES", "no azahar"])
+def test_turned_off_or_without_azahar_the_cia_stays_as_it_came(box, monkeypatch, why):
+    if why == "no azahar":
+        monkeypatch.setattr(rommlib, "azahar_path", lambda: None)
+    d, j, sysdir = _download(build_cia(), exts=N3DS - {".app"} if why == "no .app in ES" else N3DS,
+                             cfg={"azahar_install": False} if why == "off" else None)
+    assert os.listdir(sysdir) == [NAME] and not os.path.exists(rommlib.azahar_home())
+    assert j.not_playable and "a .cia must be installed" in j.message
+
+
+def test_it_is_never_installed_while_a_game_runs(box, monkeypatch):
+    monkeypatch.setattr(rommlib, "es_running_game", lambda *a, **k: "/userdata/roms/snes/Dolor.sfc")
+    d, j, sysdir = _download(build_cia(), cancel=True)     # (the app closing ends the wait)
+    assert os.listdir(sysdir) == [NAME] and not os.path.exists(rommlib.azahar_home())
+    monkeypatch.setattr(rommlib, "es_running_game", lambda *a, **k: None)      # ES can't say: not now
+    d, j, sysdir = _download(build_cia())
+    assert os.listdir(sysdir) == [NAME] and not os.path.exists(rommlib.azahar_home())
+    monkeypatch.setattr(rommlib, "es_running_game", lambda *a, **k: "")
+    monkeypatch.setattr(rommlib, "azahar_running", lambda: True)               # Azahar is open
+    d, j, sysdir = _download(build_cia(), cancel=True)
+    assert os.listdir(sysdir) == [NAME] and not os.path.exists(rommlib.azahar_home())
+
+
+def test_a_link_name_thats_taken_is_left_and_said(box):
+    sysdir = os.path.join(rommlib.ROMS_ROOT, "3ds")
+    os.makedirs(sysdir)
+    open(os.path.join(sysdir, "Lorem Ipsum (World).app"), "wb").write(b"their game")
+    d, j, sysdir = _download(build_cia())
+    assert open(os.path.join(sysdir, "Lorem Ipsum (World).app"), "rb").read() == b"their game"
+    assert not os.path.exists(rommlib.azahar_home())
+
+
+def test_downloading_it_again_installs_over_the_apps_own_install(box):
+    d, j, sysdir = _download(build_cia())
+    d2, j2, sysdir = _download(build_cia(body=b"NCCH" * 300))
+    link = os.path.join(sysdir, "Lorem Ipsum (World).app")
+    assert open(link, "rb").read() == b"NCCH" * 300 and j2.message == "Ready to play"
+    d2.library.uninstall({"id": 7, "fs_name": NAME}, "3ds")
+    assert os.listdir(sysdir) == [] and os.listdir(rommlib.azahar_titles()) == []
+
+
+def test_roms_on_another_drive_get_no_install(box, monkeypatch):
+    monkeypatch.setattr(rommlib, "azahar_one_drive", lambda folder: False)
+    d, j, sysdir = _download(build_cia())
+    assert os.listdir(sysdir) == [NAME] and not os.path.exists(rommlib.azahar_home())
+    assert "this drive can't hold the link" in j.warn
+
+
+def test_a_drive_with_no_hard_links_keeps_nothing_of_the_install(box, monkeypatch):
+    def no_link(src, dst):
+        raise OSError(1, "Operation not permitted")
+    monkeypatch.setattr(os, "link", no_link)
+    d, j, sysdir = _download(build_cia())
+    assert os.listdir(sysdir) == [NAME] and os.listdir(rommlib.azahar_titles()) == []
+    assert "this drive can't hold the link" in j.warn
+
+
+class _Romm:
+    """RomM listing the one game on platform 1."""
+
+    def __init__(self, rom):
+        self.games = [dict(rom, fs_name_no_ext=rommlib.stem_of(rom["fs_name"]), platform_id=1)]
+
+    def roms_all(self, keep=None, **kw):
+        return [r for r in self.games if keep is None or keep(r)]
+
+    def rom(self, rid):
+        return dict(self.games[0])
+
+
+@pytest.mark.parametrize("deep", [False, True])
+def test_check_games_has_nothing_to_say_about_the_installed_game(box, deep):
+    body = build_cia()
+    d, j, sysdir = _download(body)
+    findings, stats = rommlib.audit(_Romm(_rom(body)), {"3ds": [1]}, deep=deep)
+    print(findings, stats)
+    assert findings == []

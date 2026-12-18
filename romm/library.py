@@ -14,7 +14,7 @@ import unicodedata
 import urllib.parse
 import xml.etree.ElementTree as ET
 
-from . import (core as _core, config as _config, discs as _discs, es as _es, convert as _convert, extras as _extras, pkg as _pkg,
+from . import (core as _core, config as _config, discs as _discs, es as _es, convert as _convert, extras as _extras, pkg as _pkg, azahar as _azahar,
                i18n as _i18n)
 
 
@@ -1241,12 +1241,15 @@ class Library:
 
     @staticmethod
     def remove_extras(rom):
-        """A deleted game's update and DLC go with it (only those the app wrote). Bytes freed."""
-        try:
-            return _extras.remove_extras(rom)
-        except (OSError, ValueError) as e:
-            _core.log("extras %s: %r" % (rom.get("name") or rom.get("id"), e))
-            return 0
+        """A deleted game's update and DLC go with it (only those the app wrote), and what the
+        app had Azahar install for it (a 3DS .cia). Bytes freed."""
+        freed = 0
+        for remove in (_extras.remove_extras, _azahar.azahar_remove):
+            try:
+                freed += remove(rom)
+            except (OSError, ValueError) as e:
+                _core.log("extras %s: %r" % (rom.get("name") or rom.get("id"), e))
+        return freed
 
     def owns(self, path, owned=None):
         """path is the app's (owned()), or inside a folder of the app's, or holds a file of it."""
