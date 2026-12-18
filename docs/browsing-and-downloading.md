@@ -680,7 +680,9 @@ finished game's menu has [Play now](#play-now). A failed download says why
 in its row (in a few words) and in full above the list when it has the
 focus. The list, finished ones too (the last 50), is still there
 after the app closes or the box restarts, until you clear it. A finished game
-you've deleted since says **Deleted** instead of Ready to play. An Xbox
+you've deleted since says **Deleted** instead of Ready to play. A PS4 package
+nothing here unpacks, and a PS Vita game Vita3K hasn't installed, say **Not
+playable** ([PS4 packages](on-this-box.md#ps4-packages), [PS Vita games](on-this-box.md#ps-vita-games)). An Xbox
 360 disc that only starts a package says **Getting it ready** until it has
 been [set up for xenia](disc-compression.md#xbox-360-to-zar-off-by-default):
 it can't start before.

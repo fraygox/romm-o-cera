@@ -399,6 +399,17 @@ game folders shadPS4 plays. See [PS4 packages](on-this-box.md#ps4-packages).
   with the console's keys. RomM-o-Cera ships no keys; if this comes, it will
   read your own from RomM, as PS3 disc keys are.
 
+- **Wii WiiWare and Virtual Console `.wad` files**: not converted, and the app
+  installs nothing into Dolphin. EmulationStation lists `.wad`, and Dolphin
+  installs the game into its Wii NAND (`saves/dolphin-emu/Wii`) when you start
+  it. A `.wad` that isn't a game (DLC, a system update) is refused by Dolphin as
+  not bootable: install those from Dolphin's own **Install WAD** menu entry (F1 ›
+  Applications › Dolphin). Deleting the `.wad` in the app doesn't remove what
+  Dolphin installed.
+- **NKit images** (`.nkit.iso`, `.nkit.gcz`): Dolphin plays them but warns each
+  time that they aren't good dumps and can't turn one back into a normal image.
+  The app treats them like any other disc image. To get the original, use the
+  tool that made the NKit.
 - **Wii U eShop titles** (NUS format, `.app`/`.tmd` folders): not converted yet.
 - **PS3 squashfs**: measured about 2% smaller; Redump's PS3 images barely
   compress. PS3 discs become game folders instead ([PS3 games](ps3.md)).

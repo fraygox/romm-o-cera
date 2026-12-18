@@ -289,6 +289,29 @@ game, take only what the app unpacked. An update in RomM's `update/` folder isn'
 Some games also need [PS4 system modules](#ps4-system-modules), and not every
 game runs in shadPS4.
 
+### PS Vita games
+
+Batocera plays them in Vita3K, which runs only what it has **installed**.
+EmulationStation lists `.zip` and `.psvita` files, never `.vpk`. RomM-o-Cera
+downloads a Vita game as RomM has it and never installs it, so a finished
+download says "Not playable" in Activity until Vita3K has the game:
+
+1. Set Vita3K up once (F1 › Applications › Vita3K-config on the box: its wizard,
+   then **File › Install Firmware** for the firmware and the font package you
+   downloaded yourself). Batocera's own notes in `roms/psvita/_info.txt` have the
+   steps.
+2. Install the game from its `.zip` (a decrypted dump) through Vita3K's **File**
+   menu. Batocera's notes say only the `.zip` form works for now, not a `.vpk`.
+3. Give the file in `roms/psvita` its title id in square brackets, as in
+   `Lorem Quest [PCSE00000].zip`. Vita3K starts the installed game by that id;
+   a file without one only opens Vita3K's installer again. Once the id is in
+   the name and the game is installed, the row says **Ready to play**.
+
+To save the space, a `.psvita` file named the same way (`Lorem Quest
+[PCSE00000].psvita`, empty) does instead of the `.zip` once the game is
+installed. Installed games live in `saves/psvita` (`system/configs/vita3k` on
+Batocera 43).
+
 ## Check games
 
 The last check's findings, damaged ones first, beside a panel that says what's

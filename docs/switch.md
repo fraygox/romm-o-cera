@@ -16,7 +16,7 @@ nowhere but your own RomM server.** You provide them, from a console you own.
   come in whatever formats it lists, usually `.nsp`, `.nsz`, `.xci` and `.xcz`.
 - **The emulator, with your own keys and firmware**, set up as its own guide
   says. RomM-o-Cera comes with none. The keys can come from
-  [your RomM](#your-own-keys); the firmware you install yourself.
+  [your RomM](#your-own-keys); the [firmware](#firmware) you install yourself.
 
 | Your setup | Games | Solid `.nsz`/`.xcz` rewritten | Updates and DLC |
 |---|---|---|---|
@@ -51,6 +51,14 @@ your RomM. Keep them there and every box gets them:
 Setting: **Switch keys from your RomM** (Settings → Downloads), on by default.
 Turning it off leaves the keys already copied where they are. Turning it on
 copies them at once and says how it went.
+
+## Firmware
+
+Many games also need the console's **firmware**. RomM-o-Cera doesn't install
+it, not even from a firmware zip in your RomM: install it yourself from the
+firmware you dumped, as your emulator's guide says (in Eden, Tools › Install
+Firmware). A game that needs it and doesn't find it fails inside Eden, not in
+this app, which still says Ready to play.
 
 ## `.nsz` and `.xcz` files Eden can't start
 
@@ -110,6 +118,6 @@ a file already where one would go is left as it is.
 
 ## Not handled
 
-- Installing Eden or its firmware.
+- Installing Eden or its [firmware](#firmware).
 - Compressing `.nsp` to `.nsz`, or `.xci` to `.xcz`.
 - Mods and cheats.
