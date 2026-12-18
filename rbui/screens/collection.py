@@ -286,7 +286,8 @@ class CollectionScreen(Screen):
         self.at_door = False            # the focus is on Browse by RomM
         self.art = CollectionArt(app)
         self.box = {}                   # (param, id) -> {"here": n, "roms": its games or None, "rest": bytes}
-        self.here_ids = set()           # ids of the games this app put on the box
+        self.here_ids = set()           # ids of RomM's games on the box (App.here_ids)
+        self.box_ver = None             # the index's version they were read at
         self._busy = None               # the collection whose games are being fetched
         self._tabs = (None, [])         # (what the tabs were made from, the tabs)
         self._rail = {}                 # tab key -> (its items' id, [(index, label)])
@@ -304,6 +305,7 @@ class CollectionScreen(Screen):
         app = self.app
         self.kinds, self.load_error = None, None
         self.snapshot()
+        app.onbox_soon()
         if self.vtype:
             self.kinds = [{"key": vt, "label": label, "items": None} for vt, label, _u in VIRTUAL_TYPES] + \
                 [{"key": "lists", "label": LISTS, "items": [d for d in browse_doors() if d.get("screen")]}]
@@ -364,10 +366,16 @@ class CollectionScreen(Screen):
         return next((k for k in self.kinds or [] if k["key"] == key), None)
 
     def snapshot(self):
-        try:
-            self.here_ids = set(str(k) for k in self.app.library.snapshot())
-        except Exception:                           # noqa: BLE001 — a count, never an error
-            self.here_ids = set()
+        self.box_ver = self.app.onbox.version
+        self.here_ids = self.app.here_ids()
+
+    def recount(self):
+        """What's here changed: every collection counts again when it's next drawn (not each frame)."""
+        self.snapshot()
+        for st in self.box.values():
+            st.pop("here", None)
+            if st.get("roms") is not None:
+                self.measure(st)
 
     def enter(self):
         """Back from a list: downloads and deletes may have changed what's here."""
@@ -377,11 +385,8 @@ class CollectionScreen(Screen):
             self.at_door = False
             self.load()
             return
-        self.snapshot()
-        for st in self.box.values():
-            st.pop("here", None)
-            if st.get("roms") is not None:
-                self.measure(st)
+        self.recount()
+        self.app.onbox_soon()
 
     def tabs(self):
         """[{key, label, items}]: the tabs (items None: still loading)."""
@@ -429,9 +434,10 @@ class CollectionScreen(Screen):
         return k, items[self.sel()]
 
     def state(self, it):
-        """The box's side of a collection: {"here", "roms", "rest"}; here from RomM's game ids
-        and this app's installs at once, exact (games copied over by hand too) once its games
-        are in."""
+        """The box's side of a collection: {"here", "roms", "rest"}; here at once from RomM's
+        game ids and what's on the box (App.here_ids: exact, games copied over by hand too, for
+        every platform the app's index knows), counted once and kept until that changes; from
+        its own games, each checked on the box, once they're in."""
         key = (it.get("param"), it["id"])
         st = self.box.setdefault(key, {})
         if "here" not in st:
@@ -768,6 +774,8 @@ class CollectionScreen(Screen):
     def draw(self, c):
         hero, ty, area = frame()
         self.rects = {}
+        if self.box_ver != self.app.onbox.version:
+            self.recount()
         k, it = self.current()
         f = self.f
         if self.load_error:

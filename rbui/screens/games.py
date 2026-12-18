@@ -841,6 +841,26 @@ class GameListScreen(GameBrowse, ListScreen):
         sc = self.scan
         if sc["state"] == "done" and sc["sig"] == self.scan_sig() and self.all_total:
             return min(len(sc["items"]), self.all_total), self.all_total
+        return self.here_ahead()
+
+    def here_ahead(self):
+        """(here, total) before this list has counted for itself, from the app's index of what's
+        on this box (romm/onbox.py): a platform's whole list, or a collection's by its game ids.
+        None when the list is searched or filtered, or the index doesn't know the platform."""
+        app = self.app
+        if self.search or self.regions or self.only_verified or self.hide_junk or self.players:
+            return None
+        if self.collection is not None:
+            ids, total = self.collection.get("rom_ids"), self.collection.get("count")
+            if not ids or not total:
+                return None
+            got = self.__dict__.get("_ahead")
+            if not got or got[0] != app.onbox.version:           # counted when the index changes, not each frame
+                got = self._ahead = (app.onbox.version, len(app.here_ids().intersection(str(i) for i in ids)))
+            return min(got[1], total), total
+        if self.platform is not None:
+            here, total = app.onbox.count(self.platform["id"]), self.all_total or self.platform.get("rom_count")
+            return (min(here, total), total) if here is not None and total else None
         return None
 
     def total_known(self):

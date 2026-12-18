@@ -271,6 +271,9 @@ def test_a_platform_tile_keeps_games_and_shortens_its_folder_tag(app, rb, monkey
     scr = rb.PlatformScreen(app)
     scr.sel = 2                                                  # PC-FX: its hero names its folder
     app.push(scr)
+    app.status, app.loaded = "Online", True
+    app.onbox_tick(now=0.0)
+    app.onbox_tick(now=10.0)                                     # the app's look at what's on the box
     app.draw()
     assert "0 of 1,380 here" in drawn and "0 of 1 here" in drawn and "0 of 40 here" in drawn     # one grammar
     assert any("roms/pcfx" in d for d in drawn)                  # room for the whole folder name

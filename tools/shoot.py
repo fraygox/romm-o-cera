@@ -30,6 +30,7 @@ for tok in sys.argv[2].split(","):
     steps.append((k, v))
 pygame.init()
 app = rb.App(None, headless=True)
+app.ONBOX_REST = 0                       # every screen that counts looks at the box again (no rest between looks)
 state = {"i": 0, "until": 0, "calm": 0}
 SETTLE_FRAMES = 3
 settled = None

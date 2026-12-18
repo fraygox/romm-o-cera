@@ -130,6 +130,7 @@ os.statvfs = _fixed_statvfs
 rommlib.display_url = lambda url, **k: "romm.example.com"     # not the mock's 127.0.0.1:<port>
 pygame.init()
 app = rb.App(None, headless=True)
+app.ONBOX_REST = 0                       # every screen that counts looks at the box again (no rest between looks)
 app.cfg["theme"] = rb.apply_theme(args.theme)
 app.downloader.hold = True               # scenes fake their own jobs; nothing really downloads
 _rom = app.api.rom
@@ -1084,6 +1085,25 @@ def collections_at(tab="theme", i=4, look="cards", menu=False, inside=None, kept
     app._after = after
 
 
+def collections_copied():
+    """Collections with most of the second Theme's games copied to the box by hand (files by
+    RomM's names, no install record): its card counts them all the same, from the app's index
+    of what's on this box (romm/onbox.py), without the collection ever having the focus."""
+    scr = rb.CollectionScreen(app)
+    app.push(scr)
+
+    def after():
+        scr.tab = "theme"
+        scr.sels["theme"] = 0
+        it = scr.items()[1]
+        for r in app.api.roms_all(collection=(it["param"], it["id"]))[1:]:
+            sy = (app.platform_by_id.get(r["platform_id"]) or {}).get("_system")
+            if sy and r["fs_name"].endswith(".zip"):
+                mk("%s/%s" % (sy, r["fs_name"]), 4 * MB)
+        app.onbox_soon()
+    app._after = after
+
+
 def collections_state(state):
     """Collections in a state of its own: "loading" (RomM not answered yet), "failed" (RomM
     couldn't send them), "none" (no collections: Browse by RomM has the focus), "none-grid"
@@ -1377,6 +1397,7 @@ SCENES = [
     ("music-add-game", lambda: (music_screen(), app.stack[-1].add_game())),
     ("collections", lambda: collections_at("theme", 4)),
     ("collections-all", lambda: collections_at("all", 0)),
+    ("collections-copied", collections_copied),
     ("collections-covers", lambda: collections_at("theme", 4, look="covers")),
     ("collections-list", lambda: collections_at("theme", 4, look="list")),
     ("collections-all-list", lambda: collections_at("all", 2, look="list")),

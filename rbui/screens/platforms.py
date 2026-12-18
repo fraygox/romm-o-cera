@@ -1,9 +1,9 @@
 """Platforms: a compact Spotlight hero for the focused platform (three of its covers, the folder
 its games go to, how many are on this box and the room left) over its cards, A to Z, three
-across (a mosaic of its covers, the name, "26 of 1,240 here"). A opens its games, Y searches
+across (a mosaic of its covers, the name, "26 of 1,240 here": RomM's games of it on the box by
+the rule its list ticks them, from the app's index, romm/onbox.py). A opens its games, Y searches
 them, X Actions: Game night, or pick several platforms to download whole (A picks, X downloads
 them, Y picks all or none, B stops picking; the hero then sums up the picks)."""
-import os
 import time
 
 import rommlib
@@ -21,31 +21,6 @@ from rbui.widgets.spotlight import collection_art, hero_words, M, set_mark
 
 ART_KEEP = 4                # covers a platform's mosaic shows
 ART_ASK = 12                # its first games asked for them (the ones with a cover kept)
-
-
-def here_counts(app):
-    """{platform id: how many of its RomM games are on the box}, by the rule its game list
-    ticks them (Library.is_installed: an install record, or a game file by RomM's name), not
-    ES's count of the folder (games RomM doesn't have, or ES not reloaded yet). Only a
-    platform whose folder holds a game is listed from RomM (game ids kept, nothing more)."""
-    lib, out = app.library, {}
-    for p in list(app.platforms):
-        system = p.get("_system")
-        try:
-            any_game = bool(system) and any(rommlib.is_game_name(n, system)
-                                            for n in os.listdir(os.path.join(rommlib.ROMS_ROOT, system)))
-        except OSError:
-            any_game = False
-        if not any_game or not p.get("rom_count"):
-            out[p["id"]] = 0
-            continue
-        try:
-            got = app.api.roms_all(platform_ids=[p["id"]], keep=lambda r, s=system: lib.is_installed(r, s),
-                                   fields=("id",))
-        except (rommlib.RommError, OSError):
-            continue                                   # unknown: its card shows no count
-        out[p["id"]] = len(got or [])
-    return out
 
 
 class PlatformArt:
@@ -96,7 +71,7 @@ class PlatformScreen(Screen):
         self.art = PlatformArt(app)
         self.rects = {}
         self._free = (0.0, None)
-        app.bg(lambda: here_counts(app), lambda n: app.here_count.update(n), lambda e: None)
+        app.onbox_soon()            # the cards' counts: the app's index of what's here (romm/onbox.py), looked at again
 
     def crumbs(self):
         return [_("Platforms"), _("Picking")] if self.picking else [_("Platforms")]
@@ -191,7 +166,7 @@ class PlatformScreen(Screen):
     # ---------------------------------------------------------------- drawing
 
     def foot(self, p):
-        here = self.app.here_count.get(p["id"])
+        here = self.app.onbox.count(p["id"])           # (None: not known yet, its card shows no count)
         return foot_words(here or 0, p.get("rom_count") or 0, here is not None)
 
     def draw(self, c):
@@ -235,7 +210,7 @@ class PlatformScreen(Screen):
         app = self.app
         collection_art(c, app, self.art.cells(p), hero)
         total = p.get("rom_count") or 0
-        here = app.here_count.get(p["id"])
+        here = app.onbox.count(p["id"])
         free = self.free()
         free_s = human_size(free) if free else None
         if here is not None:

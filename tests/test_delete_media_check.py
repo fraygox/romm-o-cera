@@ -196,29 +196,6 @@ def test_settings_shows_a_nightlys_build_day_and_the_keyboards_exit(ui, rb, monk
     assert any("Alt+F4 exits" in s for s in drawn) and not any("Hotkey" in s for s in drawn)
 
 
-# ------------------------------------------------------------ Platforms cards count what the lists tick
-
-def test_platform_cards_count_romm_games_on_the_box(isolated, rb):
-    lib = rommlib.Library()
-    _file("megadrive", "Tangle (World).md")                     # RomM's, copied by hand: ticked by name
-    rec = _file("megadrive", "Abbey (World).md")
-    lib.mark(_rom(11, "Abbey (World).md"), "megadrive", [rec])
-    _file("megadrive", "Not In RomM.md")                        # ES lists it; the list never ticks it
-    games = [_rom(10, "Tangle (World).md"), _rom(11, "Abbey (World).md"), _rom(12, "Away (World).md")]
-
-    class A:
-        library = lib
-        platforms = [{"id": 1, "_system": "megadrive", "rom_count": 3},
-                     {"id": 2, "_system": "gba", "rom_count": 5}]
-
-        class api:
-            @staticmethod
-            def roms_all(platform_ids=None, keep=None, fields=None, **kw):
-                assert platform_ids == [1]                       # gba has nothing here: never asked
-                return [{"id": r["id"]} for r in games if keep(r)]
-    assert rb.here_counts(A()) == {1: 2, 2: 0}
-
-
 @pytest.mark.parametrize("cls", ["Confirm", "ActionMenu"])
 def test_a_long_dialog_title_takes_the_smaller_heading(ui, rb, monkeypatch, cls):  # noqa: F811
     title = "Download Lorem Ipsum - Gray Dolor Sit Amet Legion again?"

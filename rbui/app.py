@@ -174,7 +174,6 @@ class App:
         self.use_screen(screen)
         self.scaled_covers = {}
         self.details, self.detail_busy = {}, False     # RomM's full record per rom id (files, archive members)
-        self.here_count = {}                           # {platform id: its games on the box}, refreshed by Platforms
         self.cfg = rommlib.load_config()
         theme.set_text_size(rommlib.text_size(self.cfg))
         self.fonts = Fonts()
@@ -208,6 +207,11 @@ class App:
         self.play_unscoped = False    # RomM doesn't let this token write game data: Settings says to pair again
         self.recs = None              # Recommended for you: [(rom, why, seed name)], [] when RomM has none (Home asks once)
         self.conn_gen = 0             # bumped on every reconnect: per-server data from before it is dropped
+        self.onbox = rommlib.OnBox()  # which RomM games are on this box (romm/onbox.py), kept true by onbox_tick
+        self.onbox_gen = None         # the conn_gen it is for
+        self.onbox_at = 0.0           # when its next look is due (time.monotonic)
+        self.onbox_busy = False       # a look is under way
+        self.onbox_hold = 0.0         # no look before this (RomM failed the last one)
         self.music_total = None       # tracks in RomM's jukebox (Home shows Music when there are any); None: not asked yet
         # menu music: the sync in the background and what the last one did (the Music screen shows it)
         self.music = {"busy": False, "done": 0, "total": 0, "again": False, "stop": threading.Event(),
@@ -711,6 +715,7 @@ class App:
             self.player.reset()                      # its queue, and what it was fetching, are the other server's
             self.player_counts = self.recs = self.music_total = None
             self.platforms, self.platform_by_id, self.loaded = [], {}, False
+            self.onbox, self.onbox_gen = rommlib.OnBox(), None       # (the other server's: onbox_tick loads this one's)
             self.status, self.error, self.romm_version = "Connecting…", None, None
             self.load_platforms()
 
@@ -730,6 +735,7 @@ class App:
             paths, freed = res
             self.toast(_("Deleted %(game)s — %(size)s freed") % {"game": rom_title(rom), "size": human_size(freed)} + kept_note(paths),
                        theme.GREEN)
+            self.onbox_note(rom, system)
             self.space_freed()
             if then:
                 then()
@@ -740,6 +746,7 @@ class App:
         def done(res):
             paths, freed = res
             self.toast(_("Deleted %(game)s — %(size)s freed") % {"game": rom_title(rom), "size": human_size(freed)}, theme.GREEN)
+            self.onbox_note(rom, system)
             self.space_freed()
             if then:
                 then()
@@ -748,8 +755,15 @@ class App:
     def uninstall_group(self, group, system, title, then=None):
         """Every disc of a set and its playlist; like uninstall(), conversions
         waiting for room hear about the space."""
+        recs = self.library.snapshot()
+        discs = [{"id": i, "fs_name": (recs.get(str(i)) or {}).get("fs_name"),
+                  "fs_name_no_ext": os.path.splitext((recs.get(str(i)) or {}).get("fs_name") or "")[0]}
+                 for i in (group.get("rom_ids") if isinstance(group, dict) else None) or []]
+
         def done(res):
             self.toast(_("Deleted %(game)s — %(size)s freed") % {"game": title, "size": human_size(res[1])} + kept_note(res[0]), theme.GREEN)
+            for r in discs:
+                self.onbox_note(r, system)
             self.space_freed()
             if then:
                 then()
@@ -890,6 +904,75 @@ class App:
             else:
                 settle()
         self.bg(look, looked, failed)
+
+    # ---- which of RomM's games are on this box, known ahead (romm/onbox.py)
+    ONBOX_RETRY = 60            # seconds before a look that RomM failed is tried again
+    ONBOX_REST = 5              # seconds between two looks
+    ONBOX_YIELD = 3.0           # seconds a look waits, between two requests, for the covers the screen is loading
+
+    def here_ids(self):
+        """The ids (as text) of RomM's games on this box, for a collection's "4 of 12 here": exact
+        (a game copied over by hand too) for the platforms the index knows, and this app's own
+        install records for the rest, as before it has looked. One read of installed.json: call
+        it when a screen opens or the index changed (app.onbox.version), not every frame."""
+        known = self.onbox.known()
+        waiting = {p.get("_system") for p in self.platforms if p["id"] not in known}
+        settled = set(known.values()) - waiting         # the folders every platform of which is known
+        out = {str(i) for i in self.onbox.all_ids()}
+        try:
+            snap = self.library.snapshot()
+        except Exception:                               # noqa: BLE001 — a count, never an error
+            snap = {}
+        out.update(str(k) for k, rec in snap.items() if not isinstance(rec, dict) or rec.get("system") not in settled)
+        return out
+
+    def onbox_soon(self, delay=0.0):
+        """Something on the box may have changed (a screen that counts opens, a download landed,
+        a delete): look again in delay seconds. A look with nothing changed asks RomM nothing."""
+        self.onbox_at = min(self.onbox_at, time.monotonic() + delay)
+
+    def onbox_note(self, rom, system):
+        """The app just put this game on the box or took it away: the index follows at once."""
+        try:
+            self.onbox.note(system, rom["id"], self.library.is_installed(rom, system),
+                            self.library.recorded(rom["id"]), rom.get("platform_id"))
+        except Exception as e:                          # noqa: BLE001 — the next look puts it right
+            rommlib.log("on this box: %s" % e.__class__.__name__)
+        self.onbox_soon(2)
+
+    def onbox_pause(self):
+        """Between two of a look's requests: the covers the screen is waiting for go first."""
+        end = time.monotonic() + self.ONBOX_YIELD
+        while self.cover_loader.pending() and time.monotonic() < end:
+            time.sleep(0.05)
+
+    def onbox_tick(self, now=None):
+        """While connected: load the saved index for this server at once, then look at the box
+        and RomM (rommlib.onbox_pass) ONBOX_FIRST seconds after connecting and whenever
+        onbox_soon asked, one look at a time, off the UI thread. A reconnect ends the look."""
+        if self.status != "Online" or not self.loaded:
+            return
+        now = time.monotonic() if now is None else now
+        gen = self.conn_gen
+        if self.onbox_gen != gen:
+            self.onbox, self.onbox_gen = rommlib.OnBox(self.api.base).load(), gen
+            self.onbox_at, self.onbox_hold = now + rommlib.ONBOX_FIRST, 0.0
+        if self.onbox_busy or now < max(self.onbox_at, self.onbox_hold):
+            return
+        # (what onbox_soon asks for while this look runs is the next one's)
+        self.onbox_busy, self.onbox_at = True, float("inf")
+        index, api, plats = self.onbox, self.api, list(self.platforms)
+
+        def done(n):                                    # (a moment's rest: screens ask for a look as they open)
+            self.onbox_busy, self.onbox_hold = False, time.monotonic() + self.ONBOX_REST
+
+        def failed(e):                                  # (its platform is unknown again: asked next time)
+            self.onbox_busy = False
+            rommlib.log("on this box: %s" % e)
+            if gen == self.conn_gen:
+                self.onbox_at, self.onbox_hold = 0.0, time.monotonic() + self.ONBOX_RETRY
+        self.bg(lambda: rommlib.onbox_pass(index, api, self.library, plats, alive=lambda: gen == self.conn_gen,
+                                           pause=self.onbox_pause), done, failed)
 
     # ---- games sent to this box from RomM's web page (romm/remote.py)
     def remote_changed(self):
@@ -1450,6 +1533,7 @@ class App:
     def space_freed(self):
         """Space was just freed: conversions waiting for room shouldn't wait for
         the next download to be noticed. The worker is flock'd (no-op if running)."""
+        self.onbox_soon(1)                       # (and what's on this box is counted again)
         if self.headless:
             return
         if rommlib.conversions_pending():
@@ -1763,6 +1847,7 @@ class App:
             self.tick_downloads()
             self.remote_tick()
             self.track_tick()
+            self.onbox_tick()
             self.idle_check()
             self.show_waiting()
             self.player.tick()
@@ -1975,6 +2060,7 @@ class App:
                 self.toast_ready(j)
             for scr in self.stack:
                 scr.__dict__.pop("_variants", None)
+            self.onbox_note(j.rom, j.system)
             if j.chd_queued and not self.headless:
                 self.spawn_helper("rb_chd.py")   # flock'd: no-op if already running
             if j.system in self.TOOL_SYSTEMS:

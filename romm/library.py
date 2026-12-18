@@ -913,6 +913,17 @@ def _recover():
     return recs, safe
 
 
+def _record_live(rec):
+    """An install record with a path that still exists."""
+    return bool(rec) and any(os.path.exists(p) for p in rec.get("paths") or [])
+
+
+def _named_in(rom, stems):
+    """A game file by RomM's file name is among a folder's names (Library._scan)."""
+    fs = _core.name_key(rom.get("fs_name"))       # (a copy from a Mac: its accents apart, NFD)
+    return fs in stems or _core.name_key(rom.get("fs_name_no_ext")) in stems
+
+
 class Library:
     """What's already on the box: our own installs (installed.json) plus a
     filename-stem scan of roms/<sys>, so games pushed earlier (same RomM
@@ -1246,12 +1257,27 @@ class Library:
     def is_installed(self, rom, system):
         with self.lock:
             self._reload()
-            rec = self.installed.get(str(rom["id"]))
-            if rec and any(os.path.exists(p) for p in rec.get("paths") or []):
+            if _record_live(self.installed.get(str(rom["id"]))):
                 return True
             stems = self._scan(system)
-        fs = _core.name_key(rom.get("fs_name"))       # (a copy from a Mac: its accents apart, NFD)
-        return fs in stems or _core.name_key(rom.get("fs_name_no_ext")) in stems
+        return _named_in(rom, stems)
+
+    def recorded(self, rom_id):
+        """The app's install record of this game has a file that's still there."""
+        with self.lock:
+            self._reload()
+            return _record_live(self.installed.get(str(rom_id)))
+
+    def here_test(self, system):
+        """is_installed for many games of one system: here(rom) against the box as it is now
+        (installed.json and the folder looked at once, not once a game)."""
+        with self.lock:
+            self._reload()
+            installed, stems = self.installed, self._scan(system)
+
+        def here(rom):
+            return _record_live(installed.get(str(rom["id"]))) or _named_in(rom, stems)
+        return here
 
     def mark(self, rom, system, paths, group=None, meta=None, files=None):
         """files: what this download wrote (each file unpacked or fetched): only those are ever

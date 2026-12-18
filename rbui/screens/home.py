@@ -71,7 +71,8 @@ class HomeScreen(Screen):
         self.free = None
         self.on_box = 0
         self._box_n = 0             # installed.json's records when on_box was counted
-        self.here_ids = set()       # ids of the games this app put on the box (collections' counts)
+        self.here_ids = set()       # ids of RomM's games on the box (collections' counts: App.here_ids)
+        self._box_ver = None        # the index's version they were read at
         self.lists = {}             # "playing"/"backlog" -> {items, total, filtered}
         self.colls = None           # collection items (rbui.screens.collection.item), by name
         self.recent = None          # New in RomM: the newest games
@@ -281,9 +282,11 @@ class HomeScreen(Screen):
             self.free = None
         try:
             snap = self.app.library.snapshot()
-            self._box_n, self.on_box, self.here_ids = len(snap), box_game_count(snap), set(str(k) for k in snap)
+            self._box_n, self.on_box = len(snap), box_game_count(snap)
         except Exception:                          # noqa: BLE001 — a glance, never an error
-            self._box_n, self.on_box, self.here_ids = 0, 0, set()
+            self._box_n, self.on_box = 0, 0
+        self._box_ver, self.here_ids = self.app.onbox.version, self.app.here_ids()
+        self.app.onbox_soon()
         self.opened = rommlib.recent_collections(self.app.cfg.get("url") or "")
         self._box_at = time.time()
         self.played = {}                           # back from a game list: installs may have changed
@@ -668,7 +671,7 @@ class HomeScreen(Screen):
 
     def coll_state(self, it, fetch=False):
         """A collection's side on this box: {"here", "rest", "plats"}: here at once (RomM's game
-        ids against this app's installs), exact with the size of the rest once its games are
+        ids against what's on the box, App.here_ids), with the size of the rest once its games are
         in (asked when it has kept the focus COLL_WAIT seconds; fetch)."""
         key = (it.get("param"), it["id"])
         st = self.coll_box.setdefault(key, {})
@@ -751,17 +754,20 @@ class HomeScreen(Screen):
         return hero, ty, sy, sy + TILE[1] + SHELF_GAP + PLACES_AIR
 
     def count_box(self):
-        """How many games this app put on the box (On this box's count and the collections' here
-        counts), looked at again every few seconds: a download or a delete elsewhere shows."""
-        if self._box_at is not None and time.time() - self._box_at < 2:
+        """How many games this app put on the box (On this box's count) and which of RomM's are
+        here (the collections' here counts: App.here_ids), looked at again every few seconds and
+        when the app's index of them changed: a download or a delete elsewhere shows."""
+        ver = self.app.onbox.version
+        if ver == self._box_ver and self._box_at is not None and time.time() - self._box_at < 2:
             return
         self._box_at = time.time()
         try:
             snap = self.app.library.snapshot()
         except Exception:                          # noqa: BLE001 — a glance, never an error
             return
-        if len(snap) != self._box_n:              # (On this box's own count: sets as one, gone files none)
-            self._box_n, self.on_box, self.here_ids = len(snap), box_game_count(snap), set(str(k) for k in snap)
+        if len(snap) != self._box_n or ver != self._box_ver:   # (On this box's own count: sets as one, gone files none)
+            self._box_n, self.on_box = len(snap), box_game_count(snap)
+            self._box_ver, self.here_ids = ver, self.app.here_ids()
             self.coll_box = {k: v for k, v in self.coll_box.items() if "roms" in v}
 
     def draw(self, c):

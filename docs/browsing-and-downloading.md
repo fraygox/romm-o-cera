@@ -15,7 +15,10 @@
   of its covers, the folder its games go to (`roms/psx`), its size in RomM, and how many of
   its games are on this box with the space free. Each card has a mosaic of the platform's
   covers, its name, and how many games RomM has or how many of them are on the box ("26 of
-  1,240 here", green with a tick when all are: the games its list ticks ✓). **Y** searches the
+  1,240 here", green with a tick when all are: the games its list ticks ✓, one you copied over
+  by hand too). The app works these counts out ahead, in the background, a few seconds after it
+  connects, and remembers them, so they are there the next time it opens; see
+  [How the counts are kept](#how-the-counts-are-kept). **Y** searches the
   platform under the cursor, **L/R** move a page; **X Actions** has Game night from it and
   **Pick several platforms**, to download whole platforms at once (see
   [Downloading many games](#downloading-many-games)).
@@ -196,7 +199,9 @@ collection gets the focus, once its games have been read).
   (three covers each, ten to a screen) or **List** (a row each, with a bar for how much is
   here). Change it in **X Actions › View** on this screen, or in
   Settings (Appearance) as **Collections look**. Every look says how much is
-  on this box ("4 of 12 here", green with a tick when all of it is).
+  on this box ("4 of 12 here", green with a tick when all of it is). A game counts when its
+  list would tick it ✓: one the app downloaded, or one copied over by hand under RomM's file
+  name ([How the counts are kept](#how-the-counts-are-kept)).
 - **L2/R2** jump to the previous or next letter, shown on the rail at the right (a star
   for the favourites before A).
 - **A** opens the collection as [a list of games](#a-list-of-games), its
@@ -267,6 +272,27 @@ The rules:
   their number first). An empty collection shows nowhere.
 - Smart collections (RomM 5 and newer) go on the Smart tab as named;
   RomM's virtual collections are on the last tab, RomM's lists.
+
+
+### How the counts are kept
+
+"26 of 1,240 here" on a platform and "4 of 12 here" on a collection (in Collections and on
+Home's Collections tab) come from one index the app keeps of which RomM games are on this box.
+The count beside a list's tabs does too, until the list has counted its own games.
+
+- It is worked out in the background, starting a few seconds after the app connects: one
+  platform at a time, one request at a time, and only for a platform whose folder holds a game.
+  Covers the screen is waiting for go first.
+- It is saved in the app's data folder (`on-this-box.json`, per RomM server), so the counts are
+  on screen as soon as the app connects the next time. A platform is asked about again only
+  when something changed: a game file appeared in or left its folder, a download landed while
+  the app was closed, RomM's count or size for the platform changed, or a week went by.
+- A download that finishes or a game you delete in the app changes the counts at once.
+- Until a platform has been looked at (the very first start, or RomM didn't answer), its card
+  shows only how many games RomM has, and a collection counts the games the app itself
+  installed there. A count is never shown as 0 because RomM couldn't be asked.
+- A collection that keeps the focus a moment still has its own games listed, for the size of
+  the rest.
 
 ## The game page
 
