@@ -91,6 +91,10 @@ class GameListScreen(GameBrowse, ListScreen):
     PICKS, PICK_ALL, PICK_WHAT = True, False, "games"
     JUMP, JUMP_OFF = N_("A–Z"), N_("A–Z jump works in full lists sorted by name")
     KEEP = rommlib.BULK_FIELDS + ("rom_user", "platform_display_name", "has_notes")   # a game found on this box
+    # the orders a list RomM pages can be in: (order_by here, its name, RomM's order_by and order_dir; None: as
+    # Api.roms() asks). RomM puts games without a rating last either way. "rating" only with Game ratings on.
+    SORTS = (("name", N_("A to Z"), None), ("id_desc", N_("Newest first"), ("id", "desc")),
+             ("rating", N_("Best rated first"), ("average_rating", "desc")))
 
     def __init__(self, app, title, platform=None, collection=None, search=None,
                  order_by="name", static=None, why=None, crumb=N_("More like this"), group=None, whole=False):
@@ -361,7 +365,7 @@ class GameListScreen(GameBrowse, ListScreen):
     def _pids(self):
         if self.platform:
             return [self.platform["id"]]
-        if self.search or self.order_by == "id_desc":
+        if self.search or self.order_by != "name":
             return [p["id"] for p in self.app.platforms]
         return None
 
@@ -373,10 +377,11 @@ class GameListScreen(GameBrowse, ListScreen):
         counts = rommlib.party_values(app.player_counts, players) if players else None
         if players and not counts:
             return {"items": [], "total": 0}           # no game in the library is for that many players
-        if self.order_by == "id_desc":
+        order = {k: o for k, _lab, o in self.SORTS}.get(self.order_by)
+        if order:
             p = {"offset": offset, "limit": limit, "with_char_index": "false",
                  "with_filter_values": "false", "with_rom_id_index": "false",
-                 "order_by": "id", "order_dir": "desc", "platform_ids": pids}
+                 "order_by": order[0], "order_dir": order[1], "platform_ids": pids}
             if self.regions:
                 p["regions"], p["regions_logic"] = self.regions, "any"
             if self.only_verified:
@@ -681,8 +686,7 @@ class GameListScreen(GameBrowse, ListScreen):
     def list_controls(self):
         e = [self.look_control()]
         if self.static is None and not self.search and not self.collection:
-            e.append((_("Sort"), "", lambda d=1: self._toggle_sort(),
-                      _("Newest first") if self.order_by == "id_desc" else _("A to Z"), "choice"))
+            e.append((_("Sort"), "", self._cycle_sort, self.sort_label(), "choice"))
         if self.static is None:
             e.append((_("Region"), "", self._cycle_region, _v(self.REGION_CHOICES[self.region_i][1]), "choice"))
         e.append((_("Show"), "", lambda d=1: self.cycle_box_filter(d), _v(dict(BOX_FILTERS)[self.box_filter]),
@@ -737,8 +741,14 @@ class GameListScreen(GameBrowse, ListScreen):
         self.only_verified = not self.only_verified
         self.reset()
 
-    def _toggle_sort(self):
-        self.order_by = "name" if self.order_by == "id_desc" else "id_desc"
+    def sort_label(self):
+        return _v(next((lab for k, lab, _o in self.SORTS if k == self.order_by), self.SORTS[0][1]))
+
+    def _cycle_sort(self, step=1):
+        """The next (or previous) order; Best rated first only while Settings' Game ratings is on."""
+        keys = [k for k, _lab, _o in self.SORTS if k != "rating" or self.app.cfg.get("ratings", True)]
+        at = keys.index(self.order_by) if self.order_by in keys else -1 if step > 0 else 0
+        self.order_by = keys[(at + step) % len(keys)]
         self.reset()
 
     def player_label(self):
@@ -871,8 +881,8 @@ class GameListScreen(GameBrowse, ListScreen):
                                    (self.players, _("%d+ players") % self.players),
                                    (self.picks, _n("{:,} picked", "{:,} picked", len(self.picks)).format(len(self.picks))))
                if on]
-        if self.order_by == "id_desc" and not self.search:
-            flt.insert(0, _("Newest first"))
+        if self.order_by != "name" and not self.search:
+            flt.insert(0, self.sort_label())
         return ", ".join(flt)
 
     def search_label(self):

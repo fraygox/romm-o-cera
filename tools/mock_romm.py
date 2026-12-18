@@ -1340,6 +1340,11 @@ class Handler(BaseHTTPRequestHandler):
                     sorted([r for r in items if not is_real(r)], key=lambda r: r["id"], reverse=rev)
             elif order == "name":                      # one A to Z, as RomM sorts (the letter rail follows it)
                 items = sorted(items, key=lambda r: (r["name"].lower(), r["id"]), reverse=rev)
+            elif order == "average_rating":          # no rating last either way; ties by id, the same way
+                score = {r["id"]: (r.get("metadatum") or {}).get("average_rating") for r in items}
+                items = sorted([r for r in items if score[r["id"]] is not None],
+                               key=lambda r: (score[r["id"]], r["id"]), reverse=rev) + \
+                    sorted([r for r in items if score[r["id"]] is None], key=lambda r: r["id"], reverse=rev)
             elif order == "last_played":             # RomUser column: never played last either way
                 items = sorted(items, key=lambda r: r["name"].lower())
                 lp = {r["id"]: (r.get("rom_user") or BLANK_USER)["last_played"] for r in items}

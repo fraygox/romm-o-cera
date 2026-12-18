@@ -420,8 +420,11 @@ and the menu stays open; the actions close it.
 - **Show**: All, On this box or Not here (the tabs, **L/R**).
 - **Filters**: pick a region (USA + World,
   Europe + World, Japan), hide prototypes/demos/hacks, show only
-  checksum-verified dumps; in a platform's list and Recently added, sort by
-  name or newest first.
+  checksum-verified dumps.
+- **Sort**, in a platform's list and Recently added: A to Z, Newest first or
+  Best rated first (by RomM's rating, highest first, games without one at the
+  end; not offered with Settings › Game ratings off). The letter jump works
+  only A to Z.
 - **Players** (the party filter): only games for 2+, 3+ or 4+ players, going
   by the player counts in RomM's game info (games without one are left out).
   The tab row says it while it's on ("2+ players"), next to the region. Like the other filters it applies to that list until you

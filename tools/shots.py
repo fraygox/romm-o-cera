@@ -1315,13 +1315,13 @@ def device_pair(error=None):
 
 
 def game_list_at(system="nes", look="list", tab=0, sel=2, here=(1, 4), busy=6, failed=None, search=None,
-                 rows=None, fail_load=False, sort=None, my=None, menu=False):
+                 rows=None, fail_load=False, sort=None, my=None, menu=False, order=None):
     """A list of games in the Spotlight language: a platform's (system), its rows here (here: indexes of
     the first games by name put on the box, busy: one downloading at 42 %, failed: one whose download
     failed), in a look ("list" / "covers"), on a tab (0 All, 1 On this box, 2 Not here), sel focused;
     search: results for that query instead; rows: a fixed list of these games; fail_load: RomM can't
     be reached; sort: "id_desc" (Recently added); my: one of your RomM lists (Backlog's screen);
-    menu: X Actions open."""
+    menu: X Actions open; order: the platform's list in that order ("rating": Best rated first)."""
     app.cfg["game_look"] = look
     plat = show_platform(system)
     sy = plat["_system"]
@@ -1357,6 +1357,9 @@ def game_list_at(system="nes", look="list", tab=0, sel=2, here=(1, 4), busy=6, f
         scr = rb.GameListScreen(app, T("Recently added"), order_by=sort)
     else:
         scr = show_list(plat)
+        if order:
+            scr.order_by = order
+            scr.reset()
     app.push(scr)
 
     def after():
@@ -1829,6 +1832,7 @@ SCENES += [
     ("games-search", lambda: game_list_at(search="amber", sel=0)),
     ("games-search-none", lambda: game_list_at(search="zzq")),
     ("games-recent", lambda: game_list_at(sort="id_desc", sel=0, look="covers")),
+    ("games-rated", lambda: game_list_at(order="rating", sel=0, here=(), busy=None)),
     ("games-fixed", lambda: game_list_at(rows=(0, 1, 2, 3, 4, 5, 6, 7, 8))),
     ("games-collection-covers", lambda: collections_at(1, 4, inside=True) or app.cfg.update(game_look="covers")),
     ("mylist-backlog-covers", lambda: (install_backlog(), app.cfg.update(game_look="covers"),

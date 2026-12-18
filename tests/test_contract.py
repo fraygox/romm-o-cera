@@ -100,6 +100,17 @@ def test_newest_first_order(api, busiest):
     assert ids == sorted(ids, reverse=True)
 
 
+def test_best_rated_first_order_puts_unrated_last(api, busiest):
+    """Best rated first pages on this: RomM's average, highest first, games without one at the end."""
+    p = api.get("/api/roms", {"platform_ids": [busiest["id"]], "limit": 100, "order_by": "average_rating",
+                              "order_dir": "desc", "with_char_index": "false",
+                              "with_filter_values": "false"})
+    scores = [(r.get("metadatum") or {}).get("average_rating") for r in p["items"]]
+    rated = [s for s in scores if s is not None]
+    assert scores == rated + [None] * (len(scores) - len(rated))
+    assert rated == sorted(rated, reverse=True)
+
+
 def test_search(api, busiest):
     sample = api.roms(platform_ids=[busiest["id"]], limit=1)["items"][0]
     word = max((w for w in sample["name"].split() if w.isalnum()), key=len, default=None)

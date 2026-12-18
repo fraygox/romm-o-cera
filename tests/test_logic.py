@@ -1121,7 +1121,9 @@ def test_sweep_ui_sort_infodialog_clamp_and_status(isolated, rb, monkeypatch):
     # Sort row exists now (was an AttributeError)
     gl = rb.GameListScreen(app, "Recently added", order_by="id_desc")
     app.push(gl)
-    gl._toggle_sort()
+    gl._cycle_sort()
+    assert gl.order_by == "rating"
+    gl._cycle_sort()
     assert gl.order_by == "name"
     # arrows under the Fill-in-info dialog (was KeyError in nav_state)
     dlg = rb.InfoDialog.__new__(rb.InfoDialog)
