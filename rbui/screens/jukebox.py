@@ -453,9 +453,9 @@ class JukeboxScreen(AlbumFocus, Screen):
         if row["kind"] == "views":
             return [("LEFT RIGHT", _("Browse by")), ("B", _("Back"))]
         if row["kind"] == "pills":
-            return [("A", _("Play") if it and it["key"] == ("all",) else _("Open")), ("L R", _("Browse by")), ("B", _("Back"))]
+            return [("A", _("Play") if it and it["key"] == ("all",) else _("Open")), ("B", _("Back"))]
         own = [("A", _("Open")), ("X", _("Play"))] + ([("Y", _("See all"))] if row.get("tile") == "album" else [])
-        return own + [("L R", _("Browse by")), ("B", _("Back"))]
+        return own + [("B", _("Back"))]       # (LB RB are on the tab row itself, as on every screen)
 
     def action(self, a):
         app = self.app

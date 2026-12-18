@@ -249,7 +249,7 @@ def test_music_is_shelves_under_browse_by_and_the_pills(app, rb, monkeypatch):
     assert [len(g["items"]) for g in by_system] == sorted((len(g["items"]) for g in by_system), reverse=True)
     row, it = juke.current()
     assert row is by_system[0] and it is row["items"][0]                 # the focus starts on the first system's shelf
-    assert juke.hints() == [("A", "Open"), ("X", "Play"), ("Y", "See all"), ("L R", "Browse by"), ("B", "Back")]
+    assert juke.hints() == [("A", "Open"), ("X", "Play"), ("Y", "See all"), ("B", "Back")]
     juke.draw(app.canvas)
     juke.draw(app.canvas)                                             # the focused soundtrack's tracks are in: the panel lists them
     assert len(juke.tracks[it["key"]]) == it["count"]
@@ -261,7 +261,7 @@ def test_music_is_shelves_under_browse_by_and_the_pills(app, rb, monkeypatch):
     assert juke.current()[1] is row["items"][0]
     # up: your lists, the pills, Browse by (the head stays put while the shelves scroll under it)
     juke.action("up")
-    assert juke.current()[0]["key"] == "lists" and juke.hints()[:3] == [("A", "Open"), ("X", "Play"), ("L R", "Browse by")]
+    assert juke.current()[0]["key"] == "lists" and juke.hints() == [("A", "Open"), ("X", "Play"), ("B", "Back")]
     juke.draw(app.canvas)
     juke.action("up")
     assert juke.at == "pills" and juke.hints()[0] == ("A", "Play")
