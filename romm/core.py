@@ -97,6 +97,10 @@ PLATFORM_MAP = {
     "camputers-lynx": "camplynx", "colour-genie": "cgenie", "videopac-g7400": "videopacplus",
     "casio-loopy": "loopy", "casio-pv-1000": "pv1000", "sharp-mz-80k7008001500": "mz700", "pdp-1": "pdp1",
     "super-vision-8000": "sv8000",
+    # Batocera 44 systems RomM's slugs for these machines didn't reach
+    "win": "windows", "nintendo-dsi": "nds", "amstrad-pcw": "pcw", "trs-80": "trs80", "trs-80-mc-10": "mc10",
+    "dragon-32-slash-64": "dragon64", "pc-6001": "pc60", "nec-pc-6000-series": "pc60", "pc-8000": "pc80",
+    "c16": "cplus4", "apf": "apfm1000",
 }
 
 # Disc images: an archive holding any of these is always extracted, even when
