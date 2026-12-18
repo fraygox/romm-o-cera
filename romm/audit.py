@@ -834,12 +834,13 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                 want = [(path, member_rec(m))] if m else []
         elif _library.rom_is_folder(detail, files):
             prefix = (detail.get("full_path") or "").rstrip("/") + "/"
+            packed = _downloader.folder_archives(detail, system)
             for f in files:
                 rel = f.get("full_path") or ""
                 rel = rel[len(prefix):] if rel.startswith(prefix) else (f.get("file_name") or "")
                 fp = os.path.join(path, *rel.split("/"))
-                if rel and f is _downloader.lone_archive(detail, system) and _missing(fp) and _library.holds_game(path, system):
-                    # unpacked where it was (Downloader._unpack_folder): what was in it, when RomM says
+                if rel and any(f is a for a in packed) and _missing(fp) and _library.holds_game(path, system):
+                    # unpacked where it was (Downloader._unpack_folder: one, or each disc's): what was in it, when RomM says
                     want += [(os.path.join(os.path.dirname(fp), *m["name"].replace("\\", "/").split("/")), member_rec(m))
                              for m in f.get("archive_members") or [] if m.get("name")]
                 elif rel:

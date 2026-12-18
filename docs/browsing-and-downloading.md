@@ -563,6 +563,12 @@ read in the background; **B** stops it. **Compare again** is in the X menu.
   `.7z`), those are unpacked too, by the same rules: kept when the system
   plays them as they are, never more than one level deeper. One that doesn't
   fit with **Keep free on disk** stays packed, and the download says so.
+- **A disc game RomM keeps as a folder of archives** (`Game/Game.zip`, or one
+  per disc: `Game/Game (Disc 1).zip`, `Game/Game (Disc 2).zip`) is unpacked
+  in its folder, disc by disc, on systems that don't play zips, and from
+  there goes on as a folder of loose discs would; Check games then checks
+  what was in the archives. Two archives holding a file of the same name stay
+  packed (one disc would land on the other), and the download says so.
 - An archive never unpacks over anything already there. If its name is
   already taken by a file, a link or a folder game (a `.ps3` folder, say)
   that isn't this download's, the download stops with "… is already on the

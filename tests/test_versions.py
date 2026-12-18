@@ -418,6 +418,44 @@ def test_what_cant_be_unpacked_in_a_folder_stays_as_it_came(isolated, fake_es):
             assert f.read() == b"unpacked by hand"
 
 
+def disc_zips(*inside):
+    """A game RomM keeps as a folder of one zip per disc (each holding what inside names for it)."""
+    own = "Lorem Quest (Japan) (Disc 1).zip"
+    data = {"Lorem Quest (Japan) (Disc %d).zip" % (i + 1): zipped(n, ISO + bytes([i])) for i, n in enumerate(inside)}
+    return folder_game(*list(data)[1:], own=own, data_of=data)
+
+
+def test_a_disc_game_kept_as_one_zip_per_disc_is_unpacked_disc_by_disc(isolated, fake_es):
+    """Each disc's zip is unpacked in the folder, so the discs are listed (and joined by the multi-disc
+    handling); Check games finds what was in them, and deleting the game takes them."""
+    with box(disc_zips("Lorem Quest (Japan) (Disc 1).iso", "Lorem Quest (Japan) (Disc 2).iso")) as (api, lib, d, folder):
+        no_zip(d)
+        base = api.rom(900)
+        assert len(rommlib.folder_archives(base, "ps2")) == 2 and rommlib.lone_archive(base, "ps2") is None
+        fetch(d, base, "ps2")
+        assert files_in(folder) == ["Lorem Quest (Japan) (Disc 1).iso", "Lorem Quest (Japan) (Disc 2).iso"]
+        found, stats = rommlib.audit(api, {"ps2": []}, deep=True)
+        assert not found
+        fetch(d, base, "ps2")                                            # again, over itself
+        assert files_in(folder) == ["Lorem Quest (Japan) (Disc 1).iso", "Lorem Quest (Japan) (Disc 2).iso"]
+        assert lib.uninstall(base, "ps2")[1] == 2 * len(ISO) + 2 and not os.path.exists(folder)
+
+
+def test_disc_zips_the_system_opens_or_that_would_clash_stay_zipped(isolated, fake_es):
+    """A system that plays zips keeps them; two zips holding a file of the same name are never unpacked
+    one over the other (none is)."""
+    names = ["Lorem Quest (Japan) (Disc 1).zip", "Lorem Quest (Japan) (Disc 2).zip"]
+    with box(disc_zips("a.iso", "b.iso")) as (api, lib, d, folder):
+        no_zip(d)
+        d.es["ps2"].add(".zip")
+        fetch(d, api.rom(900), "ps2")
+        assert files_in(folder) == names
+    with box(disc_zips("game.iso", "game.iso")) as (api, lib, d, folder):
+        no_zip(d)
+        assert "same name" in fetch(d, api.rom(900), "ps2").message
+        assert files_in(folder) == names
+
+
 def test_only_a_folder_that_is_one_archive_is_unpacked():
     """A game's own data archives, several discs, and folders that are the game (.pc, .daphne...) stay as RomM has them."""
     def lone(system, *inner, **more):

@@ -33,17 +33,25 @@ def _ext_of(name):
     return os.path.splitext(name)[1].lower()
 
 
-def lone_archive(rom, system):
-    """The file of a disc system's game that RomM keeps in a folder of its own as one archive ("Game/Game.zip",
-    with what isn't the game beside it), or None. Any other folder is the game as it is: its archives can be
-    the game's own data, or several discs whose files share their names."""
+def folder_archives(rom, system):
+    """The files of a disc system's game that RomM keeps in a folder of its own as nothing but archives,
+    each directly in it: one ("Game/Game.zip", with what isn't the game beside it) or one per disc
+    ("Game/Game (Disc 1).zip", "Game/Game (Disc 2).zip"). [] for any other folder: that is the game as
+    it is (its archives can be the game's own data, in folders of their own)."""
     files = [f for f in _library.romm_game_files(rom) if _library.is_game_name(f.get("file_name") or "")]
     top = (rom.get("full_path") or "").rstrip("/")
-    if system not in EXPANDS or system in _library.FOLDER_GAME_SYSTEMS or len(files) != 1 or not top \
-            or _ext_of(top) in _library.FOLDER_GAME_EXTS or _ext_of(files[0]["file_name"]) not in _core.ARCHIVE_EXTS \
-            or files[0].get("full_path") != top + "/" + files[0]["file_name"]:
-        return None
-    return files[0]
+    if system not in EXPANDS or system in _library.FOLDER_GAME_SYSTEMS or not files or not top \
+            or _ext_of(top) in _library.FOLDER_GAME_EXTS \
+            or any(_ext_of(f["file_name"]) not in _core.ARCHIVE_EXTS or f.get("full_path") != top + "/" + f["file_name"]
+                   for f in files):
+        return []
+    return files
+
+
+def lone_archive(rom, system):
+    """The one file of folder_archives, or None (none, or one per disc)."""
+    files = folder_archives(rom, system)
+    return files[0] if len(files) == 1 else None
 
 
 # A Wii U disc image (.wud) is always the whole disc, whatever the game.
@@ -1838,7 +1846,7 @@ class Downloader:
                     f["id"], _core.url_part(f["file_name"])), dest, f.get("file_size_bytes"), f)
                 j.wrote = list(getattr(j, "wrote", None) or []) + [dest]
             self._fetch_extras(j, rom, extras)
-            heavy = self._folder_archive(j, folder) is not None
+            heavy = bool(self._folder_archives(j, folder)[0])
             return {"kind": "folder", "path": folder, "heavy": heavy,
                     "extra": max(0, space_needed(sized, system) - j.total_bytes) if heavy else 0}
         else:
@@ -1886,8 +1894,10 @@ class Downloader:
                     if j.cancel.is_set():
                         raise Cancelled()
                     left = self._unpack_folder(j, post["path"])
+                else:
+                    left = self._folder_archives(j, post["path"])[1]      # why its archives stay packed, if it's said
                 results = self._postprocess_folder(j, post["path"])
-                j.after_warn = j.after_warn or left
+                j.packed_why = j.packed_why or left
             else:
                 if post.get("heavy"):
                     j.state, j.message = Job.EXTRACTING, ""
@@ -2775,31 +2785,49 @@ class Downloader:
                 return True
         return self._ours(j, d)                  # this game's own download, as it wrote it; else not ours
 
-    def _folder_archive(self, j, folder):
-        """The fetched archive of a folder game that's nothing else (lone_archive), when it's to be unpacked:
-        the system doesn't open it as it is, no converter does, and a game is in it. Else None."""
-        f, system = lone_archive(j.rom, j.system), j.system
-        path = f and os.path.join(folder, _core.safe_name(f["file_name"]))
-        if not path or not os.path.isfile(path) or self._accepts(system, _ext_of(path)) \
-                or os.path.normpath(path) not in {os.path.normpath(p) for p in getattr(j, "wrote", None) or []} \
-                or _convert.conversion_for(system, path, self.cfg, self._accepts) is not None:
-            return None
-        try:
-            inside = self._list_archive(path)
-        except (zipfile.BadZipFile, zlib.error, EOFError, OSError):
-            return None
-        return path if any(_ext_of(m) in _core.DISC_EXTS or self._accepts(system, _ext_of(m)) for m in inside) else None
+    def _folder_archives(self, j, folder):
+        """The fetched archives of a folder game that's nothing else (folder_archives), when they're to be
+        unpacked: the system doesn't open them as they are, no converter does, and each holds a game.
+        All of them or none. Returns (them, None), or ([], what's in the way) when two would unpack a file of
+        the same name (one disc's over another's)."""
+        system, out, seen = j.system, [], set()
+        wrote = {os.path.normpath(p) for p in getattr(j, "wrote", None) or []}
+        for f in folder_archives(j.rom, system):
+            path = os.path.join(folder, _core.safe_name(f["file_name"]))
+            if not os.path.isfile(path) or self._accepts(system, _ext_of(path)) or os.path.normpath(path) not in wrote \
+                    or _convert.conversion_for(system, path, self.cfg, self._accepts) is not None:
+                return [], None
+            try:
+                inside = self._list_archive(path)
+            except (zipfile.BadZipFile, zlib.error, EOFError, OSError):
+                return [], None
+            names = {_member_key(m) for m in inside}
+            if not any(_ext_of(m) in _core.DISC_EXTS or self._accepts(system, _ext_of(m)) for m in inside):
+                return [], None
+            if names & seen:
+                return [], _i18n.tr("its archives hold files of the same name, so they stay packed")
+            seen |= names
+            out.append(path)
+        return out, None
 
     def _unpack_folder(self, j, folder):
-        """Unpack a folder game's one archive (_folder_archive) right where it is; it goes once its files are
-        there. One that can't be unpacked stays as it came, as RomM has it: returns a warning then."""
-        path = self._folder_archive(j, folder)
-        if path is None:
-            return None
+        """Unpack a folder game's archives (_folder_archives: one, or one per disc) right where they are;
+        each goes once its files are there. One that can't be unpacked stays as it came, as RomM has it:
+        returns a warning then."""
+        paths, warn = self._folder_archives(j, folder)
+        moved = False
+        for path in paths:
+            j.moving = False                     # the one before is in place (its marker says so)
+            left = self._unpack_folder_one(j, folder, path)
+            moved, warn = moved or not left, warn or left
+        j.moving = moved                         # recording what moved in is waited for
+        return warn
+
+    def _unpack_folder_one(self, j, folder, path):
         sysdir, had = os.path.join(_core.ROMS_ROOT, j.system), list(j.made)
         # one cut off while moving its files in is finished by this attempt (leftovers.write_move_marker)
         before = _leftovers.move_markers(sysdir, path, j.rom.get("id"))
-        j.move_markers = list(before)
+        j.move_markers = list(getattr(j, "move_markers", None) or []) + list(before)
         try:
             brings = [os.path.normpath(os.path.join(folder, archive_member_path(m))) for m in self._list_archive(path)]
             # the job's from before the first is moved in: a cancel, or a kill half-way, finds them (never one
