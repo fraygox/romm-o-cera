@@ -9,6 +9,7 @@ import json
 import os
 import stat
 import struct
+import sys
 import threading
 
 import pytest
@@ -257,6 +258,31 @@ def test_it_waits_for_a_running_game_and_stops_when_cancelled(rpcs3):
         rommlib.install_ps3(ROM, more, stop=stop, paused=lambda: True)
     assert os.path.isfile(more[0]) and not os.path.exists(rommlib.rpcs3_staging())
     assert _read(_game("USRDIR", "EBOOT.BIN")) == b"SCE\0patch 1.01"
+
+
+def test_two_games_installing_at_once_take_turns(rpcs3):
+    """One folder inside dev_hdd0 is the app's to install into: a second install waits for the
+    first, and never clears it away under it."""
+    mine = _extras({"update/up.pkg": UP1})
+    other = {"id": 6, "name": "Dolor"}
+    theirs = [_put(rommlib.ps3_root(), "Dolor/update/up.pkg", pkg({"USRDIR/EBOOT.BIN": b"SCE\0other"}, title="NPXX54321"))]
+    rommlib.record_extras(other, theirs)
+    second, got = [], {}
+
+    def paused():
+        # RPCS3 has installed the first one's package into the app's folder, and it's about to be
+        # moved into place: a second game's install starts
+        if not second and sys._getframe(1).f_code.co_name == "_install_ps3":
+            second.append(threading.Thread(target=lambda: got.update(r=rommlib.install_ps3(other, theirs))))
+            second[0].start()
+            second[0].join(1.5)
+            assert second[0].is_alive()
+        return False
+    assert rommlib.install_ps3(ROM, mine, paused=paused)[1] == []
+    second[0].join(30)
+    assert got["r"][1] == [] and not os.path.exists(rommlib.rpcs3_staging())
+    assert _read(_game("USRDIR", "EBOOT.BIN")) == b"SCE\0patch 1.01"
+    assert _read(os.path.join(rommlib.rpcs3_games(), "NPXX54321", "USRDIR", "EBOOT.BIN")) == b"SCE\0other"
 
 
 def test_a_file_being_replaced_when_the_box_went_off_is_still_the_apps(rpcs3):

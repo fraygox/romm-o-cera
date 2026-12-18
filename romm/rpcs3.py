@@ -36,7 +36,9 @@ RPCS3_TIMEOUT = 4 * 3600                 # one package (time stopped for a game 
 PSN_EXT = ".psn"
 _RPCS3_OK = re.compile(r"Successfully installed .*\(title_id=([A-Z0-9]{9}), title=.*, version=([^)]*)\)\.?\s*$")
 _RPCS3_LINE = re.compile(r"^\W?[EF] [\d:.]+ (?:\{[^}]*\} )?(?:[A-Za-z0-9_]+: )?(.*)$")
-_rpcs3_lock = threading.Lock()
+# One install at a time, from its first step to its last (extras.install_ps3 holds it throughout): the
+# app's folder inside dev_hdd0 is one, and each install clears it.
+_rpcs3_lock = threading.RLock()
 
 
 class Rpcs3Error(Exception):
@@ -126,12 +128,14 @@ def rpcs3_result(log):
 
 
 def rpcs3_clear():
-    """Take away what an install left in the app's folder inside dev_hdd0 (only that folder)."""
+    """Take away what an install left in the app's folder inside dev_hdd0 (only that folder). Waits
+    for an install that is using it."""
     d = rpcs3_staging()
-    if os.path.islink(d):
-        os.remove(d)
-    elif os.path.isdir(d):
-        shutil.rmtree(d, ignore_errors=True)
+    with _rpcs3_lock:
+        if os.path.islink(d):
+            os.remove(d)
+        elif os.path.isdir(d):
+            shutil.rmtree(d, ignore_errors=True)
 
 
 def rpcs3_stage(path, stop=None, paused=None):

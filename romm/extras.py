@@ -688,6 +688,11 @@ def install_ps3(rom, paths, base=False, stop=None, paused=None, room=None):
     stop, paused: rpcs3_stage's; nothing moves into RPCS3's storage while paused() (a game runs).
     room(path) raises Rpcs3Error when there's no space to install it.
     Returns (the title folders in RPCS3 that hold them, [(path, why it wasn't installed)])."""
+    with _rpcs3._rpcs3_lock:                  # the whole of it: another game's install waits its turn
+        return _install_ps3(rom, paths, base, stop, paused, room)
+
+
+def _install_ps3(rom, paths, base, stop, paused, room):
     titles, failed = [], []
     for p in paths:
         if p.lower().endswith(_rpcs3.RPCS3_LICENCES):
