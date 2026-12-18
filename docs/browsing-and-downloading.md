@@ -663,8 +663,11 @@ itself as soon as it's downloaded, with no window and nothing to press:
   beside `Game.cia`. EmulationStation lists and starts the `.app`; it is the
   installed game's own file under a second name (a hard link), not another
   copy. The `.cia` stays, hidden in EmulationStation's list.
-- Nothing is installed while a game is running: the install waits until it
-  ends.
+- Nothing is installed while a game is running or Azahar is open. A `.cia`
+  that arrives then is kept as downloaded (Activity shows it as **Not
+  playable** for now) and is installed once the game has ended and
+  RomM-o-Cera is open: when it starts, and about every 20 seconds while it's
+  open. The same goes for an install the app was closed during.
 - A game that's in Azahar already (you installed it there yourself) is never
   installed over. Its download says "it's in Azahar already: open it from
   Azahar's list".

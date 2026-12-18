@@ -523,3 +523,98 @@ def test_a_psn_file_the_owner_made_for_the_same_game_is_used_and_never_deleted(r
     assert rommlib.play_target(d.library, rom, "ps3", es={"ps3": PS3}) == (theirs, None)
     d.library.uninstall(rom, "ps3")
     assert os.listdir(sysdir) == ["Lorem.psn"] and _read(theirs) == (TITLE + "\n").encode()
+
+
+# ---------------------------------------------------------------- an install that has to wait
+
+PLAYING = "/userdata/roms/snes/Dolor.sfc"
+
+
+def test_a_game_running_leaves_the_install_waiting_and_the_download_recorded(rpcs3, monkeypatch):
+    monkeypatch.setattr(rommlib, "es_running_game", lambda *a, **k: PLAYING)
+    d, j, sysdir, rom = _download({"Lorem.pkg": GAME})         # (it returns: nothing waits for the game to end)
+    package = os.path.join(sysdir, "Lorem.pkg")
+    assert j.state == rommlib.Job.DONE
+    assert j.message == "Downloaded, not playable: RPCS3 has to install it first (see the docs)"
+    assert os.listdir(sysdir) == ["Lorem.pkg"] and not os.path.exists(rpcs3)        # RPCS3 wasn't started
+    assert package in d.library.snapshot()["5"]["files"] and j.made == []
+    assert list(rommlib.pending_installs()) == ["5"]
+    assert d.install_pending() == 0 and list(rommlib.pending_installs()) == ["5"]   # still playing
+    monkeypatch.setattr(rommlib, "es_running_game", lambda *a, **k: "")
+    assert d.install_pending() == 1 and rommlib.pending_installs() == {}
+    launcher = os.path.join(sysdir, "Lorem.psn")
+    assert _read(launcher) == (TITLE + "\n").encode() and _read(_game("USRDIR", "EBOOT.BIN")) == b"SCE\0game 1.00"
+    rec = d.library.snapshot()["5"]
+    assert rec["paths"] == [launcher, package] and launcher in rec["files"] and package in rec["files"]
+    assert j.message == "Ready to play" and not j.not_playable
+    assert rommlib.play_target(d.library, rom, "ps3", es={"ps3": PS3}) == (launcher, None)
+    d.library.uninstall(rom, "ps3")
+    assert os.listdir(sysdir) == [] and not os.path.exists(_game())
+
+
+def test_the_app_closing_during_the_install_keeps_the_download_and_it_is_installed_next_time(rpcs3, monkeypatch):
+    rom = _rom({"Lorem.pkg": GAME})
+    d = _downloader(_Api(rom, {"Lorem.pkg": GAME}))
+    j = rommlib.Job(rom, "ps3")
+    d.jobs.append(j)
+    post = d._process(j)
+    real = rommlib.rpcs3_stage
+
+    def stage(path, stop=None, paused=None):
+        j.pause = True                          # the app closes (pause_all) while RPCS3 installs
+        j.cancel.set()
+        stop()
+    monkeypatch.setattr(rommlib, "rpcs3_stage", stage)
+    d._post(j, post)
+    sysdir = os.path.join(rommlib.ROMS_ROOT, "ps3")
+    assert j.state == rommlib.Job.DONE and j.not_playable and j.made == []
+    assert os.listdir(sysdir) == ["Lorem.pkg"] and list(d.library.snapshot()) == ["5"]
+    assert list(rommlib.pending_installs()) == ["5"] and not os.path.exists(rommlib.rpcs3_staging())
+    monkeypatch.setattr(rommlib, "rpcs3_stage", real)
+    again = _downloader(_Api(rom, {"Lorem.pkg": GAME}))        # the app, started again
+    assert again.install_pending() == 1 and rommlib.pending_installs() == {}
+    assert sorted(os.listdir(sysdir)) == ["Lorem.pkg", "Lorem.psn"]
+    assert os.path.join(sysdir, "Lorem.psn") in again.library.snapshot()["5"]["files"]
+
+
+def test_a_game_starting_during_the_install_stops_it_and_it_is_done_again_after(rpcs3, monkeypatch):
+    asked = []
+
+    def running(*a, **k):
+        asked.append(1)
+        return PLAYING if len(asked) > 2 else ""             # it starts once RPCS3 is at work
+    monkeypatch.setattr(rommlib, "es_running_game", running)
+    d, j, sysdir, rom = _download({"Lorem.pkg": GAME})
+    assert j.not_playable and os.listdir(sysdir) == ["Lorem.pkg"] and not os.path.exists(_game())
+    assert list(rommlib.pending_installs()) == ["5"] and not os.path.exists(rommlib.rpcs3_staging())
+    monkeypatch.setattr(rommlib, "es_running_game", lambda *a, **k: "")
+    assert d.install_pending() == 1 and j.message == "Ready to play"
+
+
+def test_an_update_fetched_while_a_game_runs_is_installed_once_it_has_ended(rpcs3, monkeypatch):
+    monkeypatch.setattr(rommlib, "es_running_game", lambda *a, **k: PLAYING)
+    disc = {"PS3_DISC.SFB": b"sfb", "PARAM.SFO": b"\0PSF", "EBOOT.BIN": b"SCE\0"}
+    rom = _rom(disc, [("update/up1.pkg", UP1, "update")])
+    for f, rel in zip(rom["files"], ("PS3_DISC.SFB", "PS3_GAME/PARAM.SFO", "PS3_GAME/USRDIR/EBOOT.BIN")):
+        f["full_path"] = "ps3/Lorem/" + rel
+    d = _downloader(_Api(rom, dict(disc, **{"up1.pkg": UP1})))
+    j = rommlib.Job(dict(rom, _extras=True), "ps3")
+    d.jobs.append(j)
+    d._post(j, d._process(j))
+    files = rommlib.romm_extra_files(rom, "ps3")
+    assert j.message == "Ready to play" and not os.path.exists(_game())          # the disc game plays; its update waits
+    assert len(rommlib.extras_here(rom)) == 1 and not rommlib.extras_on_box(rom, files, "ps3")
+    assert list(rommlib.pending_installs()) == ["5"]
+    monkeypatch.setattr(rommlib, "es_running_game", lambda *a, **k: "")
+    assert d.install_pending() == 1 and rommlib.pending_installs() == {}
+    assert _read(_game("USRDIR", "EBOOT.BIN")) == b"SCE\0patch 1.01" and rommlib.extras_on_box(rom, files, "ps3")
+
+
+def test_a_psn_game_downloaded_again_keeps_one_file_to_start_it(rpcs3):
+    d, j, sysdir, rom = _download({"Lorem.pkg": GAME})
+    d2, j2, sysdir, rom = _download({"Lorem.pkg": GAME})
+    launcher = os.path.join(sysdir, "Lorem.psn")
+    assert j2.message == "Ready to play" and sorted(os.listdir(sysdir)) == ["Lorem.pkg", "Lorem.psn"]
+    assert launcher in d2.library.snapshot()["5"]["files"]
+    d2.library.uninstall(rom, "ps3")
+    assert os.listdir(sysdir) == [] and not os.path.exists(_game())

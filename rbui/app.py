@@ -2095,6 +2095,7 @@ class App:
         if due:
             self._told_failed(now)
         self.watch_conversions()
+        self.install_tick()
 
     def _told_failed(self, now):
         """Say the failures a big run held back (tick_downloads): one by name, more as a count."""
@@ -2106,6 +2107,28 @@ class App:
                        _n("{:,} download failed · {{SELECT}} Activity, {{X}} Actions retries them",
                           "{:,} downloads failed · {{SELECT}} Activity, {{X}} Actions retries them", nf).format(nf),
                        theme.RED)
+
+    def install_tick(self, now=None):
+        """At the start, then every INSTALL_EVERY seconds: the games whose emulator install had to
+        wait (a 3DS .cia or a PS3 package that arrived while a game ran or the app was closed, or
+        whose install was cut off) are installed, off the UI thread; each waits on while a game runs.
+        One small file is looked for; one round at a time."""
+        now = time.monotonic() if now is None else now
+        if self.headless or getattr(self, "_install_busy", False) \
+                or now - getattr(self, "_install_at", -rommlib.INSTALL_EVERY) < rommlib.INSTALL_EVERY:
+            return False
+        self._install_at = now
+        if not rommlib.pending_installs():
+            return False
+        self._install_busy = True
+
+        def done(n):
+            self._install_busy = False
+            if n:                               # what starts a game changed: its page looks again
+                for scr in self.stack:
+                    scr.__dict__.pop("_variants", None)
+        self.bg(self.downloader.install_pending, done, lambda e: done(0))
+        return True
 
     CONV_WATCH = 10.0           # seconds between looks for a conversion worker that died mid-task
 

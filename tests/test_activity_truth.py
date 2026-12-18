@@ -187,6 +187,21 @@ def test_a_dead_workers_task_shows_queued_and_the_app_starts_one_again(rb, app, 
     assert app.watch_conversions(now=1011.0)
 
 
+def test_waiting_emulator_installs_are_tried_at_the_start_and_now_and_then(rb, app, monkeypatch):
+    tried = []
+    monkeypatch.setattr(app, "headless", False)
+    monkeypatch.setattr(app.downloader, "install_pending", lambda: tried.append(1) or 1)
+    monkeypatch.setattr(app, "bg", lambda fn, done=None, err=None: done(fn()))
+    assert not app.install_tick(now=1000.0) and tried == []           # nothing waits: one small look
+    os.makedirs(rommlib.DATA_DIR, exist_ok=True)
+    rommlib.atomic_write_json(os.path.join(rommlib.DATA_DIR, "installs-pending.json"),
+                              {"7": {"system": "3ds", "rom": {"id": 7, "name": "Lorem"}}})
+    assert not app.install_tick(now=1005.0)                           # looked a moment ago
+    assert app.install_tick(now=1000.0 + rommlib.INSTALL_EVERY) and tried == [1]
+    assert not app.install_tick(now=1001.0 + rommlib.INSTALL_EVERY)
+    assert app.install_tick(now=1000.0 + 2 * rommlib.INSTALL_EVERY) and tried == [1, 1]
+
+
 def test_a_live_worker_is_trusted(rb, app, monkeypatch):
     _task("1-run.json")
     p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)", "rb_chd.py"])

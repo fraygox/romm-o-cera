@@ -65,7 +65,12 @@ install them through RPCS3"): see the manual steps.
 ### How packages are installed
 
 RPCS3 does the installing (`rpcs3 --headless --installpkg`), with no window.
-It never runs while a game is running: an install waits for the game to end.
+It never runs while a game is running. A package that arrives then stays as
+it was downloaded (a PSN game shows as **Not playable** for now) and is
+installed once the game has ended and RomM-o-Cera is open: when it starts, and
+about every 20 seconds while it's open. A game started during an install stops
+that install, and so does closing the app; it is done again the same way.
+Downloads carry on meanwhile, in the app and in the background.
 
 - **Where:** `/userdata/saves/ps3/rpcs3/dev_hdd0/game/<title id>/`, RPCS3's own
   storage on Batocera 44. RPCS3 first installs each package into an empty

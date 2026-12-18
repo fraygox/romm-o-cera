@@ -487,6 +487,56 @@ class Cancelled(Exception):
     pass
 
 
+class InstallLater(Exception):
+    """The game's emulator can't install it right now (a game is running, the emulator is open, ES
+    doesn't answer): it stays downloaded and waits (pending_installs)."""
+
+
+# The emulator installs that are waiting (a 3DS .cia through Azahar, a PS3 package through RPCS3): an
+# install is never waited for in a download's thread, and never run while a game is. It is noted here
+# before it's tried and taken off once it has ended, well or not; one that couldn't be tried, or was
+# cut off (a game started, the app closed, the box went off), stays, and the app tries it again when
+# it's open and no game runs (Downloader.install_pending: at its start, then every INSTALL_EVERY s).
+INSTALL_EVERY = 20
+INSTALL_SYSTEMS = _convert.Z3DS_SYSTEMS | _extras.PS3_SYSTEMS
+_install_lock = threading.RLock()           # one install at a time: a download's own, or a waiting one's
+_pending_lock = threading.Lock()
+
+
+def _pending_path():
+    return os.path.join(_core.DATA_DIR, "installs-pending.json")
+
+
+def pending_installs():
+    """{rom id: {"system", "rom"}} of the games whose emulator install is waiting."""
+    try:
+        with open(_pending_path(), encoding="utf-8") as f:
+            got = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return {k: v for k, v in got.items() if isinstance(v, dict) and isinstance(v.get("rom"), dict)
+            and v["rom"].get("id") is not None and isinstance(v.get("system"), str)} if isinstance(got, dict) else {}
+
+
+def _pending_note(rom, system):
+    with _pending_lock:
+        got = pending_installs()
+        got[str(rom["id"])] = {"system": system, "rom": {k: v for k, v in rom.items() if k != "_extras"}}
+        os.makedirs(_core.DATA_DIR, exist_ok=True)
+        _core.atomic_write_json(_pending_path(), got)
+
+
+def _pending_drop(rid):
+    with _pending_lock:
+        got = pending_installs()
+        if got.pop(str(rid), None) is None:
+            return
+        if got:
+            _core.atomic_write_json(_pending_path(), got)
+        else:
+            os.remove(_pending_path())
+
+
 class OutsideHours(Exception):
     """The download hours ended mid-transfer: back to the queue, .part kept."""
 
@@ -1335,6 +1385,9 @@ class Downloader:
             for j in stopped:
                 j.pause, j.resume = True, False
                 j.cancel.set()
+            waiting = getattr(self, "_installing", None)       # a waiting install being tried: it stays waiting
+            if waiting is not None:
+                waiting.cancel.set()
             self.cv.notify_all()
         self._stop_unpacks(stopped)        # before it returns: closing the app must not leave a 7z running
         self.save_queue()
@@ -1929,18 +1982,17 @@ class Downloader:
             warn = warn or named
             results, launched = self._x360_launchers(j, results)
             warn = warn or launched
-            results, installed = self._azahar_games(j, results)
-            warn = warn or installed
-            results, launched = self._psn_games(j, results)
-            warn = warn or launched
             entry = None
+            # a game its emulator installs (below, once it's recorded): ES is told after that, of
+            # the file that starts it
+            installs = system in INSTALL_SYSTEMS
             # what this download wrote: its unpacked or fetched files, and a file kept as it is
             used = {os.path.normpath(p) for p in getattr(j, "used", None) or []}      # the owner's own launcher
             wrote = [r for r in results if os.path.isfile(r) and os.path.normpath(r) not in used] \
                 + list(getattr(j, "wrote", None) or [])
             wrote = [p for p in dict.fromkeys(wrote) if os.path.lexists(p)]
             try:
-                entry = self._queue_gamelist(rom, system, results, files=wrote)
+                entry = self._queue_gamelist(rom, system, results, files=wrote, append=not installs)
             except OSError as e:
                 _core.log("gamelist %s: %r" % (j.name, e))
                 warn = warn or _i18n.tr("its game info couldn't be handed to the game list")
@@ -1957,6 +2009,27 @@ class Downloader:
             # unpack over them without the marker (and one kept while it isn't
             # recorded lets a download of it again do so)
             _leftovers.drop_move_markers(j.move_markers)
+        if installs:
+            # its emulator installs it, now that the download is recorded whatever becomes of that:
+            # an install that can't happen now, or is cut off, leaves it downloaded and waiting
+            told = False
+            if recorded:
+                try:
+                    _pending_note(rom, system)
+                    with _install_lock:
+                        out, installed = self._install_game(j, results)
+                    told, results, warn = out != results, out, warn or installed
+                    _pending_drop(rom["id"])
+                except (InstallLater, Cancelled) as e:
+                    _core.log("install %s: waits (%s)" % (j.name, e or "stopped"))
+                except OSError as e:
+                    _core.log("install %s: %r" % (j.name, e))
+            if entry and not told:
+                try:
+                    _core.append_gamelist(entry)
+                except OSError as e:
+                    _core.log("gamelist %s: %r" % (j.name, e))
+                    warn = warn or _i18n.tr("its game info couldn't be handed to the game list")
         if system == "wiiu":
             # a Wii U disc plays (and decrypts) only with its key: RomM's firmware is asked when
             # this one has none here, and Cemu's keys.txt gets it (before its conversion is planned)
@@ -2065,7 +2138,13 @@ class Downloader:
             waiting = [p for p in j.extras_wrote if os.path.isfile(p) and _core._inside(p, _extras.ps3_root())]
             if waiting:
                 j.message = _i18n.tr("Installing its update and DLC through RPCS3")
-                failed = self._ps3_install(j, waiting, False)[1]
+                try:
+                    with _install_lock:
+                        failed = self._ps3_install(j, waiting, False)[1]
+                except (InstallLater, Cancelled) as e:     # they stay, recorded, and wait (install_pending)
+                    _core.log("install %s: its update and DLC wait (%s)" % (j.name, e or "stopped"))
+                    _pending_note(j.rom, j.system)
+                    failed = []
                 if failed:                         # the file stays, recorded: Remove takes it
                     warn = warn or _i18n.tr("%(file)s stays packed: %(why)s") % {
                         "file": os.path.basename(failed[0][0]), "why": failed[0][1]}
@@ -2502,11 +2581,17 @@ class Downloader:
         return out, warn
 
     def _ps3_install(self, j, paths, base):
-        """extras.install_ps3 for the job: stopped by its cancel, held while a game runs, and each
-        package only with room for what it unpacks to beside the reserve."""
+        """extras.install_ps3 for the job: stopped by its cancel and by the app closing (Cancelled),
+        never started and never carried on while a game runs (InstallLater: nothing waits for a
+        game to end here), and each package only with room for what it unpacks to beside the reserve."""
         def stop():
-            if j.cancel.is_set():
+            if j.cancel.is_set() or self._closed:
                 raise Cancelled()
+
+        def playing():
+            if _es.es_running_game():
+                raise InstallLater("a game is running")
+            return False
 
         def room(p):
             need = os.path.getsize(p) + (_config.keep_free_bytes(self.cfg) or space_margin(os.path.getsize(p)))
@@ -2514,8 +2599,9 @@ class Downloader:
             free = self._free_bytes(_rpcs3.rpcs3_hdd0())
             if free < need:
                 raise _rpcs3.Rpcs3Error(_i18n.tr("%s more room is needed to install it") % _core.human_size(need - free))
-        return _extras.install_ps3(j.rom, paths, base=base, stop=stop, paused=lambda: bool(_es.es_running_game()),
-                                   room=room)
+        stop()
+        playing()
+        return _extras.install_ps3(j.rom, paths, base=base, stop=stop, paused=playing, room=room)
 
     def _psn_games(self, j, results):
         """A PSN game (a .pkg directly in roms/ps3, or a folder there holding packages and nothing ES
@@ -2583,6 +2669,117 @@ class Downloader:
             self._launcher(j, launcher, mine)
         return out, warn
 
+    def _install_game(self, j, results):
+        """Have its emulator install the recorded game (a 3DS .cia: Azahar; a PSN game: RPCS3). The
+        file that starts it joins the game's record and ES is told of it. InstallLater or Cancelled
+        when it can't be done now, or was stopped: the game stays as it is, downloaded.
+        Returns (results, a warning or None)."""
+        had = len(getattr(j, "wrote", None) or [])
+        out, warn = self._azahar_games(j, results)
+        out, launched = self._psn_games(j, out)
+        warn = warn or launched
+        if out == results:
+            return results, warn
+        rid, made, entry = str(j.rom["id"]), list(j.wrote[had:]), None
+        rec = self.library.snapshot().get(rid) or {}
+        try:
+            entry = self._queue_gamelist(j.rom, j.system, out, files=sorted(_library.owned_files(rec) or []) + made)
+        except OSError as e:
+            _core.log("gamelist %s: %r" % (j.name, e))
+            warn = warn or _i18n.tr("its game info couldn't be handed to the game list")
+
+        def put(inst):
+            rec = inst.get(rid)
+            if not isinstance(rec, dict):
+                return
+            rec["paths"] = list(out)
+            files = rec["files"] if isinstance(rec.get("files"), dict) else {}
+            for p in made:
+                try:
+                    files[os.path.normpath(p)] = _library.file_sig(p)
+                except OSError:
+                    pass
+            rec["files"] = files
+            if entry:
+                rec["meta"] = entry
+        try:
+            self.library.update(put)
+        except (_core.RommError, OSError) as e:
+            _core.log("mark %s: %s" % (j.name, e))
+            warn = warn or _i18n.tr("installed.json can't be updated now")
+        finally:
+            self.library.rescan(j.system)
+        return out, warn
+
+    def install_pending(self):
+        """Try the emulator installs that are waiting (pending_installs), one after the other; one
+        that still can't happen (a game runs) keeps waiting. For the app, at its start and every
+        INSTALL_EVERY seconds: never from a download's thread. Returns how many ended."""
+        done, waiting = 0, pending_installs()
+        if not waiting or _es.es_running_game():
+            return 0                           # (while a game runs, nothing is even looked at)
+        for rid, it in sorted(waiting.items()):
+            if self._closed:
+                break
+            if any(j.active and str((j.rom or {}).get("id")) == rid for j in self.jobs):
+                continue                       # being downloaded again: that download installs it
+            j = Job(it["rom"], it["system"])
+            self._installing = j
+            try:
+                with _install_lock:
+                    done += bool(self._install_waiting(j))
+            except Exception as e:             # nothing a later try would change: it stays as it is
+                _core.log("install %s: %r" % (j.name, e))
+                _pending_drop(rid)
+            finally:
+                self._installing = None
+        return done
+
+    def _install_waiting(self, j):
+        """install_pending for one game: the game itself when it's recorded, then (PS3) its fetched
+        update and DLC that are still packages. False when it still waits."""
+        rid = str(j.rom["id"])
+        if j.system not in INSTALL_SYSTEMS:
+            _pending_drop(rid)
+            return True
+        rec = self.library.snapshot().get(rid)
+        out, warn = None, None
+        try:
+            if isinstance(rec, dict) and rec.get("system") == j.system:
+                results = [p for p in rec.get("paths") or [] if isinstance(p, str) and os.path.lexists(p)]
+                out, warn = self._install_game(j, results)
+            if j.system in _extras.PS3_SYSTEMS and _config.config_value(self.cfg, "ps3_install") and _rpcs3.rpcs3_ready():
+                waiting = [p for p in _extras.extras_here(j.rom) if os.path.isfile(p) and _core._inside(p, _extras.ps3_root())]
+                failed = self._ps3_install(j, waiting, False)[1] if waiting else []
+                if failed:
+                    warn = warn or _i18n.tr("%(file)s stays packed: %(why)s") % {
+                        "file": os.path.basename(failed[0][0]), "why": failed[0][1]}
+        except (InstallLater, Cancelled) as e:
+            said = self.__dict__.setdefault("_install_said", {})
+            if said.get(rid) != str(e):        # (once per reason: it's tried every INSTALL_EVERY s)
+                _core.log("install %s: still waits (%s)" % (j.name, e or "stopped"))
+                said[rid] = str(e)
+            return False
+        _pending_drop(rid)
+        _core.log("install %s: done%s" % (j.name, " WARNING: " + warn if warn else ""))
+        if out is None:
+            return True
+        # its row in Activity says how it ended
+        left = _convert.not_unpacked(j.system, out, self.cfg)
+        for old in self.jobs:
+            if old.state == Job.DONE and str((old.rom or {}).get("id")) == rid and old.system == j.system \
+                    and getattr(old, "not_playable", None):
+                if left:
+                    old.message = _i18n.tr("Downloaded, not playable: %(what)s, but %(why)s") % {"what": left, "why": warn} \
+                        if warn else _i18n.tr("Downloaded, not playable: %s") % left
+                elif old.verified:
+                    old.message = _i18n.tr("Ready to play, checksum OK, but %s") % warn if warn else _i18n.tr("Ready to play, checksum OK")
+                else:
+                    old.message = _i18n.tr("Ready to play, but %s") % warn if warn else _i18n.tr("Ready to play")
+                old.warn, old.not_playable = warn or "", left or None
+        self.save_queue()
+        return True
+
     def _x360_launchers(self, j, results):
         """An Xbox 360 digital game (an arcade title or a game on demand: a package, stfs.x360_game_packages)
         gets the ".xbox360" file Batocera starts it by, beside its folder and named after it: "Game/" ->
@@ -2635,7 +2832,8 @@ class Downloader:
         (romm/azahar.py), and gets the file ES starts it by beside it: "Game.cia" -> "Game.app", a hard
         link to the installed title. Only
         where ES lists .app for 3DS and Azahar is on the box, never over a title in Azahar that isn't
-        the app's own install, never while a game runs (it waits for it to end), and only when the
+        the app's own install, never while a game runs or Azahar is open (InstallLater: it waits,
+        pending_installs), and only when the
         link's name is free and roms and saves are on one drive that holds hard links. Anything else leaves the .cia as it came
         (not_unpacked says what to do on its row). The link joins the game's files (deleted with it;
         Library.remove_extras takes what Azahar installed). Returns (results, a warning or None)."""
@@ -2678,10 +2876,12 @@ class Downloader:
         if free < need:
             return results, _i18n.tr("Azahar couldn't install it (%s)") % (
                 _i18n.tr("%s more room is needed to install it") % _core.human_size(need - free))
+        if j.cancel.is_set() or self._closed:
+            raise Cancelled()
+        busy = _azahar.azahar_busy()
+        if busy:                               # a game runs, Azahar is open, or ES doesn't say: later
+            raise InstallLater(busy)
         j.message = _i18n.tr("Installing it in Azahar")
-        if not _azahar.azahar_wait(j.cancel.is_set):
-            _core.log("azahar %s: not installed now (a game runs, the app is closing, or ES doesn't answer)" % j.name)
-            return results, None
         was, j.moving = j.moving, True         # (a hand-over waits for it, as for files moving into place)
         try:
             _azahar.azahar_install(j.rom, cia, exe, info)
@@ -3331,12 +3531,13 @@ class Downloader:
         j.chd_task = name
         j.chd_mode = mode                    # in memory only: names the format on the Downloads screen
 
-    def _queue_gamelist(self, rom, system, paths, files=None):
+    def _queue_gamelist(self, rom, system, paths, files=None, append=True):
         """Hand gamelist metadata to the launcher's post-exit merge step
         (ES must not be written to while it runs — see rb_finalize.py).
         files: what the download wrote. In a folder holding other files too (a translation,
         another game of the owner's), the entry names its own game file ("game"): ES's
-        first sheet in the folder may be the owner's. "theirs_media": the media already
+        first sheet in the folder may be the owner's. append=False: only made, for the caller to
+        hand over (append_gamelist) once it knows the game's emulator installed nothing. "theirs_media": the media already
         there under the names ES gives this game's (the owner's: a copy of theirs scraped),
         which ES is never sent RomM's over and the app never deletes."""
         entry = _library.gamelist_entry(rom, system, paths, cfg=self.cfg)
@@ -3371,6 +3572,8 @@ class Downloader:
         launched = _azahar.azahar_launched(files or paths) if system in _convert.Z3DS_SYSTEMS else {}
         if launched:
             entry["game"] = sorted(launched)[0]
+        if not append:
+            return entry
         _core.append_gamelist(entry)
         if launched:
             _core.append_gamelist({"system": system, "hide": sorted(launched.values())})

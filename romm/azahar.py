@@ -5,7 +5,8 @@ command line with no window ("azahar -i file.cia", QT_QPA_PLATFORM=offscreen), i
 saves/3ds/azahar-emu/sdmc/Nintendo 3DS/<32 zeros>/<32 zeros>/title/<id high>/<id low>/content
 (a .tmd and one .app per content), with a ticket in nand/dbs/ticket.db. It writes over a title
 that's there without asking, so the app looks first: a title whose content isn't all the app's own
-(azahar.json: each file it installed, as it was then) is never installed over.
+(azahar.json: each file it installed, as it was then) is never installed over. It is never run while a game is or Azahar is open (azahar_busy): the
+downloader leaves such an install waiting and the app tries it again (Downloader.install_pending).
 
 ES lists .app for 3DS and Batocera hands the path to Azahar as it is, so the game gets a second
 name for the title's main content beside its .cia, "Game.app" (a hard link: the same file, no
@@ -20,7 +21,6 @@ import re
 import shutil
 import subprocess
 import threading
-import time
 
 from . import core as _core, es as _es, pkg as _pkg
 
@@ -354,15 +354,3 @@ def azahar_remove(rom):
         _core.atomic_write_json(_az_store(), got)
     _core.log("AZAHAR removed %s (%s)" % (rec.get("name"), _core.human_size(freed)))
     return freed
-
-
-def azahar_wait(cancelled, poll=3.0):
-    """Wait until a .cia can be installed (no game running, Azahar closed). False when it can't be
-    known (ES doesn't answer) or cancelled() says to stop waiting."""
-    while True:
-        busy = azahar_busy()
-        if not busy:
-            return True
-        if busy == "es" or cancelled():
-            return False
-        time.sleep(poll)

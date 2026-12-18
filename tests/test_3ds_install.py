@@ -305,6 +305,54 @@ def test_deleting_a_game_whose_install_was_cut_off_takes_what_it_left(box, monke
     assert json.load(open(os.path.join(rommlib.DATA_DIR, "azahar.json"))) == {}
 
 
+def test_a_cia_that_arrives_while_a_game_runs_is_installed_once_it_has_ended(box, monkeypatch):
+    monkeypatch.setattr(rommlib, "es_running_game", lambda *a, **k: "/userdata/roms/snes/Dolor.sfc")
+    d, j, sysdir = _download(build_cia())                  # (it returns: nothing waits for the game to end)
+    link, cia = os.path.join(sysdir, "Lorem Ipsum (World).app"), os.path.join(sysdir, NAME)
+    assert j.state == rommlib.Job.DONE and j.not_playable and "a .cia must be installed" in j.message
+    assert os.listdir(sysdir) == [NAME] and not os.path.exists(rommlib.azahar_home())
+    assert cia in d.library.snapshot()["7"]["files"] and list(rommlib.pending_installs()) == ["7"]
+    assert len(_queued()) == 1 and "hide" not in _queued()[0]      # ES is told of the .cia as it is, for now
+    assert d.install_pending() == 0                        # still playing
+    monkeypatch.setattr(rommlib, "es_running_game", lambda *a, **k: None)
+    assert d.install_pending() == 0 and list(rommlib.pending_installs()) == ["7"]      # ES can't say: not now
+    monkeypatch.setattr(rommlib, "es_running_game", lambda *a, **k: "")
+    monkeypatch.setattr(rommlib, "azahar_running", lambda: True)
+    assert d.install_pending() == 0 and not os.path.exists(rommlib.azahar_home())      # Azahar is open
+    monkeypatch.setattr(rommlib, "azahar_running", lambda: False)
+    assert d.install_pending() == 1 and rommlib.pending_installs() == {}
+    assert os.path.samefile(link, os.path.join(_content(), CONTENT + ".app"))
+    rec = d.library.snapshot()["7"]
+    assert sorted(rec["paths"]) == [link, cia] and link in rec["files"] and cia in rec["files"]
+    assert j.message == "Ready to play" and not j.not_playable
+    first, entry, hide = _queued()
+    assert entry["game"] == link and hide == {"system": "3ds", "hide": [cia]}
+    d.library.uninstall({"id": 7, "fs_name": NAME}, "3ds")
+    assert os.listdir(sysdir) == [] and os.listdir(rommlib.azahar_titles()) == []
+
+
+def test_the_app_killed_while_azahar_installs_finishes_it_when_it_is_open_again(box, monkeypatch):
+    real = rommlib._az_run
+
+    def run(exe, path):
+        real(exe, path)
+        raise _Killed()
+    monkeypatch.setattr(rommlib, "_az_run", run)
+    with pytest.raises(_Killed):
+        _download(build_cia())
+    monkeypatch.setattr(rommlib, "_az_run", real)
+    sysdir = os.path.join(rommlib.ROMS_ROOT, "3ds")
+    again = rommlib.Downloader.__new__(rommlib.Downloader)          # the app, started again
+    again.cfg, again.es, again.unopenable = dict(rommlib.DEFAULT_CONFIG), {"3ds": set(N3DS)}, {}
+    again.library, again.persist, again.qlock, again.cv = rommlib.Library(), False, threading.Lock(), threading.Condition()
+    again.jobs, again._closed = [], False
+    assert os.path.join(sysdir, NAME) in again.library.snapshot()["7"]["files"]     # the download is on record
+    assert again.install_pending() == 1 and rommlib.pending_installs() == {}
+    link = os.path.join(sysdir, "Lorem Ipsum (World).app")
+    assert os.path.samefile(link, os.path.join(_content(), CONTENT + ".app"))
+    assert link in again.library.snapshot()["7"]["files"] and len(rommlib.azahar_installed({"id": 7})) == 3
+
+
 def test_a_link_name_thats_taken_is_left_and_said(box):
     sysdir = os.path.join(rommlib.ROMS_ROOT, "3ds")
     os.makedirs(sysdir)
