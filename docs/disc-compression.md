@@ -248,9 +248,10 @@ The console-firmware partition is left out.
 
 Put the disc keys in Cemu's `keys.txt` (`/userdata/bios/cemu/keys.txt`, one
 32-digit key per line, the file Batocera's Cemu reads) or in
-`/userdata/bios/wiiukeys/` (`.key` files, key lists, or zips of them). Turning
-the switch on copies the keys in your RomM's Wii U firmware (a `keys.txt`,
-`.key` files, or a zip with "key" in its name) into `bios/wiiukeys/`.
+`/userdata/bios/wiiukeys/` (`.key` files, key lists, or zips of them). The
+keys in your RomM's Wii U firmware (a `keys.txt`, `.key` files, or a zip with
+"key" in its name) are copied into `bios/wiiukeys/` when a Wii U disc here has
+no key, and when you turn the switch on ([Disc keys](wiiu.md#disc-keys)).
 RomM-o-Cera comes with no disc keys. A key is checked against the disc itself,
 so a wrong one is never used.
 

@@ -703,7 +703,8 @@ class SettingsScreen(Screen):
             app.bg(install, done, failed)
 
     def _after_tool_on(self, key):
-        """Wii U: copy the disc keys in RomM's Wii U firmware (if any) into bios/wiiukeys."""
+        """Wii U: copy the disc keys in RomM's Wii U firmware (if any) into bios/wiiukeys, and the
+        ones for discs here into Cemu's keys.txt."""
         if key != "wua":
             return
         app = self.app
@@ -715,7 +716,7 @@ class SettingsScreen(Screen):
             else:
                 app.toast(_("No Wii U disc keys yet: put the keys for discs you own in Cemu's keys.txt "
                             "(bios/cemu) or bios/wiiukeys, or add them to RomM's Wii U firmware"), theme.AMBER)
-        app.bg(lambda: rommlib.fetch_wiiu_keys(app.api, pid) if pid and app.api else len(rommlib.wiiu_keys()),
+        app.bg(lambda: rommlib.wiiu_keys_for_box(app.api, [pid] if pid else [], force=True),
                done, lambda e: (app.toast(str(e), theme.RED), done(len(rommlib.wiiu_keys()))))
 
     def _toggle_ps3_decrypt(self):

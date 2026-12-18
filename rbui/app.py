@@ -412,6 +412,7 @@ class App:
             self.bg(about, told, lambda e: None)
             self.sync_music()
             self.sync_switch_keys()
+            self.sync_wiiu_keys()
             self.remote_background_changed(asked=False)
             self.play_sync_now()
 
@@ -1063,6 +1064,20 @@ class App:
             else:
                 api.down = was               # what the header says about the connection stays
         self.bg(lambda: rommlib.fetch_switch_keys(api, pids), done, err)
+
+    def sync_wiiu_keys(self):
+        """At each connect, in the background: a Wii U disc on the box with no key gets it from RomM's
+        Wii U firmware, and Cemu's keys.txt gets the keys of the discs here (rommlib.wiiu_keys_for_box)."""
+        pids = [p["id"] for p in self.platforms if p.get("_system") == "wiiu"]
+        if not pids and not os.path.isdir(os.path.join(rommlib.ROMS_ROOT, "wiiu")):
+            return                               # nothing Wii U here or in RomM
+        api, was = self.api, getattr(self.api, "down", None)
+
+        def err(e):
+            rommlib.log("wiiu keys: %r" % e)
+            if api:
+                api.down = was               # what the header says about the connection stays
+        self.bg(lambda: rommlib.wiiu_keys_for_box(api, pids), lambda n: None, err)
 
     # ---- the user's own PS4 system modules, from a zip in RomM's PS4 firmware (rommlib.install_ps4_modules)
     ps4_job = None                           # {"stage", "done", "total"} while one is being installed

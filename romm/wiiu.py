@@ -2,6 +2,8 @@
 import io
 import os
 import struct
+import threading
+import time
 import zipfile
 
 from . import core as _core, bios as _bios, i18n as _i18n
@@ -14,8 +16,10 @@ from . import core as _core, bios as _bios, i18n as _i18n
 # needs that key: the user's own, for discs they own, never shipped or downloaded
 # from anywhere but the user's RomM. Read from Cemu's keys.txt (bios/cemu, where
 # Batocera's Cemu reads it) and bios/wiiukeys/ (.key files, key lists, zips of
-# them; also copied from RomM's Wii U firmware). The Wii U common key is Cemu's
-# own, built into wuatool from Cemu's source.
+# them; also copied from RomM's Wii U firmware when a disc here lacks its key).
+# A disc kept as .wud/.wux plays only with its key in keys.txt, so the keys of
+# the discs on the box go in there too (sync_cemu_keys). The Wii U common key is
+# Cemu's own, built into wuatool from Cemu's source.
 
 WUD_MAGIC = 0xCC549EB9                 # at 0x10000 of every Wii U disc
 WUX_MAGIC = (b"WUX0", 0x1099D02E)
@@ -47,11 +51,9 @@ def parse_keys(data):
     rules: '#' or ';' starts a comment, spaces, tabs, '-' and '_' are dropped, and a
     line of exactly 32 hex digits is a key."""
     out = []
-    try:
-        text = bytes(data).decode("ascii")
-    except UnicodeDecodeError:
-        text = None
-    if text is not None:
+    # (a comment in another script, a game's name in Japanese, doesn't hide the file's keys)
+    text = bytes(data).decode("ascii", "replace")
+    if text:
         for line in text.splitlines():
             raw = line
             for c in "#;":
@@ -332,4 +334,167 @@ def fetch_wiiu_keys(api, platform_id):
             continue
         os.replace(part, dest)
         _core.log("wiiu: disc keys from RomM: %s (%d)" % (name, len(found)))
+    return len(wiiu_keys())
+
+
+# ---------------------------------------------------------- Cemu's keys.txt
+# Cemu plays a .wud/.wux only with the disc's key in its keys.txt (Batocera's Cemu: bios/cemu;
+# it writes a sample file there when there's none, and never rewrites one that's there). The
+# key for each disc on the box that's found elsewhere (bios/wiiukeys, RomM's firmware) goes in
+# as a line of its own, marked; a marked line whose disc is gone comes out. Every other line,
+# the user's or Cemu's, stays byte for byte. Only keys a disc here decrypts with, so the file
+# stays the user's to read.
+
+CEMU_KEY_MARK = b"# added by RomM-o-Cera"
+WIIU_DISC_EXTS = (".wud", ".wux")
+WIIU_PLAYS = (".rpx", ".wua", ".wuhb", ".wud", ".wux")      # what ES lists that Cemu starts
+WIIU_FETCH_EVERY = 600                  # seconds between asking RomM for keys a disc lacks
+_DISC_KEY = {}                          # path -> ((size, mtime, keys' sig), key or None)
+_FETCHED = {"at": 0.0}
+_cemu_lock = threading.Lock()
+
+
+def wiiu_discs(paths=None):
+    """The .wud/.wux files among paths (folders searched), or on the box (roms/wiiu)."""
+    out = []
+    for p in [os.path.join(_core.ROMS_ROOT, "wiiu")] if paths is None else paths:
+        if os.path.isdir(p):
+            for dp, dns, fs in os.walk(p):
+                dns[:] = [d for d in dns if not d.startswith(".")]
+                out += [os.path.join(dp, n) for n in sorted(fs)
+                        if n.lower().endswith(WIIU_DISC_EXTS) and not n.startswith(".")]
+        elif p.lower().endswith(WIIU_DISC_EXTS) and os.path.isfile(p):
+            out.append(p)
+    return out
+
+
+def _disc_key(path, keys):
+    """The key among keys this disc decrypts with, None for none (or not a Wii U disc).
+    Remembered until the file or the keys change. ImportError: no cryptography module."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    memo = (st.st_size, st.st_mtime_ns, hash(tuple(keys)))
+    hit = _DISC_KEY.get(path)
+    if hit and hit[0] == memo:
+        return hit[1]
+    try:
+        with open(path, "rb") as f:
+            d = _Disc(f)
+            magic = d.read(0x10000, 4)
+            key = disc_key_for(f, keys) if len(magic) == 4 and struct.unpack(">I", magic)[0] == WUD_MAGIC else None
+    except (OSError, WiiuError):
+        key = None
+    _DISC_KEY[path] = (memo, key)
+    return key
+
+
+def _cemu_lines():
+    """(Cemu's keys.txt as lines, with their endings, its real path); [] when there's none."""
+    path = os.path.realpath(cemu_keys_path())          # a link the user made stays a link
+    try:
+        with open(path, "rb") as f:
+            data = f.read(WIIU_KEY_MAX + 1)
+    except FileNotFoundError:
+        return [], path
+    if len(data) > WIIU_KEY_MAX:
+        raise OSError("keys.txt is too big to be a key list")
+    return data.splitlines(keepends=True), path
+
+
+def _names(paths):
+    for p in paths:
+        if os.path.isdir(p):
+            for _dp, _dns, fs in os.walk(p):
+                yield from (n.lower() for n in fs)
+        else:
+            yield os.path.basename(p).lower()
+
+
+def wiiu_not_playable(paths):
+    """Why a Wii U game's paths don't start: an eShop title still in its packages (title.tmd,
+    encrypted .app files: ES lists none of them), or a .wud/.wux with no key in Cemu's
+    keys.txt. None when they start, or when it can't be told (no cryptography module here)."""
+    discs = wiiu_discs(paths)
+    if not discs:
+        names = set(_names(paths))
+        if "title.tmd" in names and not any(n.endswith(WIIU_PLAYS) for n in names):
+            return _i18n.tr("an eShop package (title.tmd), which ES doesn't list: install it through Cemu")
+        return None
+    try:
+        keys = parse_keys(b"".join(_cemu_lines()[0]))
+        if all(_disc_key(p, keys) for p in discs):
+            return None
+    except (ImportError, OSError):
+        return None
+    return _i18n.tr("no disc key for it in Cemu's keys.txt (bios/cemu)")
+
+
+def sync_cemu_keys():
+    """Put the key of each Wii U disc on the box that Cemu's keys.txt lacks into it, and take
+    out the lines this did for discs no longer here. Returns how many lines went in and out."""
+    with _cemu_lock:
+        lines, path = _cemu_lines()
+        ours = [ln for ln in lines if CEMU_KEY_MARK in ln]
+        theirs = parse_keys(b"".join(ln for ln in lines if CEMU_KEY_MARK not in ln))
+        everyone = list(dict.fromkeys(theirs + wiiu_keys()))
+        try:
+            want = [k for k in dict.fromkeys(_disc_key(p, everyone) for p in wiiu_discs()) if k and k not in theirs]
+        except ImportError:
+            return 0, 0                                   # no key can be told from another here
+        keep, had = [], set()
+        for ln in lines:
+            if CEMU_KEY_MARK in ln:
+                k = (parse_keys(ln) or [None])[0]
+                if k not in want or k in had:
+                    continue
+                had.add(k)
+            keep.append(ln)
+        nl = b"\r\n" if any(ln.endswith(b"\r\n") for ln in lines) else b"\n"
+        if keep and not keep[-1].endswith(b"\n"):
+            keep[-1] += nl
+        added = [k for k in want if k not in had]
+        keep += [k.hex().encode() + b" " + CEMU_KEY_MARK + nl for k in added]
+        dropped = len(ours) - len(had)
+        if not added and not dropped:
+            return 0, 0
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        try:
+            mode = os.stat(path).st_mode & 0o777
+        except OSError:
+            mode = 0o600
+        tmp = "%s.tmp-%d" % (path, os.getpid())
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+        try:
+            with os.fdopen(fd, "wb") as f:
+                f.write(b"".join(keep))
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, path)
+        except BaseException:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            raise
+        _core.log("wiiu: Cemu's keys.txt: %d disc key(s) added, %d taken out" % (len(added), dropped))
+        return len(added), dropped
+
+
+def wiiu_keys_for_box(api, platform_ids, paths=None, force=False):
+    """Before a Wii U disc is played or converted: when one (among paths, else any on the box)
+    has no key here, copy the keys in RomM's Wii U firmware (at most every WIIU_FETCH_EVERY
+    seconds unless force); then bring Cemu's keys.txt up to date. Returns how many keys."""
+    discs = wiiu_discs(paths)
+    keys = wiiu_keys()
+    try:
+        lacking = any(not _disc_key(p, keys) for p in discs)
+    except ImportError:
+        lacking = False
+    if api and platform_ids and (force or (lacking and time.time() - _FETCHED["at"] >= WIIU_FETCH_EVERY)):
+        _FETCHED["at"] = time.time()
+        for pid in platform_ids:
+            fetch_wiiu_keys(api, pid)
+    sync_cemu_keys()
     return len(wiiu_keys())

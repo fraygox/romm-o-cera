@@ -1268,8 +1268,11 @@ def conversion_reason(msg):
 
 def not_unpacked(system, paths, cfg, state=None):
     """Why a PS4 game among paths can't start: it's still a package, and what's in the way of
-    unpacking it. None when it isn't one, or it's unpacked. state: conversions_state() read already."""
+    unpacking it. None when it isn't one, or it's unpacked. state: conversions_state() read already.
+    Wii U: an eShop title still in its packages, or a .wud/.wux Cemu's keys.txt has no key for."""
     paths = [p for p in paths if os.path.exists(p)]
+    if system in _tools.WUA_SYSTEMS:
+        return _wiiu.wiiu_not_playable(paths)
     if system not in _pkg.PKG_SYSTEMS:
         return None
     inside = [n for p in paths if os.path.isdir(p) and _ext(p) not in (".ps4", _pkg.PKG_FOLDER) for n in os.listdir(p)]

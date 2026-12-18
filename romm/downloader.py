@@ -19,7 +19,7 @@ import requests
 
 from . import (core as _core, config as _config, net as _net, discs as _discs, es as _es, ps3 as _ps3, convert as _convert,
                library as _library, leftovers as _leftovers, extras as _extras, switch as _switch, pkg as _pkg,
-               tools as _tools, i18n as _i18n)
+               tools as _tools, wiiu as _wiiu, i18n as _i18n)
 
 
 # Systems whose downloads are usually archives of disc images: extracting
@@ -1930,6 +1930,13 @@ class Downloader:
             # unpack over them without the marker (and one kept while it isn't
             # recorded lets a download of it again do so)
             _leftovers.drop_move_markers(j.move_markers)
+        if system == "wiiu":
+            # a Wii U disc plays (and decrypts) only with its key: RomM's firmware is asked when
+            # this one has none here, and Cemu's keys.txt gets it (before its conversion is planned)
+            try:
+                _wiiu.wiiu_keys_for_box(self.api, [rom["platform_id"]] if rom.get("platform_id") else [], results)
+            except (_core.RommError, OSError, ValueError) as e:
+                _core.log("wiiu keys %s: %r" % (j.name, e))
         # queued only once the game is recorded: the converter updates that record
         # when it's done (queued first, a quick conversion could finish before it)
         if j.pending_chd:

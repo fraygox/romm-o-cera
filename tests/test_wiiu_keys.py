@@ -145,3 +145,94 @@ def test_cemus_example_line_is_not_a_key():
     assert wiiu.parse_keys(sample.encode()) == []
     real = "%s # Lorem Ipsum (USA)\n" % ("cd" * 16)
     assert wiiu.parse_keys((sample + real).encode()) == [bytes.fromhex("cd" * 16)]
+
+
+# ---------------------------------------------------------- Cemu's keys.txt, kept up to date
+
+CEMU_HEAD = ("# this file contains keys needed for decryption of disc file system data (WUD/WUX)\r\n"
+             "%s # example key (can be deleted)\r\n" % ("ab" * 16))
+
+
+def _box_disc(name, key, wux=True):
+    d = os.path.join(rommlib.ROMS_ROOT, "wiiu")
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, name)
+    mkdisc.make_disc(p, {"disc": key, "title": K3, "common": K1}, wux=wux)
+    return p
+
+
+def _wiiukeys(name, data):
+    d = rommlib.wiiu_keys_dir()
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, name), "wb") as f:
+        f.write(data)
+
+
+def test_cemus_keys_txt_gets_the_keys_of_the_discs_here(isolated):
+    """Only keys a disc on the box decrypts with go in, each once and marked; every other line
+    stays as it was; a marked line whose disc is gone comes out."""
+    K4 = bytes(range(48, 64))
+    mine = CEMU_HEAD + "%s # mine\r\nnot a key\r\n" % K4.hex()
+    p = _cemu_keys(mine)
+    open(p, "w", newline="").write(mine)                    # Cemu's own line endings
+    lorem = _box_disc("Lorem (USA).wux", K2)
+    _box_disc("Ipsum (USA).wud", K4, wux=False)            # its key is the user's line already
+    _wiiukeys("all.txt", ("%s\n%s\n%s\n" % (K1.hex(), K2.hex(), K3.hex())).encode())
+    assert rommlib.wiiu_not_playable([lorem]) and "keys.txt" in rommlib.wiiu_not_playable([lorem])
+    assert rommlib.sync_cemu_keys() == (1, 0)
+    raw = open(p, "rb").read()
+    assert raw == (mine + "%s # added by RomM-o-Cera\r\n" % K2.hex()).encode()
+    assert rommlib.wiiu_not_playable([lorem]) is None
+    assert rommlib.sync_cemu_keys() == (0, 0)                # nothing twice
+    os.remove(lorem)
+    assert rommlib.sync_cemu_keys() == (0, 1)
+    assert open(p, "rb").read() == mine.encode()            # back to the user's file, byte for byte
+
+
+def test_keys_txt_made_when_cemu_has_none(isolated):
+    lorem = _box_disc("Lorem.wux", K2)
+    _wiiukeys("Lorem.key", K2)
+    assert rommlib.sync_cemu_keys() == (1, 0)
+    p = rommlib.cemu_keys_path()
+    assert open(p).read() == "%s # added by RomM-o-Cera\n" % K2.hex()
+    assert stat.S_IMODE(os.stat(p).st_mode) == 0o600
+    assert rommlib.wiiu_not_playable([os.path.dirname(lorem)]) is None
+
+
+def test_an_eshop_package_is_not_playable(isolated):
+    nus = os.path.join(rommlib.ROMS_ROOT, "wiiu", "Dolor [0005000010101A00]")
+    os.makedirs(nus)
+    for n in ("title.tmd", "title.tik", "00000000.app"):
+        open(os.path.join(nus, n), "wb").write(b"x")
+    assert "title.tmd" in rommlib.wiiu_not_playable([nus])
+    os.makedirs(os.path.join(nus, "code"))
+    open(os.path.join(nus, "code", "dolor.rpx"), "wb").write(b"x")
+    assert rommlib.wiiu_not_playable([nus]) is None          # unpacked: ES lists the .rpx
+    assert rommlib.not_unpacked("wiiu", [nus], {}) is None
+
+
+def test_keys_fetched_from_romm_when_a_disc_lacks_one(isolated, monkeypatch):
+    """RomM is asked only when a disc here has no key, at most every few minutes unless asked."""
+    calls = []
+
+    class Api:
+        def firmware(self, pid):
+            calls.append(pid)
+            return [{"id": 1, "file_name": "keys.txt", "file_size_bytes": 33}]
+
+        def download_firmware(self, fw_id, name, part, cap, what, too_big, tick=None):
+            open(part, "w").write(K2.hex() + "\n")
+    from romm import wiiu
+    monkeypatch.setitem(wiiu._FETCHED, "at", 0.0)
+    assert rommlib.wiiu_keys_for_box(Api(), [5]) == 0 and calls == []        # no disc: RomM isn't asked
+    _box_disc("Lorem.wux", K2)
+    assert rommlib.wiiu_keys_for_box(Api(), [5]) == 1 and calls == [5]
+    assert K2.hex() in open(rommlib.cemu_keys_path()).read()                # and Cemu has it
+    os.remove(os.path.join(rommlib.wiiu_keys_dir(), "keys.txt"))
+    assert rommlib.wiiu_keys_for_box(Api(), [5]) == 1 and calls == [5]      # its line in keys.txt counts
+    os.remove(rommlib.cemu_keys_path())
+    rommlib.wiiu_keys_for_box(Api(), [5])
+    assert calls == [5]                                                     # asked a moment ago
+    rommlib.wiiu_keys_for_box(Api(), [5], force=True)
+    assert calls == [5, 5]
+

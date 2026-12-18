@@ -41,12 +41,28 @@ for games you own, from any of these places:
   `.wud` and `.wux` discs, so a key there serves both.
 - **`/userdata/bios/wiiukeys/`**: `.key` files (16 bytes each), key lists in
   the `keys.txt` style, or zips of either.
-- **Your RomM**, as Wii U firmware: turning on Decrypt Wii U discs copies
-  them into `bios/wiiukeys/`.
+- **Your RomM**, as Wii U firmware (a `keys.txt`, `.key` files, or a zip with
+  "key" in its name): copied into `bios/wiiukeys/` when a Wii U disc you
+  download, or one already on the box when the app connects, has no key here,
+  and when you turn on Decrypt Wii U discs. RomM is asked at most every ten
+  minutes.
 
 Every key is tested against the disc itself, so a wrong one is never used. A
 disc with no key stays a `.wux`. Compress lists it as can't decrypt, with the
 reason.
+
+Cemu reads only its `keys.txt`. So for each `.wud` or `.wux` on the box whose
+key is in `bios/wiiukeys/` (or came from RomM) and not in `keys.txt` yet, the
+app adds that one key to `keys.txt`, on a line of its own ending in
+`# added by RomM-o-Cera`. It does this when a Wii U game is downloaded, when the
+app connects to RomM, and when you turn on Decrypt Wii U discs. Your own lines
+and Cemu's stay as they are, and no key goes in twice. Keys for discs that
+aren't on the box stay out, and a line the app added comes out again the next
+time it looks after its disc is gone (deleted, or turned into a `.wua`). To keep a key in `keys.txt`
+for good, delete the `# added by RomM-o-Cera` at the end of its line.
+
+A `.wud` or `.wux` that still has no key in `keys.txt` won't start in Cemu.
+Activity shows its download as **Not playable**, and says why.
 
 ## Updates and DLC
 
@@ -69,8 +85,9 @@ the last 8 digits of the game's title ID. Each one holds the decrypted `code`,
 `.app` files) go through Cemu's own **File → Install game title, update or
 DLC** instead.
 
-Not handled yet: eShop games kept in RomM as encrypted packages. Install those
-through Cemu the same way.
+An eShop game kept in RomM as encrypted packages isn't something
+EmulationStation lists. Its download shows as **Not playable** in Activity.
+Install it through Cemu the same way.
 
 ## Where Cemu runs
 
