@@ -1647,6 +1647,7 @@ SCENES = [
         app, T("Go back to %s?") % "v0.9.0+n20261013.1653.af9aecd", T("Swaps the previous version back in, then restarts."),
         T("Go back and restart"), lambda: None, danger=True))),
     # the real flow: three games picked in Games from RomM, X, "Delete 3 picked": the dialog names them
+    ("home-quit", lambda: app.request_quit(ask=True)),
     ("confirm-danger", lambda: (install_some(), app.push(rb.OnThisBoxScreen(app)), app.push(rb.InstalledScreen(app)),
                                 setattr(app, "_after", lambda: (setattr(app.stack[-1], "picking", True), [
                                     app.dispatch(k) for k in ("ok", "down", "ok", "down", "ok", "x")], pick_last())))),

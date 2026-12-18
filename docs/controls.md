@@ -17,6 +17,11 @@ face button (confirm), **B** the right one (back), **X** the left one and
 goes Home · **Hotkey + Start exits**. What X, Y, L/R and L2/R2 do depends on
 the screen ([below](#on-each-screen)).
 
+**B** on Home asks **Quit RomM-o-Cera?** with **Quit** focused: **A** leaves, **B** stays, so one
+press too many while backing out of a screen doesn't close the app. Hotkey + Start closes it
+without asking. Either way, when closing would stop or pause something (a download with Keep
+downloading after exit off, a batch still running), the question says what, with **Stay** focused.
+
 There's nothing to map in the app. It uses the mapping Batocera has for your
 controller: the one EmulationStation ships for it, or the one you made in
 **Main menu → Controller & Bluetooth settings → Controller mapping**. That

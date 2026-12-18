@@ -452,7 +452,7 @@ class HomeScreen(Screen):
         if a == "y":
             return self.game_night()
         if a == "back":
-            return self.app.request_quit()
+            return self.app.request_quit(ask=True)
         key, kind, it = self.focused()
         if not self.tab and key != "rail" and self.app.platforms:
             self.tab = key                          # moved: the tab stays put from here on

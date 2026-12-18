@@ -425,7 +425,7 @@ class Confirm:
     does the choice tapped."""
 
     def __init__(self, app, title, body, ok_label, on_ok, danger=False, keep=None):
-        """keep: the safe choice's word on a danger dialog (default Keep; quitting: Stay)."""
+        """keep: the way out's word (default Keep on a danger dialog, else Back; quitting: Stay)."""
         self.app, self.title, self.body = app, title, body
         self.ok_label, self.on_ok, self.danger = ok_label, on_ok, danger
         self.keep = keep
@@ -456,20 +456,21 @@ class Confirm:
         f = self.app.fonts
         bw = self.WIDTH - 64
         lh = prose_pitch(f.body, 26)
-        n = max(1, min(self.LINES, len(wrapped(f.body, self.body or "", bw))))
+        n = max(1, min(self.LINES, len(wrapped(f.body, self.body, bw)))) if self.body else 0   # (a bare question: no hole)
         th = f.h2.get_height() / theme.K
         # the panel fits its words: the title, the body's lines, the buttons (never a hole under a short body)
-        r = dialog_frame(self.app, c, (self.WIDTH, min(H - 80, int(28 + th + 16 + n * lh + 28 + 58))))
+        r = dialog_frame(self.app, c, (self.WIDTH, min(H - 80, int(28 + th + (16 + n * lh if n else 0) + 28 + 58))))
         # a long title (a game's full name) takes the smaller heading before it slides: a sliding
         # title reads as cut off at its edge
         tf = f.h2 if measure(f.h2, self.title) <= r.width - 64 else f.h3
         marquee(c, tf, self.title, (r.left + 32, r.top + 28 + (f.h2.get_height() - tf.get_height()) / theme.K / 2),
                 theme.TEXT, maxw=r.width - 64, bg=theme.PANEL, slot=("confirm-title", id(self)))
         # a body longer than its lines scrolls by itself (never cut)
-        scroll_text(c, f.body, self.body, (r.left + 32, r.top + 28 + th + 16, bw, n * lh),
-                    theme.DIM, key=self.title, line_h=26, slot=("confirm", id(self)))
+        if n:
+            scroll_text(c, f.body, self.body, (r.left + 32, r.top + 28 + th + 16, bw, n * lh),
+                        theme.DIM, key=self.title, line_h=26, slot=("confirm", id(self)))
         dialog_buttons(self.app, c, r, self.ok_label, self.tap_ok, "danger" if self.danger else "go",
-                       (self.keep or _("Keep")) if self.danger else _("Back"), lambda: self.action("back"),     # deleting: B keeps it
+                       (self.keep or _("Keep")) if self.danger else (self.keep or _("Back")), lambda: self.action("back"),     # deleting: B keeps it
                        focus=self.focus)
 
     def tap_ok(self):

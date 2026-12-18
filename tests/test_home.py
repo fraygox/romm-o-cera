@@ -437,7 +437,7 @@ def test_y_is_game_night_and_b_exits(home, rb, monkeypatch):
     assert isinstance(app.stack[-1], rb.GameNightScreen)
     app.pop()
     quit = []
-    monkeypatch.setattr(app, "request_quit", lambda: quit.append(1))
+    monkeypatch.setattr(app, "request_quit", lambda ask=False: quit.append(1))
     app.dispatch("back")
     assert quit == [1]
 
@@ -607,3 +607,24 @@ def test_every_tab_empty_says_so_once_at_the_heros_size(home, rb, monkeypatch):
     monkeypatch.setattr(rb.home, "shelf_message", lambda *a, **k: said.append(a[3]))
     app.draw()
     assert said == ["Nothing on these tabs yet", "Nothing marked Playing in RomM yet"] and tables == []
+
+
+def test_b_on_home_asks_before_quitting_and_opens_on_quit(home, rb):
+    """One B too many while backing out lands on Home: it asks. Quitting loses nothing, so the focus is on
+    Quit (A leaves); B stays, as B backs out of every dialog."""
+    app = home.app
+    assert app.running
+    app.dispatch("back")
+    assert isinstance(app.modal, rb.Confirm) and not app.modal.danger and app.modal.focus == "ok"
+    assert app.running
+    app.dispatch("back")                                  # B: stay
+    assert app.modal is None and app.running
+    app.dispatch("back")
+    app.dispatch("ok")                                    # A: quit
+    assert not app.running
+
+
+def test_the_quit_hotkey_does_not_ask_when_nothing_would_stop(home):
+    app = home.app
+    app.request_quit()
+    assert not app.running and app.modal is None

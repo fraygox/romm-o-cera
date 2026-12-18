@@ -1450,7 +1450,10 @@ class App:
             if rommlib.notes_due(self.cfg):           # not read meanwhile (Settings, What's new)
                 self.push(WhatsNewScreen(self, rel, prev))
 
-    def request_quit(self):
+    def request_quit(self, ask=False):
+        """Close the app. ask: B on Home, where one press too many while backing out lands: it asks
+        first, the focus on Quit (A leaves, B stays). The hotkey and a second request quit without asking,
+        unless something would be stopped or paused by it: that always asks, the focus on Stay."""
         if getattr(self, "updating", False):
             self.toast(_("Finishing the update first: %s closes by itself in a moment") % APP_NAME)
             return
@@ -1475,6 +1478,9 @@ class App:
             self.modal = Confirm(self, _("Quit %s?") % APP_NAME, " ".join(said), _("Quit"),
                                  lambda: self.after_batch(self._quit), danger=True,
                                  keep=_("Stay"))     # i18n: the safe choice when quitting: stay in the app
+            self.modal.is_quit = True
+        elif ask:
+            self.modal = Confirm(self, _("Quit %s?") % APP_NAME, "", _("Quit"), self._quit, keep=_("Stay"))
             self.modal.is_quit = True
         else:
             self._quit()
