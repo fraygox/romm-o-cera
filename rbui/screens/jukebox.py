@@ -22,8 +22,9 @@ STATE_WORDS = {"loading": N_("Loading…"), "playing": N_("Now playing"), "pause
 # the shelves (or a wall, a list) on Settings' grid, and the focused thing in the column beside them
 COLUMN, SIDE = pygame.Rect(48, 81, 712, 581), pygame.Rect(800, 81, W - 48 - 800, 581)
 PILL_H, VIEW_H, HEAD_H = 34, 32, 30
-SHELF_TILE, TILE_GAP, SHELF_GAP = (90, 120), 12, 14   # a shelf: covers, seven across
-LIST_FOOT = 40                                 # your lists: a mosaic with a name and a count under it
+SHELF_TILE, TILE_GAP, SHELF_GAP = (90, 120), 12, 14   # a shelf: covers, seven across (at most this size)
+SHELVES = 3                                    # whole shelves on the screen: a shelf's height is cut to fit them
+LIST_FOOT = 24                                 # your lists: a mosaic with its name under it (the side says how much it holds)
 WALL_PER, WALL_GAP = 6, 12                     # a wall: covers, six a row
 FOCUS_WAIT = 0.35                              # seconds a tile keeps the focus before its tracks are asked for
 RECENT = 14                                    # soundtracks on the Recently added shelf
@@ -225,9 +226,10 @@ class AlbumFocus:
         return r
 
     def list_tile(self, c, li, r, on):
-        """A list as a tile: a mosaic of the covers its tracks are from, its name and how much it holds."""
+        """A list as a tile: a mosaic of the covers its tracks are from, over its name."""
         f = self.f
-        art = pygame.Rect(r.left, r.top, r.width, r.width)
+        side = min(r.width, r.height - T(LIST_FOOT))        # (the mosaic gives way to its two lines of words)
+        art = pygame.Rect(r.left, r.top, side, side)
         if on:
             focus_ring(c, art)
         if li.get("small"):
@@ -236,9 +238,6 @@ class AlbumFocus:
         mosaic(c, self.app, covers_of(self.app, got if isinstance(got, list) else None), art)
         fit_line(c, li["name"], (r.left, art.bottom + 4), theme.TEXT if on else theme.DIM, r.width, (f.small, f.tiny),
                  bg=theme.BG, slot=("list-tile", str(li["key"])))
-        n = li["count"] if li.get("count") is not None else len(got) if isinstance(got, list) and not li.get("sample") else None
-        fit_line(c, plural_tracks(n) if n is not None else li["kind"], (r.left, art.bottom + 4 + T(22)), theme.DIM,
-                 r.width, (f.small, f.tiny), bg=theme.BG, slot=("list-tile-n", str(li["key"])))
         return art
 
     def item_panel(self, c, it, actions=("X",)):
@@ -529,7 +528,14 @@ class JukeboxScreen(AlbumFocus, Screen):
     def row_h(self, row):
         if row["kind"] == "note":
             return T(56)
-        return T(HEAD_H) + (T(SHELF_TILE[0]) + T(LIST_FOOT) if row["tile"] == "list" else SHELF_TILE[1]) + SHELF_GAP
+        return T(HEAD_H) + self.shelf_tile()[1] + SHELF_GAP
+
+    def shelf_tile(self):
+        """A shelf's cover, sized so SHELVES whole shelves fill the area under the head at every text size
+        (never larger than SHELF_TILE): no part of a shelf, and no band of nothing, at the foot."""
+        room = self.head()[2].height
+        h = min(SHELF_TILE[1], (room + SHELF_GAP) // SHELVES - T(HEAD_H) - SHELF_GAP)
+        return (h * SHELF_TILE[0] // SHELF_TILE[1], h)
 
     def head(self):
         """(the tab row's y, the pills' y, the shelves' area): Browse by as the screen's tab row where
@@ -581,7 +587,8 @@ class JukeboxScreen(AlbumFocus, Screen):
             else:
                 n = len(row["items"])
                 # a list's name and count are words under its mosaic: the tile widens with the text
-                tile = (T(SHELF_TILE[0]), T(SHELF_TILE[0]) + T(LIST_FOOT)) if row["tile"] == "list" else SHELF_TILE
+                tw, th = self.shelf_tile()                   # (a list's words want its full width)
+                tile = (max(tw, T(SHELF_TILE[0])), th) if row["tile"] == "list" else (tw, th)
                 sh = self.shelf_of.setdefault(row["key"], Shelf(tile, TILE_GAP))
                 sh.tile = tile
                 per = max(1, (box.width + TILE_GAP) // (tile[0] + TILE_GAP))
