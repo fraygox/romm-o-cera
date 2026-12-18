@@ -20,7 +20,10 @@ Engine CD, Neo Geo CD, 3DO and the other CD systems (32X CD and SuperGrafx
 CD games too), plus PS2 and PSP (PSP
 with 2048-byte hunks, which PPSSPP reads fastest). PS2 and PSP games that
 come as CD images (cue/bin) become CHD too, not only DVD `.iso` files. chdman
-verifies each CHD before the original goes.
+verifies each CHD before the original goes. What becomes CHD is a `.cue` or
+`.gdi` and its tracks, and a PS2/PSP `.iso`; other disc images (`.cdi`,
+`.ccd`/`.img`/`.sub`, `.mds`/`.mdf`, `.nrg`, `.toc`) stay as they downloaded,
+and play where the system's emulator lists them.
 
 chdman is Batocera's own (it comes with MAME); the app doesn't download it. On
 a box where it's missing or doesn't start, the row says **Not available**,
