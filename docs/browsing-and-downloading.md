@@ -606,6 +606,11 @@ reason:
 - **An encrypted dump** doesn't start: Azahar runs decrypted ones only and
   takes no keys for them. Decrypt it on your own 3DS first.
 
+RomM keeps a 3DS game's update and DLC (`.cia` files in its `update/` and
+`dlc/` folders) on the server: the game's page lists them ("Update & DLC:
+Update and 2 DLC · 300.0 MB · in RomM: install them through Azahar"), and they
+are installed through Azahar the same way as a `.cia` game.
+
 ### Play now
 
 A game you've just downloaded can start straight away: **Play now** is in

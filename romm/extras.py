@@ -134,7 +134,8 @@ def romm_extra_files(rom, system):
 
 # Systems whose update and DLC in RomM are only shown, never fetched: Wii U's install into Cemu's
 # own storage (saves/wiiu: usr/title/0005000e and 0005000c), decrypted; Cemu does that itself.
-EXTRAS_SHOWN = {"wiiu"}
+# 3DS ones are .cia files Azahar installs into its own SD card (saves/3ds/azahar-emu/sdmc).
+EXTRAS_SHOWN = {"wiiu", "3ds"}
 
 
 def romm_extras_shown(rom, system):

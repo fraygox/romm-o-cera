@@ -602,7 +602,12 @@ class GameScreen(Screen):
     def extras_fact(self, rec):
         got = self.extras(rec)
         if not got:
-            shown = rommlib.romm_extras_shown(rec, self.app.system_for(self.rom)) if self.detail_loaded() else []
+            system = self.app.system_for(self.rom)
+            shown = rommlib.romm_extras_shown(rec, system) if self.detail_loaded() else []
+            if shown and system == "3ds":                # one .cia each: "Update and 2 DLC · 300 MB · ..."
+                # i18n: a 3DS game's update and DLC, in RomM: the app doesn't install them, Azahar does
+                return "%s · %s · %s" % (rommlib.extras_about(shown), human_size(rommlib.extras_bytes(shown)),
+                                         _("in RomM: install them through Azahar"))
             # (a Wii U title is many files: their size, not a count of them)
             # i18n: a Wii U game's update and DLC, in RomM: the app doesn't install them, Cemu does
             return "%s · %s" % (human_size(rommlib.extras_bytes(shown)), _("in RomM: install them through Cemu")) \

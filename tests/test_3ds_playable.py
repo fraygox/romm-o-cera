@@ -1,5 +1,6 @@
 """3DS games ES can't start as they are: an encrypted dump (Azahar plays decrypted ones only)
-and a .cia (an installer: Azahar installs it, then the game opens from its own list)."""
+and a .cia (an installer: Azahar installs it, then the game opens from its own list). Their
+update and DLC in RomM are shown on the game's page, not fetched."""
 import os
 
 import rommlib
@@ -71,3 +72,12 @@ def test_a_cia_must_be_installed_and_an_encrypted_one_cannot(isolated):
     open(bad, "wb").write(b"\0" * 10)
     assert rommlib.cia_encrypted(bad) is False
 
+
+def test_3ds_update_and_dlc_are_shown_not_fetched():
+    rom = {"files": [{"id": 1, "file_name": "Lorem.3ds", "category": "game"},
+                     {"id": 2, "file_name": "Lorem v1.2.cia", "category": "update", "file_size_bytes": 10},
+                     {"id": 3, "file_name": "Lorem Pack.cia", "category": "DLC", "file_size_bytes": 5}]}
+    assert rommlib.romm_extra_files(rom, "3ds") == []
+    shown = rommlib.romm_extras_shown(rom, "3ds")
+    assert [f["id"] for f in shown] == [2, 3]
+    assert rommlib.extras_about(shown) == "Update and 1 DLC" and rommlib.extras_bytes(shown) == 15
