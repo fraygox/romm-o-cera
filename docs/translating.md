@@ -29,6 +29,8 @@ python3 tools/i18n.py update     # after the code's text changed: refresh the .p
 python3 tools/i18n.py compile    # after editing a .po
 python3 tools/i18n.py check      # what the tests run: nothing missing, placeholders kept, .mo fresh
 python3 tools/i18n.py stats      # how much of each language is done
+python3 tools/i18n.py export de DIR [N]   # a language's strings as JSON parts (N to a part), to translate in pieces
+python3 tools/i18n.py import de DIR/part-01.json   # put a translated part back into the .po, compile it, say what's wrong
 ```
 
 ## Rules for a translation

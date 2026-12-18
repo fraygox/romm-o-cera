@@ -318,7 +318,7 @@ SETTINGS = (
             kind="choice", choices=COLLECTION_LOOKS,
             valid=lambda v: v in COLLECTION_LOOKS,
             help=_i18n.N_("How the Collections screen shows your collections. Covers shows three of each one's covers, "
-                          "ten to a screen; Cards a mosaic beside the whole name, nine to a screen; List a row each, the "
+                          "ten to a screen; Cards a mosaic beside the whole name, six to a screen; List a row each, the "
                           "most at once. Actions on the Collections screen switches it too.")),
     Setting("home_collections", "recent",   # Home's Collections tab: recent (opened lately first) | favourites
             row="homecolls", label=_i18n.N_("Home collections"), sub=_i18n.N_("Which collections Home shows first"),

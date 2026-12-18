@@ -8,8 +8,8 @@ per report is easiest to follow and to close when it's fixed.
 ## The version
 
 **Settings** shows it (`v0.12.3`; a nightly build adds its date and commit)
-with its date at the bottom of the right panel, under the app's name; **Settings ›
-Updates** names it too. If you can't get that far, say which
+with its date at the foot of the column at the right, under the app's name;
+the **Updates** row in Settings › Updates names it too. If you can't get that far, say which
 release you installed.
 
 ## The log
@@ -93,7 +93,7 @@ folder. The file names name your games: remove what you don't want public.
 
 A photo or screenshot, your screen's resolution, and the theme
 (**Settings → Appearance → Theme**). Say whether it also looks wrong with
-**Draw with the GPU** (same place) off, after starting the app again. If the
+**Draw with the GPU** (**Settings → Performance**) off, after starting the app again. If the
 screen stays black, so you can't get to Settings, turn it off over SSH with the app closed:
 
 ```sh

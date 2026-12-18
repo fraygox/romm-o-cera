@@ -20467,7 +20467,7 @@
   "chdlowmem": "Skips chdman's FLAC codec, which leaks memory on some builds: CD audio comes out a bit bigger, still lossless. Auto turns it on under 4 GB of RAM.",
   "chdthreads": "CPU threads conversions may use while nothing else runs. Auto leaves some for the menus.",
   "checkupdates": "Once a day, asks GitHub whether a newer version is out; the request says nothing about you. Off, Updates still checks when you select it.",
-  "colllook": "How the Collections screen shows your collections. Covers shows three of each one's covers, ten to a screen; Cards a mosaic beside the whole name, nine to a screen; List a row each, the most at once. Actions on the Collections screen switches it too.",
+  "colllook": "How the Collections screen shows your collections. Covers shows three of each one's covers, ten to a screen; Cards a mosaic beside the whole name, six to a screen; List a row each, the most at once. Actions on the Collections screen switches it too.",
   "credits": "The people and projects RomM-o-Cera is built on or downloads, and their licenses.",
   "docs": "Point your phone's camera at the code to open the documentation. {A} shows it bigger.",
   "esextra": "The game's logo, title screen, 3D box, box back, fan art and cartridge, for themes that show them. RomM has them only when its config.yml scan: media: stores them.",

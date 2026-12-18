@@ -63,7 +63,8 @@ Turn it off if you don't use Eden and want the files as RomM has them.
 ## Updates and DLC
 
 RomM keeps them in `update/` and `dlc/` folders beside the game. The download
-prompt offers **Download with its update and DLC** or **Only the game**. A game
+prompt offers **Download with its** update and DLC (counted as RomM has them,
+say "Download with its update and 2 DLC") or **Only the game**. A game
 already on the box has **Get its update and DLC** in its Actions.
 
 Downloading many games at once (a list, a collection, Backlog, a collection

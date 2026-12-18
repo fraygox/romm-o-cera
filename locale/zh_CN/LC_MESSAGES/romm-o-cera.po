@@ -9281,8 +9281,8 @@ msgid "How much space game covers may take. The least recently seen go first."
 msgstr "游戏封面最多可占用多少空间。最久没看的最先清除。"
 
 #: romm/config.py
-msgid "How the Collections screen shows your collections. Covers shows three of each one's covers, ten to a screen; Cards a mosaic beside the whole name, nine to a screen; List a row each, the most at once. Actions on the Collections screen switches it too."
-msgstr "“合集”屏幕显示合集的方式。封面：每个合集显示三张封面，一屏十个；卡片：名称旁带拼图，一屏九个；列表：每个一行，一次显示最多。在“合集”屏幕用“操作”也可切换。"
+msgid "How the Collections screen shows your collections. Covers shows three of each one's covers, ten to a screen; Cards a mosaic beside the whole name, six to a screen; List a row each, the most at once. Actions on the Collections screen switches it too."
+msgstr "“合集”屏幕显示合集的方式。封面：每个合集显示三张封面，一屏十个；卡片：名称旁带拼图，一屏六个；列表：每个一行，一次显示最多。在“合集”屏幕用“操作”也可切换。"
 
 #: romm/config.py
 msgid "How the clicks and chimes sound"

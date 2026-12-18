@@ -34,6 +34,12 @@ The rows that aren't a setting do something when you press A:
   so a game you send starts within a second or two. Off, the box asks RomM
   every 30 seconds instead, as it also does when that connection can't be
   kept. On by default; it does nothing without Install from RomM's web page.
+- **Receive games with the app closed** takes the games sent from RomM while
+  the app is closed too: a small helper, started with the box as a Batocera
+  service, hears of them and downloads them as the app does after you leave
+  it. On by default; it needs Install from RomM's web page and **Keep
+  downloading after exit** on: see
+  [With the app closed](connecting.md#with-the-app-closed).
 - **Tell RomM what I play** sends your RomM, after you play a game the app
   downloaded, which game it was, when and for how long, so RomM's last played
   and play sessions show it: see

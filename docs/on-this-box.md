@@ -2,7 +2,7 @@
 
 **On this box** (home menu) shows the drive across the top: how much is free
 (and of how much), how much of it downloads keep free, and one line that says
-what needs you first ("2 games need you: 1 damaged, 1 differ from RomM", a
+what needs you first ("2 games need you: 1 damaged, 1 differs from RomM", a
 BIOS file RomM has, a conversion that failed), else "Compressing in the
 background" or "Everything here looks fine". Beside it, the drive as one bar
 with its key: games from RomM-o-Cera, games added another way, media,
@@ -41,9 +41,11 @@ done there, each asking first, as described below.
 
 Everything RomM-o-Cera downloaded, biggest first (**Y** sorts by name or
 newest first instead), with the cover and details from RomM beside the list,
-as in a game list. **A** opens the same menu as a game on the box in a game list:
-**Play now** ([Browsing and downloading](browsing-and-downloading.md#play-now)), **Delete**, **Download again** and **More like this** (while RomM's record
-can't be fetched, only Delete). To delete several at once, pick them (X ›
+as in a game list. **A** opens the game's page; **X** opens the same menu as a
+game on the box in a game list: **Play now**
+([Browsing and downloading](browsing-and-downloading.md#play-now)), **More like
+this**, **Delete from this box** and **Download again** (while RomM's record
+can't be fetched, A opens that menu too, and only Delete from this box works). To delete several at once, pick them (X ›
 Pick several, see [Controls](controls.md#picking-several)). While they go,
 the top bar ("Deleting 12 of 40 games") and Activity's card say how far along
 it is, from any screen; one batch runs at a time. It runs in the app, so
@@ -137,8 +139,8 @@ start until then.
 
 - **A** on a system lists its games: **A** compresses one; the **X** menu
   compresses all of them, or the ones you pick.
-- **X** on a system compresses the whole system. You're asked first: a big
-  system can take hours.
+- **X** on a system compresses the whole system (in the list Activity's
+  **Compress games** opens). You're asked first: a big system can take hours.
 
 Games a converter applies to but can't convert come last, as **can't convert**
 rows per system: an encrypted 3DS dump, an encrypted PS3 disc without its key

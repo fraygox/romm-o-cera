@@ -53,7 +53,8 @@
     as a list. New in RomM is the full **Recently added** list, Playing opens
     [Now Playing](#your-romm-lists) and Backlog opens [Backlog](#backlog).
   - **The Collections tab** shows three collections and a card that opens all of
-    them. By default the ones you opened lately on this box come first; with
+    them. By default the ones you opened lately on this box come first (your RomM
+    favourites until you've opened some); with
     [Home collections](settings.md) set to Favourites first, your RomM favourites
     come first instead.
   - **Offline**: when RomM can't be reached, Home says so and the places still
@@ -314,7 +315,9 @@ something in it:
 The other buttons:
 
 - **X** opens the game's Actions: More like this, **View screenshots** (when
-  it has any), Game night (from the list it came from), **Achievements**, and for a game on the box Delete and
+  it has any), Game night (from the list it came from), **Achievements**, **Play soundtrack** and
+  **Add soundtrack to menu music** (when RomM has its soundtrack: see
+  [Music](music.md#from-a-games-page)), and for a game on the box Delete and
   Download again (for one put here another way, the confirm says it wasn't
   downloaded by RomM-o-Cera and lists the files that go or get replaced). A
   Switch game on the box whose update and DLC RomM has (or a PS4 `.zar` game
@@ -393,6 +396,8 @@ and the menu stays open; the actions close it.
   [On this box](on-this-box.md#fill-in-game-info)).
 - **Get BIOS for** the platform, when the box is missing BIOS files that
   your RomM has (checksum-verified; all systems: [On this box](on-this-box.md#bios-files)).
+- **Install PS4 system modules** in the PS4 list, when your RomM has them (see
+  [PS4 system modules](on-this-box.md#ps4-system-modules)).
 
 **Download a whole collection** straight from Collections: X on a collection,
 then Download the rest. Inside a collection the same entry is in its Actions menu.

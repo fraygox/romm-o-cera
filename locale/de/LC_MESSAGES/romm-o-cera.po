@@ -9529,8 +9529,8 @@ msgid "How much space game covers may take. The least recently seen go first."
 msgstr "Wie viel Platz Spiele-Cover belegen dürfen. Die am längsten nicht gesehenen gehen zuerst."
 
 #: romm/config.py
-msgid "How the Collections screen shows your collections. Covers shows three of each one's covers, ten to a screen; Cards a mosaic beside the whole name, nine to a screen; List a row each, the most at once. Actions on the Collections screen switches it too."
-msgstr "Wie der Bildschirm Sammlungen deine Sammlungen zeigt. Cover zeigt drei Cover jeder Sammlung, zehn pro Bildschirm; Karten ein Mosaik neben dem ganzen Namen, neun pro Bildschirm; Liste je eine Zeile, so viele wie möglich auf einmal. Aktionen auf dem Bildschirm Sammlungen schaltet es auch um."
+msgid "How the Collections screen shows your collections. Covers shows three of each one's covers, ten to a screen; Cards a mosaic beside the whole name, six to a screen; List a row each, the most at once. Actions on the Collections screen switches it too."
+msgstr "Wie der Bildschirm Sammlungen deine Sammlungen zeigt. Cover zeigt drei Cover jeder Sammlung, zehn pro Bildschirm; Karten ein Mosaik neben dem ganzen Namen, sechs pro Bildschirm; Liste je eine Zeile, so viele wie möglich auf einmal. Aktionen auf dem Bildschirm Sammlungen schaltet es auch um."
 
 #: romm/config.py
 msgid "How the clicks and chimes sound"

@@ -8,7 +8,7 @@ original is deleted. Settings → **Disc compression**. Games already on the
 box can be compressed too (see
 [Converting a library you already have](#converting-a-library-you-already-have)).
 
-Progress: **Activity** (Select: pause, resume or stop the running one), **On this box → Conversions**
+Progress: **Activity** (its Compressing tab: A pauses or resumes the running one, X stops it), **On this box → Conversions**
 (or X Actions › Conversions in Activity), and
 `/userdata/system/romm-browser/romm-browser.log` (older lines in
 `romm-browser.log.1` … `.9`; a new file starts every 10 MB).
@@ -284,7 +284,7 @@ kinds: block-compressed (`nsz -B`), which Eden opens directly, and solid, which
 Eden refuses to play ("only NCZBLOCK is supported"), so a solid one never
 starts. This rewrites a solid `.nsz` or `.xcz` block-compressed, under the same
 name and in the same place, so its entry in EmulationStation, its saves and its
-game info stay as they are. Until it's done, Downloads shows the game as
+game info stay as they are. Until it's done, Activity shows the game as
 waiting to be set up for Eden.
 
 - Lossless, and no keys: the file keeps each section's key next to its
@@ -352,7 +352,7 @@ waiting to be set up for Eden.
 **On this box → Compress games already here** lists, system by system, the
 disc games on the box that could still be compressed. Compress one game or a
 whole system (a whole system can take hours). CHD works even with its switch
-off; RVZ, squashfs, .zcci, .zar, .wux, .wua, PS3 game folders and Switch .nsz/.xcz for Eden need theirs on. Games it
+off; RVZ, squashfs, .zcci, .zar, .wux, .wua, PS3 game folders, Switch .nsz/.xcz for Eden and PS4 packages need theirs on. Games it
 can't convert (an encrypted 3DS dump, a PS3 or Wii U disc without its key, a
 damaged `.cso`, a file named like the new one already here) are listed apart with the
 reason, never queued. Details in

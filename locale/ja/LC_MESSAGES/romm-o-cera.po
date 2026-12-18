@@ -9281,8 +9281,8 @@ msgid "How much space game covers may take. The least recently seen go first."
 msgstr "ゲームカバーが使える容量です。最近見ていないものから削除されます。"
 
 #: romm/config.py
-msgid "How the Collections screen shows your collections. Covers shows three of each one's covers, ten to a screen; Cards a mosaic beside the whole name, nine to a screen; List a row each, the most at once. Actions on the Collections screen switches it too."
-msgstr "コレクション画面での表示方法です。カバーは各コレクションのカバー3枚を1画面に10個、カードは名前全体の横にモザイクを1画面に9個、リストは1行ずつで最も多く表示します。コレクション画面のアクションでも切り替えられます。"
+msgid "How the Collections screen shows your collections. Covers shows three of each one's covers, ten to a screen; Cards a mosaic beside the whole name, six to a screen; List a row each, the most at once. Actions on the Collections screen switches it too."
+msgstr "コレクション画面での表示方法です。カバーは各コレクションのカバー3枚を1画面に10個、カードは名前全体の横にモザイクを1画面に6個、リストは1行ずつで最も多く表示します。コレクション画面のアクションでも切り替えられます。"
 
 #: romm/config.py
 msgid "How the clicks and chimes sound"

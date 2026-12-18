@@ -24,7 +24,7 @@ commercial game names in screenshots, tests or fixtures.
 ## The screenshot harness
 
 The whole UI at once: every screen and dialog (the theme picker, Custom,
-Game night, Backlog and Recommended for you included), in the Xbox, PlayStation,
+Game night, Backlog and Home's For you shelf included), in the Xbox, PlayStation,
 Nintendo and keyboard styles, with a contact sheet (`index.html`). It starts
 its own mock RomM and fake EmulationStation, and fails on a hint that
 bypasses the glyph helper:
@@ -132,8 +132,10 @@ git config --add public.deny 'your-name|your-domain\.example'
 
 ## Converter tool builds
 
-Three converters download a tool the box doesn't have, the first time their
-switch is turned on in Settings. Each tool is built in a container from
+Three converters download a tool built here that the box doesn't have, the
+first time their switch is turned on in Settings (a fourth, Orbis for PS4
+packages, is another project's program, downloaded from its own release). Each
+of the three is built in a container from
 pinned sources by `make.sh`, packed with its licenses and exact source by
 `package.sh`, and published as its own GitHub release
 (`dolphin-tool-2609b`, `xbox360-tools-2610a`, `wiiu-tools-2610b`); the app pins
@@ -244,17 +246,22 @@ Every `config.json` key is one `Setting` in `rommlib.SETTINGS` (`romm/config.py`
 the file is written in: its default, and for a Settings row its row id, label,
 grey line and help. A plain switch (`kind="onoff"`) or a list to cycle
 (`kind="choice"`, with `choices`) needs nothing more than its place in
-`SettingsScreen.items()`; `SettingsScreen.SHOW`, `NEEDS` and `EFFECTS` hold a
+`SettingsScreen.items()`, under its section's `§` header (`SettingsScreen.SECTIONS`
+names each section's row on the hub); `SettingsScreen.SHOW`, `NEEDS` and `EFFECTS` hold a
 choice's value text, what the box must have, and what a change re-wires. Any
 other row is written by hand in `items()` and `action()`. Add the key to the
-table in [Settings](settings.md) too (a test checks). Renaming a key: add
+table in [Settings](settings.md) too (a test checks). `tests/settings_golden.json`
+records the whole Settings screen, so a new or changed row fails
+`tests/test_settings_schema.py` until you rewrite it on purpose with
+`ROMM_GOLDEN=force` and check the diff. Renaming a key: add
 `old: new` to `rommlib.RENAMED`, so the user's value moves over.
 
 ## The romm package
 
 The engine is the `romm/` package; `rommlib.py` is its front, and the UI,
-the workers, the tests and the screenshot harness use `rommlib.X` only. The
-modules, in import order (each uses only the ones above it):
+the workers, the tests and the screenshot harness use `rommlib.X` only.
+rommlib imports every module at once, and they reach each other as siblings.
+The modules:
 
 | Module | Holds |
 |---|---|
@@ -269,9 +276,11 @@ modules, in import order (each uses only the ones above it):
 | `romm/bios.py` | BIOS checks and fetching |
 | `romm/ps3.py` | PS3 discs |
 | `romm/wiiu.py` | Wii U discs: disc keys (Cemu's keys.txt, bios/wiiukeys, RomM's firmware) and the check before a .wua |
+| `romm/switch.py` | Switch `.nsz` and `.xcz`: a solid one rewritten block-compressed, the only kind Eden plays |
 | `romm/switchkeys.py` | the user's own Switch keys, copied from RomM's Switch firmware to where Eden reads them |
 | `romm/ps4.py` | the user's own PS4 system modules, from a zip in RomM's PS4 firmware to shadPS4's folder |
 | `romm/pkg.py` | PS4 packages: what one is, from its header, which update and DLC go with it, where they land, and the check of the `.ps4game` folder it becomes. Orbis, which unpacks them, is another project's program, downloaded from its own release when the switch is turned on; never bundle or mirror it |
+| `romm/extras.py` | a game's update and DLC from RomM (Switch, and a PS4 game's DLC): which files, where they go, what's here, and Eden's External Content |
 | `romm/stfs.py` | Xbox 360 packages (STFS): what one holds, and its files unpacked with every block checked against the package's SHA-1 |
 | `romm/convert.py` | conversions: the Converter table, Z3DS, .zar checks, the conversion queue (the screens read what the worker publishes through `conversions_state()`, never its files) |
 | `romm/library.py` | installed.json (`Library`: everything outside reads its records through `snapshot()`, never its lock or fields; a damaged file is kept as `.bad-<date>` and carries on from what `salvage_records` gets out of it, filled in from `installed.json.bak` (a copy of the file as of a good write, at most a minute old; never a hard link, which damage in place would take too); `LibraryUnreadable` only when it can't be read right now or that copy couldn't be kept), what counts as a game file in roms/ (`is_game_name`: never a `.part`, save, state or image), deleting a game (`uninstall`: `GameBusy` while it converts), multi-disc sets (`disc_info`), what ES starts (`play_target`, `primary_path`), gamelist entries (`gamelist_entry`; what of RomM's record becomes which ES field and media tag: `es_media`, `es_region`, `es_lang`), RomM resource paths (`resource_path`, `manual_path`), the media-skip notes (`media-skipped.json`: `record_media_skip`, `skipped_tags`), and a game under a new file name (`migrate_saves`, `fix_m3us`) |
@@ -288,6 +297,7 @@ modules, in import order (each uses only the ones above it):
 | `romm/compare.py` | Compare with RomM per platform or collection, which backlog games fit now, plays here (from ES) |
 | `romm/plays.py` | what was played on the box, told to RomM (Tell RomM what I play): `play_sync_round()` compares ES's play time of the app's games with the last look (`play-sync.json`) and sends RomM a play session for the growth; a game seen first only sets where it starts from. Run by the app at each connect (`App.play_sync_now`) and by `rb_watch.py` while the app is closed and no game runs, when a gamelist changed (`gamelists_signature()`) |
 | `romm/music.py` | menu music: the sources that pick RomM jukebox tracks (`MUSIC_SOURCES`), the plan under the space cap, and `sync_music()`, which keeps the app's folder in EmulationStation's music folder in step and removes only what it placed; `fetch_music()` and the listening cache for tracks played in the app; `build_music_index()`, `music_groups()`, `music_sorted()` and `music_find()` behind Music's shelves, sort orders and search |
+| `romm/i18n.py` | the app's text in other languages: gettext catalogs in `locale/`, `tr()`, `trn()`, `trc()`, `trv()` and `N_()` (see [Translating](translating.md)) |
 
 The rules (`tests/test_package.py` checks them):
 
@@ -390,8 +400,8 @@ newest 1 MB.
 ## The rbui package
 
 The UI is the `rbui/` package; `rommbrowser.pygame` only puts the app folder
-on `sys.path`, imports it and runs `main()`. The modules, in import order
-(each uses only the ones above it):
+on `sys.path`, imports it and runs `main()`. The modules (each imports only
+ones above it):
 
 | Module | Holds |
 |---|---|
@@ -404,9 +414,10 @@ on `sys.path`, imports it and runs `main()`. The modules, in import order
 | `rbui/sfx.py` | the UI's sounds |
 | `rbui/player.py` | `Player`: the queue of jukebox tracks playing in the app through the mixer's music stream (fetch, play, pause, skip, shuffle); `App.player`, ticked every frame; its screens are in `rbui/screens/jukebox.py` (`JukeboxScreen`, Music's shelves and Browse by; `AlbumWallScreen`, one shelf as a wall; `MusicSearchScreen`; `TracksScreen`, a list with what's playing), menu music's in `rbui/screens/music.py` |
 | `rbui/input.py` | keyboard, game controllers and raw joysticks to actions; Batocera's pad mappings (`es_input.cfg`) handed to SDL before the controllers open |
+| `rbui/widgets/` | what screens compose instead of drawing it themselves: `tiles.py` (the scaled-cover cache `cover_variant`, `cover`, `art`, `cover_tile`, `Shelf`, `mosaic`, `collection_card`), `hero.py` (`game_verb`, `press_verb`: what A does for a game and doing it; `time_ago`, `meta_line`), `chips.py` (`pill_row`, `fill_widths`, `status_chip`, `tag`, `stars`), `factsheet.py` (`facts`, `facts_layout`), `keyboard.py` (the one on-screen `Keyboard` and `text_field`), `layout.py` (a list and its `Panel`: `split`, `list_row`), `spotlight.py` (the Spotlight language: `hero_rect`, `hero_words`, `game_art`, `tab_row`, `SpotShelf`, `places_row`), `rows.py` (the List look of screens without a hero: `spot_row`, `side_title`, `lead_help`), `spotlist.py` (the List look under a compact hero: `spot_row`, `door_row`, `list_message`), `toolpage.py` (the frame of the tool screens: `split`, `head`, `row`, `Side`, `message`), `gamegrid.py` (a list of games' parts: `game_tile`, `game_row`, `letter_rail`, `count_meter`, `search_pill`), `grid.py` (the Collections and Platforms grids under a compact spotlight: `frame`, `layout`, the three looks `set_card`, `set_cover`, `set_row`, `letter_rail`, `door_tile`) |
 | `rbui/modals.py` | menus and dialogs: `ActionMenu`, `ManageMenu`, `Confirm`, `InfoDialog`, `DownloadConfirm` |
-| `rbui/widgets/` | what screens compose instead of drawing it themselves: `tiles.py` (the scaled-cover cache `cover_variant`, `cover`, `art`, `cover_tile`, `Shelf`, `mosaic`, `collection_tile`, `collection_card`), `hero.py` (`verb_button`, `game_verb`, `verb_note`, `backdrop`), `chips.py` (`pill_row`, `fill_widths`, `status_chip`, `tag`, `stars`), `factsheet.py` (`facts`, `facts_layout`), `grid.py` (the Collections and Platforms grids under a compact spotlight: `frame`, `layout`, the three looks `set_card`, `set_cover`, `set_row`, `letter_rail`, `door_tile`) |
-| `rbui/screens/` | the screens, a module per family (`base.py`: `Screen`, `ListScreen`; `box_data.py`: what the On this box screens share; `search.py`: Search, the query as the title over the shared keyboard with RomM's top matches beside it, its results a `GameListScreen` in `games.py`) |
+| `rbui/server.py` | connecting to RomM, shared by Settings and Welcome: the server address, the token, Verify TLS certificate, pairing and the connection check |
+| `rbui/screens/` | the screens, a module per family: `base.py` (`Screen`, `ListScreen`), `home.py` (Home), `platforms.py` (Platforms), `collection.py` (Collections), `gamebrowse.py` (`GameBrowse`, what every list of games shares: the compact hero, the All / On this box / Not here tabs, the letter rail), `games.py` (`GameListScreen`, a platform's games, a collection or search results), `search.py` (Search: the query as the title over the shared keyboard with RomM's top matches beside it), `game.py` (a game's page and its RetroAchievements), `viewer.py` (`ScreenshotViewer`: a game's screenshots full screen), `versions.py` (RomM's other versions of a game), `compare.py` (Compare with RomM), `gamenight.py` (Game night), `backlog.py` (your RomM lists: Backlog, Now playing, Your status), `jukebox.py` (Music's shelves and the tracks playing), `music.py` (menu music), `downloads.py` (Activity), `box.py` (On this box; `box_data.py`: what its screens share), `installed.py` (Games from RomM, Conversions), `space.py` (Free up space, Clean up leftovers), `compress.py`, `bios.py`, `check.py` (Check games), `unseen.py` (games ES can't see), `settings.py`, `themes.py` (the theme picker, Custom), `text_input.py` (a text setting on the shared keyboard), `devicepair.py` (Pair by scanning a code), `welcome.py` (the first-run Welcome), `about.py` (Documentation, Credits), `whatsnew.py` (What's new) |
 | `rbui/startup.py` | start-up chores: the window (`open_display()`: on the GPU, or not), markers, registering with ES, memory budgets, malloc tuning |
 | `rbui/app.py` | the `App` (screen stack, modal, toasts, main loop, background work) and the cover loader |
 
@@ -458,7 +469,7 @@ it in every module that holds it.
 | `rb_finalize.py` | hands game info to EmulationStation through its API once ES is idle: text with `POST /systems/<sys>/games/<id>`, each media file RomM has that ES lacks with `POST .../media/<tag>` (fetched from RomM's assets only, video capped) |
 | `rb_watch.py` | while the app is closed: asks RomM every 30 s for games sent to the box and starts `rb_dl.py` when there is one (Settings: Receive games with the app closed; a Batocera service starts it at boot). It downloads nothing itself |
 | `rb_repair.py` | one-time restore of game info lost after CHD conversion (≤ v0.6.3) |
-| `rb_chd.py` | background conversion worker (CHD, RVZ, squashfs, .zcci, .zar, .wux, .wua) |
+| `rb_chd.py` | background conversion worker (every converter in `rommlib.CONVERTERS`: CHD, RVZ, squashfs, .zcci, .zar and the Xbox 360 launcher, .wux, .wua, PS3 and PS4 folders, block .nsz/.xcz) |
 | `rb_chd_plan.py` | finds games already on the box that could be compressed and queues them (On this box → Compress games already here, or its command line); makes Xbox images bootable |
 | `rb_dl.py` | background downloader (finishes the queue after exit) |
 | `fonts/` | Rubik (SIL Open Font License) |
@@ -473,6 +484,9 @@ it in every module that holds it.
 | `tools/dolphin-tool/` | builds and packages dolphin-tool for Batocera x86_64 and aarch64 (`make.sh`, `package.sh`) |
 | `tools/xbox360-tools/` | builds and packages extract-xiso and zarchive for Batocera x86_64 (`make.sh`, `package.sh`) |
 | `tools/wiiu-tools/` | builds wuatool (Cemu's disc code + ZArchive; also the .wud ↔ .wux container) for x86_64 and, cross-compiled, aarch64, self-tests it on synthetic discs (`mkdisc.py`, `selftest.py`) and packages it (`make.sh <arch>`, `package.sh`) |
+| `tools/i18n.py`, `locale/` | the translations: extract, update, check and compile the gettext catalogs ([Translating](translating.md)) |
+| `tools/formats/` | the format tests on a test box ([Format tests on a test box](#format-tests-on-a-test-box)) |
+| `tools/mock_assets/` | the mock library's art and its credits (`CREDITS.md`) |
 | `tools/settle.py` | tells the screenshot drivers when the app has settled (`SHOOT_SETTLE`) |
 | `tools/build-release.sh`, `tools/install.sh` | build the release zip (`NIGHTLY=…` for a nightly) / the on-box installer |
 | `tools/release.py` | push, nightly and stable releases, screenshots, docs ([Releasing](#releasing)) |

@@ -9,7 +9,7 @@ EmulationStation takes new games, where PS4 system modules go), the page says so
 
 | Page | What's in it |
 |---|---|
-| [Browsing and downloading](browsing-and-downloading.md) | Finding games, other versions of a game, Game night, Backlog, the list menu and its filters, collections, Play now, the download queue, space, download hours, game info |
+| [Browsing and downloading](browsing-and-downloading.md) | Finding games, the game page and its screenshots full screen, other versions of a game, Game night, Backlog, the list menu and its filters, collections, Compare with RomM, Play now, the download queue, space, download hours, game info |
 | [Music](music.md) | RomM soundtracks played in the app, and as EmulationStation's menu music: favourites, playlists, the games on this box, single games, mixes; the space they take |
 | [On this box](on-this-box.md) | The On this box menu: games from RomM, space (freeing it, leftovers), compressing games already here, BIOS files, PS4 system modules and packages, Check games, conversions, game info |
 | [Disc compression](disc-compression.md) | CHD, GameCube/Wii RVZ, making Xbox images bootable, Xbox squashfs, 3DS .zcci, Xbox 360 .zar, Wii U .wux and .wua, safety, converting a library you already have |

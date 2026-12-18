@@ -54,15 +54,16 @@ L/R do, Esc goes back. The letters type there, so **F2** stands in for Y
 
 - In a list of games or files, tap a row to select it, and tap it again to
   open it. While picking, one tap picks or unpicks it. A cover on a shelf
-  (Home, Collections) works the same way: the first tap shows the game or
-  collection in the spotlight at the top, the second opens it.
+  (Home, Collections) or a platform card works the same way: the first tap
+  shows the game, collection or platform in the spotlight at the top, the
+  second opens it (picking platforms: picks it).
 - Tapping the last cover in view on a shelf brings the next one into view
   (and the first one, the one before it), so a finger reaches a whole shelf.
 - A second tap that lands on something the first tap only just opened (a
   dialog's button, a setting in the section you opened) is ignored for a
   moment, so a double tap never deletes or changes anything by itself.
 - Everything else takes one tap: Home's pills (Search, Platforms, Settings…),
-  platform cards, On this box's tabs, Settings' sections and
+  On this box's tabs, Settings' sections and
   rows, menu entries, keyboard keys and dialog buttons.
 - Tap a button in the hint bar to press it, including **Home** and
   **Activity** at its right end.
@@ -96,8 +97,8 @@ Every list moves the same way:
   by name, or to the previous or next system in a list grouped by system.
   Where you land goes to the top of the list. Lists you can sort (a platform's
   games, Free up space, Games from RomM) jump only while sorted by name.
-- The hint bar shows L/R only when the list is longer than a page, and L2/R2
-  only when there's somewhere to jump.
+- The hint bar doesn't show L/R's paging (it keeps LB RB for tabs), and shows
+  L2/R2 only when there's somewhere to jump.
 - **X** opens the list's Actions menu: what you can do with the whole list, its
   sort and filters, and picking. A few lists have just one such action, and
   X does it straight away (the hint bar names it). On game lists and
@@ -145,8 +146,8 @@ tapped.
 | Platforms | Open (picking: pick) | Actions: Game night from this platform, pick several platforms (picking: download the selected platforms) | Search this platform (picking: pick all) | |
 | Collections | Open the collection (or, on RomM's lists, a grouping or your list) | A collection's Actions: open, Compare with RomM, Game night, download the rest, keep on this box, View (Cards, Covers or List) | Search the collection | A–Z |
 | Game lists | A game on the box: Play now; another: its page | Actions: the game's download (or Play now, delete), its page, more like this, Game night, download all (a collection: the rest), view (List, Compact or Covers), filters, sort, show, pick several. L/R: All / On this box / Not here | Search this platform, collection or list | A–Z |
-| A game's page | Download / Play now / Pause / Resume / Retry download, as the hint bar says | Actions: more like this, other versions, view screenshots, Game night, achievements, delete or download again (on the box) | The tab's own: other versions, next screenshot, all achievements | |
-| A game's screenshots, full screen (left/right: previous / next; B: back) | Hide the hints strip | | | |
+| A game's page | Download / Play now / Pause / Resume / Retry download, as the hint bar says | Actions: more like this, other versions, view screenshots, Game night, achievements, its soundtrack, delete or download again (on the box) | The tab's own: other versions, next screenshot, all achievements | |
+| A game's screenshots, full screen (left/right: previous / next; B: back) | Hide the hint strip (or show it again) | | | |
 | Game night | The pick's page | Actions: players, only what's on this box | Roll again | |
 | Compare with RomM | Get RomM's copy / the newer one | Actions | Filter | |
 | Backlog | A game on the box: Play now; another: its page | Actions: download my backlog, the game's page, free up space, view, show. L/R: All / On this box / Not here | Find a game in the list | |

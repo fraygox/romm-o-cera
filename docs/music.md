@@ -25,7 +25,8 @@ Then, top to bottom:
 
 - **Your lists:** your RomM favourites and playlists (with a token that may
   read them, [below](#favourites-and-playlists-need-a-token-that-may-read-them))
-  and the mixes you saved, each shown by the covers its tracks are from.
+  and the mixes you saved, each shown by the covers its tracks are from, with
+  its name under them.
 - **Recently added** (once RomM has more than 14 soundtracks) and **On this
   box**, the soundtracks of the games you've downloaded.
 - One shelf for each group, covers side by side, with how many it holds. A game
@@ -36,9 +37,10 @@ Then, top to bottom:
 The column on the right shows what's focused: its cover, who it's by, how long
 it is and its first tracks. **A** opens it and **X** plays it at once.
 
-**Y** on a shelf shows all of it as a wall. There **Y** changes the order (by
-name, newest in RomM, longest, oldest game), **L2** and **R2** jump to the
-next letter while it's in name order, and **L** and **R** go a screenful.
+**Y** on a shelf of soundtracks shows all of it as a wall. There **Y**
+changes the order (by name, newest in RomM, longest, oldest game), **L2** and
+**R2** jump to the next letter while it's in name order, and **L** and **R**
+go a screenful.
 
 **Search** finds soundtracks by the game's name, composers, and tracks by
 their title, artist or album. A soundtrack opens, a composer shows everything
@@ -146,7 +148,7 @@ values with a track count beside each; tick as many as you like.
 - The line at the top counts what fits as you go.
 - A mix is a question, not a list: soundtracks added to RomM later that fit
   arrive by themselves.
-- A mix is named after what you picked unless you name it. On the Music
+- A mix is named after what you picked unless you name it. On the Menu music
   screen, **Y** on a mix changes or deletes it.
 
 Mixes are saved on the box, not in RomM.
