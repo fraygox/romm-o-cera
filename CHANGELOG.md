@@ -3,6 +3,30 @@
 Every stable release. Nightly builds: the commits on main since the last one.
 Releases up to v0.8.0: [GitHub Releases](https://github.com/fraygox/romm-o-cera/releases).
 
+## v0.21.2 (2026-12-19)
+
+Best rated first, and 3DS and PS3 games installed into their emulators
+
+### What moved
+- **A PSN game or a 3DS `.cia` the app installs no longer keeps its installer.** Once the game is installed and checked, the package or `.cia` the app downloaded is deleted, so the game takes its space once. **Download again** fetches it anew.
+
+### Features
+- **feat:** A platform's list and Recently added can be sorted **Best rated first**, by RomM's rating, with games that have no rating at the end.
+- **feat:** A 3DS game kept as a decrypted `.cia` is installed by Azahar as soon as it's downloaded, with no window and nothing to press, and starts from EmulationStation. Its update and DLC `.cia` files in RomM can come with it, or later from the game's Actions (**Get its update and DLC**), also for a game kept as a cartridge image. Settings › Downloads › Install 3DS .cia games turns it off.
+- **feat:** On Batocera 44, a PSN game kept as a package is installed into RPCS3 when it's downloaded and gets the file EmulationStation starts it by. A PS3 game's update and DLC in RomM can come with it or later from its Actions: updates oldest first, then the DLC. Settings › Downloads › Install PS3 packages turns it off; on Batocera 43.1 they are shown on the game's page as before.
+
+### Fixes
+- **fix:** A `.psn` or `.xbox360` file you made yourself for a game is used to start it and is no longer deleted with the game.
+- **fix:** A game can't be deleted while another is being played: the app says to try again once it's closed.
+
+### Good to know
+- Nothing is installed while a game is running. A game that arrives then, or whose install was stopped, is installed once the app is open and no game is running; until then Activity shows it as not playable yet, and other downloads carry on.
+- The app never installs over a game, update or DLC you installed in Azahar or RPCS3 yourself, never puts an older update over a newer one, and deleting a game removes only what the app's install made. Saves are kept.
+- An installed PSN game shows the size RPCS3 holds of it, on its page, in the delete prompt and in the lists of what's on the box.
+- Installing needs room for the installer and the installed game for a moment. A game installed by an earlier nightly has its leftover installer deleted the next time the app starts.
+- 3DS: only the newest update is installed. A game's DLC is expected as one `.cia`; if RomM has several `.cia` files for the same DLC, only one of them is installed.
+- An encrypted `.cia` can't be installed: Azahar takes decrypted ones only.
+
 ## v0.21.1 (2026-12-18)
 
 Game ratings from RomM, and what's on this box counted ahead
