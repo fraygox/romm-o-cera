@@ -181,6 +181,29 @@ def test_an_installed_psn_package_goes_and_the_game_is_still_on_this_box(rpcs3):
     assert ps3._store() == {}
 
 
+def test_deleting_a_3ds_game_says_what_it_frees_once(box):
+    body = n3ds.build_cia()
+    d, j, sysdir = n3ds._download(body)
+    rom, lib = n3ds._rom(body), rommlib.Library()
+    link = os.path.join(sysdir, LINK)
+    assert os.stat(link).st_nlink == 2                    # the file that starts it is Azahar's own, under a second name
+    held = sum(os.path.getsize(p) for p in rommlib._azahar._az_load()[str(rom["id"])]["files"])   # the title, its ticket
+    assert os.path.getsize(link) < held
+    assert lib.uninstall(rom, "3ds")[1] == held           # not that file counted under both names
+
+
+def test_nothing_is_deleted_while_a_game_is_being_played(box, monkeypatch):
+    body = n3ds.build_cia()
+    d, j, sysdir = n3ds._download(body)
+    rom, lib = n3ds._rom(body), rommlib.Library()
+    monkeypatch.setattr(rommlib._es, "es_running_game", lambda *a, **k: "/userdata/roms/nes/Lorem.nes")
+    with pytest.raises(rommlib.GameBusy, match="A game is running"):
+        lib.uninstall(rom, "3ds")
+    assert os.path.exists(os.path.join(sysdir, LINK)) and lib.is_installed(rom, "3ds")
+    monkeypatch.setattr(rommlib._es, "es_running_game", lambda *a, **k: None)      # ES can't be asked: not refused
+    assert lib.uninstall(rom, "3ds")[0]
+
+
 def test_a_psn_games_size_is_what_rpcs3_holds_of_it(rpcs3):
     d, j, sysdir, rom = ps3._download({"Lorem.pkg": ps3.GAME})
     launcher = os.path.join(sysdir, "Lorem.psn")

@@ -502,7 +502,27 @@ NOT_OURS = _i18n.N_("%s wasn't downloaded by RomM-o-Cera, or was changed since, 
 
 
 class GameBusy(_core.RommError):
-    """The game can't be deleted now (its conversion is queued or running)."""
+    """The game can't be deleted now (its conversion is queued or running, or a game is being played)."""
+
+
+def not_while_playing():
+    """Refuse (GameBusy) while EmulationStation runs a game: its emulator may have the very files
+    open, or hold what was installed into it. The app itself counts as no game; ES not answering
+    doesn't refuse."""
+    if _es.es_running_game():
+        raise GameBusy(_i18n.tr("A game is running: try again once it's closed"))
+
+
+def _freed_by(p):
+    """What deleting p gives back: its size, but nothing for a file that has another name
+    elsewhere (a 3DS game's .app is Azahar's own file: the space goes when that one does)."""
+    try:
+        st = os.lstat(p)
+    except OSError:
+        return 0
+    if stat.S_ISREG(st.st_mode):
+        return st.st_size if st.st_nlink <= 1 else 0
+    return _core.path_size(p)
 
 
 class UninstallIncomplete(_es.DeleteIncomplete):
@@ -1535,6 +1555,7 @@ class Library:
         queue their gamelist entries for removal and drop its record. Refused (GameBusy) while its conversion is queued or running. A
         file that won't go doesn't stop the rest: the record keeps what's left
         and UninstallIncomplete says what that is."""
+        not_while_playing()
         sysdir = os.path.join(_core.ROMS_ROOT, system)
         with self.lock:
             self._reload()
@@ -1579,7 +1600,7 @@ class Library:
         if not paths:                            # (all in it is the other game's, or nothing says it's this one's)
             raise NotDownloadedHere(_i18n.trv(NOT_OURS) % (rom.get("name") or rom.get("fs_name")))
         for p in paths:
-            size = _core.path_size(p)
+            size = _freed_by(p)
             try:
                 if os.path.isdir(p) and not os.path.islink(p) and os.path.normpath(p) not in owned:
                     remove_owned_in(p, owned)      # a plain folder: only the files the app put in it
