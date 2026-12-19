@@ -816,7 +816,8 @@ def _install_ps3(rom, paths, base, stop, paused, room):
 def install_3ds(rom, paths, exe, game=None, check=None, room=None):
     """Have Azahar install the game's fetched update and DLC .cia files among paths, each deleted once
     it's in. Only an update (title 0004000e...) or DLC (0004008c...) of this very game (game: its title
-    id, when it's known), decrypted, and never over a title Azahar holds that the app didn't install.
+    id; when that can't be told nothing is installed, as one of them could be another game's that RomM
+    files under this one), decrypted, and never over a title Azahar holds that the app didn't install.
     Azahar replaces a title by whichever .cia it's given, so of several for one title only the newest
     goes in (by the version in each, then the biggest), and never over a newer one the app installed
     before: the others are left out and deleted, the title standing for them too.
@@ -824,10 +825,13 @@ def install_3ds(rom, paths, exe, game=None, check=None, room=None):
     room(path) raises AzaharError when there's no space to install it.
     Returns (the titles installed, [(path, why it wasn't installed)])."""
     titles, failed, groups = [], [], {}
+    if not game:                                  # they stay as they came, and it's said
+        why = _i18n.tr("can't read it (%s)") % (rom.get("fs_name") or rom.get("name") or "")
+        return titles, [(p, why) for p in sorted(paths)]
     for p in sorted(paths):
         info = _azahar.cia_info(p)
         if info is None or info["title"][:8] not in (_azahar.AZAHAR_UPDATE, _azahar.AZAHAR_DLC) \
-                or (game and info["title"][8:] != game[8:]):
+                or info["title"][8:] != game[8:]:
             failed.append((p, _i18n.tr("isn't an update or an add-on")))
         else:
             groups.setdefault(info["title"], []).append((info["version"], os.path.getsize(p), p, info))

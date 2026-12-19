@@ -232,6 +232,18 @@ def test_an_update_or_dlc_of_another_game_is_refused(box, game):
     assert not rommlib.extras_on_box(rom, rommlib.romm_extra_files(rom, "3ds", d.cfg), "3ds")
 
 
+def test_for_a_game_whose_title_cant_be_read_nothing_is_installed_and_the_files_are_kept(box):
+    name = "Lorem Ipsum (World).3ds"                     # (not a game file Azahar's title can be read from)
+    extras = [("update", UP_NAME, update(title="0004000e0bcfff00")), ("dlc", DLC_NAME, dlc())]
+    rom, bodies = _rom(b"junk" * 500, extras, name=name)
+    d, j = _get(rom, bodies, cfg={"z3ds": False})
+    assert j.state == rommlib.Job.DONE and j.message == "Ready to play, but %s stays packed: can't read it (%s)" % (DLC_NAME, name)
+    assert box.order == [] and _titles() == {}           # neither another game's update nor what may be its own
+    assert _waiting() == sorted([UP_NAME, DLC_NAME]) and rommlib._azahar._az_load() == {}
+    d.library.uninstall({"id": 7, "fs_name": name}, "3ds")
+    assert _titles() == {} and _waiting() == []
+
+
 def test_a_cia_thats_a_game_is_not_installed_as_an_update(box):
     rom, bodies = _rom(GAME, [("update", UP_NAME, n3ds.build_cia(title="00040000" + LOW, content="0000000b"))])
     d, j = _get(rom, bodies)
