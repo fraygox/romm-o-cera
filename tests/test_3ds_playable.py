@@ -1,6 +1,7 @@
 """3DS games ES can't start as they are: an encrypted dump (Azahar plays decrypted ones only)
 and a .cia (an installer: Azahar installs it, then the game opens from its own list). Their
-update and DLC in RomM are shown on the game's page, not fetched."""
+update and DLC in RomM are shown on the game's page, not fetched, where Azahar can't install them
+(tests/test_3ds_extras.py has where it can)."""
 import os
 
 import rommlib
@@ -73,7 +74,7 @@ def test_a_cia_must_be_installed_and_an_encrypted_one_cannot(isolated):
     assert rommlib.cia_encrypted(bad) is False
 
 
-def test_3ds_update_and_dlc_are_shown_not_fetched():
+def test_3ds_update_and_dlc_are_shown_not_fetched_where_azahar_cant_install_them():
     rom = {"files": [{"id": 1, "file_name": "Lorem.3ds", "category": "game"},
                      {"id": 2, "file_name": "Lorem v1.2.cia", "category": "update", "file_size_bytes": 10},
                      {"id": 3, "file_name": "Lorem Pack.cia", "category": "DLC", "file_size_bytes": 5}]}

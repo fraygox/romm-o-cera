@@ -962,7 +962,8 @@ class DownloadConfirm(Confirm):
                     self.body = about + self._body(rom, system, st)
             app.bg(lambda: rommlib.zip_listing(app.api, rom, system), listed, lambda e: None)
         if system in rommlib.EXTRAS_SYSTEMS and st[0] != "installed" and replace is None and (
-                system not in rommlib.PS3_SYSTEMS or (app.cfg["ps3_install"] and rommlib.rpcs3_ready())):
+                system not in rommlib.PS3_SYSTEMS or (app.cfg["ps3_install"] and rommlib.rpcs3_ready())) and (
+                system not in rommlib.N3DS_SYSTEMS or rommlib.n3ds_ready(app.cfg)):
             # a Switch game's update and DLC (a PS4 .zar game's DLC) in RomM: offered beside the game, as a disc set's discs are
             self.pending = True
             self.body = _("Looking for its update and DLC in RomM…")

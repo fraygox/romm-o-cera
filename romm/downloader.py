@@ -2159,7 +2159,22 @@ class Downloader:
                 if failed:                         # the file stays, recorded: Remove takes it
                     warn = warn or _i18n.tr("%(file)s stays packed: %(why)s") % {
                         "file": os.path.basename(failed[0][0]), "why": failed[0][1]}
-        for p in ([] if ps3 else j.extras_wrote):
+        n3ds = j.system in _extras.N3DS_SYSTEMS
+        if n3ds:                                   # Azahar installs them, as it does the game's .cia (extras.install_3ds)
+            waiting = [p for p in j.extras_wrote if os.path.isfile(p) and _core._inside(p, _extras.n3ds_root())]
+            if waiting:
+                j.message = _i18n.tr("Installing its update and DLC through Azahar")
+                try:
+                    with _install_lock:
+                        failed = self._n3ds_install(j, waiting)[1]
+                except (InstallLater, Cancelled) as e:     # they stay, recorded, and wait (install_pending)
+                    _core.log("install %s: its update and DLC wait (%s)" % (j.name, e or "stopped"))
+                    _pending_note(j.rom, j.system)
+                    failed = []
+                if failed:                         # the file stays, recorded: Remove takes it
+                    warn = warn or _i18n.tr("%(file)s stays packed: %(why)s") % {
+                        "file": os.path.basename(failed[0][0]), "why": failed[0][1]}
+        for p in ([] if ps3 or n3ds else j.extras_wrote):
             if j.system in _extras.X360_SYSTEMS:
                 if not (os.path.isfile(p) and _core._inside(p, _extras.x360_root())):
                     continue                       # unpacked already
@@ -2614,6 +2629,42 @@ class Downloader:
         playing()
         return _extras.install_ps3(j.rom, paths, base=base, stop=stop, paused=playing, room=room)
 
+    def _n3ds_install(self, j, paths):
+        """extras.install_3ds for the job's fetched update and DLC .cia files: stopped by its cancel and
+        by the app closing (Cancelled), never while a game runs or Azahar is open (InstallLater: what's
+        left waits), and each only with room for the copy Azahar makes of it beside the reserve."""
+        def check():
+            if j.cancel.is_set() or self._closed:
+                raise Cancelled()
+            busy = _azahar.azahar_busy()
+            if busy:
+                raise InstallLater(busy)
+
+        def room(p):
+            size = os.path.getsize(p)
+            need = size + (_config.keep_free_bytes(self.cfg) or space_margin(size))
+            there = _azahar.azahar_titles()
+            while not os.path.isdir(there) and there != os.path.dirname(there):
+                there = os.path.dirname(there)
+            free = self._free_bytes(there)
+            if free < need:
+                raise _azahar.AzaharError(_i18n.tr("%s more room is needed to install it") % _core.human_size(need - free))
+        exe = _azahar.azahar_path()
+        if not exe:
+            return [], []                      # (Azahar went since they were fetched: they stay as they are)
+        check()
+        # the game's own title id, from its files here: an update or DLC of another game isn't installed
+        rec, game = self.library.snapshot().get(str(j.rom["id"])) or {}, _azahar.azahar_game(j.rom)
+        for r in rec.get("paths") or []:
+            for f in ([os.path.join(r, n) for n in sorted(os.listdir(r))] if os.path.isdir(r) else [r]):
+                title = _azahar.n3ds_title(f) if os.path.isfile(f) else None
+                game = game or (title if title and title[:8] == _azahar.AZAHAR_GAME else None)
+        was, j.moving = j.moving, True         # (a hand-over waits for it, as for files moving into place)
+        try:
+            return _extras.install_3ds(j.rom, paths, exe, game=game, check=check, room=room)
+        finally:
+            j.moving = was
+
     def _psn_games(self, j, results):
         """A PSN game (a .pkg directly in roms/ps3, or a folder there holding packages and nothing ES
         lists) is installed into RPCS3 (Install PS3 packages, Batocera 44) and gets the ".psn" file
@@ -2846,7 +2897,7 @@ class Downloader:
         return done
 
     def _install_waiting(self, j):
-        """install_pending for one game: the game itself when it's recorded, then (PS3) its fetched
+        """install_pending for one game: the game itself when it's recorded, then (PS3, 3DS) its fetched
         update and DLC that are still packages. False when it still waits."""
         rid = str(j.rom["id"])
         if j.system not in INSTALL_SYSTEMS:
@@ -2858,12 +2909,16 @@ class Downloader:
             if isinstance(rec, dict) and rec.get("system") == j.system:
                 results = [p for p in rec.get("paths") or [] if isinstance(p, str) and os.path.lexists(p)]
                 out, warn = self._install_game(j, results, listed=True)
+            failed = []
             if j.system in _extras.PS3_SYSTEMS and _config.config_value(self.cfg, "ps3_install") and _rpcs3.rpcs3_ready():
                 waiting = [p for p in _extras.extras_here(j.rom) if os.path.isfile(p) and _core._inside(p, _extras.ps3_root())]
                 failed = self._ps3_install(j, waiting, False)[1] if waiting else []
-                if failed:
-                    warn = warn or _i18n.tr("%(file)s stays packed: %(why)s") % {
-                        "file": os.path.basename(failed[0][0]), "why": failed[0][1]}
+            if j.system in _extras.N3DS_SYSTEMS and _extras.n3ds_ready(self.cfg):
+                waiting = [p for p in _extras.extras_here(j.rom) if os.path.isfile(p) and _core._inside(p, _extras.n3ds_root())]
+                failed = self._n3ds_install(j, waiting)[1] if waiting else []
+            if failed:
+                warn = warn or _i18n.tr("%(file)s stays packed: %(why)s") % {
+                    "file": os.path.basename(failed[0][0]), "why": failed[0][1]}
         except (InstallLater, Cancelled) as e:
             said = self.__dict__.setdefault("_install_said", {})
             if said.get(rid) != str(e):        # (once per reason: it's tried every INSTALL_EVERY s)

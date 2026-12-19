@@ -360,12 +360,13 @@ The other buttons:
   [Music](music.md#from-a-games-page)), and for a game on the box Delete and
   Download again (for one put here another way, the confirm says it wasn't
   downloaded by RomM-o-Cera and lists the files that go or get replaced). A
-  Switch, Xbox 360 or PS3 game on the box whose update and DLC RomM has (or a PS4
+  Switch, Xbox 360, PS3 or 3DS game on the box whose update and DLC RomM has (or a PS4
   `.zar` game whose DLC it has) also gets **Get its update and DLC** and, once
   they're here, **Remove its update and DLC** (see
   [Switch updates and DLC](#switch-updates-and-dlc),
-  [Xbox 360 games](#xbox-360-games) and
-  [PS3 games](ps3.md#game-folders-psn-games-updates-and-dlc); for a PS4 game,
+  [Xbox 360 games](#xbox-360-games),
+  [PS3 games](ps3.md#game-folders-psn-games-updates-and-dlc) and
+  [3DS games](#3ds-games); for a PS4 game,
   **Get its DLC** and **Remove its DLC**).
 - **Y** opens the game's other versions, when RomM has any (see below), on
   About and Notes.
@@ -698,11 +699,49 @@ Two kinds never play, and Activity shows their download as **Not playable**:
 - **An encrypted dump** doesn't start: Azahar runs decrypted ones only and
   takes no keys for them. Decrypt it on your own 3DS first.
 
-RomM keeps a 3DS game's update and DLC (`.cia` files in its `update/` and
-`dlc/` folders) on the server: the game's page lists them ("Update & DLC:
-Update and 2 DLC · 300.0 MB · in RomM: install them through Azahar"). The app
-doesn't fetch or install those: they are installed through Azahar by hand, the
-way a `.cia` game is.
+**A game's update and DLC** that RomM keeps as `.cia` files in its `update/`
+and `dlc/` folders are installed through Azahar too, with the same setting
+(**Install 3DS .cia games**), whether the game itself is a `.cia` or a
+cartridge image (`.3ds`, `.cci`, `.zcci`): Azahar finds a game's installed
+update and DLC by its title id, however the game was started. The game's
+page lists them ("Update & DLC: Update and 2 DLC · 300.0 MB"), the download
+prompt asks whether to bring them along, a game already here has **Get its
+update and DLC** in its Actions, and **Updates and DLC with many games**
+(Settings) decides for games downloaded as one of many.
+
+- Each `.cia` is fetched to `saves/3ds/dlc-packages`, installed by Azahar
+  (after the game: the update, then the DLC) and deleted once it's in. The
+  update lands in Azahar's `title/0004000e/<id>` and the DLC in
+  `title/0004008c/<id>`, under `saves/3ds/azahar-emu/sdmc`.
+- Which update: an update holds everything the ones before it did, so only
+  the newest is installed. When every update's file name gives a version of
+  its own ("(v1.2.0)", "[v2080]"), only the newest is fetched; otherwise all
+  are fetched, the newest by the version inside each `.cia` is installed, and
+  the others are deleted. An older update is never installed over a newer one
+  the app installed earlier. Azahar keeps one DLC title per game, and a
+  second `.cia` for it would replace the first, so of several DLC files with
+  the same title id only the newest (then the biggest) is installed; RomM
+  should hold one DLC `.cia` with all of a game's DLC in it.
+- Only an update or DLC of that very game is installed. A `.cia` whose title
+  id belongs to another game, or that is a game itself, stays where it was
+  fetched and the download says "stays packed: isn't an update or an
+  add-on".
+- An update or DLC that's in Azahar already and wasn't installed by the app
+  (you installed it by hand, whatever its version) is never installed over:
+  "stays packed: is in Azahar already (title/0004000e/…)". An encrypted
+  `.cia`, one Azahar refuses, or one there's no room to install is kept the
+  same way, with the reason; **Get its update and DLC** tries again.
+- Nothing is installed while a game is running or Azahar is open: the `.cia`
+  files wait and are installed once the game has ended and RomM-o-Cera is
+  open, like a game's own `.cia`.
+- **Remove its update and DLC**, and deleting the game, remove exactly the
+  files those installs made (and any `.cia` still waiting). The game's saves
+  and extra data stay, and so does anything you installed in Azahar yourself.
+
+Where they aren't installed for you (the setting is off, or a Batocera
+before 44), the page only lists them ("in RomM: install them through
+Azahar"), and they are installed through Azahar by hand, the way a `.cia`
+game is.
 
 ### Xbox 360 games
 

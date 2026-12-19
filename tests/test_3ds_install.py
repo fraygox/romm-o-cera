@@ -51,7 +51,7 @@ print("Installed CIA successfully.")
 ''' % sys.executable
 
 
-def build_cia(body=b"NCCH" * 200, title=TITLE, content=CONTENT, encrypted=False):
+def build_cia(body=b"NCCH" * 200, title=TITLE, content=CONTENT, encrypted=False, version=0):
     """A CIA as far as its header and TMD go: one content, RSA-2048 signed TMD."""
     up = lambda n: (n + 63) // 64 * 64                      # noqa: E731
     hdr, cert, tik = 0x2020, 0xA00, 0x350
@@ -59,6 +59,7 @@ def build_cia(body=b"NCCH" * 200, title=TITLE, content=CONTENT, encrypted=False)
     tmd = bytearray(chunks + 0x30)
     tmd[0:4] = (0x10004).to_bytes(4, "big")
     tmd[0x140 + 0x4C:0x140 + 0x54] = bytes.fromhex(title)
+    tmd[0x140 + 0x9C:0x140 + 0x9E] = version.to_bytes(2, "big")
     tmd[0x140 + 0x9E:0x140 + 0xA0] = (1).to_bytes(2, "big")
     tmd[chunks:chunks + 4] = bytes.fromhex(content)
     tmd[chunks + 6:chunks + 8] = (1 if encrypted else 0).to_bytes(2, "big")

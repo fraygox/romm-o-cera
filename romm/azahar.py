@@ -14,7 +14,14 @@ second copy, and inside roms/3ds like any game file): that is what ES starts. It
 saves on one drive that can hold hard links (ext4, btrfs; not exFAT); elsewhere nothing is
 installed. Deleting the game takes the link with it (the library's own file) and exactly the
 files this install made (azahar_remove); the title's saves (its data folder, beside content) are
-never touched."""
+never touched.
+
+A game's update and DLC are .cia files too, each a title of its own beside the game's: the update
+title/0004000e/<the game's id low>, the DLC title/0004008c/<the same>. Azahar installs them the same
+way, and uses them for the game however it was started (a cartridge image too: by its title id). It
+installs an older update over a newer one without asking, and a second .cia of a title replaces the
+first, so the app picks (romm/extras.py install_3ds). Each is recorded apart from the game
+("<rom id>:<title id>" in azahar.json), with the .cia files it came from."""
 import json
 import os
 import re
@@ -25,7 +32,8 @@ import threading
 from . import core as _core, es as _es, pkg as _pkg
 
 AZAHAR_APP_EXT = ".app"                 # what ES lists and Azahar boots: an installed title's content
-AZAHAR_GAME = "00040000"                # the title id's high half of a game (an update: 0004000e, DLC: 0004008c)
+AZAHAR_GAME = "00040000"                # the title id's high half of a game
+AZAHAR_UPDATE, AZAHAR_DLC = "0004000e", "0004008c"     # ... of its update, and of its DLC
 AZAHAR_TIMEOUT = 3600                   # seconds: an install is a copy (1.5 GB took 4 s on a test box)
 _az_lock = threading.RLock()
 
@@ -43,6 +51,18 @@ def azahar_path():
     return shutil.which("azahar")
 
 
+_LISTED = {}          # es_systems.cfg in use -> ES lists .app for 3DS, read once
+
+
+def azahar_ready():
+    """True where the app has Azahar install .cia files: Azahar is on the box, and ES lists the
+    .app an installed game starts by (Batocera 44)."""
+    src = os.environ.get("ROMM_BROWSER_ES_SYSTEMS", "")
+    if src not in _LISTED:
+        _LISTED[src] = AZAHAR_APP_EXT in (_es.load_es_systems().get("3ds") or ())
+    return _LISTED[src] and bool(azahar_path())
+
+
 def azahar_home():
     return os.path.join(_core.SAVES_ROOT, "3ds", "azahar-emu")
 
@@ -56,10 +76,27 @@ def azahar_tickets():
     return os.path.join(azahar_home(), "nand", "dbs", "ticket.db")
 
 
-def cia_title(path):
-    """(title id, main content id) of a .cia, as lower-case hex (16 and 8 digits), from its TMD:
-    where Azahar installs it (title/<first 8>/<last 8>/content) and the .app it boots (the content
-    with index 0). None when the file can't be read as a CIA."""
+def _tmd(t):
+    """{"title", "main", "version", "encrypted"} of a TMD's bytes, None when they aren't one."""
+    sig = {0x10003: 0x200, 0x10004: 0x100, 0x10005: 0x3C}.get(int.from_bytes(t[:4], "big"))
+    if sig is None:
+        return None
+    hdr = 4 + sig + (-(4 + sig)) % 0x40                       # the TMD's header, after its signature
+    count, chunks = int.from_bytes(t[hdr + 0x9E:hdr + 0xA0], "big"), hdr + 0xC4 + 64 * 0x24
+    recs = [t[chunks + i * 0x30:chunks + i * 0x30 + 8] for i in range(count)]
+    recs = [r for r in recs if len(r) == 8]
+    if len(t) < hdr + 0xA0 or not recs:
+        return None
+    main = next((r for r in recs if r[4:6] == b"\0\0"), recs[0])
+    return {"title": t[hdr + 0x4C:hdr + 0x54].hex(), "main": main[:4].hex(),
+            "version": int.from_bytes(t[hdr + 0x9C:hdr + 0x9E], "big"),
+            "encrypted": any(r[7] & 0x01 for r in recs)}       # content type bit 0
+
+
+def cia_info(path):
+    """What a .cia's TMD says of it: {"title": its title id (16 hex digits, lower case), "main": the
+    id of its main content (8), "version": the title's version (a number that grows with each
+    update), "encrypted": its contents are}. None when the file can't be read as a CIA."""
     def up(n):
         return (n + 63) // 64 * 64
     try:
@@ -70,17 +107,59 @@ def cia_title(path):
             t = f.read(min(tmd, 1 << 20))
     except OSError:
         return None
-    sig = {0x10003: 0x200, 0x10004: 0x100, 0x10005: 0x3C}.get(int.from_bytes(t[:4], "big"))
-    if len(h) < 0x20 or sig is None:
+    return _tmd(t) if len(h) == 0x20 else None
+
+
+def cia_title(path):
+    """(title id, main content id) of a .cia, as lower-case hex (16 and 8 digits), from its TMD:
+    where Azahar installs it (title/<first 8>/<last 8>/content) and the .app it boots (the content
+    with index 0). None when the file can't be read as a CIA."""
+    info = cia_info(path)
+    return (info["title"], info["main"]) if info else None
+
+
+def n3ds_title(path):
+    """The title id (16 hex digits, lower case) of a 3DS game file: a .cia's, a cartridge image's or
+    an installed title's .app (.3ds, .cci, .cxi: its program id), a compressed one's (.zcci, .zcxi: what
+    its header notes of the original). None when it can't be told."""
+    info = cia_info(path)
+    if info:
+        return info["title"]
+    try:
+        with open(path, "rb") as f:
+            h = f.read(0x200)
+            if h[:4] == b"Z3DS":                                # its metadata: (1, key length, value length, key, value)...
+                f.seek(int.from_bytes(h[0x0A:0x0C], "little"))
+                md, at = f.read(min(int.from_bytes(h[0x0C:0x10], "little"), 1 << 16)), 1
+                while at + 4 <= len(md) and md[at] == 1:
+                    klen, vlen = md[at + 1], int.from_bytes(md[at + 2:at + 4], "little")
+                    key, val = md[at + 4:at + 4 + klen], md[at + 4 + klen:at + 4 + klen + vlen]
+                    if key == b"titleinfo" and len(val) >= 8:
+                        return val[:8][::-1].hex()
+                    at += 4 + klen + vlen
+                return None
+            if h[0x100:0x104] == b"NCSD":
+                f.seek(int.from_bytes(h[0x120:0x124], "little") * 0x200)    # partition 0: the game
+                h = f.read(0x200)
+    except OSError:
         return None
-    hdr = 4 + sig + (-(4 + sig)) % 0x40                       # the TMD's header, after its signature
-    count, chunks = int.from_bytes(t[hdr + 0x9E:hdr + 0xA0], "big"), hdr + 0xC4 + 64 * 0x24
-    recs = [t[chunks + i * 0x30:chunks + i * 0x30 + 8] for i in range(count)]
-    recs = [r for r in recs if len(r) == 8]
-    if len(t) < hdr + 0x54 or not recs:
-        return None
-    main = next((r for r in recs if r[4:6] == b"\0\0"), recs[0])
-    return t[hdr + 0x4C:hdr + 0x54].hex(), main[:4].hex()
+    return h[0x118:0x120][::-1].hex() if len(h) == 0x200 and h[0x100:0x104] == b"NCCH" else None
+
+
+def azahar_version(title):
+    """The version of the title Azahar holds (its TMD's, the newest when an install left two), None
+    when it holds none that can be read."""
+    found = []
+    for p in _az_walk(azahar_content(title)):
+        if p.lower().endswith(".tmd"):
+            try:
+                with open(p, "rb") as f:
+                    info = _tmd(f.read(1 << 20))
+            except OSError:
+                continue
+            if info:
+                found.append(info["version"])
+    return max(found, default=None)
 
 
 def azahar_content(title):
@@ -206,6 +285,12 @@ def azahar_installed(rom):
     return sorted(p for p, sig in (rec.get("files") or {}).items() if _az_ours(p, sig))
 
 
+def azahar_game(rom):
+    """The title id of the game the app had Azahar install for rom, None when it installed none."""
+    title = (_az_load().get(str(rom["id"])) or {}).get("title")
+    return title if isinstance(title, str) and re.fullmatch(r"[0-9a-f]{16}", title) else None
+
+
 def _az_cut_off(rec):
     """The files that were in the title's place before an install of the app's that never ended (the
     app was killed while Azahar ran: the record still says "installing"), None when there's none.
@@ -216,11 +301,16 @@ def _az_cut_off(rec):
     return {p for p in rec["installing"] if isinstance(p, str)}
 
 
-def azahar_theirs(rom, title):
+def _az_key(rom, title, extra):
+    """The record of a game's own title (its rom id), or of one of its update and DLC titles."""
+    return "%s:%s" % (rom["id"], title) if extra else str(rom["id"])
+
+
+def azahar_theirs(rom, title, extra=False):
     """True when Azahar holds content for the title that isn't the app's own install of this game
     (it's never installed over): a file of another's, or one changed since. What an install of this
-    game left when it was cut off is the app's."""
-    rec = _az_load().get(str(rom["id"])) or {}
+    game left when it was cut off is the app's. extra: the title is the game's update or DLC."""
+    rec = _az_load().get(_az_key(rom, title, extra)) or {}
     had = _az_walk(azahar_content(title))
     if rec.get("title") != title:
         return bool(had)
@@ -290,15 +380,18 @@ def _az_drop(files, dirs):
     return freed
 
 
-def azahar_install(rom, cia, exe, info):
+def azahar_install(rom, cia, exe, info, extra=False):
     """Have Azahar install the decrypted game .cia for the game rom, and record every file and
     folder that made (azahar.json). Never over a title whose content isn't all the app's own
     install of this game (AzaharTheirs). A failed install leaves nothing of its own behind
     (AzaharError says why, in Azahar's own words). Before Azahar starts, the record says an install
     is under way and what was there before it: when the app goes away meanwhile, what Azahar left is
     known as the app's, and the next install (or deleting the game) takes exactly that away first.
-    info: cia_title(cia). The caller sees to it that no game runs. Returns the .app ES starts."""
-    rid, title = str(rom["id"]), info[0]
+    info: cia_title(cia). extra: the .cia is the game's update or DLC, a title of its own with a
+    record of its own, which also notes the .cia it came from ("from": azahar_extra_has).
+    The caller sees to it that no game runs. Returns the .app ES starts."""
+    title = info[0]
+    rid = _az_key(rom, title, extra)
     content, main = azahar_content(title), azahar_app(info)
     with _az_lock:
         got = _az_load()
@@ -321,7 +414,7 @@ def azahar_install(rom, cia, exe, info):
         try:
             rc, said = _az_run(exe, cia)
             after = _az_walk(content) | _az_tiks(title)
-            if rc != 0 or not os.path.isfile(main):
+            if rc != 0 or not (any(p.lower().endswith(".tmd") for p in after) if extra else os.path.isfile(main)):
                 why = said.split("Failed to install CIA:")[-1].strip().rstrip(".") if rc else ""
                 raise AzaharError(why or "exit code %d" % rc)
         except AzaharError:
@@ -331,16 +424,56 @@ def azahar_install(rom, cia, exe, info):
         files = {p: _az_sig(p) for p in after if p not in before or p in mine}
         got = _az_load()
         got[rid] = {"name": rom.get("name"), "title": title, "files": files, "dirs": sorted(set(dirs))}
+        if extra:
+            got[rid]["from"] = sorted(set(rec.get("from") or []) | {os.path.normpath(cia)})
         _core.atomic_write_json(_az_store(), got)
     _core.log("AZAHAR installed %s: title %s (%d files)" % (rom.get("name"), title, len(files)))
     return main
 
 
-def azahar_remove(rom):
+def _az_extras(got, rom):
+    """The records of the game's update and DLC titles: {key: record}."""
+    return {k: r for k, r in got.items() if k.startswith("%s:" % rom["id"]) and isinstance(r, dict)}
+
+
+def azahar_extras(rom):
+    """The files the app's installs of this game's update and DLC made that are still as they made them."""
+    return sorted(p for rec in _az_extras(_az_load(), rom).values()
+                  for p, sig in (rec.get("files") or {}).items() if _az_ours(p, sig))
+
+
+def azahar_extra_has(rom, cia):
+    """True when the update or DLC .cia (the path it was fetched to) is in Azahar: the app installed
+    it, or left it out for a newer one it installed (azahar_extra_covers), and that is still there."""
+    cia = os.path.normpath(cia)
+    return any(cia in (rec.get("from") or []) and _az_cut_off(rec) is None
+               and any(_az_ours(p, sig) for p, sig in (rec.get("files") or {}).items())
+               for rec in _az_extras(_az_load(), rom).values())
+
+
+def azahar_extra_covers(rom, title, cia):
+    """Note that the app's install of this update or DLC title stands for the .cia too (an older
+    version of it, which is never installed over a newer one)."""
+    with _az_lock:
+        got = _az_load()
+        rec = got.get(_az_key(rom, title, True))
+        if isinstance(rec, dict):
+            rec["from"] = sorted(set(rec.get("from") or []) | {os.path.normpath(cia)})
+            _core.atomic_write_json(_az_store(), got)
+
+
+def azahar_remove_extras(rom):
+    """azahar_remove for the game's update and DLC titles: exactly what the app's installs of them
+    made. Returns bytes freed."""
+    return sum(azahar_remove(rom, key) for key in sorted(_az_extras(_az_load(), rom)))
+
+
+def azahar_remove(rom, key=None):
     """Delete what the app's install of this game made in Azahar: its files still as they were
     made, then the folders made for them where they're empty now. Never a file put there since,
-    never the title's saves. Returns bytes freed."""
-    rid = str(rom["id"])
+    never the title's saves. key: one of its update and DLC records instead (azahar_remove_extras).
+    Returns bytes freed."""
+    rid = key or str(rom["id"])
     with _az_lock:
         got = _az_load()
         freed = _az_settle(got, rid)          # an install that was cut off: what it left

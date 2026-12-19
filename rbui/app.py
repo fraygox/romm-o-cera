@@ -1226,6 +1226,8 @@ class App:
             return os.path.relpath(rommlib.x360_content_root(), rommlib.USERDATA)
         if system in rommlib.PS3_SYSTEMS:
             return os.path.relpath(rommlib.rpcs3_hdd0(), rommlib.USERDATA)
+        if system in rommlib.N3DS_SYSTEMS:
+            return os.path.relpath(os.path.join(rommlib.azahar_home(), "sdmc"), rommlib.USERDATA)
         return os.path.relpath(rommlib.extras_home(), rommlib.USERDATA)
 
     def extras_note(self, system=None):
@@ -1236,6 +1238,8 @@ class App:
             return _("unpacked for xenia in %s") % self.extras_where(system)
         if system in rommlib.PS3_SYSTEMS:
             return _("installed through RPCS3 in %s") % self.extras_where(system)
+        if system in rommlib.N3DS_SYSTEMS:
+            return _("installed through Azahar in %s") % self.extras_where(system)
         st = self.eden_state()
         if st == "ready":
             return _("Eden loads them")
@@ -1248,7 +1252,7 @@ class App:
         folder yet, offer to add it to Eden's External Content folders, or to go on without.
         (A PS4 game's: straight on, shadPS4 always looks where they go.)"""
         if system in rommlib.PKG_SYSTEMS or system in rommlib.X360_SYSTEMS or system in rommlib.PS3_SYSTEMS \
-                or self.eden_state(fresh=True) != "found":
+                or system in rommlib.N3DS_SYSTEMS or self.eden_state(fresh=True) != "found":
             go()
             return
         cfg, root = rommlib.eden_config(), rommlib.extras_root()

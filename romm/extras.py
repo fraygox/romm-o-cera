@@ -23,7 +23,12 @@ PS3 (Batocera 44): the update and DLC are packages RPCS3 installs into its dev_h
 whatever is there. Each is fetched to a folder of the app's (ps3_root), installed by RPCS3 into an empty
 folder (romm/rpcs3.py), and its files moved into place by install_ps3: only where nothing of anyone else's
 is replaced, never an older version over a newer one. The files it put there are what's recorded. A PSN
-game's own package is installed the same way, under a record of its own ("<rom id>:game")."""
+game's own package is installed the same way, under a record of its own ("<rom id>:game").
+
+3DS (Batocera 44): the update and DLC are .cia files Azahar installs as titles of their own beside the
+game's (romm/azahar.py). Each is fetched to a folder of the app's (n3ds_root), installed by Azahar
+(install_3ds: the game's own, never over a title the app didn't install, never an older update over a
+newer one) and deleted; what Azahar holds of it is recorded there (azahar.json), not here."""
 import json
 import os
 import re
@@ -32,11 +37,12 @@ import threading
 import time
 
 from . import (core as _core, config as _config, es as _es, pkg as _pkg, switch as _switch, stfs as _stfs, rpcs3 as _rpcs3,
-               i18n as _i18n)
+               azahar as _azahar, i18n as _i18n)
 
-EXTRAS_SYSTEMS = {"switch", "ps4", "xbox360", "ps3"}
+EXTRAS_SYSTEMS = {"switch", "ps4", "xbox360", "ps3", "3ds"}
 X360_SYSTEMS = {"xbox360"}
 PS3_SYSTEMS = {"ps3"}
+N3DS_SYSTEMS = {"3ds"}
 EXTRAS_CATEGORIES = ("update", "dlc")
 # "[v131072]", or a bare "Update v1507328.nsp"
 _VERSION_RE = re.compile(r"(?:^|[\[\s_(])v(\d+)(?=[\])\s_.]|$)", re.I)
@@ -99,9 +105,22 @@ def ps3_root():
     return os.path.join(_core.USERDATA, "saves", "ps3", "dlc-packages")
 
 
+def n3ds_root():
+    """Where a 3DS game's update and DLC .cia files wait for Azahar to install them: saves/3ds/dlc-packages."""
+    return os.path.join(_core.USERDATA, "saves", "3ds", "dlc-packages")
+
+
+def n3ds_ready(cfg=None):
+    """True where a 3DS game's update and DLC are fetched: where the game's own .cia is installed
+    (Install 3DS .cia games on in cfg, Azahar on Batocera 44)."""
+    return bool(_config.config_value(cfg, "azahar_install")) and _azahar.azahar_ready()
+
+
 def extras_home(system=None):
-    """Where updates and DLC go on this box: for a PS4, Xbox 360 or PS3 game (system), the app's folder of
+    """Where updates and DLC go on this box: for a PS4, Xbox 360, PS3 or 3DS game (system), the app's folder of
     packages; else the Switch add-on's folder when it's in use, else the app's own."""
+    if system in N3DS_SYSTEMS:
+        return n3ds_root()
     if system in _pkg.PKG_SYSTEMS:
         return ps4_root()
     if system in PS3_SYSTEMS:
@@ -127,7 +146,7 @@ def extras_folder(rom, category, home=None):
 def extras_parts(rom):
     """The unfinished downloads (.part) in the game's folders, wherever they were going."""
     out = []
-    for home in (extras_root(), addon_root(), ps4_root(), x360_root(), ps3_root()):
+    for home in (extras_root(), addon_root(), ps4_root(), x360_root(), ps3_root(), n3ds_root()):
         for c in EXTRAS_CATEGORIES:
             d = extras_folder(rom, c, home)
             names = os.listdir(d) if os.path.isdir(d) else []
@@ -142,7 +161,7 @@ def _root_of(p):
     for a path anywhere else."""
     return next((r for r in [extras_root()] + [os.path.join(addon_root(), c) for c in EXTRAS_CATEGORIES]
                  + [ps4_root(), ps4_dlc_root(), x360_root(), x360_content_root(), ps3_root(), _rpcs3.rpcs3_games(),
-                    _rpcs3.rpcs3_exdata()] if _core._inside(p, r)), None)
+                    _rpcs3.rpcs3_exdata(), n3ds_root()] if _core._inside(p, r)), None)
 
 
 def _version(name):
@@ -150,12 +169,24 @@ def _version(name):
     return int(m.group(1)) if m else -1
 
 
+_N3DS_VERSION_RE = re.compile(r"(?:^|[\[\s_(])v(\d+(?:\.\d+)*)(?=[\])\s_]|\.[a-z]+$|$)", re.I)
+
+
+def _n3ds_version(name):
+    """The version a 3DS update's name gives ("[v2080]", "(v1.2.0)") as numbers, None when it gives none."""
+    m = _N3DS_VERSION_RE.search(name or "")
+    return tuple(int(x) for x in m.group(1).split(".")) if m else None
+
+
 def romm_extra_files(rom, system, cfg=None):
     """The update and DLC files RomM lists for a game (its detail record), [] for another
     system. Only the newest update ([vNNNN] in its name; Eden turns on one at a time), then
     every DLC by name (Xbox 360 too). PS4: a .zar game's add-on packages only (its update is in it already).
     PS3: every update and DLC package and their licences, and only where RPCS3 can install them
-    (Install PS3 packages on in cfg, Batocera 44); elsewhere they're only shown (romm_extras_shown)."""
+    (Install PS3 packages on in cfg, Batocera 44); elsewhere they're only shown (romm_extras_shown).
+    3DS: the .cia files, and only where Azahar installs them (n3ds_ready). An update holds the whole of
+    the ones before it, so only the newest when every update's name gives a version of its own; else
+    all of them, by name (install_3ds then installs the newest by the version inside each). Then every DLC."""
     if system not in EXTRAS_SYSTEMS:
         return []
     files = [dict(f, category=str(f.get("category")).lower()) for f in rom.get("files") or []
@@ -165,6 +196,15 @@ def romm_extra_files(rom, system, cfg=None):
             return []
         return sorted((f for f in files if f["file_name"].lower().endswith((".pkg",) + _rpcs3.RPCS3_LICENCES)),
                       key=lambda f: (f["category"] != "update", f["file_name"].lower()))
+    if system in N3DS_SYSTEMS:
+        if not n3ds_ready(cfg):
+            return []
+        files = sorted((f for f in files if f["file_name"].lower().endswith(".cia")), key=lambda f: f["file_name"].lower())
+        ups = [f for f in files if f["category"] == "update"]
+        named = [_n3ds_version(f["file_name"]) for f in ups]
+        if len(ups) > 1 and None not in named and len(set(named)) == len(named):
+            ups = [ups[named.index(max(named))]]
+        return ups + [f for f in files if f["category"] == "dlc"]
     if system in _pkg.PKG_SYSTEMS:
         game = [(f.get("file_name") or "").lower() for f in rom.get("files") or []
                 if f.get("category") in (None, "game")]
@@ -180,9 +220,9 @@ def romm_extra_files(rom, system, cfg=None):
 
 # Systems whose update and DLC in RomM are only shown, never fetched: Wii U's install into Cemu's
 # own storage (saves/wiiu: usr/title/0005000e and 0005000c), decrypted; Cemu does that itself.
-# 3DS ones are .cia files Azahar installs into its own SD card (saves/3ds/azahar-emu/sdmc). PS3 ones
-# are .pkg files RPCS3 installs into its dev_hdd0: fetched and installed on Batocera 44 (romm_extra_files),
-# shown where they can't be (an older Batocera, or Install PS3 packages off).
+# 3DS ones are .cia files Azahar installs into its own SD card (saves/3ds/azahar-emu/sdmc), PS3 ones
+# .pkg files RPCS3 installs into its dev_hdd0: both fetched and installed on Batocera 44 (romm_extra_files),
+# shown where they can't be (an older Batocera, or Install 3DS .cia games / Install PS3 packages off).
 EXTRAS_SHOWN = {"wiiu", "3ds", "ps3"}
 
 
@@ -261,9 +301,10 @@ def _still_ours(p, sig):
 
 
 def extras_here(rom):
-    """The game's update and DLC files the app wrote that are still as it wrote them."""
+    """The game's update and DLC files the app wrote that are still as it wrote them (a 3DS game's:
+    also what the app had Azahar install of them)."""
     rec = _load().get(str(rom["id"])) or {}
-    return sorted(p for p, sig in (rec.get("files") or {}).items() if _still_ours(p, sig))
+    return sorted([p for p, sig in (rec.get("files") or {}).items() if _still_ours(p, sig)] + _azahar.azahar_extras(rom))
 
 
 def extras_have(rom, dest, here=None):
@@ -271,6 +312,8 @@ def extras_have(rom, dest, here=None):
     its param.sfo, which shadPS4 knows it by, still as the app wrote it. A PS4 package still waiting
     to be unpacked isn't (shadPS4 can't use it yet: Get its update and DLC unpacks it)."""
     here = {os.path.normpath(p) for p in extras_here(rom)} if here is None else here
+    if _core._inside(dest, n3ds_root()):                    # a 3DS one: Azahar holds what the app installed of it
+        return _azahar.azahar_extra_has(rom, dest)
     if _core._inside(dest, ps3_root()):                     # a PS3 one: where RPCS3 has it is still there
         got = _load()
         to = next((t for t in (((got.get(k) or {}).get("unpacked") or {}).get(os.path.normpath(dest))
@@ -438,15 +481,15 @@ def extras_files():
 def remove_extras(rom, game=False):
     """Delete the game's update and DLC the app wrote (never a file put there since, never
     outside the folders of _root_of), then its emptied folders. game: what RPCS3 installed of a
-    PSN game too (deleting the game). Returns bytes freed."""
+    PSN game too (deleting the game). A 3DS game's: what the app had Azahar install of them, never
+    the title's saves. Returns bytes freed."""
     with _lock:
         got = _load()
         keys = [k for k in [str(rom["id"])] + ([_ps3_game_key(rom)] if game else []) if got.get(k)]
-        if not keys:
-            return 0
         freed = sum(_remove_record(got, k) for k in keys)
-        _core.atomic_write_json(_store_path(), got)
-    return freed
+        if keys:
+            _core.atomic_write_json(_store_path(), got)
+    return freed + _azahar.azahar_remove_extras(rom)      # (a 3DS game's: exactly what the app had Azahar install)
 
 
 def _remove_record(got, rid):
@@ -765,6 +808,65 @@ def _install_ps3(rom, paths, base, stop, paused, room):
             _rpcs3.rpcs3_clear()
     finally:
         _rpcs3.rpcs3_clear()
+    return titles, failed
+
+
+# ---------------------------------------------------------- 3DS .cia files, through Azahar (romm/azahar.py)
+
+def install_3ds(rom, paths, exe, game=None, check=None, room=None):
+    """Have Azahar install the game's fetched update and DLC .cia files among paths, each deleted once
+    it's in. Only an update (title 0004000e...) or DLC (0004008c...) of this very game (game: its title
+    id, when it's known), decrypted, and never over a title Azahar holds that the app didn't install.
+    Azahar replaces a title by whichever .cia it's given, so of several for one title only the newest
+    goes in (by the version in each, then the biggest), and never over a newer one the app installed
+    before: the others are left out and deleted, the title standing for them too.
+    check(): called before each install, raises when it can't happen now (a game runs: what's left waits).
+    room(path) raises AzaharError when there's no space to install it.
+    Returns (the titles installed, [(path, why it wasn't installed)])."""
+    titles, failed, groups = [], [], {}
+    for p in sorted(paths):
+        info = _azahar.cia_info(p)
+        if info is None or info["title"][:8] not in (_azahar.AZAHAR_UPDATE, _azahar.AZAHAR_DLC) \
+                or (game and info["title"][8:] != game[8:]):
+            failed.append((p, _i18n.tr("isn't an update or an add-on")))
+        else:
+            groups.setdefault(info["title"], []).append((info["version"], os.path.getsize(p), p, info))
+    for title in sorted(groups, key=lambda t: (t[:8] != _azahar.AZAHAR_UPDATE, t)):      # the update, then the DLC
+        best, rest = max(groups[title])[2:], [x[2] for x in sorted(groups[title])[:-1]]
+        p, info = best
+        try:
+            if info["encrypted"]:
+                raise _azahar.AzaharError(_i18n.tr("an encrypted .cia: Azahar installs decrypted ones only"))
+            if _azahar.azahar_theirs(rom, title, extra=True):
+                raise _azahar.AzaharTheirs()
+            have = _azahar.azahar_version(title)
+            if _azahar.azahar_extra_has(rom, p) and have == info["version"]:
+                pass                              # in already (its file was fetched again)
+            elif have is not None and have > info["version"]:
+                _core.log("AZAHAR %s: version %d, older than the %d installed: left out" % (os.path.basename(p), info["version"], have))
+                _azahar.azahar_extra_covers(rom, title, p)
+            else:
+                if room:
+                    room(p)
+                if check:
+                    check()
+                _azahar.azahar_install(rom, p, exe, (title, info["main"]), extra=True)
+                titles.append(title)
+        except _azahar.AzaharTheirs:
+            failed.append((p, _i18n.tr("is in Azahar already (%s)") % os.path.relpath(
+                os.path.dirname(_azahar.azahar_content(title)), os.path.dirname(_azahar.azahar_titles()))))
+            continue
+        except (_azahar.AzaharError, OSError) as e:
+            _core.log("azahar %s: %r" % (p, e))
+            failed.append((p, getattr(e, "strerror", None) or str(e)))
+            continue
+        for old in rest:                          # an older one of the same title: the one that's in stands for it
+            _azahar.azahar_extra_covers(rom, title, old)
+        for done in [p] + rest:
+            try:
+                _ps3_done(rom, done)
+            except OSError as e:
+                _core.log("azahar %s: %r" % (done, e))
     return titles, failed
 
 
