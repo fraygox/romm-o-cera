@@ -195,6 +195,21 @@ def test_a_psn_games_size_is_what_rpcs3_holds_of_it(rpcs3):
     assert lib.install_bytes(rom, "ps3") == 0
 
 
+def test_the_lists_of_whats_on_the_box_size_a_psn_game_by_what_rpcs3_holds(rpcs3, monkeypatch):
+    from rbui.screens.box_data import installed_games
+    from rbui.screens.space import freeable_games
+    d, j, sysdir, rom = ps3._download({"Lorem.pkg": ps3.GAME})
+    launcher = os.path.join(sysdir, "Lorem.psn")
+    held = sum(os.path.getsize(os.path.join(dp, n)) for dp, _, ns in os.walk(ps3._game()) for n in ns)
+    whole = held + os.path.getsize(launcher)
+    lib = rommlib.Library()
+    assert [g["size"] for g in installed_games(lib)] == [whole]           # On this box
+    monkeypatch.setattr(rommlib, "es_game_list", lambda systems=None: [
+        {"system": "ps3", "path": launcher, "name": "Lorem", "playcount": 0, "lastplayed": ""}])
+    assert [g["size"] for g in freeable_games(lib)] == [whole]            # Free up space
+    assert lib.uninstall(rom, "ps3")[1] == whole                          # and that is what deleting it frees
+
+
 def test_a_psn_game_in_a_folder_leaves_no_folder_behind(rpcs3):
     d, j, sysdir, rom = ps3._download({"Lorem.pkg": ps3.GAME, "Lorem.rap": b"r" * 16},
                                       [("update/up1.pkg", ps3.UP1, "update")], extras=True)

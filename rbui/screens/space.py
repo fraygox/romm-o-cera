@@ -23,12 +23,17 @@ def freeable_games(library, systems=None):
     games = rommlib.es_game_list(systems)
     games = [g for g in games if g["system"] not in rommlib.UNSEEN_CATCH_ALL]   # launchers, not game files
     refs = {}                                     # each system's sheets and playlists, read once
+    held = {}                                     # what starts a game its emulator holds installed (a PSN game) -> that size
+    for rid, rec in library.snapshot().items():
+        more = library.install_bytes({"id": rid}, rec.get("system"))
+        for p in rec.get("paths") or [] if more else []:
+            held[os.path.normpath(p)] = more
     for g in games:
         g["ours"] = library.owns(g["path"], ours)
         # what deleting it takes: the app's own files, or exactly a game's own put here another way
         files = [p for p in rommlib.game_files(g["path"]) if library.owns(p, ours)] if g["ours"] else \
             library.their_files_at([g["path"]], g["system"], ours, refs)
-        g["size"] = sum(rommlib.path_size(p) for p in files)
+        g["size"] = sum(rommlib.path_size(p) for p in files) + (held.get(os.path.normpath(g["path"]), 0) if g["ours"] else 0)
     return [g for g in games if g["size"]]
 
 

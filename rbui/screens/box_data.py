@@ -53,8 +53,8 @@ def installed_games(lib):
             continue
         out.append({"id": int(rid), "name": rec.get("name") or os.path.basename(paths[0]),
                     "system": rec.get("system"), "when": rec.get("when", ""), "paths": paths})
-    for it in out:
-        it["size"] = sum(rommlib.path_size(p) for p in it.pop("paths"))
+    for it in out:                                # (plus what its emulator holds installed of it: a PSN game)
+        it["size"] = sum(rommlib.path_size(p) for p in it.pop("paths")) + lib.install_bytes(it, it["system"])
     return sorted(out, key=lambda i: -i["size"])
 
 
