@@ -870,6 +870,10 @@ msgid "download hours: %s"
 msgstr "다운로드 시간: %s"
 
 #: rbui/app.py
+msgid "installed through Azahar in %s"
+msgstr "%s에 Azahar로 설치됨"
+
+#: rbui/app.py
 msgid "installed through RPCS3 in %s"
 msgstr "%s에 RPCS3로 설치됨"
 
@@ -9030,8 +9034,8 @@ msgid "3DS to .zcci"
 msgstr "3DS를 .zcci로"
 
 #: romm/config.py
-msgid "A 3DS game kept as a .cia is an installer. Azahar installs a decrypted one once it's downloaded, and EmulationStation lists the installed game. The .cia is deleted once it's installed. Deleting the game removes what was installed and keeps its saves."
-msgstr ".cia로 보관한 3DS 게임은 설치 파일입니다. 복호화된 .cia는 다운로드가 끝나면 Azahar가 설치하고, 설치된 게임은 EmulationStation에 표시됩니다. .cia는 설치가 끝나면 삭제됩니다. 게임을 삭제하면 설치된 것은 지워지고 저장 데이터는 남습니다."
+msgid "A 3DS .cia is an installer. Azahar installs a decrypted game once it's downloaded, and EmulationStation lists it; its update and DLC in RomM can come with it. Each .cia is deleted once it's installed. Deleting the game removes what was installed and keeps its saves."
+msgstr "3DS .cia는 설치 파일입니다. 복호화된 게임은 다운로드가 끝나면 Azahar가 설치하고 EmulationStation에 표시됩니다. RomM에 있는 업데이트와 DLC도 함께 받을 수 있습니다. 각 .cia는 설치가 끝나면 삭제됩니다. 게임을 삭제하면 설치된 것은 지워지고 저장 데이터는 남습니다."
 
 #: romm/config.py
 msgid "A PSN game you download is installed into RPCS3 and gets the file EmulationStation starts it by; a PS3 game's update and DLC in RomM can come with it. Needs Batocera 44. Never replaces a file RPCS3 already had. Off, packages stay as they are."
@@ -9854,7 +9858,7 @@ msgstr ".cia는 설치해야 합니다: 실행해서 Azahar가 설치하게 한 
 msgid "a game was running from it"
 msgstr "이 파일로 게임이 실행 중이었음"
 
-#: romm/convert.py
+#: romm/convert.py romm/extras.py
 msgid "an encrypted .cia: Azahar installs decrypted ones only"
 msgstr "암호화된 .cia입니다: Azahar는 복호화된 것만 설치합니다"
 
@@ -10273,6 +10277,10 @@ msgid "Installing it through RPCS3"
 msgstr "RPCS3로 설치하는 중"
 
 #: romm/downloader.py
+msgid "Installing its update and DLC through Azahar"
+msgstr "업데이트와 DLC를 Azahar로 설치하는 중"
+
+#: romm/downloader.py
 msgid "Installing its update and DLC through RPCS3"
 msgstr "업데이트와 DLC를 RPCS3로 설치하는 중"
 
@@ -10522,7 +10530,7 @@ msgstr "EmulationStation이 응답하지 않았습니다 (%s)"
 msgid "the game list can't be updated now"
 msgstr "지금은 게임 목록을 갱신할 수 없음"
 
-#: romm/extras.py
+#: romm/extras.py romm/library.py
 msgid "A game is running: try again once it's closed"
 msgstr "게임이 실행 중입니다: 종료한 뒤 다시 시도하세요"
 
@@ -10538,6 +10546,10 @@ msgstr "업데이트"
 msgid "Update and {:,} DLC"
 msgid_plural "Update and {:,} DLC"
 msgstr[0] "업데이트와 DLC {:,}개"
+
+#: romm/extras.py
+msgid "is in Azahar already (%s)"
+msgstr "이미 Azahar에 있음 (%s)"
 
 #: romm/extras.py romm/rpcs3.py
 msgid "is in RPCS3 already (%s)"

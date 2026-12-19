@@ -870,6 +870,10 @@ msgid "download hours: %s"
 msgstr "下载时段：%s"
 
 #: rbui/app.py
+msgid "installed through Azahar in %s"
+msgstr "已通过 Azahar 安装到 %s"
+
+#: rbui/app.py
 msgid "installed through RPCS3 in %s"
 msgstr "已通过 RPCS3 安装到 %s"
 
@@ -9030,8 +9034,8 @@ msgid "3DS to .zcci"
 msgstr "3DS 转 .zcci"
 
 #: romm/config.py
-msgid "A 3DS game kept as a .cia is an installer. Azahar installs a decrypted one once it's downloaded, and EmulationStation lists the installed game. The .cia is deleted once it's installed. Deleting the game removes what was installed and keeps its saves."
-msgstr "保存为 .cia 的 3DS 游戏是安装包。已解密的 .cia 下载完成后由 Azahar 安装，EmulationStation 会列出已安装的游戏。.cia 安装完成后会被删除。删除游戏会移除已安装的内容，并保留其存档。"
+msgid "A 3DS .cia is an installer. Azahar installs a decrypted game once it's downloaded, and EmulationStation lists it; its update and DLC in RomM can come with it. Each .cia is deleted once it's installed. Deleting the game removes what was installed and keeps its saves."
+msgstr "3DS 的 .cia 是安装包。已解密的游戏下载完成后由 Azahar 安装，EmulationStation 会列出它；RomM 中它的更新和 DLC 可以一并获取。每个 .cia 安装完成后都会被删除。删除游戏会移除已安装的内容，并保留其存档。"
 
 #: romm/config.py
 msgid "A PSN game you download is installed into RPCS3 and gets the file EmulationStation starts it by; a PS3 game's update and DLC in RomM can come with it. Needs Batocera 44. Never replaces a file RPCS3 already had. Off, packages stay as they are."
@@ -9854,7 +9858,7 @@ msgstr ".cia 需要安装：启动它，让 Azahar 安装，然后从 Azahar 的
 msgid "a game was running from it"
 msgstr "曾有游戏从中运行"
 
-#: romm/convert.py
+#: romm/convert.py romm/extras.py
 msgid "an encrypted .cia: Azahar installs decrypted ones only"
 msgstr "已加密的 .cia：Azahar 只安装已解密的"
 
@@ -10273,6 +10277,10 @@ msgid "Installing it through RPCS3"
 msgstr "正在通过 RPCS3 安装"
 
 #: romm/downloader.py
+msgid "Installing its update and DLC through Azahar"
+msgstr "正在通过 Azahar 安装其更新和 DLC"
+
+#: romm/downloader.py
 msgid "Installing its update and DLC through RPCS3"
 msgstr "正在通过 RPCS3 安装其更新和 DLC"
 
@@ -10522,7 +10530,7 @@ msgstr "EmulationStation 没有应答（%s）"
 msgid "the game list can't be updated now"
 msgstr "现在无法更新游戏列表"
 
-#: romm/extras.py
+#: romm/extras.py romm/library.py
 msgid "A game is running: try again once it's closed"
 msgstr "有游戏正在运行：请关闭后再试"
 
@@ -10538,6 +10546,10 @@ msgstr "更新"
 msgid "Update and {:,} DLC"
 msgid_plural "Update and {:,} DLC"
 msgstr[0] "更新和 {:,} 个 DLC"
+
+#: romm/extras.py
+msgid "is in Azahar already (%s)"
+msgstr "已在 Azahar 中 (%s)"
 
 #: romm/extras.py romm/rpcs3.py
 msgid "is in RPCS3 already (%s)"

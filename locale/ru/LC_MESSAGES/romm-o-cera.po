@@ -910,6 +910,10 @@ msgid "download hours: %s"
 msgstr "часы загрузки: %s"
 
 #: rbui/app.py
+msgid "installed through Azahar in %s"
+msgstr "установлено через Azahar в %s"
+
+#: rbui/app.py
 msgid "installed through RPCS3 in %s"
 msgstr "установлено через RPCS3 в %s"
 
@@ -9526,8 +9530,8 @@ msgid "3DS to .zcci"
 msgstr "3DS в .zcci"
 
 #: romm/config.py
-msgid "A 3DS game kept as a .cia is an installer. Azahar installs a decrypted one once it's downloaded, and EmulationStation lists the installed game. The .cia is deleted once it's installed. Deleting the game removes what was installed and keeps its saves."
-msgstr "Игра 3DS в виде .cia — это установщик. Azahar устанавливает расшифрованный .cia сразу после загрузки, а EmulationStation показывает установленную игру. Сам .cia удаляется после установки. Удаление игры убирает установленное и сохраняет её сохранения."
+msgid "A 3DS .cia is an installer. Azahar installs a decrypted game once it's downloaded, and EmulationStation lists it; its update and DLC in RomM can come with it. Each .cia is deleted once it's installed. Deleting the game removes what was installed and keeps its saves."
+msgstr "Файл .cia для 3DS — это установщик. Azahar устанавливает расшифрованную игру сразу после загрузки, а EmulationStation показывает её; обновление и DLC из RomM могут прийти вместе с ней. Каждый .cia удаляется после установки. Удаление игры убирает установленное и сохраняет её сохранения."
 
 #: romm/config.py
 msgid "A PSN game you download is installed into RPCS3 and gets the file EmulationStation starts it by; a PS3 game's update and DLC in RomM can come with it. Needs Batocera 44. Never replaces a file RPCS3 already had. Off, packages stay as they are."
@@ -10350,7 +10354,7 @@ msgstr ".cia нужно установить: запустите его, дай�
 msgid "a game was running from it"
 msgstr "из неё была запущена игра"
 
-#: romm/convert.py
+#: romm/convert.py romm/extras.py
 msgid "an encrypted .cia: Azahar installs decrypted ones only"
 msgstr "зашифрованный .cia: Azahar устанавливает только расшифрованные"
 
@@ -10769,6 +10773,10 @@ msgid "Installing it through RPCS3"
 msgstr "Установка через RPCS3"
 
 #: romm/downloader.py
+msgid "Installing its update and DLC through Azahar"
+msgstr "Установка обновления и DLC через Azahar"
+
+#: romm/downloader.py
 msgid "Installing its update and DLC through RPCS3"
 msgstr "Установка обновления и DLC через RPCS3"
 
@@ -11022,7 +11030,7 @@ msgstr "EmulationStation не ответил (%s)"
 msgid "the game list can't be updated now"
 msgstr "список игр сейчас не обновить"
 
-#: romm/extras.py
+#: romm/extras.py romm/library.py
 msgid "A game is running: try again once it's closed"
 msgstr "Идёт игра: повторите, когда она закроется"
 
@@ -11040,6 +11048,10 @@ msgid_plural "Update and {:,} DLC"
 msgstr[0] "Обновление и {:,} DLC"
 msgstr[1] "Обновление и {:,} DLC"
 msgstr[2] "Обновление и {:,} DLC"
+
+#: romm/extras.py
+msgid "is in Azahar already (%s)"
+msgstr "уже есть в Azahar (%s)"
 
 #: romm/extras.py romm/rpcs3.py
 msgid "is in RPCS3 already (%s)"

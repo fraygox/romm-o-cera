@@ -888,6 +888,10 @@ msgid "download hours: %s"
 msgstr ""
 
 #: rbui/app.py
+msgid "installed through Azahar in %s"
+msgstr ""
+
+#: rbui/app.py
 msgid "installed through RPCS3 in %s"
 msgstr ""
 
@@ -9274,7 +9278,7 @@ msgid "3DS to .zcci"
 msgstr ""
 
 #: romm/config.py
-msgid "A 3DS game kept as a .cia is an installer. Azahar installs a decrypted one once it's downloaded, and EmulationStation lists the installed game. The .cia is deleted once it's installed. Deleting the game removes what was installed and keeps its saves."
+msgid "A 3DS .cia is an installer. Azahar installs a decrypted game once it's downloaded, and EmulationStation lists it; its update and DLC in RomM can come with it. Each .cia is deleted once it's installed. Deleting the game removes what was installed and keeps its saves."
 msgstr ""
 
 #: romm/config.py
@@ -10098,7 +10102,7 @@ msgstr ""
 msgid "a game was running from it"
 msgstr ""
 
-#: romm/convert.py
+#: romm/convert.py romm/extras.py
 msgid "an encrypted .cia: Azahar installs decrypted ones only"
 msgstr ""
 
@@ -10517,6 +10521,10 @@ msgid "Installing it through RPCS3"
 msgstr ""
 
 #: romm/downloader.py
+msgid "Installing its update and DLC through Azahar"
+msgstr ""
+
+#: romm/downloader.py
 msgid "Installing its update and DLC through RPCS3"
 msgstr ""
 
@@ -10768,7 +10776,7 @@ msgstr ""
 msgid "the game list can't be updated now"
 msgstr ""
 
-#: romm/extras.py
+#: romm/extras.py romm/library.py
 msgid "A game is running: try again once it's closed"
 msgstr ""
 
@@ -10785,6 +10793,10 @@ msgid "Update and {:,} DLC"
 msgid_plural "Update and {:,} DLC"
 msgstr[0] ""
 msgstr[1] ""
+
+#: romm/extras.py
+msgid "is in Azahar already (%s)"
+msgstr ""
 
 #: romm/extras.py romm/rpcs3.py
 msgid "is in RPCS3 already (%s)"
