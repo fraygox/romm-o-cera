@@ -41,10 +41,18 @@ Setting: **PS3 games as folders**, on by default.
   into RPCS3 when it's downloaded**, on Batocera 44, and gets the file
   EmulationStation starts it by: `Game.psn` in `roms/ps3`, a text file holding
   the game's title id. Its row then says Ready to play.
-    - The package itself stays in `roms/ps3` (it is the game's file for Check
-      games and for downloading again), so a PSN game takes about twice its
-      size. Deleting the game in RomM-o-Cera takes the package, the `.psn`
-      file and what was installed.
+    - Once the game is installed, the package (and its licence) is deleted
+      from `roms/ps3`: the game takes its space once, in RPCS3. Installing
+      needs room for both for a moment. Only a file RomM-o-Cera downloaded,
+      still as it wrote it, is ever deleted this way, and a package whose
+      install failed or still waits is kept. The game still counts as on this
+      box. **Download again** fetches
+      the package and installs it anew. Deleting the game in RomM-o-Cera takes
+      the `.psn` file and what was installed.
+    - A package installed by an earlier version, which kept it, is deleted
+      the next time RomM-o-Cera starts.
+    - If `roms/ps3` already had a `.psn` file of yours for the same game, the
+      package stays: it is then the only file there that is the app's.
     - A licence is copied to RPCS3's `exdata` folder, and never replaces one
       of that name already there.
     - A game downloaded before this was added isn't installed by itself:

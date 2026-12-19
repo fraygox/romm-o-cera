@@ -537,6 +537,17 @@ def _pending_drop(rid):
             os.remove(_pending_path())
 
 
+def _installers_gone(rec, gone):
+    """A game's record once its installers went (Downloader._drop_installers): they leave its paths
+    and files, and are noted under "installers" (Check games doesn't call them missing)."""
+    if not isinstance(rec, dict) or not gone:
+        return
+    rec["paths"] = [p for p in rec.get("paths") or [] if os.path.normpath(p) not in gone]
+    if isinstance(rec.get("files"), dict):
+        rec["files"] = {p: sig for p, sig in rec["files"].items() if os.path.normpath(p) not in gone}
+    rec["installers"] = sorted(set(rec.get("installers") or []) | set(gone))
+
+
 class OutsideHours(Exception):
     """The download hours ended mid-transfer: back to the queue, .part kept."""
 
@@ -2606,8 +2617,8 @@ class Downloader:
     def _psn_games(self, j, results):
         """A PSN game (a .pkg directly in roms/ps3, or a folder there holding packages and nothing ES
         lists) is installed into RPCS3 (Install PS3 packages, Batocera 44) and gets the ".psn" file
-        Batocera starts it by, named after it, whose one line is its title id. Its package stays where
-        it is (the game's file); what RPCS3 holds of it is recorded and goes when the game is deleted.
+        Batocera starts it by, named after it, whose one line is its title id. What RPCS3 holds of it
+        is recorded and goes when the game is deleted; its package goes once it's in (_drop_installers).
         The file joins the game's files. Returns (results, a warning or None)."""
         if j.system not in _extras.PS3_SYSTEMS or not _config.config_value(self.cfg, "ps3_install") \
                 or not self._accepts(j.system, _rpcs3.PSN_EXT) or not _rpcs3.rpcs3_ready():
@@ -2669,11 +2680,12 @@ class Downloader:
             self._launcher(j, launcher, mine)
         return out, warn
 
-    def _install_game(self, j, results):
+    def _install_game(self, j, results, listed=False):
         """Have its emulator install the recorded game (a 3DS .cia: Azahar; a PSN game: RPCS3). The
-        file that starts it joins the game's record and ES is told of it. InstallLater or Cancelled
-        when it can't be done now, or was stopped: the game stays as it is, downloaded.
-        Returns (results, a warning or None)."""
+        file that starts it joins the game's record and ES is told of it; the installer it came as
+        goes (_drop_installers) and leaves the record. InstallLater or Cancelled when it can't be
+        done now, or was stopped: the game stays as it is, downloaded. listed: ES was told of the
+        game as it came (an install that had to wait). Returns (results, a warning or None)."""
         had = len(getattr(j, "wrote", None) or [])
         out, warn = self._azahar_games(j, results)
         out, launched = self._psn_games(j, out)
@@ -2683,8 +2695,13 @@ class Downloader:
             return results, warn
         rid, entry = str(j.rom["id"]), None
         rec = self.library.snapshot().get(rid) or {}
+        gone = self._drop_installers(j.rom, j.system, out, rec, made)
+        out = [p for p in out if os.path.normpath(p) not in gone]
         try:
-            entry = self._queue_gamelist(j.rom, j.system, out, files=sorted(_library.owned_files(rec) or []) + made)
+            entry = self._queue_gamelist(j.rom, j.system, out, files=sorted(
+                (_library.owned_files(rec) or set()) - gone) + made)
+            if listed:
+                self._unlist(j.system, gone)
         except OSError as e:
             _core.log("gamelist %s: %r" % (j.name, e))
             warn = warn or _i18n.tr("its game info couldn't be handed to the game list")
@@ -2701,6 +2718,7 @@ class Downloader:
                 except OSError:
                     pass
             rec["files"] = files
+            _installers_gone(rec, gone)
             if entry:
                 rec["meta"] = entry
         try:
@@ -2712,10 +2730,101 @@ class Downloader:
             self.library.rescan(j.system)
         return out, warn
 
+    # -- a game never takes its space twice for good ---------------------------
+    def _installers_done(self, rom, system, paths):
+        """The installer files among a recorded game's paths that its emulator holds installed now,
+        told from the box as it is (what makes the game Ready to play): a 3DS .cia whose link beside
+        it is the title the app had Azahar install; a PSN game's packages and licences RPCS3 took
+        in, with the file that starts it. None for an install that failed, waits or was cut off."""
+        files = []
+        for p in paths:
+            if os.path.isdir(p) and not os.path.islink(p):
+                files += [os.path.join(p, n) for n in sorted(os.listdir(p))]
+            else:
+                files.append(p)
+        files = [os.path.normpath(p) for p in files if os.path.isfile(p) and not os.path.islink(p)]
+        if system in _convert.Z3DS_SYSTEMS:
+            cias = sorted(_azahar.azahar_launched(files).values())
+            mine = set(_azahar.azahar_installed(rom)) if cias else ()
+            return [cia for cia in cias if _azahar.azahar_app(_azahar.cia_title(cia)) in mine]
+        if system in _extras.PS3_SYSTEMS:
+            return _extras.ps3_installed(rom, files)
+        return []
+
+    def _drop_installers(self, rom, system, paths, rec, made=()):
+        """The one rule for a game its emulator installs: once it's in (_installers_done), the
+        installer the app downloaded for it is deleted, so the game is on the box once, not twice.
+        Only a file of the game's record still as the app wrote it (never one put there since), and
+        only while the record keeps a file of the app's that's there (made: the ones this install
+        just wrote): with the owner's own file to start it, the installer stays the game's file.
+        The game's folder goes with them once it's empty. Returns what went (normalised paths), for
+        the record (_installers_gone)."""
+        owned = _library.owned_files(rec) or set()
+        done = [p for p in self._installers_done(rom, system, paths) if p in owned]
+        stays = (owned | {os.path.normpath(p) for p in made}) - set(done)
+        if not done or not any(os.path.lexists(p) for p in stays):
+            return set()
+        gone = set()
+        for p in done:
+            try:
+                os.remove(p)
+                gone.add(p)
+            except OSError as e:
+                _core.log("installer %s: %r" % (p, e))
+        sysdir = os.path.normpath(os.path.join(_core.ROMS_ROOT, system))
+        for d in {os.path.dirname(p) for p in gone} & {os.path.normpath(p) for p in paths}:
+            if d != sysdir and _core._inside(d, sysdir):
+                try:
+                    os.rmdir(d)                # the game's own folder, only once it's empty
+                    gone.add(d)
+                except OSError:
+                    pass
+        if gone:
+            _core.log("INSTALLED %s: its installer is no longer needed: deleted %s" % (rom.get("name") or rom["id"], sorted(gone)))
+        return gone
+
+    def _unlist(self, system, gone):
+        """ES drops the installers that went, where it lists such files (their art stays the game's)."""
+        drop = sorted(p for p in gone if os.path.splitext(p)[1].lower() in (self.es.get(system) or ()))
+        if drop:
+            _core.append_gamelist({"system": system, "remove": drop, "keep_media": True})
+
+    def _sweep_installers(self):
+        """Once, when the app starts: the games installed before installers were deleted (or whose
+        installer couldn't be then) get the same rule. Never one whose install still waits or that
+        is being downloaded."""
+        waiting = pending_installs()
+        try:
+            recs = self.library.snapshot()
+        except (_core.RommError, OSError):
+            return
+        for rid, rec in sorted(recs.items()):
+            if self._closed:
+                return
+            if not isinstance(rec, dict) or rec.get("system") not in INSTALL_SYSTEMS or rid in waiting \
+                    or any(j.active and str((j.rom or {}).get("id")) == rid for j in self.jobs):
+                continue
+            system = rec["system"]
+            paths = [p for p in rec.get("paths") or [] if os.path.lexists(p)]
+            try:
+                with _install_lock:
+                    gone = self._drop_installers({"id": rid, "name": rec.get("name")}, system, paths, rec)
+                if not gone:
+                    continue
+                self._unlist(system, gone)
+                self.library.update(lambda inst: _installers_gone(inst.get(rid), gone))
+            except (_core.RommError, OSError) as e:
+                _core.log("installer %s: %r" % (rec.get("name") or rid, e))
+            finally:
+                self.library.rescan(system)
+
     def install_pending(self):
         """Try the emulator installs that are waiting (pending_installs), one after the other; one
         that still can't happen (a game runs) keeps waiting. For the app, at its start and every
         INSTALL_EVERY seconds: never from a download's thread. Returns how many ended."""
+        if not self.__dict__.get("_installers_swept"):
+            self._installers_swept = True
+            self._sweep_installers()
         done, waiting = 0, pending_installs()
         if not waiting or _es.es_running_game():
             return 0                           # (while a game runs, nothing is even looked at)
@@ -2748,7 +2857,7 @@ class Downloader:
         try:
             if isinstance(rec, dict) and rec.get("system") == j.system:
                 results = [p for p in rec.get("paths") or [] if isinstance(p, str) and os.path.lexists(p)]
-                out, warn = self._install_game(j, results)
+                out, warn = self._install_game(j, results, listed=True)
             if j.system in _extras.PS3_SYSTEMS and _config.config_value(self.cfg, "ps3_install") and _rpcs3.rpcs3_ready():
                 waiting = [p for p in _extras.extras_here(j.rom) if os.path.isfile(p) and _core._inside(p, _extras.ps3_root())]
                 failed = self._ps3_install(j, waiting, False)[1] if waiting else []
@@ -2837,7 +2946,8 @@ class Downloader:
         pending_installs), and only when the
         link's name is free and roms and saves are on one drive that holds hard links. Anything else leaves the .cia as it came
         (not_unpacked says what to do on its row). The link joins the game's files (deleted with it;
-        Library.remove_extras takes what Azahar installed). Returns (results, a warning or None)."""
+        Library.remove_extras takes what Azahar installed); the .cia goes once it's in
+        (_drop_installers). Returns (results, a warning or None)."""
         if j.system not in _convert.Z3DS_SYSTEMS or not _config.config_value(self.cfg, "azahar_install") \
                 or _azahar.AZAHAR_APP_EXT not in (self.es.get(j.system) or ()):
             return results, None
@@ -2867,7 +2977,7 @@ class Downloader:
         nolink = _i18n.tr("this drive can't hold the link that starts it, so Azahar didn't install it")
         if not _azahar.azahar_one_drive(os.path.dirname(link)):
             return results, nolink
-        # room for the copy Azahar makes of it (the .cia stays), beside the reserve
+        # room for the copy Azahar makes of it (the .cia is there until that's in), beside the reserve
         size = os.path.getsize(cia)
         need = size + (_config.keep_free_bytes(self.cfg) or space_margin(size))
         there = _azahar.azahar_titles()

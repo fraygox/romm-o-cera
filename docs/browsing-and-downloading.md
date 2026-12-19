@@ -660,9 +660,14 @@ itself as soon as it's downloaded, with no window and nothing to press:
 
 - The game is installed where Azahar keeps its titles
   (`/userdata/saves/3ds/azahar-emu/sdmc`), and `roms/3ds` gets a `Game.app`
-  beside `Game.cia`. EmulationStation lists and starts the `.app`; it is the
+  named after `Game.cia`. EmulationStation lists and starts the `.app`; it is the
   installed game's own file under a second name (a hard link), not another
-  copy. The `.cia` stays, hidden in EmulationStation's list.
+  copy. Once it's installed, the `.cia` is deleted, so the game takes its
+  space once (installing needs room for both for a moment). Only a `.cia`
+  RomM-o-Cera downloaded, still as it wrote it, is deleted this way; one
+  installed by an earlier version, which kept it, goes the next time
+  RomM-o-Cera starts. The game still counts as on this box, and **Download
+  again** fetches the `.cia` and installs it anew.
 - Nothing is installed while a game is running or Azahar is open. A `.cia`
   that arrives then is kept as downloaded (Activity shows it as **Not
   playable** for now) and is installed once the game has ended and
@@ -671,8 +676,8 @@ itself as soon as it's downloaded, with no window and nothing to press:
 - A game that's in Azahar already (you installed it there yourself) is never
   installed over. Its download says "it's in Azahar already: open it from
   Azahar's list".
-- Deleting the game in the app removes the `.cia`, the `.app` and exactly the
-  files the install made. Its saves stay, and so does anything you installed
+- Deleting the game in the app removes the `.app` and exactly the files the
+  install made (and the `.cia`, if it's still there). Its saves stay, and so does anything you installed
   in Azahar yourself.
 - It needs `roms` and `saves` on the same drive, and a drive that can hold
   hard links (Batocera's own ext4 or btrfs can; exFAT can't). Elsewhere

@@ -2118,8 +2118,9 @@ class App:
                 or now - getattr(self, "_install_at", -rommlib.INSTALL_EVERY) < rommlib.INSTALL_EVERY:
             return False
         self._install_at = now
-        if not rommlib.pending_installs():
-            return False
+        first, self._install_swept = not getattr(self, "_install_swept", False), True
+        if not first and not rommlib.pending_installs():
+            return False                        # (the first round also deletes installers no longer needed)
         self._install_busy = True
 
         def done(n):

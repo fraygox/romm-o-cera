@@ -858,6 +858,8 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                 if single_top and _missing(fp) and rom["id"] >= 0:      # (a version's is always in its own folder)
                     fp = os.path.join(sysdir, *p)
                 want.append((fp, member_rec(m)))
+        # an installer the app deleted once its emulator had installed it (a PSN package, a 3DS .cia)
+        want = [(fp, f) for fp, f in want if os.path.normpath(fp) not in installers or not _missing(fp)]
         missing = [fp for fp, _ in want if _missing(fp)]
         if missing and len(missing) == len(want) and _missing(path):
             guard()                             # deleted or moved since the listing: not damage
@@ -920,6 +922,11 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                 add(system, fp, _i18n.tr("Checksum doesn't match RomM"), rom, deep_only=True)
 
     inner = _inner_here(platforms_by_system)
+    try:
+        installers = {os.path.normpath(p) for rec in _library.read_installed().values() if isinstance(rec, dict)
+                      for p in rec.get("installers") or [] if isinstance(p, str)}
+    except (_core.RommError, OSError, ValueError):
+        installers = set()
     try:
         root_fd = os.open(_core.ROMS_ROOT, _DIR_FLAGS)      # held for the whole check (see still_there)
     except (FileNotFoundError, NotADirectoryError):

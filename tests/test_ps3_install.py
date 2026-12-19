@@ -430,7 +430,7 @@ def _download(files, extra=(), extras=False, **cfg):
 
 def test_a_psn_game_is_installed_and_gets_the_file_batocera_starts_it_by(rpcs3):
     d, j, sysdir, rom = _download({"Lorem.pkg": GAME})
-    assert sorted(os.listdir(sysdir)) == ["Lorem.pkg", "Lorem.psn"]
+    assert os.listdir(sysdir) == ["Lorem.psn"]             # (its package went once it was in)
     launcher = os.path.join(sysdir, "Lorem.psn")
     assert _read(launcher) == (TITLE + "\n").encode()
     assert j.message == "Ready to play" and not j.not_playable, j.message
@@ -453,8 +453,7 @@ def test_a_psn_game_in_a_folder_with_its_licence_and_its_update_from_romm(rpcs3)
     d, j, sysdir, rom = _download({"Lorem.pkg": GAME, "Lorem.rap": b"r" * 16},
                                   [("update/up2.pkg", UP2, "update"), ("update/up1.pkg", UP1, "update"),
                                    ("dlc/pack.pkg", DLC, "dlc"), ("dlc/pack.edat", b"e" * 8, "dlc")], extras=True)
-    assert sorted(os.listdir(sysdir)) == ["Lorem", "Lorem.psn"]
-    assert sorted(os.listdir(os.path.join(sysdir, "Lorem"))) == ["Lorem.pkg", "Lorem.rap"]
+    assert os.listdir(sysdir) == ["Lorem.psn"]             # (its package and licence went once they were in)
     assert j.message == "Ready to play", j.message
     assert _read(_game("USRDIR", "EBOOT.BIN")) == b"SCE\0patch 1.02"
     assert sorted(os.listdir(rommlib.rpcs3_exdata())) == ["Lorem.rap", "pack.edat"]
@@ -545,7 +544,7 @@ def test_a_game_running_leaves_the_install_waiting_and_the_download_recorded(rpc
     launcher = os.path.join(sysdir, "Lorem.psn")
     assert _read(launcher) == (TITLE + "\n").encode() and _read(_game("USRDIR", "EBOOT.BIN")) == b"SCE\0game 1.00"
     rec = d.library.snapshot()["5"]
-    assert rec["paths"] == [launcher, package] and launcher in rec["files"] and package in rec["files"]
+    assert rec["paths"] == [launcher] and launcher in rec["files"] and package not in rec["files"]
     assert j.message == "Ready to play" and not j.not_playable
     assert rommlib.play_target(d.library, rom, "ps3", es={"ps3": PS3}) == (launcher, None)
     d.library.uninstall(rom, "ps3")
@@ -573,7 +572,7 @@ def test_the_app_closing_during_the_install_keeps_the_download_and_it_is_install
     monkeypatch.setattr(rommlib, "rpcs3_stage", real)
     again = _downloader(_Api(rom, {"Lorem.pkg": GAME}))        # the app, started again
     assert again.install_pending() == 1 and rommlib.pending_installs() == {}
-    assert sorted(os.listdir(sysdir)) == ["Lorem.pkg", "Lorem.psn"]
+    assert os.listdir(sysdir) == ["Lorem.psn"]
     assert os.path.join(sysdir, "Lorem.psn") in again.library.snapshot()["5"]["files"]
 
 
@@ -614,7 +613,7 @@ def test_a_psn_game_downloaded_again_keeps_one_file_to_start_it(rpcs3):
     d, j, sysdir, rom = _download({"Lorem.pkg": GAME})
     d2, j2, sysdir, rom = _download({"Lorem.pkg": GAME})
     launcher = os.path.join(sysdir, "Lorem.psn")
-    assert j2.message == "Ready to play" and sorted(os.listdir(sysdir)) == ["Lorem.pkg", "Lorem.psn"]
+    assert j2.message == "Ready to play" and os.listdir(sysdir) == ["Lorem.psn"]
     assert launcher in d2.library.snapshot()["5"]["files"]
     d2.library.uninstall(rom, "ps3")
     assert os.listdir(sysdir) == [] and not os.path.exists(_game())

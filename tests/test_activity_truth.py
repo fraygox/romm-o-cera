@@ -192,6 +192,9 @@ def test_waiting_emulator_installs_are_tried_at_the_start_and_now_and_then(rb, a
     monkeypatch.setattr(app, "headless", False)
     monkeypatch.setattr(app.downloader, "install_pending", lambda: tried.append(1) or 1)
     monkeypatch.setattr(app, "bg", lambda fn, done=None, err=None: done(fn()))
+    # the first round runs whatever waits: it also deletes the installers of games installed before
+    assert app.install_tick(now=1000.0 - rommlib.INSTALL_EVERY) and tried == [1]
+    del tried[:]
     assert not app.install_tick(now=1000.0) and tried == []           # nothing waits: one small look
     os.makedirs(rommlib.DATA_DIR, exist_ok=True)
     rommlib.atomic_write_json(os.path.join(rommlib.DATA_DIR, "installs-pending.json"),

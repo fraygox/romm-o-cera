@@ -680,10 +680,33 @@ def _ps3_done(rom, path):
             _core.atomic_write_json(_store_path(), got)
 
 
+def ps3_installed(rom, paths):
+    """Those of a PSN game's own packages and licences among paths that RPCS3 holds now: the game's
+    record says each went in whole, where it went is still there, and a ".psn" file among paths names
+    a title that starts there. [] for a game whose install failed, waits or was cut off. (What makes
+    their copy in roms/ps3 one too many: Downloader._drop_installers.)"""
+    boots = False
+    for p in paths:
+        if p.lower().endswith(_rpcs3.PSN_EXT) and os.path.isfile(p):
+            try:
+                with open(p, errors="replace") as f:
+                    title = f.read(64).strip().upper()
+            except OSError:
+                continue
+            boots = boots or bool(re.fullmatch(r"[A-Z0-9]{9}", title) and os.path.isfile(
+                os.path.join(_rpcs3.rpcs3_games(), title, "USRDIR", "EBOOT.BIN")))
+    if not boots:
+        return []
+    unpacked = (_load().get(_ps3_game_key(rom)) or {}).get("unpacked") or {}
+    return sorted(p for p in {os.path.normpath(p) for p in paths}
+                  if isinstance(unpacked.get(p), str) and os.path.lexists(unpacked[p]))
+
+
 def install_ps3(rom, paths, base=False, stop=None, paused=None, room=None):
     """Install the PS3 packages among paths through RPCS3, and copy the licences among them to its
-    exdata. base: they're a PSN game's own files (kept where they are, recorded as the game's);
-    else its fetched update and DLC, each deleted once it's in. Updates (and all of a game's own)
+    exdata. base: they're a PSN game's own files (recorded as the game's; the downloader deletes
+    them once the game starts from RPCS3, _drop_installers); else its fetched update and DLC, each
+    deleted once it's in. Updates (and all of a game's own)
     are installed by RPCS3 first and moved in by their versions, oldest first; DLC one at a time.
     stop, paused: rpcs3_stage's; nothing moves into RPCS3's storage while paused() (a game runs).
     room(path) raises Rpcs3Error when there's no space to install it.

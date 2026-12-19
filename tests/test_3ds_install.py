@@ -1,5 +1,6 @@
 """A 3DS game kept as a decrypted .cia is installed by Azahar itself once it's downloaded
-(Batocera 44: "azahar -i", no window) and gets the "Game.app" link EmulationStation starts it by.
+(Batocera 44: "azahar -i", no window) and gets the "Game.app" link EmulationStation starts it by;
+the .cia goes once it's in (tests/test_installer_cleanup.py).
 Never over a title in Azahar the app didn't install, never while a game runs; deleting the game
 takes exactly what the install made, and leaves the title's saves."""
 import json
@@ -152,18 +153,18 @@ def test_a_decrypted_cia_is_installed_and_es_gets_a_link_to_start_it(box):
     body = build_cia()
     d, j, sysdir = _download(body)
     link, cia = os.path.join(sysdir, "Lorem Ipsum (World).app"), os.path.join(sysdir, NAME)
-    assert sorted(os.listdir(sysdir)) == ["Lorem Ipsum (World).app", NAME]      # the .cia is kept
+    assert os.listdir(sysdir) == ["Lorem Ipsum (World).app"]                    # the .cia went once it was in
     assert not os.path.islink(link) and os.path.samefile(link, os.path.join(_content(), CONTENT + ".app"))
     assert open(link, "rb").read() == b"NCCH" * 200
     assert j.message == "Ready to play" and not j.not_playable
     rec = d.library.snapshot()["7"]
-    assert sorted(rec["paths"]) == [link, cia] and link in rec["files"] and cia in rec["files"]
+    assert rec["paths"] == [link] and link in rec["files"] and cia not in rec["files"]
     rom = {"id": 7, "fs_name": NAME}
     assert rommlib.play_target(d.library, rom, "3ds", es={"3ds": N3DS}) == (link, None)
-    assert rommlib.not_unpacked("3ds", [link, cia], {}) is None
-    # ES is told the link is the game, and to hide its installer
-    entry, hide = _queued()
-    assert entry["game"] == link and hide == {"system": "3ds", "hide": [cia]}
+    assert rommlib.not_unpacked("3ds", [link], {}) is None
+    # ES is told of the link: it is the game
+    (entry,) = _queued()
+    assert entry["paths"] == [link]
     # what the install made is recorded, file by file
     made = rommlib.azahar_installed(rom)
     assert sorted(os.path.basename(p) for p in made) == sorted(
@@ -323,10 +324,10 @@ def test_a_cia_that_arrives_while_a_game_runs_is_installed_once_it_has_ended(box
     assert d.install_pending() == 1 and rommlib.pending_installs() == {}
     assert os.path.samefile(link, os.path.join(_content(), CONTENT + ".app"))
     rec = d.library.snapshot()["7"]
-    assert sorted(rec["paths"]) == [link, cia] and link in rec["files"] and cia in rec["files"]
+    assert rec["paths"] == [link] and link in rec["files"] and cia not in rec["files"]
     assert j.message == "Ready to play" and not j.not_playable
-    first, entry, hide = _queued()
-    assert entry["game"] == link and hide == {"system": "3ds", "hide": [cia]}
+    first, entry, drop = _queued()                         # the link is the game; the .cia ES knew of is gone
+    assert entry["paths"] == [link] and drop == {"system": "3ds", "remove": [cia], "keep_media": True}
     d.library.uninstall({"id": 7, "fs_name": NAME}, "3ds")
     assert os.listdir(sysdir) == [] and os.listdir(rommlib.azahar_titles()) == []
 
