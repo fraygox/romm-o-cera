@@ -194,9 +194,10 @@ SETTINGS = (
             row="ciainstall", label=_i18n.N_("Install 3DS .cia games"),
             sub=_i18n.N_("Azahar installs them as they arrive"),
             kind="onoff", effects=("downloader",),
-            help=_i18n.N_("A 3DS game kept as a .cia is an installer. Azahar installs a decrypted one once it's "
-                          "downloaded, and EmulationStation lists the installed game. The .cia is deleted once it's "
-                          "installed. Deleting the game removes what was installed and keeps its saves.")),
+            help=_i18n.N_("A 3DS .cia is an installer. Azahar installs a decrypted game once it's downloaded, and "
+                          "EmulationStation lists it; its update and DLC in RomM can come with it. Each .cia is "
+                          "deleted once it's installed. Deleting the game removes what was installed and keeps "
+                          "its saves.")),
     Setting("ps3_install", True,        # PS3 packages (.pkg): a PSN game, an update, DLC -> installed through RPCS3 (Batocera 44)
             row="ps3install", label=_i18n.N_("Install PS3 packages"),
             sub=_i18n.N_("PSN games, updates and DLC, through RPCS3"),
