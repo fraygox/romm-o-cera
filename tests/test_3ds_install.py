@@ -393,6 +393,26 @@ def test_a_cia_in_its_games_folder_is_deleted_whole_with_the_link_that_starts_it
     assert os.listdir(os.path.join(rommlib.ROMS_ROOT, "3ds")) == [] and os.listdir(rommlib.azahar_titles()) == []
 
 
+def test_a_game_romm_keeps_in_a_folder_is_handed_to_es_once(box):
+    body = build_cia()
+    rom = {"id": 7, "name": "Lorem Ipsum", "fs_name": "Lorem Ipsum", "fs_name_no_ext": "Lorem Ipsum",
+           "full_path": "3ds/Lorem Ipsum", "has_multiple_files": True, "fs_size_bytes": 2 * len(body),
+           "files": [{"id": 70 + i, "file_name": n, "full_path": "3ds/Lorem Ipsum/" + n, "file_size_bytes": len(body),
+                      "category": None} for i, n in enumerate(("Lorem Ipsum.cia", "notes.nfo"))]}
+    d = _download(body)[0]
+    d.library.uninstall(_rom(body), "3ds")
+    os.remove(rommlib.GAMELIST_QUEUE)
+    d.api = _Api(rom, body)
+    j = rommlib.Job(rom, "3ds")
+    d.jobs.append(j)
+    d._post(j, d._process(j))
+    folder = os.path.join(rommlib.ROMS_ROOT, "3ds", "Lorem Ipsum")
+    link = os.path.join(folder, "Lorem Ipsum.app")
+    assert os.path.isfile(link) and j.message == "Ready to play"
+    told = [e for e in _queued() if e.get("paths")]
+    assert len(told) == 1 and told[0]["paths"] == [folder]     # (the link lands in the folder: the paths stay the same)
+
+
 def _held(rid=7):
     """The bytes Azahar holds of what the app installed for this game."""
     return sum(os.path.getsize(p) for p in rommlib._azahar._az_load()[str(rid)]["files"])

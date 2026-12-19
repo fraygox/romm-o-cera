@@ -2028,8 +2028,8 @@ class Downloader:
                 try:
                     _pending_note(rom, system)
                     with _install_lock:
-                        out, installed = self._install_game(j, results)
-                    told, results, warn = out != results, out, warn or installed
+                        results, installed, told = self._install_game(j, results)
+                    warn = warn or installed
                     _pending_drop(rom["id"])
                 except (InstallLater, Cancelled) as e:
                     _core.log("install %s: waits (%s)" % (j.name, e or "stopped"))
@@ -2736,14 +2736,16 @@ class Downloader:
         file that starts it joins the game's record and ES is told of it; the installer it came as
         goes (_drop_installers) and leaves the record. InstallLater or Cancelled when it can't be
         done now, or was stopped: the game stays as it is, downloaded. listed: ES was told of the
-        game as it came (an install that had to wait). Returns (results, a warning or None)."""
+        game as it came (an install that had to wait). Returns (results, a warning or None, whether
+        ES was handed the game as it is now: then the entry made before the install is stale, even
+        where the paths stayed the same, a .cia in its game's folder with the link beside it)."""
         had = len(getattr(j, "wrote", None) or [])
         out, warn = self._azahar_games(j, results)
         out, launched = self._psn_games(j, out)
         warn = warn or launched
         made = list((getattr(j, "wrote", None) or [])[had:])
-        if out == results and not made:        # (a .cia in its game's folder: its link is in there too)
-            return results, warn
+        if out == results and not made:        # (nothing was installed)
+            return results, warn, False
         rid, entry = str(j.rom["id"]), None
         rec = self.library.snapshot().get(rid) or {}
         gone = self._drop_installers(j.rom, j.system, out, rec, made)
@@ -2779,7 +2781,7 @@ class Downloader:
             warn = warn or _i18n.tr("installed.json can't be updated now")
         finally:
             self.library.rescan(j.system)
-        return out, warn
+        return out, warn, True
 
     # -- a game never takes its space twice for good ---------------------------
     def _installers_done(self, rom, system, paths):
@@ -2908,7 +2910,7 @@ class Downloader:
         try:
             if isinstance(rec, dict) and rec.get("system") == j.system:
                 results = [p for p in rec.get("paths") or [] if isinstance(p, str) and os.path.lexists(p)]
-                out, warn = self._install_game(j, results, listed=True)
+                out, warn = self._install_game(j, results, listed=True)[:2]
             failed = []
             if j.system in _extras.PS3_SYSTEMS and _config.config_value(self.cfg, "ps3_install") and _rpcs3.rpcs3_ready():
                 waiting = [p for p in _extras.extras_here(j.rom) if os.path.isfile(p) and _core._inside(p, _extras.ps3_root())]
