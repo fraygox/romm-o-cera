@@ -386,16 +386,16 @@ def delete_game(system, path, library=None, pins=None, extras=False):
     gone, failed, freed = [], [], 0
     remove = library.remove_path if library is not None else _remove_keeping_folders
     for p in files:
-        size = _core.path_size(p)
+        size = _core.freed_size(p)             # (a link to a file kept elsewhere frees nothing)
         try:
             remove(p, system)                 # a game's folder keeps the owner's own files (notes, a manual)
         except OSError as e:
             failed.append((p, e))
             if os.path.lexists(p):
-                freed += max(0, size - _core.path_size(p))
+                freed += max(0, size - _core.freed_size(p))
                 continue
         gone.append(p)
-        freed += max(0, size - _core.path_size(p)) if os.path.lexists(p) else size
+        freed += max(0, size - _core.freed_size(p)) if os.path.lexists(p) else size
     for p in sorted({os.path.dirname(p) for p in gone}, key=len, reverse=True):
         d = p
         try:

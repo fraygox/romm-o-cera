@@ -7,6 +7,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import threading
@@ -685,6 +686,31 @@ def path_size(p):
         for fn in fns:
             try:
                 tot += os.path.getsize(os.path.join(dp, fn))
+            except OSError:
+                pass
+    return tot
+
+
+def freed_size(p):
+    """What deleting p gives back: path_size(), but nothing for a file that has another name
+    elsewhere (a hard link: a 3DS game's .app is Azahar's own file, and the space goes when
+    that one does), alone or in a folder."""
+    try:
+        st = os.lstat(p)
+    except OSError:
+        return 0
+    if stat.S_ISREG(st.st_mode):
+        return st.st_size if st.st_nlink <= 1 else 0
+    if not stat.S_ISDIR(st.st_mode):
+        return path_size(p)
+    tot = 0
+    for dp, _, fns in os.walk(p):
+        for fn in fns:
+            f = os.path.join(dp, fn)
+            try:
+                st = os.lstat(f)
+                if not (stat.S_ISREG(st.st_mode) and st.st_nlink > 1):
+                    tot += os.path.getsize(f)
             except OSError:
                 pass
     return tot

@@ -393,6 +393,52 @@ def test_a_cia_in_its_games_folder_is_deleted_whole_with_the_link_that_starts_it
     assert os.listdir(os.path.join(rommlib.ROMS_ROOT, "3ds")) == [] and os.listdir(rommlib.azahar_titles()) == []
 
 
+def _held(rid=7):
+    """The bytes Azahar holds of what the app installed for this game."""
+    return sum(os.path.getsize(p) for p in rommlib._azahar._az_load()[str(rid)]["files"])
+
+
+def test_free_up_space_says_the_space_deleting_the_installed_game_really_frees(box):
+    d, j, sysdir = _download(build_cia())
+    link = os.path.join(sysdir, "Lorem Ipsum (World).app")
+    held = _held()
+    gone, freed = rommlib.delete_game("3ds", link, d.library, pins=rommlib.pin_files(rommlib.game_files(link)), extras=True)
+    assert gone == [link] and os.listdir(rommlib.azahar_titles()) == []
+    assert freed == held                                   # (its main file once, not again for the link to it)
+
+
+def test_deleting_a_game_kept_in_a_folder_says_the_space_it_really_frees(box):
+    body = build_cia()
+    rom = {"id": 7, "name": "Lorem Ipsum", "fs_name": "Lorem Ipsum", "fs_name_no_ext": "Lorem Ipsum",
+           "full_path": "3ds/Lorem Ipsum", "has_multiple_files": True, "fs_size_bytes": 2 * len(body),
+           "files": [{"id": 70 + i, "file_name": n, "full_path": "3ds/Lorem Ipsum/" + n, "file_size_bytes": len(body),
+                      "category": None} for i, n in enumerate(("Lorem Ipsum.cia", "notes.nfo"))]}
+    d = _download(body)[0]
+    d.library.uninstall(_rom(body), "3ds")
+    d.api = _Api(rom, body)
+    j = rommlib.Job(rom, "3ds")
+    d.jobs.append(j)
+    d._post(j, d._process(j))
+    folder = os.path.join(rommlib.ROMS_ROOT, "3ds", "Lorem Ipsum")
+    names = sorted(os.listdir(folder))
+    assert "Lorem Ipsum.app" in names and len(names) > 1   # the link, and what else RomM keeps in the folder
+    rest = sum(os.path.getsize(os.path.join(folder, n)) for n in names if n != "Lorem Ipsum.app")
+    held = _held()
+    assert d.library.uninstall(rom, "3ds")[1] == held + rest
+
+
+def test_what_deleting_frees_leaves_out_a_file_with_another_name_elsewhere(tmp_path):
+    folder = tmp_path / "Game"
+    (folder / "sub").mkdir(parents=True)
+    (folder / "a.bin").write_bytes(b"a" * 10)
+    (folder / "sub" / "b.bin").write_bytes(b"b" * 7)
+    (tmp_path / "kept.bin").write_bytes(b"k" * 100)
+    os.link(tmp_path / "kept.bin", folder / "sub" / "linked.bin")
+    assert rommlib.freed_size(str(folder)) == 17 and rommlib.path_size(str(folder)) == 117
+    assert rommlib.freed_size(str(folder / "sub" / "linked.bin")) == 0 and rommlib.freed_size(str(folder / "a.bin")) == 10
+    assert rommlib.freed_size(str(tmp_path / "nothing")) == 0
+
+
 def test_roms_on_another_drive_get_no_install(box, monkeypatch):
     monkeypatch.setattr(rommlib, "azahar_one_drive", lambda folder: False)
     d, j, sysdir = _download(build_cia())
