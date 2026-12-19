@@ -46,7 +46,7 @@ Setting: **PS3 games as folders**, on by default.
       needs room for both for a moment. Only a file RomM-o-Cera downloaded,
       still as it wrote it, is ever deleted this way, and a package whose
       install failed or still waits is kept. The game still counts as on this
-      box. **Download again** fetches
+      box, and its page shows the size RPCS3 holds. **Download again** fetches
       the package and installs it anew. Deleting the game in RomM-o-Cera takes
       the `.psn` file and what was installed.
     - A package installed by an earlier version, which kept it, is deleted

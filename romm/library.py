@@ -1251,6 +1251,14 @@ class Library:
                 _core.log("extras %s: %r" % (rom.get("name") or rom.get("id"), e))
         return freed
 
+    @staticmethod
+    def install_bytes(rom, system):
+        """What the game takes on this box outside roms/<system>, installed by the app into its
+        emulator: a PSN game in RPCS3 (its package went once it was in; deleting the game frees
+        this). 0 for any other. (A 3DS title Azahar holds is the game's own .app file in roms/3ds,
+        under a second name: counted there.)"""
+        return _extras.ps3_game_bytes(rom) if system in _extras.PS3_SYSTEMS else 0
+
     def owns(self, path, owned=None):
         """path is the app's (owned()), or inside a folder of the app's, or holds a file of it."""
         q = os.path.normpath(path)

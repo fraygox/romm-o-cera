@@ -265,7 +265,7 @@ class ManageMenu(ActionMenu):
         system = app.system_for(rom)
         lib = app.library
         paths = lib.paths_for(rom, system) if system else []
-        size = sum(rommlib.path_size(p) for p in paths)
+        size = sum(rommlib.path_size(p) for p in paths) + (lib.install_bytes(rom, system) if paths else 0)
         name = rom_title(rom)
         group = lib.group_for(rom["id"]) if system else None
         if group:

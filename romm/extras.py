@@ -702,6 +702,17 @@ def ps3_installed(rom, paths):
                   if isinstance(unpacked.get(p), str) and os.path.lexists(unpacked[p]))
 
 
+def ps3_game_bytes(rom):
+    """The size of what the app put into RPCS3 for a PSN game (its files there still as it put them):
+    the game's size on this box once its package is gone."""
+    rec = _load().get(_ps3_game_key(rom)) or {}
+    total = 0
+    for p, sig in (rec.get("files") or {}).items():
+        if _still_ours(p, sig):
+            total += sig[0]
+    return total
+
+
 def install_ps3(rom, paths, base=False, stop=None, paused=None, room=None):
     """Install the PS3 packages among paths through RPCS3, and copy the licences among them to its
     exdata. base: they're a PSN game's own files (recorded as the game's; the downloader deletes

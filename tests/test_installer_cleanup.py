@@ -181,6 +181,20 @@ def test_an_installed_psn_package_goes_and_the_game_is_still_on_this_box(rpcs3):
     assert ps3._store() == {}
 
 
+def test_a_psn_games_size_is_what_rpcs3_holds_of_it(rpcs3):
+    d, j, sysdir, rom = ps3._download({"Lorem.pkg": ps3.GAME})
+    launcher = os.path.join(sysdir, "Lorem.psn")
+    held = sum(os.path.getsize(os.path.join(dp, n)) for dp, _, ns in os.walk(ps3._game()) for n in ns)
+    lib = rommlib.Library()
+    copy = rommlib.box_copy(lib, rom, "ps3")               # (the game's page; the delete prompt adds the same)
+    assert copy["paths"] == [launcher] and copy["size"] == held + os.path.getsize(launcher)
+    assert lib.install_bytes(rom, "ps3") == held and lib.install_bytes(rom, "3ds") == 0
+    ps3._put(rommlib.rpcs3_games(), ps3.TITLE + "/USRDIR/save/progress.dat", b"made while playing")
+    assert lib.install_bytes(rom, "ps3") == held           # (only what the app put there)
+    assert lib.uninstall(rom, "ps3")[1] == copy["size"]    # and deleting it frees that
+    assert lib.install_bytes(rom, "ps3") == 0
+
+
 def test_a_psn_game_in_a_folder_leaves_no_folder_behind(rpcs3):
     d, j, sysdir, rom = ps3._download({"Lorem.pkg": ps3.GAME, "Lorem.rap": b"r" * 16},
                                       [("update/up1.pkg", ps3.UP1, "update")], extras=True)

@@ -137,7 +137,8 @@ def _primary(paths):
 def box_copy(library, rom, system):
     """The box's copy of a game: {"paths", "size" (bytes), "format" ("CHD", "ISO"... from its
     main file; "folder" for one without an extension)}, or None when it isn't here. Blocking:
-    sizes folders."""
+    sizes folders. Its size counts what an emulator holds installed of it (a PSN game: its package
+    is gone once RPCS3 has it)."""
     paths = library.paths_for(rom, system)
     if not paths:
         return None
@@ -145,7 +146,7 @@ def box_copy(library, rom, system):
     ext = _lower_ext(main)
     if os.path.isdir(main) and ext not in _library.FOLDER_GAME_EXTS:
         ext = ""                                 # "Lorem 1.1 (USA)/": a folder, not a ".1 (usa)" file
-    return {"paths": paths, "size": sum(_core.path_size(p) for p in paths),
+    return {"paths": paths, "size": sum(_core.path_size(p) for p in paths) + library.install_bytes(rom, system),
             "format": ext[1:].upper() if ext else _i18n.N_("folder")}     # (trv() where shown)
 
 
