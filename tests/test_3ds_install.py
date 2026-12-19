@@ -371,6 +371,26 @@ def test_downloading_it_again_installs_over_the_apps_own_install(box):
     assert os.listdir(sysdir) == [] and os.listdir(rommlib.azahar_titles()) == []
 
 
+def test_a_cia_in_its_games_folder_is_deleted_whole_with_the_link_that_starts_it(box):
+    body = build_cia()
+    rom = {"id": 7, "name": "Lorem Ipsum", "fs_name": "Lorem Ipsum", "fs_name_no_ext": "Lorem Ipsum",
+           "full_path": "3ds/Lorem Ipsum", "has_multiple_files": True, "fs_size_bytes": 2 * len(body),
+           "files": [{"id": 70 + i, "file_name": n, "full_path": "3ds/Lorem Ipsum/" + n, "file_size_bytes": len(body),
+                      "category": None} for i, n in enumerate(("Lorem Ipsum.cia", "notes.nfo"))]}
+    d = _download(body)[0]                                 # (a downloader as the others use)
+    d.library.uninstall(_rom(body), "3ds")
+    d.api = _Api(rom, body)
+    j = rommlib.Job(rom, "3ds")
+    d.jobs.append(j)
+    d._post(j, d._process(j))
+    folder = os.path.join(rommlib.ROMS_ROOT, "3ds", "Lorem Ipsum")
+    link = os.path.join(folder, "Lorem Ipsum.app")
+    assert os.path.samefile(link, os.path.join(_content(), CONTENT + ".app")) and j.message == "Ready to play"
+    assert link in d.library.snapshot()["7"]["files"]      # the link is the game's file, as beside a loose .cia
+    d.library.uninstall(rom, "3ds")
+    assert os.listdir(os.path.join(rommlib.ROMS_ROOT, "3ds")) == [] and os.listdir(rommlib.azahar_titles()) == []
+
+
 def test_roms_on_another_drive_get_no_install(box, monkeypatch):
     monkeypatch.setattr(rommlib, "azahar_one_drive", lambda folder: False)
     d, j, sysdir = _download(build_cia())

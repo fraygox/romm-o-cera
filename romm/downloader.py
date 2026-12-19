@@ -2678,9 +2678,10 @@ class Downloader:
         out, warn = self._azahar_games(j, results)
         out, launched = self._psn_games(j, out)
         warn = warn or launched
-        if out == results:
+        made = list((getattr(j, "wrote", None) or [])[had:])
+        if out == results and not made:        # (a .cia in its game's folder: its link is in there too)
             return results, warn
-        rid, made, entry = str(j.rom["id"]), list(j.wrote[had:]), None
+        rid, entry = str(j.rom["id"]), None
         rec = self.library.snapshot().get(rid) or {}
         try:
             entry = self._queue_gamelist(j.rom, j.system, out, files=sorted(_library.owned_files(rec) or []) + made)
