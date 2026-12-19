@@ -135,6 +135,7 @@ class FreeUpScreen(ListScreen):
                     if not work_step(app, n):    # the app is closing: stop between two
                         break
                     try:
+                        rommlib.not_while_playing()
                         freed += rommlib.delete_game(g["system"], g["path"], app.library, pins=pins[g["path"]],
                                                      extras=True)[1]
                         gone += 1
