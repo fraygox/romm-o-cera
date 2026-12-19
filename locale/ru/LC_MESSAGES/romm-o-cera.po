@@ -195,7 +195,7 @@ msgstr "трек лежит вне папки игры (%s)"
 msgid "adding its update: %s"
 msgstr "добавление обновления: %s"
 
-#: rb_chd.py romm/convert.py romm/pkg.py romm/ps3.py romm/wiiu.py
+#: rb_chd.py romm/convert.py romm/pkg.py romm/ps3.py romm/rpcs3.py romm/wiiu.py
 msgid "can't read it (%s)"
 msgstr "не удаётся прочитать (%s)"
 
@@ -9526,8 +9526,8 @@ msgid "3DS to .zcci"
 msgstr "3DS в .zcci"
 
 #: romm/config.py
-msgid "A 3DS game kept as a .cia is an installer. Azahar installs a decrypted one once it's downloaded, and EmulationStation lists the installed game. The .cia stays, hidden from the list. Deleting the game removes what was installed and keeps its saves."
-msgstr "Игра 3DS в виде .cia — это установщик. Azahar устанавливает расшифрованный .cia сразу после загрузки, а EmulationStation показывает установленную игру. Сам .cia остаётся, скрытый из списка. Удаление игры убирает установленное и сохраняет её сохранения."
+msgid "A 3DS game kept as a .cia is an installer. Azahar installs a decrypted one once it's downloaded, and EmulationStation lists the installed game. The .cia is deleted once it's installed. Deleting the game removes what was installed and keeps its saves."
+msgstr "Игра 3DS в виде .cia — это установщик. Azahar устанавливает расшифрованный .cia сразу после загрузки, а EmulationStation показывает установленную игру. Сам .cia удаляется после установки. Удаление игры убирает установленное и сохраняет её сохранения."
 
 #: romm/config.py
 msgid "A PSN game you download is installed into RPCS3 and gets the file EmulationStation starts it by; a PS3 game's update and DLC in RomM can come with it. Needs Batocera 44. Never replaces a file RPCS3 already had. Off, packages stay as they are."

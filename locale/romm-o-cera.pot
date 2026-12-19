@@ -190,7 +190,7 @@ msgstr ""
 msgid "adding its update: %s"
 msgstr ""
 
-#: rb_chd.py romm/convert.py romm/pkg.py romm/ps3.py romm/wiiu.py
+#: rb_chd.py romm/convert.py romm/pkg.py romm/ps3.py romm/rpcs3.py romm/wiiu.py
 msgid "can't read it (%s)"
 msgstr ""
 
@@ -9274,7 +9274,7 @@ msgid "3DS to .zcci"
 msgstr ""
 
 #: romm/config.py
-msgid "A 3DS game kept as a .cia is an installer. Azahar installs a decrypted one once it's downloaded, and EmulationStation lists the installed game. The .cia stays, hidden from the list. Deleting the game removes what was installed and keeps its saves."
+msgid "A 3DS game kept as a .cia is an installer. Azahar installs a decrypted one once it's downloaded, and EmulationStation lists the installed game. The .cia is deleted once it's installed. Deleting the game removes what was installed and keeps its saves."
 msgstr ""
 
 #: romm/config.py
