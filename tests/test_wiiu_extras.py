@@ -822,3 +822,15 @@ def test_the_menus_say_they_are_installed_for_cemu_and_where(isolated, rb, monke
         assert went == [1] and app.modal is None
     finally:
         rb.apply_theme("default")
+
+
+def test_what_is_still_to_get_is_only_what_isnt_in_cemu(box, disc):
+    """With the update in and the DLC still packed (no common key), Get its update and DLC has only the
+    DLC left to do: the update isn't counted or fetched again."""
+    rom, bodies = _rom(disc, update=under("Lorem v80", UP), dlc=under("Lorem DLC", packages(ADDON, DLC, 0x20)))
+    d, j = _get(rom, bodies)
+    files = _files(rom, d)
+    left = rommlib.extras_missing(rom, files, "wiiu")
+    assert left and {f["category"] for f in left} == {"dlc"}
+    assert not rommlib.extras_on_box(rom, files, "wiiu")
+    assert rommlib.extras_about(left) == "1 DLC"

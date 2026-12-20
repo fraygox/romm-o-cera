@@ -510,13 +510,19 @@ def wiiu_haver(rom):
     return lambda dest: _wiiu_has(rec, dest, memo)
 
 
-def extras_on_box(rom, files, system=None):
-    """True when every file of `files` (romm_extra_files for system) is here as the app wrote it."""
+def extras_missing(rom, files, system=None):
+    """The files of `files` (romm_extra_files for system) that aren't here as the app wrote them: what
+    Get its update and DLC still has to fetch or install."""
     if system in WIIU_SYSTEMS:
         has, home = wiiu_haver(rom), wiiu_root()
-        return bool(files) and all(has(extras_dest(rom, f, home)) for f in files)
+        return [f for f in files if not has(extras_dest(rom, f, home))]
     here, home = {os.path.normpath(p) for p in extras_here(rom)}, extras_home(system)
-    return bool(files) and all(extras_have(rom, extras_dest(rom, f, home), here) for f in files)
+    return [f for f in files if not extras_have(rom, extras_dest(rom, f, home), here)]
+
+
+def extras_on_box(rom, files, system=None):
+    """True when every file of `files` (romm_extra_files for system) is here as the app wrote it."""
+    return bool(files) and not extras_missing(rom, files, system)
 
 
 def _ps4_mine(rec):

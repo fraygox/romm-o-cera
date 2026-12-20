@@ -874,9 +874,12 @@ class GameScreen(Screen):
         box = []                            # its update and DLC, with the rest that's about the box
         installed = self.status()[0] == "installed"
         if got and installed and not got[1]:
-            files = got[0]
-            about = "%s · %s" % (rommlib.extras_about(files), human_size(rommlib.extras_bytes(files)))
             system = app.system_for(rom)
+            try:                            # only what isn't here yet: an update that's in isn't fetched again
+                files = rommlib.extras_missing(rom, got[0], system) or got[0]
+            except OSError:
+                files = got[0]
+            about = "%s · %s" % (rommlib.extras_about(files), human_size(rommlib.extras_bytes(files)))
             box.append((_("Get its DLC") if dlc_only(system) else _("Get its update and DLC"),
                         "%s · %s" % (about, app.extras_note(system)),
                         lambda: app.eden_first(lambda: app.start_download(rom, extras="only"), system)))
