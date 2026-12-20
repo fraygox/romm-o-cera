@@ -123,8 +123,13 @@ class _Api:
     def firmware(self, pid):
         return []
 
+    gone = ()                                                                 # file ids RomM can't give right now
+
     def get(self, url, headers=None, **k):
-        return _Resp(self.bodies[int(url.split("/api/roms/")[1].split("/")[0])])
+        fid = int(url.split("/api/roms/")[1].split("/")[0])
+        r = _Resp(self.bodies[fid])
+        r.status_code = 404 if fid in self.gone else 200
+        return r
 
 
 def _rom(game, update=(), dlc=()):
@@ -298,6 +303,27 @@ def test_a_title_whose_folders_are_named_in_another_case_goes_in_under_cemus_nam
     d, j = _get(rom, bodies)
     assert j.message == "Ready to play", j.message
     assert _in_cemu(UPDATE, UP) and _waiting() == []          # (lower case, as Cemu looks for them; a file's own name inside is kept)
+    assert rommlib.extras_on_box(rom, _files(rom, d), "wiiu")
+
+
+def test_a_title_one_of_whose_files_didnt_download_is_never_installed_in_part(box, disc, monkeypatch):
+    """It went into Cemu without that file (only its three .xml files were asked for), and the next Get
+    fetched the one file alone and could do nothing with it: a broken title, for good."""
+    rom, bodies = _rom(disc, **BOTH)
+    lost = next(f["id"] for f in rom["files"] if f["full_path"].endswith("update/Lorem v80/content/data/ipsum.bin"))
+    monkeypatch.setattr(_Api, "gone", (lost,))
+    d, j = _get(rom, bodies)
+    assert j.state == rommlib.Job.DONE and "ipsum.bin didn't download" in j.message, j.message
+    assert _in_cemu(DLC, ADDON) and not any(k.startswith("0005000e") for k in _cemu())      # (the DLC is whole: it's in)
+    assert len(_waiting()) == len(UP) - 1 and not rommlib.extras_on_box(rom, _files(rom, d), "wiiu")
+    monkeypatch.setattr(rommlib, "es_running_game", lambda *a, **k: "")
+    rommlib._pending_note(rom, "wiiu")                                         # the retry of a waiting install: no more than Get
+    assert d.install_pending() == 1 and not any(k.startswith("0005000e") for k in _cemu())
+    assert len(_waiting()) == len(UP) - 1
+    monkeypatch.setattr(_Api, "gone", ())
+    d, j = _get(rom, bodies, extras="only", d=d)                              # RomM gives it now: the title is whole, and goes in
+    assert j.message == "Update and 1 DLC ready", j.message
+    assert _in_cemu(UPDATE, UP) and _in_cemu(DLC, ADDON) and _waiting() == []
     assert rommlib.extras_on_box(rom, _files(rom, d), "wiiu")
 
 

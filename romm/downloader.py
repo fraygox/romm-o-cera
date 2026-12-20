@@ -2095,7 +2095,10 @@ class Downloader:
         # a Wii U title is thousands of files: noted down a title at a time (each write is the whole of
         # extras.json), the places they go listed first, so what a power cut leaves is known for the app's
         landed = []
-        stale = _extras.extras_fetching(rom, [_extras.extras_dest(rom, f, home) for f in extras])
+        titles = {}
+        for f in extras:                           # what each title is made of: only a whole one is installed
+            titles.setdefault(f.get("group") or f["file_name"], []).append(_extras.extras_dest(rom, f, home))
+        stale = _extras.extras_fetching(rom, [p for ps in titles.values() for p in ps], titles)
         try:
             self._fetch_each(j, rom, extras, home, mine, wiiu_has, stale, landed)
         finally:                                   # (a cancel or a failure too: never one left unknown)

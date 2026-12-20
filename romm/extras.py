@@ -375,25 +375,28 @@ def record_extras(rom, paths, fetched=False):
         if not rec.get("fetching"):
             rec.pop("fetching", None)
         got[str(rom["id"])] = rec
-        if fetched and not any(rec.get(k) for k in rec if k != "name"):         # (a fetch that brought nothing leaves no record)
+        if fetched and not any(rec.get(k) for k in rec if k not in ("name", "wanted")):   # (a fetch that brought nothing leaves no record)
             del got[str(rom["id"])]
         os.makedirs(os.path.dirname(_store_path()), exist_ok=True)
         _core.atomic_write_json(_store_path(), got)
 
 
-def extras_fetching(rom, dests):
+def extras_fetching(rom, dests, titles=None):
     """Note, before they're fetched, the places among dests where nothing is yet: a file that turns up
     in one is the app's. For a Wii U title, whose thousands of files are noted down (record_extras) a
     title at a time and not one by one: what a fetch the box went off during left is then known for the
     app's own, never taken for a file of the owner's. Returns those: the places an earlier fetch
-    listed that hold a file it never got to note down."""
+    listed that hold a file it never got to note down.
+    titles: {a title's name in RomM (a file's "group"): where each of its files goes}, kept as what
+    each title is made of ("wanted"): install_wiiu installs one only when every file of it is here."""
     with _lock:
         got = _load()
         rec = got.get(str(rom["id"])) or {"name": rom.get("name"), "files": {}}
         files = rec.get("files") or {}
         stale = {p for p in rec.get("fetching") or [] if p not in files and os.path.lexists(p)}
         new = {os.path.normpath(p) for p in dests if not os.path.lexists(p)}
-        got[str(rom["id"])] = dict(rec, fetching=sorted(stale | new))
+        wanted = dict(rec.get("wanted") or {}, **{g: sorted(os.path.normpath(p) for p in ps) for g, ps in (titles or {}).items()})
+        got[str(rom["id"])] = dict(rec, fetching=sorted(stale | new), **({"wanted": wanted} if wanted else {}))
         os.makedirs(os.path.dirname(_store_path()), exist_ok=True)
         _core.atomic_write_json(_store_path(), got)
     return stale
@@ -1187,6 +1190,10 @@ def _wiiu_done(rom, unit, to):
         if rec:
             got[rid] = dict(rec, files={p: s for p, s in (rec.get("files") or {}).items()
                                         if p not in stands or os.path.lexists(p)})
+            wanted = {g: ps for g, ps in (rec.get("wanted") or {}).items() if not set(ps) <= stands}
+            got[rid].pop("wanted", None)
+            if wanted:
+                got[rid]["wanted"] = wanted
             _core.atomic_write_json(_store_path(), got)
 
 
@@ -1204,12 +1211,20 @@ def install_wiiu(rom, paths, game=None, check=None, room=None, stop=None, fetch=
     room(bytes) raises CemuError when there's no space for that much more. stop(): called while one is
     written, raises to stop it (nothing of it stays). fetch(): asks RomM for the owner's keys once,
     when none here opens a title's packages; True when it brought some.
+    A title not all of whose files are among paths (one didn't download: the fetch said so) is left
+    as it is, whole or not at all: its files wait for the one that's missing.
     Returns (the titles installed, [(path, why it wasn't installed)])."""
     titles, failed, units, temps, done = [], [], [], [], []
     paths = sorted(os.path.normpath(p) for p in paths)
     if not game:                                  # they stay as they came, and it's said
         why = _i18n.tr("can't read it (%s)") % (rom.get("fs_name") or rom.get("name") or "")
         return titles, [(p, why) for p in paths]
+    here = set(paths)
+    for name, parts in sorted(((_load().get(str(rom["id"])) or {}).get("wanted") or {}).items()):
+        if not set(parts) <= here and set(parts) & here:
+            _core.log("CEMU %s: %s isn't whole yet (%d of its %d files): not installed" % (
+                rom.get("name"), name, len(set(parts) & here), len(parts)))
+            paths = [p for p in paths if p not in set(parts)]
     bases = [os.path.normpath(extras_folder(rom, c, wiiu_root())) for c in EXTRAS_CATEGORIES]
     zips = [p for p in paths if p.lower().endswith(".zip") and os.path.dirname(p) in bases]
 
