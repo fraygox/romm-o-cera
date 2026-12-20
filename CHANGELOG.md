@@ -3,6 +3,31 @@
 Every stable release. Nightly builds: the commits on main since the last one.
 Releases up to v0.8.0: [GitHub Releases](https://github.com/fraygox/romm-o-cera/releases).
 
+## v0.21.3 (2026-12-20)
+
+Wii U updates and DLC installed for Cemu
+
+### What moved
+- **A game's size in Free up space and On this box now includes its update and DLC.** It is the space deleting the game frees, so a game with a big update shows larger than before.
+- **The question before deleting a game says when its update and DLC go too**, and from which folder.
+
+### Features
+- **feat:** A Wii U game's update and DLC in RomM are fetched and installed for Cemu. The game's page lists them, the download prompt asks whether to bring them along, and a game already on the box has **Get its update and DLC** and **Remove its update and DLC** in its Actions. Keep each one in the game's `update/` or `dlc/` folder in RomM as a decrypted folder (`code`, `content`, `meta`), as eShop packages (`title.tmd`, `title.tik`, `.app`), or as a zip of either, which is the quickest to fetch. [Wii U games](https://fraygox.github.io/romm-o-cera/wiiu/#from-your-romm) has the details.
+
+### Fixes
+- **fix:** **Get its update and DLC** names and sizes only what isn't on the box yet.
+- **perf:** A game's menu, the Space list and Remove stay quick for a game whose update or DLC is thousands of files.
+
+### Good to know
+- Wii U: eShop packages need the Wii U common key. The app comes with none: put yours in `/userdata/bios/cemu/keys.txt` or `/userdata/bios/wiiukeys/`, or keep it in your RomM's Wii U firmware. Without one the packages are kept as they came and Activity says why. Decrypted folders need no key.
+- Wii U: only the newest update is installed, and one DLC title per game, as Cemu uses them. A game kept as `.wua`, `.wud`, `.wux` or a folder can all take them; an update that is itself a `.wua` is only shown.
+- Nothing is installed while a game is running or Cemu is open: the files wait and are installed once the game has ended and the app is open. A title goes in whole or not at all, also when the box loses power halfway.
+- The app never writes over an update or DLC you installed through Cemu yourself, and removing or deleting takes only the files the app wrote. Saves are kept.
+- The package form was tested with packages we built ourselves, not with ones from the eShop. If one of yours doesn't install, please open an issue with what Activity says.
+
+### Under the hood
+- **refactor:** The download, game info and converter helpers use the app's own checks, names and package reader instead of their own copies.
+
 ## v0.21.2 (2026-12-19)
 
 Best rated first, and 3DS and PS3 games installed into their emulators
