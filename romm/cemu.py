@@ -42,6 +42,9 @@ _CEMU_TITLE_RE = re.compile(r"[0-9a-f]{16}")
 _CEMU_BLOCK, _CEMU_HASHES, _CEMU_DATA = 0x10000, 0x400, 0xFC00
 
 
+_CEMU_ASKED = {"code": ("app.xml", "cos.xml"), "meta": ("meta.xml",)}      # the files Cemu asks of a title, by these very names
+
+
 class CemuError(_core.RommError):
     """A Wii U update or DLC that can't be installed (what's wrong with it, or what stopped it)."""
 
@@ -174,12 +177,12 @@ def title_info(folder):
     """What a folder holds of a Wii U title: {"title": its id (16 hex digits, lower case), "version",
     "form": "files" (code, content, meta: decrypted) or "packages" (title.tmd and .app files)}.
     None when it's neither. A decrypted one only with what Cemu asks of an installed title: readable
-    code/app.xml, code/cos.xml and meta/meta.xml."""
-    app = os.path.join(folder, "code", "app.xml")
-    if os.path.isfile(app):
-        got = _cemu_app_xml(app)
-        if got and _cemu_xml_ok(os.path.join(folder, "code", "cos.xml"), "app") \
-                and _cemu_xml_ok(os.path.join(folder, "meta", "meta.xml"), "menu"):
+    code/app.xml, code/cos.xml and meta/meta.xml (named in any case here, as the files RomM lists
+    are taken: title_build writes them under the names Cemu looks for)."""
+    app = _cemu_named(folder, "code", "app.xml")
+    if app and os.path.isfile(app):
+        got, cos, meta = _cemu_app_xml(app), _cemu_named(os.path.dirname(app), "cos.xml"), _cemu_named(folder, "meta", "meta.xml")
+        if got and cos and meta and _cemu_xml_ok(cos, "app") and _cemu_xml_ok(meta, "menu"):
             return {"title": got[0], "version": got[1], "form": "files"}
         return None
     tmd = _cemu_named(folder, "title.tmd")
@@ -193,7 +196,8 @@ def title_roots(folder):
     out = []
     for dp, dns, names in os.walk(folder):
         dns.sort()
-        if os.path.isfile(os.path.join(dp, "code", "app.xml")) or any(n.lower() == "title.tmd" for n in names):
+        app = _cemu_named(dp, "code", "app.xml")
+        if (app and os.path.isfile(app)) or any(n.lower() == "title.tmd" for n in names):
             out.append(dp)
             dns[:] = []
     return out
@@ -202,9 +206,9 @@ def title_roots(folder):
 def title_size(folder, info):
     """Roughly the bytes the title takes once installed."""
     total = 0
-    tops = CEMU_FOLDERS if info["form"] == "files" else ("",)
+    tops = [_cemu_named(folder, top) for top in CEMU_FOLDERS] if info["form"] == "files" else [folder]
     for top in tops:
-        for dp, _, names in os.walk(os.path.join(folder, top)):
+        for dp, _, names in os.walk(top or os.path.join(folder, "none")):
             for n in names:
                 if info["form"] == "files" or n.lower().endswith(".app"):
                     try:
@@ -495,21 +499,24 @@ def title_build(folder, info, dest, stop=None):
     if info["form"] == "packages":
         _CemuPackages(folder, _wiiu.wiiu_keys()).extract(dest, stop)
     else:
-        for top in CEMU_FOLDERS:
-            for dp, dns, names in os.walk(os.path.join(folder, top)):
+        for top in CEMU_FOLDERS:                      # (kept in any case; written as Cemu names them)
+            at = _cemu_named(folder, top)
+            for dp, dns, names in os.walk(at) if at else ():
                 dns.sort()
-                to = os.path.join(dest, os.path.relpath(dp, folder))
+                to = os.path.normpath(os.path.join(dest, top, os.path.relpath(dp, at)))
                 os.makedirs(to, exist_ok=True)
                 for n in sorted(names):
                     src = os.path.join(dp, n)
                     if os.path.isfile(src) and not os.path.islink(src):
-                        _cemu_copy(src, os.path.join(to, n), stop)
-                        if os.path.getsize(os.path.join(to, n)) != os.path.getsize(src):
+                        name = n.lower() if dp == at and n.lower() in _CEMU_ASKED.get(top, ()) else n
+                        _cemu_copy(src, os.path.join(to, name), stop)
+                        if os.path.getsize(os.path.join(to, name)) != os.path.getsize(src):
                             raise CemuError(_i18n.tr("is cut short"))
     for top in CEMU_FOLDERS:                          # Cemu takes a title only with all three
         os.makedirs(os.path.join(dest, top), exist_ok=True)
     got = title_info(dest)
-    if not got or got["form"] != "files" or got["title"] != info["title"]:
+    if not got or got["form"] != "files" or got["title"] != info["title"] \
+            or not all(os.path.isfile(os.path.join(dest, top, n)) for top, ns in _CEMU_ASKED.items() for n in ns):
         raise CemuError(_i18n.tr("can't read it (%s)") % "code/app.xml")
     for dp, _, names in os.walk(dest):                # on disk before it takes its place (a power cut)
         for n in names:

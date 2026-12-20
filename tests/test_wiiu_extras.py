@@ -289,6 +289,18 @@ def test_get_its_update_and_dlc_installs_them_for_a_game_thats_here(box, disc):
     assert j.state == rommlib.Job.DONE and _in_cemu(UPDATE, UP) and _waiting() == []
 
 
+def test_a_title_whose_folders_are_named_in_another_case_goes_in_under_cemus_names(box, disc):
+    odd = {"Code/APP.XML": "code/app.xml", "Code/Cos.xml": "code/cos.xml", "META/Meta.XML": "meta/meta.xml"}
+    kept = {next((k for k, v in odd.items() if v == p), p.replace("content/", "Content/").replace("code/", "Code/")): b
+            for p, b in UP.items()}
+    rom, bodies = _rom(disc, under("Lorem v80", kept))
+    assert len(_files(rom)) == len(UP)
+    d, j = _get(rom, bodies)
+    assert j.message == "Ready to play", j.message
+    assert _in_cemu(UPDATE, UP) and _waiting() == []          # (lower case, as Cemu looks for them; a file's own name inside is kept)
+    assert rommlib.extras_on_box(rom, _files(rom, d), "wiiu")
+
+
 def test_eshop_packages_are_decrypted_with_the_owners_common_key(box, disc):
     _key("common.key", KEYS["common"])
     big = title(big=True)                                                     # (more than 16 hashed blocks)
