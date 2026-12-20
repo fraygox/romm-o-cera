@@ -145,9 +145,16 @@ What happens:
   is never written over: "stays packed: is in Cemu already
   (usr/title/0005000e/…)". A damaged one, or one there's no room for, is kept
   the same way, with the reason; **Get its update and DLC** tries again.
+- A title goes in whole or not at all: when one of its files didn't download,
+  the rest waits where it was fetched, the download says which file didn't
+  come, and **Get its update and DLC** fetches it and installs the title.
 - Nothing is installed while a game is running or Cemu is open, and an install
-  under way stops when a game starts: the files wait and are installed once
-  the game has ended and RomM-o-Cera is open.
+  under way stops when a game starts (it's asked once more right before a
+  title takes its place): the files wait and are installed once the game has
+  ended and RomM-o-Cera is open.
+- If the box loses power during an install, the title isn't shown as
+  installed; an older update the app installed stays the one in use, and
+  **Get its update and DLC** finishes from the files still here.
 - **Remove its update and DLC**, and deleting the game, remove exactly the
   files the app wrote (and any still waiting). Saves (`usr/save`) are never
   touched, nor anything you installed in Cemu yourself.
