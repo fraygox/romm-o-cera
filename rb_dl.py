@@ -20,13 +20,12 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rommlib  # noqa: E402
 
-# The translation functions (romm/i18n.py). An older app still running after an in-app update
-# loads this worker, and its rommlib has none: the English then, as it is in the code. Named tr*,
-# not _: tools/i18n.py reads both, and _ is a throwaway variable in places here.
-tr = getattr(rommlib, "tr", lambda s: s)        # next release: rommlib.tr
-trn = getattr(rommlib, "trn", lambda one, many, n: one if n == 1 else many)        # next release: rommlib.trn
-trv = getattr(rommlib, "trv", lambda s: s)      # next release: rommlib.trv
-N_ = getattr(rommlib, "N_", lambda s: s)        # next release: rommlib.N_
+# The translation functions (romm/i18n.py). Named tr*, not _: tools/i18n.py reads both, and _ is a
+# throwaway variable in places here.
+tr = rommlib.tr
+trn = rommlib.trn
+trv = rommlib.trv
+N_ = rommlib.N_
 
 
 # Handing the queue back to the app: a transfer stops at its next chunk (its
@@ -43,8 +42,7 @@ STATUS_FRESH = 10          # seconds: an older status file is a worker that's go
 
 
 def _moving(d):
-    # next release: d.moving_jobs() (an old rommlib's Job has no "moving": never moving)
-    return next((j for j in d.jobs if getattr(j, "moving", False)), None)
+    return next(iter(d.moving_jobs()), None)
 
 
 def write_status(d):
@@ -64,10 +62,6 @@ ALERTS = {
     "token": N_("RomM-o-Cera: RomM no longer accepts this box's token, so background downloads "
                 "stopped. Open RomM-o-Cera and pair it again (Settings > Pair with RomM)."),
 }
-
-
-# next release: rommlib.needed_to_play itself (v0.16.0's isn't in the names a worker may use)
-NEEDED = getattr(rommlib, "needed_to_play", lambda mode: False)
 
 
 def _rejected(j):
@@ -113,7 +107,7 @@ class Notes:
             if j.state == rommlib.Job.DONE:
                 if _not_playable(j):                                # a PS4 package that isn't unpacked
                     self.packed.append(j.name)
-                elif getattr(j, "chd_task", None) and NEEDED(getattr(j, "chd_mode", None)):
+                elif getattr(j, "chd_task", None) and rommlib.needed_to_play(getattr(j, "chd_mode", None)):
                     self.setup.append(j.name)                       # plays once its conversion is done, if that works
                 else:
                     self.ready.append(j.name)
@@ -165,8 +159,8 @@ def main():
         if fd is None:
             return                               # another worker is already on it
         # started by rb_watch.py for a game sent from RomM, and the app opened meanwhile: the queue is
-        # the app's (it looked for a worker before this one had the lock). next release: rommlib.app_running
-        if os.environ.get("ROMM_DL_FROM_WATCH") and getattr(rommlib, "app_running", lambda: False)():
+        # the app's (it looked for a worker before this one had the lock)
+        if os.environ.get("ROMM_DL_FROM_WATCH") and rommlib.app_running():
             return
         if os.path.exists(rommlib.DL_STOP):
             os.remove(rommlib.DL_STOP)
@@ -175,7 +169,7 @@ def main():
         held = rommlib.Downloader.saved_held()
         if held:
             rommlib.log("dl-worker: queue is paused (Pause all); not starting")
-            if remote_hook(cfg):
+            if rommlib.remote_hook(cfg):
                 notes = download(cfg)            # a game sent from RomM waits in the queue, as it would in the app
         else:
             notes = download(cfg)
@@ -183,13 +177,6 @@ def main():
         after_downloads(cfg, notes)          # earlier games' CHD + game info still go ahead
     elif notes is not None:                      # None: handed back to the app
         after_downloads(cfg, notes)
-
-
-# The games sent to this box from RomM's web page, taken while the app is closed (Settings: Receive
-# games while the app is closed): each(downloader, force) runs a round of them beside the queue, so
-# one sent during a long queue joins it. None when the box takes none, or under an older rommlib.
-# next release: rommlib.remote_hook
-remote_hook = getattr(rommlib, "remote_hook", lambda cfg: None)
 
 
 def download(cfg):
@@ -202,7 +189,10 @@ def download(cfg):
     rommlib.log("dl-worker: %d queued" % n)
     cap = float(cfg.get("speed_while_playing", rommlib.DEFAULT_CONFIG["speed_while_playing"]) or 0) * 1e6
     notes = Notes(cfg)
-    each = remote_hook(cfg)
+    # The games sent to this box from RomM's web page, taken while the app is closed (Settings: Receive
+    # games while the app is closed): each(downloader, force) runs a round of them beside the queue, so
+    # one sent during a long queue joins it. None when the box takes none.
+    each = rommlib.remote_hook(cfg)
     stopped = False
     tick = 0
     while True:

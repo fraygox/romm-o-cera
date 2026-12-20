@@ -26,6 +26,9 @@ class FakeDl:
     def pending_count(self):
         return self.active_count()
 
+    def moving_jobs(self):                       # as rommlib.Downloader's
+        return [j for j in self.jobs if getattr(j, "moving", False)]
+
 
 def _job(state, moving=False):
     return SimpleNamespace(state=state, name="Lorem Odyssey", done_bytes=0, total_bytes=1, moving=moving)
