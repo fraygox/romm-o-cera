@@ -41,10 +41,9 @@ import requests
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rommlib  # noqa: E402
 
-# the translation functions (romm/i18n.py): an older app still running after an in-app update loads
-# this worker, and its rommlib has none (the English then). tr, not _: _ is a throwaway name here
-tr = getattr(rommlib, "tr", lambda s: s)        # next release: rommlib.tr
-trn = getattr(rommlib, "trn", lambda one, many, n: one if n == 1 else many)        # next release: rommlib.trn
+# the translation functions (romm/i18n.py). tr, not _: _ is a throwaway name here
+tr = rommlib.tr
+trn = rommlib.trn
 
 MAX_TRIES = 5
 BAD_MAX = 1024 * 1024    # <queue>.bad keeps its newest lines up to this size
@@ -66,17 +65,7 @@ _wants_own_image = getattr(rommlib, "wants_own_image", lambda m: False)
 _art_files = getattr(rommlib, "es_art_files", lambda *a: [])
 _same_file = getattr(rommlib, "same_file", lambda a, b: False)
 _es_media_file = getattr(rommlib, "es_media_file", lambda *a: None)
-# next release: rommlib.FOLDER_GAME_EXTS (library.py) and rommlib.EsError (es.py, in v0.11.2 but
-# not listed in PREVIOUS_RELEASE_NAMES yet)
-_FOLDER_GAME_EXTS = getattr(rommlib, "FOLDER_GAME_EXTS", None) or frozenset(
-    {".ps3", ".ps4", ".ps4game", ".xbox360", ".wiiu", ".pc", ".psvita", ".daphne", ".scummvm", ".easyrpg"})
-
-
-class _NoEsError(Exception):
-    """Stands in for rommlib.EsError where a rommlib lacks it (nothing raises it)."""
-
-
-EsError = getattr(rommlib, "EsError", None) or _NoEsError
+EsError = rommlib.EsError
 CTYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
           ".mp4": "video/mp4", ".avi": "video/avi", ".mkv": "video/mkv", ".webm": "video/webm",
           ".pdf": "application/pdf", ".cbz": "application/cbz"}
@@ -733,13 +722,13 @@ def upload_media(api, esapi, system, g, e, cfg=None, pre=None):
     A tag the owner had a file of already (theirs) is left as it is."""
     later = refused = False
     sysdir = os.path.join(rommlib.ROMS_ROOT, system)
-    named = getattr(rommlib, "es_named_media", None)      # next release: rommlib.es_named_media only
+    named = rommlib.es_named_media
 
     def on_disk(tag):
         """Something is there already under the name ES would give this tag's file (a file, a
         link, a broken one too, a folder): whoever put it there, it's never written over or
         through (an unlinked scrape, the owner's own, the app's earlier one)."""
-        if named is None or not g.get("path"):
+        if not g.get("path"):
             return False
         try:
             return bool(named(sysdir, [g["path"]], (tag,), any_entry=True).get(tag))
@@ -987,7 +976,7 @@ def primary_of(system, paths, es):
     exts = es.get(system)
     for p in paths:
         x = os.path.splitext(p.rstrip("/"))[1].lower()
-        if x and os.path.isdir(p) and (x in exts if exts is not None else x in _FOLDER_GAME_EXTS):
+        if x and os.path.isdir(p) and (x in exts if exts is not None else x in rommlib.FOLDER_GAME_EXTS):
             return os.path.normpath(p)
     return rommlib.primary_path(system, paths, es)
 
