@@ -1096,7 +1096,7 @@ def _wiiu_mine(rec, to):
     return all((p in files and ours(p, files[p])) or (p in was and ours(p, was[p])) for p in there)
 
 
-def _wiiu_put(rom, unit, to, stop=None):
+def _wiiu_put(rom, unit, to, stop=None, check=None):
     """Write the title unit holds (its folder "root", title_info's "info", the fetched files it "stands"
     for) into its place to in Cemu's storage. It's written beside its place first (to + ".installing":
     a name only the app writes, and one Cemu doesn't take for a title), whole and checked, then takes it
@@ -1106,7 +1106,9 @@ def _wiiu_put(rom, unit, to, stop=None):
     half-written); just before the swap the new files are recorded by the signature they keep across
     the rename, and the old title's under "was" (still the app's to remove or replace, whole or half
     deleted); only once the title is in its place do the fetched files stand for it ("unpacked":
-    _wiiu_has). A failure leaves nothing of it. CemuError says why not."""
+    _wiiu_has). check(): asked once more right before the swap, raises when a game started or Cemu was
+    opened while the title was written: one from before is never replaced under a running Cemu (the
+    fetched files stay, and it's written again later). A failure leaves nothing of it. CemuError says why not."""
     rid, to, work = str(rom["id"]), os.path.normpath(to), os.path.normpath(to) + _cemu.CEMU_WORK
     made_dirs, d = [], os.path.dirname(to)
     while _core._inside(d, _cemu.cemu_mlc()) and not os.path.isdir(d):
@@ -1133,6 +1135,8 @@ def _wiiu_put(rom, unit, to, stop=None):
             rec = got.get(rid) or {"name": rom.get("name"), "files": {}}
             if os.path.lexists(to) and not _wiiu_mine(rec, to):
                 raise _cemu.CemuTheirs("in Cemu already")
+            if check:
+                check()                       # (writing it took minutes: asked again, with nothing changed yet)
             was = dict(rec.get("was") or {})
             was.update({p: s for p, s in (rec.get("files") or {}).items() if under(p) and p not in was})
             files = {p: s for p, s in (rec.get("files") or {}).items() if not under(p)}
@@ -1230,7 +1234,8 @@ def install_wiiu(rom, paths, game=None, check=None, room=None, stop=None, fetch=
     one update and one DLC title per game, so of several for one title only the newest goes in (by
     the version in each, then the biggest), and never over a newer one the app installed before: the
     others are left out and deleted, the title standing for them too.
-    check(): called before each install, raises when it can't happen now (a game runs: what's left waits).
+    check(): called before each install and again before a title takes its place, raises when it can't
+    happen now (a game runs: what's left waits).
     room(bytes) raises CemuError when there's no space for that much more. stop(): called while one is
     written, raises to stop it (nothing of it stays). fetch(): asks RomM for the owner's keys once,
     when none here opens a title's packages; True when it brought some.
@@ -1306,11 +1311,11 @@ def install_wiiu(rom, paths, game=None, check=None, room=None, stop=None, fetch=
                     if check:
                         check()
                     try:
-                        _wiiu_put(rom, best, to, stop)
+                        _wiiu_put(rom, best, to, stop, check)
                     except _cemu.NoCommonKey:
                         if not (fetch and fetch()):
                             raise
-                        _wiiu_put(rom, best, to, stop)
+                        _wiiu_put(rom, best, to, stop, check)
                     titles.append(title)
             except _cemu.CemuTheirs:
                 where = os.path.relpath(to, _cemu.cemu_mlc())

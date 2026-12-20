@@ -520,6 +520,8 @@ def title_build(folder, info, dest, stop=None):
         raise CemuError(_i18n.tr("can't read it (%s)") % "code/app.xml")
     for dp, _, names in os.walk(dest):                # on disk before it takes its place (a power cut)
         for n in names:
+            if stop:
+                stop()
             _core.sync_file(os.path.join(dp, n))
     return got
 

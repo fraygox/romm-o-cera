@@ -640,6 +640,34 @@ def test_power_lost_just_after_a_title_took_its_place_is_finished_by_get(box, di
     assert rommlib.extras_on_box(rom, _files(rom, d), "wiiu")
 
 
+def test_a_game_started_while_a_newer_update_was_written_keeps_the_older_one_it_runs_with(box, disc, monkeypatch):
+    """Nothing asked whether a game ran between the end of the writing and the swap: the older update
+    was deleted under a Cemu that had just started with it."""
+    rom, bodies = _rom(disc, under("Lorem v80", UP))
+    d, _ = _get(rom, bodies)
+    new = title(version=0x51, fill=b"n")
+    newer, b3 = _rom(disc, under("Lorem v81", new))
+    real, state = rommlib.title_build, {"playing": ""}
+
+    def build(*a, **k):
+        out = real(*a, **k)
+        state["playing"] = "/userdata/roms/wiiu/Lorem.wua"                    # started as the last piece was written
+        return out
+    monkeypatch.setattr(rommlib, "title_build", build)
+    monkeypatch.setattr(rommlib, "es_running_game", lambda *a, **k: state["playing"])
+    d, j = _get(newer, b3, extras="only", d=d)
+    assert j.state == rommlib.Job.DONE and _in_cemu(UPDATE, UP)                # the older one, untouched
+    assert not os.path.exists(rommlib.cemu_title_dir(UPDATE) + ".installing")
+    assert len(_waiting()) == len(new) and list(rommlib.pending_installs()) == ["7"]
+    assert not rommlib.extras_on_box(newer, _files(newer, d), "wiiu")
+    state["playing"] = ""
+    monkeypatch.setattr(rommlib, "cemu_running", lambda: True)                # the same for a Cemu opened by hand meanwhile
+    assert d.install_pending() == 0 and _in_cemu(UPDATE, UP)
+    monkeypatch.setattr(rommlib, "cemu_running", lambda: False)
+    monkeypatch.setattr(rommlib, "title_build", real)
+    assert d.install_pending() == 1 and _in_cemu(UPDATE, new) and _waiting() == []
+
+
 def test_remove_clears_what_a_cut_off_install_left(box, disc, monkeypatch):
     rom, bodies = _rom(disc, [("Lorem v80.zip", zipped(UP))])
     d, _ = _get(rom, bodies, extras=None)
