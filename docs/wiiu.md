@@ -75,19 +75,86 @@ disc itself. Cemu ignores those when it plays a `.wud` or `.wux`. When such a
 disc becomes a `.wua`, they go into the same `.wua`, each in its own folder as
 Cemu's own "Convert to .wua" packs them, so the game starts already updated.
 
-RomM-o-Cera doesn't install a game's update or DLC from RomM (the files in its
-`update/` and `dlc/` folders). The game's page shows that RomM has them, and
-their size, under **Update & DLC**. Batocera's Cemu keeps installed titles in
-`/userdata/saves/wiiu` (its `mlc01`): an update goes in
-`usr/title/0005000e/<id>/`, DLC in `usr/title/0005000c/<id>/`, where `<id>` is
-the last 8 digits of the game's title ID. Each one holds the decrypted `code`,
-`content` and `meta` folders. Encrypted packages (`title.tmd`, `title.tik` and
-`.app` files) go through Cemu's own **File → Install game title, update or
-DLC** instead.
+### From your RomM
+
+A game's update and DLC that RomM keeps in its `update/` and `dlc/` folders are
+fetched and installed for Cemu, wherever Cemu is on the box. The game's page
+lists them ("Update & DLC: Update and 1 DLC · 1.2 GB"), the download prompt
+asks whether to bring them along, a game already here has **Get its update and
+DLC** in its Actions, and **Updates and DLC with many games** (Settings)
+decides for games downloaded as one of many. There is no switch of its own.
+
+Batocera's Cemu keeps installed titles in `/userdata/saves/wiiu` (its `mlc01`):
+an update in `usr/title/0005000e/<id>/`, DLC in `usr/title/0005000c/<id>/`,
+where `<id>` is the last 8 digits of the game's title ID. Each holds the
+decrypted `code`, `content` and `meta` folders. Cemu has no command to install
+a title without its window, so RomM-o-Cera writes that folder itself, the way
+Cemu's own **File → Install game title, update or DLC** leaves it. Cemu looks
+there each time it starts and uses what goes with the game, whichever file the
+game is.
+
+Keep each update or DLC in RomM as one title, in one of these forms:
+
+```
+wiiu/Game/Game.wua
+wiiu/Game/update/Game v80.zip          a zip of either form below (the quickest to fetch)
+wiiu/Game/update/Game v80/code/…       decrypted: code/, content/ and meta/
+wiiu/Game/dlc/Game DLC/title.tmd       packages: title.tmd, title.tik and the .app files
+```
+
+- **Decrypted** (`code`, `content`, `meta`): copied as it is. It needs
+  `code/app.xml`, `code/cos.xml` and `meta/meta.xml`, as Cemu asks of a title.
+- **Packages** (`title.tmd`, `title.tik`, `.app`, as the eShop served them):
+  decrypted while they're installed, every block checked against the hashes
+  the title carries. That needs the Wii U common key, and RomM-o-Cera comes
+  with no key: put yours as a line in `/userdata/bios/cemu/keys.txt` or a
+  file in `/userdata/bios/wiiukeys/`, or keep it in your RomM's Wii U firmware
+  (see [Disc keys](#disc-keys); RomM is asked once when no key here fits).
+  Every key is tried against the title itself. With none that fits, the
+  packages stay as they came: "stays packed: no Wii U common key for it".
+  A ticket made for one console only can't be read.
+- **A zip** directly in `update/` or `dlc/` holding one of the two: unpacked,
+  installed, deleted. A title is hundreds of files, and RomM hands them over
+  one by one, so a zip is much quicker.
+- Anything else there (a `.wua` holding an update, loose notes) isn't
+  fetched. When that's all there is, or the box has no Cemu, the game's page
+  only says what RomM has: "in RomM: install them through Cemu".
+
+What happens:
+
+- The files are fetched to `saves/wiiu/dlc-packages` (never into `roms/wiiu`),
+  the title is written beside its place in Cemu's storage, checked, moved in
+  with one rename, and the fetched files are deleted. So a title needs its
+  room twice while it's installed (once more for a zip), and once afterwards.
+- Which update: an update holds everything the ones before it did, so only
+  the newest is installed. When the name of every update folder or zip gives a
+  version of its own ("v80", "(v1.2)"), only the newest is fetched; otherwise
+  all are fetched, the newest by the version inside is installed, and the
+  others are deleted. An older update is never installed over a newer one the
+  app installed earlier. Cemu uses one DLC title per game, so of several the
+  newest (then the biggest) is installed: keep one DLC title with all of the
+  game's DLC in it.
+- Only an update or DLC of that very game is installed, told by the title IDs
+  (the game's is read from its `.wua`, from a `.wud`/`.wux` whose disc key is
+  here, or from a game folder's `code/app.xml`). One that belongs to another
+  game stays where it was fetched: "stays packed: isn't an update or an
+  add-on". When the game's own title ID can't be read (a disc with no key
+  here), nothing is installed and the files are kept.
+- An update or DLC that's in Cemu already and wasn't put there by the app (you
+  installed it through Cemu, whatever its version), or that was changed since,
+  is never written over: "stays packed: is in Cemu already
+  (usr/title/0005000e/…)". A damaged one, or one there's no room for, is kept
+  the same way, with the reason; **Get its update and DLC** tries again.
+- Nothing is installed while a game is running or Cemu is open, and an install
+  under way stops when a game starts: the files wait and are installed once
+  the game has ended and RomM-o-Cera is open.
+- **Remove its update and DLC**, and deleting the game, remove exactly the
+  files the app wrote (and any still waiting). Saves (`usr/save`) are never
+  touched, nor anything you installed in Cemu yourself.
 
 An eShop game kept in RomM as encrypted packages isn't something
 EmulationStation lists. Its download shows as **Not playable** in Activity.
-Install it through Cemu the same way.
+Install it through Cemu's own **File → Install game title, update or DLC**.
 
 ## Where Cemu runs
 

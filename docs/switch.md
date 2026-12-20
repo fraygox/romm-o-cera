@@ -77,7 +77,8 @@ already on the box has **Get its update and DLC** in its Actions.
 
 Downloading many games at once (a list, a collection, Backlog, a collection
 kept on this box) brings each Switch game's update and DLC without asking
-(an Xbox 360 game's too, and a PS3 game's on Batocera 44).
+(an Xbox 360 game's too, a PS3 game's on Batocera 44, and a Wii U game's
+where Cemu is).
 They can be bigger than the game. The size the bulk prompt shows is RomM's
 for the game's whole folder, so it counts them (and any older updates, which
 are not downloaded). **Updates and DLC with many games** in Settings turns

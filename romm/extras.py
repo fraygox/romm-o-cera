@@ -28,7 +28,13 @@ game's own package is installed the same way, under a record of its own ("<rom i
 3DS (Batocera 44): the update and DLC are .cia files Azahar installs as titles of their own beside the
 game's (romm/azahar.py). Each is fetched to a folder of the app's (n3ds_root), installed by Azahar
 (install_3ds: the game's own, never over a title the app didn't install, never an older update over a
-newer one) and deleted; what Azahar holds of it is recorded there (azahar.json), not here."""
+newer one) and deleted; what Azahar holds of it is recorded there (azahar.json), not here.
+
+Wii U: the update and DLC are titles Cemu keeps in its storage (saves/wiiu/usr/title/0005000e/<id> and
+0005000c/<id>), each a folder of decrypted files. RomM keeps one as a folder of many files, or a zip of
+it: fetched to a folder of the app's (wiiu_root) with its layout, written into Cemu's storage by the app
+(install_wiiu, romm/cemu.py: Cemu has no command for it), and deleted; the files it became are what's
+recorded."""
 import json
 import os
 import re
@@ -37,12 +43,13 @@ import threading
 import time
 
 from . import (core as _core, config as _config, es as _es, pkg as _pkg, switch as _switch, stfs as _stfs, rpcs3 as _rpcs3,
-               azahar as _azahar, i18n as _i18n)
+               azahar as _azahar, cemu as _cemu, i18n as _i18n)
 
-EXTRAS_SYSTEMS = {"switch", "ps4", "xbox360", "ps3", "3ds"}
+EXTRAS_SYSTEMS = {"switch", "ps4", "xbox360", "ps3", "3ds", "wiiu"}
 X360_SYSTEMS = {"xbox360"}
 PS3_SYSTEMS = {"ps3"}
 N3DS_SYSTEMS = {"3ds"}
+WIIU_SYSTEMS = {"wiiu"}
 EXTRAS_CATEGORIES = ("update", "dlc")
 # "[v131072]", or a bare "Update v1507328.nsp"
 _VERSION_RE = re.compile(r"(?:^|[\[\s_(])v(\d+)(?=[\])\s_.]|$)", re.I)
@@ -116,9 +123,22 @@ def n3ds_ready(cfg=None):
     return bool(_config.config_value(cfg, "azahar_install")) and _azahar.azahar_ready()
 
 
+def wiiu_root():
+    """Where a Wii U game's update and DLC wait to be written into Cemu's storage: saves/wiiu/dlc-packages
+    (saves/wiiu is Cemu's storage on Batocera; it looks in usr/ and sys/ there, never here)."""
+    return os.path.join(_core.USERDATA, "saves", "wiiu", "dlc-packages")
+
+
+def wiiu_ready(cfg=None):
+    """True where a Wii U game's update and DLC are fetched: where Cemu is (romm/cemu.py)."""
+    return _cemu.cemu_ready()
+
+
 def extras_home(system=None):
-    """Where updates and DLC go on this box: for a PS4, Xbox 360, PS3 or 3DS game (system), the app's folder of
+    """Where updates and DLC go on this box: for a PS4, Xbox 360, PS3, 3DS or Wii U game (system), the app's folder of
     packages; else the Switch add-on's folder when it's in use, else the app's own."""
+    if system in WIIU_SYSTEMS:
+        return wiiu_root()
     if system in N3DS_SYSTEMS:
         return n3ds_root()
     if system in _pkg.PKG_SYSTEMS:
@@ -146,6 +166,9 @@ def extras_folder(rom, category, home=None):
 def extras_parts(rom):
     """The unfinished downloads (.part) in the game's folders, wherever they were going."""
     out = []
+    for c in EXTRAS_CATEGORIES:                   # (a Wii U title is a folder of files: in its folders too)
+        for dp, _, names in os.walk(extras_folder(rom, c, wiiu_root())):
+            out += [p for p in (os.path.join(dp, n) for n in names if n.endswith(".part")) if os.path.isfile(p) and _root_of(p)]
     for home in (extras_root(), addon_root(), ps4_root(), x360_root(), ps3_root(), n3ds_root()):
         for c in EXTRAS_CATEGORIES:
             d = extras_folder(rom, c, home)
@@ -161,7 +184,7 @@ def _root_of(p):
     for a path anywhere else."""
     return next((r for r in [extras_root()] + [os.path.join(addon_root(), c) for c in EXTRAS_CATEGORIES]
                  + [ps4_root(), ps4_dlc_root(), x360_root(), x360_content_root(), ps3_root(), _rpcs3.rpcs3_games(),
-                    _rpcs3.rpcs3_exdata(), n3ds_root()] if _core._inside(p, r)), None)
+                    _rpcs3.rpcs3_exdata(), n3ds_root(), wiiu_root(), _cemu.cemu_titles()] if _core._inside(p, r)), None)
 
 
 def _version(name):
@@ -186,9 +209,19 @@ def romm_extra_files(rom, system, cfg=None):
     (Install PS3 packages on in cfg, Batocera 44); elsewhere they're only shown (romm_extras_shown).
     3DS: the .cia files, and only where Azahar installs them (n3ds_ready). An update holds the whole of
     the ones before it, so only the newest when every update's name gives a version of its own; else
-    all of them, by name (install_3ds then installs the newest by the version inside each). Then every DLC."""
+    all of them, by name (install_3ds then installs the newest by the version inside each). Then every DLC.
+    Wii U: the files of each title RomM keeps in a form the app installs (_wiiu_files), and only where Cemu
+    is; the newest update only, as for 3DS."""
     if system not in EXTRAS_SYSTEMS:
         return []
+    if system in WIIU_SYSTEMS:
+        if not wiiu_ready(cfg):
+            return []
+        # (a title is hundreds of files, and a game's page asks at every frame: the last answer is kept)
+        # (kept by the list itself, which the answer holds on to: never another list at its address)
+        key = (rom.get("id"), rom.get("full_path"), len(rom.get("files") or []))
+        if _WIIU_LAST.get("key") == key and _WIIU_LAST.get("of") is rom.get("files"):
+            return list(_WIIU_LAST["files"])
     files = [dict(f, category=str(f.get("category")).lower()) for f in rom.get("files") or []
              if str(f.get("category")).lower() in EXTRAS_CATEGORIES and f.get("id") and f.get("file_name")]
     if system in PS3_SYSTEMS:
@@ -196,6 +229,9 @@ def romm_extra_files(rom, system, cfg=None):
             return []
         return sorted((f for f in files if f["file_name"].lower().endswith((".pkg",) + _rpcs3.RPCS3_LICENCES)),
                       key=lambda f: (f["category"] != "update", f["file_name"].lower()))
+    if system in WIIU_SYSTEMS:
+        _WIIU_LAST.update(key=key, of=rom.get("files"), files=_wiiu_files(rom, files))
+        return list(_WIIU_LAST["files"])
     if system in N3DS_SYSTEMS:
         if not n3ds_ready(cfg):
             return []
@@ -218,8 +254,44 @@ def romm_extra_files(rom, system, cfg=None):
     return ([newest] if newest else []) + dlc
 
 
-# Systems whose update and DLC in RomM are only shown, never fetched: Wii U's install into Cemu's
-# own storage (saves/wiiu: usr/title/0005000e and 0005000c), decrypted; Cemu does that itself.
+_WIIU_LAST = {}
+
+
+def _wiiu_files(rom, files):
+    """Those of RomM's update and DLC files for a Wii U game that belong to a title the app installs,
+    each with "rel" (its path under update/ or dlc/, which it keeps here) and "group" (the title it's
+    part of: the folder holding code/, content/ and meta/, or title.tmd and its .app files, or a zip
+    directly in update/ or dlc/). Anything else (a .wua, a note) is left in RomM. Of several update
+    titles only the newest, when the name of each gives a version of its own; else all of them
+    (install_wiiu installs the newest by the version inside each)."""
+    top, out = (rom.get("full_path") or "").rstrip("/"), []
+    for f in files:
+        full = f.get("full_path") or ""
+        parts = [p for p in (full[len(top) + 1:].split("/") if top and full.startswith(top + "/") else []) if p not in ("", ".", "..")]
+        rel = parts[1:] if len(parts) > 1 and parts[0].lower() == f["category"] else [f["file_name"]]
+        low = [p.lower() for p in rel]
+        cut = next((i for i, p in enumerate(low[:-1]) if p in _cemu.CEMU_FOLDERS), None)
+        if cut is not None:
+            root = rel[:cut]
+        elif low[-1] in ("title.tmd", "title.tik", "title.cert") or low[-1].endswith((".app", ".h3")):
+            root = rel[:-1]
+        elif low[-1].endswith(".zip") and len(rel) == 1:
+            root = rel
+        else:
+            continue
+        out.append(dict(f, rel=rel, group="/".join([f["category"]] + root)))
+    out.sort(key=lambda f: (f["category"] != "update", [p.lower() for p in f["rel"]]))
+    ups = sorted({f["group"] for f in out if f["category"] == "update"})
+    named = [_n3ds_version(g.split("/", 1)[1] if "/" in g else "") for g in ups]
+    if len(ups) > 1 and None not in named and len(set(named)) == len(named):
+        newest = ups[named.index(max(named))]
+        out = [f for f in out if f["category"] != "update" or f["group"] == newest]
+    return out
+
+
+# Systems whose update and DLC in RomM are shown where they aren't fetched. Wii U ones are titles kept
+# in Cemu's own storage (saves/wiiu: usr/title/0005000e and 0005000c), decrypted: fetched and installed
+# where Cemu is, in the forms _wiiu_files names; another form is only shown (Cemu installs it itself).
 # 3DS ones are .cia files Azahar installs into its own SD card (saves/3ds/azahar-emu/sdmc), PS3 ones
 # .pkg files RPCS3 installs into its dev_hdd0: both fetched and installed on Batocera 44 (romm_extra_files),
 # shown where they can't be (an older Batocera, or Install 3DS .cia games / Install PS3 packages off).
@@ -240,7 +312,8 @@ def extras_about(files):
     """"Update and 3 DLC" / "Update" / "2 DLC" for a list romm_extra_files gave."""
     files = [f for f in files if not str(f.get("file_name") or "").lower().endswith(_rpcs3.RPCS3_LICENCES)]   # (a PS3 licence isn't one)
     up = any(f.get("category") == "update" for f in files)
-    n = sum(1 for f in files if f.get("category") == "dlc")
+    # (a Wii U title is many files: one DLC per title, not per file)
+    n = len({f.get("group") or id(f) for f in files if f.get("category") == "dlc"})
     if up and n:
         return _i18n.trn("Update and {:,} DLC", "Update and {:,} DLC", n).format(n)
     if up:
@@ -253,7 +326,10 @@ def extras_bytes(files):
 
 
 def extras_dest(rom, f, home=None):
-    """Where one of RomM's update/DLC files goes: its game's folder (extras_folder)/<name>."""
+    """Where one of RomM's update/DLC files goes: its game's folder (extras_folder)/<name> (a Wii U
+    title's file: under the path it has in RomM's update/ or dlc/ folder)."""
+    if f.get("rel"):
+        return os.path.join(extras_folder(rom, f["category"], home), *[_core.safe_name(p) for p in f["rel"]])
     return os.path.join(extras_folder(rom, f["category"], home), _core.safe_name(f["file_name"]))
 
 
@@ -303,8 +379,19 @@ def _still_ours(p, sig):
 def extras_here(rom):
     """The game's update and DLC files the app wrote that are still as it wrote them (a 3DS game's:
     also what the app had Azahar install of them)."""
-    rec = _load().get(str(rom["id"])) or {}
-    return sorted([p for p, sig in (rec.get("files") or {}).items() if _still_ours(p, sig)] + _azahar.azahar_extras(rom))
+    rec, roots = _load().get(str(rom["id"])) or {}, {}
+
+    def ours(p, sig):                         # _still_ours, a folder's place looked up once (a Wii U title: hundreds of files)
+        try:
+            if _sig(p) != sig:
+                return False
+        except OSError:
+            return False
+        d = os.path.dirname(p)
+        if d not in roots:
+            roots[d] = _root_of(p) is not None
+        return roots[d]
+    return sorted([p for p, sig in (rec.get("files") or {}).items() if ours(p, sig)] + _azahar.azahar_extras(rom))
 
 
 def extras_held():
@@ -330,6 +417,8 @@ def extras_have(rom, dest, here=None):
     here = {os.path.normpath(p) for p in extras_here(rom)} if here is None else here
     if _core._inside(dest, n3ds_root()):                    # a 3DS one: Azahar holds what the app installed of it
         return _azahar.azahar_extra_has(rom, dest)
+    if _core._inside(dest, wiiu_root()):                    # a Wii U one: the title it went into is still the app's
+        return _wiiu_has(_load().get(str(rom["id"])) or {}, dest)
     if _core._inside(dest, ps3_root()):                     # a PS3 one: where RPCS3 has it is still there
         got = _load()
         to = next((t for t in (((got.get(k) or {}).get("unpacked") or {}).get(os.path.normpath(dest))
@@ -343,8 +432,32 @@ def extras_have(rom, dest, here=None):
     return bool(to) and os.path.normpath(os.path.join(to, *_pkg.PKG_SFO.split("/"))) in here
 
 
+def _wiiu_has(rec, dest, memo=None):
+    """The Wii U update or DLC file dest (where it was fetched to) is in Cemu, per the game's record
+    rec: the title it went into is there, its code/app.xml still as the app wrote it. memo: a dict
+    for the titles looked at already (a title is hundreds of files)."""
+    to = (rec.get("unpacked") or {}).get(os.path.normpath(dest))
+    if not isinstance(to, str):
+        return False
+    memo = {} if memo is None else memo
+    if to not in memo:
+        p = os.path.normpath(os.path.join(to, "code", "app.xml"))
+        sig = (rec.get("files") or {}).get(p)
+        memo[to] = bool(sig) and _still_ours(p, sig)
+    return memo[to]
+
+
+def wiiu_haver(rom):
+    """dest -> _wiiu_has for the game, its record read once (for the hundreds of files of one title)."""
+    rec, memo = _load().get(str(rom["id"])) or {}, {}
+    return lambda dest: _wiiu_has(rec, dest, memo)
+
+
 def extras_on_box(rom, files, system=None):
     """True when every file of `files` (romm_extra_files for system) is here as the app wrote it."""
+    if system in WIIU_SYSTEMS:
+        has, home = wiiu_haver(rom), wiiu_root()
+        return bool(files) and all(has(extras_dest(rom, f, home)) for f in files)
     here, home = {os.path.normpath(p) for p in extras_here(rom)}, extras_home(system)
     return bool(files) and all(extras_have(rom, extras_dest(rom, f, home), here) for f in files)
 
@@ -520,6 +633,8 @@ def _remove_record(got, rid):
                 os.remove(tmp)
             except OSError:
                 pass
+        if _core._inside(p, wiiu_root()):     # a fetched zip's files, unpacked beside it when the box went off
+            _cemu.cemu_rmtree(p + _cemu.CEMU_UNZIPPED)
         if not _still_ours(p, sig) and not (p in was and _still_ours(p, was[p])):
             continue                          # gone, or another file now: not the app's
         try:
@@ -533,7 +648,8 @@ def _remove_record(got, rid):
     for to in set(unpacked.values()):         # a PS4 or Xbox 360 add-on's half-made folder (a power cut while unpacking)
         if _core._inside(to, _rpcs3.rpcs3_hdd0()):
             continue
-        work = to + ".unpacking" if _core._inside(to, x360_content_root()) else _pkg.dlc_work(to)
+        work = to + ".unpacking" if _core._inside(to, x360_content_root()) else \
+            to + _cemu.CEMU_WORK if _core._inside(to, _cemu.cemu_titles()) else _pkg.dlc_work(to)
         if _root_of(work) and os.path.isdir(work) and not os.path.islink(work):
             shutil.rmtree(work, ignore_errors=True)
     for d in sorted(rec.get("dirs") or [], key=len, reverse=True):     # folders a PS3 package made, when empty
@@ -543,6 +659,8 @@ def _remove_record(got, rid):
             except OSError:
                 pass
     for d in {os.path.dirname(p) for p in rec.get("files") or {}} | set(unpacked.values()):
+        if _core._inside(d, _cemu.cemu_titles()):
+            continue                          # (in Cemu's storage only the folders the app made go: "dirs")
         while _root_of(d):                    # up to the shared folder, which stays
             try:
                 os.rmdir(d)                   # only when it's empty
@@ -887,6 +1005,226 @@ def install_3ds(rom, paths, exe, game=None, check=None, room=None):
                 _ps3_done(rom, done)
             except OSError as e:
                 _core.log("azahar %s: %r" % (done, e))
+    return titles, failed
+
+
+# ---------------------------------------------------------- Wii U titles, into Cemu's storage (romm/cemu.py)
+
+def _wiiu_mine(rec, to):
+    """The title folder to in Cemu's storage is the app's to replace: every file in it is one the
+    game's record holds, as the app wrote it (an empty one: a folder the record says the app made)."""
+    files = rec.get("files") or {}
+    if os.path.islink(to) or not os.path.isdir(to):
+        return False
+    there = []
+    for dp, dns, names in os.walk(to):
+        if any(os.path.islink(os.path.join(dp, d)) for d in dns):
+            return False
+        there += [os.path.normpath(os.path.join(dp, n)) for n in names]
+    if not there:
+        return os.path.normpath(to) in (rec.get("dirs") or [])
+    return all(p in files and _still_ours(p, files[p]) for p in there)
+
+
+def _wiiu_put(rom, unit, to, stop=None):
+    """Write the title unit holds (its folder "root", title_info's "info", the fetched files it "stands"
+    for) into its place to in Cemu's storage. It's written beside its place first (to + ".installing":
+    a name only the app writes, and one Cemu doesn't take for a title), whole and checked, then takes it
+    in one rename: a title of the app's from before goes only then, and only when it's still all the
+    app's (CemuTheirs). The files are recorded just before the rename, by the signature they keep
+    across it, with the folders made; that the fetched files went there is recorded before anything is
+    written, so Remove finds a half-written one. A failure leaves nothing of it. CemuError says why not."""
+    rid, to, work = str(rom["id"]), os.path.normpath(to), os.path.normpath(to) + _cemu.CEMU_WORK
+    made_dirs, d = [], os.path.dirname(to)
+    while _core._inside(d, _cemu.cemu_mlc()) and not os.path.isdir(d):
+        made_dirs.append(d)
+        d = os.path.dirname(d)
+    with _lock:
+        got = _load()
+        rec = got.get(rid) or {"name": rom.get("name"), "files": {}}
+        before = {s: (rec.get("unpacked") or {}).get(s) for s in unit["stands"]}
+        got[rid] = dict(rec, name=rom.get("name") or rec.get("name"),
+                        unpacked=dict(rec.get("unpacked") or {}, **{s: to for s in unit["stands"]}),
+                        dirs=sorted(set(rec.get("dirs") or []) | {x for x in made_dirs if _root_of(x)}))
+        os.makedirs(os.path.dirname(_store_path()), exist_ok=True)
+        _core.atomic_write_json(_store_path(), got)
+    _cemu.cemu_rmtree(work)                   # a try that was cut off
+    os.makedirs(os.path.dirname(to), exist_ok=True)
+    try:
+        _cemu.title_build(unit["root"], unit["info"], work, stop)
+        with _lock:
+            got = _load()
+            rec = got.get(rid) or {"name": rom.get("name"), "files": {}}
+            if os.path.lexists(to) and not _wiiu_mine(rec, to):
+                raise _cemu.CemuTheirs("in Cemu already")
+            files = {p: s for p, s in (rec.get("files") or {}).items() if not _core._inside(p, to)}
+            dirs = {x for x in rec.get("dirs") or [] if not _core._inside(x, to)} | {to} | {x for x in made_dirs if _root_of(x)}
+            for dp, dns, names in os.walk(work):
+                at = os.path.normpath(os.path.join(to, os.path.relpath(dp, work)))
+                dirs.update(os.path.join(at, x) for x in dns)
+                for n in names:               # (a folder's rename leaves its files' size, inode and time as they are)
+                    files[os.path.join(at, n)] = _sig(os.path.join(dp, n))
+            got[rid] = dict(rec, files=files, dirs=sorted(dirs))
+            _core.atomic_write_json(_store_path(), got)
+            if os.path.lexists(to):
+                shutil.rmtree(to)             # the app's own from before
+            os.rename(work, to)
+    except BaseException:
+        _cemu.cemu_rmtree(work)
+        for d in made_dirs:
+            try:
+                os.rmdir(d)
+            except OSError:
+                break
+        with _lock:                           # its claim on to goes: a title put there later is never taken for the app's
+            got = _load()
+            rec = got.get(rid)
+            if rec is not None:
+                unpacked = {k: v for k, v in (rec.get("unpacked") or {}).items() if k not in before}
+                unpacked.update({k: v for k, v in before.items() if v is not None})
+                got[rid] = dict(rec, unpacked=unpacked, dirs=[x for x in rec.get("dirs") or [] if x not in made_dirs or os.path.isdir(x)])
+                _core.atomic_write_json(_store_path(), got)
+        raise
+    _core.log("CEMU installed %s: title %s v%d -> %s" % (rom.get("name"), unit["info"]["title"], unit["info"]["version"], to))
+
+
+def _wiiu_done(rom, unit, to):
+    """The fetched files a title in Cemu stands for go, with their emptied folders: noted as there
+    first (extras_have), then deleted, then out of the game's record."""
+    rid = str(rom["id"])
+    with _lock:
+        got = _load()
+        rec = got.get(rid) or {"name": rom.get("name"), "files": {}}
+        got[rid] = dict(rec, unpacked=dict(rec.get("unpacked") or {}, **{s: os.path.normpath(to) for s in unit["stands"]}))
+        _core.atomic_write_json(_store_path(), got)
+    for p in unit["stands"]:
+        try:
+            os.remove(p)
+        except FileNotFoundError:
+            pass
+        except OSError as e:
+            _core.log("cemu %s: %r" % (p, e))
+            continue
+        d = os.path.dirname(p)
+        while _root_of(d):
+            try:
+                os.rmdir(d)
+            except OSError:
+                break
+            d = os.path.dirname(d)
+    with _lock:
+        got = _load()
+        rec = got.get(rid)
+        if rec:
+            got[rid] = dict(rec, files={p: s for p, s in (rec.get("files") or {}).items()
+                                        if p not in unit["stands"] or os.path.lexists(p)})
+            _core.atomic_write_json(_store_path(), got)
+
+
+def install_wiiu(rom, paths, game=None, check=None, room=None, stop=None, fetch=None):
+    """Write the game's fetched update and DLC among paths (files in wiiu_root, as RomM keeps them) into
+    Cemu's storage, each deleted once it's in. A title is a folder there holding code/, content/ and
+    meta/ (copied) or title.tmd and its packages (decrypted with the owner's own common key), or a zip
+    of one. Only an update (title 0005000e...) or DLC (0005000c...) of this very game (game: its title
+    id; when that can't be told nothing is installed, as one of them could be another game's that RomM
+    files under this one), and never over a title Cemu holds that the app didn't put there. Cemu keeps
+    one update and one DLC title per game, so of several for one title only the newest goes in (by
+    the version in each, then the biggest), and never over a newer one the app installed before: the
+    others are left out and deleted, the title standing for them too.
+    check(): called before each install, raises when it can't happen now (a game runs: what's left waits).
+    room(bytes) raises CemuError when there's no space for that much more. stop(): called while one is
+    written, raises to stop it (nothing of it stays). fetch(): asks RomM for the owner's keys once,
+    when none here opens a title's packages; True when it brought some.
+    Returns (the titles installed, [(path, why it wasn't installed)])."""
+    titles, failed, units, temps, done = [], [], [], [], []
+    paths = sorted(os.path.normpath(p) for p in paths)
+    if not game:                                  # they stay as they came, and it's said
+        why = _i18n.tr("can't read it (%s)") % (rom.get("fs_name") or rom.get("name") or "")
+        return titles, [(p, why) for p in paths]
+    bases = [os.path.normpath(extras_folder(rom, c, wiiu_root())) for c in EXTRAS_CATEGORIES]
+    zips = [p for p in paths if p.lower().endswith(".zip") and os.path.dirname(p) in bases]
+
+    def why_of(e):
+        return getattr(e, "strerror", None) or str(e)
+    try:
+        for z in zips:
+            tmp = z + _cemu.CEMU_UNZIPPED
+            temps.append(tmp)
+            try:
+                if room:
+                    room(_cemu.unzip_size(z))
+                if check:
+                    check()
+                _cemu.cemu_rmtree(tmp)
+                _cemu.unzip_title(z, tmp, stop)
+            except (_cemu.CemuError, OSError) as e:
+                _core.log("cemu %s: %r" % (z, e))
+                failed.append((z, why_of(e)))
+                continue
+            found = [(r, _cemu.title_info(r)) for r in _cemu.title_roots(tmp)]
+            if not any(info for _, info in found):
+                failed.append((z, _i18n.tr("isn't an update or an add-on")))
+            units += [{"root": r, "info": info, "stands": [z]} for r, info in found if info]
+        used = set(zips)
+        for base in bases:
+            for r in _cemu.title_roots(base) if os.path.isdir(base) else []:
+                stands = [p for p in paths if p not in zips and _core._inside(p, r)]
+                info = _cemu.title_info(r) if stands and not any(_core._inside(r, t) or r == t for t in temps) else None
+                if info:
+                    units.append({"root": r, "info": info, "stands": stands})
+                    used.update(stands)
+        failed += [(p, _i18n.tr("isn't an update or an add-on")) for p in paths if p not in used]
+        groups = {}
+        for u in units:
+            title = u["info"]["title"]
+            if title[:8] not in (_cemu.CEMU_UPDATE, _cemu.CEMU_DLC) or title[8:] != game[8:]:
+                failed += [(p, _i18n.tr("isn't an update or an add-on")) for p in u["stands"]]
+            else:
+                u["size"] = _cemu.title_size(u["root"], u["info"])
+                groups.setdefault(title, []).append(u)
+        for title in sorted(groups, key=lambda t: (t[:8] != _cemu.CEMU_UPDATE, t)):      # the update, then the DLC
+            cands = sorted(groups[title], key=lambda u: (u["info"]["version"], u["size"], u["root"]))
+            best, to = cands[-1], os.path.normpath(_cemu.cemu_title_dir(title))
+            try:
+                if os.path.lexists(to) and not _wiiu_mine(_load().get(str(rom["id"])) or {}, to):
+                    raise _cemu.CemuTheirs("in Cemu already")
+                have = (_cemu.title_info(to) or {}).get("version") if os.path.isdir(to) else None
+                if have is not None and have >= best["info"]["version"]:
+                    if have > best["info"]["version"]:
+                        _core.log("CEMU %s: version %d, older than the %d installed: left out" % (
+                            os.path.basename(best["root"]), best["info"]["version"], have))
+                else:
+                    if room:
+                        room(best["size"])
+                    if check:
+                        check()
+                    try:
+                        _wiiu_put(rom, best, to, stop)
+                    except _cemu.NoCommonKey:
+                        if not (fetch and fetch()):
+                            raise
+                        _wiiu_put(rom, best, to, stop)
+                    titles.append(title)
+            except _cemu.CemuTheirs:
+                where = os.path.relpath(to, _cemu.cemu_mlc())
+                failed += [(p, _i18n.tr("is in Cemu already (%s)") % where) for u in cands for p in u["stands"]]
+                continue
+            except (_cemu.CemuError, OSError) as e:
+                _core.log("cemu %s: %r" % (best["root"], e))
+                failed += [(p, why_of(e)) for p in best["stands"]]
+                continue
+            done += [(u, to) for u in cands]      # (an older one of the same title: the one that's in stands for it)
+    finally:
+        # a zip goes once every title in it is in; then the files it was unpacked to, always
+        whole = {s for u, _ in done for s in u["stands"]} - {s for u in units if not any(u is d for d, _ in done) for s in u["stands"]}
+        for tmp in temps:
+            _cemu.cemu_rmtree(tmp)
+        for u, to in done:
+            if all(s in whole for s in u["stands"]):
+                try:
+                    _wiiu_done(rom, u, to)
+                except OSError as e:
+                    _core.log("cemu %s: %r" % (u["root"], e))
     return titles, failed
 
 

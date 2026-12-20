@@ -611,7 +611,8 @@ class GameScreen(Screen):
                 how = _("in RomM: install them through Azahar") if system == "3ds" else \
                     _("in RomM: install them through RPCS3")  # i18n: a PS3 game's update and DLC, in RomM: RPCS3 installs them
                 return "%s · %s · %s" % (rommlib.extras_about(shown), human_size(rommlib.extras_bytes(shown)), how)
-            # (a Wii U title is many files: their size, not a count of them)
+            # (a Wii U title is many files: their size, not a count of them. Here only for one kept in a
+            # form the app doesn't install, or on a box without Cemu: romm_extra_files has the others)
             # i18n: a Wii U game's update and DLC, in RomM: the app doesn't install them, Cemu does
             return "%s · %s" % (human_size(rommlib.extras_bytes(shown)), _("in RomM: install them through Cemu")) \
                 if shown else ""

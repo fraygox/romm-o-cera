@@ -360,13 +360,13 @@ The other buttons:
   [Music](music.md#from-a-games-page)), and for a game on the box Delete and
   Download again (for one put here another way, the confirm says it wasn't
   downloaded by RomM-o-Cera and lists the files that go or get replaced). A
-  Switch, Xbox 360, PS3 or 3DS game on the box whose update and DLC RomM has (or a PS4
+  Switch, Xbox 360, PS3, 3DS or Wii U game on the box whose update and DLC RomM has (or a PS4
   `.zar` game whose DLC it has) also gets **Get its update and DLC** and, once
   they're here, **Remove its update and DLC** (see
   [Switch updates and DLC](#switch-updates-and-dlc),
   [Xbox 360 games](#xbox-360-games),
-  [PS3 games](ps3.md#game-folders-psn-games-updates-and-dlc) and
-  [3DS games](#3ds-games); for a PS4 game,
+  [PS3 games](ps3.md#game-folders-psn-games-updates-and-dlc),
+  [3DS games](#3ds-games) and [Wii U games](wiiu.md#from-your-romm); for a PS4 game,
   **Get its DLC** and **Remove its DLC**).
 - **Y** opens the game's other versions, when RomM has any (see below), on
   About and Notes.
@@ -570,7 +570,9 @@ read in the background; **B** stops it. **Compare again** is in the X menu.
   with its update and DLC** or **Only the game** (see
   [Switch updates and DLC](#switch-updates-and-dlc),
   [Xbox 360 games](#xbox-360-games) and, for PS3 on Batocera 44,
-  [PS3 games](ps3.md#game-folders-psn-games-updates-and-dlc)).
+  [PS3 games](ps3.md#game-folders-psn-games-updates-and-dlc)). So do 3DS games
+  ([3DS games](#3ds-games)) and Wii U games, whose update and DLC are installed
+  for Cemu ([Wii U games](wiiu.md#from-your-romm)).
 - Downloads are **resumable**, **checked against RomM's checksums** (zips
   member by member) and retried on network errors. When RomM (or the proxy
   in front of it) says it's busy, the app sends it fewer requests at once

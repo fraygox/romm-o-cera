@@ -19,7 +19,7 @@ import requests
 
 from . import (core as _core, config as _config, net as _net, discs as _discs, es as _es, ps3 as _ps3, convert as _convert,
                library as _library, leftovers as _leftovers, extras as _extras, switch as _switch, pkg as _pkg, rpcs3 as _rpcs3,
-               tools as _tools, wiiu as _wiiu, stfs as _stfs, azahar as _azahar, i18n as _i18n)
+               tools as _tools, wiiu as _wiiu, stfs as _stfs, azahar as _azahar, cemu as _cemu, i18n as _i18n)
 
 
 # Systems whose downloads are usually archives of disc images: extracting
@@ -499,6 +499,7 @@ class InstallLater(Exception):
 # it's open and no game runs (Downloader.install_pending: at its start, then every INSTALL_EVERY s).
 INSTALL_EVERY = 20
 INSTALL_SYSTEMS = _convert.Z3DS_SYSTEMS | _extras.PS3_SYSTEMS
+WAITING_SYSTEMS = INSTALL_SYSTEMS | _extras.WIIU_SYSTEMS      # ... and those whose update and DLC alone can wait (Wii U, for Cemu)
 _install_lock = threading.RLock()           # one install at a time: a download's own, or a waiting one's
 _pending_lock = threading.Lock()
 
@@ -2088,10 +2089,11 @@ class Downloader:
             j.total_bytes += _extras.extras_bytes(extras)
         mine = {os.path.normpath(p) for p in _extras.extras_here(rom)}    # (a rewritten .nsz isn't RomM's size)
         home = _extras.extras_home(j.system)
+        wiiu_has = _extras.wiiu_haver(rom) if j.system in _extras.WIIU_SYSTEMS else None    # (its record read once)
         for f in extras:
             dest = _extras.extras_dest(rom, f, home)
             size = f.get("file_size_bytes")
-            if os.path.normpath(dest) in mine or _extras.extras_have(rom, dest, mine):   # (a PS4 add-on: unpacked already)
+            if os.path.normpath(dest) in mine or (wiiu_has(dest) if wiiu_has else _extras.extras_have(rom, dest, mine)):   # (a PS4 add-on: unpacked already)
                 j.done_bytes += size or 0
                 j.extras_wrote = j.extras_wrote + [dest]
                 continue
@@ -2174,7 +2176,22 @@ class Downloader:
                 if failed:                         # the file stays, recorded: Remove takes it
                     warn = warn or _i18n.tr("%(file)s stays packed: %(why)s") % {
                         "file": os.path.basename(failed[0][0]), "why": failed[0][1]}
-        for p in ([] if ps3 or n3ds else j.extras_wrote):
+        wiiu = j.system in _extras.WIIU_SYSTEMS
+        if wiiu:                                   # written into Cemu's storage by the app (extras.install_wiiu)
+            waiting = [p for p in j.extras_wrote if os.path.isfile(p) and _core._inside(p, _extras.wiiu_root())]
+            if waiting:
+                j.message = _i18n.tr("Installing its update and DLC for Cemu")
+                try:
+                    with _install_lock:
+                        failed = self._wiiu_install(j, waiting)[1]
+                except (InstallLater, Cancelled) as e:     # they stay, recorded, and wait (install_pending)
+                    _core.log("install %s: its update and DLC wait (%s)" % (j.name, e or "stopped"))
+                    _pending_note(j.rom, j.system)
+                    failed = []
+                if failed:                         # the files stay, recorded: Remove takes them
+                    warn = warn or _i18n.tr("%(file)s stays packed: %(why)s") % {
+                        "file": self._wiiu_name(j, failed[0][0]), "why": failed[0][1]}
+        for p in ([] if ps3 or n3ds or wiiu else j.extras_wrote):
             if j.system in _extras.X360_SYSTEMS:
                 if not (os.path.isfile(p) and _core._inside(p, _extras.x360_root())):
                     continue                       # unpacked already
@@ -2665,6 +2682,69 @@ class Downloader:
         finally:
             j.moving = was
 
+    @staticmethod
+    def _wiiu_name(j, path):
+        """What to call a fetched Wii U update or DLC file in a message: the title's folder (or zip)
+        in the game's update/ or dlc/ folder, not one of the hundreds of files in it (any other
+        system's: the file's own name)."""
+        for c in _extras.EXTRAS_CATEGORIES:
+            base = _extras.extras_folder(j.rom, c, _extras.wiiu_root())
+            if _core._inside(path, base):
+                rel = os.path.relpath(path, base).split(os.sep)
+                return rel[0]
+        return os.path.basename(path)
+
+    def _wiiu_install(self, j, paths):
+        """extras.install_wiiu for the job's fetched update and DLC: stopped by its cancel and by the
+        app closing (Cancelled), never started while a game runs or Cemu is open and stopped when a
+        game starts meanwhile (InstallLater: what's left waits), and each only with room for the
+        title beside the reserve."""
+        asked = [0.0]
+
+        def stop():
+            if j.cancel.is_set() or self._closed:
+                raise Cancelled()
+            if time.time() - asked[0] >= 2:    # (ES is asked every other second, not for each piece)
+                asked[0] = time.time()
+                if _es.es_running_game():
+                    raise InstallLater("game")
+
+        def check():
+            if j.cancel.is_set() or self._closed:
+                raise Cancelled()
+            busy = _cemu.cemu_busy()
+            if busy:
+                raise InstallLater(busy)
+
+        def room(size):
+            need = size + (_config.keep_free_bytes(self.cfg) or space_margin(size))
+            there = _cemu.cemu_titles()
+            while not os.path.isdir(there) and there != os.path.dirname(there):
+                there = os.path.dirname(there)
+            free = self._free_bytes(there)
+            if free < need:
+                raise _cemu.CemuError(_i18n.tr("%s more room is needed to install it") % _core.human_size(need - free))
+
+        def fetch():
+            # the owner's own keys, from their RomM's Wii U firmware (romm/wiiu.py)
+            try:
+                before = len(_wiiu.wiiu_keys())
+                return bool(j.rom.get("platform_id")) and _wiiu.fetch_wiiu_keys(self.api, j.rom["platform_id"]) != before
+            except (_core.RommError, OSError, ValueError) as e:
+                _core.log("wiiu keys %s: %r" % (j.name, e))
+                return False
+        if not _cemu.cemu_ready():
+            return [], []                      # (Cemu went since they were fetched: they stay as they are)
+        check()
+        # the game's own title id, from its files here: an update or DLC of another game isn't installed
+        rec = self.library.snapshot().get(str(j.rom["id"])) or {}
+        game = _cemu.wiiu_game_title([p for p in rec.get("paths") or [] if isinstance(p, str) and os.path.lexists(p)])
+        was, j.moving = j.moving, True         # (a hand-over waits for it, as for files moving into place)
+        try:
+            return _extras.install_wiiu(j.rom, paths, game=game, check=check, room=room, stop=stop, fetch=fetch)
+        finally:
+            j.moving = was
+
     def _psn_games(self, j, results):
         """A PSN game (a .pkg directly in roms/ps3, or a folder there holding packages and nothing ES
         lists) is installed into RPCS3 (Install PS3 packages, Batocera 44) and gets the ".psn" file
@@ -2899,16 +2979,16 @@ class Downloader:
         return done
 
     def _install_waiting(self, j):
-        """install_pending for one game: the game itself when it's recorded, then (PS3, 3DS) its fetched
+        """install_pending for one game: the game itself when it's recorded, then (PS3, 3DS, Wii U) its fetched
         update and DLC that are still packages. False when it still waits."""
         rid = str(j.rom["id"])
-        if j.system not in INSTALL_SYSTEMS:
+        if j.system not in WAITING_SYSTEMS:
             _pending_drop(rid)
             return True
         rec = self.library.snapshot().get(rid)
         out, warn = None, None
         try:
-            if isinstance(rec, dict) and rec.get("system") == j.system:
+            if isinstance(rec, dict) and rec.get("system") == j.system and j.system in INSTALL_SYSTEMS:
                 results = [p for p in rec.get("paths") or [] if isinstance(p, str) and os.path.lexists(p)]
                 out, warn = self._install_game(j, results, listed=True)[:2]
             failed = []
@@ -2918,9 +2998,12 @@ class Downloader:
             if j.system in _extras.N3DS_SYSTEMS and _extras.n3ds_ready(self.cfg):
                 waiting = [p for p in _extras.extras_here(j.rom) if os.path.isfile(p) and _core._inside(p, _extras.n3ds_root())]
                 failed = self._n3ds_install(j, waiting)[1] if waiting else []
+            if j.system in _extras.WIIU_SYSTEMS:
+                waiting = [p for p in _extras.extras_here(j.rom) if os.path.isfile(p) and _core._inside(p, _extras.wiiu_root())]
+                failed = self._wiiu_install(j, waiting)[1] if waiting else []
             if failed:
                 warn = warn or _i18n.tr("%(file)s stays packed: %(why)s") % {
-                    "file": os.path.basename(failed[0][0]), "why": failed[0][1]}
+                    "file": self._wiiu_name(j, failed[0][0]), "why": failed[0][1]}
         except (InstallLater, Cancelled) as e:
             said = self.__dict__.setdefault("_install_said", {})
             if said.get(rid) != str(e):        # (once per reason: it's tried every INSTALL_EVERY s)

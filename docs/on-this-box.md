@@ -71,7 +71,7 @@ manuals (`images/`, `videos/`, `manuals/`): deleting a game never deletes them,
 whoever put them there, and the app never writes RomM's art over a file that's
 already there. A game's update and DLC that the app fetched go with it
 (a Switch game's files, what it unpacked for xenia or shadPS4, what it had
-RPCS3 or Azahar install), never one you put into the emulator yourself. A game folder that also holds your own files (notes, a
+RPCS3 or Azahar install, what it wrote into Cemu's storage), never one you put into the emulator yourself. A game folder that also holds your own files (notes, a
 manual, pictures, saves, patches, cheats, anything you added) keeps them, and
 the folder stays: only the files the download wrote go. A playlist (`.m3u`) of
 your own that lists the game is never deleted: the confirm names it, and ES goes
