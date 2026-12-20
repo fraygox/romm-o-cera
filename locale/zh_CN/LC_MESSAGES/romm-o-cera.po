@@ -189,7 +189,7 @@ msgstr "有音轨在游戏文件夹之外（%s）"
 msgid "adding its update: %s"
 msgstr "添加更新：%s"
 
-#: rb_chd.py romm/convert.py romm/pkg.py romm/ps3.py romm/rpcs3.py romm/wiiu.py
+#: rb_chd.py romm/cemu.py romm/convert.py romm/extras.py romm/pkg.py romm/ps3.py romm/rpcs3.py romm/wiiu.py
 msgid "can't read it (%s)"
 msgstr "无法读取（%s）"
 
@@ -868,6 +868,10 @@ msgstr "config.json 有错误，因此使用默认值，也不会覆盖它（副
 #: rbui/app.py
 msgid "download hours: %s"
 msgstr "下载时段：%s"
+
+#: rbui/app.py
+msgid "installed for Cemu in %s"
+msgstr "已为 Cemu 安装到 %s"
 
 #: rbui/app.py
 msgid "installed through Azahar in %s"
@@ -8986,6 +8990,22 @@ msgstr "%s 的 BIOS 校验值不一致"
 msgid "BIOS download larger than %s; refused."
 msgstr "BIOS 下载超过 %s，已拒绝。"
 
+#: romm/cemu.py romm/stfs.py
+msgid "is cut short"
+msgstr "不完整"
+
+#: romm/cemu.py romm/stfs.py
+msgid "is damaged (block %d doesn't match its SHA-1)"
+msgstr "已损坏（第 %d 块与它的 SHA-1 不一致）"
+
+#: romm/cemu.py
+msgid "no Wii U common key for it (Cemu's keys.txt in bios/cemu, or bios/wiiukeys)"
+msgstr "没有适用的 Wii U 通用密钥（bios/cemu 中 Cemu 的 keys.txt，或 bios/wiiukeys）"
+
+#: romm/cemu.py romm/ps3.py
+msgid "the zip is damaged (%s)"
+msgstr "zip 已损坏（%s）"
+
 #: romm/compare.py
 msgid "Differs from RomM's"
 msgstr "与 RomM 的不同"
@@ -10277,6 +10297,10 @@ msgid "Installing it through RPCS3"
 msgstr "正在通过 RPCS3 安装"
 
 #: romm/downloader.py
+msgid "Installing its update and DLC for Cemu"
+msgstr "正在为 Cemu 安装其更新和 DLC"
+
+#: romm/downloader.py
 msgid "Installing its update and DLC through Azahar"
 msgstr "正在通过 Azahar 安装其更新和 DLC"
 
@@ -10550,6 +10574,10 @@ msgstr[0] "更新和 {:,} 个 DLC"
 #: romm/extras.py
 msgid "is in Azahar already (%s)"
 msgstr "已在 Azahar 中 (%s)"
+
+#: romm/extras.py
+msgid "is in Cemu already (%s)"
+msgstr "已在 Cemu 中 (%s)"
 
 #: romm/extras.py romm/rpcs3.py
 msgid "is in RPCS3 already (%s)"
@@ -10889,10 +10917,6 @@ msgid "the zip doesn't hold exactly one disc image"
 msgstr "这个 zip 里不是恰好一个光盘镜像"
 
 #: romm/ps3.py
-msgid "the zip is damaged (%s)"
-msgstr "zip 已损坏（%s）"
-
-#: romm/ps3.py
 msgid "two files named %(first)s and %(second)s (a game folder can't hold both)"
 msgstr "有两个文件分别叫 %(first)s 和 %(second)s（同一个游戏文件夹里不能同时存在）"
 
@@ -11029,16 +11053,8 @@ msgid "has a file table that never ends"
 msgstr "文件表没有尽头"
 
 #: romm/stfs.py
-msgid "is cut short"
-msgstr "不完整"
-
-#: romm/stfs.py
 msgid "is damaged (%(file)s ends %(missing)d bytes early)"
 msgstr "已损坏（%(file)s 提前 %(missing)d 字节结束）"
-
-#: romm/stfs.py
-msgid "is damaged (block %d doesn't match its SHA-1)"
-msgstr "已损坏（第 %d 块与它的 SHA-1 不一致）"
 
 #: romm/stfs.py
 msgid "it has no .xbox360 file to start it (see the docs)"

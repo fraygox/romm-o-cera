@@ -195,7 +195,7 @@ msgstr "трек лежит вне папки игры (%s)"
 msgid "adding its update: %s"
 msgstr "добавление обновления: %s"
 
-#: rb_chd.py romm/convert.py romm/pkg.py romm/ps3.py romm/rpcs3.py romm/wiiu.py
+#: rb_chd.py romm/cemu.py romm/convert.py romm/extras.py romm/pkg.py romm/ps3.py romm/rpcs3.py romm/wiiu.py
 msgid "can't read it (%s)"
 msgstr "не удаётся прочитать (%s)"
 
@@ -908,6 +908,10 @@ msgstr "В config.json ошибка, поэтому используются с�
 #: rbui/app.py
 msgid "download hours: %s"
 msgstr "часы загрузки: %s"
+
+#: rbui/app.py
+msgid "installed for Cemu in %s"
+msgstr "установлено для Cemu в %s"
 
 #: rbui/app.py
 msgid "installed through Azahar in %s"
@@ -9482,6 +9486,22 @@ msgstr "Контрольная сумма BIOS не совпадает: %s"
 msgid "BIOS download larger than %s; refused."
 msgstr "Загрузка BIOS больше %s; отклонена."
 
+#: romm/cemu.py romm/stfs.py
+msgid "is cut short"
+msgstr "обрезан"
+
+#: romm/cemu.py romm/stfs.py
+msgid "is damaged (block %d doesn't match its SHA-1)"
+msgstr "повреждён (блок %d не совпадает с SHA-1)"
+
+#: romm/cemu.py
+msgid "no Wii U common key for it (Cemu's keys.txt in bios/cemu, or bios/wiiukeys)"
+msgstr "нет общего ключа Wii U для него (keys.txt от Cemu в bios/cemu или bios/wiiukeys)"
+
+#: romm/cemu.py romm/ps3.py
+msgid "the zip is damaged (%s)"
+msgstr "zip повреждён (%s)"
+
 #: romm/compare.py
 msgid "Differs from RomM's"
 msgstr "Отличается от RomM"
@@ -10773,6 +10793,10 @@ msgid "Installing it through RPCS3"
 msgstr "Установка через RPCS3"
 
 #: romm/downloader.py
+msgid "Installing its update and DLC for Cemu"
+msgstr "Установка обновления и DLC для Cemu"
+
+#: romm/downloader.py
 msgid "Installing its update and DLC through Azahar"
 msgstr "Установка обновления и DLC через Azahar"
 
@@ -11052,6 +11076,10 @@ msgstr[2] "Обновление и {:,} DLC"
 #: romm/extras.py
 msgid "is in Azahar already (%s)"
 msgstr "уже есть в Azahar (%s)"
+
+#: romm/extras.py
+msgid "is in Cemu already (%s)"
+msgstr "уже есть в Cemu (%s)"
 
 #: romm/extras.py romm/rpcs3.py
 msgid "is in RPCS3 already (%s)"
@@ -11395,10 +11423,6 @@ msgid "the zip doesn't hold exactly one disc image"
 msgstr "в zip не ровно один образ диска"
 
 #: romm/ps3.py
-msgid "the zip is damaged (%s)"
-msgstr "zip повреждён (%s)"
-
-#: romm/ps3.py
 msgid "two files named %(first)s and %(second)s (a game folder can't hold both)"
 msgstr "два файла с именами %(first)s и %(second)s (в папке игры их нельзя держать вместе)"
 
@@ -11535,16 +11559,8 @@ msgid "has a file table that never ends"
 msgstr "таблица файлов не заканчивается"
 
 #: romm/stfs.py
-msgid "is cut short"
-msgstr "обрезан"
-
-#: romm/stfs.py
 msgid "is damaged (%(file)s ends %(missing)d bytes early)"
 msgstr "повреждён (%(file)s кончается на %(missing)d байт раньше)"
-
-#: romm/stfs.py
-msgid "is damaged (block %d doesn't match its SHA-1)"
-msgstr "повреждён (блок %d не совпадает с SHA-1)"
 
 #: romm/stfs.py
 msgid "it has no .xbox360 file to start it (see the docs)"

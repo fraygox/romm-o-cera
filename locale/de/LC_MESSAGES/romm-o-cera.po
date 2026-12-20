@@ -192,7 +192,7 @@ msgstr "ein Track liegt außerhalb des Spielordners (%s)"
 msgid "adding its update: %s"
 msgstr "beim Hinzufügen des Updates: %s"
 
-#: rb_chd.py romm/convert.py romm/pkg.py romm/ps3.py romm/rpcs3.py romm/wiiu.py
+#: rb_chd.py romm/cemu.py romm/convert.py romm/extras.py romm/pkg.py romm/ps3.py romm/rpcs3.py romm/wiiu.py
 msgid "can't read it (%s)"
 msgstr "lässt sich nicht lesen (%s)"
 
@@ -888,6 +888,10 @@ msgstr "config.json hat einen Fehler, deshalb gelten die Standardwerte und nicht
 #: rbui/app.py
 msgid "download hours: %s"
 msgstr "Download-Zeiten: %s"
+
+#: rbui/app.py
+msgid "installed for Cemu in %s"
+msgstr "für Cemu installiert in %s"
 
 #: rbui/app.py
 msgid "installed through Azahar in %s"
@@ -9234,6 +9238,22 @@ msgstr "BIOS-Prüfsumme stimmt nicht für %s"
 msgid "BIOS download larger than %s; refused."
 msgstr "BIOS-Download größer als %s; abgelehnt."
 
+#: romm/cemu.py romm/stfs.py
+msgid "is cut short"
+msgstr "ist abgeschnitten"
+
+#: romm/cemu.py romm/stfs.py
+msgid "is damaged (block %d doesn't match its SHA-1)"
+msgstr "ist beschädigt (Block %d passt nicht zu seiner SHA-1)"
+
+#: romm/cemu.py
+msgid "no Wii U common key for it (Cemu's keys.txt in bios/cemu, or bios/wiiukeys)"
+msgstr "kein Wii-U-Common-Key dafür (Cemus keys.txt in bios/cemu oder bios/wiiukeys)"
+
+#: romm/cemu.py romm/ps3.py
+msgid "the zip is damaged (%s)"
+msgstr "die Zip ist beschädigt (%s)"
+
 #: romm/compare.py
 msgid "Differs from RomM's"
 msgstr "Weicht von RomMs ab"
@@ -10525,6 +10545,10 @@ msgid "Installing it through RPCS3"
 msgstr "Wird über RPCS3 installiert"
 
 #: romm/downloader.py
+msgid "Installing its update and DLC for Cemu"
+msgstr "Update und DLC werden für Cemu installiert"
+
+#: romm/downloader.py
 msgid "Installing its update and DLC through Azahar"
 msgstr "Update und DLC werden über Azahar installiert"
 
@@ -10801,6 +10825,10 @@ msgstr[1] "Update und {:,} DLC"
 #: romm/extras.py
 msgid "is in Azahar already (%s)"
 msgstr "ist schon in Azahar (%s)"
+
+#: romm/extras.py
+msgid "is in Cemu already (%s)"
+msgstr "ist schon in Cemu (%s)"
 
 #: romm/extras.py romm/rpcs3.py
 msgid "is in RPCS3 already (%s)"
@@ -11142,10 +11170,6 @@ msgid "the zip doesn't hold exactly one disc image"
 msgstr "die Zip enthält nicht genau ein Disc-Image"
 
 #: romm/ps3.py
-msgid "the zip is damaged (%s)"
-msgstr "die Zip ist beschädigt (%s)"
-
-#: romm/ps3.py
 msgid "two files named %(first)s and %(second)s (a game folder can't hold both)"
 msgstr "zwei Dateien namens %(first)s und %(second)s (ein Spielordner kann nicht beide enthalten)"
 
@@ -11282,16 +11306,8 @@ msgid "has a file table that never ends"
 msgstr "hat eine Dateitabelle, die nie endet"
 
 #: romm/stfs.py
-msgid "is cut short"
-msgstr "ist abgeschnitten"
-
-#: romm/stfs.py
 msgid "is damaged (%(file)s ends %(missing)d bytes early)"
 msgstr "ist beschädigt (%(file)s endet %(missing)d Bytes zu früh)"
-
-#: romm/stfs.py
-msgid "is damaged (block %d doesn't match its SHA-1)"
-msgstr "ist beschädigt (Block %d passt nicht zu seiner SHA-1)"
 
 #: romm/stfs.py
 msgid "it has no .xbox360 file to start it (see the docs)"

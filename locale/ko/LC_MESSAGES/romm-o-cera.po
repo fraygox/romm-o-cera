@@ -189,7 +189,7 @@ msgstr "트랙이 게임 폴더 밖에 있습니다 (%s)"
 msgid "adding its update: %s"
 msgstr "업데이트 추가 중 오류: %s"
 
-#: rb_chd.py romm/convert.py romm/pkg.py romm/ps3.py romm/rpcs3.py romm/wiiu.py
+#: rb_chd.py romm/cemu.py romm/convert.py romm/extras.py romm/pkg.py romm/ps3.py romm/rpcs3.py romm/wiiu.py
 msgid "can't read it (%s)"
 msgstr "읽을 수 없습니다 (%s)"
 
@@ -868,6 +868,10 @@ msgstr "config.json에 오류가 있어 기본값을 사용하며 그 위에 아
 #: rbui/app.py
 msgid "download hours: %s"
 msgstr "다운로드 시간: %s"
+
+#: rbui/app.py
+msgid "installed for Cemu in %s"
+msgstr "%s에 Cemu용으로 설치됨"
 
 #: rbui/app.py
 msgid "installed through Azahar in %s"
@@ -8986,6 +8990,22 @@ msgstr "%s의 BIOS 체크섬 불일치"
 msgid "BIOS download larger than %s; refused."
 msgstr "BIOS 다운로드가 %s보다 커서 거부했습니다."
 
+#: romm/cemu.py romm/stfs.py
+msgid "is cut short"
+msgstr "중간에 끊김"
+
+#: romm/cemu.py romm/stfs.py
+msgid "is damaged (block %d doesn't match its SHA-1)"
+msgstr "손상됨 (블록 %d의 SHA-1 불일치)"
+
+#: romm/cemu.py
+msgid "no Wii U common key for it (Cemu's keys.txt in bios/cemu, or bios/wiiukeys)"
+msgstr "이것에 맞는 Wii U 공통 키가 없음 (bios/cemu의 Cemu keys.txt 또는 bios/wiiukeys)"
+
+#: romm/cemu.py romm/ps3.py
+msgid "the zip is damaged (%s)"
+msgstr "zip이 손상됨 (%s)"
+
 #: romm/compare.py
 msgid "Differs from RomM's"
 msgstr "RomM과 다름"
@@ -10277,6 +10297,10 @@ msgid "Installing it through RPCS3"
 msgstr "RPCS3로 설치하는 중"
 
 #: romm/downloader.py
+msgid "Installing its update and DLC for Cemu"
+msgstr "업데이트와 DLC를 Cemu용으로 설치하는 중"
+
+#: romm/downloader.py
 msgid "Installing its update and DLC through Azahar"
 msgstr "업데이트와 DLC를 Azahar로 설치하는 중"
 
@@ -10550,6 +10574,10 @@ msgstr[0] "업데이트와 DLC {:,}개"
 #: romm/extras.py
 msgid "is in Azahar already (%s)"
 msgstr "이미 Azahar에 있음 (%s)"
+
+#: romm/extras.py
+msgid "is in Cemu already (%s)"
+msgstr "이미 Cemu에 있음 (%s)"
 
 #: romm/extras.py romm/rpcs3.py
 msgid "is in RPCS3 already (%s)"
@@ -10889,10 +10917,6 @@ msgid "the zip doesn't hold exactly one disc image"
 msgstr "zip에 디스크 이미지가 정확히 하나 들어 있지 않음"
 
 #: romm/ps3.py
-msgid "the zip is damaged (%s)"
-msgstr "zip이 손상됨 (%s)"
-
-#: romm/ps3.py
 msgid "two files named %(first)s and %(second)s (a game folder can't hold both)"
 msgstr "이름이 겹치는 파일 두 개: %(first)s, %(second)s (게임 폴더에 둘 다 둘 수 없음)"
 
@@ -11029,16 +11053,8 @@ msgid "has a file table that never ends"
 msgstr "파일 테이블이 끝나지 않음"
 
 #: romm/stfs.py
-msgid "is cut short"
-msgstr "중간에 끊김"
-
-#: romm/stfs.py
 msgid "is damaged (%(file)s ends %(missing)d bytes early)"
 msgstr "손상됨 (%(file)s: %(missing)d바이트 일찍 끝남)"
-
-#: romm/stfs.py
-msgid "is damaged (block %d doesn't match its SHA-1)"
-msgstr "손상됨 (블록 %d의 SHA-1 불일치)"
 
 #: romm/stfs.py
 msgid "it has no .xbox360 file to start it (see the docs)"

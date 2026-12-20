@@ -190,7 +190,7 @@ msgstr ""
 msgid "adding its update: %s"
 msgstr ""
 
-#: rb_chd.py romm/convert.py romm/pkg.py romm/ps3.py romm/rpcs3.py romm/wiiu.py
+#: rb_chd.py romm/cemu.py romm/convert.py romm/extras.py romm/pkg.py romm/ps3.py romm/rpcs3.py romm/wiiu.py
 msgid "can't read it (%s)"
 msgstr ""
 
@@ -885,6 +885,10 @@ msgstr ""
 #. %s: the hours set in Settings ("1 am – 7 am"); this follows "Queued …"
 #: rbui/app.py
 msgid "download hours: %s"
+msgstr ""
+
+#: rbui/app.py
+msgid "installed for Cemu in %s"
 msgstr ""
 
 #: rbui/app.py
@@ -9230,6 +9234,22 @@ msgstr ""
 msgid "BIOS download larger than %s; refused."
 msgstr ""
 
+#: romm/cemu.py romm/stfs.py
+msgid "is cut short"
+msgstr ""
+
+#: romm/cemu.py romm/stfs.py
+msgid "is damaged (block %d doesn't match its SHA-1)"
+msgstr ""
+
+#: romm/cemu.py
+msgid "no Wii U common key for it (Cemu's keys.txt in bios/cemu, or bios/wiiukeys)"
+msgstr ""
+
+#: romm/cemu.py romm/ps3.py
+msgid "the zip is damaged (%s)"
+msgstr ""
+
 #: romm/compare.py
 msgid "Differs from RomM's"
 msgstr ""
@@ -10521,6 +10541,10 @@ msgid "Installing it through RPCS3"
 msgstr ""
 
 #: romm/downloader.py
+msgid "Installing its update and DLC for Cemu"
+msgstr ""
+
+#: romm/downloader.py
 msgid "Installing its update and DLC through Azahar"
 msgstr ""
 
@@ -10796,6 +10820,10 @@ msgstr[1] ""
 
 #: romm/extras.py
 msgid "is in Azahar already (%s)"
+msgstr ""
+
+#: romm/extras.py
+msgid "is in Cemu already (%s)"
 msgstr ""
 
 #: romm/extras.py romm/rpcs3.py
@@ -11138,10 +11166,6 @@ msgid "the zip doesn't hold exactly one disc image"
 msgstr ""
 
 #: romm/ps3.py
-msgid "the zip is damaged (%s)"
-msgstr ""
-
-#: romm/ps3.py
 msgid "two files named %(first)s and %(second)s (a game folder can't hold both)"
 msgstr ""
 
@@ -11278,15 +11302,7 @@ msgid "has a file table that never ends"
 msgstr ""
 
 #: romm/stfs.py
-msgid "is cut short"
-msgstr ""
-
-#: romm/stfs.py
 msgid "is damaged (%(file)s ends %(missing)d bytes early)"
-msgstr ""
-
-#: romm/stfs.py
-msgid "is damaged (block %d doesn't match its SHA-1)"
 msgstr ""
 
 #: romm/stfs.py
