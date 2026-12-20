@@ -19,7 +19,9 @@ on that row: the deleting, compressing, fetching and downloading again are all
 done there, each asking first, as described below.
 
 - **Games**: the games from RomM, biggest first, each with its cover, system
-  and size. A opens Games from RomM on that game.
+  and size. A opens Games from RomM on that game. A game's size here and in
+  Free up space is what deleting it frees: its files, what the app installed
+  of it into its emulator, and its update and DLC the app fetched.
 - **Space**: the biggest systems at the left (a bar each, in the drive's
   colours), the two ways to get room back at the right: Clean up leftovers and
   Free up space. A on a system frees up space in just that one.

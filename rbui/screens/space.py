@@ -23,9 +23,10 @@ def freeable_games(library, systems=None):
     games = rommlib.es_game_list(systems)
     games = [g for g in games if g["system"] not in rommlib.UNSEEN_CATCH_ALL]   # launchers, not game files
     refs = {}                                     # each system's sheets and playlists, read once
-    held = {}                                     # what starts a game its emulator holds installed (a PSN game) -> that size
+    held = {}                                     # what starts a game -> what it holds elsewhere (in its emulator, its update and DLC)
+    extras = rommlib.extras_held()
     for rid, rec in library.snapshot().items():
-        more = library.install_bytes({"id": rid}, rec.get("system"))
+        more = library.install_bytes({"id": rid}, rec.get("system"), extras)
         for p in rec.get("paths") or [] if more else []:
             held[os.path.normpath(p)] = more
     for g in games:

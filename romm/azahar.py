@@ -442,6 +442,24 @@ def azahar_extras(rom):
                   for p, sig in (rec.get("files") or {}).items() if _az_ours(p, sig))
 
 
+def azahar_held():
+    """{rom id: bytes} of what the app's installs hold in Azahar besides the file that starts the game
+    (that one is counted in roms/3ds, under its second name): a game's ticket and title data, its
+    update and its DLC. What deleting the game frees beyond its own file; azahar.json read once."""
+    out = {}
+    for key, rec in _az_load().items():
+        if not isinstance(rec, dict):
+            continue
+        rid = key.split(":")[0]
+        for p, sig in (rec.get("files") or {}).items():
+            try:
+                if _az_ours(p, sig) and os.lstat(p).st_nlink <= 1:
+                    out[rid] = out.get(rid, 0) + sig[0]
+            except OSError:
+                pass
+    return out
+
+
 def azahar_extra_has(rom, cia):
     """True when the update or DLC .cia (the path it was fetched to) is in Azahar: the app installed
     it, or left it out for a newer one it installed (azahar_extra_covers), and that is still there."""

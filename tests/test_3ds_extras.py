@@ -381,6 +381,22 @@ def test_deleting_the_game_takes_its_update_and_dlc_and_leaves_its_saves(box):
     assert json.load(open(os.path.join(rommlib.DATA_DIR, "azahar.json"))) == {}
 
 
+def test_the_lists_size_a_game_with_its_update_and_dlc_as_deleting_it_frees(box, monkeypatch):
+    from rbui.screens.box_data import installed_games
+    from rbui.screens.space import freeable_games
+    rom, bodies = _rom(GAME, BOTH)
+    d, _ = _get(rom, bodies)
+    link = os.path.join(rommlib.ROMS_ROOT, "3ds", "Lorem Ipsum (World).app")
+    lib = rommlib.Library()
+    monkeypatch.setattr(rommlib, "es_game_list", lambda systems=None: [
+        {"system": "3ds", "path": link, "name": "Lorem Ipsum", "playcount": 0, "lastplayed": ""}])
+    (on_box,), (free_up,) = installed_games(lib), freeable_games(lib)
+    assert on_box["size"] == free_up["size"] > os.path.getsize(link) + 2 * 0x400      # its update and DLC count
+    # (the game's page gives the game alone: its update and DLC have a row of their own there)
+    assert rommlib.box_copy(lib, {"id": 7, "fs_name": n3ds.NAME}, "3ds")["size"] == os.path.getsize(link)
+    assert lib.uninstall({"id": 7, "fs_name": n3ds.NAME}, "3ds")[1] == on_box["size"]   # what deleting it frees
+
+
 def test_a_file_changed_since_the_install_is_no_longer_the_apps(box):
     rom, bodies = _rom(GAME, BOTH)
     d, _ = _get(rom, bodies)

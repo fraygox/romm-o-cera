@@ -146,7 +146,7 @@ def box_copy(library, rom, system):
     ext = _lower_ext(main)
     if os.path.isdir(main) and ext not in _library.FOLDER_GAME_EXTS:
         ext = ""                                 # "Lorem 1.1 (USA)/": a folder, not a ".1 (usa)" file
-    return {"paths": paths, "size": sum(_core.path_size(p) for p in paths) + library.install_bytes(rom, system),
+    return {"paths": paths, "size": sum(_core.path_size(p) for p in paths) + library.install_bytes(rom, system, {}),   # (its update and DLC have a row of their own)
             "format": ext[1:].upper() if ext else _i18n.N_("folder")}     # (trv() where shown)
 
 

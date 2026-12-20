@@ -307,6 +307,22 @@ def extras_here(rom):
     return sorted([p for p, sig in (rec.get("files") or {}).items() if _still_ours(p, sig)] + _azahar.azahar_extras(rom))
 
 
+def extras_held():
+    """{rom id: bytes}: what the app wrote of each game's update and DLC that is still as it wrote it
+    (what Remove its update and DLC frees, and deleting the game), plus what Azahar holds of a 3DS
+    game besides the file that starts it. Each record read once: for a list of games."""
+    out = {}
+    for rid, rec in _load().items():
+        if ":" in rid or not isinstance(rec, dict):       # (a PSN game's own files: ps3_game_bytes)
+            continue
+        n = sum(sig[0] for p, sig in (rec.get("files") or {}).items() if _still_ours(p, sig))
+        if n:
+            out[rid] = n
+    for rid, n in _azahar.azahar_held().items():
+        out[rid] = out.get(rid, 0) + n
+    return out
+
+
 def extras_have(rom, dest, here=None):
     """dest (extras_dest) is here as the app wrote it, or (a PS4 add-on) what it was unpacked to is:
     its param.sfo, which shadPS4 knows it by, still as the app wrote it. A PS4 package still waiting
