@@ -37,12 +37,11 @@ import zipfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rommlib  # noqa: E402
 
-# the translation functions (romm/i18n.py): an older app still running after an in-app update loads
-# this worker, and its rommlib has none (the English then). tr, not _: _ is a throwaway name here
-tr = getattr(rommlib, "tr", lambda s: s)        # next release: rommlib.tr
-trn = getattr(rommlib, "trn", lambda one, many, n: one if n == 1 else many)        # next release: rommlib.trn
-trv = getattr(rommlib, "trv", lambda s: s)      # next release: rommlib.trv
-N_ = getattr(rommlib, "N_", lambda s: s)        # next release: rommlib.N_
+# the translation functions (romm/i18n.py). tr, not _: _ is a throwaway name here
+tr = rommlib.tr
+trn = rommlib.trn
+trv = rommlib.trv
+N_ = rommlib.N_
 
 # what a game folder may still hold and be removed with its game: files the OS made
 # (thumbnail caches, folder settings, macOS resource forks). A manual, a cover, notes,
@@ -908,13 +907,6 @@ PACKAGE_ADDON, PACKAGE_UPDATE = 0x00000002, 0x000B0000        # the content type
 _ADDON_RE = re.compile(r"^content/0000000000000000/([0-9a-f]{8})/00000002/([^/]+)$", re.I)
 _UPDATE_RE = re.compile(r"^\$titleupdate/([0-9a-f]{8})/([^/]+)$", re.I)
 XENIA_CONTENT = os.path.join("xbox360", "0000000000000000")   # in saves/: content every profile shares
-# next release: rommlib.stfs_kind, stfs_unpack, StfsError (romm/stfs.py); rommlib.SAVES_ROOT (romm/core.py).
-# A worker of its own always has them; an older rommlib still in memory during an update has none,
-# and then the add-ons stay packed (the game starts; they aren't found until it's converted again)
-_stfs_kind = getattr(rommlib, "stfs_kind", None)
-_stfs_unpack = getattr(rommlib, "stfs_unpack", None)
-_stfs_verify = getattr(rommlib, "stfs_verify", None)
-_StfsError = getattr(rommlib, "StfsError", OSError)
 
 
 def _content_place(rel, path):
@@ -923,7 +915,7 @@ def _content_place(rel, path):
     only a package whose header says the same type and title as its place."""
     for rx, kind in ((_ADDON_RE, PACKAGE_ADDON), (_UPDATE_RE, PACKAGE_UPDATE)):
         m = rx.match(rel.replace(os.sep, "/"))
-        if m and _stfs_kind is not None and _stfs_kind(path) == (kind, int(m.group(1), 16)):
+        if m and rommlib.stfs_kind(path) == (kind, int(m.group(1), 16)):
             return os.path.join(m.group(1).upper(), "%08X" % kind, m.group(2))
     return None
 
@@ -935,7 +927,7 @@ def link_packages(folder, links):
     add-on installed from xenia's own menu, or linked there by the owner, stays
     as it is. Returns how many are in place."""
     done = 0
-    saves = getattr(rommlib, "SAVES_ROOT", "/userdata/saves")
+    saves = rommlib.SAVES_ROOT
     for rel, place in links:
         target, link = os.path.join(folder, rel), os.path.join(saves, XENIA_CONTENT, place)
         try:
@@ -999,13 +991,12 @@ def _package_folder(work, files, crcs, title, tmp):
         if r in crcs and _crc32_file(to) != crcs[r]:
             return 5, tr("a package didn't copy whole (%s)") % r
         rommlib.sync_file(to)
-    if _stfs_verify is not None:                    # the title's package stays packed: read through, block by block
-        status(step=tr("Checking the game's package"), pct=None)
-        try:
-            _stfs_verify(os.path.join(tmp, title), pause=_idle)
-        except _StfsError as e:
-            # i18n: package is the package's file name; problem is a reason from romm/stfs.py ("is damaged (…)", "can't be read (…)")
-            return 5, tr("the package %(package)s %(problem)s") % {"package": title, "problem": e}
+    status(step=tr("Checking the game's package"), pct=None)    # the title's package stays packed: read through, block by block
+    try:
+        rommlib.stfs_verify(os.path.join(tmp, title), pause=_idle)
+    except rommlib.StfsError as e:
+        # i18n: package is the package's file name; problem is a reason from romm/stfs.py ("is damaged (…)", "can't be read (…)")
+        return 5, tr("the package %(package)s %(problem)s") % {"package": title, "problem": e}
     # add-ons and the update: unpacked where they are, each block checked against the package's own SHA-1
     links = []
     for i, r in enumerate(keep):
@@ -1019,8 +1010,8 @@ def _package_folder(work, files, crcs, title, tmp):
         progress(0)
         _drop(to + ".unpacking")
         try:
-            _stfs_unpack(to, to + ".unpacking", progress=progress, pause=_idle)
-        except _StfsError as e:
+            rommlib.stfs_unpack(to, to + ".unpacking", progress=progress, pause=_idle)
+        except rommlib.StfsError as e:
             return 5, tr("the package %(package)s %(problem)s") % {"package": r, "problem": e}
         os.remove(to)
         os.rename(to + ".unpacking", to)
@@ -1700,22 +1691,10 @@ def _listed(path):
     return names or None
 
 
-# what a kept game folder still holding one of these is still a game (rommlib.is_game_name's
-# disc and cart files, for a UI older than it)
-_GAME_FILE_EXTS = (".cue", ".bin", ".img", ".iso", ".gdi", ".ccd", ".mdf", ".mds", ".toc", ".chd", ".cso",
-                   ".pbp", ".ecm", ".raw", ".m3u", ".zip", ".7z", ".rvz", ".wbfs", ".nrg", ".cdi")
-
-
 def _still_a_game(path, system):
     """A file left in a converted game's kept folder is (part of) a game: the folder is
     still one, and its gamelist entry stays where it is."""
-    test = getattr(rommlib, "is_game_name", None)      # next release: rommlib.is_game_name only
-    if test is not None:
-        try:
-            return test(path, system)
-        except Exception:
-            pass
-    return path.lower().endswith(_GAME_FILE_EXTS)
+    return rommlib.is_game_name(path, system)
 
 
 def _disposable(path, gone, made):

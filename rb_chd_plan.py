@@ -33,10 +33,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rommlib  # noqa: E402
 import rb_chd  # noqa: E402
 
-# the translation functions (romm/i18n.py): an older app still running after an in-app update loads
-# this worker, and its rommlib has none (the English then). tr, not _: _ is a throwaway name here
-tr = getattr(rommlib, "tr", lambda s: s)        # next release: rommlib.tr
-N_ = getattr(rommlib, "N_", lambda s: s)        # next release: rommlib.N_
+# the translation functions (romm/i18n.py). tr, not _: _ is a throwaway name here
+tr = rommlib.tr
+N_ = rommlib.N_
 
 # the order games are queued in (and --systems' default): each converter's
 # priority, from the converter table (tests/test_logic.py pins it)
