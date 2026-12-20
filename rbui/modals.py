@@ -321,11 +321,21 @@ class ManageMenu(ActionMenu):
         media = []                                # art and video stay: never deleted with a game
         size += sum(rommlib.path_size(p) for p in media)
 
+        def extras_note():                        # its update and DLC go with it: the confirm says so, and from where
+            try:
+                if not rommlib.extras_here(rom):
+                    return ""
+            except OSError:
+                return ""
+            said = _("Its DLC files go from %s.") if system in rommlib.PKG_SYSTEMS else _("Its update and DLC files go from %s.")
+            return " " + said % app.extras_where(system)
+
         def delete():
             files = ", ".join(os.path.basename(p) for p in paths[:3]) + ("…" if len(paths) > 3 else "")
             app.modal = Confirm(app, _("Delete %s?") % name,
                                 _("Removes %(files)s from roms/%(folder)s%(media)s (%(size)s). Saves and states are kept.")
-                                % {"files": files, "folder": system, "media": media_note(media), "size": human_size(size)} + playlists_note(system, paths),
+                                % {"files": files, "folder": system, "media": media_note(media), "size": human_size(size)}
+                                + extras_note() + playlists_note(system, paths),
                                 _("Delete"), lambda: app.uninstall(rom, system, then), danger=True)
         nf = len(paths) + len(media)
         super().__init__(app, name, [

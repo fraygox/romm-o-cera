@@ -403,3 +403,17 @@ def test_a_game_downloaded_again_has_one_row_in_activity(app, monkeypatch):
     _job(app, other, rommlib.Job.DONE)
     j = d.enqueue(rom, "gba")
     assert [(x.rom["id"], x.state) for x in d.jobs] == [(2, rommlib.Job.DONE), (1, j.state)] and j.state != rommlib.Job.DONE
+
+
+def test_the_delete_confirm_says_its_update_and_dlc_go_too(app, rb, monkeypatch):
+    """Deleting a game takes the update and DLC the app fetched for it: the question says so, and from where."""
+    rom, p = _here(app)
+
+    def ask():
+        m = rb.ManageMenu(app, rom)
+        next(e for e in m.entries if e and e[0] == "Delete from this box")[2]()
+        return app.modal.body
+
+    assert ask().endswith("Saves and states are kept.")
+    monkeypatch.setattr(rommlib, "extras_here", lambda rom: ["/userdata/x/update.bin"])
+    assert ask().endswith("Saves and states are kept. Its update and DLC files go from %s." % app.extras_where("gba"))
