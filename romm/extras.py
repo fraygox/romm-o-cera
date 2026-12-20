@@ -182,9 +182,13 @@ def _root_of(p):
     """The folder of updates and DLC p is strictly inside (the app's own, the add-on's update or
     dlc, the PS4 packages' or shadPS4's add-ons', the Xbox 360 packages' or xenia's content), None
     for a path anywhere else."""
-    return next((r for r in [extras_root()] + [os.path.join(addon_root(), c) for c in EXTRAS_CATEGORIES]
-                 + [ps4_root(), ps4_dlc_root(), x360_root(), x360_content_root(), ps3_root(), _rpcs3.rpcs3_games(),
-                    _rpcs3.rpcs3_exdata(), n3ds_root(), wiiu_root(), _cemu.cemu_titles()] if _core._inside(p, r)), None)
+    return next((r for r in _roots() if _core._inside(p, r)), None)
+
+
+def _roots():
+    return [extras_root()] + [os.path.join(addon_root(), c) for c in EXTRAS_CATEGORIES] + [
+        ps4_root(), ps4_dlc_root(), x360_root(), x360_content_root(), ps3_root(), _rpcs3.rpcs3_games(),
+        _rpcs3.rpcs3_exdata(), n3ds_root(), wiiu_root(), _cemu.cemu_titles()]
 
 
 def _version(name):
@@ -353,8 +357,9 @@ def _sig(p):
     return [st.st_size, st.st_ino, st.st_mtime_ns]
 
 
-def record_extras(rom, paths):
-    """Note the files this download wrote for the game (added to what it had)."""
+def record_extras(rom, paths, fetched=False):
+    """Note the files this download wrote for the game (added to what it had). fetched: the fetch
+    extras_fetching listed files for has ended; what it listed and didn't bring is forgotten."""
     with _lock:
         got = _load()
         rec = got.get(str(rom["id"])) or {}
@@ -364,9 +369,34 @@ def record_extras(rom, paths):
                 files[os.path.normpath(p)] = _sig(p)
             except OSError:
                 pass
-        got[str(rom["id"])] = dict(rec, name=rom.get("name"), files=files)     # (a PS4 one's "unpacked" stays)
+        rec = dict(rec, name=rom.get("name"), files=files)                      # (a PS4 one's "unpacked" stays)
+        if rec.get("fetching"):
+            rec["fetching"] = [p for p in rec["fetching"] if p not in files and (not fetched or os.path.lexists(p))]
+        if not rec.get("fetching"):
+            rec.pop("fetching", None)
+        got[str(rom["id"])] = rec
+        if fetched and not any(rec.get(k) for k in rec if k != "name"):         # (a fetch that brought nothing leaves no record)
+            del got[str(rom["id"])]
         os.makedirs(os.path.dirname(_store_path()), exist_ok=True)
         _core.atomic_write_json(_store_path(), got)
+
+
+def extras_fetching(rom, dests):
+    """Note, before they're fetched, the places among dests where nothing is yet: a file that turns up
+    in one is the app's. For a Wii U title, whose thousands of files are noted down (record_extras) a
+    title at a time and not one by one: what a fetch the box went off during left is then known for the
+    app's own, never taken for a file of the owner's. Returns those: the places an earlier fetch
+    listed that hold a file it never got to note down."""
+    with _lock:
+        got = _load()
+        rec = got.get(str(rom["id"])) or {"name": rom.get("name"), "files": {}}
+        files = rec.get("files") or {}
+        stale = {p for p in rec.get("fetching") or [] if p not in files and os.path.lexists(p)}
+        new = {os.path.normpath(p) for p in dests if not os.path.lexists(p)}
+        got[str(rom["id"])] = dict(rec, fetching=sorted(stale | new))
+        os.makedirs(os.path.dirname(_store_path()), exist_ok=True)
+        _core.atomic_write_json(_store_path(), got)
+    return stale
 
 
 def _still_ours(p, sig):
@@ -376,37 +406,60 @@ def _still_ours(p, sig):
         return False
 
 
+def _by_folder(test):
+    """test(path), asked once for each folder and answered from that for every file in it. Whether a
+    path is in one of the app's folders resolves links against each of them: a Wii U title is
+    thousands of files in a few folders."""
+    seen = {}
+
+    def of(p):
+        d = os.path.dirname(p)
+        if d not in seen:
+            seen[d] = test(p)
+        return seen[d]
+    return of
+
+
+def _ours_by_folder():
+    """_still_ours for many files: (path, signature) -> still as the app wrote it, in one of its folders
+    (those resolved once, then each folder once: _by_folder)."""
+    real = [os.path.realpath(r) for r in _roots()]
+
+    def inside(p):                            # _root_of(p) is not None
+        q = os.path.realpath(p)
+        return any(q != r and q.startswith(r + os.sep) for r in real)
+    rooted = _by_folder(inside)
+
+    def ours(p, sig):
+        try:
+            return _sig(p) == sig and rooted(p)
+        except OSError:
+            return False
+    return ours
+
+
 def extras_here(rom):
     """The game's update and DLC files the app wrote that are still as it wrote them (a 3DS game's:
     also what the app had Azahar install of them)."""
-    rec, roots = _load().get(str(rom["id"])) or {}, {}
-
-    def ours(p, sig):                         # _still_ours, a folder's place looked up once (a Wii U title: hundreds of files)
-        try:
-            if _sig(p) != sig:
-                return False
-        except OSError:
-            return False
-        d = os.path.dirname(p)
-        if d not in roots:
-            roots[d] = _root_of(p) is not None
-        return roots[d]
+    rec, ours = _load().get(str(rom["id"])) or {}, _ours_by_folder()
     return sorted([p for p, sig in (rec.get("files") or {}).items() if ours(p, sig)] + _azahar.azahar_extras(rom))
 
 
-def extras_held():
+def extras_held(rid=None):
     """{rom id: bytes}: what the app wrote of each game's update and DLC that is still as it wrote it
     (what Remove its update and DLC frees, and deleting the game), plus what Azahar holds of a 3DS
-    game besides the file that starts it. Each record read once: for a list of games."""
-    out = {}
-    for rid, rec in _load().items():
-        if ":" in rid or not isinstance(rec, dict):       # (a PSN game's own files: ps3_game_bytes)
+    game besides the file that starts it. Each record read once: for a list of games. rid: that game
+    only, and only its own files are looked at (a game's menu)."""
+    out, ours = {}, _ours_by_folder()
+    got = _load()
+    for key, rec in (got.items() if rid is None else [(str(rid), got.get(str(rid)))]):
+        if ":" in key or not isinstance(rec, dict):       # (a PSN game's own files: ps3_game_bytes)
             continue
-        n = sum(sig[0] for p, sig in (rec.get("files") or {}).items() if _still_ours(p, sig))
+        n = sum(sig[0] for p, sig in (rec.get("files") or {}).items() if ours(p, sig))
         if n:
-            out[rid] = n
-    for rid, n in _azahar.azahar_held().items():
-        out[rid] = out.get(rid, 0) + n
+            out[key] = n
+    for key, n in _azahar.azahar_held(rid).items():
+        out[key] = out.get(key, 0) + n
     return out
 
 
@@ -526,7 +579,8 @@ def _x360_mine(rec, to, listing=None):
                 os.path.getsize(os.path.join(to, *n.split("/"))) == size for n, size in listing.items())
         except OSError:
             return False
-    return all(p in files and _still_ours(p, files[p]) for p in there)
+    ours = _ours_by_folder()
+    return all(p in files and ours(p, files[p]) for p in there)
 
 
 def unpack_x360(rom, path, pause=None):
@@ -626,16 +680,18 @@ def _remove_record(got, rid):
     rec = got[rid]
     freed, left = 0, {}
     was = rec.get("was") or {}                # a PS3 file being replaced when the box went off
+    # (a Wii U title is thousands of files: where each is, is looked up once a folder)
+    ours, rooted, waiting = _ours_by_folder(), _by_folder(_root_of), _by_folder(lambda p: _core._inside(p, wiiu_root()))
     for p, sig in (rec.get("files") or {}).items():
         tmp = _switch.rewrite_temp(p)         # a rewrite the box went off during
-        if _root_of(p) and os.path.isfile(tmp):
+        if os.path.isfile(tmp) and rooted(p):
             try:
                 os.remove(tmp)
             except OSError:
                 pass
-        if _core._inside(p, wiiu_root()):     # a fetched zip's files, unpacked beside it when the box went off
+        if p.lower().endswith(".zip") and waiting(p):     # a fetched zip's files, unpacked beside it when the box went off
             _cemu.cemu_rmtree(p + _cemu.CEMU_UNZIPPED)
-        if not _still_ours(p, sig) and not (p in was and _still_ours(p, was[p])):
+        if not ours(p, sig) and not (p in was and ours(p, was[p])):
             continue                          # gone, or another file now: not the app's
         try:
             size = os.path.getsize(p)
@@ -644,6 +700,15 @@ def _remove_record(got, rid):
         except OSError as e:
             _core.log("extras %s: %s" % (p, e))
             left[p] = sig
+    fetching = [p for p in rec.get("fetching") or [] if p not in (rec.get("files") or {})]
+    for p in fetching:                        # what a fetch the box went off during left (extras_fetching)
+        try:
+            if os.path.isfile(p) and not os.path.islink(p) and waiting(p):
+                size = os.path.getsize(p)
+                os.remove(p)
+                freed += size
+        except OSError as e:
+            _core.log("extras %s: %s" % (p, e))
     unpacked = rec.get("unpacked") or {}
     for to in set(unpacked.values()):         # a PS4 or Xbox 360 add-on's half-made folder (a power cut while unpacking)
         if _core._inside(to, _rpcs3.rpcs3_hdd0()):
@@ -658,7 +723,7 @@ def _remove_record(got, rid):
                 os.rmdir(d)
             except OSError:
                 pass
-    for d in {os.path.dirname(p) for p in rec.get("files") or {}} | set(unpacked.values()):
+    for d in {os.path.dirname(p) for p in list(rec.get("files") or {}) + fetching} | set(unpacked.values()):
         if _core._inside(d, _cemu.cemu_titles()):
             continue                          # (in Cemu's storage only the folders the app made go: "dirs")
         while _root_of(d):                    # up to the shared folder, which stays
@@ -1023,7 +1088,8 @@ def _wiiu_mine(rec, to):
         there += [os.path.normpath(os.path.join(dp, n)) for n in names]
     if not there:
         return os.path.normpath(to) in (rec.get("dirs") or [])
-    return all(p in files and _still_ours(p, files[p]) for p in there)
+    ours = _ours_by_folder()
+    return all(p in files and ours(p, files[p]) for p in there)
 
 
 def _wiiu_put(rom, unit, to, stop=None):
@@ -1057,8 +1123,9 @@ def _wiiu_put(rom, unit, to, stop=None):
             rec = got.get(rid) or {"name": rom.get("name"), "files": {}}
             if os.path.lexists(to) and not _wiiu_mine(rec, to):
                 raise _cemu.CemuTheirs("in Cemu already")
-            files = {p: s for p, s in (rec.get("files") or {}).items() if not _core._inside(p, to)}
-            dirs = {x for x in rec.get("dirs") or [] if not _core._inside(x, to)} | {to} | {x for x in made_dirs if _root_of(x)}
+            # (the record's own paths, normalised as to is: told by their names, not by resolving each)
+            files = {p: s for p, s in (rec.get("files") or {}).items() if not p.startswith(to + os.sep)}
+            dirs = {x for x in rec.get("dirs") or [] if not x.startswith(to + os.sep)} | {to} | {x for x in made_dirs if _root_of(x)}
             for dp, dns, names in os.walk(work):
                 at = os.path.normpath(os.path.join(to, os.path.relpath(dp, work)))
                 dirs.update(os.path.join(at, x) for x in dns)
@@ -1097,6 +1164,7 @@ def _wiiu_done(rom, unit, to):
         rec = got.get(rid) or {"name": rom.get("name"), "files": {}}
         got[rid] = dict(rec, unpacked=dict(rec.get("unpacked") or {}, **{s: os.path.normpath(to) for s in unit["stands"]}))
         _core.atomic_write_json(_store_path(), got)
+    emptied, stands = set(), set(unit["stands"])
     for p in unit["stands"]:
         try:
             os.remove(p)
@@ -1105,7 +1173,8 @@ def _wiiu_done(rom, unit, to):
         except OSError as e:
             _core.log("cemu %s: %r" % (p, e))
             continue
-        d = os.path.dirname(p)
+        emptied.add(os.path.dirname(p))
+    for d in sorted(emptied, key=len, reverse=True):      # their folders, the deepest first, up to the shared one
         while _root_of(d):
             try:
                 os.rmdir(d)
@@ -1117,7 +1186,7 @@ def _wiiu_done(rom, unit, to):
         rec = got.get(rid)
         if rec:
             got[rid] = dict(rec, files={p: s for p, s in (rec.get("files") or {}).items()
-                                        if p not in unit["stands"] or os.path.lexists(p)})
+                                        if p not in stands or os.path.lexists(p)})
             _core.atomic_write_json(_store_path(), got)
 
 
@@ -1168,7 +1237,7 @@ def install_wiiu(rom, paths, game=None, check=None, room=None, stop=None, fetch=
         used = set(zips)
         for base in bases:
             for r in _cemu.title_roots(base) if os.path.isdir(base) else []:
-                stands = [p for p in paths if p not in zips and _core._inside(p, r)]
+                stands = [p for p in paths if p not in zips and p.startswith(r + os.sep)]
                 info = _cemu.title_info(r) if stands and not any(_core._inside(r, t) or r == t for t in temps) else None
                 if info:
                     units.append({"root": r, "info": info, "stands": stands})

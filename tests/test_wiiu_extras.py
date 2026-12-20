@@ -576,6 +576,118 @@ def test_remove_clears_what_a_cut_off_install_left(box, disc, monkeypatch):
     assert _waiting() == [] and not os.path.exists(os.path.join(rommlib.cemu_titles(), "0005000e"))
 
 
+# ---------------------------------------------------------------- a title of thousands of files
+
+def _many(games=3, folders=4, each=60):
+    """extras.json holding that many games' titles in Cemu, as the app records them; the folders of each."""
+    from romm import extras
+    got, dirs = {}, {}
+    for g in range(games):
+        to, files = os.path.join(rommlib.cemu_titles(), "0005000e", "1f00d2%02x" % g), {}
+        for n in range(folders):
+            d = os.path.join(to, "content", "d%d" % n)
+            os.makedirs(d)
+            for i in range(each):
+                with open(os.path.join(d, "f%d" % i), "wb") as f:
+                    f.write(b"x" * 10)
+                files[os.path.join(d, "f%d" % i)] = extras._sig(os.path.join(d, "f%d" % i))
+        got[str(100 + g)] = {"name": "x", "files": files, "dirs": [to, os.path.join(to, "content")] + [
+            os.path.join(to, "content", "d%d" % n) for n in range(folders)]}
+        dirs[str(100 + g)] = to
+    os.makedirs(rommlib.DATA_DIR, exist_ok=True)
+    with open(os.path.join(rommlib.DATA_DIR, "extras.json"), "w") as f:
+        json.dump(got, f)
+    return got, dirs
+
+
+def test_what_is_here_of_a_title_is_looked_up_once_a_folder_not_once_a_file(box, monkeypatch):
+    """Whether a file is in one of the app's folders resolves links against every such folder: asked for
+    each of a title's thousands of files it froze a game's menu and took the lists most of a minute."""
+    from romm import extras
+    got, dirs = _many(games=3, folders=4, each=60)
+    asked, stats, real_path, real_sig = [], [], os.path.realpath, extras._sig
+    monkeypatch.setattr(os.path, "realpath", lambda p, *a, **k: asked.append(p) or real_path(p, *a, **k))
+    monkeypatch.setattr(extras, "_sig", lambda p: stats.append(p) or real_sig(p))
+    few = 4 + 30                                                              # a game's folders, and the app's own
+
+    def cost(fn):
+        del asked[:], stats[:]
+        out = fn()
+        return out, len(asked), len(stats)
+    held, roots, _ = cost(rommlib.extras_held)
+    assert held == {"100": 2400, "101": 2400, "102": 2400} and roots <= 3 * 4 + 30
+    one, roots, looked = cost(lambda: rommlib.extras_held("101"))
+    assert one == {"101": 2400} and roots <= few and looked == 240            # (only that game's files)
+    size, roots, looked = cost(lambda: rommlib.Library.install_bytes({"id": 101}, "wiiu"))
+    assert size == 2400 and roots <= few and looked == 240                    # a game's menu: its own files only
+    here, roots, _ = cost(lambda: rommlib.extras_here({"id": 100}))
+    assert len(here) == 240 and roots <= few
+    mine, roots, _ = cost(lambda: extras._wiiu_mine(got["100"], dirs["100"]))
+    assert mine is True and roots <= few
+    with open(os.path.join(dirs["100"], "content", "d0", "f0"), "wb") as f:   # (one changed since: no longer all the app's)
+        f.write(b"changed")
+    assert extras._wiiu_mine(got["100"], dirs["100"]) is False and rommlib.extras_held("100") == {"100": 2390}
+    freed, roots, _ = cost(lambda: rommlib.remove_extras({"id": 101}))
+    assert freed == 2400 and roots < 240 and not os.path.exists(dirs["101"]) and os.path.isdir(dirs["102"])
+
+
+def test_a_title_of_many_files_is_noted_down_a_title_at_a_time_not_a_file_at_a_time(box, disc, monkeypatch):
+    """extras.json was written whole once for every file fetched: a title of thousands took ever longer."""
+    real, writes = rommlib.atomic_write_json, []
+
+    def write(path, data, *a, **k):
+        writes.append(os.path.basename(path))
+        return real(path, data, *a, **k)
+    counts = []
+    for extra in (3, 40):
+        monkeypatch.setattr(rommlib, "atomic_write_json", real)
+        rommlib.remove_extras({"id": 7})
+        more = dict(UP, **{"content/more/f%d.bin" % i: b"m" * 5 for i in range(extra)})
+        rom, bodies = _rom(disc, under("Lorem v80", more), under("Lorem DLC", ADDON))
+        d, _ = _get(rom, bodies, extras=None)
+        monkeypatch.setattr(rommlib, "atomic_write_json", write)
+        del writes[:]
+        d, j = _get(rom, bodies, extras="only", d=d)
+        assert j.message == "Update and 1 DLC ready" and _in_cemu(UPDATE, more) and _waiting() == []
+        counts.append(writes.count("extras.json"))
+    assert counts[0] == counts[1] and counts[0] <= 16, counts
+
+
+def test_files_a_fetch_the_box_went_off_during_left_are_the_apps_and_are_fetched_again(box, disc):
+    """A title's files are noted down together once they're all here; the ones a power cut left before
+    that are known by the list made before they were fetched, never taken for files of the owner's."""
+    rom, bodies = _rom(disc, under("Lorem v80", UP))
+    d, _ = _get(rom, bodies, extras=None)
+    dests = [rommlib.extras_dest(rom, f, rommlib.wiiu_root()) for f in _files(rom, d)]
+    theirs = dests[0]                                                         # (one the owner put there: never the app's)
+    os.makedirs(os.path.dirname(theirs))
+    with open(theirs, "wb") as f:
+        f.write(b"theirs")
+    assert rommlib.extras_fetching(rom, dests) == set()
+    for p in dests[1:3]:                                                      # two landed, then the box went off
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "wb") as f:
+            f.write(b"half a title")
+    assert rommlib.extras_fetching(rom, dests) == set(dests[1:3])
+    d, j = _get(rom, bodies, extras="only", d=d)
+    assert "was there already" in j.message and _cemu() == {}                 # (the owner's file: the title isn't whole)
+    with open(dests[1], "rb") as f:
+        assert f.read() == bodies[next(x["id"] for x in _files(rom, d) if rommlib.extras_dest(rom, x, rommlib.wiiu_root()) == dests[1])]
+    for p in dests[1:3]:                                                      # cut off again: Remove takes them, never the owner's
+        os.remove(p)
+        with open(p, "wb") as f:
+            f.write(b"half a title")
+    store = os.path.join(rommlib.DATA_DIR, "extras.json")
+    with open(store) as f:
+        got = json.load(f)
+    got["7"]["files"] = {k: v for k, v in got["7"]["files"].items() if k not in dests[1:3]}
+    got["7"]["fetching"] = dests[1:3]
+    with open(store, "w") as f:
+        json.dump(got, f)
+    rommlib.remove_extras(rom)
+    assert _waiting() == [os.path.relpath(theirs, rommlib.wiiu_root()).replace(os.sep, "/")]
+
+
 # ---------------------------------------------------------------- what the menus say
 
 def test_the_menus_say_they_are_installed_for_cemu_and_where(isolated, rb, monkeypatch):

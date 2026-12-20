@@ -1265,8 +1265,9 @@ class Library:
         app installed into its emulator (a PSN game in RPCS3: its package went once it was in), and
         its update and DLC the app wrote (a 3DS game's in Azahar too). 0 for a game with neither.
         (A 3DS title Azahar holds is the game's own .app file in roms/3ds, under a second name:
-        counted there.) held: extras_held(), read once for a list of games."""
-        held = _extras.extras_held() if held is None else held
+        counted there.) held: extras_held(), read once for a list of games; without it only this
+        game's own files are looked at."""
+        held = _extras.extras_held(rom["id"]) if held is None else held
         return (_extras.ps3_game_bytes(rom) if system in _extras.PS3_SYSTEMS else 0) + held.get(str(rom["id"]), 0)
 
     def owns(self, path, owned=None):

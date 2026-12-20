@@ -2090,13 +2090,34 @@ class Downloader:
         mine = {os.path.normpath(p) for p in _extras.extras_here(rom)}    # (a rewritten .nsz isn't RomM's size)
         home = _extras.extras_home(j.system)
         wiiu_has = _extras.wiiu_haver(rom) if j.system in _extras.WIIU_SYSTEMS else None    # (its record read once)
+        if not wiiu_has:
+            return self._fetch_each(j, rom, extras, home, mine, None, set(), [])
+        # a Wii U title is thousands of files: noted down a title at a time (each write is the whole of
+        # extras.json), the places they go listed first, so what a power cut leaves is known for the app's
+        landed = []
+        stale = _extras.extras_fetching(rom, [_extras.extras_dest(rom, f, home) for f in extras])
+        try:
+            self._fetch_each(j, rom, extras, home, mine, wiiu_has, stale, landed)
+        finally:                                   # (a cancel or a failure too: never one left unknown)
+            _extras.record_extras(rom, landed, fetched=True)
+
+    def _fetch_each(self, j, rom, extras, home, mine, wiiu_has, stale, landed):
+        """_fetch_extras' files, one after the other. landed (Wii U): the ones fetched and not yet
+        noted down, which the caller notes; stale: what an earlier fetch that was cut off left."""
+        group = None
         for f in extras:
             dest = _extras.extras_dest(rom, f, home)
             size = f.get("file_size_bytes")
+            if wiiu_has and landed and f.get("group") != group:
+                _extras.record_extras(rom, landed)
+                del landed[:]
+            group = f.get("group")
             if os.path.normpath(dest) in mine or (wiiu_has(dest) if wiiu_has else _extras.extras_have(rom, dest, mine)):   # (a PS4 add-on: unpacked already)
                 j.done_bytes += size or 0
                 j.extras_wrote = j.extras_wrote + [dest]
                 continue
+            if os.path.normpath(dest) in stale and os.path.isfile(dest) and not os.path.islink(dest):
+                os.remove(dest)                    # the app's own, from a fetch that was cut off: fetched again
             if os.path.lexists(dest):
                 # a file there that the app didn't write (or no longer knows it wrote): left as it is
                 j.done_bytes += size or 0
@@ -2119,7 +2140,10 @@ class Downloader:
                 continue
             # noted down as each one lands: a cancel or a failure later never leaves one unknown
             # (Remove its update and DLC takes it off, as deleting the game does)
-            _extras.record_extras(rom, [dest])
+            if wiiu_has:
+                landed.append(dest)
+            else:
+                _extras.record_extras(rom, [dest])
             j.made = [m for m in j.made if m != dest]
             j.extras_wrote = j.extras_wrote + [dest]
 

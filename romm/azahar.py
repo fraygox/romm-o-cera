@@ -442,15 +442,16 @@ def azahar_extras(rom):
                   for p, sig in (rec.get("files") or {}).items() if _az_ours(p, sig))
 
 
-def azahar_held():
+def azahar_held(only=None):
     """{rom id: bytes} of what the app's installs hold in Azahar besides the file that starts the game
     (that one is counted in roms/3ds, under its second name): a game's ticket and title data, its
-    update and its DLC. What deleting the game frees beyond its own file; azahar.json read once."""
+    update and its DLC. What deleting the game frees beyond its own file; azahar.json read once.
+    only: that game's alone."""
     out = {}
     for key, rec in _az_load().items():
-        if not isinstance(rec, dict):
-            continue
         rid = key.split(":")[0]
+        if not isinstance(rec, dict) or (only is not None and rid != str(only)):
+            continue
         for p, sig in (rec.get("files") or {}).items():
             try:
                 if _az_ours(p, sig) and os.lstat(p).st_nlink <= 1:
