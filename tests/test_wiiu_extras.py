@@ -576,6 +576,70 @@ def test_an_install_that_was_cut_off_is_never_shown_as_installed_and_is_done_aga
     assert j.message == "Update ready" and _in_cemu(UPDATE, UP) and not os.path.exists(work) and _waiting() == []
 
 
+def _killed(fn):
+    """Run fn in a copy of this process that ends without a word (the box loses power) where fn makes it."""
+    pid = os.fork()
+    if pid == 0:
+        try:
+            fn()
+        finally:
+            os._exit(1)
+    assert os.waitpid(pid, 0)[1] == 0                                         # (it got to where the power went)
+
+
+@pytest.mark.parametrize("when", ["built", "replacing", "half gone"])
+def test_power_lost_while_a_newer_update_replaces_the_apps_older_one_never_shows_the_new_one(box, disc, when):
+    """The newer update's files were noted as being in Cemu before it was written, and the older title's
+    app.xml was all that was asked for: the new one showed as installed with the old one still there."""
+    from romm import extras
+    rom, bodies = _rom(disc, under("Lorem v80", UP))
+    d, _ = _get(rom, bodies)
+    new = title(version=0x51, fill=b"n")
+    newer, b3 = _rom(disc, under("Lorem v81", new))
+    to = rommlib.cemu_title_dir(UPDATE)
+
+    def cut():
+        real = rommlib.title_build
+        if when == "built":                                                   # written beside its place, then dark
+            rommlib.title_build = lambda *a, **k: [real(*a, **k), os._exit(0)]
+        elif when == "replacing":                                             # noted down, the old one not touched yet
+            extras.shutil.rmtree = lambda *a, **k: os._exit(0)
+        else:                                                                 # the old one partly deleted
+            extras.shutil.rmtree = lambda *a, **k: [os.remove(os.path.join(to, "code", "lorem.rpx")), os._exit(0)]
+        _get(newer, b3, extras="only", d=d)
+    _killed(cut)
+    assert os.path.isdir(to + ".installing") and len(_waiting()) == len(new)
+    assert not rommlib.extras_on_box(newer, _files(newer, d), "wiiu")         # never shown as installed
+    if when != "half gone":
+        assert _in_cemu(UPDATE, UP) and rommlib.extras_on_box(rom, _files(rom, d), "wiiu")   # the old one is, as it is
+    if when == "replacing":                                                   # Remove still takes the old one, and what was left
+        assert rommlib.remove_extras(rom) > 0
+        assert _cemu() == {} and _waiting() == [] and not os.path.exists(os.path.join(rommlib.cemu_titles(), "0005000e"))
+        return
+    d2, j = _get(newer, b3, extras="only", d=d)                               # Get picks the fetched files up again
+    assert j.message == "Update ready", j.message
+    assert _in_cemu(UPDATE, new) and _waiting() == [] and not os.path.exists(to + ".installing")
+    assert rommlib.extras_on_box(newer, _files(newer, d), "wiiu")
+    assert rommlib.remove_extras(rom) > 0 and _cemu() == {}
+
+
+def test_power_lost_just_after_a_title_took_its_place_is_finished_by_get(box, disc):
+    from romm import extras
+    rom, bodies = _rom(disc, under("Lorem v80", UP))
+    d, _ = _get(rom, bodies, extras=None)
+
+    def cut():
+        real = os.rename
+        extras.os.rename = lambda a, b: [real(a, b), os._exit(0) if a.endswith(".installing") else None]
+        _get(rom, bodies, extras="only", d=d)
+    _killed(cut)
+    assert _in_cemu(UPDATE, UP) and len(_waiting()) == len(UP)                # in, the fetched files not gone yet
+    assert not rommlib.extras_on_box(rom, _files(rom, d), "wiiu")
+    d2, j = _get(rom, bodies, extras="only", d=d)
+    assert j.message == "Update ready" and _in_cemu(UPDATE, UP) and _waiting() == []
+    assert rommlib.extras_on_box(rom, _files(rom, d), "wiiu")
+
+
 def test_remove_clears_what_a_cut_off_install_left(box, disc, monkeypatch):
     rom, bodies = _rom(disc, [("Lorem v80.zip", zipped(UP))])
     d, _ = _get(rom, bodies, extras=None)
@@ -595,7 +659,7 @@ def test_remove_clears_what_a_cut_off_install_left(box, disc, monkeypatch):
     store = os.path.join(rommlib.DATA_DIR, "extras.json")
     with open(store) as f:
         got = json.load(f)
-    got["7"].update(unpacked={os.path.join(rommlib.wiiu_root(), FOLDER, "update", "Lorem v80.zip"): to}, dirs=[os.path.dirname(to)])
+    got["7"].update(installing=[to], dirs=[os.path.dirname(to)])
     with open(store, "w") as f:
         json.dump(got, f)
     assert rommlib.remove_extras(rom) > 0

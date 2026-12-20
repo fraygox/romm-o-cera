@@ -490,16 +490,17 @@ def extras_have(rom, dest, here=None):
 
 def _wiiu_has(rec, dest, memo=None):
     """The Wii U update or DLC file dest (where it was fetched to) is in Cemu, per the game's record
-    rec: the title it went into is there, its code/app.xml still as the app wrote it. memo: a dict
-    for the titles looked at already (a title is hundreds of files)."""
+    rec: the title it went into is there, its code/app.xml still as the app wrote it (the fetched files
+    stand for a title only once it's in its place: _wiiu_put). memo: a dict for the titles looked at
+    already (a title is hundreds of files)."""
     to = (rec.get("unpacked") or {}).get(os.path.normpath(dest))
     if not isinstance(to, str):
         return False
     memo = {} if memo is None else memo
     if to not in memo:
         p = os.path.normpath(os.path.join(to, "code", "app.xml"))
-        sig = (rec.get("files") or {}).get(p)
-        memo[to] = bool(sig) and _still_ours(p, sig)
+        sig, was = (rec.get("files") or {}).get(p), (rec.get("was") or {}).get(p)   # ("was": while a newer one replaces it)
+        memo[to] = (bool(sig) and _still_ours(p, sig)) or (bool(was) and _still_ours(p, was))
     return memo[to]
 
 
@@ -713,7 +714,7 @@ def _remove_record(got, rid):
         except OSError as e:
             _core.log("extras %s: %s" % (p, e))
     unpacked = rec.get("unpacked") or {}
-    for to in set(unpacked.values()):         # a PS4 or Xbox 360 add-on's half-made folder (a power cut while unpacking)
+    for to in set(unpacked.values()) | set(rec.get("installing") or []):     # a PS4 or Xbox 360 add-on's half-made folder (a power cut while unpacking), a Wii U title's
         if _core._inside(to, _rpcs3.rpcs3_hdd0()):
             continue
         work = to + ".unpacking" if _core._inside(to, x360_content_root()) else \
@@ -1091,8 +1092,8 @@ def _wiiu_mine(rec, to):
         there += [os.path.normpath(os.path.join(dp, n)) for n in names]
     if not there:
         return os.path.normpath(to) in (rec.get("dirs") or [])
-    ours = _ours_by_folder()
-    return all(p in files and ours(p, files[p]) for p in there)
+    ours, was = _ours_by_folder(), rec.get("was") or {}       # ("was": the one a swap the box went off during was replacing)
+    return all((p in files and ours(p, files[p])) or (p in was and ours(p, was[p])) for p in there)
 
 
 def _wiiu_put(rom, unit, to, stop=None):
@@ -1100,25 +1101,31 @@ def _wiiu_put(rom, unit, to, stop=None):
     for) into its place to in Cemu's storage. It's written beside its place first (to + ".installing":
     a name only the app writes, and one Cemu doesn't take for a title), whole and checked, then takes it
     in one rename: a title of the app's from before goes only then, and only when it's still all the
-    app's (CemuTheirs). The files are recorded just before the rename, by the signature they keep
-    across it, with the folders made; that the fetched files went there is recorded before anything is
-    written, so Remove finds a half-written one. A failure leaves nothing of it. CemuError says why not."""
+    app's (CemuTheirs). What the record says, step by step, so that a box that goes off at any point
+    leaves the truth: "installing" names the place while the title is written (Remove finds what's
+    half-written); just before the swap the new files are recorded by the signature they keep across
+    the rename, and the old title's under "was" (still the app's to remove or replace, whole or half
+    deleted); only once the title is in its place do the fetched files stand for it ("unpacked":
+    _wiiu_has). A failure leaves nothing of it. CemuError says why not."""
     rid, to, work = str(rom["id"]), os.path.normpath(to), os.path.normpath(to) + _cemu.CEMU_WORK
     made_dirs, d = [], os.path.dirname(to)
     while _core._inside(d, _cemu.cemu_mlc()) and not os.path.isdir(d):
         made_dirs.append(d)
         d = os.path.dirname(d)
+    made = {x for x in made_dirs if _root_of(x)}
+
+    def under(p):                             # (the record's own paths, normalised as to is: told by their names)
+        return p.startswith(to + os.sep)
     with _lock:
         got = _load()
         rec = got.get(rid) or {"name": rom.get("name"), "files": {}}
-        before = {s: (rec.get("unpacked") or {}).get(s) for s in unit["stands"]}
-        got[rid] = dict(rec, name=rom.get("name") or rec.get("name"),
-                        unpacked=dict(rec.get("unpacked") or {}, **{s: to for s in unit["stands"]}),
-                        dirs=sorted(set(rec.get("dirs") or []) | {x for x in made_dirs if _root_of(x)}))
+        got[rid] = dict(rec, name=rom.get("name") or rec.get("name"), installing=sorted(set(rec.get("installing") or []) | {to}),
+                        dirs=sorted(set(rec.get("dirs") or []) | made))
         os.makedirs(os.path.dirname(_store_path()), exist_ok=True)
         _core.atomic_write_json(_store_path(), got)
     _cemu.cemu_rmtree(work)                   # a try that was cut off
     os.makedirs(os.path.dirname(to), exist_ok=True)
+    noted = moved = False
     try:
         _cemu.title_build(unit["root"], unit["info"], work, stop)
         with _lock:
@@ -1126,19 +1133,29 @@ def _wiiu_put(rom, unit, to, stop=None):
             rec = got.get(rid) or {"name": rom.get("name"), "files": {}}
             if os.path.lexists(to) and not _wiiu_mine(rec, to):
                 raise _cemu.CemuTheirs("in Cemu already")
-            # (the record's own paths, normalised as to is: told by their names, not by resolving each)
-            files = {p: s for p, s in (rec.get("files") or {}).items() if not p.startswith(to + os.sep)}
-            dirs = {x for x in rec.get("dirs") or [] if not x.startswith(to + os.sep)} | {to} | {x for x in made_dirs if _root_of(x)}
+            was = dict(rec.get("was") or {})
+            was.update({p: s for p, s in (rec.get("files") or {}).items() if under(p) and p not in was})
+            files = {p: s for p, s in (rec.get("files") or {}).items() if not under(p)}
+            dirs = set(rec.get("dirs") or []) | {to} | made
             for dp, dns, names in os.walk(work):
                 at = os.path.normpath(os.path.join(to, os.path.relpath(dp, work)))
                 dirs.update(os.path.join(at, x) for x in dns)
                 for n in names:               # (a folder's rename leaves its files' size, inode and time as they are)
                     files[os.path.join(at, n)] = _sig(os.path.join(dp, n))
-            got[rid] = dict(rec, files=files, dirs=sorted(dirs))
+            rec = dict(rec, files=files, was=was, dirs=sorted(dirs))
+            got[rid] = rec
             _core.atomic_write_json(_store_path(), got)
+            noted = True
             if os.path.lexists(to):
                 shutil.rmtree(to)             # the app's own from before
             os.rename(work, to)
+            moved = True
+            rec = dict(rec, unpacked=dict(rec.get("unpacked") or {}, **{s: to for s in unit["stands"]}),
+                       was={p: s for p, s in was.items() if not under(p)},
+                       installing=[x for x in rec.get("installing") or [] if x != to],
+                       dirs=sorted(x for x in dirs if not under(x) or os.path.isdir(x)))
+            got[rid] = {k: v for k, v in rec.items() if v or k not in ("was", "installing")}
+            _core.atomic_write_json(_store_path(), got)
     except BaseException:
         _cemu.cemu_rmtree(work)
         for d in made_dirs:
@@ -1146,13 +1163,19 @@ def _wiiu_put(rom, unit, to, stop=None):
                 os.rmdir(d)
             except OSError:
                 break
-        with _lock:                           # its claim on to goes: a title put there later is never taken for the app's
+        with _lock:                           # the record says what's there again: the title from before, or none
             got = _load()
             rec = got.get(rid)
             if rec is not None:
-                unpacked = {k: v for k, v in (rec.get("unpacked") or {}).items() if k not in before}
-                unpacked.update({k: v for k, v in before.items() if v is not None})
-                got[rid] = dict(rec, unpacked=unpacked, dirs=[x for x in rec.get("dirs") or [] if x not in made_dirs or os.path.isdir(x)])
+                files, was = dict(rec.get("files") or {}), dict(rec.get("was") or {})
+                if noted and not moved:
+                    files = {p: s for p, s in files.items() if not under(p)}
+                    files.update({p: s for p, s in was.items() if under(p)})
+                if not moved:
+                    was = {p: s for p, s in was.items() if not under(p)}
+                rec = dict(rec, files=files, was=was, installing=[x for x in rec.get("installing") or [] if x != to],
+                           dirs=[x for x in rec.get("dirs") or [] if x not in made_dirs or os.path.isdir(x)])
+                got[rid] = {k: v for k, v in rec.items() if v or k not in ("was", "installing")}
                 _core.atomic_write_json(_store_path(), got)
         raise
     _core.log("CEMU installed %s: title %s v%d -> %s" % (rom.get("name"), unit["info"]["title"], unit["info"]["version"], to))
