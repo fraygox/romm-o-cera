@@ -126,7 +126,7 @@ PREVIOUS_RELEASE_NAMES = frozenset((
     "app_running", "disc_info", "disc_labels", "remote_hook",        # new in v0.20.0
     "N_", "SAVES_ROOT", "StfsError", "needed_to_play", "stfs_kind", "stfs_unpack", "stfs_verify",
     "tr", "trn", "trv",        # in v0.21.2 (older than it; the workers reached them through getattr until now)
-    "DISC_RE", "PKG_LICENCES",          # in v0.21.3 (older than it; the converter had its own copies until now)
+    "PKG_LICENCES",          # in v0.21.3 (older than it; the converter had its own copy until now)
     "Api", "CHD_QUEUE_DIR", "CHECK_ERRORS", "CONVERTER", "CONVERTERS", "CSO_TEMP_SUFFIX", "CsoError",
     "DATA_DIR", "DEFAULT_CONFIG", "ES_API", "EsClient", "GAMELIST_MEDIA_DIRS", "GAMELIST_QUEUE", "Library",
     "MEDIA_DIRS", "NoSpace", "Ps3Error", "ROMS_ROOT", "RVZ_ARGS", "SQUASH_ARGS", "SQUASH_SYSTEMS",

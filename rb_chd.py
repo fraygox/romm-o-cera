@@ -369,7 +369,10 @@ def sources_of(cue_or_gdi):
 # The disc tag and what's a set are the app's own rule (rommlib.disc_info, romm/library.py):
 # "(Disc 1)", "(Disc 1 of 2)", "(Disk 2)", "(CD1)", "(CD 2)", "(DVD 2)", "(Disc A)", "(Side B)" —
 # never "(CD32)" (Amiga CD32) or "(DVD5)"/"(DVD9)" (disc types).
-DISC_TAG = rommlib.DISC_RE
+# next release: rommlib.DISC_RE alone. The rommlib of v0.21.3, which may be the one in memory after
+# an in-app update, still takes "(CD 32)" and "(DVD 9)" written with a space for disc tags.
+DISC_TAG = re.compile(r"\s*\((?!CD\s*32\)|DVD\s*[59]\))(?:Disc|Disk|Side|CD|DVD)\s*([0-9]{1,2}|[A-H])"
+                      r"(?:\s*of\s*[0-9]{1,2})?\)", re.I)
 # a disc subfolder named only for its disc: "Game/Disc 1/", "Game/CD2/"
 BARE_DISC = re.compile(r"^(?:Disc|Disk|CD|DVD)\s*[0-9]{1,2}$", re.I)
 
@@ -378,7 +381,7 @@ def disc_title(name):
     """The title of a disc-tagged name ("Game (USA)" for "Game (USA) (Disc 2)" and for
     "Game (USA) (Disc 2) (Summer)"; a tag after the disc tag that tells releases apart is kept),
     None when it names no disc."""
-    info = rommlib.disc_info(name or "")
+    info = rommlib.disc_info(name or "") if DISC_TAG.search(name or "") else None
     return info[0] if info else None
 
 
