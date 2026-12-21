@@ -157,8 +157,8 @@ def test_bytes_that_are_not_the_patch_romm_lists_are_not_written(box, wrong):
     kept, _how = rommlib.apply_patch(api, box.lib, rom, "nes", _pick(rom, "Hard Mode"))
     patch = _pick(rom, "Bug Fix")
     api.files[51]["_data"] = {"md5": IPS[:-4] + b"!EOF", "size": IPS + b"more", "not a patch": b"<html>no</html>"}[wrong]
-    if wrong == "not a patch":
-        patch = dict(patch, size=0, md5="")                   # (RomM gave no size or hash to hold it to)
+    if wrong == "not a patch":                                # (RomM gave no size to hold it to, and its hash is of these bytes)
+        patch = dict(patch, size=0, md5=hashlib.md5(b"<html>no</html>").hexdigest())
     assert rommlib.apply_patch(api, box.lib, rom, "nes", patch) == (None, rommlib.PATCH_BAD)
     assert box.beside() == [GAME + ".bps"] and rommlib.patch_state(box.lib, rom, "nes")["on"] == "Hard Mode"   # as it was
     assert open(kept, "rb").read() == BPS
@@ -1247,14 +1247,37 @@ def test_the_game_page_starts_no_second_patch_change_while_one_runs(rb, app, box
     assert len(started) == 1
 
 
-def test_a_patch_romm_lists_no_checksum_for_is_not_put_on(box):
-    """Its first bytes alone don't say it's the patch RomM lists."""
+def test_a_patch_romm_lists_no_checksum_for_is_not_put_on_nor_fetched(box):
+    """Its first bytes alone don't say it's the patch RomM lists: said as that (RomM's hash
+    calculation off), not as "what RomM sent isn't the patch it lists", and before anything is fetched."""
     for bad in (None, "", "abc", "z" * 32):
         rom = _game(_file(51, "Bug Fix.ips", md5_hash=bad))
         box.put(rom)
-        assert _applied(box, rom) == (None, rommlib.PATCH_BAD) and box.beside() == []
+        api = Api(rom)
+        assert not rommlib.patch_checked(_pick(rom, "Bug Fix"))
+        assert rommlib.apply_patch(api, box.lib, rom, "nes", _pick(rom, "Bug Fix")) == (None, rommlib.PATCH_UNCHECKED)
+        assert box.beside() == [] and api.asked == []
     rom = _game(_file(51, "Bug Fix.ips", file_size_bytes=None))             # no size listed: the checksum says it all
-    assert _applied(box, rom)[1] == rommlib.PATCH_ON
+    assert rommlib.patch_checked(_pick(rom, "Bug Fix")) and _applied(box, rom)[1] == rommlib.PATCH_ON
+
+
+def test_the_game_page_says_a_patch_has_no_checksum_before_it_asks_anything(rb, app, box):
+    rom = _game(_file(51, "Bug Fix.ips", md5_hash=""))
+    box.put(rom)
+    page = _patch_page(rb, app, box, rom)
+    asked, said = [], []
+    app.api.rom_file = lambda *a: asked.append(a)
+    app.toast = lambda text, *a, **k: said.append(text)
+    _draw(app, page)
+    page.action("x")
+    next(e for e in app.modal.entries if e and e[0] == "Patches")[2]()
+    assert app.modal.entries[0][:2] == ("Bug Fix", "IPS · %s" % rommlib.human_size(len(IPS)))     # listed all the same
+    app.modal.entries[0][2]()
+    assert not isinstance(app.modal, rb.Confirm) and asked == [] and box.beside() == []
+    assert said == ["RomM lists no checksum for this patch, so it can't be checked and isn't put on. "
+                    "RomM's hash calculation may be turned off."]
+    page.patch_done((None, rommlib.PATCH_UNCHECKED))                        # (and should the answer come that way)
+    assert said[-1] == said[0] and len(said) == 2
 
 
 def test_the_game_page_asks_the_box_again_once_the_game_was_deleted_and_downloaded_again(rb, app, box):

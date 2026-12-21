@@ -773,6 +773,8 @@ class GameScreen(Screen):
             rommlib.OTHER_SAVE: _("RomM's saves for it are from another emulator than this box plays it with: left in RomM"),
             rommlib.OTHER_BOX: _("This box plays it with another emulator or keeps saves elsewhere: nothing was fetched"),
             rommlib.BAD_SAVE: _("What RomM sent isn't the save it lists: nothing was written"),
+            # i18n: asked for a save from RomM: RomM's record of the save has no checksum (MD5), so the app can't check the file and leaves it
+            rommlib.SAVE_UNCHECKED: _("RomM lists no checksum for your save, so it can't be checked and isn't brought"),
         }
 
         def got(res):
@@ -812,6 +814,11 @@ class GameScreen(Screen):
         # i18n: the title of a game's menu of patches (rom hacks, translations, fixes) kept in RomM
         app.modal = ActionMenu(app, _("Patches"), rows)
 
+    def say_patch_unchecked(self):
+        # i18n: a game's Patches: RomM's record of the patch has no checksum (MD5: its scan's hash calculation can be turned off), so the app can't check the file and doesn't use it
+        self.app.toast(_("RomM lists no checksum for this patch, so it can't be checked and isn't put on. "
+                         "RomM's hash calculation may be turned off."))
+
     def patch_done(self, res):
         """Say how putting a patch on or taking it off went, and ask the box again."""
         app = self.app
@@ -824,6 +831,8 @@ class GameScreen(Screen):
         }
         if how == rommlib.PATCH_CAME:
             return self.say_patch_came(os.path.basename(path or ""))
+        if how == rommlib.PATCH_UNCHECKED:
+            return self.say_patch_unchecked()
         if how == rommlib.PATCH_THEIRS:
             return app.toast(_("A patch the app didn't put there is beside this game (%s): nothing was changed")
                              % os.path.basename(path or ""))
@@ -834,6 +843,9 @@ class GameScreen(Screen):
         """Ask before a patch goes on: what it does, and what it means for the game's saves."""
         app, rom = self.app, self.rom
         system = app.system_for(rom)
+        if not rommlib.patch_checked(patch):         # (said before anything is asked or fetched)
+            app.modal = None
+            return self.say_patch_unchecked()
         state = self.box_facts().get("patch") or {}
         body = _("“%s” is applied each time the game starts. The game's own file isn't changed.") % patch["name"]
         if state.get("save"):

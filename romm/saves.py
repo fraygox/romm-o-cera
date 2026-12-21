@@ -72,6 +72,7 @@ _DISC_EXTS = (".cue", ".chd", ".pbp", ".iso", ".ccd", ".img", ".toc", ".mdf", ".
 # what bring_save() answers with (the UI has words for each)
 BROUGHT, SAVE_HERE, NO_SAVE, OTHER_SAVE, OTHER_BOX, BAD_SAVE, NOT_BROUGHT = \
     "brought", "here", "none", "other", "box", "bad", "no"
+SAVE_UNCHECKED = "nosum"
 # where a Batocera says which emulator starts each system: 44's launcher, then 43's configgen;
 # each with the file of what this kind of machine changes
 EMULATOR_DEFAULTS = (
@@ -317,7 +318,8 @@ def bring_save(api, library, rom, system, results=None):
     """restore_save() when asked for (the setting isn't looked at), with why: (the path written
     or None, BROUGHT / SAVE_HERE (a save or state is on the box: its path) / NO_SAVE (RomM has
     none for the game) / OTHER_SAVE (RomM's are another emulator's or format's) / OTHER_BOX (the
-    box plays the system another way) / BAD_SAVE (the bytes aren't the save RomM lists) /
+    box plays the system another way) / SAVE_UNCHECKED (RomM lists no checksum for the newest
+    one the box reads: nothing is fetched) / BAD_SAVE (the bytes aren't the save RomM lists) /
     NOT_BROUGHT (not a game a save is brought for)). results: the game's files (None: the
     library's paths for it). Raises RommError, OSError."""
     if system not in SAVE_SYSTEMS:
@@ -344,10 +346,14 @@ def bring_save(api, library, rom, system, results=None):
         _core.log("save %s: left in RomM: %s" % (name, "; ".join(left[:5])))
     if not save:
         return None, OTHER_SAVE if left else NO_SAVE
-    data = api.save_content(save["id"], SAVE_LIMITS.get(system, SAVE_MAX))
     md5 = str(save.get("content_hash") or "").strip().lower()
-    # (a save RomM lists no checksum for, or something that isn't one, can't be told from another's bytes: not written)
-    if len(data) != save["file_size_bytes"] or not re.fullmatch(r"[0-9a-f]{32}", md5) or hashlib.md5(data, usedforsecurity=False).hexdigest() != md5 \
+    if not re.fullmatch(r"[0-9a-f]{32}", md5):
+        # (a save RomM lists no checksum for, or something that isn't one, can't be told from another's
+        # bytes: not written, so not fetched; and never an older one in its place)
+        _core.log("save %s: RomM lists no checksum for its save %s, nothing fetched" % (name, save["id"]))
+        return None, SAVE_UNCHECKED
+    data = api.save_content(save["id"], SAVE_LIMITS.get(system, SAVE_MAX))
+    if len(data) != save["file_size_bytes"] or hashlib.md5(data, usedforsecurity=False).hexdigest() != md5 \
             or (system == "psx" and data[:2] != b"MC"):
         _core.log("save %s: what RomM sent isn't the save it lists (%d bytes), nothing written" % (name, len(data)))
         return None, BAD_SAVE

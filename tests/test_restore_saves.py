@@ -337,6 +337,12 @@ def test_asked_for_a_game_on_the_box_brings_its_save_and_says_why_not(box):
     assert rommlib.bring_save(box.api, box.lib, box.cart, "gba") == (None, rommlib.OTHER_SAVE)
     box.add(content_hash="0" * 32, updated_at="2026-12-01T00:00:00+00:00")
     assert rommlib.bring_save(box.api, box.lib, box.cart, "gba") == (None, rommlib.BAD_SAVE)
+    # the newest has no checksum in RomM: said as that, nothing fetched (and never an older one in its place)
+    box.add(content_hash="", updated_at="2026-12-01T12:00:00+00:00")
+    fetched, real = [], box.api.save_content
+    box.api.save_content = lambda *a, **k: (fetched.append(a), real(*a, **k))[1]
+    assert rommlib.bring_save(box.api, box.lib, box.cart, "gba") == (None, rommlib.SAVE_UNCHECKED)
+    assert fetched == [] and not os.path.exists(box.srm)
     box.add(updated_at="2026-12-02T00:00:00+00:00")
     assert rommlib.bring_save(box.api, box.lib, dict(box.cart), "gba") == (box.srm, rommlib.BROUGHT)
     assert open(box.srm, "rb").read() == SAVE

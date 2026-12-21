@@ -439,7 +439,9 @@ second copy of the game.
   isn't offered.
 - What RomM sends is checked before it's put beside the game: against the
   MD5 RomM lists for the file, its size, and the format's first bytes. A patch
-  RomM lists no MD5 for isn't put on (rescan the game in RomM so it has one).
+  RomM lists no MD5 for isn't fetched or put on: choosing it says so (RomM's
+  hash calculation may be turned off; with it on, rescan the game in RomM so
+  the patch has one).
 - The patch file is the app's own: deleting the game from the box deletes it
   too (from its page, from Free up space, or when a copy downloaded again
   under another file name replaces it), and EmulationStation never lists it.
@@ -821,7 +823,8 @@ It is careful on purpose:
 - A save from another emulator stays in RomM: saves are never converted. So
   does one RomM doesn't name the emulator of.
 - The bytes must be the save RomM lists, by its size and its checksum. A save
-  RomM lists no checksum for is not written.
+  RomM lists no checksum for is not fetched or written, and no older save is
+  taken in its place.
 - When the box plays the system with another emulator or core than Batocera's
   default (set in EmulationStation for the system, a folder or the game), or
   keeps RetroArch's saves somewhere else, nothing is fetched.
@@ -844,7 +847,8 @@ above, so it asks nothing first (nothing is ever replaced), and it works
 whatever the setting says. A message tells you how it went: the save is on the
 box, RomM has none of yours for the game, RomM's saves are from another
 emulator than the box plays it with, the box plays the system another way or
-keeps saves elsewhere, or the box already has a save for it.
+keeps saves elsewhere, RomM lists no checksum for the save, or the box already
+has a save for it.
 
 ### Switch updates and DLC
 

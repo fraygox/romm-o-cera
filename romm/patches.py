@@ -69,6 +69,7 @@ PATCH_SYSTEMS = {
 }
 # what apply_patch() and remove_patch() answer with (the UI has words for each)
 PATCH_ON, PATCH_OFF, PATCH_THEIRS, PATCH_BAD, PATCH_NOT, PATCH_CAME = "on", "off", "theirs", "bad", "no", "came"
+PATCH_UNCHECKED = "nosum"
 
 
 def romm_patches(detail):
@@ -95,6 +96,13 @@ def romm_patches(detail):
             out.append({"id": f["id"], "name": stem, "file_name": name, "format": ext[1:].upper(),
                         "size": size if type(size) is int else 0, "md5": str(f.get("md5_hash") or "").lower()})
     return sorted(out, key=lambda p: (p["name"].lower(), p["format"]))
+
+
+def patch_checked(patch):
+    """RomM lists a checksum for this patch (romm_patches' record), so what it sends can be told
+    as the patch it lists. One it lists none for (RomM's hash calculation turned off) is never
+    put on, and never fetched."""
+    return bool(_PATCH_MD5.fullmatch(str(patch.get("md5") or "")))
 
 
 def _patch_target(library, rom, system):
@@ -317,9 +325,9 @@ def apply_patch(api, library, rom, system, patch):
     in place of the app's own earlier one: (the path written or in the way, PATCH_ON /
     PATCH_THEIRS (a patch the app didn't put there is beside the game: nothing changed) /
     PATCH_CAME (the game came down with a patch of its own beside it: nothing changed) /
-    PATCH_BAD (what RomM sent isn't the patch it lists: its MD5, which RomM must list, its size
-    when listed, the format's first bytes) / PATCH_NOT (not a game a patch is put
-    on)). Never over a file. Raises RommError, OSError, GameBusy (a game is running)."""
+    PATCH_UNCHECKED (RomM lists no checksum for it: nothing is fetched) / PATCH_BAD (what RomM
+    sent isn't the patch it lists: its MD5, its size when listed, the format's first bytes) /
+    PATCH_NOT (not a game a patch is put on)). Never over a file. Raises RommError, OSError, GameBusy (a game is running)."""
     _library.not_while_playing()
     with _game_lock(rom):
         return _apply(api, library, rom, system, patch)
@@ -342,12 +350,14 @@ def _apply(api, library, rom, system, patch):
     no = _patch_refused(library, rom, system)       # (before anything is fetched)
     if no:
         return no
+    if not patch_checked(patch):                    # (what it sent couldn't be told as the patch it lists)
+        _core.log("patches: RomM lists no checksum for %s: not fetched" % patch["file_name"])
+        return None, PATCH_UNCHECKED
     ext = os.path.splitext(patch["file_name"])[1].lower()
     data = api.rom_file(patch["id"], patch["file_name"], PATCH_MAX)
-    # what RomM sent is the patch it lists: its checksum (one RomM lists none for can't be told, so
-    # it isn't put on), its size when listed, and the format's first bytes
+    # what RomM sent is the patch it lists: its checksum, its size when listed, and the format's first bytes
     md5 = str(patch.get("md5") or "")
-    if not _PATCH_MD5.fullmatch(md5) or hashlib.md5(data, usedforsecurity=False).hexdigest() != md5 or not data.startswith(_PATCH_MAGIC[ext]) \
+    if hashlib.md5(data, usedforsecurity=False).hexdigest() != md5 or not data.startswith(_PATCH_MAGIC[ext]) \
             or (patch.get("size") and len(data) != patch["size"]):
         _core.log("patches: %s isn't the patch RomM lists (%d bytes)" % (patch["file_name"], len(data)))
         return None, PATCH_BAD
