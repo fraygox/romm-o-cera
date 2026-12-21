@@ -1,5 +1,4 @@
 """Games EmulationStation can't see."""
-import contextlib
 import errno
 import os
 import re
@@ -265,8 +264,7 @@ def _move_file(src, dst):
         raise FileExistsError(errno.EEXIST, "exists", dst)
     if done is None:
         os.rename(src, dst)
-        return
-    with contextlib.suppress(FileNotFoundError):      # (given its name by the rename: nothing left under the old one)
+    elif done == "link":      # (by a rename nothing of this move is left under the old name: what has it now isn't removed)
         os.unlink(src)
 
 

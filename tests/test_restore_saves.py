@@ -203,6 +203,27 @@ def test_a_setting_that_doesn_t_move_this_game_s_save_or_change_its_emulator_kee
     assert box.restore() == box.srm
 
 
+def test_a_save_s_staged_name_taken_by_another_file_once_the_save_has_its_name_is_left_alone(isolated, monkeypatch):
+    """Given its name by a rename, nothing of the app's is under the staged name: a file that
+    takes it right after is someone else's."""
+    dest = str(isolated / "saves" / "gba" / "Game.srm")
+    real = rommlib._core.publish_new
+    made = []
+
+    def publish(tmp, d):
+        how = real(tmp, d)
+        if how == "rename":
+            open(tmp, "wb").write(b"another's")
+            made.append(tmp)
+        return how
+    _no_links(monkeypatch)
+    if rommlib._core._renameat2 is None:
+        pytest.skip("no renameat2 here")
+    monkeypatch.setattr(rommlib._core, "publish_new", publish)
+    assert rommlib._write_new(dest, b"save") is True
+    assert open(dest, "rb").read() == b"save" and open(made[0], "rb").read() == b"another's"
+
+
 def test_only_where_batocera_says_it_starts_the_system_with_that_core(box, monkeypatch):
     box.add()
     assert rommlib.box_emulator("gba") == ("libretro", "mgba") and rommlib.box_emulator("n64") == ("mupen64plus", "glide64mk2")

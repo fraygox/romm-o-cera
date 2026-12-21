@@ -348,13 +348,15 @@ def new_file(path, data):
 def publish_new(tmp, dest):
     """Give the finished file tmp the name dest, only if nothing has it (never over a file),
     and whole or not at all: a file in the owner's folders is never written under its real
-    name, where a stop midway would leave part of it to pass for the real thing. True (by a
-    hard link: tmp is still there too; or by a rename that refuses to replace: tmp is dest
-    now); False when something was in the way; None when this drive can do neither (the
-    caller declines: nothing is written straight to dest). The file stays the one it was."""
+    name, where a stop midway would leave part of it to pass for the real thing. "link" or
+    "rename" when it has the name (below); False when something was in the way; None when this drive can do neither (the
+    caller declines: nothing is written straight to dest). The file stays the one it was.
+    How it got the name says what's left under the old one: "link" (tmp is still there too, the
+    caller's to remove) or "rename" (tmp is dest now: nothing of the caller's has the old name,
+    and whatever takes it afterwards is someone else's)."""
     try:
         os.link(tmp, dest)
-        return True
+        return "link"
     except FileExistsError:
         return False
     except OSError as e:
@@ -363,7 +365,7 @@ def publish_new(tmp, dest):
     if _renameat2 is None:
         return None
     if _renameat2(-100, os.fsencode(tmp), -100, os.fsencode(dest), 1) == 0:      # AT_FDCWD, RENAME_NOREPLACE
-        return True
+        return "rename"
     err = ctypes.get_errno()
     if err == errno.EEXIST:
         return False

@@ -891,3 +891,35 @@ def test_compress_screens_list_systems_and_ask_before_a_whole_system(isolated, r
     assert app.modal is None and any("Turn on" in t[0] for t in app.toasts)
     sc.action("ok")
     assert isinstance(app.stack[-1], rb.CompressSystemScreen) and app.stack[-1].system == "gamecube"
+
+
+def test_a_moved_file_s_old_name_taken_by_another_file_right_after_is_left_alone(tmp_path, monkeypatch):
+    """A move that gave the file its new name by a rename leaves nothing of it under the old
+    one: a file another program puts there straight after is not removed. By a hard link the
+    old name is still the moved file's, and goes."""
+    real = rommlib._core.publish_new
+    seen = []
+
+    def publish(src, dst):
+        how = real(src, dst)
+        seen.append(how)
+        if how == "rename":
+            open(src, "wb").write(b"another's")
+        return how
+    monkeypatch.setattr(rommlib._core, "publish_new", publish)
+    a, b = str(tmp_path / "a.bin"), str(tmp_path / "b.bin")
+    open(a, "wb").write(b"game")
+    rommlib._unseen._move_file(a, b)
+    assert seen == ["link"] and not os.path.exists(a) and open(b, "rb").read() == b"game"
+    if rommlib._core._renameat2 is None:
+        pytest.skip("no renameat2 here")
+
+    def no_links(*x):
+        raise OSError(1, "Operation not permitted")
+    monkeypatch.setattr(os, "link", no_links)
+    c = str(tmp_path / "c.bin")
+    rommlib._unseen._move_file(b, c)
+    assert seen[-1] == "rename" and open(c, "rb").read() == b"game" and open(b, "rb").read() == b"another's"
+    with pytest.raises(FileExistsError):
+        rommlib._unseen._move_file(b, c)
+    assert open(c, "rb").read() == b"game" and open(b, "rb").read() == b"another's"

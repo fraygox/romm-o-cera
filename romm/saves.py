@@ -261,11 +261,14 @@ def _write_new(dest, data):
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     tmp = os.path.join(os.path.dirname(dest), ".romm-save-%d-%s.tmp" % (os.getpid(), os.urandom(6).hex()))
     _core.new_file(tmp, data)                   # (a new file, or FileExistsError: only its own is cleared below)
+    how = "link"
     try:
-        return _core.publish_new(tmp, dest)
+        how = _core.publish_new(tmp, dest)
+        return how if how is None else bool(how)
     finally:
-        with contextlib.suppress(OSError):
-            os.remove(tmp)
+        if how != "rename":                     # (renamed, it's dest now: whatever has the staged name since isn't the app's)
+            with contextlib.suppress(OSError):
+                os.remove(tmp)
 
 
 def romm_saves(rec):
