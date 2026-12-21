@@ -5,7 +5,13 @@ the building (tests.yml, nightly.yml, release.yml, docs.yml).
   tools/release.py setup                 once per clone: git hooks, checks the public identity
   tools/release.py push                  push new commits to main (checked by the pre-push hook)
   tools/release.py nightly [--wait]      push, then build the nightly now (pushes build it anyway)
-  tools/release.py stable [options]      cut a stable release:
+  tools/release.py review [--notes FILE] open (or update) the release's pull request, main into stable:
+                                         everything since the last release, for the automated reviews
+                                         (CodeRabbit, SonarQube Cloud) and the tests to look at. Fixes go
+                                         to main as usual and the pull request follows.
+  tools/release.py stable [options]      cut a stable release (needs that pull request, at main's
+                                         commit with no check failed or still running; the release
+                                         moves stable up to its tag, which merges it):
       --bump patch|minor|major           (default patch) or --version X.Y.Z
       --notes FILE                       the CHANGELOG section (Markdown, ### groups); default:
                                          written from the commits since the last release
@@ -13,6 +19,7 @@ the building (tests.yml, nightly.yml, release.yml, docs.yml).
       --no-screenshots                   keep the README screenshots as they are
       --skip-format-tests                cut it even though the format harness hasn't passed
                                          the cases whose code changed (see format_gate)
+      --skip-review                      cut it without the release's pull request
       --wait                             watch the release workflow until it's published
   tools/release.py screenshots           regenerate the README screenshots and commit them
   tools/release.py docs                  publish main's docs site now (else: each stable release)
@@ -44,6 +51,7 @@ GROUPS = [("feat", "Features"), ("security", "Security"), ("perf", "Performance"
 INSTALL = ("Update on the box: **Settings → Updates**, or "
            "`curl -fsSL https://github.com/%s/releases/latest/download/install.sh | sh`" % REPO)
 DRY = False
+STABLE = "stable"        # trails main and only moves at a release: main -> stable is the release's pull request
 
 
 def say(msg):
@@ -172,6 +180,77 @@ def require_clean_main():
     git("fetch", "-q", "--force", "origin", "main", "--tags")       # the nightly tag moves on GitHub
     if git("rev-list", "--count", "HEAD..origin/main") != "0":
         sys.exit("origin/main has commits this clone doesn't: pull first")
+
+
+def release_pr():
+    """The open pull request from main into stable (the release's review), or None."""
+    out = run("gh", "pr", "list", "--repo", REPO, "--base", STABLE, "--head", "main", "--state", "open",
+              "--json", "number,url,headRefOid,statusCheckRollup", capture=True, change=False)
+    prs = json.loads(out or "[]")
+    return prs[0] if prs else None
+
+
+def pr_checks(pr):
+    """(failed, running): the names of the pull request's checks that failed, and of those not done."""
+    failed, running = [], []
+    for c in pr.get("statusCheckRollup") or []:
+        name = c.get("name") or c.get("context") or "?"
+        state = (c.get("conclusion") or c.get("state") or c.get("status") or "").upper()
+        if state in ("FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE"):
+            failed.append(name)
+        elif state not in ("SUCCESS", "NEUTRAL", "SKIPPED", "COMPLETED"):
+            running.append(name)
+    return failed, running
+
+
+def review_gate(skip):
+    """A stable release needs its pull request: open, at main's commit, no check failed or running."""
+    if skip:
+        say("release pull request: not checked (--skip-review)")
+        return
+    pr = release_pr()
+    if not pr:
+        sys.exit("no pull request from main into %s: open it with tools/release.py review "
+                 "(or --skip-review)" % STABLE)
+    head = git("rev-parse", "HEAD")
+    if pr["headRefOid"] != head:
+        sys.exit("pull request #%d is at %s, main here at %s: tools/release.py push, then let its checks run"
+                 % (pr["number"], pr["headRefOid"][:7], head[:7]))
+    failed, running = pr_checks(pr)
+    if failed or running:
+        sys.exit("pull request #%d (%s): %s" % (pr["number"], pr["url"], "; ".join(
+            x for x in ("failed: " + ", ".join(failed) if failed else "",
+                        "still running: " + ", ".join(running) if running else "") if x)))
+    say("release pull request #%d: its checks passed (read the reviews' comments there: %s)" % (pr["number"], pr["url"]))
+
+
+def cmd_review(a):
+    require_clean_main()
+    if git("rev-list", "--count", "origin/main..HEAD") != "0":
+        sys.exit("main has commits GitHub doesn't: tools/release.py push first")
+    tag = last_tag()
+    if not git("ls-remote", "--heads", "origin", STABLE):
+        if not tag:
+            sys.exit("no release yet: nothing for %s to start from" % STABLE)
+        say("GitHub has no %s branch yet: starting it at %s" % (STABLE, tag))
+        run("git", "push", "origin", "%s:refs/heads/%s" % (git("rev-parse", tag + "^{commit}"), STABLE))
+    git("fetch", "-q", "origin", STABLE)
+    if git("rev-list", "--count", "FETCH_HEAD..HEAD") == "0":
+        sys.exit("nothing on main since %s moved: nothing to review" % STABLE)
+    notes = open(a.notes, encoding="utf-8").read() if a.notes else draft_notes(tag) or "No user-facing changes."
+    body = ("Everything on main since %s, up for review before the next stable release. Fixes are committed "
+            "to main and show up here; `tools/release.py stable` merges this by moving `%s` up to the "
+            "release's tag.\n\n%s\n" % (tag, STABLE, notes.strip()))
+    title = "Release review: main since %s" % tag
+    pr = release_pr()
+    if pr:
+        run("gh", "pr", "edit", str(pr["number"]), "--repo", REPO, "--title", title, "--body", body)
+        failed, running = pr_checks(pr)
+        say("pull request #%d updated: %s%s%s" % (pr["number"], pr["url"],
+                                                  "; failed: " + ", ".join(failed) if failed else "",
+                                                  "; still running: " + ", ".join(running) if running else ""))
+        return
+    run("gh", "pr", "create", "--repo", REPO, "--base", STABLE, "--head", "main", "--title", title, "--body", body)
 
 
 def cmd_setup(a):
@@ -314,6 +393,7 @@ def format_gate(skip):
 def cmd_stable(a):
     require_clean_main()
     format_gate(a.skip_format_tests)
+    review_gate(a.skip_review)
     old = version()
     new = a.version or bump(old, a.bump)
     tag = "v" + new
@@ -341,7 +421,10 @@ def cmd_stable(a):
     run("git", "commit", "-q", "-m", "chore: %s" % tag)
     run("git", "tag", tag)
     run("python3", "tools/check_public.py", "--range", "origin/main..HEAD", change=False)
-    run("git", "push", "origin", "HEAD:main", tag)
+    refs = ["HEAD:main", tag]
+    if git("ls-remote", "--heads", "origin", STABLE):
+        refs.append("HEAD:refs/heads/" + STABLE)          # the release's pull request merges with this
+    run("git", "push", "origin", *refs)
     say("pushed %s: release.yml tests, builds and publishes it; docs.yml updates the site" % tag)
     if a.wait:
         watch("release.yml")
@@ -364,7 +447,10 @@ def main():
     p.add_argument("--summary")
     p.add_argument("--no-screenshots", action="store_true")
     p.add_argument("--skip-format-tests", action="store_true")
+    p.add_argument("--skip-review", action="store_true")
     p.add_argument("--wait", action="store_true")
+    p = sub.add_parser("review")
+    p.add_argument("--notes")
     p = sub.add_parser("notes")
     p.add_argument("tag", nargs="?")
     p.add_argument("--nightly", action="store_true")
@@ -374,7 +460,7 @@ def main():
     DRY = a.dry_run
     if a.cmd == "stable" and a.version and not re.match(r"^\d+\.\d+\.\d+$", a.version):
         sys.exit("--version wants X.Y.Z")
-    {"setup": cmd_setup, "push": cmd_push, "nightly": cmd_nightly, "stable": cmd_stable, "docs": cmd_docs,
+    {"setup": cmd_setup, "push": cmd_push, "nightly": cmd_nightly, "stable": cmd_stable, "review": cmd_review, "docs": cmd_docs,
      "screenshots": cmd_screenshots, "changelog": cmd_changelog, "notes": cmd_notes,
      "title": cmd_title}[a.cmd](a)
 

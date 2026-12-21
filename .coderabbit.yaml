@@ -1,0 +1,29 @@
+# CodeRabbit reviews pull requests. Day-to-day commits go straight to main, so the one pull
+# request it sees is each release's: main into stable (tools/release.py review).
+language: en-US
+reviews:
+  profile: chill
+  poem: false
+  auto_review:
+    enabled: true
+    base_branches:
+      - "^stable$"
+  path_filters:
+    - "!locale/**"
+    - "!screenshots/**"
+    - "!fonts/**"
+    - "!tools/mock_assets/**"
+    - "!tests/settings_golden.json"
+  path_instructions:
+    - path: "rb_*.py"
+      instructions: >-
+        These workers can be loaded by the previous release's rommlib after an in-app update:
+        they may only use rommlib names that release has (tests/test_package.py,
+        PREVIOUS_RELEASE_NAMES).
+    - path: "romm/**"
+      instructions: >-
+        The app must never delete or overwrite a file it did not create, except exactly the
+        files an explicit confirmation listed. Flag any path that could.
+  tools:
+    ruff:
+      enabled: true

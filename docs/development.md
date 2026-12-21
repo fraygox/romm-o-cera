@@ -94,6 +94,7 @@ tools/release.py setup                    # once per clone (git hooks; see below
 tools/release.py push                     # ship new commits; the nightly builds itself
 tools/release.py nightly --wait           # build the nightly now and watch it
 tools/release.py changelog                # what the next release's notes would say
+tools/release.py review [--notes notes.md]   # open or update the release's pull request (below)
 tools/release.py stable --dry-run         # preview: version, title, notes
 tools/release.py stable [--bump minor] [--notes notes.md] [--summary "…"] [--no-screenshots] [--wait]
 tools/release.py screenshots              # refresh the README screenshots (commits them)
@@ -112,6 +113,20 @@ tag, builds it and publishes the release; nothing is published if a test
 fails. Screenshots need Python with pygame: `ROMM_PY` names it (for example
 a docker image). Commit subjects become the notes, so write them for users:
 `fix: covers that didn't load are fetched again`.
+
+**The release's pull request.** Commits go straight to `main`, so the review
+happens once per release. A branch named `stable` trails `main` and only moves
+at a release, and `tools/release.py review` opens a pull request from `main`
+into it: everything since the last release. The tests run on it,
+[CodeRabbit](https://www.coderabbit.ai) reviews it (`.coderabbit.yaml`) and
+SonarQube Cloud analyses it (`.sonarcloud.properties`, automatic analysis: no
+CI step). Fixes are committed to `main` as usual and the pull request follows
+them. `stable` refuses to cut the release unless that pull request is open, is
+at `main`'s commit, and none of its checks failed or is still running
+(`--skip-review` cuts it anyway); read the reviews' comments yourself, the
+script only looks at the checks. The release then moves `stable` up to its
+tag, which GitHub shows as the pull request merged. Nothing builds from
+`stable`: nightlies still follow `main`, and a release is still its tag.
 
 On a box, `VERSION=nightly` installs the nightly from the shell:
 `curl -fsSL https://github.com/fraygox/romm-o-cera/releases/latest/download/install.sh | VERSION=nightly sh`.
