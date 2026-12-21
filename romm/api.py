@@ -343,7 +343,7 @@ class Api:
         """RomM's whole record of a game; of a version kept in a game's folder (an id below 0:
         library.inner_versions), the record made for it."""
         if rom_id >= 0:
-            return self.get("/api/roms/%d" % rom_id)
+            return present(self.get("/api/roms/%d" % rom_id))
         for r in _library.inner_versions(self.rom(self.game_of(rom_id))):
             if any(f["id"] == -rom_id for f in r["files"]):
                 return r
@@ -727,6 +727,19 @@ def rating_sources(rom, priority=None):
 # ----------------------------------------------------- recommendations
 
 REASON_WORDS = {"igdb": _i18n.N_("Similar on IGDB"), "top_rated": _i18n.N_("Highly rated")}    # facets without a value of their own
+
+
+def present(rom):
+    """A game's record without the files RomM knows have left its disk (each file's own
+    missing_from_fs): they can't be fetched, so they're neither offered, counted nor waited for.
+    With none of its files left, the game itself counts as gone()."""
+    files = rom.get("files") if isinstance(rom, dict) else None
+    if not isinstance(files, list):
+        return rom
+    kept = [f for f in files if not (isinstance(f, dict) and f.get("missing_from_fs") is True)]
+    if len(kept) == len(files):
+        return rom
+    return dict(rom, files=kept, missing_from_fs=True) if not kept else dict(rom, files=kept)
 
 
 def gone(rom):
