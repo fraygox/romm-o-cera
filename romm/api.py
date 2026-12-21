@@ -401,9 +401,16 @@ class Api:
     def roms_by_id(self, ids, files=True):
         """{id: record} of these games, in the order asked, in one request where RomM can (rom_batch) and
         one each where it can't or for a version kept in a game's folder (an id below 0), as rom() gives
-        them. A game RomM no longer has is absent. RommError: RomM couldn't be asked."""
+        them. A game RomM no longer has is absent. RommError: RomM couldn't be asked. A request for many that
+        fails (games of thousands of files can take RomM longer than one answer may) is asked again one each:
+        what one a game could fetch before, it still can."""
         ids = list(dict.fromkeys(ids))
-        got = self.rom_batch([i for i in ids if i >= 0], files)
+        try:
+            got = self.rom_batch([i for i in ids if i >= 0], files)
+        except (_core.AuthRejected, _core.TlsRejected):
+            raise
+        except _core.RommError:
+            got = None
         out = {}
         for i in ids:
             if got is not None and i >= 0:

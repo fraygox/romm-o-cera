@@ -161,3 +161,24 @@ def test_check_games_reads_its_records_a_request_for_many(api):
     del api.asked[:]
     assert rommlib.audit(api, {"gbc": [GBC]}) == new
     assert sorted(a for a in api.asked if a.startswith("/api/roms/")) == sorted("/api/roms/%d" % i for i in ids.values())
+
+
+def test_a_request_for_many_that_fails_is_asked_one_game_each(api, monkeypatch):
+    """RomM too slow to answer for many at once (games of thousands of files): one each still works, as before."""
+    ids = _ids(api, 4)
+
+    def slow(ids, files=True):
+        raise rommlib.RommError("RomM didn't answer in time")
+    monkeypatch.setattr(api, "rom_batch", slow)
+    del api.asked[:]
+    got = api.roms_by_id(ids + [987654])
+    assert list(got) == ids and len(api.asked) == 5           # (the one RomM doesn't have: asked, absent)
+    assert rommlib.ROM_IDS_OK.get(api.base) is None           # nothing learnt about the server from a failure
+
+    def refused(ids, files=True):
+        raise rommlib.AuthRejected("RomM rejected the token (HTTP 401)")
+    monkeypatch.setattr(api, "rom_batch", refused)
+    del api.asked[:]
+    with pytest.raises(rommlib.AuthRejected):
+        api.roms_by_id(ids)
+    assert api.asked == []

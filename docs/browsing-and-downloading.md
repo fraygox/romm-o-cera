@@ -448,7 +448,11 @@ go by those entries. It's on unless you turn it off in Settings â€º Appearance â
   is its entry; a search, Only checksum-verified dumps and the rest work the
   same way.
 - **On this box** lists the files this box holds, every copy. **Not here**
-  leaves out a game any copy of which is here.
+  leaves out a game any copy of which is here. The "on this box" count at the
+  top is in entries like the list: three copies of one game here count once.
+- **Disc sets:** a set is one entry, shown by one of its discs. With some of
+  its discs here and some not, "Download every game in this list" on a
+  platform's whole list fetches the missing discs.
 - **Collections** and fixed lists (More like this, Recommended for you) list
   exactly the copies in them, and so do Home's shelves, Backlog and your other
   RomM lists. Compare with RomM, Check games and a download of whole platforms

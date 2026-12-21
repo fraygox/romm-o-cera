@@ -592,10 +592,11 @@ class BulkDownload:
     ones that fit, or all of them waiting for room."""
     WIDTH = 820
 
-    def __init__(self, app, title, scopes=None, roms=None, whole=False, after=None, what="", labels=None):
+    def __init__(self, app, title, scopes=None, roms=None, whole=False, after=None, what="", labels=None, sets=False):
         """roms: the games already in hand (labels: each one's platform, for the table), else
         scopes [(label, roms_all arguments[, games expected])] to list from RomM first."""
         self.app, self.title, self.whole, self.after, self.what = app, title, whole, after, what
+        self.sets, self.half = sets and not whole, {}     # sets: a list of entries (one a game), see _rest_of_sets
         self.cancel = threading.Event()
         self.state, self.error, self.sel, self.unknown, self.never, self.drive = "listing", None, 0, False, False, 0
         self.listed, self.total, self.wanted = 0, 0, 0
@@ -615,8 +616,19 @@ class BulkDownload:
         whole platforms the disc games here too (their sets are put together from the listing)."""
         app = self.app
         sy = app.system_for(r)
-        return bool(sy) and not rommlib.gone(r) and (not app.library.is_installed(r, sy)
-                             or self.whole and bool(rommlib.disc_info(r.get("fs_name_no_ext") or "")))
+        if not sy or rommlib.gone(r):
+            return False
+        if not app.library.is_installed(r, sy):
+            return True
+        if not rommlib.disc_info(r.get("fs_name_no_ext") or ""):
+            return False
+        if self.sets:                             # a disc here, RomM's entry for its game: its other discs may not be
+            more = [s["id"] for s in r.get("sibling_roms") or []
+                    if s.get("id") is not None and rommlib.disc_info(s.get("fs_name_no_ext") or "")]
+            if more:
+                self.half[r["id"]] = more
+            return bool(more)
+        return self.whole
 
     def _list(self):
         out, labels, before = [], [], 0
@@ -632,11 +644,42 @@ class BulkDownload:
                                         fields=rommlib.BULK_FIELDS, progress=progress, **kw)
             if got is None:
                 return None                           # stopped
+            got = self._rest_of_sets(got)
+            if got is None:
+                return None
             out += got
             labels += [label] * len(got)
             self.wanted = len(out)
             before = self.listed
         return out, labels
+
+    def _rest_of_sets(self, got):
+        """A listing of entries (one a game) stands a whole disc set by one disc. Where that disc is on the box,
+        the discs of its set that aren't take its place (asked from RomM in one go), so a set half here is
+        finished as a whole platform's download finishes it. None if it was stopped."""
+        here = [r for r in got if r["id"] in self.half]
+        if not here:
+            return got
+        app = self.app
+        want = sorted({i for r in here for i in self.half[r["id"]]})
+        try:
+            sibs = app.api.roms_by_id(want)
+        except rommlib.RommError:
+            sibs = {}                             # (the entries here are left out, as a disc on the box is)
+        if self.cancel.is_set():
+            return None
+        out, seen = [], {r["id"] for r in got}
+        for r in got:
+            if r["id"] not in self.half:
+                out.append(r)
+                continue
+            cands = [r] + [sibs[i] for i in self.half[r["id"]] if i in sibs]
+            for _n_, d in rommlib.pick_disc_set(r, cands)[0] or []:
+                sy = app.system_for(d)
+                if d["id"] not in seen and sy and not rommlib.gone(d) and not app.library.is_installed(d, sy):
+                    seen.add(d["id"])
+                    out.append({k: d[k] for k in rommlib.BULK_FIELDS if k in d})
+        return out
 
     def _listed(self, res):
         if res is None or self.cancel.is_set():

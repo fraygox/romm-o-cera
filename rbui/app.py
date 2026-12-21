@@ -1504,10 +1504,10 @@ class App:
         every game of their platforms, the disc games here among them."""
         self.modal = BulkDownload(self, title, roms=roms, whole=whole, after=after, what=what)
 
-    def bulk_download(self, title, scopes, whole=False, after=None, what=""):
+    def bulk_download(self, title, scopes, whole=False, after=None, what="", sets=False):
         """Every game of the scopes ([(label, roms_all arguments[, games expected])]) listed from
         RomM, then the bulk download dialog."""
-        self.modal = BulkDownload(self, title, scopes=scopes, whole=whole, after=after, what=what)
+        self.modal = BulkDownload(self, title, scopes=scopes, whole=whole, after=after, what=what, sets=sets)
 
     def show_modal(self, m):
         """Open this dialog now, or, while another is open, once it closes (show_waiting)."""

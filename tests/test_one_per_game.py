@@ -218,8 +218,8 @@ def test_download_every_game_takes_what_the_list_shows_and_says_so(app, rb, monk
     [entry] = [e for e in scr.list_actions() if e[0] == "Download every game in this list"]
     assert "{:,} games".format(shown) in entry[1]
     seen = {}
-    monkeypatch.setattr(app, "bulk_download", lambda title, scopes, whole=False, after=None, what="":
-                        seen.update(scopes=scopes, whole=whole, what=what))
+    monkeypatch.setattr(app, "bulk_download", lambda title, scopes, whole=False, after=None, what="", sets=False:
+                        seen.update(scopes=scopes, whole=whole, what=what, sets=sets))
     scr._download_all()
     assert seen["scopes"][0][2] == shown and not seen["whole"]
     got = app.api.roms_all(limit=250, **seen["scopes"][0][1])
@@ -228,11 +228,67 @@ def test_download_every_game_takes_what_the_list_shows_and_says_so(app, rb, monk
     assert names == ["Adipiscing Alley (Japan)", "Adipiscing Arena (Europe)"]      # the copy here is the entry: skipped
     plain = rb.GameListScreen(app, "GBC", platform=_gbc(app))
     plain._download_all()
-    assert seen["what"] == "GBC, one copy of each game." and not seen["whole"]
+    assert seen["what"] == "GBC, one copy of each game." and not seen["whole"] and seen["sets"]
     app.cfg["one_per_game"] = False
     every = rb.GameListScreen(app, "GBC", platform=_gbc(app))
     every._download_all()
     assert seen["what"] == "GBC, every game." and seen["whole"]
+
+
+def test_the_count_of_whats_here_is_in_entries_like_the_list(app, rb):
+    """Three copies of one game on the box are one of the list's entries, not three of them."""
+    for region in ("Japan", "Europe", "USA"):
+        _put("gbc", "Adipiscing Alley (%s)" % region)
+    scr = rb.GameListScreen(app, "GBC", platform=_gbc(app))
+    app.push(scr)
+    scr.ensure(0)
+    assert scr.scan["state"] == "done" and len(scr.scan["items"]) == 3       # On this box still lists the three
+    assert scr.here_total() == (1, scr.all_total)
+    app.cfg["one_per_game"] = False
+    every = rb.GameListScreen(app, "GBC", platform=_gbc(app))
+    app.push(every)
+    every.ensure(0)
+    assert every.here_total() == (3, every.all_total)
+
+
+def test_before_it_has_counted_a_list_of_entries_doesnt_borrow_a_count_of_files(app, rb, monkeypatch):
+    scr = rb.GameListScreen(app, "GBC", platform=_gbc(app))
+    monkeypatch.setattr(app.onbox, "count", lambda pid: 3)
+    scr.all_total = scr.platform["rom_count"] - 6           # RomM folded copies: entries aren't files here
+    assert scr.here_ahead() is None
+    scr.all_total = scr.platform["rom_count"]               # nothing folded on this platform: the same thing
+    assert scr.here_ahead() == (3, scr.platform["rom_count"])
+
+
+def test_download_every_game_finishes_a_disc_set_half_on_this_box(app, rb, monkeypatch):
+    """An entry stands a whole set by one disc. With that disc here and another not, the other is taken
+    (as a whole platform's download did before entries); another region's discs and a set all here aren't."""
+    def disc(i, stem, **kw):
+        return dict({"id": i, "name": stem.split(" (")[0], "fs_name": stem + ".chd", "fs_name_no_ext": stem,
+                     "fs_extension": "chd", "fs_size_bytes": 1000, "platform_id": 6, "platform_slug": "psx",
+                     "platform_fs_slug": "psx", "files": [], "full_path": "roms/psx/%s.chd" % stem}, **kw)
+    stems = {9001: "Lorem Saga (USA) (Disc 1)", 9002: "Lorem Saga (USA) (Disc 2)",
+             9003: "Lorem Saga (Europe) (Disc 1)", 9004: "Lorem Saga (Europe) (Disc 2)",
+             9011: "Ipsum Saga (USA) (Disc 1)", 9012: "Ipsum Saga (USA) (Disc 2)"}
+    full = {i: disc(i, s) for i, s in stems.items()}
+    sib = lambda *ids: [{"id": i, "fs_name_no_ext": stems[i]} for i in ids]       # noqa: E731
+    page = [disc(9001, stems[9001], sibling_roms=sib(9002, 9003, 9004)),
+            disc(9011, stems[9011], sibling_roms=sib(9012)),
+            disc(9020, "Dolor Cart (USA)")]
+    for i in (9001, 9011, 9012):                                                  # half of one set, all of another
+        _put("psx", stems[i], ".chd")
+    asked = []
+    monkeypatch.setattr(app.api, "roms_by_id", lambda ids, files=True: asked.append(sorted(ids)) or
+                        {i: full[i] for i in ids})
+    monkeypatch.setattr(app, "show_modal", lambda m: None)
+    m = rb.BulkDownload(app, "t", scopes=[("PSX", {"query": lambda off, n: {"items": page if not off else [],
+                                                                         "total": len(page)}}, len(page))], sets=True)
+    assert asked == [[9002, 9003, 9004, 9012]]                                    # one request for them all
+    assert sorted(r["id"] for r, _sy in m.items) == [9002, 9020]
+    asked.clear()
+    plain = rb.BulkDownload(app, "t", scopes=[("PSX", {"query": lambda off, n: {"items": page if not off else [],
+                                                                             "total": len(page)}}, len(page))])
+    assert asked == [] and [r["id"] for r, _sy in plain.items] == [9020]          # a filtered list: as before
 
 
 def test_the_lists_that_read_what_romm_holds_ask_for_every_file(isolated, fast_mock_url, monkeypatch):

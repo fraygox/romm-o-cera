@@ -122,7 +122,7 @@ class GameListScreen(GameBrowse, ListScreen):
     SCAN_AUTO = 5000        # a list across many platforms this size or less is checked against the box at once
     PICKS, PICK_ALL, PICK_WHAT = True, False, "games"
     JUMP, JUMP_OFF = N_("A–Z"), N_("A–Z jump works in full lists sorted by name")
-    KEEP = rommlib.BULK_FIELDS + ("rom_user", "platform_display_name", "has_notes")   # a game found on this box
+    KEEP = rommlib.BULK_FIELDS + ("rom_user", "platform_display_name", "has_notes", "sibling_roms")   # a game found on this box
     # the orders a list RomM pages can be in: (order_by here, its name, RomM's order_by and order_dir; None: as
     # Api.roms() asks). RomM puts games without a rating last either way. "rating" only with Game ratings on.
     SORTS = (("name", N_("A to Z"), None), ("id_desc", N_("Newest first"), ("id", "desc")),
@@ -869,7 +869,8 @@ class GameListScreen(GameBrowse, ListScreen):
                 else _("%s, with this list's filters.")) % self.title
         app.bulk_download(_("Download this whole list?"), [(self.title, {"query": lambda off, n: self._query(off, n)},
                                                          self.all_total)],
-                          whole=whole, after=self._unpick, what=what)
+                          whole=whole, after=self._unpick, what=what,
+                          sets=bool(self.platform) and plain and not self.collection and self.one)
 
     def _look_for_ps4(self):
         app, platform = self.app, self.platform
@@ -909,8 +910,19 @@ class GameListScreen(GameBrowse, ListScreen):
             return self.counts["here"], self.counts["all"]
         sc = self.scan
         if sc["state"] == "done" and sc["sig"] == self.scan_sig() and self.all_total:
-            return min(len(sc["items"]), self.all_total), self.all_total
+            return min(self.entries_here(sc["items"]), self.all_total), self.all_total
         return self.here_ahead()
+
+    def entries_here(self, items):
+        """How many of the list's rows the games found on this box are: with one entry a game, the copies of a
+        game here are one of them (the list's total is counted in entries)."""
+        if not self.one:
+            return len(items)
+        got = self.__dict__.get("_entries")
+        if not got or got[0] is not items:
+            got = self._entries = (items, len({min([r["id"]] + [s["id"] for s in r.get("sibling_roms") or []
+                                                             if s.get("id") is not None]) for r in items}))
+        return got[1]
 
     def here_ahead(self):
         """(here, total) before this list has counted for itself, from the app's index of what's
@@ -929,6 +941,8 @@ class GameListScreen(GameBrowse, ListScreen):
             return min(got[1], total), total
         if self.platform is not None:
             here, total = app.onbox.count(self.platform["id"]), self.all_total or self.platform.get("rom_count")
+            if self.one and total != self.platform.get("rom_count"):
+                return None           # the index counts files, the list entries: this list counts for itself
             return (min(here, total), total) if here is not None and total else None
         return None
 
