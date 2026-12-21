@@ -6819,14 +6819,6 @@ msgid "{:,} found"
 msgstr ""
 
 #: rbui/screens/settings.py
-msgid "%(app)s is now v%(version)s. Open it again from Pygame."
-msgstr ""
-
-#: rbui/screens/settings.py
-msgid "%(app)s is now v%(version)s. Opening it again…"
-msgstr ""
-
-#: rbui/screens/settings.py
 msgid "%(chosen)s (now %(now)s)"
 msgstr ""
 
@@ -8629,6 +8621,14 @@ msgstr ""
 
 #: rbui/sfx.py
 msgid "Wood"
+msgstr ""
+
+#: rbui/startup.py
+msgid "%(app)s is now v%(version)s. Open it again from Pygame."
+msgstr ""
+
+#: rbui/startup.py
+msgid "%(app)s is now v%(version)s. Opening it again…"
 msgstr ""
 
 #: rbui/theme.py

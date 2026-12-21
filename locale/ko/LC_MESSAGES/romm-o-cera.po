@@ -6614,14 +6614,6 @@ msgid "{:,} found"
 msgstr "{:,}개 찾음"
 
 #: rbui/screens/settings.py
-msgid "%(app)s is now v%(version)s. Open it again from Pygame."
-msgstr "%(app)s 업데이트 완료: v%(version)s. Pygame에서 다시 여세요."
-
-#: rbui/screens/settings.py
-msgid "%(app)s is now v%(version)s. Opening it again…"
-msgstr "%(app)s 업데이트 완료: v%(version)s. 다시 여는 중…"
-
-#: rbui/screens/settings.py
 msgid "%(chosen)s (now %(now)s)"
 msgstr "%(chosen)s (현재 %(now)s)"
 
@@ -8396,6 +8388,14 @@ msgstr "레이저"
 #: rbui/sfx.py
 msgid "Wood"
 msgstr "우드"
+
+#: rbui/startup.py
+msgid "%(app)s is now v%(version)s. Open it again from Pygame."
+msgstr "%(app)s 업데이트 완료: v%(version)s. Pygame에서 다시 여세요."
+
+#: rbui/startup.py
+msgid "%(app)s is now v%(version)s. Opening it again…"
+msgstr "%(app)s 업데이트 완료: v%(version)s. 다시 여는 중…"
 
 #: rbui/theme.py
 msgid "A light theme: console white with the orange swirl"

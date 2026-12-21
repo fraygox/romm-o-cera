@@ -7032,14 +7032,6 @@ msgid "{:,} found"
 msgstr "Найдено: {:,}"
 
 #: rbui/screens/settings.py
-msgid "%(app)s is now v%(version)s. Open it again from Pygame."
-msgstr "%(app)s теперь v%(version)s. Откройте её снова из Pygame."
-
-#: rbui/screens/settings.py
-msgid "%(app)s is now v%(version)s. Opening it again…"
-msgstr "%(app)s теперь v%(version)s. Открываем снова…"
-
-#: rbui/screens/settings.py
 msgid "%(chosen)s (now %(now)s)"
 msgstr "%(chosen)s (сейчас %(now)s)"
 
@@ -8872,6 +8864,14 @@ msgstr "Лазер"
 #: rbui/sfx.py
 msgid "Wood"
 msgstr "Дерево"
+
+#: rbui/startup.py
+msgid "%(app)s is now v%(version)s. Open it again from Pygame."
+msgstr "%(app)s теперь v%(version)s. Откройте её снова из Pygame."
+
+#: rbui/startup.py
+msgid "%(app)s is now v%(version)s. Opening it again…"
+msgstr "%(app)s теперь v%(version)s. Открываем снова…"
 
 #: rbui/theme.py
 msgid "A light theme: console white with the orange swirl"
