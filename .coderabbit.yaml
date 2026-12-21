@@ -6,6 +6,9 @@ reviews:
   poem: false
   auto_review:
     enabled: true
+    # Every push to main updates the open release pull request: review it when it opens, then
+    # only when asked ("@coderabbitai review"), not once a push.
+    auto_incremental_review: false
     base_branches:
       - "^stable$"
   path_filters:
