@@ -1069,6 +1069,15 @@ class Library:
             self._reload()
             return dict(self.installed)
 
+    def stamp(self):
+        """What changes whenever the records do (a download, delete or conversion recorded, by
+        this process or a worker): for a screen to keep what it worked out from them until then.
+        Looks at installed.json and its change log (their size and time), reads them only when
+        they changed."""
+        with self.lock:
+            self._reload()
+            return self._sig, self._bak_sig, self._bad
+
     def _load_for_write(self):
         """(records, state): state "good" (installed.json read fine), "missing"
         (what installed.json.bak holds, else none) or "recovered" (damaged: what

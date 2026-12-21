@@ -225,7 +225,28 @@ class AuditScreen(ListScreen):
     def ours(self, f):
         """The finding is in a game the app downloaded (its records): only those are downloaded
         again over; a copy put here another way is never written over or deleted by the app."""
-        return self.app.library.owns(f["path"])    # as the app wrote it (a file put in its place isn't)
+        lib = self.app.library                     # as the app wrote it (a file put in its place isn't)
+        # (only the records that bear on this file are looked at, not every file the app ever wrote:
+        # the same answer as owns() over them all, since a file that makes it true is one of theirs)
+        return lib.owns(f["path"], lib.owned(near=[f["path"]]))
+
+    SHOWN_FOR = 2.0                 # the detail panel's reading of the disk is this old at most
+
+    def shown(self, f):
+        """(ours(f), the file's size in words) for the detail panel, which is drawn every frame:
+        read from the disk again only when the focus is on another finding, the app's records
+        changed (a download or delete finished: Library.stamp), or SHOWN_FOR has passed (a file
+        put in its place by hand changes no record). What a download again replaces never goes by
+        this: replaced() asks ours() afresh."""
+        key, now = (f["path"], self.app.library.stamp()), time.time()
+        got = self.__dict__.get("_shown")
+        if got is None or got[0] != key or not 0 <= now - got[1] < self.SHOWN_FOR:
+            try:
+                here = human_size(os.path.getsize(f["path"]))
+            except OSError:
+                here = ""
+            got = self._shown = (key, now, self.ours(f), here)
+        return got[2], got[3]
 
     def redownloadable(self):
         """What "Download all damaged again" takes: not a file the box
@@ -722,10 +743,7 @@ class CheckScreen(AuditScreen):
                 _("Queued to download again") if it["path"] in self.queued else
                 _("Download failed") if failed else kind,
                 theme.GREEN if it["path"] in self.queued else theme.RED if failed else getattr(theme, col))
-        try:
-            here = human_size(os.path.getsize(it["path"]))
-        except OSError:
-            here = ""
+        ours, here = self.shown(it)             # (read from the disk: not every frame)
         last = self.last or {}
         # (the day alone: the fact has one line, and the list's header gives the time)
         found = (_("Full check, %s") % day(it["full_time"])) if it.get("full_time") else \
@@ -739,7 +757,7 @@ class CheckScreen(AuditScreen):
             p.prose(failed.rstrip(".") + ".", label=_("Downloading it again failed"), lines=3)
         p.lead(_v(WHY_IO) if it.get("io_error") else
                 _("RomM has no game under this file name, so it can't be downloaded again from here.")
-                if not it.get("rom") else _v(WHY.get(it["severity"], "")) + ("" if self.ours(it) else
+                if not it.get("rom") else _v(WHY.get(it["severity"], "")) + ("" if ours else
                 " " + _("It isn't as RomM-o-Cera downloaded it (put here another way, or changed since): downloading it "
                         "again replaces its files (listed in the confirm); notes, saves and other files beside it "
                         "stay.")), lines=5)

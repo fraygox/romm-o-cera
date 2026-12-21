@@ -135,3 +135,15 @@ def test_the_bulk_confirmation_reads_the_records_once(isolated, monkeypatch):
     for f in found:
         rommlib.unseen_files(f, lib, refs, index)
     assert len(reads) == 1
+
+
+def test_owning_a_path_is_told_from_the_records_near_it_alone(isolated):
+    """Check games asks whether a finding is the app's from the records that bear on its path
+    (owned(near=…)), not from every file the app wrote: the same answer."""
+    lib, found = _tree()
+    n64 = os.path.join(rommlib.ROMS_ROOT, "n64")
+    paths = [f["path"] for f in found] + [n64, os.path.join(n64, "Whole.game"), os.path.join(n64, "Whole.game", "Disc.bin"),
+                                          os.path.join(n64, "Whole.game", "new.bin"), os.path.join(n64, "Sets"), rommlib.ROMS_ROOT]
+    said = [lib.owns(p) for p in paths]
+    assert said == [lib.owns(p, lib.owned(near=[p])) for p in paths]
+    assert 5 < sum(said) < len(said) - 5
