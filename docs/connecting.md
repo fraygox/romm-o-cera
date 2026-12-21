@@ -140,6 +140,8 @@ closed** (on by default) turns that off.
 - A game sent while a game is being played waits at RomM until that game
   ends, so no download starts by itself in the middle of play. A download
   that was already running carries on.
+- The helper also fetches what is added in RomM to a collection kept on
+  this box (**Keep on this box**), looking every 15 minutes.
 - While the app is open the app does this itself, and the helper waits.
 - The helper is small: waiting, it takes about 40 MB of memory and next to no
   processor time (one connection held open and one short request every 30

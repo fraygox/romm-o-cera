@@ -14,7 +14,8 @@ import threading
 import time
 import uuid
 
-from . import core as _core, config as _config, i18n as _i18n, api as _api, library as _library, extras as _extras, es as _es
+from . import (core as _core, config as _config, i18n as _i18n, api as _api, library as _library, extras as _extras, es as _es,
+               tracked as _tracked)
 
 REMOTE_EVERY = 30             # seconds between claims (RomM shows a device as online for 90 s after one)
 # A request RomM no longer lists: cancelled there when it's younger than this, else run out (RomM
@@ -313,14 +314,93 @@ def remote_waiting(api, did, unsettled=False, tell=False):
     return any(r["id"] not in records for r in taken) or bool(unsettled and records)
 
 
+def kept_listing(api, records):
+    """RomM's collection lists for the kinds these kept records are of: {param: [records] or None
+    when that list couldn't be had} (tracked_plan's listing)."""
+    listing = {}
+    for param, fn in (("collection_id", api.collections), ("smart_collection_id", api.smart_collections)):
+        if any(r["param"] == param for r in records.values()):
+            try:
+                listing[param] = fn()
+            except _core.RommError as e:
+                _core.log("kept collections: %s" % e)
+                listing[param] = None
+    return listing
+
+
+def kept_waiting(api):
+    """Has RomM a game, added to a collection kept on this box, that a round (kept_round) hasn't
+    looked at yet? For the watcher, while the app is closed: two list requests at most."""
+    mine = {k: r for k, r in _tracked.tracked_load().items() if r.get("server") == api.base}
+    if not mine:
+        return False
+    new, _gone = _tracked.tracked_plan(mine, kept_listing(api, mine), api.base)
+    return any(new.values())
+
+
+KEPT_ONE_BY_ONE = 20          # more games new in one collection than this: its listing, not one request each
+
+
+def kept_round(api, dl, lib, system_for, slug_for, alive=lambda: True):
+    """The app's round for the collections kept on this box (App.track_tick), for a background
+    downloader: the games added to them in RomM since the last look are queued, a disc with its
+    whole set, each with its update and DLC as Download all does, and never looked at as new
+    again. A game already here or downloading is left alone. A collection RomM no longer has is
+    left for the app to say so. Returns [(collection name, games queued)]. RommError: RomM
+    couldn't be asked (nothing is marked: the next round finds the same)."""
+    server = api.base
+    records = _tracked.tracked_load()
+    mine = {k: r for k, r in records.items() if r.get("server") == server}
+    if not mine:
+        return []
+    new, _gone = _tracked.tracked_plan(mine, kept_listing(api, mine), server)
+    extras, out, changed = dl.cfg.get("bulk_extras", _config.DEFAULT_CONFIG["bulk_extras"]), [], False
+    for key, ids in new.items():
+        rec, roms = mine[key], []
+        if len(ids) > KEPT_ONE_BY_ONE:
+            want = set(ids)
+            roms = api.roms_all(limit=250, collection=(rec["param"], rec["id"]), keep=lambda r, want=want: r.get("id") in want)
+        for i in ids if len(ids) <= KEPT_ONE_BY_ONE else ():
+            try:
+                roms.append(api.rom(i))
+            except _core.RommError as e:
+                if _core.http_status(e) != 404:           # (gone again already: nothing to get)
+                    raise
+        if not alive():
+            break                                         # the app is back: its own round takes these
+        entries, done = [], set()
+        for rom in roms:
+            system = system_for(rom)
+            j = dl.job_for(rom["id"])
+            if rom["id"] in done or not system or _api.gone(rom) or lib.is_installed(rom, system) \
+                    or (j is not None and (j.active or j.state == j.PAUSED)):
+                continue
+            discs = _library.find_disc_set(api, rom)[0] if _library.disc_info(rom.get("fs_name_no_ext") or "") else None
+            if discs and len(discs) > 1:
+                group = _library.disc_group(slug_for(rom), discs, _library.set_title(rom))
+                entries += disc_set_entries(lib, dl, group, [(r, system) for _, r in discs])[0]
+                done |= {r["id"] for _, r in discs}
+            else:
+                entries.append((dict(rom, _extras=True) if extras and system in _extras.EXTRAS_SYSTEMS else rom, system, None))
+        if entries:
+            dl.enqueue_many(entries)
+            out.append((rec["name"], len(entries)))
+        _tracked.tracked_seen(records[key], ids)
+        changed = True
+    if changed:
+        _tracked.tracked_save(records)
+    return out
+
+
 def remote_hook(cfg):
     """each(downloader, force=False) for a background downloader's loop: a round (remote_round) every
-    REMOTE_EVERY seconds, or now with force. None when this box takes none in the background.
+    REMOTE_EVERY seconds, or now with force, and one for the collections kept on this box
+    (kept_round) every TRACK_EVERY. None when this box takes none in the background.
     What it queued and why it stopped go to the log."""
     if not remote_background(cfg):
         return None
     did = cfg["device_id"]
-    st = {"at": 0.0, "plats": None, "off": False, "told": False}
+    st = {"at": 0.0, "plats": None, "off": False, "told": False, "kept": 0.0}
 
     def each(d, force=False):
         now = time.monotonic()
@@ -328,18 +408,28 @@ def remote_hook(cfg):
             return
         st["at"] = now + REMOTE_EVERY
         api = d.api
+        alive = lambda: not os.path.exists(_core.DL_STOP)        # noqa: E731  (the app is back: it takes over)
         try:
             if st["plats"] is None:
                 over = cfg.get("platform_map") or {}
                 st["plats"] = {p["id"]: dict(p, _system=_library.platform_system(p, over)) for p in api.platforms()}
             plats = st["plats"]
+            if now >= st["kept"] and alive() and not remote_playing():
+                st["kept"] = now + _tracked.TRACK_EVERY
+                try:
+                    for name, n in kept_round(
+                            api, d, d.library,
+                            lambda rom: (plats.get(rom.get("platform_id")) or {}).get("_system"),
+                            lambda rom: (plats.get(rom.get("platform_id")) or {}).get("fs_slug") or str(rom.get("platform_id")),
+                            alive):
+                        _core.log("kept collections: added in RomM to %s: %d queued" % (name, n))
+                except (_core.RommError, OSError) as e:      # looked at again next round
+                    _core.log("kept collections: %r" % e)
             events = remote_round(
                 api, did, d, d.library,
                 lambda rom: (plats.get(rom.get("platform_id")) or {}).get("_system"),
                 lambda rom: (plats.get(rom.get("platform_id")) or {}).get("fs_slug") or str(rom.get("platform_id")),
-                tell=None if st["told"] else True,
-                alive=lambda: not os.path.exists(_core.DL_STOP),        # the app is back: it takes over
-                hold=remote_playing)
+                tell=None if st["told"] else True, alive=alive, hold=remote_playing)
             st["told"] = True
         except _core.RommError as e:
             if getattr(e, "status", None) in (401, 403, 404):

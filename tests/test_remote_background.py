@@ -398,3 +398,57 @@ def test_a_game_already_here_is_said_on_the_box_too(closed, romm, monkeypatch):
     assert [e["status"] for e in mock(romm, "state")[1]["ended"]] == ["done", "already_installed"]
     assert any("already on this box" in n for n in notes)
     assert "already on this box" in open(rommlib.LOG_PATH, encoding="utf-8").read()
+
+
+# ------------------------------------------------------------------ collections kept on this box
+
+@pytest.fixture
+def kept(closed, romm):
+    """A collection kept on this box, and a small game RomM then adds to it."""
+    import requests
+    import rb_watch
+    cfg, rom = closed
+    api = rommlib.Api.from_config(cfg)
+    col = next(c for c in api.collections() if rom["id"] not in c["rom_ids"])
+    rommlib.tracked_save({"collection_id:%d" % col["id"]:
+                          rommlib.tracked_record("collection_id", col["id"], col["name"], col["rom_ids"], api.base)})
+    rb_watch.KEPT["at"] = 0.0
+    yield cfg, rom, col, lambda: requests.post(romm + "/mock/collection", json={"id": col["id"], "add": [rom["id"]]}, timeout=10)
+    requests.post(romm + "/mock/collection", json={"restore": True}, timeout=10)
+    rb_watch.KEPT["at"] = 0.0
+
+
+def test_the_watcher_starts_the_worker_for_a_game_added_to_a_kept_collection(kept, monkeypatch):
+    import rb_watch
+    cfg, rom, col, add = kept
+    assert _watch(monkeypatch) == 0                    # nothing was added
+    add()
+    assert _watch(monkeypatch) == 0                    # looked at every TRACK_EVERY, not every round
+    rb_watch.KEPT["at"] = 0.0
+    assert _watch(monkeypatch) == 1
+
+
+def test_the_background_downloader_gets_what_was_added_to_a_kept_collection(kept):
+    """The worker's round queues it as the app's would, downloads it, and never takes it for new again."""
+    import rb_dl
+    cfg, rom, col, add = kept
+    add()
+    api = rommlib.Api.from_config(cfg)
+    assert rommlib.kept_waiting(api)
+    notes = rb_dl.download(cfg)
+    assert notes is not None and rommlib.Library().is_installed(rom, "gba")
+    assert rom["id"] in rommlib.tracked_load()["collection_id:%d" % col["id"]]["seen"]
+    assert not rommlib.kept_waiting(api)
+
+
+def test_a_kept_collection_s_game_already_here_is_not_downloaded_again(kept, monkeypatch):
+    cfg, rom, col, add = kept
+    add()
+    api = rommlib.Api.from_config(cfg)
+    lib = rommlib.Library()
+    monkeypatch.setattr(lib, "is_installed", lambda r, s: True)
+    d = rommlib.Downloader(api, lib, cfg)
+    plats = {p["id"]: rommlib.platform_system(p, {}) for p in api.platforms()}
+    assert rommlib.kept_round(api, d, lib, lambda r: plats.get(r["platform_id"]), lambda r: "gba") == []
+    assert not d.jobs and not rommlib.kept_waiting(api)             # looked at once, then left alone
+    d.close()

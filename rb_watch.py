@@ -35,7 +35,26 @@ def look(cfg, unsettled, tell=False):
     since the last look, so a game it finished may still be untold. tell: say to RomM first that
     this box takes installs (a box paired but never opened since isn't offered in RomM without).
     RommError: RomM couldn't be asked."""
-    return rommlib.remote_waiting(rommlib.Api.from_config(cfg), cfg["device_id"], unsettled, tell)
+    api = rommlib.Api.from_config(cfg)
+    return rommlib.remote_waiting(api, cfg["device_id"], unsettled, tell) or kept(api)
+
+
+KEPT = {"at": 0.0}
+
+
+def kept(api, now=None):
+    """Every TRACK_EVERY seconds: a game was added in RomM to a collection kept on this box
+    (rommlib.kept_waiting; the worker's round queues it). Between two looks, and when RomM
+    can't say: False."""
+    now = time.monotonic() if now is None else now
+    if now < KEPT["at"]:
+        return False
+    KEPT["at"] = now + rommlib.TRACK_EVERY
+    try:
+        return rommlib.kept_waiting(api)
+    except rommlib.RommError as e:
+        rommlib.log("watch: kept collections: %s" % e)
+        return False
 
 
 class Ear:

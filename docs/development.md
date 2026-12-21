@@ -490,7 +490,7 @@ it in every module that holds it.
 | `rommlib.py` | the engine's front: VERSION, BUILD and APP_DIR, then imports the `romm/` package and makes every name in it readable and settable as `rommlib.X` |
 | `romm/` | the engine (see [The romm package](#the-romm-package)) |
 | `rb_finalize.py` | hands game info to EmulationStation through its API once ES is idle: text with `POST /systems/<sys>/games/<id>`, each media file RomM has that ES lacks with `POST .../media/<tag>` (fetched from RomM's assets only, video capped) |
-| `rb_watch.py` | while the app is closed: asks RomM every 30 s for games sent to the box and starts `rb_dl.py` when there is one (Settings: Receive games with the app closed; a Batocera service starts it at boot). It downloads nothing itself |
+| `rb_watch.py` | while the app is closed: asks RomM every 30 s for games sent to the box and starts `rb_dl.py` when there is one (and every 15 min for a game added to a collection kept on this box: `kept_waiting()`, the worker's `kept_round()` in `romm/remote.py`) (Settings: Receive games with the app closed; a Batocera service starts it at boot). It downloads nothing itself |
 | `rb_repair.py` | one-time restore of game info lost after CHD conversion (≤ v0.6.3) |
 | `rb_chd.py` | background conversion worker (every converter in `rommlib.CONVERTERS`: CHD, RVZ, squashfs, .zcci, .zar and the Xbox 360 launcher, .wux, .wua, PS3 and PS4 folders, block .nsz/.xcz) |
 | `rb_chd_plan.py` | finds games already on the box that could be compressed and queues them (On this box → Compress games already here, or its command line); makes Xbox images bootable |

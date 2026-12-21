@@ -232,9 +232,15 @@ groupings on the RomM's lists tab.
 - Turning it on offers the games that aren't here yet, as **Download the
   rest** does. Say no and only games added from now on are fetched.
 - The box looks at RomM shortly after the app connects and every 15 minutes
-  **while RomM-o-Cera is open**. What it finds is queued like any download:
+  while RomM-o-Cera is open. What it finds is queued like any download:
   download hours, the space kept free, compression and the rest all apply,
   and a message says how many games were queued.
+- With the app closed it looks every 15 minutes too, when **Receive games
+  with the app closed** is on (see [Connecting](connecting.md)): the same
+  helper that takes the games sent from RomM starts the download. Nothing
+  is looked for while a game is being played, and the app's log says what
+  was queued. A collection RomM no longer has is said the next time the app
+  is open.
 - A game is fetched once, when it first appears in the collection. Delete it
   on the box, or cancel its download, and it stays away.
 - Nothing is ever deleted: a game taken out of the collection in RomM stays
