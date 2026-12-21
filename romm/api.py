@@ -367,9 +367,12 @@ class Api:
         caller that reads none) and through present() as rom() gives it. It is RomM's list record: what rom()
         has beyond it is yours alone (all_user_notes, user_saves, user_states, user_screenshots,
         user_collections) and isn't here. In the order asked; a game RomM doesn't have, or hides from this
-        token, is absent. None when it can't be had that way (one id, or a RomM that doesn't know rom_ids, kept
-        in ROM_IDS_OK for the session): the caller asks one by one (roms_by_id does). RommError: a request
-        failed."""
+        token, is absent. None when it can't be had that way: one id, a RomM that doesn't know rom_ids (kept
+        in ROM_IDS_OK for the session), or a request that failed this time (games of thousands of files can
+        take RomM longer than one answer may; nothing is kept about the server then). The caller asks one by
+        one, as it did before there was this (roms_by_id does): what one request a game could fetch, it still
+        can, and a RomM that is down says so there. Raises only AuthRejected and TlsRejected, which one
+        request a game would meet too."""
         ids = [i for i in dict.fromkeys(ids) if isinstance(i, int) and i >= 0]
         if len(ids) < 2 or ROM_IDS_OK.get(self.base) is False:
             return None
@@ -384,7 +387,10 @@ class Api:
                 if _core.http_status(e) in (400, 414, 422, 431):     # the parameter, or an address this long, refused
                     ROM_IDS_OK[self.base] = False
                     return None
-                raise
+                if isinstance(e, (_core.AuthRejected, _core.TlsRejected)):
+                    raise
+                _core.log("rom_ids: %s; one request a game this time" % e)
+                return None
             items = page.get("items") if isinstance(page, dict) else None
             got = [r.get("id") if isinstance(r, dict) else None for r in items] if isinstance(items, list) else [None]
             have = set(got)
@@ -398,17 +404,19 @@ class Api:
             out.update((r["id"], present(r)) for r in items)
         return out
 
-    def roms_by_id(self, ids, files=True):
+    def roms_by_id(self, ids, files=True, some=False):
         """{id: record} of these games, in the order asked, in one request where RomM can (rom_batch) and
-        one each where it can't or for a version kept in a game's folder (an id below 0), as rom() gives
-        them. A game RomM no longer has is absent. RommError: RomM couldn't be asked. A request for many that
-        fails (games of thousands of files can take RomM longer than one answer may) is asked again one each:
-        what one a game could fetch before, it still can."""
+        one each where it can't (or couldn't this time) or for a version kept in a game's folder (an id
+        below 0), as rom() gives them. A game RomM no longer has is absent. RommError: RomM couldn't be asked.
+        some: a caller that takes what there is: asked one each, the first game RomM fails on ends it and
+        those had before it are returned (nothing raised)."""
         ids = list(dict.fromkeys(ids))
         try:
             got = self.rom_batch([i for i in ids if i >= 0], files)
         except (_core.AuthRejected, _core.TlsRejected):
-            raise
+            if not some:
+                raise
+            return {}
         except _core.RommError:
             got = None
         out = {}
@@ -421,6 +429,8 @@ class Api:
                 out[i] = self.rom(i)
             except _core.RommError as e:
                 if _core.http_status(e) != 404:
+                    if some:
+                        break
                     raise
         return out
 
@@ -536,7 +546,7 @@ class Api:
         """The game's own record and those of RomM's other versions of it (VERSIONS_MAX at most), by title."""
         ids = [i for i in [rom["id"]] + _library.other_versions(rom) if i >= 0][:self.VERSIONS_MAX]
         got = self.rom_batch(ids)
-        if got is None:                                 # (a RomM without rom_ids: one request each)
+        if got is None:                                 # (a RomM without rom_ids, or that failed on them: one request each)
             got = fetch_many(self.rom, ids, PAGE_WORKERS)
             if all(isinstance(got[i], BaseException) for i in ids):
                 fetched(got[ids[0]])                    # (one RomM can't give now doesn't take the others along)

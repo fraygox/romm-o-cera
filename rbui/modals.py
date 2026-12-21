@@ -792,16 +792,14 @@ class BulkDownload:
     def _rest_of_sets(self, got):
         """A listing of entries (one a game) stands a whole disc set by one disc. Where that disc is on the box,
         the discs of its set that aren't take its place (asked from RomM in one go), so a set half here is
-        finished as a whole platform's download finishes it. None if it was stopped."""
+        finished as a whole platform's download finishes it. None if it was stopped; RommError when RomM
+        couldn't be asked for them (_failed says so: a set left out would read as one that is whole)."""
         here = [r for r in got if r["id"] in self.half]
         if not here:
             return got
         app = self.app
         want = sorted({i for r in here for i in self.half[r["id"]]})
-        try:
-            sibs = app.api.roms_by_id(want)
-        except rommlib.RommError:
-            sibs = {}                             # (the entries here are left out, as a disc on the box is)
+        sibs = app.api.roms_by_id(want)           # (RommError: the listing failed, said as such. Not "nothing to download")
         if self.cancel.is_set():
             return None
         out, seen = [], {r["id"] for r in got}

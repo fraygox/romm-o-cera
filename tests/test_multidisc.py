@@ -98,6 +98,25 @@ def test_find_disc_set_full_and_style(isolated, mock_url):
     assert [r["fs_name_no_ext"] for _, r in discs] == [
         "Lorem Odyssey (USA) (Disc 1)", "Lorem Odyssey (USA) (Disc 2)", "Lorem Odyssey (USA) (Disc 3)"]
     assert missing == []
+    # RomM failing on one disc doesn't take the discs it gave before along (its search and its list both missing them)
+    one, by_id, some = api.rom, api.roms_by_id, []
+    d3 = _rom(api, "Lorem Odyssey (USA) (Disc 3)")["id"]
+    api.rom_batch = lambda ids, files=True: None
+    api.roms = lambda **kw: {"items": []}
+    api.roms_by_id = lambda ids, **kw: some.append(kw) or by_id(ids, **kw)
+
+    def flaky(i):
+        if i == d3:
+            raise rommlib.RommError("RomM error HTTP 500")
+        return one(i)
+    api.rom = flaky
+    old, rommlib._named_alike = rommlib._named_alike, lambda api, rom: []
+    try:
+        discs, missing = rommlib.find_disc_set(api, d1)
+    finally:
+        rommlib._named_alike = old
+    assert [n for n, _ in discs] == [1, 2] and missing == [] and some == [{"some": True}]
+    api = rommlib.Api(mock_url, "demo")
     # the "Disc 01" copy prefers its own style, borrows disc 3 from the other
     d01 = _rom(api, "Lorem Odyssey (USA) (Disc 01)")
     discs, missing = rommlib.find_disc_set(api, d01)

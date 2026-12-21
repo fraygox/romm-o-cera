@@ -182,3 +182,50 @@ def test_a_request_for_many_that_fails_is_asked_one_game_each(api, monkeypatch):
     with pytest.raises(rommlib.AuthRejected):
         api.roms_by_id(ids)
     assert api.asked == []
+
+
+def _batch_down(api, monkeypatch, also=()):
+    """RomM fails on a request for many games (and on the single games in `also`); one game a request works."""
+    get = api.get
+
+    def flaky(path, params=None, **kw):
+        if (params or {}).get("rom_ids") or path in ["/api/roms/%d" % i for i in also]:
+            raise rommlib._http_error("RomM error HTTP 504", 504)
+        return get(path, params, **kw)
+    monkeypatch.setattr(api, "get", flaky)
+
+
+def test_a_failed_request_for_many_is_no_answer_and_says_nothing_of_the_server(api, monkeypatch):
+    ids = _ids(api, 4)
+    _batch_down(api, monkeypatch)
+    assert api.rom_batch(ids) is None and rommlib.ROM_IDS_OK.get(api.base) is None     # asked one each this time
+    assert list(api.roms_by_id(ids)) == ids
+
+    def refused(path, params=None, **kw):
+        raise rommlib.AuthRejected("RomM rejected the token (HTTP 401)")
+    monkeypatch.setattr(api, "get", refused)
+    with pytest.raises(rommlib.AuthRejected):
+        api.rom_batch(ids)
+
+
+def test_what_one_request_a_game_could_fetch_still_comes_when_the_one_for_many_fails(api, monkeypatch, isolated):
+    """Each caller of the one request for many, with that request failing and the single ones working."""
+    rom = next(r for r in api.roms(platform_ids=[GBC], limit=60)["items"] if len(r.get("sibling_roms") or []) >= 3)
+    whole = api.versions(rom)
+    _batch_down(api, monkeypatch)
+    assert [r["id"] for r in api.versions(rom)] == [r["id"] for r in whole] and len(whole) >= 4    # a game's versions
+
+    class Index:                                                        # the unclaimed install records' owners
+        owners, entries, lock, dirty = {}, {}, __import__("threading").Lock(), False
+        knows = staticmethod(lambda pid: False)
+    ids = _ids(api, 3)
+    rommlib._onbox_owners(Index, api, {str(i): "nowhere" for i in ids}, [{"id": GBC, "_system": "gbc"}], False)
+    assert Index.owners == {str(i): api.rom(i)["platform_id"] for i in ids}
+
+
+def test_asked_one_each_a_caller_that_takes_what_there_is_keeps_the_games_had_before_one_fails(api, monkeypatch):
+    ids = _ids(api, 4)
+    _batch_down(api, monkeypatch, also=ids[2:3])
+    assert list(api.roms_by_id(ids, some=True)) == ids[:2]
+    with pytest.raises(rommlib.RommError, match="504"):
+        api.roms_by_id(ids)

@@ -2028,7 +2028,7 @@ def find_disc_set(api, rom):
                 name = sib.get("fs_name_no_ext") or ""
                 if disc_info(name) and _disc_loose(name) == loose:
                     more.append(sib["id"])
-        cands.update(api.roms_by_id(more))
+        cands.update(api.roms_by_id(more, some=True))      # (one RomM fails on doesn't take those before it along)
     except _core.RommError:
         pass
     found = pick_disc_set(rom, cands.values())

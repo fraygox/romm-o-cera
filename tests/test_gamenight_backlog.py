@@ -50,6 +50,19 @@ def test_roll_only_whats_on_the_box(live, rb):
     assert rb.gamenight.roll(app, gba, here=True) == (None, "empty", 0)
 
 
+def test_roll_from_the_box_asks_for_each_game_alone_when_the_request_for_all_fails(live, rb, monkeypatch):
+    app = live
+    psx = _platform(app, "psx")
+    roms = app.api.roms(platform_ids=[psx["id"]], limit=5)["items"]
+    _install(app, roms[:3])
+
+    def down(ids, files=True):
+        raise rommlib.RommError("RomM didn't answer in time")
+    monkeypatch.setattr(app.api, "rom_batch", down)
+    rom, why, pool = rb.gamenight.roll(app, rb.Scope.platform(app, psx), here=True)
+    assert why is None and pool == 3 and rom["id"] in {r["id"] for r in roms[:3]}
+
+
 def test_roll_from_a_loaded_list_avoids_repeats(live, rb):
     app = live
     pid = _platform(app, "gba")["id"]

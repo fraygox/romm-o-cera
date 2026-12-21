@@ -170,7 +170,7 @@ def roll(app, scope, players=0, here=False, avoid=()):
         try:
             had = app.api.rom_batch(order[:TRIES])      # all in one request, where RomM can
         except rommlib.RommError:
-            had = {}
+            had = None                                  # (each asked alone, as before there was one request for all)
         for rid in order[:TRIES]:
             try:
                 r = had.get(rid) if had is not None else app.api.rom(rid)

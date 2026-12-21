@@ -290,6 +290,13 @@ def test_download_every_game_finishes_a_disc_set_half_on_this_box(app, rb, monke
                                                                              "total": len(page)}}, len(page))])
     assert asked == [] and [r["id"] for r, _sy in plain.items] == [9020]          # a filtered list: as before
 
+    def down(ids, files=True):
+        raise rommlib.RommError("RomM error HTTP 502")
+    monkeypatch.setattr(app.api, "roms_by_id", down)                              # the other discs can't be asked for:
+    m = rb.BulkDownload(app, "t", scopes=[("PSX", {"query": lambda off, n: {"items": page[:1] if not off else [],
+                                                                         "total": 1}}, 1)], sets=True)
+    assert m.state == "failed" and "502" in m.error                               # said, not "every game is here"
+
 
 def test_the_lists_that_read_what_romm_holds_ask_for_every_file(isolated, fast_mock_url, monkeypatch):
     """Check games, Compare, whole platforms, kept collections (Api.roms_all without a list's query): never grouped."""
