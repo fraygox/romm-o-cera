@@ -1345,6 +1345,9 @@ class Library:
                     rec["files"][os.path.normpath(m3u)] = file_sig(m3u)     # the set's playlist, the app's
                 except OSError:
                     pass
+            was = inst.get(str(rom["id"]))
+            if isinstance(was, dict) and was.get("save"):
+                rec["save"] = was["save"]          # the save that came from RomM with it (romm/saves.py) stays noted
             inst[str(rom["id"])] = rec
         try:
             self.update(put)

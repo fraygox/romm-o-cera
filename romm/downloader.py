@@ -18,7 +18,7 @@ import requests
 
 from . import (core as _core, config as _config, net as _net, discs as _discs, es as _es, ps3 as _ps3, convert as _convert,
                library as _library, leftovers as _leftovers, extras as _extras, switch as _switch, pkg as _pkg, rpcs3 as _rpcs3,
-               tools as _tools, wiiu as _wiiu, stfs as _stfs, azahar as _azahar, cemu as _cemu, i18n as _i18n)
+               tools as _tools, wiiu as _wiiu, stfs as _stfs, azahar as _azahar, cemu as _cemu, saves as _saves, i18n as _i18n)
 
 
 # Systems whose downloads are usually archives of disc images: extracting
@@ -395,7 +395,7 @@ class Job:
     # what the saved queue keeps of a job: setting one of these marks it changed (saved_ver), so a
     # save makes its entry again; one changed in place says so with touch()
     SAVED = frozenset(("rom", "system", "group", "user_paused", "replace", "replace_pins", "made", "checked",
-                       "state", "message", "warn", "verified", "chd_task", "chd_mode"))
+                       "state", "message", "warn", "verified", "chd_task", "chd_mode", "save_restored"))
     saved_ver = 0
     unpack_wait = False           # its message says it waits its turn to unpack (any new message: no longer)
 
@@ -432,6 +432,7 @@ class Job:
         self.chd_queued = False
         self.chd_task = None
         self.verified = None          # True once every file matched RomM's checksum
+        self.save_restored = False    # the user's save came from RomM with it (romm/saves.py)
         self.attempts = 0
         self.retry_at = 0.0
         self.pause = False            # cancel, but keep it in the saved queue
@@ -474,6 +475,7 @@ class Job:
     def requeue(self):
         self.state, self.message, self.pause, self.resume = Job.QUEUED, "", False, False
         self.warn, self.not_playable, self.retry_why, self.status = "", None, "", None
+        self.save_restored = False
         self.restored = False         # this session's now: its outcome is announced
         self._announced = False       # a retry's outcome is announced afresh (Done starts rb_chd)
         self.short_space = 0
@@ -1204,6 +1206,8 @@ class Downloader:
                  "verified": j.verified, "chd_task": j.chd_task, "chd_mode": getattr(j, "chd_mode", None)}
             if getattr(j, "warn", ""):
                 e["warn"] = j.warn            # what its message says after ", but " (read by Activity, not parsed)
+            if getattr(j, "save_restored", False):
+                e["save_restored"] = True
         else:
             # the game's media for ES ride along as paths (_es_media), not RomM's whole metadata
             e = {"rom": self._saved_rom(j), "system": j.system,
@@ -1353,6 +1357,7 @@ class Downloader:
             j.state, j.message, j.verified = it["state"], it.get("message") or "", it.get("verified")
             j.warn = it.get("warn") if isinstance(it.get("warn"), str) else ""
             j.chd_task, j.chd_mode, j.restored = it.get("chd_task"), it.get("chd_mode"), True
+            j.save_restored = it.get("save_restored") is True
             j.done_bytes = j.total_bytes
             old.append(j)
         if old:
@@ -1939,6 +1944,7 @@ class Downloader:
         if post.get("kind") != "folder":
             j.wrote = []                         # (a folder game's were listed as it was fetched)
         j.defer_chd = True                       # its conversion is queued below, once it's recorded
+        j.save_restored = False
         recorded = False
         # what the user confirmed replacing (Check games, Download again, Compare: their confirm
         # listed it) stays; with nothing named, only the app's own recorded copy is replaced
@@ -2059,6 +2065,13 @@ class Downloader:
         j.chd_queued = bool(j.chd_task)
         if any(getattr(j, k, None) for k in ("extras_wrote", "extras_left", "extras_failed")):
             warn = self._finish_extras(j) or warn
+        if recorded:
+            # the user's save from RomM, where the game has none here (romm/saves.py: a short list
+            # of systems, never over a file). Whatever goes wrong, the game is in and stays Ready
+            try:
+                j.save_restored = bool(_saves.restore_save(self.api, self.library, self.cfg, rom, system, results))
+            except Exception as e:
+                _core.log("save %s: not restored: %s" % (j.name, e if isinstance(e, _core.RommError) else repr(e)))
         # a PS4 package nothing here will unpack doesn't play: said instead of "Ready"
         left = None if j.chd_task else _convert.not_unpacked(system, results, self.cfg)
         # an archive that stayed packed where nothing else plays (_unpack_folder, _unpack_inner)

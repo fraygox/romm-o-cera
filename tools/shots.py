@@ -1516,6 +1516,10 @@ SCENES = [
     ("downloads-failed", lambda: (app.downloader.jobs.__init__(fake_jobs()), setattr(app.downloader, "hold", False),
                                   no_conversions(), app.push(rb.DownloadsScreen(app)),
                                   setattr(app, "_after", lambda: [app.dispatch("down") for _ in range(5)]))),
+    # a finished download that brought the user's save from RomM: its line says so
+    ("downloads-save", lambda: (app.downloader.jobs.__init__([setattr(j, "save_restored", True) or j
+                                                              for j in fake_jobs() if j.state == J.DONE]),
+                                setattr(app.downloader, "hold", False), no_conversions(), app.push(rb.DownloadsScreen(app)))),
     # picking several downloads: the pick boxes take the covers' place
     ("downloads-picking", lambda: (app.downloader.jobs.__init__(fake_jobs()), setattr(app.downloader, "hold", False),
                                    no_conversions(), app.push(rb.DownloadsScreen(app)),
@@ -1555,6 +1559,7 @@ SCENES = [
     ("device-pair", lambda: device_pair()),
     ("device-pair-error", lambda: device_pair(T("The pairing was refused in RomM"))),
     ("settings-downloads", lambda: app.push(settings_at("overlap"))),
+    ("settings-restoresaves", lambda: app.push(settings_at("restoresaves"))),
     ("settings-metadata", lambda: app.push(settings_at("esvideo"))),
     ("settings-hub-metadata", lambda: app.push(settings_at("§", 3))),
     ("settings-compression", lambda: app.push(settings_at("rvz"))),

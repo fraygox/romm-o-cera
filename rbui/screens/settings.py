@@ -165,6 +165,7 @@ class SettingsScreen(Screen):
             table("bulkextras"),
             table("ciainstall"),
             table("ps3install"),
+            table("restoresaves"),
             sec(N_("Metadata")),
             table("esimage"),
             table("esvideo"),

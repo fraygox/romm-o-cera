@@ -1,0 +1,224 @@
+"""Your RomM save comes with a downloaded game that has none on the box (romm/saves.py)."""
+import errno
+import os
+import time
+
+import pytest
+import requests
+
+import rommlib
+
+DEFAULTS = "default:\n  emulator:\n  core:\ngba:\n  emulator: libretro\n  core:     mgba\n  options:\n    core: nested\n" \
+           "n64:\n  emulator: mupen64plus\n  core:     glide64mk2\nsnes:\n  emulator: libretro\n  core:     snes9x\n"
+SAVE = bytes(range(256)) * 128           # a 32 KB battery save
+
+
+def _wait(jobs, timeout=120):
+    t0 = time.time()
+    while any(j.active for j in jobs):
+        if time.time() - t0 > timeout:
+            pytest.fail("downloads did not finish")
+        time.sleep(0.1)
+
+
+def mock(url, **body):
+    return requests.post(url + "/mock/saves", json=body, timeout=10).json()
+
+
+@pytest.fixture
+def box(isolated, fast_mock_url, monkeypatch):
+    """A box that starts GBA games with Batocera's default core, the mock RomM with no saves,
+    a downloader, and the mock's "apotris" cart."""
+    main = isolated / "defaults.yml"
+    main.write_text(DEFAULTS)
+    monkeypatch.setattr(rommlib, "EMULATOR_DEFAULTS", ((str(main), str(isolated / "defaults-arch.yml")),))
+    mock(fast_mock_url, reset=True)
+    cfg = dict(rommlib.DEFAULT_CONFIG, url=fast_mock_url, token="demo")
+    api = rommlib.Api.from_config(cfg)
+    lib = rommlib.Library()
+    d = rommlib.Downloader(api, lib, cfg)
+    d.es = {"gba": {".gba", ".zip"}}
+    gba = next(p["id"] for p in api.platforms() if p["fs_slug"] == "gba")
+    cart = api.roms(platform_ids=[gba], search="apotris")["items"][0]
+
+    class Box:
+        url = fast_mock_url
+        srm = os.path.join(rommlib.SAVES_ROOT, "gba", cart["fs_name_no_ext"] + ".srm")
+
+        def add(self, **kw):
+            kw.setdefault("rom_id", cart["id"])
+            kw.setdefault("emulator", "mgba")
+            kw.setdefault("file_name", "Apotris [2026-01-01].srm")
+            kw["hex"] = kw.pop("data", SAVE).hex()
+            return mock(fast_mock_url, add=kw)
+
+        def asked(self):
+            return mock(fast_mock_url)["asked"]
+
+        def game(self):
+            """The cart as a file in roms/gba, without a download (for the rules alone)."""
+            p = os.path.join(rommlib.ROMS_ROOT, "gba", cart["fs_name"])
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            open(p, "wb").write(b"cart")
+            return p
+
+        def restore(self, system="gba", **settings):
+            return rommlib.restore_save(api, lib, dict(cfg, **settings), cart, system, [self.game()])
+    b = Box()
+    b.api, b.lib, b.d, b.cart, b.cfg = api, lib, d, cart, cfg
+    yield b
+    d.close()
+    mock(fast_mock_url, reset=True)
+
+
+def test_a_downloaded_game_with_no_save_here_gets_the_newest_one_from_romm(box):
+    box.add(data=b"old" * 100, updated_at="2026-03-01T10:00:00+00:00")
+    box.add(updated_at="2026-11-05T08:30:00.250000+00:00")
+    j = box.d.enqueue(box.cart, "gba")
+    _wait([j])
+    assert j.state == "Done" and j.save_restored and not j.warn, j.message
+    assert open(box.srm, "rb").read() == SAVE
+    assert os.listdir(os.path.dirname(box.srm)) == [os.path.basename(box.srm)]      # no temp file left
+    rec = rommlib.read_installed()[str(box.cart["id"])]
+    assert rec["save"]["path"] == box.srm and rec["save"]["romm_save"] == 2
+    assert box.srm not in rec["files"] and box.srm not in rec["paths"]
+    # Activity lists it after a restart too
+    box.d.save_queue()
+    assert [h.get("save_restored") for h in rommlib.Downloader.saved_history()] == [True]
+    # deleting the game leaves the save, as it leaves every save
+    box.lib.uninstall(box.cart, "gba")
+    assert not os.path.exists(os.path.join(rommlib.ROMS_ROOT, "gba", box.cart["fs_name"]))
+    assert open(box.srm, "rb").read() == SAVE
+
+
+@pytest.mark.parametrize("there", ["{stem}.srm", "{stem}.state", "{stem}.state1", "{stem}.state.auto", "{stem}.rtc",
+                                   "mgba/{stem}.srm", "roms:{stem}.sav", "roms:{stem}.state2"])
+def test_a_save_or_state_already_here_is_never_touched_and_romm_isnt_asked(box, there):
+    game = box.game()
+    stem = box.cart["fs_name_no_ext"]
+    folder = os.path.dirname(game) if there.startswith("roms:") else os.path.join(rommlib.SAVES_ROOT, "gba")
+    mine = os.path.join(folder, there.replace("roms:", "").format(stem=stem))
+    os.makedirs(os.path.dirname(mine), exist_ok=True)
+    open(mine, "wb").write(b"my own progress")
+    box.add()
+    assert box.restore() is None
+    assert open(mine, "rb").read() == b"my own progress" and box.asked() == 0
+    assert there.endswith(".srm") and "/" not in there or not os.path.exists(box.srm)
+
+
+def test_another_games_save_isnt_in_the_way(box):
+    other = os.path.join(rommlib.SAVES_ROOT, "gba", box.cart["fs_name_no_ext"] + " 2.srm")
+    os.makedirs(os.path.dirname(other))
+    open(other, "wb").write(b"another game")
+    box.add()
+    assert box.restore() == box.srm and open(other, "rb").read() == b"another game"
+
+
+@pytest.mark.parametrize("save", [
+    {"emulator": "vba_next"}, {"emulator": None}, {"emulator": "retroarch"}, {"emulator": "mgba_standalone"},
+    {"file_name": "Apotris.sav"}, {"file_name": "Apotris.zip"}, {"file_name": "Apotris.state"},
+    {"missing_from_fs": True}, {"data": b""}, {"data": b"x" * (rommlib.SAVE_MAX + 1)}])
+def test_a_save_in_another_format_stays_in_romm(box, save):
+    box.add(**save)
+    assert box.restore() is None and not os.path.exists(os.path.dirname(box.srm))
+
+
+def test_the_newest_save_this_box_reads_is_the_one_taken(box):
+    box.add(data=b"\x01" * 512, updated_at="2026-05-01T00:00:00+00:00")
+    box.add(data=b"\x02" * 512, updated_at="2026-06-01T00:00:00+00:00")
+    box.add(data=b"\x03" * 512, updated_at="2026-07-01T00:00:00+00:00", emulator="vba_next")    # newer, another emulator's
+    box.add(data=b"\x04" * 512, updated_at="2026-08-01T00:00:00+00:00", rom_id=box.cart["id"] + 1)   # another game's
+    assert box.restore() == box.srm and open(box.srm, "rb").read() == b"\x02" * 512
+
+
+def test_turned_off_nothing_is_asked_or_written(box):
+    box.add()
+    assert box.restore(restore_saves=False) is None
+    assert box.asked() == 0 and not os.path.exists(box.srm)
+    assert rommlib.DEFAULT_CONFIG["restore_saves"] is True
+
+
+def test_a_system_off_the_list_is_left_alone(box):
+    box.add(emulator="mupen64plus_next")
+    for system in ("n64", "psx", "nds", "dreamcast"):
+        assert system not in rommlib.SAVE_SYSTEMS and box.restore(system=system) is None
+    assert box.asked() == 0 and not os.path.exists(os.path.join(rommlib.SAVES_ROOT, "n64"))
+
+
+@pytest.mark.parametrize("mode", ["down", "noscope"])
+def test_a_save_that_cant_be_fetched_never_fails_the_download(box, mode):
+    box.add()
+    mock(box.url, mode=mode)
+    j = box.d.enqueue(box.cart, "gba")
+    _wait([j])
+    assert j.state == "Done" and not j.save_restored and not j.warn, j.message
+    assert j.message.startswith("Ready to play") and not os.path.exists(box.srm)
+    assert box.asked() >= 1 and box.api.down is None          # (a token without the scope isn't "rejected")
+    assert os.path.isfile(os.path.join(rommlib.ROMS_ROOT, "gba", box.cart["fs_name"]))
+
+
+@pytest.mark.parametrize("lie", [{"content_hash": "0" * 32}, {"file_size_bytes": 5}])
+def test_bytes_that_arent_the_save_romm_lists_arent_written(box, lie):
+    box.add(**lie)
+    assert box.restore() is None and not os.path.exists(box.srm)
+
+
+@pytest.mark.parametrize("conf", ["gba.core=vba-m", "gba.emulator=mgba", 'gba["%s"].core=gpsp', "gba.folder[\"/x\"].core=gpsp",
+                                  "global.retroarch.savefile_directory=/userdata/elsewhere",
+                                  "gba.retroarch.sort_savefiles_enable=true"])
+def test_a_box_set_to_another_emulator_or_save_folder_gets_nothing(box, conf):
+    os.makedirs(os.path.join(rommlib.USERDATA, "system"))
+    with open(os.path.join(rommlib.USERDATA, "system", "batocera.conf"), "w") as f:
+        f.write("# comment\nsnes.core=bsnes\n" + (conf % box.cart["fs_name"] if "%s" in conf else conf) + "\n")
+    box.add()
+    assert box.restore() is None and box.asked() == 0 and not os.path.exists(box.srm)
+
+
+def test_the_boxs_own_choices_that_match_are_fine(box):
+    os.makedirs(os.path.join(rommlib.USERDATA, "system"))
+    with open(os.path.join(rommlib.USERDATA, "system", "batocera.conf"), "w") as f:
+        f.write('snes.core=bsnes\ngba.emulator=libretro\ngba.core=mgba\ngba["Another Game.zip"].core=gpsp\ngba.videomode=auto\n')
+    box.add()
+    assert box.restore() == box.srm
+
+
+def test_only_where_batocera_says_it_starts_the_system_with_that_core(box, monkeypatch):
+    box.add()
+    assert rommlib.box_emulator("gba") == ("libretro", "mgba") and rommlib.box_emulator("n64") == ("mupen64plus", "glide64mk2")
+    assert rommlib.box_emulator("atari2600") is None
+    arch = rommlib.EMULATOR_DEFAULTS[0][1]
+    open(arch, "w").write("gba:\n  core: gpsp\n")                  # this kind of machine starts another core
+    assert rommlib.box_emulator("gba") == ("libretro", "gpsp")
+    assert box.restore() is None
+    monkeypatch.setattr(rommlib, "EMULATOR_DEFAULTS", ((arch + ".none", arch + ".none"),))    # not a Batocera
+    assert box.restore() is None and box.asked() == 0 and not os.path.exists(box.srm)
+
+
+def test_several_game_files_or_a_playlist_get_nothing(box):
+    box.add()
+    game = box.game()
+    other = game + ".2.gba"
+    open(other, "wb").write(b"x")
+    assert rommlib.restore_save(box.api, box.lib, box.cfg, box.cart, "gba", [game, other]) is None
+    assert rommlib.restore_save(box.api, box.lib, box.cfg, box.cart, "gba", [os.path.dirname(game)]) is None
+    assert box.asked() == 0
+
+
+def test_writing_never_replaces_a_file_even_without_hard_links(isolated, monkeypatch):
+    dest = str(isolated / "saves" / "gba" / "Game.srm")
+    assert rommlib._write_new(dest, b"first") is True
+    assert rommlib._write_new(dest, b"second") is False and open(dest, "rb").read() == b"first"
+
+    def no_links(a, b):
+        raise OSError(errno.EPERM, "no hard links here")
+    monkeypatch.setattr(rommlib.os, "link", no_links)
+    assert rommlib._write_new(dest, b"third") is False and open(dest, "rb").read() == b"first"
+    other = str(isolated / "saves" / "gba" / "Other.srm")
+    assert rommlib._write_new(other, b"fourth") is True and open(other, "rb").read() == b"fourth"
+    assert sorted(os.listdir(os.path.dirname(dest))) == ["Game.srm", "Other.srm"]
+
+
+def test_every_listed_system_names_its_core(isolated):
+    assert set(rommlib.SAVE_SYSTEMS) == {"nes", "snes", "gb", "gbc", "gba", "megadrive"}
+    for emulator, core, names in rommlib.SAVE_SYSTEMS.values():
+        assert emulator == "libretro" and core and names and all(n == n.lower() for n in names)

@@ -293,6 +293,7 @@ The modules:
 | `romm/api.py` | the RomM API client and pairing |
 | `romm/tools.py` | the tools a converter downloads (dolphin-tool, the Xbox 360 tools, wuatool, Orbis), each described once as a `ToolSpec` (pinned archives, Settings row state, credits' commits) that its Converter names (`Converter.tool`), and their one installer |
 | `romm/bios.py` | BIOS checks and fetching |
+| `romm/saves.py` | the user's save from RomM for a downloaded game that has none on the box (`restore_save`, called once the download is recorded): the short table of systems whose battery save is the same file in RomM and on the box (`SAVE_SYSTEMS`, each checked on a Batocera 44), the check that the box starts the system with that core (Batocera's defaults file, `batocera.conf`), and a write that never lands on an existing file |
 | `romm/ps3.py` | PS3 discs |
 | `romm/wiiu.py` | Wii U discs: disc keys (Cemu's keys.txt, bios/wiiukeys, RomM's firmware) and the check before a .wua |
 | `romm/switch.py` | Switch `.nsz` and `.xcz`: a solid one rewritten block-compressed, the only kind Eden plays |

@@ -688,6 +688,29 @@ class Api:
         finally:
             r.close()
 
+    # ---- the user's saves (read only: romm/saves.py puts one back where a game has none)
+    def saves(self, rom_id):
+        """The saves RomM holds for the game, the token's user's own: each with its id, file_name,
+        emulator, file_size_bytes, content_hash (MD5) and updated_at. One list for RomM 5.5's
+        slots and sync channels alike."""
+        d = self.get("/api/saves", params={"rom_id": rom_id}, timeout=15, scope="assets.read")
+        return [s for s in d if isinstance(s, dict)] if isinstance(d, list) else []
+
+    def save_content(self, save_id, cap):
+        """A save's bytes as RomM stores them (never converted: no `core`), at most cap."""
+        path = "/api/saves/%d/content" % save_id
+        try:
+            r = self.s.get(self.base + path, timeout=30, stream=True)
+        except requests.RequestException as e:
+            raise _unreachable(e) from None
+        if r.status_code != 200:
+            _net.discard(r)
+            raise _http_error(_i18n.tr("RomM error HTTP %(status)d on %(path)s") % {"status": r.status_code, "path": path}, r.status_code)
+        try:
+            return _read_capped(r, cap)
+        except requests.RequestException as e:
+            raise _unreachable(e) from None
+
     def exchange_pair_code(self, code):
         return exchange_pair_code(self.base, code, self.s.verify)
 

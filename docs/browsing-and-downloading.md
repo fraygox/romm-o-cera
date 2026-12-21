@@ -708,6 +708,36 @@ read in the background; **B** stops it. **Compare again** is in the X menu.
   game RomM has under the same name. Files already on the box are never
   renamed.
 
+### Your save from RomM
+
+When a game has downloaded and the box has no save for it, the app asks RomM
+for your saves of that game and puts the newest one it can use where the
+emulator looks, so the game carries on from where you left it (in RomM's web
+player, for one). The popup then says "Ready, with your save from RomM", and
+Activity's line for the game ends "with your save from RomM".
+
+It is careful on purpose:
+
+- It only writes where the game has nothing: with a save or a save state
+  already on the box (in `saves/<system>`, or beside the game), it does
+  nothing. It never replaces, renames or moves a file.
+- Only for NES, SNES, Game Boy, Game Boy Color, Game Boy Advance and Mega
+  Drive games, the systems where the file RomM holds is exactly the file
+  Batocera's emulator reads: a battery save (`.srm`) made by the same core
+  (FCEUmm, Snes9x, Gambatte, mGBA, Genesis Plus GX). It lands as
+  `saves/<system>/<the game file's name>.srm`.
+- A save from another emulator stays in RomM: saves are never converted. So
+  does one RomM doesn't name the emulator of.
+- When the box plays the system with another emulator or core than Batocera's
+  default (set in EmulationStation for the system, a folder or the game), or
+  keeps RetroArch's saves somewhere else, nothing is fetched.
+- Save states, and the other systems, are left alone.
+
+If RomM can't be reached or has no save, the game is ready all the same; the
+app's log says why a save didn't come. Deleting the game from the box leaves
+the save, like every save. **Bring my save from RomM** under Settings →
+Downloads turns it off.
+
 ### Switch updates and DLC
 
 RomM keeps a Switch game's update and DLC in `update/` and `dlc/` folders

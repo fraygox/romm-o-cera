@@ -595,6 +595,8 @@ class DownloadsScreen(ListScreen):
         if j.state == J.DONE:
             if j.verified:
                 parts.append(_("checksum OK"))
+            if getattr(j, "save_restored", False):
+                parts.append(_("with your save from RomM"))
             st = self.chd_state(j)
             words = rommlib.convert_words(getattr(j, "chd_mode", None))
             word = {"queued": words[0], "compressing": words[1], "done": words[2]}.get(st)

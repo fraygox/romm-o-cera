@@ -2169,6 +2169,8 @@ class App:
         elif getattr(j, "chd_task", None) and rommlib.needed_to_play(getattr(j, "chd_mode", None)):
             # a disc that can't start until it's set up: not "Ready" yet (Activity shows it getting ready)
             self.toast(_("Downloaded: %s · it plays once it's set up") % j.label, theme.AMBER)
+        elif getattr(j, "save_restored", False):
+            self.toast_as("done", _("Ready, with your save from RomM: %s") % j.label, theme.GREEN, tap=play)
         elif play:
             self.toast_as("done", _("Ready: %s · Play now from {SELECT} Activity") % j.label, theme.GREEN, tap=play)
         else:

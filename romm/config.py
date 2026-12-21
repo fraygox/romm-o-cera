@@ -284,6 +284,13 @@ SETTINGS = (
             row="manuals", label=_i18n.N_("Download manuals"), sub=_i18n.N_("PDFs from RomM, in the game's menu in ES"),
             kind="onoff", effects=("downloader",),
             help=_i18n.N_("Brings each game's PDF manual from RomM; it opens from the game's menu in EmulationStation.")),
+    Setting("restore_saves", True,      # a downloaded game with no save here gets the user's newest one from RomM (romm/saves.py)
+            row="restoresaves", label=_i18n.N_("Bring my save from RomM"),
+            sub=_i18n.N_("For a downloaded game with no save here"),
+            kind="onoff", effects=("downloader",),
+            help=_i18n.N_("A downloaded game with no save on this box gets your newest save for it from RomM. Only "
+                          "NES, SNES, Game Boy, Color, Advance and Mega Drive games, and only a save made by the "
+                          "emulator this box plays them with. A save or save state already here is never replaced.")),
     # Settings → Metadata: what EmulationStation gets for a game (library.gamelist_entry)
     Setting("es_image", "screenshot",   # ES's big picture (<image>): the screenshot, or the box art
             row="esimage", label=_i18n.N_("Game image in ES"), sub=_i18n.N_("The big picture: screenshot or box art"),

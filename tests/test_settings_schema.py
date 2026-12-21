@@ -260,6 +260,7 @@ DEFAULTS_LITERAL = [
     ("xbox_bootable", True), ("squashfs", False), ("z3ds", True), ("nsz_block", True), ("switch_keys", True), ("bulk_extras", True), ("azahar_install", True), ("ps3_install", True), ("zar", False), ("x360_packages", True), ("wux", True), ("wua", False), ("ps3_folders", True),
     ("ps3_decrypt", False), ("ps4_pkg", False), ("cache_limit_mb", 1024), ("download_hours", "any"), ("background_downloads", True),
     ("download_speed", 0), ("speed_while_playing", 0), ("notify", True), ("notify_app", True), ("manuals", True),
+    ("restore_saves", True),
     ("es_image", "screenshot"),
     ("es_video_mb", 50), ("es_extra_art", True), ("es_tags", True), ("sound_style", "classic"),
     ("sounds", "normal"),

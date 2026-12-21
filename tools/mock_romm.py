@@ -997,6 +997,7 @@ class Handler(BaseHTTPRequestHandler):
 
     # pairing: like RomM 5.x, a code works once (then 404). ABCD2345 is
     # there from the start; POST /mock/pair-code mints more (tests).
+    saves, saves_mode, saves_asked = [], "ok", 0      # the user's saves (POST /mock/saves), how the routes answer, calls made
     pair_codes = {"ABCD2345"}
     pair_seen = []                 # Authorization header (or None) per exchange call
 
@@ -1029,6 +1030,28 @@ class Handler(BaseHTTPRequestHandler):
                 [i for i in b.get("add") or [] if i not in c["rom_ids"]]
             c["rom_count"] = len(c["rom_ids"])
             return self._json(c)
+        if path == "/mock/saves":                  # tests: the user's saves, as RomM 5.5 lists them
+            b = json.loads(raw or b"{}")           # {"reset"}, {"mode": "ok" | "down" | "noscope"}, {"add": {rom_id, emulator, file_name, hex, ...}}
+            if b.get("reset"):
+                del Handler.saves[:]
+                Handler.saves_mode, Handler.saves_asked = "ok", 0
+            if b.get("mode"):
+                Handler.saves_mode = b["mode"]
+            if b.get("add"):
+                a = dict(b["add"])
+                data = bytes.fromhex(a.pop("hex", ""))
+                sid = max([x["id"] for x in Handler.saves] + [0]) + 1
+                name = a.get("file_name") or "save.srm"
+                save = {"id": sid, "rom_id": a["rom_id"], "user_id": 1, "file_name": name,
+                        "file_extension": name.rpartition(".")[2], "file_size_bytes": len(data),
+                        "content_hash": hashlib.md5(data).hexdigest(), "emulator": a.get("emulator"),
+                        "slot": a.get("slot"), "missing_from_fs": False,
+                        "updated_at": a.get("updated_at") or "2026-01-01T00:00:%02d+00:00" % (sid % 60),
+                        "download_path": "/api/saves/%d/content" % sid, "data": data}
+                save.update({k: v for k, v in a.items() if k in ("content_hash", "file_size_bytes", "missing_from_fs")})
+                Handler.saves.append(save)
+                return self._json({k: v for k, v in save.items() if k != "data"})
+            return self._json({"saves": len(Handler.saves), "mode": Handler.saves_mode, "asked": Handler.saves_asked})
         if path == "/mock/ra":                     # tests: {"linked": false} unlinks RetroAchievements
             Handler.ra = bool(json.loads(raw or b"{}").get("linked", True))
             return self._json({"linked": Handler.ra})
@@ -1381,6 +1404,20 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(out)
         if path == "/api/collections":
             return self._json([collection_record(c, self.by_id) for c in self.collections])
+        if path == "/api/saves" or re.match(r"^/api/saves/\d+/content$", path):
+            Handler.saves_asked += 1
+            if Handler.saves_mode == "down":
+                return self._json({"detail": "Service Unavailable"}, 503)
+            if Handler.saves_mode == "noscope":
+                return self._json({"detail": "Forbidden"}, 403)
+            if path == "/api/saves":
+                rid = q.get("rom_id")
+                return self._json([{k: v for k, v in x.items() if k != "data"} for x in Handler.saves
+                                   if not rid or str(x["rom_id"]) == rid[0]])
+            f = next((x for x in Handler.saves if x["id"] == int(path.split("/")[3])), None)
+            if f is None:
+                return self._json({"detail": "Save not found"}, 404)
+            return self._stream(len(f["data"]), f["data"])
         if path == "/api/firmware":
             pid = int((q.get("platform_id") or ["0"])[0])
             return self._json([{k: v for k, v in f.items() if k != "data"}
