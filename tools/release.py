@@ -424,7 +424,11 @@ def cmd_stable(a):
     run("git", "commit", "-q", "-m", "chore: %s" % tag)
     run("git", "tag", tag)
     run("python3", "tools/check_public.py", "--range", "origin/main..HEAD", change=False)
-    refs = ["HEAD:main", tag, "HEAD:refs/heads/" + STABLE]   # (stable: the release's pull request merges with this)
+    # stable moves with the tag, before release.yml has published: only the release's pull request reads
+    # it (cmd_review, .coderabbit.yaml), which merges with this, its commits reviewed. Nothing installs or
+    # updates from the branch (GitHub's releases do that), so a failed workflow strands nobody: rerun it,
+    # or fix on main and cut the next version (docs/development.md, "The release's pull request")
+    refs = ["HEAD:main", tag, "HEAD:refs/heads/" + STABLE]
     run("git", "push", "--atomic", "origin", *refs)     # all of them or none: never a tag without its branches
     say("pushed %s: release.yml tests, builds and publishes it; docs.yml updates the site" % tag)
     if a.wait:

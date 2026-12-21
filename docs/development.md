@@ -128,6 +128,18 @@ script only looks at the checks. The release then moves `stable` up to its
 tag, which GitHub shows as the pull request merged. Nothing builds from
 `stable`: nightlies still follow `main`, and a release is still its tag.
 
+`stable` moves in the same push as the tag (`git push --atomic`: all of
+`main`, the tag and `stable`, or none), before the release workflow has
+published anything. Only the release's pull request reads the branch
+(`tools/release.py review` and `.coderabbit.yaml`), and the commits it then
+shows as merged are the ones that pull request reviewed; the app's updater and
+`install.sh` read GitHub's releases, so a box sees nothing until the workflow
+publishes. When the workflow fails after the push, rerun it (`gh run rerun
+<run id> --failed -R fraygox/romm-o-cera`) if the failure was a passing one.
+When the tagged commit itself is at fault, fix it on `main` and cut the next
+version: its pull request holds the fix alone, and its notes have to cover
+the unpublished version's changes too.
+
 On a box, `VERSION=nightly` installs the nightly from the shell:
 `curl -fsSL https://github.com/fraygox/romm-o-cera/releases/latest/download/install.sh | VERSION=nightly sh`.
 
