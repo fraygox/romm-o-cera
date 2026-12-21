@@ -526,7 +526,7 @@ class GameBrowse:
         lead = game_lead(rec, None, self.game_why(rom))
         if lead is None:
             lead = self.variants_lead(rom)
-        hero_words(c, f, hero, rom_title(rom), game_meta(app, rec), lead=lead, body=rec.get("summary") or "",
+        hero_words(c, f, hero, rom_title(rom), game_meta(app, rec), lead=lead, body=draw.literal(rec.get("summary") or ""),
                    state=self.game_state(rom), size="compact", pending=pending, score=game_score(app, rec))
 
     def variants_lead(self, rom):

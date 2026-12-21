@@ -606,9 +606,15 @@ def game_achievements(menu=False, sel=0):
     app._after = after
 
 
-def game_walkthrough(top=0, menu=False):
+BRACES_GUIDE = ["CONTROLS", "", "+-----------+--------------------+", "| Button    | What it does       |",
+                "+-----------+--------------------+", "| {A}       | Jump               |", "| {X}       | Dash               |",
+                "| {START}   | Pause              |", "| {L} + {R} | Reset the room     |", "| { A }     | (not a button)     |",
+                "+-----------+--------------------+", "", "Hold {A} then tap {X}: a long jump.  {  } and {foo} are just text."]
+
+
+def game_walkthrough(top=0, menu=False, lines=None):
     """The featured game's walkthrough (an invented text guide in the mock) in the reader, from
-    line top; menu: the page's Actions, Read walkthrough among them."""
+    line top; menu: the page's Actions, Read walkthrough among them; lines: this text instead."""
     game_page()
 
     def after():
@@ -616,7 +622,7 @@ def game_walkthrough(top=0, menu=False):
         if menu:
             return app.dispatch("x")
         w = rommlib.walkthroughs(page.record())[0]
-        app.push(rb.ReaderScreen(app, w["name"], app.api.walkthrough(w), source=page))
+        app.push(rb.ReaderScreen(app, w["name"], lines or app.api.walkthrough(w), source=page))
         app.stack[-1].top = app.stack[-1].clamp(top)
     app._after = after
 
@@ -1763,6 +1769,8 @@ SCENES = [
     ("game-achievements", lambda: game_achievements(sel=1)),
     ("game-walkthrough", lambda: game_walkthrough()),
     ("game-walkthrough-map", lambda: game_walkthrough(top=62)),
+    # a guide's own braces: a table of controls written "{A}" stays text, in its columns
+    ("game-walkthrough-braces", lambda: game_walkthrough(lines=BRACES_GUIDE)),
     ("game-walkthrough-actions", lambda: game_walkthrough(menu=True)),
     # on the box with no save, and RomM holds yours: About's fact, and Bring my save from RomM in its Actions
     ("game-save", lambda: game_save()),

@@ -14,7 +14,7 @@ import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import pads, theme
 from rbui.theme import S, SR, T, W
-from rbui.draw import (_fade, chevron, fit_line, leading, measure, meter, polygon, rom_title, rrect, scroll_text,
+from rbui.draw import (_fade, chevron, fit_line, leading, literal, measure, meter, polygon, rom_title, rrect, scroll_text,
                        scrollbar, smooth_scale, text, wrap)
 from rbui.modals import ActionMenu, Confirm, manage_plan, ManageMenu, menu_tab
 from rbui.screens.about import draw_qr
@@ -62,7 +62,7 @@ def status_word(st):
 
 def plain_note(content):
     """A note's Markdown as one line of plain text."""
-    return " ".join(s for _, s in rommlib.release_note_lines(content))
+    return literal(" ".join(s for _, s in rommlib.release_note_lines(content)))      # (your words: no glyphs)
 
 
 def dlc_only(system):
@@ -1128,7 +1128,7 @@ class GameScreen(Screen):
         facts, progress = game_facts(rec, self.me)
         key, verb, mark, words, frac = self.state()
         lead = (_("Why"), self.why) if self.why else None
-        _y, rest = page_words(c, f, hero, rom_title(rec), game_meta(app, rec), lead=lead, body=rec.get("summary") or "",
+        _y, rest = page_words(c, f, hero, rom_title(rec), game_meta(app, rec), lead=lead, body=literal(rec.get("summary") or ""),
                               chip=word, facts=facts, progress=progress, rating=rating or 0,
                               state=(mark, words, frac, verb if key else None), pending=not self.settled(),
                               min_body=2, score=game_score(app, rec))
@@ -1180,7 +1180,7 @@ class GameScreen(Screen):
         else:                                       # one to a row: every label in the one column
             out += [("one", x) for x in small]
         out += [("one", x) for x in big]
-        if rest and rest == plain(rec.get("summary") or ""):   # none of it in the hero: it leads About
+        if rest and rest == plain(literal(rec.get("summary") or "")):   # none of it in the hero: it leads About
             out.insert(0, ("text", wrap(f.body, rest, width, whole_words=True)))
         elif rest:                                  # the summary's rest, after what the hero shows of it
             out.append(("text", wrap(f.body, rest, width, whole_words=True)))
@@ -1365,7 +1365,7 @@ class GameScreen(Screen):
         notes = self.notes(rec)
         if not notes:
             return
-        words = plain(notes[0]["content"] or notes[0]["title"])
+        words = literal(plain(notes[0]["content"] or notes[0]["title"]))
         sh = f.small.get_height() / theme.K
         bh = f.body.get_height() / theme.K
         L = leading(f.body, 28)

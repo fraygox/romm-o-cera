@@ -257,7 +257,7 @@ def game_lead(rec, user_id=None, why=None):
     recommends it; None for neither."""
     notes = rommlib.my_notes(rec, user_id) if rec.get("all_user_notes") else []
     for n in notes:
-        words = plain(n.get("content") or n.get("title"))
+        words = draw.literal(plain(n.get("content") or n.get("title")))
         if words:
             return _("Your note"), words
     if why:

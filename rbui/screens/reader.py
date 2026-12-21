@@ -3,7 +3,7 @@ import rommlib
 from rommlib import tr as _
 from rbui import theme
 from rbui.theme import W
-from rbui.draw import fit_line, hline, measure, scrollbar, text
+from rbui.draw import fit_line, hline, literal, measure, scrollbar, text
 from rbui.screens.base import Screen
 from rbui.widgets.rows import M, TOP
 
@@ -104,7 +104,7 @@ class ReaderScreen(Screen):
     # ---- drawing
     def draw(self, c):
         f = self.f
-        fit_line(c, self.title, (M, TOP - 6), theme.TEXT, W - 2 * M - 220, (f.h3, f.small), slot=("reader-title", id(self)))
+        fit_line(c, literal(self.title), (M, TOP - 6), theme.TEXT, W - 2 * M - 220, (f.h3, f.small), slot=("reader-title", id(self)))
         y0 = TOP + 34
         hline(c, theme.LINE, (M, y0 - 8), (W - M, y0 - 8))
         if self.lines is None:
@@ -117,7 +117,8 @@ class ReaderScreen(Screen):
         lh, rows, n = self.pitch(font), self.rows(), len(self.lines)
         for k, ln in enumerate(self.lines[self.top:self.top + rows]):
             if ln:
-                text(c, font, ln, (M, y0 + k * lh), theme.TEXT)
+                # the guide's own characters, each in its column: a "{A}" in a table is no button
+                text(c, font, literal(ln), (M, y0 + k * lh), theme.TEXT)
         if n > rows:
             scrollbar(c, (W - M - 4, y0, 4, rows * lh), rows / n, self.top / max(1, n - rows))
             page, last = self.pages()

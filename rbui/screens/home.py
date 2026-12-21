@@ -1005,7 +1005,7 @@ class HomeScreen(Screen):
         uid = (self.me or {}).get("id")
         lead = game_lead(rec, uid if type(uid) is int else None, why)
         facts, progress = game_facts(rec, self.me)
-        hero_words(c, f, hero, rom_title(rom), game_meta(app, rec), lead=lead, body=rec.get("summary") or "",
+        hero_words(c, f, hero, rom_title(rom), game_meta(app, rec), lead=lead, body=draw.literal(rec.get("summary") or ""),
                    chip=self.chip_for(key, rec), facts=facts, progress=progress, state=self.game_state(rom),
                    pending=pending, score=game_score(app, rec))
 
@@ -1035,7 +1035,7 @@ class HomeScreen(Screen):
         n = it["count"]
         kind = _("Your collection") if it.get("shelf") == "yours" else shown(it["group"])
         facts = [_n("%d platform", "%d platforms", st["plats"]) % st["plats"]] if st.get("plats") else []
-        hero_words(c, f, hero, it["name"], kind, body=it.get("about") or "", max_body=3,
+        hero_words(c, f, hero, draw.literal(it["name"]), kind, body=draw.literal(it.get("about") or ""), max_body=3,
                    chip=_("Favourite") if it.get("fav") else None, facts=facts,
                    state=(set_mark(st["here"], n), here_sentence(st["here"], n, st.get("rest"), self.free), None))
 

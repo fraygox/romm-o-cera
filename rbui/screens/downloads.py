@@ -1019,7 +1019,7 @@ class DownloadsScreen(ListScreen):
             game_art(c, app, j.rom, hero, shots, 0)
         body, state = self.job_state(j)
         title = (j.group.get("title") or j.label) if j.group else j.label
-        hero_words(c, self.f, hero, title, self.job_meta(j), body=body or rec.get("summary") or "", state=state,
+        hero_words(c, self.f, hero, title, self.job_meta(j), body=body or draw.literal(rec.get("summary") or ""), state=state,
                    size="compact", slot="act-hero")
 
     def hero_empty(self, c, hero):

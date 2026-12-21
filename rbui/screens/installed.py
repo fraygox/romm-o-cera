@@ -19,7 +19,7 @@ from rbui.widgets import toolpage
 from rbui.widgets.toolpage import message, row as list_row, ROW_GAP, ROWS_TOP, Side, split
 from rbui.widgets.hero import day, rom_year
 from rbui.widgets.spotlight import game_mark, M, state_line
-from rbui.draw import rom_title
+from rbui.draw import literal, rom_title
 
 
 class InstalledScreen(ListScreen):
@@ -294,7 +294,7 @@ class InstalledScreen(ListScreen):
                 p.pair(label, str(value))
         if rom.get("summary") and p.room() > T(60):
             p.space(10)
-            p.lead(rom["summary"])
+            p.lead(literal(rom["summary"]))
 
     def variants(self, rom, system):
         """Other versions of this game on the box (cached per rom)."""

@@ -949,6 +949,6 @@ class CollectionScreen(Screen):
         st = self.state(it)
         n = it["count"]
         facts = [_("Kept on this box: new games download by themselves")] if app.kept(it) is not None else []
-        hero_words(c, self.f, hero, it["name"], self.hero_meta(it, st), body=it.get("about") or "",
+        hero_words(c, self.f, hero, draw.literal(it["name"]), self.hero_meta(it, st), body=draw.literal(it.get("about") or ""),
                    chip=_("Favourite") if it.get("fav") else None, facts=facts, size="compact",
                    state=(set_mark(st["here"], n), here_sentence(st["here"], n, st.get("rest"), self.free()), None))

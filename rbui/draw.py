@@ -387,6 +387,18 @@ def _part_of(core, ok, cut):
 
 MAX_DRAWN = 400        # characters of one piece of text drawn at most: the rest becomes "…"
 _SPACE_LIKE = "\t\n\r\x0b\x0c\x1c\x1d\x1e\x1f" + chr(0x85)       # (NEL)
+LITERAL = chr(0x2060)        # after a "{" (literal()): what follows is text, never a control's glyph
+
+
+def literal(s):
+    """s as text that is drawn as it is written: a "{A}" in it stays those three characters where
+    the app's own words would show the A button (text(), fit_line(), scroll_text() and marquee() put
+    a control's glyph for a {TOKEN} and close the spaces round it). For what RomM or a file says: a
+    walkthrough's lines, a note, a summary, a game's name. The mark it leaves after each "{" is
+    invisible: it's kept through wrapping and dropped as the text is measured and drawn (_runs)."""
+    if not s or "{" not in s:
+        return s
+    return s.replace(LITERAL, "").replace("{", "{" + LITERAL)
 
 
 def drawable(s):
@@ -396,6 +408,8 @@ def drawable(s):
     refuses NUL and surrogates outright, and a piece of text made only of invisible characters
     has no width, which it refuses too. Combining marks are joined to their letter (NFC), as
     the fonts have most accented letters whole."""
+    if LITERAL in s:
+        return LITERAL.join(drawable(part) for part in s.split(LITERAL))      # (kept: _runs drops it)
     if s.isprintable():
         return s if s.isascii() or unicodedata.is_normalized("NFC", s) else unicodedata.normalize("NFC", s)
     out = []
@@ -448,6 +462,8 @@ def _runs(font, s):
     if rommlib.AUDIT in s:
         s = s.replace(rommlib.AUDIT, "")
     s = drawable(s)
+    if LITERAL in s:
+        s = s.replace(LITERAL, "")
     if len(s) > MAX_DRAWN:
         s = _drop_last(s[:MAX_DRAWN + 1]) + "…"
     chain = FALLBACK.get(font)
@@ -810,7 +826,7 @@ def rom_title(rom):
     """The rom's name, plus what tells it from RomM's other versions of it
     (rommlib.version_label), and its disc number when RomM gives every disc
     of a game the same name ("Lorem Odyssey" ×3)."""
-    name = rommlib.game_title(rom)
+    name = literal(rommlib.game_title(rom))          # RomM's words: a "{A}" in a name is not the A button
     d = rommlib.disc_info(rom.get("fs_name_no_ext") or "")
     if d and not rommlib.disc_info(name):
         return _("%(game)s (Disc %(disc)d)") % {"game": name, "disc": d[1]}

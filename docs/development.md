@@ -482,7 +482,7 @@ ones above it):
 | `rbui/__init__.py` | `APP_DIR` (the app folder) and `APP_NAME` |
 | `rbui/theme.py` | scaling (`W`, `H`, `K`, `S()`, `SR()`, `LR()`), the palette, `THEMES` and `apply_theme()`, the theme picker's groups and descriptions, the Custom theme (`custom_palette()`), the space bar's derived colours |
 | `rbui/pads.py` | controller styles: the glyph and label each hint token shows, `PAD_STYLE`, `INPUT_MODE` |
-| `rbui/draw.py` | fonts, drawing primitives, text (glyph fallback, the rendered-text cache and its budget), wrapping, prose with controller glyphs, text that scrolls in its box (`scroll_text`, `marquee`, and `scroll_box` for any content), bars (`progress_bar`, `meter`, `state_stripe`), covers' scaling |
+| `rbui/draw.py` | fonts, drawing primitives, text (glyph fallback, the rendered-text cache and its budget), wrapping, prose with controller glyphs (a `{A}` in the app's own words is the A button's glyph; what RomM or a file says goes through `literal()` first so its braces stay text: a walkthrough's lines, a note, a summary, `rom_title`), text that scrolls in its box (`scroll_text`, `marquee`, and `scroll_box` for any content), bars (`progress_bar`, `meter`, `state_stripe`), covers' scaling |
 | `rbui/gpu.py` | drawing on the GPU: `GpuCanvas` (what the screens draw on in place of a Surface; it keeps the frame as a list), `Textures` (the Surfaces' copies on the GPU), `GpuScreen` (the window; `present()` shows the frame) and `open_gpu()` |
 | `rbui/perf.py` | `Perf`: the frame counter and Settings' Record a profile |
 | `rbui/sfx.py` | the UI's sounds |

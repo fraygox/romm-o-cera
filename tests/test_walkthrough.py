@@ -170,3 +170,29 @@ def test_the_place_is_remembered_when_the_app_quits_or_goes_home_with_the_reader
     app.dispatch("start")                                                     # Home, from inside the reader
     assert app.stack[-1] is not scr and rommlib.reader_place(scr.key) == top + 3
 
+
+def test_a_guide_s_braces_and_spaces_are_drawn_as_they_are(rb, app, isolated, monkeypatch):
+    """A table cell "{A}" is those three characters in their columns, not the A button's glyph."""
+    lines = ["| {A} | {X} |  {START}  |", "plain"]
+    page, scr = _reading(rb, app, lines)
+    glyphs, drawn = [], []
+    real_glyph, real_render = rb.draw.button_glyph, rb.draw._render_run
+    monkeypatch.setattr(rb.draw, "button_glyph", lambda *a, **k: glyphs.append(a[2]) or real_glyph(*a, **k))
+    monkeypatch.setattr(rb.draw, "_render_run", lambda font, s, color: drawn.append(s) or real_render(font, s, color))
+    rb.draw._TEXT_CACHE.clear()
+    _draw(app, scr)
+    assert lines[0] in drawn and not [g for g in glyphs if g in ("A", "X", "START")]
+    assert rb.draw.measure(scr.font(), rb.draw.literal(lines[0])) == rb.draw.measure(scr.font(), "M" * len(lines[0]))
+
+
+def test_romm_s_own_words_never_turn_into_button_glyphs(rb, app):
+    d = rb.draw
+    assert d.literal("Press {A}") != "Press {A}" and not d.GLYPH_RE.search(d.literal("Press {A}"))
+    assert d.literal(d.literal("{A}")) == d.literal("{A}") and d.literal("no braces") == "no braces" and d.literal("") == ""
+    assert d.drawable(d.literal("a {A} b")).replace(d.LITERAL, "") == "a {A} b"
+    f = app.fonts.body
+    assert d.measure(f, d.literal("a {A} b")) == sum(d.measure(f, ch) for ch in "a {A} b")      # each character, as written
+    assert [ln.replace(d.LITERAL, "") for ln in d.wrap(f, d.literal("one {A} two"), 4000)] == ["one {A} two"]
+    assert d.LITERAL in d.wrap(f, d.literal("one {A} two"), 4000)[0]          # still literal once wrapped
+    assert d.GLYPH_RE.search(d.rom_title({"name": "{A} Lorem", "fs_name_no_ext": "x"})) is None
+    assert d.rom_title({"name": "Lorem", "fs_name_no_ext": "x"}) == "Lorem"
