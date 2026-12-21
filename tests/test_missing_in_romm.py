@@ -72,10 +72,15 @@ def test_a_title_short_of_a_file_is_left_out_whole(monkeypatch):
              f(2, "update/Lorem v80/code/app.xml", "update"), f(3, "update/Lorem v80/content/ipsum.bin", "update", True),
              f(4, "update/Lorem v80/meta/meta.xml", "update"),
              f(5, "dlc/Lorem DLC/code/app.xml", "dlc"), f(6, "dlc/Lorem DLC/meta/meta.xml", "dlc"),
-             f(7, "update/Lorem v64.zip", "update"), f(8, "dlc/Extra.zip", "dlc", True)]
+             f(7, "update/Lorem v64.zip", "update"), f(8, "dlc/Extra.zip", "dlc", True),
+             f(9, "dlc/packs/A/title.tmd", "dlc", True), f(10, "dlc/packs/A/00000000.app", "dlc"),      # two titles in one folder:
+             f(11, "dlc/packs/B/title.tmd", "dlc"), f(12, "dlc/packs/B/content/sub/x.bin", "dlc")]      # only the short one goes
     api, _ = _api(monkeypatch, lambda path, params: {"id": 5, "full_path": top, "files": list(files), "missing_from_fs": False})
     rom = api.rom(5)
-    assert [x["id"] for x in rom["files"]] == [1, 5, 6, 7] and not rommlib.gone(rom)
+    assert [x["id"] for x in rom["files"]] == [1, 5, 6, 7, 11, 12] and not rommlib.gone(rom)
+    files[:] = [f(1, "Lorem.wua", "game"), f(2, "update/code/app.xml", "update"), f(3, "update/content/a.bin", "update", True),
+                f(4, "update/meta/meta.xml", "update"), f(5, "dlc/Extra.zip", "dlc")]       # the title right in update/
+    assert [x["id"] for x in api.rom(5)["files"]] == [1, 5]
 
 
 def test_a_game_with_a_file_of_its_own_lost_counts_as_gone(monkeypatch):

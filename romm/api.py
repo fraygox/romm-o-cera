@@ -749,7 +749,13 @@ def present(rom):
     def title(f):
         cat, full = str(f.get("category")).lower(), f.get("full_path") or ""
         parts = [p for p in (full[len(top) + 1:].split("/") if top and full.startswith(top + "/") else []) if p]
-        return (cat, parts[1].lower()) if len(parts) > 2 and parts[0].lower() == cat else (cat, f.get("id"))
+        if len(parts) < 3 or parts[0].lower() != cat:
+            return cat, f.get("id")                     # a loose file is a title by itself
+        rel = [p.lower() for p in parts[1:]]
+        # the title's own folder, as the installer finds it: the one holding code/, content/ and meta/,
+        # else the file's folder (title.tmd with its .app files), wherever under update/ or dlc/ it is
+        cut = next((i for i, p in enumerate(rel[:-1]) if p in ("code", "content", "meta")), None)
+        return cat, "/".join(rel[:-1] if cut is None else rel[:cut])
     extras = {title(f) for f in lost if str(f.get("category")).lower() in ("update", "dlc")}
     if any(str(f.get("category") or "game").lower() == "game" for f in lost):
         rom = dict(rom, missing_from_fs=True, _lost_file=True)
