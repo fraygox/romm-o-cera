@@ -28,7 +28,7 @@ def romm(fast_mock_url):
 # ---------------------------------------------------------------- the rules (pure)
 
 class FakeJob:
-    PAUSED, FAILED = J.PAUSED, J.FAILED
+    PAUSED, FAILED, DONE, CANCELLED = J.PAUSED, J.FAILED, J.DONE, J.CANCELLED
 
     def __init__(self, state, message=""):
         self.state, self.message = state, message
@@ -438,6 +438,51 @@ def test_an_install_naming_dlc_for_a_game_already_here_fetches_them(app, rb, rom
     tick(app)
     assert [e["status"] for e in mock(romm, "state")[1]["ended"]] == ["done"]
     assert rommlib.extras_on_box(rom, extras, "switch")
+
+
+def test_an_install_naming_dlc_for_a_game_the_box_is_already_downloading_fetches_them_after(app, rb, romm, monkeypatch):
+    """Picked on the box first, then sent from RomM with its update and DLC: the download under way
+    is the game alone. When it ends the update and DLC are fetched by themselves, and RomM hears
+    "done" once they're here, never "failed" for a download that didn't fail."""
+    pair(app, rb, romm)
+    app.downloader.hold = True
+    tick(app)
+    rom, extras, game = _switch(app, monkeypatch)
+    first = app.downloader.enqueue(rom, "switch")
+    mock(romm, "install", rom_id=rom["id"], file_ids=game + [f["id"] for f in extras])
+    tick(app)
+    assert app.downloader.job_for(rom["id"]) is first and not first.rom.get("_extras")     # taken as it is
+    app.downloader.release_all()
+    assert finished(app, rom["id"], 60).state == J.DONE
+    app.downloader.hold = True
+    tick(app)
+    assert mock(romm, "state")[1]["ended"] == []                       # not ended: its update and DLC are on their way
+    j = app.downloader.job_for(rom["id"])
+    assert j is not first and j.rom["_extras"] == "only"
+    tick(app)
+    assert mock(romm, "state")[1]["ended"] == [] and app.downloader.job_for(rom["id"]) is j     # asked for once
+    app.downloader.release_all()
+    assert finished(app, rom["id"], 60).state == J.DONE
+    tick(app)
+    assert [(e["status"], e["reason"]) for e in mock(romm, "state")[1]["ended"]] == [("done", None)]
+    assert rommlib.extras_on_box(rom, extras, "switch") and rommlib.remote_load() == {}
+
+
+def test_named_files_that_still_are_not_here_after_being_fetched_alone_are_said_as_that(isolated):
+    """Fetched by themselves once and still not on the box, with no download to say why: the reason
+    names the file, never a download that failed when none did."""
+    up = {"id": 3, "file_name": "G [v2].nsp", "category": "update", "file_size_bytes": 4}
+    rom = {"id": 1, "fs_name": "G.nsp", "fs_name_no_ext": "G", "files": [{"id": 2, "file_name": "G.nsp", "category": "game"}, up]}
+    assert rommlib.remote_short(rom, "switch", dict(rommlib.DEFAULT_CONFIG), [3]) == "G [v2].nsp isn't on the box"
+    done = FakeJob(J.DONE)
+    done.warn, done.message = "", ""
+    assert rommlib.remote_short(rom, "switch", dict(rommlib.DEFAULT_CONFIG), [3], done) == "G [v2].nsp isn't on the box"
+    assert rommlib.remote_unasked(rom, "switch", dict(rommlib.DEFAULT_CONFIG), [3], done) is True
+    assert rommlib.remote_unasked(rom, "switch", dict(rommlib.DEFAULT_CONFIG), [3], None) is True
+    assert rommlib.remote_unasked(rom, "switch", dict(rommlib.DEFAULT_CONFIG), [3], FakeJob(J.FAILED)) is False
+    assert rommlib.remote_unasked(rom, "switch", dict(rommlib.DEFAULT_CONFIG), [3], FakeJob(J.CANCELLED)) is False
+    lost = dict(rom, files=rom["files"][:1], _lost_extras=[up])
+    assert rommlib.remote_unasked(lost, "switch", dict(rommlib.DEFAULT_CONFIG), [3], done) is False     # it can't come
 
 
 def test_a_game_romm_no_longer_has_is_told_as_failed(app, rb, romm):

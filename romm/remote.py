@@ -84,8 +84,21 @@ def remote_short(rom, system, cfg, ids, job=None):
         return _i18n.tr("RomM has no file for %s any more (missing from its library)") % gone["file_name"]
     if job is not None and job.state == job.CANCELLED:
         return _i18n.tr("Cancelled on the box")
+    # (what its download said of it; with none that says anything, what is so: no download failed)
     return (job is not None and (getattr(job, "warn", "") or (job.state == job.FAILED and job.message))) \
-        or _i18n.tr("The download failed")
+        or _i18n.tr("%s isn't on the box") % missing[0]["file_name"]
+
+
+def remote_unasked(rom, system, cfg, ids, job=None):
+    """The update or DLC files a request names aren't here, and no download was ever asked for them:
+    the game was already downloading when the request came (remote_first's "adopt"), as the game
+    alone, and that download ended well (job: the game's latest, None when it's no longer listed).
+    True: fetching them by themselves is what's left to do. Never for one RomM has lost, nor after a
+    download that failed, was cancelled or said what it couldn't get (remote_short has the reason)."""
+    named, lost = remote_named(rom, system, cfg, ids)
+    missing = _extras.extras_missing(rom, named, system) if named else []
+    return bool(missing) and not any(f["id"] in lost for f in missing) and \
+        (job is None or (job.state == job.DONE and not getattr(job, "warn", "")))
 
 
 def new_device_uid():
@@ -212,6 +225,7 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
     new, reports, cancels, gone = remote_plan(taken, records, dl.job_for, lib.is_installed)
     if new and hold and hold():
         new = []
+    asked = False
     for i, (rid, status, _why) in enumerate(reports):
         rec = records[rid]
         if status != "done" or not rec.get("files"):
@@ -221,7 +235,16 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
             reports[i] = None                              # they wait to be installed: not ended yet
             continue
         try:
-            short = remote_short(api.rom(rec["rom"]["id"]), rec["system"], dl.cfg, rec["files"], dl.job_for(rec["rom"]["id"]))
+            now, j = api.rom(rec["rom"]["id"]), dl.job_for(rec["rom"]["id"])
+            short = remote_short(now, rec["system"], dl.cfg, rec["files"], j)
+            if short and not rec.get("asked") and remote_unasked(now, rec["system"], dl.cfg, rec["files"], j):
+                # the game was downloading already when RomM sent it, as the game alone: its update
+                # and DLC are fetched by themselves now, once, as for a game that was here already
+                reports[i] = None                          # not ended yet
+                if not (hold and hold()):                  # (a game is being played: next round)
+                    dl.enqueue(dict(now, _extras="only"), rec["system"])
+                    rec["asked"] = asked = True
+                continue
         except _core.RommError as e:
             if _core.http_status(e) != 404:                # (gone from RomM since: the game is here, that's all there is)
                 _core.log("remote installs: %s" % e)       # looked at again next round
@@ -230,6 +253,8 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
         if short:
             reports[i] = (rid, "failed", short)
     reports = [r for r in reports if r]
+    if asked:
+        remote_save(records)
     for rid, j in cancels:
         dl.cancel_job(j)
         events.append(("cancelled", j))

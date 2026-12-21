@@ -106,7 +106,8 @@ failed with the reason the box gave.
 - A Switch or Xbox 360 game's update and DLC, and a PS4 `.zar` game's DLC,
   come along when RomM sends them with the game, and RomM hears "done" only
   once they are on the box too. Sent for a game that's already on the box,
-  they are fetched alone. When RomM has lost one of them from its disk
+  they are fetched alone; sent for a game the box is already downloading,
+  they are fetched alone once that download ends. When RomM has lost one of them from its disk
   (missing from its library), the request fails with that reason and nothing
   is downloaded.
 - A disc of a multi-disc game brings the whole game: the box downloads every
