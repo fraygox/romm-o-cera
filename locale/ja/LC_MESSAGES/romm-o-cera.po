@@ -535,7 +535,7 @@ msgstr[0] "RomMで保持中の{n:,}個のコレクションに追加: {games}を
 msgid "All discs are already on this box"
 msgstr "すべてのディスクが既に本体にあります"
 
-#: rbui/app.py rbui/modals.py rbui/screens/about.py rbui/screens/base.py rbui/screens/box.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/devicepair.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/gamebrowse.py rbui/screens/gamenight.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/platforms.py rbui/screens/search.py rbui/screens/settings.py rbui/screens/space.py rbui/screens/themes.py rbui/screens/unseen.py rbui/screens/viewer.py rbui/screens/welcome.py
+#: rbui/app.py rbui/modals.py rbui/screens/about.py rbui/screens/base.py rbui/screens/box.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/devicepair.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/gamebrowse.py rbui/screens/gamenight.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/platforms.py rbui/screens/reader.py rbui/screens/search.py rbui/screens/settings.py rbui/screens/space.py rbui/screens/themes.py rbui/screens/unseen.py rbui/screens/viewer.py rbui/screens/welcome.py
 msgid "Back"
 msgstr "戻る"
 
@@ -731,6 +731,10 @@ msgstr "終了"
 #: rbui/app.py
 msgid "Quit %s?"
 msgstr "%sを終了しますか？"
+
+#: rbui/app.py
+msgid "Ready, with your save from RomM: %s"
+msgstr "プレイ可能、RomMのセーブ付き: %s"
 
 #: rbui/app.py
 msgid "Ready: %s"
@@ -3161,7 +3165,7 @@ msgstr "リストの準備ができました — コレクションでもう一�
 msgid "Listing %s…"
 msgstr "%sの一覧を取得中…"
 
-#: rbui/screens/collection.py rbui/screens/gamebrowse.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py
+#: rbui/screens/collection.py rbui/screens/gamebrowse.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/reader.py
 msgid "Loading…"
 msgstr "読み込み中…"
 
@@ -4379,6 +4383,10 @@ msgstr "空き待ち"
 msgid "waits its turn"
 msgstr "順番待ち"
 
+#: rbui/screens/downloads.py
+msgid "with your save from RomM"
+msgstr "RomMのセーブ付き"
+
 #: rbui/screens/game.py rbui/screens/installed.py
 msgid "%(n)d · %(points)d points"
 msgstr "%(n)d · %(points)dポイント"
@@ -4550,7 +4558,8 @@ msgstr ""
 "スマホで\n"
 "RomMで開く"
 
-#: rbui/screens/game.py
+#. in the walkthrough reader: left/right turns a page of text
+#: rbui/screens/game.py rbui/screens/reader.py
 msgid "Page"
 msgstr "ページ"
 
@@ -4574,6 +4583,11 @@ msgstr "前 / 次のゲーム"
 #: rbui/screens/game.py
 msgid "Rating"
 msgstr "評価"
+
+#. a game's Actions: its walkthrough (a text guide kept in RomM), read here in the app
+#: rbui/screens/game.py
+msgid "Read walkthrough"
+msgstr "攻略ガイドを読む"
 
 #: rbui/screens/game.py rbui/screens/games.py
 msgid "Region"
@@ -4746,6 +4760,11 @@ msgstr "{archive}内の{format}"
 msgid "{n:,} screenshot, full screen"
 msgid_plural "{n:,} screenshots, full screen"
 msgstr[0] "スクリーンショット {n:,} 枚、全画面で表示"
+
+#: rbui/screens/game.py
+msgid "{n:,} walkthrough in RomM"
+msgid_plural "{n:,} walkthroughs in RomM"
+msgstr[0] "RomMに攻略ガイド{n:,}件"
 
 #: rbui/screens/game.py
 msgid "{names} and {n:,} more"
@@ -4963,6 +4982,10 @@ msgstr "%d人以上"
 #: rbui/screens/games.py
 msgid "%s, every game."
 msgstr "%s、すべてのゲーム。"
+
+#: rbui/screens/games.py
+msgid "%s, one copy of each game."
+msgstr "%s、各ゲーム1つずつ。"
 
 #: rbui/screens/games.py
 msgid "%s, with this list's filters."
@@ -6343,6 +6366,24 @@ msgstr[0] "RomMに{n:,}本、ここの空き{free}"
 msgid "{n:,} game, {size} from RomM"
 msgid_plural "{n:,} games, {size} from RomM"
 msgstr[0] "{n:,}本、RomMから{size}"
+
+#. in the walkthrough reader: the shoulder buttons move ten pages at once
+#: rbui/screens/reader.py
+msgid "10 pages"
+msgstr "10ページ"
+
+#. beside a walkthrough's name: where you are in it
+#: rbui/screens/reader.py
+msgid "Page {n:,} of {total:,}"
+msgstr "{n:,} / {total:,} ページ"
+
+#: rbui/screens/reader.py
+msgid "This walkthrough is empty"
+msgstr "この攻略ガイドは空です"
+
+#: rbui/screens/reader.py
+msgid "Walkthrough"
+msgstr "攻略ガイド"
 
 #: rbui/screens/search.py
 msgid "Couldn't search: %s"
@@ -9075,12 +9116,24 @@ msgid "A Switch game downloaded as one of many (a list, a collection, Backlog, a
 msgstr "まとめてダウンロードするSwitchのゲーム（リスト、コレクション、積みゲー、本体に保持したコレクション）は、最新のアップデートとDLCも一緒に入手します。ゲーム本体より大きいこともあります。オフにするとゲームだけを入手し、後からゲームのアクションの「アップデートとDLCを取得」で入手できます。"
 
 #: romm/config.py
+msgid "A downloaded game with no save on this box gets your newest save for it from RomM. Only NES, SNES, Game Boy, Color, Advance and Mega Drive games, and only a save made by the emulator this box plays them with. A save or save state already here is never replaced."
+msgstr "ダウンロードしたゲームのセーブが本体にない場合、RomMにある最新のセーブを取得します。対象はNES、SNES、ゲームボーイ、カラー、アドバンス、メガドライブのゲームのみで、本体がそのゲームに使うエミュレーターで作られたセーブに限ります。すでにあるセーブやステートセーブは置き換えません。"
+
+#: romm/config.py
+msgid "A game RomM has in several regions or versions shows once in a platform's list and in search: the copy on this box, else the one RomM's region order picks. The others are on its page. Collections and On this box list every copy."
+msgstr "RomMに複数のリージョンやバージョンがあるゲームは、プラットフォームの一覧と検索で1つだけ表示されます。本体内のコピー、なければRomMのリージョン順で選ばれたものです。ほかはゲームのページにあります。コレクションと本体内ではすべてのコピーを表示します。"
+
+#: romm/config.py
 msgid "A game sent from RomM arrives by itself"
 msgstr "RomMから送ったゲームが自動で届きます"
 
 #: romm/config.py
 msgid "A game sent from RomM starts in seconds"
 msgstr "RomMから送ったゲームは数秒で開始します"
+
+#: romm/config.py
+msgid "A game's regions and versions show once"
+msgstr "ゲームのリージョンとバージョンを1つにまとめる"
 
 #: romm/config.py
 msgid "A popup in EmulationStation when background downloads finish."
@@ -9113,6 +9166,10 @@ msgstr "ダウンロード完了ごと。問題は常に表示"
 #: romm/config.py
 msgid "Azahar installs them as they arrive"
 msgstr "届いたらAzaharがインストールします"
+
+#: romm/config.py
+msgid "Bring my save from RomM"
+msgstr "RomMから自分のセーブを取得"
 
 #: romm/config.py
 msgid "Brings each game's PDF manual from RomM; it opens from the game's menu in EmulationStation."
@@ -9287,6 +9344,10 @@ msgid "Follows a PlayStation, Xbox or Nintendo pad"
 msgstr "PlayStation、Xbox、Nintendoのパッドに合わせる"
 
 #: romm/config.py
+msgid "For a downloaded game with no save here"
+msgstr "セーブがないダウンロード済みゲーム向け"
+
+#: romm/config.py
 msgid "Frame counter"
 msgstr "フレームカウンター"
 
@@ -9459,6 +9520,10 @@ msgstr "自己署名証明書の場合のみオフ"
 #: romm/config.py
 msgid "Once a day, asks GitHub whether a newer version is out; the request says nothing about you. Off, Updates still checks when you select it."
 msgstr "1日1回、GitHubに新しいバージョンがあるか問い合わせます。リクエストにあなたの情報は含まれません。オフでも、アップデートを選ぶと確認します。"
+
+#: romm/config.py
+msgid "One entry per game"
+msgstr "1ゲーム1項目"
 
 #: romm/config.py
 msgid "Only download in this window (e.g. overnight)"

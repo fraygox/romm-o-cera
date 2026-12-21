@@ -545,7 +545,7 @@ msgstr[1] ""
 msgid "All discs are already on this box"
 msgstr ""
 
-#: rbui/app.py rbui/modals.py rbui/screens/about.py rbui/screens/base.py rbui/screens/box.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/devicepair.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/gamebrowse.py rbui/screens/gamenight.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/platforms.py rbui/screens/search.py rbui/screens/settings.py rbui/screens/space.py rbui/screens/themes.py rbui/screens/unseen.py rbui/screens/viewer.py rbui/screens/welcome.py
+#: rbui/app.py rbui/modals.py rbui/screens/about.py rbui/screens/base.py rbui/screens/box.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/devicepair.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/gamebrowse.py rbui/screens/gamenight.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/platforms.py rbui/screens/reader.py rbui/screens/search.py rbui/screens/settings.py rbui/screens/space.py rbui/screens/themes.py rbui/screens/unseen.py rbui/screens/viewer.py rbui/screens/welcome.py
 msgid "Back"
 msgstr ""
 
@@ -745,6 +745,10 @@ msgstr ""
 
 #: rbui/app.py
 msgid "Quit %s?"
+msgstr ""
+
+#: rbui/app.py
+msgid "Ready, with your save from RomM: %s"
 msgstr ""
 
 #: rbui/app.py
@@ -3274,7 +3278,7 @@ msgstr ""
 msgid "Listing %s…"
 msgstr ""
 
-#: rbui/screens/collection.py rbui/screens/gamebrowse.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py
+#: rbui/screens/collection.py rbui/screens/gamebrowse.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/reader.py
 msgid "Loading…"
 msgstr ""
 
@@ -4534,6 +4538,10 @@ msgstr ""
 msgid "waits its turn"
 msgstr ""
 
+#: rbui/screens/downloads.py
+msgid "with your save from RomM"
+msgstr ""
+
 #: rbui/screens/game.py rbui/screens/installed.py
 msgid "%(n)d · %(points)d points"
 msgstr ""
@@ -4708,7 +4716,8 @@ msgid ""
 "on your phone"
 msgstr ""
 
-#: rbui/screens/game.py
+#. in the walkthrough reader: left/right turns a page of text
+#: rbui/screens/game.py rbui/screens/reader.py
 msgid "Page"
 msgstr ""
 
@@ -4731,6 +4740,11 @@ msgstr ""
 
 #: rbui/screens/game.py
 msgid "Rating"
+msgstr ""
+
+#. a game's Actions: its walkthrough (a text guide kept in RomM), read here in the app
+#: rbui/screens/game.py
+msgid "Read walkthrough"
 msgstr ""
 
 #: rbui/screens/game.py rbui/screens/games.py
@@ -4907,6 +4921,12 @@ msgstr ""
 #: rbui/screens/game.py
 msgid "{n:,} screenshot, full screen"
 msgid_plural "{n:,} screenshots, full screen"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rbui/screens/game.py
+msgid "{n:,} walkthrough in RomM"
+msgid_plural "{n:,} walkthroughs in RomM"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -5134,6 +5154,10 @@ msgstr ""
 
 #: rbui/screens/games.py
 msgid "%s, every game."
+msgstr ""
+
+#: rbui/screens/games.py
+msgid "%s, one copy of each game."
 msgstr ""
 
 #: rbui/screens/games.py
@@ -6545,6 +6569,24 @@ msgid "{n:,} game, {size} from RomM"
 msgid_plural "{n:,} games, {size} from RomM"
 msgstr[0] ""
 msgstr[1] ""
+
+#. in the walkthrough reader: the shoulder buttons move ten pages at once
+#: rbui/screens/reader.py
+msgid "10 pages"
+msgstr ""
+
+#. beside a walkthrough's name: where you are in it
+#: rbui/screens/reader.py
+msgid "Page {n:,} of {total:,}"
+msgstr ""
+
+#: rbui/screens/reader.py
+msgid "This walkthrough is empty"
+msgstr ""
+
+#: rbui/screens/reader.py
+msgid "Walkthrough"
+msgstr ""
 
 #: rbui/screens/search.py
 msgid "Couldn't search: %s"
@@ -9319,11 +9361,23 @@ msgid "A Switch game downloaded as one of many (a list, a collection, Backlog, a
 msgstr ""
 
 #: romm/config.py
+msgid "A downloaded game with no save on this box gets your newest save for it from RomM. Only NES, SNES, Game Boy, Color, Advance and Mega Drive games, and only a save made by the emulator this box plays them with. A save or save state already here is never replaced."
+msgstr ""
+
+#: romm/config.py
+msgid "A game RomM has in several regions or versions shows once in a platform's list and in search: the copy on this box, else the one RomM's region order picks. The others are on its page. Collections and On this box list every copy."
+msgstr ""
+
+#: romm/config.py
 msgid "A game sent from RomM arrives by itself"
 msgstr ""
 
 #: romm/config.py
 msgid "A game sent from RomM starts in seconds"
+msgstr ""
+
+#: romm/config.py
+msgid "A game's regions and versions show once"
 msgstr ""
 
 #: romm/config.py
@@ -9356,6 +9410,10 @@ msgstr ""
 
 #: romm/config.py
 msgid "Azahar installs them as they arrive"
+msgstr ""
+
+#: romm/config.py
+msgid "Bring my save from RomM"
 msgstr ""
 
 #: romm/config.py
@@ -9531,6 +9589,10 @@ msgid "Follows a PlayStation, Xbox or Nintendo pad"
 msgstr ""
 
 #: romm/config.py
+msgid "For a downloaded game with no save here"
+msgstr ""
+
+#: romm/config.py
 msgid "Frame counter"
 msgstr ""
 
@@ -9702,6 +9764,10 @@ msgstr ""
 
 #: romm/config.py
 msgid "Once a day, asks GitHub whether a newer version is out; the request says nothing about you. Off, Updates still checks when you select it."
+msgstr ""
+
+#: romm/config.py
+msgid "One entry per game"
 msgstr ""
 
 #: romm/config.py

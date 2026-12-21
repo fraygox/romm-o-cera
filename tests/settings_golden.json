@@ -1939,6 +1939,69 @@
    ],
    "wake": 0
   },
+  "bare/defaults/onepergame/left": {
+   "bg": 0,
+   "cfg": {
+    "one_per_game": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/onepergame/ok": {
+   "bg": 0,
+   "cfg": {
+    "one_per_game": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/onepergame/right": {
+   "bg": 0,
+   "cfg": {
+    "one_per_game": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
   "bare/defaults/overlap/left": {
    "bg": 0,
    "cfg": {
@@ -2825,6 +2888,69 @@
    "sfx": [],
    "sfx_level": [],
    "toasts": [],
+   "wake": 0
+  },
+  "bare/defaults/restoresaves/left": {
+   "bg": 0,
+   "cfg": {
+    "restore_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/restoresaves/ok": {
+   "bg": 0,
+   "cfg": {
+    "restore_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/restoresaves/right": {
+   "bg": 0,
+   "cfg": {
+    "restore_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
    "wake": 0
   },
   "bare/defaults/rollback/left": {
@@ -5772,6 +5898,54 @@
    "toasts": [],
    "wake": 0
   },
+  "full/changed/onepergame/left": {
+   "bg": 0,
+   "cfg": {
+    "one_per_game": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/onepergame/ok": {
+   "bg": 0,
+   "cfg": {
+    "one_per_game": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/onepergame/right": {
+   "bg": 0,
+   "cfg": {
+    "one_per_game": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/changed/overlap/left": {
    "bg": 0,
    "cfg": {
@@ -6499,6 +6673,54 @@
    "pushed": [],
    "reconnect": false,
    "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/restoresaves/left": {
+   "bg": 0,
+   "cfg": {
+    "restore_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/restoresaves/ok": {
+   "bg": 0,
+   "cfg": {
+    "restore_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/restoresaves/right": {
+   "bg": 0,
+   "cfg": {
+    "restore_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
    "toasts": [],
@@ -9205,6 +9427,54 @@
    "toasts": [],
    "wake": 0
   },
+  "full/defaults/onepergame/left": {
+   "bg": 0,
+   "cfg": {
+    "one_per_game": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/onepergame/ok": {
+   "bg": 0,
+   "cfg": {
+    "one_per_game": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/onepergame/right": {
+   "bg": 0,
+   "cfg": {
+    "one_per_game": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/defaults/overlap/left": {
    "bg": 0,
    "cfg": {
@@ -9953,6 +10223,54 @@
    "pushed": [],
    "reconnect": false,
    "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/restoresaves/left": {
+   "bg": 0,
+   "cfg": {
+    "restore_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/restoresaves/ok": {
+   "bg": 0,
+   "cfg": {
+    "restore_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/restoresaves/right": {
+   "bg": 0,
+   "cfg": {
+    "restore_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
    "toasts": [],
@@ -12573,6 +12891,51 @@
    "toasts": [],
    "wake": 0
   },
+  "full/odd/onepergame/left": {
+   "bg": 0,
+   "cfg": {
+    "one_per_game": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/onepergame/ok": {
+   "bg": 0,
+   "cfg": {
+    "one_per_game": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/onepergame/right": {
+   "bg": 0,
+   "cfg": {
+    "one_per_game": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/odd/overlap/left": {
    "bg": 0,
    "cfg": {
@@ -13271,6 +13634,51 @@
   "full/odd/resetcfg/right": {
    "bg": 0,
    "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/restoresaves/left": {
+   "bg": 0,
+   "cfg": {
+    "restore_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/restoresaves/ok": {
+   "bg": 0,
+   "cfg": {
+    "restore_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/restoresaves/right": {
+   "bg": 0,
+   "cfg": {
+    "restore_saves": false
+   },
    "gone": [],
    "modal": null,
    "prune": [],
@@ -15919,6 +16327,54 @@
    "toasts": [],
    "wake": 0
   },
+  "tools/changed/onepergame/left": {
+   "bg": 0,
+   "cfg": {
+    "one_per_game": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/onepergame/ok": {
+   "bg": 0,
+   "cfg": {
+    "one_per_game": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/onepergame/right": {
+   "bg": 0,
+   "cfg": {
+    "one_per_game": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "tools/changed/overlap/left": {
    "bg": 0,
    "cfg": {
@@ -16658,6 +17114,54 @@
    "pushed": [],
    "reconnect": false,
    "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/restoresaves/left": {
+   "bg": 0,
+   "cfg": {
+    "restore_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/restoresaves/ok": {
+   "bg": 0,
+   "cfg": {
+    "restore_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/restoresaves/right": {
+   "bg": 0,
+   "cfg": {
+    "restore_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
    "toasts": [],
@@ -19388,6 +19892,54 @@
    "toasts": [],
    "wake": 0
   },
+  "tools/defaults/onepergame/left": {
+   "bg": 0,
+   "cfg": {
+    "one_per_game": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/onepergame/ok": {
+   "bg": 0,
+   "cfg": {
+    "one_per_game": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/onepergame/right": {
+   "bg": 0,
+   "cfg": {
+    "one_per_game": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "tools/defaults/overlap/left": {
    "bg": 0,
    "cfg": {
@@ -20148,6 +20700,54 @@
    "pushed": [],
    "reconnect": false,
    "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/restoresaves/left": {
+   "bg": 0,
+   "cfg": {
+    "restore_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/restoresaves/ok": {
+   "bg": 0,
+   "cfg": {
+    "restore_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/restoresaves/right": {
+   "bg": 0,
+   "cfg": {
+    "restore_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
    "toasts": [],
@@ -21387,6 +21987,7 @@
   "notify": "A popup in EmulationStation when background downloads finish.",
   "notifyapp": "A popup in RomM-o-Cera as each download finishes. Off, Activity and the top bar still show how downloads are going, and a download that fails or needs you still says so.",
   "nszblock": "Eden can't start a solid-compressed .nsz or .xcz. This rewrites it block-compressed (about 15% bigger), which Eden plays. Lossless, no keys needed; checked before the original is replaced.",
+  "onepergame": "A game RomM has in several regions or versions shows once in a platform's list and in search: the copy on this box, else the one RomM's region order picks. The others are on its page. Collections and On this box list every copy.",
   "overlap": "The next game downloads while one unpacks. Turn it off on slow storage (SD cards, USB sticks).",
   "pair": "Sign in without typing the token: in RomM open Profile, Client API Tokens, press Pair device, and type the 8-character code here within a minute. Give each box its own token.",
   "pairqr": "Sign in without typing anything: the box shows a code, you scan it with your phone, sign in to RomM and approve. RomM gives this box a token of its own, and can then send games to it from its web page. It needs RomM 5.4 or newer.",
@@ -21402,6 +22003,7 @@
   "remoteinstall": "In RomM's web page, a game's menu can send it to this box: it downloads here as if you had picked it, and RomM hears how it went. It needs the box paired with a code to scan (Pair by scanning a code).",
   "remotepush": "The box keeps one connection open to RomM, and RomM says at once when a game is sent to it. The box does the calling: nothing connects to it. Off, or when that connection can't be kept, the box asks RomM every 30 seconds instead. It needs Install from RomM's web page.",
   "resetcfg": "Puts every setting back to its default, server and token included. The old file is kept as config.json.bad-…, so nothing is lost.",
+  "restoresaves": "A downloaded game with no save on this box gets your newest save for it from RomM. Only NES, SNES, Game Boy, Color, Advance and Mega Drive games, and only a save made by the emulator this box plays them with. A save or save state already here is never replaced.",
   "rollback": "Swaps the previous version back in and restarts the app. The current one is kept, so this can be undone too.",
   "rvz": "Turns GameCube, Wii and Triforce images into RVZ, usually 30-60% smaller and lossless; the original is deleted once the copy is verified. Downloads dolphin-tool (about 8 MB) once.",
   "sounds": "The clicks as you move around and press buttons: On, Quiet or Off. Popup sounds, below, has the chimes.",
@@ -21856,6 +22458,20 @@
     "Back"
    ]
   ],
+  "onepergame": [
+   [
+    "A",
+    "Change"
+   ],
+   [
+    "LEFT RIGHT",
+    "Choose"
+   ],
+   [
+    "B",
+    "Back"
+   ]
+  ],
   "overlap": [
    [
     "A",
@@ -22044,6 +22660,20 @@
    [
     "A",
     "Select"
+   ],
+   [
+    "B",
+    "Back"
+   ]
+  ],
+  "restoresaves": [
+   [
+    "A",
+    "Change"
+   ],
+   [
+    "LEFT RIGHT",
+    "Choose"
    ],
    [
     "B",
@@ -22534,6 +23164,12 @@
     "PSN games, updates and DLC, through RPCS3"
    ],
    [
+    "restoresaves",
+    "Bring my save from RomM",
+    "On",
+    "For a downloaded game with no save here"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -22712,6 +23348,12 @@
     "Game lists look",
     "List",
     "Rows, compact rows or covers"
+   ],
+   [
+    "onepergame",
+    "One entry per game",
+    "On",
+    "A game's regions and versions show once"
    ],
    [
     "ratings",
@@ -23022,6 +23664,12 @@
     "PSN games, updates and DLC, through RPCS3"
    ],
    [
+    "restoresaves",
+    "Bring my save from RomM",
+    "On",
+    "For a downloaded game with no save here"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -23200,6 +23848,12 @@
     "Game lists look",
     "List",
     "Rows, compact rows or covers"
+   ],
+   [
+    "onepergame",
+    "One entry per game",
+    "On",
+    "A game's regions and versions show once"
    ],
    [
     "ratings",
@@ -23510,6 +24164,12 @@
     "PSN games, updates and DLC, through RPCS3"
    ],
    [
+    "restoresaves",
+    "Bring my save from RomM",
+    "On",
+    "For a downloaded game with no save here"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -23688,6 +24348,12 @@
     "Game lists look",
     "List",
     "Rows, compact rows or covers"
+   ],
+   [
+    "onepergame",
+    "One entry per game",
+    "On",
+    "A game's regions and versions show once"
    ],
    [
     "ratings",
@@ -23998,6 +24664,12 @@
     "PSN games, updates and DLC, through RPCS3"
    ],
    [
+    "restoresaves",
+    "Bring my save from RomM",
+    "On",
+    "For a downloaded game with no save here"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -24176,6 +24848,12 @@
     "Game lists look",
     "List",
     "Rows, compact rows or covers"
+   ],
+   [
+    "onepergame",
+    "One entry per game",
+    "On",
+    "A game's regions and versions show once"
    ],
    [
     "ratings",
@@ -24480,6 +25158,12 @@
     "PSN games, updates and DLC, through RPCS3"
    ],
    [
+    "restoresaves",
+    "Bring my save from RomM",
+    "On",
+    "For a downloaded game with no save here"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -24658,6 +25342,12 @@
     "Game lists look",
     "List",
     "Rows, compact rows or covers"
+   ],
+   [
+    "onepergame",
+    "One entry per game",
+    "On",
+    "A game's regions and versions show once"
    ],
    [
     "ratings",
@@ -24962,6 +25652,12 @@
     "PSN games, updates and DLC, through RPCS3"
    ],
    [
+    "restoresaves",
+    "Bring my save from RomM",
+    "On",
+    "For a downloaded game with no save here"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -25140,6 +25836,12 @@
     "Game lists look",
     "List",
     "Rows, compact rows or covers"
+   ],
+   [
+    "onepergame",
+    "One entry per game",
+    "On",
+    "A game's regions and versions show once"
    ],
    [
     "ratings",
@@ -25444,6 +26146,12 @@
     "PSN games, updates and DLC, through RPCS3"
    ],
    [
+    "restoresaves",
+    "Bring my save from RomM",
+    "On",
+    "For a downloaded game with no save here"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -25622,6 +26330,12 @@
     "Game lists look",
     "List",
     "Rows, compact rows or covers"
+   ],
+   [
+    "onepergame",
+    "One entry per game",
+    "On",
+    "A game's regions and versions show once"
    ],
    [
     "ratings",
@@ -25926,6 +26640,12 @@
     "PSN games, updates and DLC, through RPCS3"
    ],
    [
+    "restoresaves",
+    "Bring my save from RomM",
+    "On",
+    "For a downloaded game with no save here"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -26104,6 +26824,12 @@
     "Game lists look",
     "List",
     "Rows, compact rows or covers"
+   ],
+   [
+    "onepergame",
+    "One entry per game",
+    "On",
+    "A game's regions and versions show once"
    ],
    [
     "ratings",

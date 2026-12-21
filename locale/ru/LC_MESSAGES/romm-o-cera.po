@@ -559,7 +559,7 @@ msgstr[2] "Добавлено в RomM в {n:,} хранимых коллекци
 msgid "All discs are already on this box"
 msgstr "Все диски уже на приставке"
 
-#: rbui/app.py rbui/modals.py rbui/screens/about.py rbui/screens/base.py rbui/screens/box.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/devicepair.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/gamebrowse.py rbui/screens/gamenight.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/platforms.py rbui/screens/search.py rbui/screens/settings.py rbui/screens/space.py rbui/screens/themes.py rbui/screens/unseen.py rbui/screens/viewer.py rbui/screens/welcome.py
+#: rbui/app.py rbui/modals.py rbui/screens/about.py rbui/screens/base.py rbui/screens/box.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/devicepair.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/gamebrowse.py rbui/screens/gamenight.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/platforms.py rbui/screens/reader.py rbui/screens/search.py rbui/screens/settings.py rbui/screens/space.py rbui/screens/themes.py rbui/screens/unseen.py rbui/screens/viewer.py rbui/screens/welcome.py
 msgid "Back"
 msgstr "Назад"
 
@@ -765,6 +765,10 @@ msgstr "Выйти"
 #: rbui/app.py
 msgid "Quit %s?"
 msgstr "Выйти из %s?"
+
+#: rbui/app.py
+msgid "Ready, with your save from RomM: %s"
+msgstr "Готово, с вашим сохранением из RomM: %s"
 
 #: rbui/app.py
 msgid "Ready: %s"
@@ -3391,7 +3395,7 @@ msgstr "Список готов — нажмите {X} на коллекции �
 msgid "Listing %s…"
 msgstr "Составляется список: %s…"
 
-#: rbui/screens/collection.py rbui/screens/gamebrowse.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py
+#: rbui/screens/collection.py rbui/screens/gamebrowse.py rbui/screens/home.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/reader.py
 msgid "Loading…"
 msgstr "Загрузка…"
 
@@ -4693,6 +4697,10 @@ msgstr "ждёт места"
 msgid "waits its turn"
 msgstr "ждёт своей очереди"
 
+#: rbui/screens/downloads.py
+msgid "with your save from RomM"
+msgstr "с вашим сохранением из RomM"
+
 #: rbui/screens/game.py rbui/screens/installed.py
 msgid "%(n)d · %(points)d points"
 msgstr "%(n)d · очков: %(points)d"
@@ -4874,7 +4882,8 @@ msgstr ""
 "Откройте в RomM\n"
 "на телефоне"
 
-#: rbui/screens/game.py
+#. in the walkthrough reader: left/right turns a page of text
+#: rbui/screens/game.py rbui/screens/reader.py
 msgid "Page"
 msgstr "Страница"
 
@@ -4898,6 +4907,11 @@ msgstr "Предыдущая / следующая игра"
 #: rbui/screens/game.py
 msgid "Rating"
 msgstr "Оценка"
+
+#. a game's Actions: its walkthrough (a text guide kept in RomM), read here in the app
+#: rbui/screens/game.py
+msgid "Read walkthrough"
+msgstr "Читать прохождение"
 
 #: rbui/screens/game.py rbui/screens/games.py
 msgid "Region"
@@ -5080,6 +5094,13 @@ msgid_plural "{n:,} screenshots, full screen"
 msgstr[0] "{n:,} скриншот, во весь экран"
 msgstr[1] "{n:,} скриншота, во весь экран"
 msgstr[2] "{n:,} скриншотов, во весь экран"
+
+#: rbui/screens/game.py
+msgid "{n:,} walkthrough in RomM"
+msgid_plural "{n:,} walkthroughs in RomM"
+msgstr[0] "{n:,} прохождение в RomM"
+msgstr[1] "{n:,} прохождения в RomM"
+msgstr[2] "{n:,} прохождений в RomM"
 
 #: rbui/screens/game.py
 msgid "{names} and {n:,} more"
@@ -5315,6 +5336,10 @@ msgstr "%d+ игроков"
 #: rbui/screens/games.py
 msgid "%s, every game."
 msgstr "%s, все игры."
+
+#: rbui/screens/games.py
+msgid "%s, one copy of each game."
+msgstr "%s, по одной копии каждой игры."
 
 #: rbui/screens/games.py
 msgid "%s, with this list's filters."
@@ -6755,6 +6780,24 @@ msgid_plural "{n:,} games, {size} from RomM"
 msgstr[0] "{n:,} игра, {size} из RomM"
 msgstr[1] "{n:,} игры, {size} из RomM"
 msgstr[2] "{n:,} игр, {size} из RomM"
+
+#. in the walkthrough reader: the shoulder buttons move ten pages at once
+#: rbui/screens/reader.py
+msgid "10 pages"
+msgstr "10 страниц"
+
+#. beside a walkthrough's name: where you are in it
+#: rbui/screens/reader.py
+msgid "Page {n:,} of {total:,}"
+msgstr "Страница {n:,} из {total:,}"
+
+#: rbui/screens/reader.py
+msgid "This walkthrough is empty"
+msgstr "Это прохождение пустое"
+
+#: rbui/screens/reader.py
+msgid "Walkthrough"
+msgstr "Прохождение"
 
 #: rbui/screens/search.py
 msgid "Couldn't search: %s"
@@ -9571,12 +9614,24 @@ msgid "A Switch game downloaded as one of many (a list, a collection, Backlog, a
 msgstr "Игра для Switch, загружаемая вместе с другими (список, коллекция, Бэклог, хранимая коллекция), получает последнее обновление и DLC; они могут быть больше самой игры. Выключено: загружаются только игры. Пункт «Получить обновление и DLC» в Действиях игры загрузит их позже."
 
 #: romm/config.py
+msgid "A downloaded game with no save on this box gets your newest save for it from RomM. Only NES, SNES, Game Boy, Color, Advance and Mega Drive games, and only a save made by the emulator this box plays them with. A save or save state already here is never replaced."
+msgstr "Скачанная игра, у которой на приставке нет сохранения, получает ваше самое новое сохранение из RomM. Только игры для NES, SNES, Game Boy, Color, Advance и Mega Drive и только сохранение, сделанное эмулятором, которым приставка их запускает. Сохранение или быстрое сохранение, которое уже есть, никогда не заменяется."
+
+#: romm/config.py
+msgid "A game RomM has in several regions or versions shows once in a platform's list and in search: the copy on this box, else the one RomM's region order picks. The others are on its page. Collections and On this box list every copy."
+msgstr "Игра, которая есть в RomM в нескольких регионах или версиях, показывается один раз в списке платформы и в поиске: копия на приставке, а если её нет, та, что выбирает порядок регионов RomM. Остальные — на её странице. Коллекции и На приставке показывают каждую копию."
+
+#: romm/config.py
 msgid "A game sent from RomM arrives by itself"
 msgstr "Игра, отправленная из RomM, приходит сама"
 
 #: romm/config.py
 msgid "A game sent from RomM starts in seconds"
 msgstr "Игра, отправленная из RomM, начинает загружаться за секунды"
+
+#: romm/config.py
+msgid "A game's regions and versions show once"
+msgstr "Регионы и версии игры показываются один раз"
 
 #: romm/config.py
 msgid "A popup in EmulationStation when background downloads finish."
@@ -9609,6 +9664,10 @@ msgstr "По мере завершения загрузок; проблемы п
 #: romm/config.py
 msgid "Azahar installs them as they arrive"
 msgstr "Azahar устанавливает их по мере поступления"
+
+#: romm/config.py
+msgid "Bring my save from RomM"
+msgstr "Брать моё сохранение из RomM"
 
 #: romm/config.py
 msgid "Brings each game's PDF manual from RomM; it opens from the game's menu in EmulationStation."
@@ -9783,6 +9842,10 @@ msgid "Follows a PlayStation, Xbox or Nintendo pad"
 msgstr "Следует за геймпадом PlayStation, Xbox или Nintendo"
 
 #: romm/config.py
+msgid "For a downloaded game with no save here"
+msgstr "Для скачанной игры без сохранения здесь"
+
+#: romm/config.py
 msgid "Frame counter"
 msgstr "Счётчик кадров"
 
@@ -9955,6 +10018,10 @@ msgstr "Выключайте только для самоподписанног�
 #: romm/config.py
 msgid "Once a day, asks GitHub whether a newer version is out; the request says nothing about you. Off, Updates still checks when you select it."
 msgstr "Раз в сутки спрашивает GitHub, не вышла ли новая версия; запрос ничего не сообщает о вас. Если выключено, «Обновления» всё равно проверят, когда вы их выберете."
+
+#: romm/config.py
+msgid "One entry per game"
+msgstr "Одна запись на игру"
 
 #: romm/config.py
 msgid "Only download in this window (e.g. overnight)"
