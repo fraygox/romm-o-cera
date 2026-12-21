@@ -6,13 +6,15 @@ on:
   push:
     tags: ["v*"]
 permissions:
-  contents: write
+  contents: read
 jobs:
   tests:
     uses: ./.github/workflows/tests.yml
   publish:
     needs: tests
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write          # only this job publishes the release
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ github.ref_name }}

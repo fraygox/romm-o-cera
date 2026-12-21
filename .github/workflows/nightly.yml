@@ -16,7 +16,7 @@ on:
         type: boolean
         default: false
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: nightly
   cancel-in-progress: true
@@ -46,6 +46,8 @@ jobs:
     needs: [check, tests]
     if: needs.check.outputs.build == 'true'
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write          # only this job publishes the release
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
