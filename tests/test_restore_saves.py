@@ -166,7 +166,12 @@ def test_bytes_that_arent_the_save_romm_lists_arent_written(box, lie):
 
 @pytest.mark.parametrize("conf", ["gba.core=vba-m", "gba.emulator=mgba", 'gba["%s"].core=gpsp', "gba.folder[\"/x\"].core=gpsp",
                                   "global.retroarch.savefile_directory=/userdata/elsewhere",
-                                  "gba.retroarch.sort_savefiles_enable=true"])
+                                  "gba.retroarch.sort_savefiles_enable=true",
+                                  "gba.retroarch.savefiles_in_content_dir=true",
+                                  "global.retroarch.sort_savefiles_by_content_enable=true",
+                                  'gba["%s"].retroarch.savefile_directory=/userdata/elsewhere',
+                                  'gba.folder["/x.y"].retroarch.savefile_directory=/userdata/elsewhere',
+                                  "global.retroarchcore.some_core_memcard1=shared"])
 def test_a_box_set_to_another_emulator_or_save_folder_gets_nothing(box, conf):
     os.makedirs(os.path.join(rommlib.USERDATA, "system"))
     with open(os.path.join(rommlib.USERDATA, "system", "batocera.conf"), "w") as f:
@@ -179,6 +184,21 @@ def test_the_boxs_own_choices_that_match_are_fine(box):
     os.makedirs(os.path.join(rommlib.USERDATA, "system"))
     with open(os.path.join(rommlib.USERDATA, "system", "batocera.conf"), "w") as f:
         f.write('snes.core=bsnes\ngba.emulator=libretro\ngba.core=mgba\ngba["Another Game.zip"].core=gpsp\ngba.videomode=auto\n')
+    box.add()
+    assert box.restore() == box.srm
+
+
+@pytest.mark.parametrize("conf", ["global.retroarch.savestate_auto_save=1", "global.retroarch.savestate_auto_load=1",
+                                  "gba.retroarch.savestate_directory=/userdata/elsewhere", "gba.retroarch.savestate_thumbnail_enable=true",
+                                  "snes.retroarch.savefile_directory=/userdata/elsewhere", "gbadvance.retroarch.savefile_directory=/x",
+                                  "global.retroarch.savefile_directory_backup=/x", "global.retroarch.video_driver=memcard",
+                                  'gba["A hack of %s"].core=gpsp', 'gba["%s.bak"].emulator=mame'])
+def test_a_setting_that_doesn_t_move_this_game_s_save_or_change_its_emulator_keeps_nothing_back(box, conf):
+    """Settings of the save states, another system's, another game's whose name has this one's in
+    it, and ones that only look like the settings that move the battery save."""
+    os.makedirs(os.path.join(rommlib.USERDATA, "system"))
+    with open(os.path.join(rommlib.USERDATA, "system", "batocera.conf"), "w") as f:
+        f.write((conf % box.cart["fs_name"] if "%s" in conf else conf) + "\n")
     box.add()
     assert box.restore() == box.srm
 

@@ -131,11 +131,18 @@ def emulator_elsewhere(system, emulator, core, game_name, conf=None):
         head, _, what = key.rpartition(".")
         if what in ("emulator", "core"):
             # the system's own choice, a folder's or this game's (gba.core, gba["Game.zip"].core)
-            mine = head == system or (head.startswith(system + "[") and game_name in head) \
-                or head.startswith(system + ".folder[")
+            mine = head in (system, '%s["%s"]' % (system, game_name)) or head.startswith(system + ".folder[")
             if mine and value.strip().lower() not in _NOT_SET and value.strip() != (emulator if what == "emulator" else core):
                 return "batocera.conf sets %s=%s" % (key, value)
     return None
+
+
+# RetroArch's own settings that say where a game's battery save is or what it's called (its
+# configuration.c: the folder, beside the content instead, a folder a core, a folder per content
+# folder). Its savestate_* settings (savestate_auto_save, savestate_directory...) are about
+# states and leave the battery save where it is.
+SAVE_PATH_SETTINGS = frozenset(("savefile_directory", "savefiles_in_content_dir", "sort_savefiles_enable",
+                                "sort_savefiles_by_content_enable"))
 
 
 def _why_not_this_box(system, game_name, conf=None):
@@ -147,9 +154,14 @@ def _why_not_this_box(system, game_name, conf=None):
     if why:
         return why
     for key in conf:
-        if ".retroarch.save" in key or ".retroarch.sort_save" in key or (".retroarchcore." in key and "memcard" in key):
-            if key.startswith(("global.", system + ".", system + "[")):
-                return "batocera.conf moves RetroArch's saves (%s)" % key
+        head, _, what = key.rpartition(".")
+        scope, _, kind = head.rpartition(".")
+        # global.retroarch.<setting>, <system>.retroarch.<setting>, and a game's or a folder's
+        # (<system>["<game>"]..., <system>.folder["<path>"]...): Batocera hands <setting> to
+        # RetroArch as it is, and a core's own option the same way under retroarchcore
+        moves = (kind == "retroarch" and what in SAVE_PATH_SETTINGS) or (kind == "retroarchcore" and "memcard" in what)
+        if moves and (scope in ("global", system) or scope.startswith((system + "[", system + ".folder["))):
+            return "batocera.conf moves RetroArch's saves (%s)" % key
     return None
 
 
