@@ -78,6 +78,26 @@ def test_files_romm_gave_new_ids_since_are_still_the_ones_it_set_out_for():
     assert still(rommlib.extras_want(t), {"files": older}, older) == ([], "Title [v32]")
 
 
+def test_an_older_wiiu_update_listed_again_beside_a_newer_one_is_not_a_lost_one():
+    """A download set out for a Wii U game's update v32. RomM scanned again: v32's files have new ids,
+    and a v48 is there too, which is the one the box takes. v32 was read as lost (only v48's title was
+    looked at) and v48 was dropped with it."""
+    top = "roms/wiiu/Game"
+
+    def title(first, name):
+        return [dict(_f(first + i, "update", os.path.basename(n)), full_path="%s/update/%s/%s" % (top, name, n))
+                for i, n in enumerate(("meta/meta.xml", "code/app.xml", "content/data.bin"))]
+    old, new = title(110, "Title [v32]"), title(120, "Title [v48]")
+    want = [{"id": 10, "name": "Title [v32]", "category": "update"}]
+    rom = {"id": 1, "full_path": top, "files": old + new}
+    files = rommlib._wiiu_files(rom, old + new)
+    assert {f["group"] for f in files} == {"update/Title [v48]"}                    # the newest alone, as ever
+    assert rommlib.extras_still(want, rom, files) == (files, None)
+    # really gone: said, and no other update in its place
+    gone = {"id": 1, "full_path": top, "files": new}
+    assert rommlib.extras_still(want, gone, rommlib._wiiu_files(gone, new)) == ([], "Title [v32]")
+
+
 def test_a_queued_download_never_takes_an_older_update_for_the_one_romm_lost(isolated, fast_mock_url, monkeypatch):
     api, d, rom = _game(isolated, fast_mock_url)
     newest = rommlib.romm_extra_files(rom, "switch")[0]

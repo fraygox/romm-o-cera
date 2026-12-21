@@ -289,10 +289,15 @@ def extras_still(want, rom, files):
     not a lost one); gone only when neither is."""
     if not isinstance(want, list):
         return files, None
-    have = {f.get("id") for f in rom.get("files") or [] if isinstance(f, dict)}
-    # (as extras_want names them: a file by its name, a Wii U title by its folder's)
-    named = {_extra_key(f.get("file_name"), f.get("category")) for f in rom.get("files") or [] if isinstance(f, dict)} \
-        | {_extra_key(os.path.basename(f["group"]), f["category"]) for f in files if f.get("group")}
+    listed = [f for f in rom.get("files") or [] if isinstance(f, dict)]
+    have = {f.get("id") for f in listed}
+    # (as extras_want names them: a file by its name, a Wii U title by its folder's. Every title RomM
+    # lists, not only the ones in `files`: that has the newest update alone, and an older one it set out
+    # for, listed under new ids beside a newer one, is still there, with the newer one coming for it)
+    titles = _wiiu_titles(rom, [dict(f, category=str(f.get("category")).lower()) for f in listed
+                                if str(f.get("category")).lower() in EXTRAS_CATEGORIES and f.get("file_name")])
+    named = {_extra_key(f.get("file_name"), f.get("category")) for f in listed} \
+        | {_extra_key(os.path.basename(f["group"]), f["category"]) for f in files + titles if f.get("group")}
     want = [w for w in want if isinstance(w, dict)]
     gone = [w for w in want if w.get("id") not in have and _extra_key(w.get("name"), w.get("category")) not in named]
     if not gone:
@@ -313,6 +318,17 @@ def _wiiu_files(rom, files):
     directly in update/ or dlc/). Anything else (a .wua, a note) is left in RomM. Of several update
     titles only the newest, when the name of each gives a version of its own; else all of them
     (install_wiiu installs the newest by the version inside each)."""
+    out = _wiiu_titles(rom, files)
+    ups = sorted({f["group"] for f in out if f["category"] == "update"})
+    named = [_n3ds_version(g.split("/", 1)[1] if "/" in g else "") for g in ups]
+    if len(ups) > 1 and None not in named and len(set(named)) == len(named):
+        newest = ups[named.index(max(named))]
+        out = [f for f in out if f["category"] != "update" or f["group"] == newest]
+    return out
+
+
+def _wiiu_titles(rom, files):
+    """_wiiu_files before the newest update is picked: the files of every title RomM lists."""
     top, out = (rom.get("full_path") or "").rstrip("/"), []
     for f in files:
         full = f.get("full_path") or ""
@@ -330,11 +346,6 @@ def _wiiu_files(rom, files):
             continue
         out.append(dict(f, rel=rel, group="/".join([f["category"]] + root)))
     out.sort(key=lambda f: (f["category"] != "update", [p.lower() for p in f["rel"]]))
-    ups = sorted({f["group"] for f in out if f["category"] == "update"})
-    named = [_n3ds_version(g.split("/", 1)[1] if "/" in g else "") for g in ups]
-    if len(ups) > 1 and None not in named and len(set(named)) == len(named):
-        newest = ups[named.index(max(named))]
-        out = [f for f in out if f["category"] != "update" or f["group"] == newest]
     return out
 
 
