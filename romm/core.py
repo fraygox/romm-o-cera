@@ -102,6 +102,11 @@ PLATFORM_MAP = {
     "win": "windows", "nintendo-dsi": "nds", "amstrad-pcw": "pcw", "trs-80": "trs80", "trs-80-mc-10": "mc10",
     "dragon-32-slash-64": "dragon64", "pc-6001": "pc60", "nec-pc-6000-series": "pc60", "pc-8000": "pc80",
     "c16": "cplus4", "apf": "apfm1000",
+    # more of RomM 5.5's slugs with a Batocera system under another name. Arcade: Naomi's GD-ROM games
+    # are Naomi sets, ST-V's are MAME's (type-x and teknoparrot have no system: they stay hidden)
+    "naomigd": "naomi", "stv": "mame", "advanced-pico-beena": "beena", "casio-pv-2000": "pv2000",
+    "epoch-game-pocket-computer": "gamepock", "cpet": "pet", "hartung": "gmaster", "swancrystal": "wswanc",
+    "tandy-vis": "vis", "bk-01": "bk", "laser200": "laser310",
 }
 
 # Disc images: an archive holding any of these is always extracted, even when
