@@ -340,17 +340,47 @@ def move_unseen(finding, dest, library=None, es=None):
     return new
 
 
-def delete_unseen(finding, library=None):
-    """Delete a file ES can't see, with the tracks its .cue/.gdi or the discs
-    its .m3u name (game_files: never outside its system folder). Saves and
-    states live elsewhere and stay. Our install record forgets those files
-    (and goes once none are left), and their gamelist entries go. Returns (paths, bytes freed)."""
+def unseen_files(finding, library=None, refs=None):
+    """The exact files deleting a file ES can't see takes, for its confirm to name and pin: the
+    file, and the tracks its .cue/.gdi names. As any delete of a file the app didn't download
+    (library.their_files): a playlist goes alone, never with the discs it lists (those are games
+    or files of their own), and never a track another sheet or playlist names, nor a file of one
+    of the app's games. One the app downloaded: with the files of it the app wrote. Never outside
+    its system folder. refs: a dict kept across the files of one confirm."""
+    src, system = os.path.normpath(finding["path"]), finding["system"]
+    sysdir = os.path.join(_core.ROMS_ROOT, system)
+    files = [p for p in [src] + [q for q in _es.game_files(src) if q != src]
+             if os.path.isfile(p) and not os.path.islink(p) and _core._inside(p, sysdir)]
+    if library is None or src not in files:
+        return files
+    owned = library.owned(near=files)
+    theirs = set(library.their_files_at([src], system, set(owned) - {src}, refs))
+    if not library.owns(src, owned):
+        return [p for p in files if p in theirs]
+    # the app's own: the files it wrote, and a sheet's tracks beside it that no other game names
+    return [p for p in files if p == src or p in theirs or any(p == o or p.startswith(o + os.sep) for o in owned)]
+
+
+def delete_unseen(finding, library=None, files=None, pins=None):
+    """Delete a file ES can't see with what unseen_files() says goes with it. files, pins: what
+    its confirm named, and as it was then (library.pin_files): never a file it didn't name, nor
+    one changed since. Saves and states live elsewhere and stay. Our install record forgets those
+    files (and goes once none are left), and their gamelist entries go. Returns (paths, bytes freed)."""
     src, system = os.path.normpath(finding["path"]), finding["system"]
     sysdir = os.path.join(_core.ROMS_ROOT, system)
     if os.path.islink(src) or not os.path.isfile(src) or not _core._inside(src, sysdir):
         raise _core.RommError(_i18n.tr("%s isn't there any more") % os.path.basename(src))
-    paths = [p for p in [src] + [q for q in _es.game_files(src) if q != src]
-             if os.path.isfile(p) and not os.path.islink(p) and _core._inside(p, sysdir)]
+    paths = unseen_files(finding, library)
+    if files is not None:
+        named = {os.path.normpath(f) for f in files}
+        paths = [p for p in paths if p in named]
+    if pins is not None:
+        kept = [p for p in paths if not _library.still_pinned(p, pins)]
+        if kept:
+            _core.log("UNSEEN kept %s: changed since the confirm" % kept)
+        paths = [p for p in paths if p not in kept]
+    if src not in paths:                      # (the file itself was swapped while the question was up)
+        raise _core.RommError(_i18n.tr("%s isn't there any more") % os.path.basename(src))
     freed = 0
     for p in paths:
         try:

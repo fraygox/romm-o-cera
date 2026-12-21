@@ -479,3 +479,60 @@ def test_check_games_says_it_couldnt_look_instead_of_looking_for_good(ui, rb, mo
     assert ck.unseen is None and ck.unseen_err is not None
     ck.action("down")
     ck.draw(app.canvas)                                       # row and panel: "Couldn't look"
+
+
+def _m3u(rel, names):
+    return _w(rel, "".join(n + "\n" for n in names))
+
+
+def test_deleting_a_playlist_leaves_the_discs_it_lists(isolated):
+    """A playlist ES can't see goes alone: its discs are games or files of their own."""
+    d1, d2 = _w("n64/Vellum (Disc 1).z64"), _w("n64/Vellum (Disc 2).z64")
+    m3u = _m3u("n64/Vellum.m3u", ["Vellum (Disc 1).z64", "Vellum (Disc 2).z64"])
+    f = {"system": "n64", "path": m3u, "size": os.path.getsize(m3u), "kind": "other"}
+    lib = rommlib.Library()
+    assert rommlib.unseen_files(f, lib) == [m3u]
+    paths, freed = rommlib.delete_unseen(f, lib)
+    assert paths == [m3u] and os.path.exists(d1) and os.path.exists(d2) and not os.path.exists(m3u)
+
+
+def test_deleting_a_sheet_leaves_a_track_another_sheet_names(isolated):
+    cue = _cue("", "Tallow", "n64")
+    bin_ = cue[:-4] + ".bin"
+    other = _w("n64/Tallow (Alt).cue", 'FILE "Tallow.bin" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n')
+    f = {"system": "n64", "path": cue, "size": 1, "kind": "other"}
+    lib = rommlib.Library()
+    assert rommlib.unseen_files(f, lib) == [cue]
+    assert rommlib.delete_unseen(f, lib)[0] == [cue] and os.path.exists(bin_) and os.path.exists(other)
+
+
+def test_delete_takes_only_what_its_question_named_as_it_was_then(isolated):
+    """A track that changed, or one that appeared, after the question opened stays."""
+    cue = _cue("", "Tallow", "n64")
+    bin_ = cue[:-4] + ".bin"
+    f = {"system": "n64", "path": cue, "size": 1, "kind": "other"}
+    lib = rommlib.Library()
+    files = rommlib.unseen_files(f, lib)
+    assert files == [cue, bin_]
+    pins = rommlib.pin_files(files)
+    _w("n64/Tallow.bin", b"\1" * 4704)                       # swapped meanwhile
+    assert rommlib.delete_unseen(f, lib, files, pins)[0] == [cue] and os.path.exists(bin_)
+    cue = _cue("", "Tallow", "n64")
+    assert rommlib.delete_unseen(f, lib, [cue], rommlib.pin_files([cue]))[0] == [cue] and os.path.exists(bin_)
+    cue = _cue("", "Tallow", "n64")
+    pins = rommlib.pin_files([cue, bin_])
+    _w("n64/Tallow.cue", 'FILE "Tallow.bin" BINARY\n  TRACK 01 MODE1/2352\n    INDEX 01 00:00:00\n')
+    with pytest.raises(rommlib.RommError):
+        rommlib.delete_unseen(f, lib, [cue, bin_], pins)
+    assert os.path.exists(cue) and os.path.exists(bin_)
+
+
+def test_the_question_names_the_files_a_sheet_takes_with_it(ui, rb):
+    cue = _cue("", "Tallow", "n64")
+    scr = rb.UnseenScreen(ui)
+    f = {"system": "n64", "path": cue, "size": os.path.getsize(cue), "kind": "other"}
+    scr.ask_delete(f)
+    assert ui.modal.body.startswith("Deletes Tallow.cue, Tallow.bin. ") and "with 1 file it names" in ui.modal.body
+    m3u = _m3u("n64/Vellum.m3u", ["Tallow.cue"])
+    scr.ask_delete({"system": "n64", "path": m3u, "size": 11, "kind": "other"})
+    assert ui.modal.body.startswith("Deletes Vellum.m3u (") and "it names" not in ui.modal.body

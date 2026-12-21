@@ -87,11 +87,12 @@ class UnseenScreen(ListScreen):
 
     def ask_delete_many(self, todo):
         app = self.app
-        size, extra = 0, 0
-        for it in todo:
+        size, extra, refs, plan = 0, 0, {}, {}
+        for it in todo:                              # exactly what goes, and as it is now: nothing else is taken
             size += it["size"]
-            extra += len([p for p in rommlib.game_files(it["path"])
-                          if os.path.normpath(p) != os.path.normpath(it["path"])])
+            files = rommlib.unseen_files(it, app.library, refs)
+            plan[it["path"]] = (files, rommlib.pin_files(files))
+            extra += max(0, len(files) - 1)
         n = len(todo)
         files = _n("{:,} file", "{:,} files", n).format(n)
         body = (_n("Deletes {files} ({size}), with {n:,} file they name. Saves and states stay. This can't be undone.",
@@ -101,9 +102,9 @@ class UnseenScreen(ListScreen):
             files=files, size=human_size(size), n=extra)
         body = deletes_sentence([os.path.basename(it["path"]) for it in todo]) + body
         app.modal = Confirm(app, _n("Delete {:,} file?", "Delete {:,} files?", n).format(n), body,
-                            _("Delete {:,}").format(n), lambda: self.run_many("delete", todo), danger=True)
+                            _("Delete {:,}").format(n), lambda: self.run_many("delete", todo, plan), danger=True)
 
-    def run_many(self, what, todo):
+    def run_many(self, what, todo, plan=None):
         """Unpack or delete the picked files one after another; a failure is
         noted and the rest go on."""
         app = self.app
@@ -127,7 +128,7 @@ class UnseenScreen(ListScreen):
                         if what == "unpack":
                             tasks = bool(rommlib.unpack_unseen(app.downloader, it)[1]) or tasks
                         else:
-                            freed += rommlib.delete_unseen(it, app.library)[1]
+                            freed += rommlib.delete_unseen(it, app.library, *(plan or {}).get(it["path"], (None, None)))[1]
                         done += 1
                     except Exception as e:              # a damaged archive is noted, the rest go on
                         why = str(e) if isinstance(e, rommlib.RommError) else _("can't be read (%s)") % (
@@ -206,21 +207,24 @@ class UnseenScreen(ListScreen):
     def ask_delete(self, it):
         app = self.app
         name = os.path.basename(it["path"])
-        extra = [p for p in rommlib.game_files(it["path"]) if os.path.normpath(p) != os.path.normpath(it["path"])]
-        n = len(extra)
+        files = rommlib.unseen_files(it, app.library)      # exactly what goes: named here, and pinned as it is now
+        pins = rommlib.pin_files(files)
+        n = max(0, len(files) - 1)
         body = (_n("Deletes {name} ({size}) with {n:,} file it names from roms/{system}/. Saves and states stay. "
                    "This can't be undone.",
                    "Deletes {name} ({size}) with {n:,} files it names from roms/{system}/. Saves and states stay. "
                    "This can't be undone.", n) if n else
                 _("Deletes {name} ({size}) from roms/{system}/. Saves and states stay. This can't be undone.")).format(
             name=name, size=human_size(it["size"]), n=n, system=it["system"])
-        app.modal = Confirm(app, _("Delete %s?") % name, body, _("Delete"), lambda: self.delete(it), danger=True)
+        if n:
+            body = deletes_sentence([os.path.basename(f) for f in files], 8) + body
+        app.modal = Confirm(app, _("Delete %s?") % name, body, _("Delete"), lambda: self.delete(it, files, pins), danger=True)
 
-    def delete(self, it):
+    def delete(self, it, files=None, pins=None):
         app = self.app
         name = os.path.basename(it["path"])
         self.busy = True
-        app.bg(lambda: rommlib.delete_unseen(it, app.library),
+        app.bg(lambda: rommlib.delete_unseen(it, app.library, files, pins),
                lambda res: self._done(_("Deleted {name}, freed {size}").format(name=name, size=human_size(res[1]))),
                self._failed)
 
