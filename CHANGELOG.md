@@ -3,6 +3,29 @@
 Every stable release. Nightly builds: the commits on main since the last one.
 Releases up to v0.8.0: [GitHub Releases](https://github.com/fraygox/romm-o-cera/releases).
 
+## v0.21.4 (2026-12-20)
+
+Safer deletes under Games ES can't see, eleven more platforms, and a live link that reconnects in seconds.
+
+### What moved
+- **Deleting a playlist under Games ES can't see no longer deletes the discs it lists.** A playlist (`.m3u`) goes alone. A `.cue` or `.gdi` still takes its tracks, except one another sheet or playlist also names. The question for one file lists every track it takes, one a line, and exactly those go, as they were when it asked.
+
+### Features
+- **feat:** Eleven more RomM platforms show up where Batocera has a system for them, among them Naomi GD-ROM (as Naomi) and ST-V (as MAME).
+
+### Fixes
+- **fix:** A box whose live link to RomM drops listens again after 5 seconds, not 5 minutes. With several web workers, RomM drops that link about once an hour.
+- **fix:** A game with a track or disc that RomM has lost from its disk says RomM has no file for it, instead of downloading incomplete. An update or DLC with a file RomM has lost is left out whole, not offered with its game. A translation or hack kept in the game's folder is still offered when only the game's own file is lost.
+- **fix:** A game's update and DLC can't be removed while a game is running, as the game itself can't be deleted then.
+- **fix:** Deleting a file that is a track of another game says so, and leaves it.
+- **fix:** A game named with "(CD 32)" or "(DVD 9)", the disc type written with a space, is no longer taken for a disc of a set.
+- **fix:** The installer downloads over HTTPS only, through GitHub's redirects too.
+- **fix:** The background service that receives games with the app closed removes itself once the app's folder has been gone for a day, so it doesn't stay listed after the app is deleted.
+
+### Under the hood
+- **refactor:** The converter tells discs of a set apart by the app's own rule instead of its copy of it.
+- The code is linted with ruff, and each stable release now goes through a pull request reviewed by CodeRabbit and SonarQube Cloud.
+
 ## v0.21.3 (2026-12-20)
 
 Wii U updates and DLC installed for Cemu
