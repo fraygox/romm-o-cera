@@ -324,3 +324,22 @@ def test_copy_here_is_another_version_on_the_box_never_a_disc_of_the_same_set():
             "sibling_roms": [sib(2, "Lorem (USA) (Disc 2)"), sib(3, "Lorem (Europe) (Disc 1)")]}
     assert rommlib.copy_here(disc, here({"Lorem (USA) (Disc 2)"})) is None          # its own set's disc
     assert rommlib.copy_here(disc, here({"Lorem (Europe) (Disc 1)"})) == 3
+
+
+# ---------------------------------------------------------------- the "+N" mark
+def test_one_result_standing_for_more_is_still_marked_in_the_list_looks(app, rb):
+    scr = rb.GameListScreen(app, "GBC", platform=_gbc(app), search="adipiscing alley")
+    app.push(scr)
+    assert _stems(scr) == ["Adipiscing Alley (USA)"] and scr.row_col(scr.items[0]) == "USA +4"
+    assert not scr.col_says_something(scr.items)              # one row: the region column says nothing
+    said = []
+    import rbui.widgets.gamegrid as gg
+    real = gg.game_row
+    try:
+        gg.game_row = lambda c, a, rom, r, focused, exc, col, *rest: said.append(col) or real(c, a, rom, r, focused, exc, col, *rest)
+        for look in ("list", "compact"):
+            app.cfg["game_look"] = look
+            _draw(app, scr)
+    finally:
+        gg.game_row = real
+    assert said and set(said) == {"+4"}

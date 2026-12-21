@@ -489,7 +489,9 @@ go by those entries. It's on unless you turn it off in Settings › Appearance �
   name. RomM 5.5 picks this way; an older RomM groups too but may pick another
   copy.
 - **The mark:** an entry that stands for more says how many, "+2" after its
-  region in the List and Compact looks and on the cover's corner in Covers.
+  region in the List and Compact looks (alone when every row is the same
+  region, where the region itself is left out) and on the cover's corner in
+  Covers.
   **X Actions › Other versions** lists them, and so does **Y** on the game's
   page, with which of them are on this box.
 - **Filters come first.** With the region filter on Japan, a game's Japan copy

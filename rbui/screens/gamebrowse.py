@@ -119,6 +119,12 @@ class GameBrowse:
         """The List look's column beside the exception: the region, or the platform in a list of many."""
         return ""
 
+    def row_mark(self, rom):
+        """"+N" for an entry that stands for N more versions: said in the column, and alone when the
+        column is left out (col_says_something: a search with one result is still marked)."""
+        n = self.more_versions(rom)
+        return "+%d" % n if n else ""
+
     def more_versions(self, rom):
         """How many other versions of the game this row stands for (a list of one entry per game), else 0."""
         return 0
@@ -438,7 +444,7 @@ class GameBrowse:
         app = self.app
         pitch = self.row_h() + self.row_gap()
         focus = None
-        col = self.row_col if self.col_says_something(rows) else (lambda rom: "")
+        col = self.row_col if self.col_says_something(rows) else self.row_mark
         for i in self.visible():
             r = pygame.Rect(grid.left, grid.top + (i - self.scroll) * pitch, grid.width, self.row_h())
             app.hit(r, lambda i=i: self.tap_row(i))

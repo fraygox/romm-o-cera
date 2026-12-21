@@ -1932,6 +1932,7 @@ SCENES += [
     ("games-menu-away-list", lambda: game_list_at(sel=0, menu=True, menu_tab=1)),
     ("games-menu-away-view", lambda: game_list_at(sel=0, menu=True, menu_tab=2)),
     ("games-search", lambda: game_list_at(search="amber", sel=0)),
+    ("games-search-one", lambda: game_list_at(search="adipiscing alley", sel=0)),     # one entry, still marked "+4"
     ("games-search-none", lambda: game_list_at(search="zzq")),
     ("games-recent", lambda: game_list_at(sort="id_desc", sel=0, look="covers")),
     ("games-rated", lambda: game_list_at(order="rating", sel=0, here=(), busy=None)),

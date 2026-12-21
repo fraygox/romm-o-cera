@@ -1020,8 +1020,7 @@ class GameListScreen(GameBrowse, ListScreen):
                                  or rom.get("platform_slug") or "")
         else:
             col = ", ".join(rom.get("regions") or [])
-        n = self.more_versions(rom)
-        return ("%s +%d" % (col, n)).strip() if n else col
+        return ("%s %s" % (col, self.row_mark(rom))).strip()
 
     def draw(self, c):
         self.check_box_changed()
