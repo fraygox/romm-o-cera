@@ -27,9 +27,12 @@ folder under a name RetroArch matches to no game). Only then, whole and durable,
 record note the change: "next", the name the file will have, where it's staged, and what tells
 that one file apart, which it keeps when it's given the name (a hard link, or a rename: same
 file). Then it gets the name: by a step that never replaces a file (core.publish_new), or, when
-the app's own earlier patch has that very name, by a rename over that one (still the file the
-record notes: checked just before). Last, _settle: the earlier patch under another name goes,
-"next" becomes the note, the staged name is cleared. _settle is also all there is to do after a
+the app's own earlier patch has that very name, by swapping names with it in one step
+(_swap_in), after which what came out is told: the earlier patch goes, anything else gets its
+name back. Last, _settle: the earlier patch under another name goes,
+"next" becomes the note, the staged name is cleared. No file is ever removed by its name after
+a look at it (another program could put its own there in between): it's moved out to a hidden
+name first, told there, and deleted there or put back, never over a file (library.remove_own). _settle is also all there is to do after a
 stop, so it runs before every change: a "next" that has the game's name is finished, one that
 hasn't is dropped with what it staged, and a file that won't go keeps its note (the change
 asked for then fails: nothing is noted over it). The one file no record notes is a staged one
@@ -157,13 +160,7 @@ def _stage_folders(dest):
     """Where a patch for dest may be staged, best first: the app's own folder for it when it's
     on the drive dest is on (a file there can be given a name beside the game as the file it
     is), then the game's folder."""
-    folder, own = os.path.dirname(dest), _library.patch_stage_dir()
-    out = [folder]
-    with contextlib.suppress(OSError):
-        os.makedirs(own, exist_ok=True)
-        if os.stat(own).st_dev == os.stat(folder).st_dev:
-            out.insert(0, own)
-    return out
+    return _library.stage_folders(dest)
 
 
 def _stage(folder, rid, data):
@@ -178,19 +175,53 @@ def _stage(folder, rid, data):
 def _unstage(tmp, sig):
     """Remove a file this call staged, while it's still that file."""
     with contextlib.suppress(OSError):
-        if _library.file_sig(tmp) == sig:
+        _library.remove_own(tmp, sig)
+
+
+def _swap_in(tmp, dest, sig):
+    """Give the staged file tmp the name dest in place of the app's own earlier patch there (sig:
+    what the record tells that one by), and never in place of any other file: the two swap
+    names in one step (core.exchange_files), and only then is what came out told: the app's
+    earlier patch goes; another program's file, put there at any moment before, gets its name
+    back (False, as when something is in the way). On a drive with no such swap the earlier
+    one is moved out first (library.take_own), the new one given the name only if nothing has
+    it, and the earlier one put back when that can't be done (None)."""
+    if _core.exchange_files(tmp, dest):
+        try:
+            mine = _library.file_sig(tmp) == list(sig)
+        except (OSError, TypeError):
+            mine = False
+        if not mine:
+            _core.exchange_files(tmp, dest)
+            return False
+        with contextlib.suppress(OSError):   # (it won't go: still told by its note, _settle's to clear)
             os.remove(tmp)
+        return "rename"
+    aside = _library.take_own(dest, sig)
+    if not aside:
+        return False
+    try:
+        how = _core.publish_new(tmp, dest)
+    except BaseException:
+        _library.put_back(aside, dest)
+        raise
+    if how is None:
+        _library.put_back(aside, dest)
+        return None
+    # the new one has the name, or another program took it meanwhile (theirs now): the earlier one goes
+    try:
+        os.remove(aside)
+    except OSError as e:
+        _core.log("patches: the earlier patch of %s stays as %s (%r)" % (dest, aside, e))
+    return how
 
 
-def _publish(tmp, dest, over=False):
+def _publish(tmp, dest, over=None):
     """Give the staged file the name dest: only if nothing has it (core.publish_new: "link" or
     "rename"; False when something was in the way; None when this drive can do it in no one
-    step), or, over=True, in place of the file that has it (the caller's to say it's the
-    app's own earlier patch)."""
-    if over:
-        os.replace(tmp, dest)
-        return "rename"
-    return _core.publish_new(tmp, dest)
+    step), or, over given (what the record tells the app's own earlier patch of that very name
+    by), in place of that file and no other (_swap_in)."""
+    return _swap_in(tmp, dest, over) if over else _core.publish_new(tmp, dest)
 
 
 def _set_note(library, rid, was, new):
@@ -225,9 +256,9 @@ def _settle(library, rid):
         there, old = _library.noted_file(rec, nxt), _library.noted_file(rec, keep)
         if there and old and old != there:
             try:
-                os.remove(old)
+                _library.remove_own(old, keep["sig"])
             except OSError as e:
-                os.remove(there)             # (it won't go either: both stay noted, tried again next time)
+                _library.remove_own(there, nxt["sig"])       # (it won't go either: both stay noted, tried again next time)
                 there, err = None, e
         if there:
             new = dict(nxt)
@@ -235,14 +266,16 @@ def _settle(library, rid):
             try:
                 tmp = _library.noted_file(rec, nxt, "staged")
                 if tmp:
-                    os.remove(tmp)
+                    _library.remove_own(tmp, nxt["sig"])
             except OSError as e:
                 new, err = dict(keep, next=nxt), err or e
     if "staged" in new:                      # (the note that stands: its patch under the name it was staged as)
         try:
-            tmp = _library.noted_file(rec, new, "staged")
-            if tmp:
-                os.remove(tmp)
+            # (and the earlier patch, which a change to one of the very same name swaps out to there)
+            for sig in (new.get("sig"), keep.get("sig")):
+                tmp = _library.noted_file(rec, {"staged": new["staged"], "sig": sig}, "staged")
+                if tmp:
+                    _library.remove_own(tmp, sig)
             new = {k: v for k, v in new.items() if k != "staged"}
         except OSError as e:
             err = err or e
@@ -259,7 +292,9 @@ def _drop_own_patch(library, rom):
     rec = library.snapshot().get(rid)
     note, mine = _noted_patch(library, rom), _library.own_patch(rec)
     if mine:
-        os.remove(mine)                      # (one that won't go keeps its note: asked again, it's tried again)
+        sig = next(n["sig"] for n in _library._patch_notes(rec) if _library.noted_file(rec, n) == mine)
+        if not _library.remove_own(mine, sig):   # (one that won't go keeps its note: asked again, it's tried again)
+            mine = None                          # (another file by now: it stays)
     if note is not None:
         try:
             _set_note(library, rid, note, None)
@@ -331,7 +366,8 @@ def _apply(api, library, rom, system, patch):
         # noted: from here on what's staged is cleared by its note alone (_settle)
         try:
             # the app's earlier patch under this very name: the new one takes its place in one step
-            done = _publish(tmp, dest, over=old == dest and _library.own_patch(library.snapshot().get(rid)) == dest)
+            # (told as the app's own only once it's out from under the name: _swap_in)
+            done = _publish(tmp, dest, over=was["sig"] if old == dest and isinstance(was, dict) else None)
         except OSError as e:
             gone = _noted_patch(library, rom) != note    # the game was deleted meanwhile, and what was staged with it
             _settle(library, rid)

@@ -362,16 +362,49 @@ def publish_new(tmp, dest):
     except OSError as e:
         if e.errno not in _NO_LINKS:
             raise
+    try:
+        return "rename" if _rename2(tmp, dest, _RENAME_NOREPLACE) else None
+    except FileExistsError:
+        return False
+
+
+_RENAME_NOREPLACE, _RENAME_EXCHANGE = 1, 2
+_NO_RENAME2 = (errno.EINVAL, errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP)
+
+
+def _rename2(a, b, flags):
+    """renameat2(a, b, flags): True when done, None when this box or this drive has no such
+    rename (nothing changed), OSError (FileExistsError: b is taken, with _RENAME_NOREPLACE)."""
     if _renameat2 is None:
         return None
-    if _renameat2(-100, os.fsencode(tmp), -100, os.fsencode(dest), 1) == 0:      # AT_FDCWD, RENAME_NOREPLACE
-        return "rename"
+    if _renameat2(-100, os.fsencode(a), -100, os.fsencode(b), flags) == 0:      # AT_FDCWD
+        return True
     err = ctypes.get_errno()
-    if err == errno.EEXIST:
-        return False
-    if err in (errno.EINVAL, errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP):
+    if err in _NO_RENAME2:
         return None
-    raise OSError(err, os.strerror(err), dest)
+    raise OSError(err, os.strerror(err), b if err == errno.EEXIST else a)
+
+
+def take_file(path, aside):
+    """Move whatever has the name path out to aside (a fresh name the caller made up, on the
+    same drive), in one step and never over a file: for a file in the owner's folders the app
+    means to remove or replace. What it is can only be told for sure once it's out of anyone
+    else's reach by that name: a check of path followed by a removal by path would take
+    whatever another program put there in between. The file stays the one it was (size, inode,
+    time). FileNotFoundError: nothing has the name; FileExistsError: aside is taken; OSError
+    (EXDEV: aside is on another drive). Where the box has no rename that refuses to replace,
+    a plain one to aside, which nothing had a moment before."""
+    if _rename2(path, aside, _RENAME_NOREPLACE) is None:
+        if os.path.lexists(aside):
+            raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), aside)
+        os.rename(path, aside)
+
+
+def exchange_files(a, b):
+    """Swap the files named a and b in one step (each gets the other's name; neither name is
+    ever without a file, and nothing is written over): True, or None when this box or this
+    drive can't (nothing changed). FileNotFoundError when either isn't there."""
+    return _rename2(a, b, _RENAME_EXCHANGE)
 
 
 def _atomic_write(path, write, errors="strict", mode=None, sync=True):

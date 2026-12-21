@@ -2,6 +2,7 @@
 import atexit
 import contextlib
 import copy
+import errno
 import hashlib
 import json
 import os
@@ -593,34 +594,116 @@ def own_patch(rec):
     return next((p for p in (noted_file(rec, n) for n in _patch_notes(rec)) if p), None)
 
 
+def _patch_files(rec):
+    out = []
+    for n in _patch_notes(rec):
+        out += [(p, n["sig"]) for p in (noted_file(rec, n, "path"), noted_file(rec, n, "staged"))
+                if p and p not in [q for q, _sig in out]]
+    return out
+
+
 def patch_files(rec):
     """Every file a record's patch note says is the app's and that still is (noted_file): the
     patch beside the game, and what a change cut short left (the one it was putting on, the
     file its bytes were staged in). All of them go with the game."""
-    out = []
-    for n in _patch_notes(rec):
-        out += [p for p in (noted_file(rec, n, "path"), noted_file(rec, n, "staged")) if p and p not in out]
+    return [p for p, _sig in _patch_files(rec)]
+
+
+def stage_folders(path):
+    """Where the app may keep a file that is, or is to be, path for a moment, best first: its
+    own patch_stage_dir when that's on the drive path is on (a file moves between the two as
+    the file it is), then path's own folder."""
+    folder, own = os.path.dirname(path), patch_stage_dir()
+    out = [folder]
+    with contextlib.suppress(OSError):
+        os.makedirs(own, exist_ok=True)
+        if os.stat(own).st_dev == os.stat(folder).st_dev:
+            out.insert(0, own)
     return out
+
+
+def put_back(aside, path):
+    """Give a file take_own() moved out its name back, never over a file (core.publish_new).
+    FileExistsError when something took the name meanwhile: the file then stays as aside, a
+    hidden name no record notes (it's not the app's to remove, and nothing is written over)."""
+    how = _core.publish_new(aside, path)
+    if how is None and not os.path.lexists(path):
+        # (a drive with neither a hard link nor a rename that refuses to replace: the name was
+        # this file's a moment ago and nothing has it)
+        os.rename(aside, path)
+        how = "rename"
+    if not how:
+        _core.log("%s: something else has the name now, what was there is kept as %s" % (path, aside))
+        raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), path)
+    if how == "link":
+        with contextlib.suppress(OSError):
+            os.remove(aside)
+
+
+def take_own(path, sig):
+    """Move the file named path out of the owner's reach by that name, if it's the file the app
+    wrote (sig: what file_sig told of it then): the name it has now (hidden, in stage_folders),
+    or None when nothing has the name or what has it is another file (never the app's to touch:
+    it has its name back). Taken first and told after (core.take_file): a file another program
+    puts at path at any moment is never removed, at worst moved out and back. OSError when it
+    can't be moved, or (FileExistsError) what was moved out isn't the app's and its name was
+    taken meanwhile (put_back)."""
+    for folder in stage_folders(path):
+        aside = os.path.join(folder, ".romm-patch-took-%s.tmp" % os.urandom(8).hex())
+        try:
+            _core.take_file(path, aside)
+            break
+        except FileNotFoundError:
+            return None
+        except OSError as e:
+            if e.errno != errno.EXDEV or folder == os.path.dirname(path):
+                raise
+    try:
+        mine = file_sig(aside) == list(sig)
+    except (OSError, TypeError):
+        mine = False
+    if mine:
+        return aside
+    put_back(aside, path)
+    return None
+
+
+def remove_own(path, sig):
+    """Delete the file named path if it's the file the app wrote (take_own: moved out first,
+    told after, so never a file another program put there meanwhile). What os.lstat told of it
+    when it went, or None when it wasn't the app's (it stays) or wasn't there. OSError when it
+    won't go (it has its name back)."""
+    aside = take_own(path, sig)
+    if not aside:
+        return None
+    try:
+        st = os.lstat(aside)
+        os.remove(aside)
+    except OSError:
+        put_back(aside, path)
+        raise
+    return st
 
 
 def _take_own_patch(rec, failed=None):
     """Delete what the app put beside a record's game as its patch (patch_files: only while each
-    is still the file it wrote; the owner's own, or one they changed, stays), then the folders
-    inside roms/<system> that leaves empty. Bytes freed; one that won't go joins failed as (its
-    path, the error), and stays the app's by its note."""
+    is still the file it wrote, remove_own; the owner's own, or one they changed, stays), then
+    the folders inside roms/<system> that leaves empty. Bytes freed; one that won't go joins
+    failed as (its path, the error), and stays the app's by its note."""
     sysdir = os.path.join(_core.ROMS_ROOT, str(rec.get("system") or "\0"))
     freed = 0
-    for patch in patch_files(rec):
+    for patch, sig in _patch_files(rec):
         try:
-            size = os.lstat(patch).st_size if os.lstat(patch).st_nlink == 1 else 0
-            os.remove(patch)
+            st = remove_own(patch, sig)
         except OSError as e:
             _core.log("patch %s stays (%r)" % (patch, e))
             if failed is not None:
                 failed.append((patch, e))
             continue
+        if st is None:
+            continue                         # (another file by now: the owner's)
         _core.log("patch %s went with its game" % patch)
-        freed += size
+        freed += st.st_size if st.st_nlink == 1 else 0
         d = os.path.dirname(patch)
         with contextlib.suppress(OSError):
             while _core._inside(d, sysdir) and not os.listdir(d):

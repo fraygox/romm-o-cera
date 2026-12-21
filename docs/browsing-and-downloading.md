@@ -450,7 +450,10 @@ second copy of the game.
   `.romm-patch-….tmp` beside the game, for a moment) and gets the game's name
   in one step; a drive that has no such step gets no patch. Of such hidden
   files the app only ever removes the one it noted as its own, by more than
-  its name. Choosing another patch that then can't be put on (the drive is
+  its name. Before the app removes or replaces a patch of its own it moves the
+  file out from under its name and checks it there, so a file another program
+  puts under that name at that very moment is never deleted or written over:
+  it gets its name back. Choosing another patch that then can't be put on (the drive is
   full, say) leaves the one that was on.
 - With an `.ips` and a `.bps` beside the same game, RetroArch applies only
   the `.ips`. That is why the app keeps to one patch file a game.
