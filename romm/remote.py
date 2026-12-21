@@ -70,7 +70,8 @@ def remote_record(rom, system, now=None, files=None):
 def remote_named(rom, system, cfg, ids, names=None):
     """Of a game's update and DLC, the files a request names by id (ids) that this box fetches
     (extras.romm_extra_files' choice; of updates only the newest: a request for an older one is a
-    request for the game with its update), the ones RomM has lost from its disk among them (present()
+    request for the game with its update, the newest RomM still has, also when the older one is lost and
+    when the newest isn't named), the ones RomM has lost from its disk among them (present()
     left those out of the record: "_lost_extras"). Returns (the files, the ids of the lost ones).
     names: a request kept since (its record's "names"): a file RomM now lists under another id (it may
     give a game's files new ids when it scans its library again) is still the one that was named, by
@@ -82,6 +83,12 @@ def remote_named(rom, system, cfg, ids, names=None):
         return [], set()
     full = dict(rom, files=list(rom.get("files") or []) + lost) if lost else rom
     named = [f for f in _extras.romm_extra_files(full, system, cfg) if f["id"] in ids or _named_key(f) in names]
+    if not any(f["category"] == "update" for f in named) and any(
+            f.get("id") in ids and str(f.get("category")).lower() == "update" for f in full.get("files") or []):
+        # it names an update, and not the one the box takes: the update RomM still has for the game is
+        # the one, in its place (it holds the older ones whole). So the request is never answered "done"
+        # from a box with no update at all, whether RomM still has the one named or has lost it.
+        named = [f for f in _extras.romm_extra_files(rom, system, cfg) if f["category"] == "update"] + named
     return named, {f.get("id") for f in lost} & (ids | {f["id"] for f in named})
 
 
@@ -101,6 +108,28 @@ def remote_short(rom, system, cfg, ids, job=None, names=None):
     # (what its download said of it; with none that says anything, what is so: no download failed)
     return (job is not None and (getattr(job, "warn", "") or (job.state == job.FAILED and job.message))) \
         or _i18n.tr("%s isn't on the box") % missing[0]["file_name"]
+
+
+def remote_unlisted(rec, job=None):
+    """remote_short for a request (rec: its record) whose game RomM no longer has, so nothing lists the
+    files it named: why it isn't done, None when it is. Never "done" on the game alone: what its
+    download said (job: the game's latest), else whether the files it named ("names") are on the box, and
+    when that can't be told (a Wii U title's files, known by RomM's list of them) that RomM has no such game."""
+    if job is not None and job.state == job.CANCELLED:
+        return _i18n.tr("Cancelled on the box")
+    if job is not None and (getattr(job, "warn", "") or job.state == job.FAILED):
+        return getattr(job, "warn", "") or job.message or _i18n.tr("The download failed")
+    files = []
+    for key in rec.get("names") or []:
+        category, _, rest = str(key).partition("/")
+        group, _, name = rest.rpartition("/")
+        if group or not name or category not in _extras.EXTRAS_CATEGORIES:
+            return _i18n.tr("RomM has no such game for this box's token")
+        files.append({"category": category, "file_name": name})
+    if not files:
+        return _i18n.tr("RomM has no such game for this box's token")
+    missing = _extras.extras_missing(rec["rom"], files, rec["system"])
+    return _i18n.tr("%s isn't on the box") % missing[0]["file_name"] if missing else None
 
 
 def remote_unasked(rom, system, cfg, ids, job=None, names=None):
@@ -264,10 +293,12 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
                     rec["asked"] = asked = True
                 continue
         except _core.RommError as e:
-            if _core.http_status(e) != 404:                # (gone from RomM since: the game is here, that's all there is)
+            if _core.http_status(e) != 404:
                 _core.log("remote installs: %s" % e)       # looked at again next round
                 reports[i] = None
-            continue
+                continue
+            # gone from RomM since: its record can't say which files those are now. What the box knows does
+            short = remote_unlisted(rec, dl.job_for(rec["rom"]["id"]))
         if short:
             reports[i] = (rid, "failed", short)
     reports = [r for r in reports if r]

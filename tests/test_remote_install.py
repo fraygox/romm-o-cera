@@ -510,6 +510,65 @@ def test_files_a_request_named_are_still_the_ones_after_romm_gave_them_new_ids(i
     assert rommlib.remote_named(other, "switch", cfg, rec["files"], rec["names"])[0] == []
 
 
+def test_an_older_update_named_stands_for_the_games_update_also_when_romm_has_lost_it(isolated):
+    """The box takes a game's newest update only. A request naming an older one is one for the game with
+    its update: never "done" from a box with no update, whether RomM still has the one named or lost it."""
+    cfg = dict(rommlib.DEFAULT_CONFIG)
+    old = {"id": 3, "file_name": "G [v65536].nsp", "category": "update", "file_size_bytes": 4}
+    new = {"id": 4, "file_name": "G [v131072].nsp", "category": "update", "file_size_bytes": 4}
+    dlc = {"id": 5, "file_name": "G [DLC].nsp", "category": "dlc", "file_size_bytes": 4}
+    game = {"id": 2, "file_name": "G.nsp", "category": "game"}
+    rom = {"id": 1, "fs_name": "G.nsp", "fs_name_no_ext": "G", "files": [game, old, new, dlc]}
+    ids = lambda r, want: [f["id"] for f in rommlib.remote_named(r, "switch", cfg, want)[0]]       # noqa: E731
+    assert ids(rom, [3, 4, 5]) == [4, 5] and ids(rom, [4]) == [4] and ids(rom, [5]) == [5] and ids(rom, [2]) == []
+    assert ids(rom, [3]) == [4] and ids(rom, [3, 5]) == [4, 5]
+    lost = dict(rom, files=[game, new, dlc], _lost_extras=[old])                # the older one lost, a newer there
+    assert ids(lost, [3]) == [4]
+    assert rommlib.remote_short(lost, "switch", cfg, [3]) == "G [v131072].nsp isn't on the box"
+    assert rommlib.remote_unasked(lost, "switch", cfg, [3]) is True             # (fetched by itself, then done)
+    only = dict(rom, files=[game, dlc], _lost_extras=[old])                     # lost, and no other: as ever
+    assert rommlib.remote_short(only, "switch", cfg, [3]) == "RomM has no file for G [v65536].nsp any more (missing from its library)"
+    newest = dict(rom, files=[game, old, dlc], _lost_extras=[new])              # the newest lost, the one named there: it comes
+    assert ids(newest, [3]) == [3] and rommlib.remote_named(newest, "switch", cfg, [3])[1] == set()
+
+
+def test_a_game_gone_from_romm_is_not_told_done_for_the_files_it_named_unless_they_are_here(isolated, monkeypatch):
+    rec = {"rom": {"id": 1, "name": "G", "fs_name": "G.nsp", "fs_name_no_ext": "G"}, "system": "switch",
+           "files": [3], "names": ["update//G [v2].nsp"]}
+    f = rommlib.remote_unlisted
+    assert f(rec, FakeJob(J.FAILED, "No room")) == "No room" and f(rec, FakeJob(J.CANCELLED)) == "Cancelled on the box"
+    warned = FakeJob(J.DONE)
+    warned.warn = "its update didn't come"
+    assert f(rec, warned) == "its update didn't come"
+    assert f(rec, None) == f(rec, FakeJob(J.DONE)) == "G [v2].nsp isn't on the box"
+    monkeypatch.setattr(rommlib._extras, "extras_missing", lambda rom, files, system=None: [])
+    assert f(rec, None) is None and f(rec, FakeJob(J.DONE)) is None             # they are here: done
+    for names in ([], ["update/0005000E10101D00/title.tmd"], ["what"]):         # nothing says which files: never "done"
+        assert f(dict(rec, names=names), None) == "RomM has no such game for this box's token"
+
+
+def test_named_files_whose_download_failed_are_told_failed_when_the_game_is_gone_from_romm(app, rb, romm, monkeypatch):
+    pair(app, rb, romm)
+    app.downloader.hold = True
+    tick(app)
+    rom, extras, game = _switch(app, monkeypatch)
+    monkeypatch.setattr(app.library, "is_installed", lambda r, system: True)
+    mock(romm, "install", rom_id=rom["id"], file_ids=game + [f["id"] for f in extras])
+    tick(app)
+    j = app.downloader.job_for(rom["id"])
+    assert j.rom["_extras"] == "only"
+    app.downloader.cancel_job(j)
+    one = app.api.rom
+
+    def gone(i):
+        if i == rom["id"]:
+            raise rommlib._http_error("RomM error HTTP 404", 404)
+        return one(i)
+    monkeypatch.setattr(app.api, "rom", gone)
+    tick(app)
+    assert [(e["status"], e["reason"]) for e in mock(romm, "state")[1]["ended"]] == [("failed", "Cancelled on the box")]
+
+
 def test_a_game_romm_no_longer_has_is_told_as_failed(app, rb, romm):
     pair(app, rb, romm)
     tick(app)
