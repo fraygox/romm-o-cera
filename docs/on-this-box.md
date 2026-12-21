@@ -433,7 +433,7 @@ takes (its list in `es_systems.cfg`: PS2 and PSP take no `.zip`, N64 takes no
 
 Every file also has **Delete**, for a leftover you don't want (an archive of a
 game that's already here, say). It asks first, naming the size and the tracks
-a `.cue`/`.gdi` names, which go with it, and it takes exactly the files it
+a `.cue`/`.gdi` names in its own folder, which go with it, and it takes exactly the files it
 named, as they were when it asked. A playlist (`.m3u`) goes alone, never with
 the discs it lists, and a track another sheet or playlist also names stays.
 Saves and states stay. If RomM-o-Cera installed the file, it forgets it, and
