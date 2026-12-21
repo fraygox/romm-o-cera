@@ -185,3 +185,16 @@ def test_what_becomes_of_a_request_whose_game_romm_no_longer_has(box, row):
     rec = {"rom": {"id": 1, "name": "G", "fs_name": "G.nsp", "fs_name_no_ext": "G"}, "system": "switch", "files": [5], "names": names}
     assert rommlib.remote_unlisted(rec, j) == why
 
+
+def test_named_files_count_as_asked_for_only_when_the_download_has_them():
+    ask = {"id": 1, "_extras": "only", "_extras_named": True, "_extras_want": [{"id": 5, "name": "a", "category": "dlc"}]}
+    has = lambda **rom: rommlib.remote_carried(FakeRom(rom), ask)        # noqa: E731
+    assert has(**ask) and has(_extras=True) and has(_extras=True, _extras_want=[{"id": 9}])     # (all of the game's)
+    assert has(_extras=True, _extras_named=True, _extras_want=[{"id": 5}, {"id": 6}])
+    assert not has() and not has(_extras=None, _extras_want=[{"id": 5}])       # one under way as the game alone
+    assert not has(_extras="only", _extras_named=True, _extras_want=[{"id": 6}])
+
+
+class FakeRom:
+    def __init__(self, rom):
+        self.rom = rom

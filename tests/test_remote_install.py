@@ -910,3 +910,38 @@ def test_a_file_id_romm_no_longer_lists_fails_the_request_when_it_is_first_seen(
     tick(app)
     assert [e["status"] for e in mock(romm, "state")[1]["ended"]] == ["failed", "failed"]
 
+
+def test_named_files_are_asked_for_again_when_the_download_joined_did_not_take_them(app, rb, romm, monkeypatch):
+    """The game alone had ended, and the same game was downloading again (picked on the box) when the round
+    asked for the update and DLC the request named: a download under way keeps what it fetches, so they
+    weren't asked for at all. Noted as asked, they never came and RomM heard "failed"."""
+    pair(app, rb, romm)
+    app.downloader.hold = True
+    tick(app)
+    rom, extras, game = _switch(app, monkeypatch)
+    first = app.downloader.enqueue(rom, "switch")
+    mock(romm, "install", rom_id=rom["id"], file_ids=game + [f["id"] for f in extras])
+    tick(app)
+    app.downloader.release_all()
+    assert finished(app, rom["id"], 60) is first and first.state == J.DONE
+    app.downloader.hold = True
+    real, mine = app.downloader.enqueue, []
+
+    def racing(r, system, *a, **k):               # picked on the box again right before the round's own ask
+        monkeypatch.setattr(app.downloader, "enqueue", real)
+        mine.append(real(dict(rom), "switch"))
+        mine[0].state = J.DOWNLOADING
+        return real(r, system, *a, **k)
+    monkeypatch.setattr(app.downloader, "enqueue", racing)
+    tick(app)
+    (rec,) = rommlib.remote_load().values()
+    assert mine and not mine[0].rom.get("_extras") and not rec.get("asked")      # not taken: still to ask for
+    assert mock(romm, "state")[1]["ended"] == []
+    mine[0].state = J.DONE                         # that download ended: now they are fetched by themselves
+    tick(app)
+    j = app.downloader.job_for(rom["id"])
+    assert j.rom["_extras"] == "only" and list(rommlib.remote_load().values())[0]["asked"] is True
+    app.downloader.release_all()
+    assert finished(app, rom["id"], 60).state == J.DONE
+    tick(app)
+    assert [(e["status"], e["reason"]) for e in mock(romm, "state")[1]["ended"]] == [("done", None)]

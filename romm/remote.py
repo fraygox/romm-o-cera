@@ -205,6 +205,19 @@ def remote_ask(rom, named, lost=(), only=False):
     return dict(rom, _extras="only" if only else True, _extras_want=want, _extras_named=True) if want else rom
 
 
+def remote_carried(job, ask):
+    """Does a download (job: what Downloader.enqueue gave for ask, remote_ask's) fetch the files asked
+    for? One the ask joined while it was under way keeps what it was fetching (Downloader._ask): then
+    they are still to be asked for, once it has ended."""
+    rom = job.rom if job is not None else {}
+    if not rom.get("_extras"):
+        return False
+    pin = rom.get("_extras_want")
+    if not rom.get("_extras_named") or not isinstance(pin, list):
+        return True                          # (all the box takes of the game's)
+    return {w["id"] for w in ask.get("_extras_want") or []} <= {w.get("id") for w in pin if isinstance(w, dict)}
+
+
 def remote_unlisted(rec, job=None):
     """remote_settle's why for a request (rec: its record) whose game RomM no longer has, so nothing
     lists the files it named: None when it is done, which is only when every file it named ("names") is
@@ -376,9 +389,10 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
                 # and DLC are fetched by themselves now, as for a game that was here already
                 reports[i] = None                          # not ended yet
                 if not (hold and hold()):                  # (a game is being played: next round)
-                    # (if it has a download again by now, this joins it and never makes it less: Downloader._ask)
-                    dl.enqueue(remote_ask(now, n.files, n.lost, only=True), rec["system"])
-                    if dl.saved():                         # (asked once: noted only with the queue that holds it)
+                    # (if it has a download again by now, this joins it and never makes it less: Downloader._ask.
+                    # One under way stays as it is: then they are asked for again once it has ended)
+                    ask = remote_ask(now, n.files, n.lost, only=True)
+                    if remote_carried(dl.enqueue(ask, rec["system"]), ask) and dl.saved():   # (asked once: noted only with the queue that holds it)
                         rec["asked"] = asked = True
                 continue
         except _core.RommError as e:

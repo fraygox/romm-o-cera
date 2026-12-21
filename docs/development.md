@@ -402,7 +402,7 @@ Then the request:
 | later, game on the box | a file can't come | failed with the file's name, before anything the download said |
 | later, game on the box | files still to come, download cancelled | failed, "Cancelled on the box" |
 | later, game on the box | files still to come, download failed or ended with a warning | failed with what it said |
-| later, game on the box | files still to come, never asked for (the request joined a download of the game alone), that download ended well or is listed no more | fetched alone, once |
+| later, game on the box | files still to come, never asked for (the request joined a download of the game alone), that download ended well or is listed no more | fetched alone; noted as asked only when the download returned carries them (`remote_carried()`), else asked again once that one ends |
 | later, game on the box | files still to come, asked for already | failed, "… isn't on the box" |
 | later, game gone from RomM | every name noted is a file on the box | done |
 | later, game gone from RomM | otherwise | failed: what the download said, else the file that isn't here, else (nothing says which files) "RomM has no such game" |
