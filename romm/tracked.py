@@ -53,10 +53,11 @@ def tracked_update(change):
     which is saved and returned. The app and the background downloader both write this file (each notes
     the games it queued as seen), each from a copy read earlier: saving that copy whole would undo what the
     other noted since, and a game it queued that was cancelled since would be queued again as new. So every
-    writer says only what it changes, under one lock. Raises OSError (nothing saved)."""
+    writer says only what it changes, under one lock (its file opened to append, as every lock file here:
+    never emptied, whatever is in one). Raises OSError (nothing saved)."""
     import fcntl
     os.makedirs(_core.DATA_DIR, exist_ok=True)
-    with open(tracked_path() + ".lock", "w") as lk:
+    with open(tracked_path() + ".lock", "a") as lk:
         fcntl.flock(lk, fcntl.LOCK_EX)
         records = tracked_load()
         change(records)

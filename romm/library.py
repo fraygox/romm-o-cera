@@ -1169,7 +1169,7 @@ class Library:
         import fcntl
         with self.lock:
             os.makedirs(_core.DATA_DIR, exist_ok=True)
-            with open(_core.STATE_PATH + ".lock", "w") as lk:
+            with open(_core.STATE_PATH + ".lock", "a") as lk:
                 fcntl.flock(lk, fcntl.LOCK_EX)
                 state = self._fresh()
                 before = self.installed
@@ -1260,7 +1260,7 @@ class Library:
         with self.lock:
             if not os.path.exists(_core.STATE_PATH):
                 return False
-            with open(_core.STATE_PATH + ".lock", "w") as lk:
+            with open(_core.STATE_PATH + ".lock", "a") as lk:
                 fcntl.flock(lk, fcntl.LOCK_EX)
                 if self._fresh() != "good" or not self._sig[2]:
                     return False
@@ -2756,7 +2756,7 @@ def _skips_locked():
     import fcntl
     with _SKIPS_LOCK:
         os.makedirs(_core.DATA_DIR, exist_ok=True)
-        with open(media_skips_path() + ".lock", "w") as lk:
+        with open(media_skips_path() + ".lock", "a") as lk:
             fcntl.flock(lk, fcntl.LOCK_EX)
             yield
 

@@ -201,7 +201,7 @@ class queue_lock:
     def __enter__(self):
         import fcntl
         os.makedirs(DATA_DIR, exist_ok=True)
-        self.f = open(GAMELIST_QUEUE + ".lock", "w")
+        self.f = open(GAMELIST_QUEUE + ".lock", "a")
         fcntl.flock(self.f, fcntl.LOCK_EX)
         return self
 
@@ -297,7 +297,7 @@ def _rotate_log():
     gets the lock second finds a fresh log and leaves it. A writer still
     holding the old file appends to .1: nothing is lost."""
     import fcntl
-    with open(LOG_PATH + ".lock", "w") as lk:
+    with open(LOG_PATH + ".lock", "a") as lk:
         fcntl.flock(lk, fcntl.LOCK_EX)
         try:
             if os.path.getsize(LOG_PATH) < LOG_MAX:

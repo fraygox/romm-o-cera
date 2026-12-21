@@ -51,3 +51,21 @@ def test_a_save_that_went_through_never_clears_a_later_one_that_failed(isolated,
     state["fail"] = False
     assert d.saved() and not d.unsaved            # (tried again, and through)
     d.close()
+
+
+def test_a_lock_file_is_never_emptied(isolated):
+    """A lock file was opened for writing, which empties it before the lock is even asked for: a file of
+    that name the owner put there lost what was in it."""
+    import glob
+    import re
+    os.makedirs(rommlib.DATA_DIR, exist_ok=True)
+    lock = rommlib.tracked_path() + ".lock"
+    with open(lock, "w") as f:
+        f.write("mine")
+    rommlib.tracked_update(lambda records: None)
+    assert open(lock).read() == "mine"
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for path in glob.glob(os.path.join(here, "romm", "*.py")) + glob.glob(os.path.join(here, "rb_*.py")) \
+            + glob.glob(os.path.join(here, "rbui", "**", "*.py"), recursive=True):
+        src = open(path, encoding="utf-8").read()
+        assert not re.search(r"""open\([^)\n]*lock[^)\n]*["']w""", src, re.I), path
