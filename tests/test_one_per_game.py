@@ -361,8 +361,10 @@ def test_hidden_prototypes_and_verified_only_keep_the_copy_here_out_too(app, rb)
     assert _stems(scr) == ["Adipiscing Alley (USA)"]                       # only RomM can tell: its pick stays
     assert scr.swap_keeps() is False
     scr.only_verified, scr.players = False, 9
-    assert not scr.swap_keeps()({"regions": ["USA"], "metadatum": {"player_count": "1-4"}})
-    assert scr.swap_keeps()({"metadatum": {"player_count": "1-10"}})
+    name = {"name": "Adipiscing Alley"}                                     # (the list is a search's: found by it too)
+    assert not scr.swap_keeps()(dict(name, regions=["USA"], metadatum={"player_count": "1-4"}))
+    assert scr.swap_keeps()(dict(name, metadatum={"player_count": "1-10"}))
+    assert not scr.swap_keeps()({"name": "Lorem Lane", "metadatum": {"player_count": "1-10"}})
 
 
 # ---------------------------------------------------------------- an open list follows the box
@@ -440,7 +442,49 @@ def test_searchs_top_matches_follow_the_box_when_you_come_back_to_them(app, rb):
     assert [r["fs_name_no_ext"] for r in s.preview] == ["Adipiscing Alley (Japan)"]
 
 
-# ---------------------------------------------------------------- looks at the box that overlap
+# ---------------------------------------------------------------- a search is a filter too; looks that overlap
+def _renamed(app, monkeypatch, stem, name):
+    """RomM's record of one version under another name (its versions of a game needn't share one)."""
+    real = app.api.roms_by_id
+
+    def by_id(ids, **kw):
+        got = real(ids, **kw)
+        for r in got.values():
+            if r.get("fs_name_no_ext") == stem:
+                r["name"] = name
+                r["fs_name"] = r["fs_name"].replace("Adipiscing Alley", "Lane")
+        return got
+    monkeypatch.setattr(app.api, "roms_by_id", by_id)
+
+
+def test_the_copy_here_stands_for_a_search_s_result_only_when_the_search_finds_it(app, rb, monkeypatch):
+    _put("gbc", "Adipiscing Alley (Japan)")
+    s = rb.SearchScreen(app)
+    app.push(s)
+    s.kb.type_text("adipiscing alley")
+    s.pending_at = 1
+    s.live_preview()
+    assert [r["fs_name_no_ext"] for r in s.preview] == ["Adipiscing Alley (Japan)"]     # found too: it stands for it
+    scr = rb.GameListScreen(app, "Search", search="adipiscing alley")
+    app.push(scr)
+    assert _stems(scr) == ["Adipiscing Alley (Japan)"]
+    _renamed(app, monkeypatch, "Adipiscing Alley (Japan)", "Lorem Lane")     # the copy here is one the search doesn't find
+    s.pending_at = 1
+    s.live_preview()
+    assert [r["fs_name_no_ext"] for r in s.preview] == ["Adipiscing Alley (USA)"]
+    scr = rb.GameListScreen(app, "Search", search="adipiscing alley")
+    app.push(scr)
+    assert _stems(scr) == ["Adipiscing Alley (USA)"]
+    scr.enter()                                               # and looking at the box again keeps to it
+    assert _stems(scr) == ["Adipiscing Alley (USA)"]
+    # words in the file's name count as found, accents and case aside; no words: the other filters alone
+    import rbui.screens.games as games
+    keeps = games.search_keeps("alléy JAPAN")
+    assert keeps({"name": "Adipiscing Alley", "fs_name": "Adipiscing Alley (Japan).gbc"})
+    assert not keeps({"name": "Adipiscing Alley", "fs_name": "Adipiscing Alley (USA).gbc"})
+    assert games.search_keeps("") is None and games.search_keeps("alley", False) is False
+
+
 def test_a_look_at_the_box_that_answers_late_never_undoes_a_newer_one(app, rb, monkeypatch):
     scr = rb.GameListScreen(app, "GBC", platform=_gbc(app))
     app.push(scr)

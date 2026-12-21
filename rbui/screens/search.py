@@ -202,7 +202,7 @@ class SearchScreen(KeyboardScreen):
                 one = bool(app.cfg.get("one_per_game", True)) and not col      # as the list of results is asked
                 page = app.api.roms(platform_ids=pids, search=q, limit=250, collection=col, group=one)
                 if one:
-                    games.here_first(app, page)
+                    games.here_first(app, page, games.search_keeps(q))     # (the copy here only when it's found too)
                 page["items"] = games.rank_search(q, page.get("items", []))[:MATCH_MAX]
                 return page
             app.bg(call, done, failed)

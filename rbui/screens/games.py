@@ -1,6 +1,7 @@
 """A game list (platform, collection, search results) and Search."""
 import os
 import time
+import unicodedata
 
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
@@ -52,6 +53,26 @@ def rank_search(query, items):
             score -= 1
         return score
     return sorted(items, key=key)
+
+
+def _folded(s):
+    """s as a search compares it: lower case, accents left out."""
+    return "".join(ch for ch in unicodedata.normalize("NFKD", (s or "").lower()) if not unicodedata.combining(ch))
+
+
+def search_keeps(query, keeps=None):
+    """here_first's keeps for the results of a search: a search is a filter like the others, so the copy
+    on this box stands for its entry only when it would be found too (every word typed is in its name or
+    its file's name: RomM's versions of a game needn't share either), and passes keeps, the list's other
+    filters (None: none; False stays False)."""
+    words = [w for w in _folded(query).split() if w]
+    if keeps is False or not words:
+        return keeps
+
+    def found(rom):
+        hay = _folded("%s %s" % (rom.get("name") or "", rom.get("fs_name") or ""))
+        return all(w in hay for w in words) and (keeps is None or keeps(rom))
+    return found
 
 
 def here_first(app, page, keeps=None, picks=None):
@@ -449,20 +470,20 @@ class GameListScreen(GameBrowse, ListScreen):
 
     def swap_keeps(self, players=None):
         """What a version on this box must pass to stand for its entry (here_first's keeps): the list's
-        filters that a game's record tells (regions, hidden prototypes/demos/hacks, players). None: no
+        filters that a game's record tells (regions, hidden prototypes/demos/hacks, players, the words of a search). None: no
         filter is on; False: verified only is, which only RomM can tell."""
         players = self.players if players is None else players
         regions, junk = self.regions, set(self.app.junk or ()) if self.hide_junk else set()
         if self.only_verified:
             return False
         if not (regions or junk or players):
-            return None
+            return search_keeps(self.search or "")
 
         def keeps(rom):
             return (not regions or any(x in regions for x in rom.get("regions") or [])) \
                 and not junk & set(rom.get("tags") or []) \
                 and (not players or rommlib.max_players((rom.get("metadatum") or {}).get("player_count")) >= players)
-        return keeps
+        return search_keeps(self.search or "", keeps)
 
     def crumbs(self):
         if self.collection:             # the collection's own name is the last crumb

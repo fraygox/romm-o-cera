@@ -506,7 +506,9 @@ go by those entries. It's on unless you turn it off in Settings â€º Appearance â
   is its entry; a search, Only checksum-verified dumps and the rest work the
   same way. The copy on this box stands for its entry only when the filters
   keep it too: with Japan chosen and only the Europe copy here, the entry is
-  still the Japan one. With Only checksum-verified dumps on, the entries are
+  still the Japan one, and in a search (its results and the Top matches
+  beside the keyboard) the copy here stands for a result only when the words
+  typed are in its own name or file name. With Only checksum-verified dumps on, the entries are
   RomM's picks (only RomM knows which copies are verified).
 - **An open list follows the box.** Download another version from a game's
   page, or delete the one you had, and its entry is the right copy when you
