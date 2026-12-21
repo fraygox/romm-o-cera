@@ -347,16 +347,20 @@ class ListScreen(Screen):
         """Menu rows that change the list in place: sort, filters (the screen's)."""
         return []
 
+    def menu_opens_at(self):
+        """The label of the tab the menu opens at, when it has tabs (None: its first)."""
+        return None
+
     def menu_title(self):
         n = self.pick_count()
         return _n("{:,} picked", "{:,} picked", n).format(n) if n else (self.crumbs() or [""])[-1]
 
-    def menu_entries(self):
-        """What to do with the picks, the whole-list actions, picking itself,
-        then (below a line) what changes the list in place."""
+    def act_entries(self, actions=None):
+        """What to do with the picks, the whole-list actions (actions: those, in place of
+        list_actions()), then picking itself."""
         rows = self.picked()
         e = self.pick_entries(rows) if rows else []
-        e += self.list_actions()
+        e += self.list_actions() if actions is None else actions
         if self.PICKS:
             if self.picking and not self.PICK_ALWAYS:
                 e.append((_("Stop picking"), "", lambda: setattr(self, "picking", False)))
@@ -369,8 +373,13 @@ class ListScreen(Screen):
                           lambda: (self.pick_all(), setattr(self, "picking", True))))
             if rows:
                 e.append((_("Clear picks"), "", self.picks.clear))
+        return e
+
+    def menu_entries(self):
+        """What to do with the picks, the whole-list actions, picking itself,
+        then (below a line) what changes the list in place."""
         ctl = self.list_controls()
-        return e + ([None] + ctl if ctl else [])
+        return self.act_entries() + ([None] + ctl if ctl else [])
 
     def pick_several_label(self):
         """The menu row that starts picking, for PICK_WHAT."""
@@ -382,7 +391,7 @@ class ListScreen(Screen):
     def open_menu(self):
         e = self.menu_entries()
         if e:
-            self.app.modal = ActionMenu(self.app, self.menu_title(), e, refresh=self.menu_entries)
+            self.app.modal = ActionMenu(self.app, self.menu_title(), e, refresh=self.menu_entries, open_on=self.menu_opens_at())
 
     def draw_pick(self, c, row, center):
         """A row's tick box while picks show; True when drawn (it takes the

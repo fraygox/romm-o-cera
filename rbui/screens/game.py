@@ -15,7 +15,7 @@ from rbui import pads, theme
 from rbui.theme import S, SR, T, W
 from rbui.draw import (_fade, chevron, fit_line, leading, measure, meter, polygon, rom_title, rrect, scroll_text,
                        scrollbar, smooth_scale, text, wrap)
-from rbui.modals import ActionMenu, Confirm, manage_plan, ManageMenu
+from rbui.modals import ActionMenu, Confirm, manage_plan, ManageMenu, menu_tab
 from rbui.screens.about import draw_qr
 from rbui.screens.base import ListScreen, Screen
 from rbui.screens.jukebox import album_order, TracksScreen
@@ -905,7 +905,8 @@ class GameScreen(Screen):
 
     def show_menu(self, rom, plan=None):
         app = self.app
-        entries = [(_("More like this"), _("Games RomM says are like it"), self.more_like)] + \
+        # (two tabs only when the menu is too long to show whole: else one list, a line between)
+        entries = [menu_tab(_("This game")), (_("More like this"), _("Games RomM says are like it"), self.more_like)] + \
             versions_entry(app, rom, self.show)
         n = len(self.shot_count(self.known()) or [])
         if n:
@@ -960,10 +961,10 @@ class GameScreen(Screen):
         if installed:
             m = ManageMenu(app, rom, then=self.then, plan=plan)
             play = m.plan["play"][0]                   # the menu's own Play now: the page's verb has it
-            entries += [None] + box + [e for e in m.entries if e and e[0] != play]
+            entries += [menu_tab(_("On this box"))] + box + [e for e in m.entries if e and e[0] != play]
         elif box:
-            entries += [None] + box
-        app.modal = ActionMenu(app, rom_title(rom), entries)
+            entries += [menu_tab(_("On this box"))] + box
+        app.modal = ActionMenu(app, rom_title(rom), entries, fold=True)
 
     def view_shots(self):
         """The screenshots full screen, from the one shown in the art."""

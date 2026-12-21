@@ -507,6 +507,126 @@ def test_a_menu_taller_than_the_screen_scrolls_to_the_selected_row(isolated, rb,
     assert m.off == 0                                    # back at the top
 
 
+def _tabbed_menu(rb, monkeypatch, **kw):
+    import pygame
+    monkeypatch.setenv("ROMM_URL", "http://127.0.0.1:9")
+    monkeypatch.setenv("ROMM_TOKEN", "x")
+    pygame.init()
+    app = rb.App(None, headless=True)
+    ran, state = [], {"sort": 0, "junk": False}
+
+    def entries():
+        return [rb.menu_tab("This game", "Lorem 1"),
+                ("Play now", "", lambda: ran.append("play")),
+                rb.danger_row("Delete from this box", "Frees 4 KB", lambda: ran.append("delete")),
+                ("Open the game page", "", lambda: ran.append("page")),
+                rb.again_row("Download again", "", lambda: ran.append("again")),
+                rb.menu_tab("This list", "Lorem System"),
+                ("Not yet", "", None),
+                ("Game night", "", lambda: ran.append("night")),
+                rb.menu_tab("View", "Lorem System"),
+                ("Sort", "", lambda d: state.update(sort=state["sort"] + d), "Order %d" % state["sort"], "choice"),
+                ("Hide demos", "", lambda: state.update(junk=not state["junk"]), state["junk"], "switch")] + \
+            ([("Only while hidden", "", lambda: None, False, "switch")] if state["junk"] else [])
+    m = app.modal = rb.ActionMenu(app, "Menu", entries(), refresh=entries, **kw)
+    return app, m, ran, state
+
+
+def test_a_menu_with_tabs_keeps_each_tabs_rows_together_and_l_r_step_through_them(isolated, rb, monkeypatch):
+    """A menu in tabs: every row is still in entries (the tabs' one after another), each tab's
+    delete is last in its own tab after a divider, up and down stay in the tab shown, L and R step
+    through the tabs without wrapping, and left and right still change a choice."""
+    app, m, ran, state = _tabbed_menu(rb, monkeypatch)
+    assert [e and e[0] for e in m.entries] == ["Play now", "Open the game page", "Download again", None,
+                                               "Delete from this box", "Not yet", "Game night", "Sort", "Hide demos"]
+    assert m.tabs == [("This game", "Lorem 1", 0, 5), ("This list", "Lorem System", 5, 7), ("View", "Lorem System", 7, 9)]
+    assert (m.tab(), m.sel) == (0, 0)
+    seen = []
+    for _ in range(5):
+        m.action("down")
+        seen.append(m.entries[m.sel][0])
+    assert seen == ["Open the game page", "Download again", "Delete from this box", "Play now", "Open the game page"]
+    m.action("l1")
+    assert m.tab() == 0                                  # (no tab before the first)
+    m.action("r1")
+    assert m.entries[m.sel][0] == "Game night"           # the tab's first row that does something
+    m.action("up")
+    assert m.entries[m.sel][0] == "Game night"           # (its only one: it stays in the tab)
+    m.action("r1")
+    m.action("r1")                                       # (no tab after the last)
+    assert (m.tab(), m.entries[m.sel][0]) == (2, "Sort")
+    m.action("right")
+    m.action("right")
+    m.action("left")
+    assert state["sort"] == 1 and m.tab() == 2 and m.entries[m.sel][3] == "Order 1" and app.modal is m
+    m.action("down")
+    m.action("ok")                                       # a switch that adds a row: same tab, same row
+    assert state["junk"] and (m.tab(), m.entries[m.sel][0]) == (2, "Hide demos") and m.tabs[2][2:] == (7, 10)
+    m.action("l1")
+    m.action("l1")
+    assert m.entries[m.sel][0] == "Open the game page"   # each tab where it was left
+    m.action("r1")
+    m.action("r1")
+    assert m.entries[m.sel][0] == "Hide demos"
+    m.sel = 4
+    m.action("ok")                                       # an action closes the menu, from any tab
+    assert ran == ["delete"] and app.modal is None
+
+
+def test_a_menu_with_tabs_draws_its_tab_row_and_a_tap_on_a_tab_shows_it(isolated, rb, monkeypatch):
+    """The tab row is the screens' (L and R through the glyph helper), a tap on a tab shows it, only
+    the shown tab's rows are drawn, the dialog is one size on every tab, and it opens at open_on."""
+    app, m, ran, state = _tabbed_menu(rb, monkeypatch, open_on="This list")
+    assert m.tab() == 1
+    glyphs = []
+    real = rb.modals.tab_row
+
+    def spy(c, f, y, tabs, active, **kw):
+        glyphs.append(([t[1] for t in tabs], active))
+        return real(c, f, y, tabs, active, **kw)
+    monkeypatch.setattr(rb.modals, "tab_row", spy)
+
+    def frame():
+        app.targets = []
+        m.draw(app.canvas)
+        dialog = max((r for r, fn in app.targets if fn is None), key=lambda r: r.height)
+        return dialog, [(r, fn) for r, fn in app.targets if fn]
+    dialog, hits = frame()
+    assert glyphs[-1] == (["This game", "This list", "View"], 1)
+    sizes = {dialog.size}
+    tabs = [(r, fn) for r, fn in hits if r.bottom < dialog.top + m.rows_top(True)]
+    assert len(tabs) == 3 and len(hits) == 3 + 1          # the three tabs, and the one row here that does something
+    tabs[2][1]()                                          # tap View
+    assert (m.tab(), m.entries[m.sel][0]) == (2, "Sort")
+    sizes.add(frame()[0].size)
+    tabs[0][1]()
+    assert m.tab() == 0
+    dialog, hits = frame()
+    sizes.add(dialog.size)
+    assert len(sizes) == 1 and len(hits) == 3 + 4
+    assert isinstance(m.rows_top(True), int)              # (a fraction there cut the longest tab's last row at 4K)
+    assert all(dialog.contains(r) for r, _fn in hits)
+
+
+def test_one_tab_with_rows_or_a_folding_menu_that_fits_is_one_list(isolated, rb, monkeypatch):
+    """Tabs with rows in only one of them: the list it always was. fold: one list (the sections
+    under one another, a divider between, a delete last of all) while it fits the screen whole,
+    tabs once it doesn't."""
+    app, m, ran, state = _tabbed_menu(rb, monkeypatch, fold=True)
+    assert m.tabs == [] and m.span() == (0, len(m.entries))
+    assert [e and e[0] for e in m.entries] == ["Play now", "Open the game page", None, "Not yet", "Game night", None,
+                                               "Sort", "Hide demos", "Download again", None, "Delete from this box"]
+    m.action("r1")
+    assert m.sel == 0                                     # (nothing to step through)
+    one = rb.ActionMenu(app, "Menu", [rb.menu_tab("This game"), rb.menu_tab("This list"), ("Game night", "", lambda: None)])
+    assert one.tabs == [] and [e[0] for e in one.entries] == ["Game night"]
+    rows = [("Entry %d" % i, "a line under it", lambda: None) for i in range(8)]
+    long = rb.ActionMenu(app, "Menu", [rb.menu_tab("This game")] + rows + [rb.menu_tab("On this box")] + rows[:3] +
+                         [rb.danger_row("Delete", "", lambda: None)], fold=True)
+    assert [t[:2] for t in long.tabs] == [("This game", "Menu"), ("On this box", "Menu")]
+    assert long.entries[-1][0] == "Delete" and long.entries[-2] is None and len(long.entries) == 13
+
+
 def test_a_key_tapped_after_a_tapped_match_types_instead_of_reopening_it(isolated, rb, monkeypatch):
     import pygame
     monkeypatch.setenv("ROMM_URL", "http://127.0.0.1:9")

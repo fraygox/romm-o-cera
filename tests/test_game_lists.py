@@ -117,6 +117,42 @@ def test_a_plays_a_game_here_and_opens_one_that_isnt(rb, app, monkeypatch):
     assert isinstance(app.stack[-1], rb.GameScreen) and app.stack[-1].rom["id"] == 2
 
 
+def test_the_lists_menu_is_three_tabs_and_opens_at_the_game_or_at_the_picks(rb, app, monkeypatch):
+    """X on a list: the focused game's rows under its name, the whole list's under the list's,
+    the view's last. It opens at the game; with games picked, at the list's tab, on what to do
+    with them. A filter changed in the View tab stays there. No game focused: no tab for one."""
+    scr = rb.GameListScreen(app, "NES", static=ROMS[:5])
+    app.push(scr)
+    scr.sel = 2
+    scr.action("x")
+    m = app.modal
+    assert [t[:2] for t in m.tabs] == [("This game", "Lorem 002"), ("This list", "NES"), ("View", "NES")]
+    tabs = [[e[0] for e in m.entries[a:b] if e] for _l, _t, a, b in m.tabs]
+    assert tabs == [["Download", "Open the game page", "More like this"],
+                    ["Game night", "Download every game in this list", "Pick several games"],
+                    ["View", "Show", "Players"]]
+    # (list_actions() is still every row that closes the menu, the game's among the list's)
+    assert [e[0] for e in scr.list_actions()] == tabs[0] + tabs[1][:2]
+    assert m.entries[m.sel][0] == "Download"
+    m.sel = next(i for i, e in enumerate(m.entries) if e and e[0] == "Show")
+    m.action("right")                                   # in place: the menu stays, on the same row of the same tab
+    assert app.modal is m and scr.box_filter == "here" and (m.tab(), m.entries[m.sel][0]) == (2, "Show")
+    m.action("left")
+    app.modal = None
+    scr.picking = True
+    scr.sel = 1
+    scr.action("ok")
+    scr.action("x")
+    m = app.modal
+    assert m.tabs[m.tab()][0] == "This list" and m.entries[m.sel][0] == "Download 1 picked"
+    app.modal = None
+    scr._unpick()
+    scr.sel = 0
+    monkeypatch.setattr(scr, "focused_rom", lambda: None)
+    scr.action("x")
+    assert [t[0] for t in app.modal.tabs] == ["This list", "View"] and app.modal.tab() == 0
+
+
 def test_an_empty_tab_and_a_failed_load_say_so(rb, app, monkeypatch):
     seen = []
     monkeypatch.setattr(rb.gamebrowse, "shelf_message", lambda c, f, rect, title, body="", color=None: seen.append(

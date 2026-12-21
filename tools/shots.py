@@ -1345,13 +1345,14 @@ def device_pair(error=None):
 
 
 def game_list_at(system="nes", look="list", tab=0, sel=2, here=(1, 4), busy=6, failed=None, search=None,
-                 rows=None, fail_load=False, sort=None, my=None, menu=False, order=None):
+                 rows=None, fail_load=False, sort=None, my=None, menu=False, order=None, menu_tab=0):
     """A list of games in the Spotlight language: a platform's (system), its rows here (here: indexes of
     the first games by name put on the box, busy: one downloading at 42 %, failed: one whose download
     failed), in a look ("list" / "covers"), on a tab (0 All, 1 On this box, 2 Not here), sel focused;
     search: results for that query instead; rows: a fixed list of these games; fail_load: RomM can't
     be reached; sort: "id_desc" (Recently added); my: one of your RomM lists (Backlog's screen);
-    menu: X Actions open; order: the platform's list in that order ("rating": Best rated first)."""
+    menu: X Actions open, menu_tab tabs on from the one it opens at; order: the platform's list in
+    that order ("rating": Best rated first)."""
     app.cfg["game_look"] = look
     plat = show_platform(system)
     sy = plat["_system"]
@@ -1396,7 +1397,8 @@ def game_list_at(system="nes", look="list", tab=0, sel=2, here=(1, 4), busy=6, f
         if tab:
             scr.set_box_filter(tab)
         app._after = lambda: (setattr(scr, "sel", min(sel, max(0, len(scr.listed()) - 1))),
-                              menu and scr.action("x"))
+                              menu and scr.action("x"),
+                              menu_tab and setattr(app, "_after", lambda: [app.dispatch("r1") for _i in range(menu_tab)]))
     app._after = after
 
 
@@ -1874,6 +1876,11 @@ SCENES += [
     ("games-load-failed", lambda: game_list_at(fail_load=True)),
     ("games-menu", lambda: game_list_at(sel=1, menu=True)),
     ("games-menu-away", lambda: game_list_at(sel=0, menu=True)),
+    # the menu's other tabs (R): what acts on the whole list, then what changes the view
+    ("games-menu-list", lambda: game_list_at(sel=1, menu=True, menu_tab=1)),
+    ("games-menu-view", lambda: game_list_at(sel=1, menu=True, menu_tab=2)),
+    ("games-menu-away-list", lambda: game_list_at(sel=0, menu=True, menu_tab=1)),
+    ("games-menu-away-view", lambda: game_list_at(sel=0, menu=True, menu_tab=2)),
     ("games-search", lambda: game_list_at(search="amber", sel=0)),
     ("games-search-none", lambda: game_list_at(search="zzq")),
     ("games-recent", lambda: game_list_at(sort="id_desc", sel=0, look="covers")),

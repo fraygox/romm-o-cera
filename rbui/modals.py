@@ -1,4 +1,5 @@
 """Dialogs drawn over a screen: action menus, confirmations, info, the download prompt."""
+import math
 import os
 import threading
 
@@ -11,6 +12,7 @@ from rbui.draw import (button_glyph, card, chevron, fit_line, fitting_font, focu
                        prose_pitch, rom_title, rrect, scroll_text, text, veil, wrap, wrapped)
 from rbui.widgets.hero import already_queued
 from rbui.widgets.rows import ROW_PAD, row_height, spot_row
+from rbui.widgets.spotlight import tab_row, tab_row_height
 
 
 # ------------------------------------------------------------------ modals
@@ -24,15 +26,26 @@ class ActionMenu:
       kind "danger": an action that deletes or replaces what's on the box (danger_row): its name
         in RED, after a divider of its own;
       kind "last": an ordinary action that goes last before that divider (again_row: Download again).
-    In-place rows need `refresh` (returns fresh entries) so values update."""
+    In-place rows need `refresh` (returns fresh entries) so values update.
+
+    A long menu is tabs: a menu_tab(label, title) among the entries starts one, and the rows up to
+    the next are its own (its danger rows last in it). L and R step through the tabs (the tab row
+    every screen has), up and down stay in the one shown, and the dialog's title is the tab's.
+    `entries` is every row of every tab, one after another, and `sel` an index into it, so the
+    tab shown is the focused row's. One tab with rows, or (fold) a menu that fits the screen as one
+    list: no tabs, the sections under one another with a divider between, as one list.
+    open_on: the label of the tab to open at (the first, when it isn't there)."""
     ROW, ROW_SUB, CTRL, GAP = 46, 56, 46, 14      # (a row and the 6 under it: the List look's rows)
     WIDTH = 680
     ACTS = ("action", "danger", "last")           # the kinds A runs and closes on
+    TAB_GAP = 14                                  # from the tab row's underline to the first row
 
-    def __init__(self, app, title, entries, refresh=None):
-        self.app, self.title, self.refresh = app, title, refresh
-        self.entries = self.set_apart(entries)
-        self.sel = next((i for i, e in enumerate(self.entries) if e and e[2]), 0)
+    def __init__(self, app, title, entries, refresh=None, fold=False, open_on=None):
+        self.app, self.title, self.refresh, self.fold = app, title, refresh, fold
+        self.offs, self.at = {}, {}               # per tab: how far it is scrolled, the row left in it
+        self.lay(entries)
+        t = next((i for i, tab in enumerate(self.tabs) if tab[0] == open_on), 0)
+        self.sel = self.first(t)
 
     @classmethod
     def set_apart(cls, entries):
@@ -56,14 +69,74 @@ class ActionMenu:
     def kind(e):
         return e[4] if len(e) > 4 else "action"
 
+    def lay(self, entries):
+        """Sets entries (every row, the tabs' one after another) and tabs ([(label, title, start,
+        end)], empty for a menu that is one list) from what the screen gave."""
+        groups = []
+        for e in entries:
+            if e is not None and self.kind(e) == "tab":
+                groups.append((e[3], e[1], []))
+            else:
+                if not groups:
+                    groups.append(("", "", []))
+                groups[-1][2].append(e)
+        raw = []                                  # as one list: the sections, a divider between
+        for _label, _title, rows in groups:
+            raw += [None] + rows
+        flat = self.set_apart(raw)
+        groups = [(label, title, rows) for label, title, rows in
+                  ((label, title, self.set_apart(rows)) for label, title, rows in groups) if rows]
+        self.entries, self.tabs = flat, []
+        if len(groups) < 2 or (self.fold and self.fits(flat)):
+            return
+        self.entries = []
+        for label, title, rows in groups:
+            self.tabs.append((label, title or self.title, len(self.entries), len(self.entries) + len(rows)))
+            self.entries += rows
+
+    def fits(self, rows):
+        """Whether rows show whole as one list, nothing scrolled (no fonts yet: taken to)."""
+        if getattr(self.app, "fonts", None) is None:
+            return True
+        return self.rows_top(False) + sum(self._height(e) for e in rows) + 24 <= H - 40
+
+    def tab(self):
+        """The index of the tab the focused row is in (0 without tabs)."""
+        return next((i for i, t in enumerate(self.tabs) if t[2] <= self.sel < t[3]), 0)
+
+    def span(self, t=None):
+        """(start, end) in entries of tab t (the one shown): every row, without tabs."""
+        if not self.tabs:
+            return 0, len(self.entries)
+        return self.tabs[self.tab() if t is None else t][2:4]
+
+    def first(self, t=None):
+        """The first row of tab t that does something (none: its first row)."""
+        lo, hi = self.span(t)
+        return next((i for i in range(lo, hi) if self.entries[i] and self.entries[i][2]), lo)
+
+    def show_tab(self, t):
+        """To tab t, on the row it was left at."""
+        if not self.tabs or not 0 <= t < len(self.tabs) or t == self.tab():
+            return
+        if self.entries[self.sel]:
+            self.at[self.tabs[self.tab()][0]] = self.entries[self.sel][0]
+        lo, hi = self.span(t)
+        was = self.at.get(self.tabs[t][0])
+        self.sel = next((i for i in range(lo, hi) if self.entries[i] and self.entries[i][2] and self.entries[i][0] == was),
+                        self.first(t))
+
     def action(self, a):
-        n = len(self.entries)
+        lo, hi = self.span()
+        n = hi - lo
         e = self.entries[self.sel] if n else None
         if a in ("up", "down") and n:
             for _step in range(n):
-                self.sel = (self.sel + (1 if a == "down" else -1)) % n
+                self.sel = lo + (self.sel - lo + (1 if a == "down" else -1)) % n
                 if self.entries[self.sel] and self.entries[self.sel][2]:
                     break
+        elif a in ("l1", "r1"):
+            self.show_tab(self.tab() + (1 if a == "r1" else -1))
         elif e and e[2] and self.kind(e) not in self.ACTS and a in ("ok", "left", "right"):
             fn = e[2]
             if self.kind(e) == "choice":
@@ -82,13 +155,21 @@ class ActionMenu:
         self.action(a)
 
     def reload(self):
-        """Re-read entries, keeping focus on the same row (by label)."""
+        """Re-read entries, keeping focus on the same row (by label) of the same tab (by label)."""
         if not self.refresh:
             return
         cur = self.entries[self.sel][0] if self.entries and self.entries[self.sel] else None
-        self.entries = self.set_apart(self.refresh())
-        idx = next((i for i, e in enumerate(self.entries) if e and e[0] == cur), None)
-        self.sel = idx if idx is not None else next((i for i, e in enumerate(self.entries) if e and e[2]), 0)
+        t = self.tab()
+        tab = self.tabs[t][0] if self.tabs else None
+        self.lay(self.refresh())
+        t = next((i for i, x in enumerate(self.tabs) if x[0] == tab), min(t, max(0, len(self.tabs) - 1)))
+        lo, hi = self.span(t)
+        self.sel = next((i for i in range(lo, hi) if self.entries[i] and self.entries[i][0] == cur), self.first(t))
+
+    def rows_top(self, tabs):
+        """From the dialog's top to its rows: under the title, and under the tab row with tabs."""
+        top = 72 + T(30) - 30
+        return top + (math.ceil(tab_row_height(self.app.fonts)) + self.TAB_GAP if tabs else 0)     # (whole: the rows' room is)
 
     def _height(self, e):
         if e is None:
@@ -118,33 +199,42 @@ class ActionMenu:
         f = self.app.fonts
         self.app.modal_hints = self.hints()
         veil(c, (0, 0, 0, 170))
-        tops, body = [], 0
-        for e in self.entries:
-            tops.append(body)
-            body += self._height(e)
-        top = 72 + T(30) - 30                    # the rows' top: under the title
-        r = pygame.Rect(0, 0, self.WIDTH, min(top + 6 + body + 18, H - 40))    # a long menu scrolls
+        t = self.tab()
+        lo, hi = self.span()
+        tops, body = {}, 0
+        for i in range(lo, hi):
+            tops[i] = body
+            body += self._height(self.entries[i])
+        # (every tab in one frame: as tall as its longest, so the tab row stays put between them)
+        tallest = max([sum(self._height(e) for e in self.entries[a:b]) for _l, _t, a, b in self.tabs] or [body])
+        top = self.rows_top(self.tabs)           # the rows' top: under the title (and the tabs)
+        r = pygame.Rect(0, 0, self.WIDTH, min(top + 6 + tallest + 18, H - 40))    # a long menu scrolls
         r.center = (W // 2, H // 2)
         self.app.hit(r, None)                    # taps on the dialog itself don't close it
         # the menu's ground is the recess, so its rows are the PANEL cards a list's rows are
         rrect(c, theme.BG2, r, 18)
         rrect(c, theme.LINE, r, 18, 1)
-        tf = f.h2 if measure(f.h2, self.title) <= r.width - 56 else f.h3     # as Confirm's title
+        title = self.tabs[t][1] if self.tabs else self.title
+        tf = f.h2 if measure(f.h2, title) <= r.width - 56 else f.h3     # as Confirm's title
         tx = r.left + 16 + ROW_PAD                 # on the rows' words' line
-        marquee(c, tf, self.title, (tx, r.top + 24 + (f.h2.get_height() - tf.get_height()) / theme.K / 2),
-                theme.TEXT, maxw=r.right - 28 - tx, bg=theme.BG2, slot=("menu-title", id(self)))
+        marquee(c, tf, title, (tx, r.top + 24 + (f.h2.get_height() - tf.get_height()) / theme.K / 2),
+                theme.TEXT, maxw=r.right - 28 - tx, bg=theme.BG2, slot=("menu-title", id(self), t))
+        if self.tabs:                            # the tab row, between L and R as on every screen
+            tab_row(c, f, r.top + top - self.TAB_GAP - math.ceil(tab_row_height(f)), [(i, x[0], "") for i, x in enumerate(self.tabs)],
+                    t, app=self.app, on_tap=self.show_tab, x0=tx, x1=r.right - 28)
         view = r.height - top - 24               # what the rows get
-        off = getattr(self, "off", 0)
-        if self.entries:                         # keep the selected row in view
+        off = self.offs.get(t, 0)
+        if hi > lo:                              # keep the selected row in view
             st, sh = tops[self.sel], self._height(self.entries[self.sel])
             off = min(max(off, st + sh - view), st)
-        self.off = off = max(0, min(off, body - view))
+        self.off = self.offs[t] = off = max(0, min(off, body - view))
         for up, show in ((True, off > 0), (False, off + view < body)):
             if show:                             # more rows above / below
                 chevron(c, theme.FAINT, (r.centerx, r.top + top - 10 if up else r.bottom - 10), "up" if up else "down",
                         16, 10)
         last = None
-        for i, e in enumerate(self.entries):
+        for i in range(lo, hi):
+            e = self.entries[i]
             h = self._height(e)
             y = r.top + top + tops[i] - off
             if y < r.top + top or y + h > r.top + top + view:
@@ -197,6 +287,13 @@ def media_note(media):
         return ""
     # i18n: continues "Removes game.cue from roms/psx": the box art, video and manual files that go with the game
     return _n(" and its %d art, video and manual file", " and its %d art, video and manual files", len(media)) % len(media)
+
+
+def menu_tab(label, title=""):
+    """Among an ActionMenu's entries: the rows from here to the next menu_tab are the tab `label`,
+    and the dialog's title while it shows is `title` (none: the menu's own). Shaped as a row that
+    does nothing and has no name, so what reads entries by their labels passes over it."""
+    return ("", title, None, label, "tab")
 
 
 def danger_row(label, sub, fn):

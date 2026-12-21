@@ -222,10 +222,15 @@ def test_actions_menu_is_the_games_menu(rb, app):
                                                        None, "Delete from this box"]     # delete: last, set apart
     app.modal = None
     app.stack.pop()
-    gl.action("x")                                     # the list's Actions: the same order rule
-    labels = [e and e[0] for e in app.modal.entries]
+    gl.action("x")                                     # the list's Actions: the same order rule, in the game's tab
+    m = app.modal
+    assert [t[:2] for t in m.tabs] == [("This game", rom["name"]), ("This list", "Games"), ("View", "Games")]
+    lo, hi = m.span(0)
+    assert (lo, m.tab()) == (0, 0)                     # it opens there, on the game's first row
+    labels = [e and e[0] for e in m.entries[lo:hi]]
     assert labels[0] == "Play now" and labels[-3:] == ["Download again", None, "Delete from this box"]
-    assert labels.count("Download again") == 1
+    assert [e and e[0] for e in m.entries].count("Download again") == 1
+    assert not [e for e in m.entries[hi:] if e and m.kind(e) in ("danger", "last")]    # nothing of the game's past its tab
 
 
 def test_games_from_romm_rows_open_the_page(rb, app, monkeypatch):

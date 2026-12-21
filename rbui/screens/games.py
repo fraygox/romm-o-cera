@@ -12,7 +12,7 @@ from rbui.screens.compare import compare_entry
 from rbui.screens.game import GameScreen
 from rbui.screens.gamenight import GameNightScreen, Scope
 from rbui.screens.versions import also, versions_entry
-from rbui.modals import ActionMenu, DownloadConfirm, InfoDialog, manage_plan, ManageMenu
+from rbui.modals import ActionMenu, DownloadConfirm, InfoDialog, manage_plan, ManageMenu, menu_tab
 from rbui.widgets.hero import game_verb
 from rbui.widgets.gamegrid import short_platform
 
@@ -700,15 +700,29 @@ class GameListScreen(GameBrowse, ListScreen):
             e.append((dl["label"], dl.get("detail", ""), (lambda: setattr(app, "modal", DownloadConfirm(app, rom)))
                       if dl["kind"] == "go" else None))
         e.append((_("Open the game page"), _("Facts, screenshots and your RomM notes"), lambda: self.open_page(rom)))
-        e.append((_("More like this"), rom_title(rom), lambda: self._more_like(rom)))
+        e.append((_("More like this"), _("Games RomM says are like it"), lambda: self._more_like(rom)))
         e += versions_entry(app, rom, lambda r: app.push(GameScreen(app, r, source=self)))
         return e
 
-    def list_actions(self):
-        """Actions first (they close the menu); list_controls() change the
-        list in place while the menu stays open."""
-        e = []
+    def menu_entries(self):
+        """Three tabs: the focused game's rows under its name (its Download again and Delete last
+        there), what acts on the whole list or on the picks, and what changes the view in place."""
         cur = getattr(self, "menu_rom", None)
+        game = self.game_entries(cur) if cur is not None else []
+        return ([menu_tab(_("This game"), rom_title(cur))] + game if game else []) + \
+            [menu_tab(_("This list"), self.menu_title())] + self.act_entries(self.list_actions(game=False)) + \
+            [menu_tab(_("View"), self.menu_title())] + self.list_controls()
+
+    def menu_opens_at(self):
+        """The menu opens at the focused game; with games picked (or while picking), at the list's
+        tab, where what to do with the picks is."""
+        return _("This list") if self.picking or self.picks else None
+
+    def list_actions(self, game=True):
+        """The rows that close the menu: the focused game's (game), among those for the whole
+        list. list_controls() change the list in place while the menu stays open."""
+        e = []
+        cur = getattr(self, "menu_rom", None) if game else None
         if self.pills:                              # a whole collection: what isn't here yet, first
             away = [r for r in self.static if not self.installed(r)]
             e.append((_("Download the rest"), _n("{n:,} game · {size}", "{n:,} games · {size}", len(away)).format(

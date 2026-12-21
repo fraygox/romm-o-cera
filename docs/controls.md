@@ -104,6 +104,16 @@ Every list moves the same way:
   X does it straight away (the hint bar names it). On game lists and
   Collections the hint reads **Actions · View**: the menu's View row switches
   the list's look.
+- A game list's menu is in three tabs, and **L/R** (or a tap on a tab) steps
+  through them: **This game** (the game under the cursor, named in the
+  menu's title: its download or Play now, its page, More like this, other
+  versions, and for a game on the box Download again and Delete, last),
+  **This list** (Game night, download every game, Compare with RomM, fill in
+  game info, picking) and **View** (the look, sort, region, show, players and
+  the two filters). It opens at This game; with games picked, at This list.
+  Left and right still change the focused View row. A game's page puts its
+  Actions in two tabs (**This game**, **On this box**) only when they
+  wouldn't all fit the screen.
 
 ### Picking several
 
@@ -145,7 +155,7 @@ tapped.
 | Home | A game on the box: Play now; another game: its page; a collection, See all or place: Open | A game's Actions: more like this, the whole shelf | Game night | |
 | Platforms | Open (picking: pick) | Actions: Game night from this platform, pick several platforms (picking: download the selected platforms) | Search this platform (picking: pick all) | |
 | Collections | Open the collection (or, on RomM's lists, a grouping or your list) | A collection's Actions: open, Compare with RomM, Game night, download the rest, keep on this box, View (Cards, Covers or List) | Search the collection | A–Z |
-| Game lists | A game on the box: Play now; another: its page | Actions: the game's download (or Play now, delete), its page, more like this, Game night, download all (a collection: the rest), view (List, Compact or Covers), filters, sort, show, pick several. L/R: All / On this box / Not here | Search this platform, collection or list | A–Z |
+| Game lists | A game on the box: Play now; another: its page | Actions, in three tabs (L/R in the menu). This game: its download (or Play now, download again, delete), its page, more like this, other versions. This list: Game night, download all (a collection: the rest), Compare with RomM, pick several. View: view (List, Compact or Covers), sort, region, show, players, filters. L/R on the list: All / On this box / Not here | Search this platform, collection or list | A–Z |
 | A game's page | Download / Play now / Pause / Resume / Retry download, as the hint bar says | Actions: more like this, other versions, view screenshots, Game night, achievements, its soundtrack, delete or download again (on the box) | The tab's own: other versions, next screenshot, all achievements | |
 | A game's screenshots, full screen (left/right: previous / next; B: back) | Hide the hint strip (or show it again) | | | |
 | Game night | The pick's page | Actions: players, only what's on this box | Roll again | |

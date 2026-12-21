@@ -116,9 +116,10 @@ other RomM lists all look the same:
 - Down the right, the letters (when the list is in name order): **L2/R2**
   jumps to the next or previous one, or tap a letter.
 - **A** plays a game that's on this box and opens the page of one that
-  isn't. **X Actions** has the game's own rows first (Download, or Play now
-  and Delete for one on the box, its page, More like this, other versions),
-  then the whole list's.
+  isn't. **X Actions** opens in three tabs (**L/R** steps through them): **This
+  game** has the game's own rows (Download, or Play now, Download again and
+  Delete for one on the box, its page, More like this, other versions),
+  **This list** the whole list's, and **View** the look, sort and filters.
 
 On this box and Not here in a platform's list (or any list RomM pages): RomM
 can't filter by what's on your box, so the app lists the whole list from
