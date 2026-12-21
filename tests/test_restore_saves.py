@@ -140,7 +140,7 @@ def test_turned_off_nothing_is_asked_or_written(box):
 
 def test_a_system_off_the_list_is_left_alone(box):
     box.add(emulator="mupen64plus_next")
-    for system in ("n64", "psx", "nds", "dreamcast"):
+    for system in ("n64", "ps2", "nds", "dreamcast"):
         assert system not in rommlib.SAVE_SYSTEMS and box.restore(system=system) is None
     assert box.asked() == 0 and not os.path.exists(os.path.join(rommlib.SAVES_ROOT, "n64"))
 
@@ -219,7 +219,7 @@ def test_writing_never_replaces_a_file_even_without_hard_links(isolated, monkeyp
 
 
 def test_every_listed_system_names_its_core(isolated):
-    assert set(rommlib.SAVE_SYSTEMS) == {"nes", "snes", "gb", "gbc", "gba", "megadrive"}
+    assert set(rommlib.SAVE_SYSTEMS) == {"nes", "snes", "gb", "gbc", "gba", "megadrive", "psx"}
     for emulator, core, names in rommlib.SAVE_SYSTEMS.values():
         assert emulator == "libretro" and core and names and all(n == n.lower() for n in names)
 
@@ -263,6 +263,90 @@ def test_the_detail_record_lists_your_saves(box):
     assert rommlib.romm_saves(box.api.rom(box.cart["id"])) == [] and rommlib.romm_saves({"user_saves": None}) == []
     box.add()
     assert [s["emulator"] for s in rommlib.romm_saves(box.api.rom(box.cart["id"]))] == ["mgba"]
+
+
+# ---- PlayStation: the game's own memory card 1 (pcsx_rearmed's .srm), named after what starts
+
+CARD = b"MC" + bytes(125) + b"\x0e" + bytes(rommlib.PSX_CARD - 128)
+
+
+@pytest.fixture
+def disc(box, isolated):
+    """A PlayStation box (pcsx_rearmed) and a disc game's files in roms/psx, as a download leaves them."""
+    open(rommlib.EMULATOR_DEFAULTS[0][0], "a").write("psx:\n  emulator: libretro\n  core:     pcsx_rearmed\n"
+                                                    "nds:\n  emulator: libretro\n  core:     melonds\n")
+    folder = os.path.join(rommlib.ROMS_ROOT, "psx", "Lorem Disc (World)")
+    os.makedirs(folder)
+    for name in ("Lorem Disc (World).cue", "Lorem Disc (World) (Track 1).bin", "Lorem Disc (World) (Track 2).bin"):
+        open(os.path.join(folder, name), "wb").write(b"disc")
+    box.folder, box.rom = folder, dict(box.cart, fs_name="Lorem Disc (World).zip", fs_name_no_ext="Lorem Disc (World)")
+    box.card = os.path.join(rommlib.SAVES_ROOT, "psx", "Lorem Disc (World).srm")
+    box.psx = lambda **kw: box.add(**dict({"emulator": "pcsx_rearmed", "file_name": "Lorem Disc (World).srm", "data": CARD}, **kw))
+    return box
+
+
+def test_a_playstation_games_own_card_lands_named_after_its_cue(disc):
+    disc.psx()
+    assert rommlib.restore_save(disc.api, disc.lib, disc.cfg, disc.rom, "psx", [disc.folder]) == disc.card
+    assert open(disc.card, "rb").read() == CARD
+    assert os.listdir(os.path.dirname(disc.card)) == ["Lorem Disc (World).srm"]
+
+
+def test_a_playlist_names_the_card_when_it_is_what_starts(disc):
+    disc.psx()
+    m3u = os.path.join(rommlib.ROMS_ROOT, "psx", "Lorem Set (World).m3u")
+    open(m3u, "w").write("Lorem Disc (World)/Lorem Disc (World).cue\n")
+    want = os.path.join(rommlib.SAVES_ROOT, "psx", "Lorem Set (World).srm")
+    assert rommlib.restore_save(disc.api, disc.lib, disc.cfg, disc.rom, "psx", [disc.folder, m3u]) == want
+    # two playlists, or two disc images and no playlist: nothing says which one starts
+    os.remove(want)
+    open(m3u + ".2.m3u", "w").write("x\n")
+    assert rommlib.bring_save(disc.api, disc.lib, disc.rom, "psx", [disc.folder, m3u, m3u + ".2.m3u"]) == (None, rommlib.NOT_BROUGHT)
+    open(os.path.join(disc.folder, "Lorem Disc 2 (World).cue"), "w").write("x")
+    assert rommlib.bring_save(disc.api, disc.lib, disc.rom, "psx", [disc.folder]) == (None, rommlib.NOT_BROUGHT)
+    assert not os.path.exists(want) and not os.path.exists(disc.card)
+
+
+@pytest.mark.parametrize("there", ["Lorem Disc (World).srm", "Lorem Disc (World).state", "Lorem Disc (World) (Track 1).srm"])
+def test_a_card_or_state_of_any_of_its_files_is_in_the_way(disc, there):
+    disc.psx()
+    mine = os.path.join(rommlib.SAVES_ROOT, "psx", there)
+    os.makedirs(os.path.dirname(mine))
+    open(mine, "wb").write(b"mine")
+    assert rommlib.bring_save(disc.api, disc.lib, disc.rom, "psx", [disc.folder]) == (None, rommlib.SAVE_HERE)
+    assert open(mine, "rb").read() == b"mine" and disc.asked() == 0
+
+
+def test_the_card_every_game_shares_isnt_in_the_way_and_is_never_touched(disc):
+    disc.psx()
+    shared = os.path.join(rommlib.SAVES_ROOT, "psx", "pcsx-card2.mcd")
+    os.makedirs(os.path.dirname(shared))
+    open(shared, "wb").write(b"card two")
+    assert rommlib.bring_save(disc.api, disc.lib, disc.rom, "psx", [disc.folder])[1] == rommlib.BROUGHT
+    assert open(shared, "rb").read() == b"card two"
+
+
+@pytest.mark.parametrize("save", [{"data": CARD[:8192]}, {"data": CARD + b"x"}, {"data": b"XX" + CARD[2:]},
+                                  {"emulator": "mednafen_psx_hw"}, {"emulator": "duckstation"},
+                                  {"file_name": "Lorem Disc (World).mcd"}, {"file_name": "Lorem Disc (World).mcr"}])
+def test_only_a_whole_card_from_the_same_core_is_taken(disc, save):
+    disc.psx(**save)
+    assert rommlib.bring_save(disc.api, disc.lib, disc.rom, "psx", [disc.folder])[0] is None
+    assert not os.path.exists(os.path.dirname(disc.card))
+
+
+def test_a_disc_of_a_set_under_one_playlist_gets_nothing(disc, monkeypatch):
+    disc.psx()
+    monkeypatch.setattr(disc.lib, "group_for", lambda rid: {"title": "Lorem Set", "rom_ids": [rid, rid + 1]})
+    assert rommlib.bring_save(disc.api, disc.lib, disc.rom, "psx", [disc.folder]) == (None, rommlib.NOT_BROUGHT)
+    assert not rommlib.save_wanted(disc.lib, disc.rom, "psx") and disc.asked() == 0
+
+
+def test_a_core_option_that_moves_the_card_stops_it(disc):
+    disc.psx()
+    os.makedirs(os.path.join(rommlib.USERDATA, "system"))
+    open(os.path.join(rommlib.USERDATA, "system", "batocera.conf"), "w").write("psx.retroarchcore.pcsx_rearmed_memcard1=shared\n")
+    assert rommlib.bring_save(disc.api, disc.lib, disc.rom, "psx", [disc.folder]) == (None, rommlib.OTHER_BOX)
 
 
 # ---- the game's page: RomM's saves among the facts, Bring my save from RomM in its Actions

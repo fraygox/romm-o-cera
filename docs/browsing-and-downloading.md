@@ -725,11 +725,19 @@ It is careful on purpose:
 - It only writes where the game has nothing: with a save or a save state
   already on the box (in `saves/<system>`, or beside the game), it does
   nothing. It never replaces, renames or moves a file.
-- Only for NES, SNES, Game Boy, Game Boy Color, Game Boy Advance and Mega
-  Drive games, the systems where the file RomM holds is exactly the file
-  Batocera's emulator reads: a battery save (`.srm`) made by the same core
-  (FCEUmm, Snes9x, Gambatte, mGBA, Genesis Plus GX). It lands as
+- Only for NES, SNES, Game Boy, Game Boy Color, Game Boy Advance, Mega Drive
+  and PlayStation games, the systems where the file RomM holds is exactly the
+  file Batocera's emulator reads: a battery save (`.srm`) made by the same core
+  (FCEUmm, Snes9x, Gambatte, mGBA, Genesis Plus GX, PCSX ReARMed). It lands as
   `saves/<system>/<the game file's name>.srm`.
+- A PlayStation game's `.srm` is its own memory card (card 1, one a game, as
+  PCSX ReARMed keeps it). It is named after the playlist when the game starts
+  from a `.m3u`. The second card, which every PlayStation game shares
+  (`saves/psx/pcsx-card2.mcd`), is never touched. A disc of a set the app
+  joined under one playlist gets nothing: RomM keeps a save for each disc, the
+  box one card for the set. RomM's own memory cards (the ones its streaming
+  keeps for PCSX2 and Dolphin) are not used: each is one card for all of an
+  emulator's games, in another format than Batocera's.
 - A save from another emulator stays in RomM: saves are never converted. So
   does one RomM doesn't name the emulator of.
 - When the box plays the system with another emulator or core than Batocera's

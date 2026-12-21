@@ -12,11 +12,18 @@ loaded and wrote back:
   gb, gbc     gambatte               saves/gb/....srm, saves/gbc/....srm
   gba         mgba                   saves/gba/....srm
   megadrive   genesisplusgx          saves/megadrive/....srm
+  psx         pcsx_rearmed           saves/psx/....srm: the game's own memory card 1, a raw
+                                     131072-byte card ("MC"); named after the playlist when a
+                                     .m3u is what starts. (Card 2, saves/psx/pcsx-card2.mcd, is
+                                     one card for every game: never touched.)
 
 (RetroArch names it after the file it's given, a .zip included, with savefile_directory
 /userdata/saves/<system> and no sorting into folders.) Left out on purpose: N64 (Batocera starts
 the standalone mupen64plus, whose .eep/.sra/.mpk/.fla files aren't the .srm a libretro core
-writes), PlayStation and Nintendo DS (not checked on a box), and every save RomM would have to
+writes), Nintendo DS (not checked on a box), RomM's memory cards (/api/memory-cards: one zipped
+PCSX2 or Dolphin folder card a user and emulator for RomM's own streaming, every game's saves in
+it, where Batocera's PCSX2 keeps a card file), a disc of a set the app joined under one playlist
+(RomM keeps a save a disc, the box one card for the set), and every save RomM would have to
 convert.
 
 The rules: it only ever writes a file where the game has no save or state at all (never over,
@@ -46,13 +53,14 @@ SAVE_SYSTEMS = {
     "gbc": ("libretro", "gambatte", ("gambatte",)),
     "gba": ("libretro", "mgba", ("mgba",)),
     "megadrive": ("libretro", "genesisplusgx", ("genesis_plus_gx", "genesisplusgx")),
+    "psx": ("libretro", "pcsx_rearmed", ("pcsx_rearmed",)),
 }
 SAVE_EXTS = {}                    # the file the core reads where it isn't RetroArch's .srm
 SAVE_LIMITS = {}                 # a system whose saves go past SAVE_MAX
 PSX_CARD = 131072                  # a PlayStation memory card, whole: the only size pcsx_rearmed's .srm has
 # systems whose game is several files: the one EmulationStation starts names the save (a
 # playlist before a disc image)
-DISC_SYSTEMS = ()
+DISC_SYSTEMS = ("psx",)
 _DISC_EXTS = (".cue", ".chd", ".pbp", ".iso", ".ccd", ".img", ".toc", ".mdf", ".cbn")
 # what bring_save() answers with (the UI has words for each)
 BROUGHT, SAVE_HERE, NO_SAVE, OTHER_SAVE, OTHER_BOX, BAD_SAVE, NOT_BROUGHT = \
