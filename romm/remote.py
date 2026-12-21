@@ -598,8 +598,9 @@ def kept_round(api, dl, lib, system_for, slug_for, alive=lambda: True, hold=None
 
 def remote_hook(cfg):
     """each(downloader, force=False) for a background downloader's loop: a round (remote_round) every
-    REMOTE_EVERY seconds, or now with force, and one for the collections kept on this box
-    (kept_round) every TRACK_EVERY. None when this box takes none in the background.
+    REMOTE_EVERY seconds, or now with force, and after it one for the collections kept on this box
+    (kept_round) every TRACK_EVERY: never before RomM has answered this round's claim, and never
+    once it has refused the box. None when this box takes none in the background.
     What it queued and why it stopped go to the log."""
     if not remote_background(cfg):
         return None
@@ -618,6 +619,14 @@ def remote_hook(cfg):
                 over = cfg.get("platform_map") or {}
                 st["plats"] = {p["id"]: dict(p, _system=_library.platform_system(p, over)) for p in api.platforms()}
             plats = st["plats"]
+            # first, for RomM to say whether this box is still its device (the claim: refused, this run takes
+            # nothing more): only then the kept collections, so a box RomM has turned away queues nothing new
+            events = remote_round(
+                api, did, d, d.library,
+                lambda rom: (plats.get(rom.get("platform_id")) or {}).get("_system"),
+                lambda rom: (plats.get(rom.get("platform_id")) or {}).get("fs_slug") or str(rom.get("platform_id")),
+                tell=None if st["told"] else True, alive=alive, hold=remote_playing)
+            st["told"] = True
             if now >= st["kept"] and alive() and not remote_playing():
                 st["kept"] = now + _tracked.TRACK_EVERY
                 try:
@@ -629,12 +638,6 @@ def remote_hook(cfg):
                         _core.log("kept collections: added in RomM to %s: %d queued" % (name, n))
                 except (_core.RommError, OSError) as e:      # looked at again next round
                     _core.log("kept collections: %r" % e)
-            events = remote_round(
-                api, did, d, d.library,
-                lambda rom: (plats.get(rom.get("platform_id")) or {}).get("_system"),
-                lambda rom: (plats.get(rom.get("platform_id")) or {}).get("fs_slug") or str(rom.get("platform_id")),
-                tell=None if st["told"] else True, alive=alive, hold=remote_playing)
-            st["told"] = True
         except _core.RommError as e:
             if getattr(e, "status", None) in (401, 403, 404):
                 st["off"] = True         # not this box's device any more, or RomM has installs off

@@ -441,6 +441,30 @@ def test_the_background_downloader_gets_what_was_added_to_a_kept_collection(kept
     assert not rommlib.kept_waiting(api)
 
 
+def test_a_box_romm_no_longer_takes_as_its_device_queues_nothing_from_a_kept_collection(kept, monkeypatch):
+    """The background's round asked the kept collections first and RomM for the box's installs after:
+    a box RomM had turned away still queued what was added, before it learned so."""
+    cfg, rom, col, add = kept
+    add()
+    api = rommlib.Api.from_config(cfg)
+    d = rommlib.Downloader(api, rommlib.Library(), cfg)
+    d.hold = True
+
+    def refused(did):
+        raise rommlib._http_error("RomM error HTTP 403", 403)
+    real = api.installs_claim
+    monkeypatch.setattr(api, "installs_claim", refused)
+    each = rommlib.remote_hook(cfg)
+    each(d, True)
+    each(d, True)
+    assert not d.jobs and rom["id"] not in rommlib.tracked_load()["collection_id:%d" % col["id"]]["seen"]
+    monkeypatch.setattr(api, "installs_claim", real)
+    each = rommlib.remote_hook(cfg)                  # (and a box RomM takes: as ever)
+    each(d, True)
+    assert [j.rom["id"] for j in d.jobs] == [rom["id"]]
+    d.close()
+
+
 def _round(cfg, **kw):
     api, lib = rommlib.Api.from_config(cfg), rommlib.Library()
     d = rommlib.Downloader(api, lib, cfg)

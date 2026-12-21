@@ -154,7 +154,9 @@ closed** (on by default) turns that off.
   the game starts while the box is still asking RomM about what was sent).
   A download that was already running carries on.
 - The helper also fetches what is added in RomM to a collection kept on
-  this box (**Keep on this box**), looking every 15 minutes.
+  this box (**Keep on this box**), looking every 15 minutes. It asks RomM
+  about the box first each time: once RomM no longer takes the box as its
+  device (unpaired there, or installs turned off), it queues nothing more.
 - While the app is open the app does this itself, and the helper waits.
 - The helper is small: waiting, it takes about 40 MB of memory and next to no
   processor time (one connection held open and one short request every 30
