@@ -503,7 +503,8 @@ class GameScreen(Screen):
         here = self.status()[0] == "installed"
         want = (rom["id"], here, app.library.stamp() if here else None)
         if want != self.box_for:
-            if want[:2] != (self.box_for or ())[:2]:
+            was = self.box_for
+            if was is None or want[:2] != was[:2]:
                 self.box = None
             self.box_for = want
             if here:
