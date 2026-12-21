@@ -663,6 +663,7 @@ _STEPS = {
     "another program replaces the earlier patch between the look at it and its removal": (rommlib.PATCH_ON, "new"),
     "another program replaces the patch between the look at it and the new one taking its name":
         (rommlib.PATCH_THEIRS, {"none": None, "other": "old", "same": None}),
+    "the record can't be read once the patch is on": (rommlib.PATCH_ON, "new"),
 }
 
 
@@ -741,6 +742,10 @@ def test_a_patch_change_stopped_or_failing_at_any_step_keeps_every_promise(box, 
         got = real_publish(tmp, d, over)
         if step.startswith("stopped once named"):
             raise Cut()
+        if step.startswith("the record can't be read"):
+            def unreadable(self, fn):
+                raise rommlib.LibraryUnreadable("installed.json can't be read right now")
+            ctx[0].setattr(rommlib.Library, "update", unreadable)
         return got
 
     def replaced(p):

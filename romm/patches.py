@@ -384,7 +384,7 @@ def _apply(api, library, rom, system, patch):
         return None, PATCH_NOT
     try:
         _settle(library, rid)
-    except OSError as e:
+    except (_core.RommError, OSError) as e:              # (RommError: the record can't be read to write the last note)
         if not done or _library.own_patch(library.snapshot().get(rid)) != dest:
             raise                                        # (the earlier patch wouldn't go: it's still the one that's on)
         _core.log("patches: %s is on; what was staged for it stays noted (%r)" % (dest, e))
