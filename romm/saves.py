@@ -118,10 +118,9 @@ def box_emulator(system):
     return None
 
 
-def _why_not_this_box(system, game_name, conf=None):
-    """Why the box may not read saves/<system>/<name>.srm with the core SAVE_SYSTEMS names
-    (words for the log), or None when it does: its defaults and batocera.conf both say so."""
-    emulator, core, _names = SAVE_SYSTEMS[system]
+def emulator_elsewhere(system, emulator, core, game_name, conf=None):
+    """Why the box may not start this game of the system with that emulator and core (words for
+    the log), or None when its defaults and batocera.conf both say it does."""
     box = box_emulator(system)
     if box is None:
         return "this box doesn't say which emulator starts %s" % system
@@ -136,7 +135,19 @@ def _why_not_this_box(system, game_name, conf=None):
                 or head.startswith(system + ".folder[")
             if mine and value.strip().lower() not in _NOT_SET and value.strip() != (emulator if what == "emulator" else core):
                 return "batocera.conf sets %s=%s" % (key, value)
-        elif ".retroarch.save" in key or ".retroarch.sort_save" in key or (".retroarchcore." in key and "memcard" in key):
+    return None
+
+
+def _why_not_this_box(system, game_name, conf=None):
+    """Why the box may not read saves/<system>/<name>.srm with the core SAVE_SYSTEMS names
+    (words for the log), or None when it does: its defaults and batocera.conf both say so."""
+    emulator, core, _names = SAVE_SYSTEMS[system]
+    conf = _es.batocera_conf() if conf is None else conf
+    why = emulator_elsewhere(system, emulator, core, game_name, conf)
+    if why:
+        return why
+    for key in conf:
+        if ".retroarch.save" in key or ".retroarch.sort_save" in key or (".retroarchcore." in key and "memcard" in key):
             if key.startswith(("global.", system + ".", system + "[")):
                 return "batocera.conf moves RetroArch's saves (%s)" % key
     return None

@@ -364,7 +364,8 @@ The other buttons:
 
 - **X** opens the game's Actions: More like this, **View screenshots** (when
   it has any), Game night (from the list it came from), **Read walkthrough** (when RomM has a
-  text guide for it: see [Walkthroughs](#walkthroughs)), **Achievements**, **Play soundtrack** and
+  text guide for it: see [Walkthroughs](#walkthroughs)), **Patches** (for a game on the box that
+  RomM keeps patches for: see [Patches](#patches)), **Achievements**, **Play soundtrack** and
   **Add soundtrack to menu music** (when RomM has its soundtrack: see
   [Music](music.md#from-a-games-page)), and for a game on the box Delete and
   Download again (for one put here another way, the confirm says it wasn't
@@ -405,6 +406,47 @@ yourself:
 
 Nothing is saved to the box: the text is fetched from RomM each time, so it
 needs RomM to be reachable. Guides larger than 4 MB aren't offered.
+
+### Patches
+
+RomM 5.5 can keep patch files with a game: a bug fix, a rom hack or a
+translation as an `.ips`, `.bps` or `.ups` file, in a `patch/` folder inside
+the game's folder (or among its `hack/` and `translation/` files). A game on
+this box that RomM keeps such patches for gets **Patches** in its Actions. It
+lists them by name; choose one and, after a question, the game is played with
+it from then on. The game's own file is never changed: the app puts the small
+patch file beside it, under the game's name, and RetroArch applies it each
+time the game starts. So a hack or a translation costs a few kilobytes, not a
+second copy of the game.
+
+- One patch a game. Choosing another replaces the one that's on; **Play
+  without a patch** in the same menu takes it off again, and the game plays as
+  it is in RomM. RomM keeps the patches either way.
+- While a patch is on, **Patch** among About's facts names it, and Actions
+  says "On: (its name)".
+- **Saves.** The patched game uses the same save and save states as the game
+  without the patch, and a save from one may not work in the other. The app
+  never touches saves, so the question says so before a patch goes on, and
+  again before it comes off when the game has a save on this box. Copy the
+  save somewhere first if it matters.
+- Only for NES, SNES, Game Boy, Game Boy Color, Game Boy Advance, Mega Drive
+  and Master System games that the app downloaded, as one cart file or a
+  `.zip` or `.7z` of it, and only while the box plays the system with
+  Batocera's default RetroArch core (FCEUmm, Snes9x, Gambatte, mGBA, Genesis
+  Plus GX). Those are the ones it was checked with. With another emulator or
+  core set in EmulationStation for the system, a folder or the game, Patches
+  isn't offered.
+- The patch file is the app's own: deleting the game from the box deletes it
+  too, and EmulationStation never lists it. A patch you put beside the game
+  yourself is never replaced or removed: while one is there, the app puts none
+  and says so.
+- With an `.ips` and a `.bps` beside the same game, RetroArch applies only
+  the `.ips`. That is why the app keeps to one patch file a game.
+- Putting a patch on needs RomM to be reachable (the file is fetched then),
+  and no game running. A patch larger than 32 MB, or in another format
+  (`.xdelta`, `.ppf`), isn't offered: apply those in RomM with its patcher.
+- A patch file that lies right beside the game in RomM (same folder, not in
+  `patch/`) has always come down with the game; it isn't listed here.
 
 ### Screenshots full screen
 
@@ -472,8 +514,9 @@ is already on this box ("Already here").
   count too: each downloads as a game of its own, next to the original. The app
   learns of those once it has read the game's details, a moment after you select it.
   The size shown for the original is then its own, without them.
-- A patch file alone (`.ips`, `.bps`...) in those folders isn't listed: apply it in
-  RomM first, with its patcher, and keep the patched game.
+- A patch file alone (`.ips`, `.bps`...) in those folders isn't a version of its own: it
+  is offered under [Patches](#patches) for the game on the box, where RetroArch can apply
+  it. Otherwise apply it in RomM first, with its patcher, and keep the patched game.
 - A disc game that is one zip in a folder of its own (`Game/Game.zip`) is unpacked
   like any other zipped disc game. A folder with several zips is kept as it is.
 - Versions with the same title say which one they are, like "Title (English v1.0)",

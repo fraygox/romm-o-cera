@@ -636,6 +636,49 @@ def game_save(menu=False):
     app._after = lambda: [f() for f in after]
 
 
+PATCH_SCENE = []                         # game_patches' stand-in for the box's emulator, and the game it patched
+
+
+def game_patches(show="page"):
+    """The featured game on the box, with the two patches the mock RomM keeps for it (invented).
+    show: "actions": its Actions before any is on, Patches among them; "ask": the question before
+    one goes on ("ask-save": when the game has a save here); "page": About once one is on; "menu":
+    the Patches menu then, with the way back."""
+    rom = app.api.user_list("playing")["items"][0]
+    app.details.pop(rom["id"], None)
+    PATCH_SCENE[:] = [rommlib.box_emulator, rom]
+    # (no Batocera here to say which core starts the system: the one a patch was checked with)
+    rommlib.box_emulator = lambda system: rommlib.PATCH_SYSTEMS.get(system, (None, None))[:2]
+    game_page(here=True)
+    page, system = app.stack[-1], app.system_for(rom)
+    patches = rommlib.romm_patches(app.api.rom(rom["id"]))
+    if show in ("page", "menu"):
+        rommlib.apply_patch(app.api, app.library, rom, system, patches[1])
+    save = os.path.join(R, system, rom["fs_name_no_ext"] + ".srm")       # (RetroArch told to keep saves beside the game)
+    PATCH_SCENE.append(save)
+    if show == "ask-save":
+        mk(os.path.relpath(save, R), 8192)
+
+    def after():
+        if show == "actions":
+            app.dispatch("x")
+        elif show in ("ask", "ask-save"):
+            page.ask_patch(patches[1])
+        elif show == "menu":
+            page.open_patches(patches)
+    app._after = after
+
+
+def patches_off():
+    """After a game_patches scene: the box says nothing about its emulators again, the patch is gone."""
+    if PATCH_SCENE:
+        rommlib.box_emulator, rom, save = PATCH_SCENE
+        del PATCH_SCENE[:]
+        if os.path.exists(save):
+            os.remove(save)
+        rommlib.remove_patch(app.library, rom, app.system_for(rom))
+
+
 GAME_JOB = []                            # the game page's download states: the job a scene put in the queue
 
 
@@ -1722,6 +1765,13 @@ SCENES = [
     # on the box with no save, and RomM holds yours: About's fact, and Bring my save from RomM in its Actions
     ("game-save", lambda: game_save()),
     ("game-save-actions", lambda: game_save(menu=True)),
+    # RomM keeps patches for a game on the box: Patches in its Actions, the question before one goes
+    # on, About's Patch fact once it is, and the menu with the way back to the game as it is
+    ("game-patches-actions", lambda: game_patches("actions")),
+    ("game-patches-ask", lambda: game_patches("ask")),
+    ("game-patches-ask-save", lambda: game_patches("ask-save")),
+    ("game-patches-on", lambda: game_patches("page")),
+    ("game-patches-menu", lambda: game_patches("menu")),
     ("game-achievements-unearned", lambda: game_achievements(sel=7)),
     ("game-page-shots", lambda: game_page_tab("shots")),
     ("shot-viewer", lambda: shot_viewer("Gravity Wave")),
@@ -1975,6 +2025,7 @@ def pick_last():
 
 def reset():
     back_to_base()
+    patches_off()
     if os.path.exists(ENC3DS):
         os.remove(ENC3DS)
     del app.stack[1:]

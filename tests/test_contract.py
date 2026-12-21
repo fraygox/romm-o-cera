@@ -8,6 +8,7 @@ tests/contract/disposable.py runs them against a throwaway RomM of a given
 version with a generated library, which is what the nas cron does for every
 new RomM release. Downloads are limited to the smallest file found.
 """
+import hashlib
 import os
 
 import pytest
@@ -315,6 +316,37 @@ def test_a_patch_beside_a_game_is_one_of_its_files(api, platforms):
             assert not [f for f in kept if f["full_path"].startswith(folder + "/patch/")]
             return
     pytest.skip("no game with a patch beside it on this server")
+
+
+def test_a_patch_in_a_game_s_patch_folder_is_listed_and_comes_whole(api, platforms):
+    """A patch RomM keeps in a game's patch/ folder is one of its files in the "patch" category,
+    not beside the game, and comes whole by the file's own id (Api.rom_file): what Patches in a
+    game's Actions lists and fetches. (Looks at the first 40 folder games of the smallest
+    platforms only; RomM 5.4 has no such category.)"""
+    looked = 0
+    for p in sorted(platforms, key=lambda p: p.get("rom_count") or 0)[:40]:
+        if not p.get("rom_count"):
+            continue
+        for r in api.roms(platform_ids=[p["id"]], limit=100)["items"]:
+            if not (r["has_multiple_files"] or r["has_nested_single_file"]):
+                continue
+            if looked == 40:
+                pytest.skip("no game with a patch in a patch folder among the first 40 folder games")
+            looked += 1
+            d = api.rom(r["id"])
+            patches = rommlib.romm_patches(d)
+            if not patches:
+                continue
+            game = {f["id"] for f in rommlib.romm_game_files(d)}
+            for patch in patches:
+                f = next(f for f in d["files"] if f["id"] == patch["id"])
+                assert f["category"] == "patch" and f["id"] not in game
+                assert f["full_path"].startswith(d["full_path"].rstrip("/") + "/") and f["full_path"].endswith("/" + f["file_name"])
+                data = api.rom_file(patch["id"], patch["file_name"], rommlib.PATCH_MAX)
+                assert len(data) == f["file_size_bytes"] == patch["size"]
+                assert hashlib.md5(data).hexdigest() == patch["md5"]
+            return
+    pytest.skip("no game with a patch in a patch folder on this RomM")
 
 
 def test_cover_fetch(api, busiest, tmp_path, monkeypatch):

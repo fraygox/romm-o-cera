@@ -686,11 +686,10 @@ class Api:
         finally:
             r.close()
 
-    def walkthrough(self, w):
-        """The lines of one of a game's walkthroughs (mine.walkthroughs' record), fetched whole
-        (WALKTHROUGH_MAX at most) and made ready to show (mine.walkthrough_lines). RommError
-        when RomM can't give it."""
-        path = "/api/roms/%d/files/content/%s" % (w["id"], _core.url_part(w["file_name"]))
+    def rom_file(self, file_id, name, cap):
+        """One of a game's files whole (cap bytes at most), by the file's own id: the small ones
+        RomM keeps with a game (a walkthrough, a patch). RommError when RomM can't give it."""
+        path = "/api/roms/%d/files/content/%s" % (file_id, _core.url_part(name))
         try:
             r = self.s.get(self.base + path, timeout=20, stream=True)
         except requests.exceptions.SSLError as e:
@@ -700,7 +699,13 @@ class Api:
         if r.status_code != 200:
             _net.discard(r)
             raise _http_error(_i18n.tr("RomM error HTTP %(status)d on %(path)s") % {"status": r.status_code, "path": path}, r.status_code)
-        return _mine.walkthrough_lines(_read_capped(r, _mine.WALKTHROUGH_MAX))
+        return _read_capped(r, cap)
+
+    def walkthrough(self, w):
+        """The lines of one of a game's walkthroughs (mine.walkthroughs' record), fetched whole
+        (WALKTHROUGH_MAX at most) and made ready to show (mine.walkthrough_lines). RommError
+        when RomM can't give it."""
+        return _mine.walkthrough_lines(self.rom_file(w["id"], w["file_name"], _mine.WALKTHROUGH_MAX))
 
     def fetch_asset(self, path, key, cap=None):
         """A RomM asset (a server path: cover, screenshot...) in the cover

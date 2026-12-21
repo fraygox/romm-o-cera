@@ -1,0 +1,324 @@
+"""A patch RomM keeps with a game, put beside the game on the box so RetroArch applies it as
+the game starts (romm/patches.py): which of RomM's files count, where the file goes and under
+what name, that it's the app's own (recorded, deleted with the game, never over another's),
+one patch a game, and the game page's Patches menu."""
+import hashlib
+import os
+
+import pytest
+
+import rommlib
+from test_achievements import app, _page, _rom, _entries, _draw  # noqa: F401  (fixture and helpers)
+
+DEFAULTS = "nes:\n  emulator: libretro\n  core:     fceumm\nsnes:\n  emulator: libretro\n  core:     snes9x\n" \
+           "n64:\n  emulator: mupen64plus\n  core:     glide64mk2\n"
+IPS = b"PATCH" + b"\x00\x00\x10\x00\x02\x80\xfe" + b"EOF"
+BPS = b"BPS1" + bytes(range(40))
+GAME = "Lorem Kart (World)"
+FOLDER = "roms/nes/" + GAME
+
+
+def _file(i, name, cat="patch", sub="patch", data=IPS, **kw):
+    path = "/".join(p for p in (FOLDER, sub) if p)
+    return dict({"id": i, "file_name": name, "file_size_bytes": len(data), "category": cat, "missing_from_fs": False,
+                 "full_path": path + "/" + name, "md5_hash": hashlib.md5(data).hexdigest(), "_data": data}, **kw)
+
+
+def _game(*files, rid=5):
+    """A cart kept in a folder in RomM, as a game with a patch/ folder always is."""
+    return {"id": rid, "name": "Lorem Kart", "platform_id": 7, "fs_name": GAME, "fs_name_no_ext": GAME, "fs_extension": "",
+            "full_path": FOLDER, "has_multiple_files": False, "has_nested_single_file": True,
+            "files": [_file(50, GAME + ".zip", "game", "", b"zip")] + list(files)}
+
+
+class Api:
+    """RomM's file route, from the records' own bytes."""
+    base = "http://romm.invalid"
+
+    def __init__(self, rom):
+        self.files, self.asked = {f["id"]: f for f in rom["files"]}, []
+
+    def rom_file(self, file_id, name, cap):
+        self.asked.append((file_id, name))
+        return self.files[file_id]["_data"]
+
+
+@pytest.fixture
+def box(isolated, monkeypatch):
+    """A box that starts NES games with Batocera's default core, no game running, and a cart
+    the app downloaded as roms/nes/<GAME>.zip."""
+    main = isolated / "defaults.yml"
+    main.write_text(DEFAULTS)
+    monkeypatch.setattr(rommlib, "EMULATOR_DEFAULTS", ((str(main), str(isolated / "defaults-arch.yml")),))
+    monkeypatch.setattr(rommlib, "es_running_game", lambda *a, **k: "")
+    monkeypatch.setattr(rommlib, "load_es_systems", lambda *a, **k: {"nes": {".nes", ".zip", ".7z"}, "n64": {".z64", ".zip"}})
+    lib = rommlib.Library()
+
+    class Box:
+        def put(self, rom, system="nes", name=GAME + ".zip"):
+            p = os.path.join(rommlib.ROMS_ROOT, system, name)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            open(p, "wb").write(b"cart")
+            lib.mark(rom, system, [p])
+            return p
+
+        def beside(self, system="nes"):
+            return sorted(n for n in os.listdir(os.path.join(rommlib.ROMS_ROOT, system)) if not n.endswith(".zip"))
+    b = Box()
+    b.lib = lib
+    return b
+
+
+def _pick(rom, name):
+    return next(p for p in rommlib.romm_patches(rom) if p["name"] == name)
+
+
+def test_only_patches_retroarch_applies_that_are_not_already_the_game_s_files_count():
+    rom = _game(_file(51, "Zeta Fix.ips"), _file(52, "alpha hack.BPS", sub="hack", data=BPS), _file(53, "Readme.txt"),
+                _file(54, "Old.xdelta"), _file(55, "Lost.ips", missing_from_fs=True), _file(56, "Guide.ips", cat="manual"),
+                _file(57, GAME + ".ips", sub=""), _file(58, "Empty.ips", file_size_bytes=0),
+                _file(59, "Huge.ups", file_size_bytes=rommlib.PATCH_MAX + 1), _file(60, ".ips"), "junk")
+    got = rommlib.romm_patches(rom)
+    assert [(p["id"], p["name"], p["format"]) for p in got] == [(52, "alpha hack", "BPS"), (51, "Zeta Fix", "IPS")]
+    assert got[1]["size"] == len(IPS) and got[1]["md5"] == hashlib.md5(IPS).hexdigest()
+    # the one beside the game came down with the game (it's one of its files): not offered again
+    assert GAME + ".ips" in [f["file_name"] for f in rommlib.romm_game_files(dict(rom, files=rom["files"][:-1]))]
+    assert rommlib.romm_patches(dict(rom, id=-50)) == []            # a version kept in the game's folder: no record of its own
+    assert rommlib.romm_patches({"id": 1}) == [] and rommlib.romm_patches({"id": 1, "files": None}) == []
+
+
+def test_the_patch_goes_beside_the_game_under_the_game_s_name_and_is_the_app_s(box):
+    rom = _game(_file(51, "Bug Fix (v1.1).ips"))
+    game = box.put(rom)
+    api = Api(rom)
+    assert rommlib.patch_state(box.lib, rom, "nes") == {"on": None, "theirs": None, "save": None}
+    path, how = rommlib.apply_patch(api, box.lib, rom, "nes", _pick(rom, "Bug Fix (v1.1)"))
+    assert how == rommlib.PATCH_ON and path == os.path.splitext(game)[0] + ".ips"      # the archive's name, not the cart's
+    assert open(path, "rb").read() == IPS and api.asked == [(51, "Bug Fix (v1.1).ips")]
+    assert rommlib.patch_state(box.lib, rom, "nes")["on"] == "Bug Fix (v1.1)"
+    rec = box.lib.snapshot()["5"]
+    assert rec["paths"] == [game] and list(rec["files"]) == [game]      # the game's own files are as they were
+    assert rommlib.own_patch(rec) == path
+    # EmulationStation lists no patch, and the app doesn't take it for a game or for the game
+    assert not rommlib.is_game_name(os.path.basename(path), "nes")
+    assert rommlib.play_target(box.lib, rom, "nes")[0] == game
+    assert rommlib.Library().is_installed(rom, "nes")
+
+
+def test_one_patch_a_game_and_off_again(box):
+    rom = _game(_file(51, "Bug Fix.ips"), _file(52, "Hard Mode.bps", sub="hack", data=BPS))
+    box.put(rom)
+    api = Api(rom)
+    rommlib.apply_patch(api, box.lib, rom, "nes", _pick(rom, "Bug Fix"))
+    path, how = rommlib.apply_patch(api, box.lib, rom, "nes", _pick(rom, "Hard Mode"))
+    assert how == rommlib.PATCH_ON and box.beside() == [GAME + ".bps"]                  # the earlier one went
+    assert rommlib.patch_state(box.lib, rom, "nes")["on"] == "Hard Mode"
+    assert rommlib.remove_patch(box.lib, rom, "nes") == (path, rommlib.PATCH_OFF)
+    assert box.beside() == [] and "patch" not in box.lib.snapshot()["5"]
+    assert rommlib.patch_state(box.lib, rom, "nes")["on"] is None
+    assert rommlib.remove_patch(box.lib, rom, "nes") == (None, rommlib.PATCH_OFF)       # nothing on: nothing happens
+
+
+@pytest.mark.parametrize("theirs", [GAME + ".ips", GAME + ".bps", GAME + ".ups"])
+def test_a_patch_the_app_did_not_put_there_is_never_replaced(box, theirs):
+    rom = _game(_file(51, "Bug Fix.ips"))
+    game = box.put(rom)
+    own = os.path.join(os.path.dirname(game), theirs)
+    open(own, "wb").write(b"the owner's")
+    api = Api(rom)
+    assert rommlib.patch_state(box.lib, rom, "nes")["theirs"] == own
+    assert rommlib.apply_patch(api, box.lib, rom, "nes", _pick(rom, "Bug Fix")) == (own, rommlib.PATCH_THEIRS)
+    assert box.beside() == [theirs] and open(own, "rb").read() == b"the owner's" and api.asked == []
+    assert rommlib.remove_patch(box.lib, rom, "nes") == (None, rommlib.PATCH_OFF)
+    box.lib.uninstall(rom, "nes")
+    assert box.beside() == [theirs]                          # the game went, their patch stays
+
+
+def test_the_app_s_patch_changed_by_the_owner_is_theirs_from_then_on(box):
+    rom = _game(_file(51, "Bug Fix.ips"), _file(52, "Hard Mode.bps", sub="hack", data=BPS))
+    box.put(rom)
+    api = Api(rom)
+    path, _how = rommlib.apply_patch(api, box.lib, rom, "nes", _pick(rom, "Bug Fix"))
+    os.remove(path)
+    open(path, "wb").write(b"PATCH" + b"their own patch" + b"EOF")
+    st = rommlib.patch_state(box.lib, rom, "nes")
+    assert st["on"] is None and st["theirs"] == path
+    assert rommlib.apply_patch(api, box.lib, rom, "nes", _pick(rom, "Hard Mode")) == (path, rommlib.PATCH_THEIRS)
+    assert rommlib.remove_patch(box.lib, rom, "nes") == (None, rommlib.PATCH_OFF)
+    box.lib.uninstall(rom, "nes")
+    assert box.beside() == [GAME + ".ips"]
+
+
+@pytest.mark.parametrize("wrong", ["md5", "size", "not a patch"])
+def test_bytes_that_are_not_the_patch_romm_lists_are_not_written(box, wrong):
+    rom = _game(_file(51, "Bug Fix.ips"), _file(52, "Hard Mode.bps", sub="hack", data=BPS))
+    box.put(rom)
+    api = Api(rom)
+    kept, _how = rommlib.apply_patch(api, box.lib, rom, "nes", _pick(rom, "Hard Mode"))
+    patch = _pick(rom, "Bug Fix")
+    api.files[51]["_data"] = {"md5": IPS[:-4] + b"!EOF", "size": IPS + b"more", "not a patch": b"<html>no</html>"}[wrong]
+    if wrong == "not a patch":
+        patch = dict(patch, size=0, md5="")                   # (RomM gave no size or hash to hold it to)
+    assert rommlib.apply_patch(api, box.lib, rom, "nes", patch) == (None, rommlib.PATCH_BAD)
+    assert box.beside() == [GAME + ".bps"] and rommlib.patch_state(box.lib, rom, "nes")["on"] == "Hard Mode"   # as it was
+    assert open(kept, "rb").read() == BPS
+
+
+def test_the_patch_is_deleted_with_the_game(box):
+    rom = _game(_file(51, "Bug Fix.ips"))
+    game = box.put(rom)
+    notes = os.path.join(os.path.dirname(game), GAME + ".txt")
+    open(notes, "w").write("the owner's notes")
+    rommlib.apply_patch(Api(rom), box.lib, rom, "nes", _pick(rom, "Bug Fix"))
+    gone, freed = box.lib.uninstall(rom, "nes")
+    assert gone == [game] and freed == len(b"cart") + len(IPS)
+    assert box.beside() == [GAME + ".txt"] and "5" not in box.lib.snapshot()
+
+
+@pytest.mark.parametrize("theirs", [None, "notes.txt"])
+def test_a_game_kept_in_a_folder_gets_its_patch_in_the_folder_and_both_go_together(box, theirs):
+    """What a game with a patch/ folder is on the box: RomM keeps it in a folder, and the app
+    puts its one cart in a folder of the game's name (the record: the folder, and the file)."""
+    rom = _game(_file(51, "Bug Fix.ips"))
+    folder = os.path.join(rommlib.ROMS_ROOT, "nes", GAME)
+    cart = os.path.join(folder, GAME + ".nes")
+    os.makedirs(folder)
+    open(cart, "wb").write(b"cart")
+    if theirs:
+        open(os.path.join(folder, theirs), "w").write("the owner's")
+    box.lib.mark(rom, "nes", [folder], files=[cart])
+    path, how = rommlib.apply_patch(Api(rom), box.lib, rom, "nes", _pick(rom, "Bug Fix"))
+    assert how == rommlib.PATCH_ON and path == os.path.join(folder, GAME + ".ips")
+    assert rommlib.patch_state(box.lib, rom, "nes")["on"] == "Bug Fix"
+    box.lib.uninstall(rom, "nes")
+    assert (os.listdir(folder) == [theirs]) if theirs else not os.path.exists(folder)
+
+
+def test_a_game_downloaded_again_keeps_its_patch_noted(box):
+    rom = _game(_file(51, "Bug Fix.ips"))
+    game = box.put(rom)
+    path, _how = rommlib.apply_patch(Api(rom), box.lib, rom, "nes", _pick(rom, "Bug Fix"))
+    box.lib.mark(rom, "nes", [game])                          # the record written anew, the same file name
+    assert rommlib.patch_state(box.lib, rom, "nes")["on"] == "Bug Fix"
+    box.lib.uninstall(rom, "nes")
+    assert not os.path.exists(path)
+
+
+def test_a_save_on_the_box_is_told(box):
+    rom = _game(_file(51, "Bug Fix.ips"))
+    box.put(rom)
+    save = os.path.join(rommlib.SAVES_ROOT, "nes", GAME + ".srm")
+    os.makedirs(os.path.dirname(save))
+    open(save, "wb").write(b"save")
+    assert rommlib.patch_state(box.lib, rom, "nes")["save"] == save
+    path, how = rommlib.apply_patch(Api(rom), box.lib, rom, "nes", _pick(rom, "Bug Fix"))
+    assert how == rommlib.PATCH_ON and open(save, "rb").read() == b"save"     # never touched
+
+
+def test_only_games_a_patch_would_be_applied_to(box, monkeypatch):
+    rom = _game(_file(51, "Bug Fix.ips"))
+    api = Api(rom)
+    patch = _pick(rom, "Bug Fix")
+    assert rommlib.patch_state(box.lib, rom, "nes") is None               # not on the box
+    assert rommlib.apply_patch(api, box.lib, rom, "nes", patch) == (None, rommlib.PATCH_NOT)
+    p = os.path.join(rommlib.ROMS_ROOT, "nes", GAME + ".zip")             # there, but not the app's download
+    os.makedirs(os.path.dirname(p))
+    open(p, "wb").write(b"theirs")
+    assert rommlib.patch_state(box.lib, rom, "nes") is None
+    os.remove(p)
+    box.put(rom, "n64")                                                   # a system it wasn't checked with
+    assert rommlib.patch_state(box.lib, rom, "n64") is None
+    box.lib.uninstall(rom, "n64")
+    box.put(rom, name=GAME + ".unf")                                      # a file of the system it wasn't seen applied to
+    assert rommlib.patch_state(box.lib, rom, "nes") is None
+    box.lib.uninstall(rom, "nes")
+    box.put(rom)
+    assert rommlib.patch_state(box.lib, rom, "nes") is not None
+    for conf in ({"nes.core": "mesen"}, {"nes.emulator": "mesen"}, {'nes["%s.zip"].core' % GAME: "nestopia"}):
+        monkeypatch.setattr(rommlib, "batocera_conf", lambda conf=conf: conf)     # the box starts it another way
+        assert rommlib.patch_state(box.lib, rom, "nes") is None
+    monkeypatch.setattr(rommlib, "batocera_conf", lambda: {"nes.core": "fceumm", 'nes["Other.zip"].core': "mesen", "snes.core": "bsnes"})
+    assert rommlib.patch_state(box.lib, rom, "nes") is not None
+    monkeypatch.setattr(rommlib, "es_running_game", lambda *a, **k: "/userdata/roms/nes/x.zip")
+    with pytest.raises(rommlib.GameBusy):
+        rommlib.apply_patch(api, box.lib, rom, "nes", patch)
+    assert api.asked == [] and box.beside() == []
+
+
+def test_the_mock_lists_patches_as_romm_does_and_gives_them_whole(isolated, fast_mock_url):
+    api = rommlib.Api(fast_mock_url, "demo")
+    rom = api.rom(api.user_list("playing")["items"][0]["id"])
+    assert [f["file_name"] for f in rom["files"] if f["category"] == "patch"] == \
+        ["Bug Fix (v1.1).ips", "Hard Mode by lorem_ipsum.bps", "Readme.txt"]
+    got = rommlib.romm_patches(rom)
+    assert [(p["name"], p["format"]) for p in got] == [("Bug Fix (v1.1)", "IPS"), ("Hard Mode by lorem_ipsum", "BPS")]
+    for p in got:
+        data = api.rom_file(p["id"], p["file_name"], rommlib.PATCH_MAX)
+        assert len(data) == p["size"] and hashlib.md5(data).hexdigest() == p["md5"]
+    with pytest.raises(rommlib.RommError):
+        api.rom_file(got[0]["id"], got[0]["file_name"], 8)                # more than asked for: refused
+
+
+def _patch_page(rb, app, box, rom):
+    app.platforms = [{"id": 7, "name": "Nintendo Entertainment System", "_system": "nes"}]
+    app.platform_by_id = {7: app.platforms[0]}
+    app.library = box.lib
+    app.api.rom_file = Api(rom).rom_file
+    return _page(rb, app, rom)
+
+
+def test_the_game_page_has_one_patches_row_and_says_which_is_on(rb, app, box):
+    rom = _game(_file(51, "Bug Fix.ips"), _file(52, "Hard Mode.bps", sub="hack", data=BPS))
+    box.put(rom)
+    page = _patch_page(rb, app, box, rom)
+    _draw(app, page)
+    assert _entries(app, page).count("Patches") == 1
+    page.action("x")
+    row = next(e for e in app.modal.entries if e and e[0] == "Patches")
+    assert row[1] == "2 in RomM · none on"
+    row[2]()
+    assert [(e[0], e[1]) for e in app.modal.entries] == [("Bug Fix", "IPS · %s" % rommlib.human_size(len(IPS))),
+                                                         ("Hard Mode", "BPS · %s" % rommlib.human_size(len(BPS)))]
+    app.modal.entries[1][2]()                                 # Hard Mode: asked first, with what it means for saves
+    assert isinstance(app.modal, rb.Confirm) and "Hard Mode" in app.modal.body and "Saves made with the patch" in app.modal.body
+    app.modal.action("ok")
+    assert box.beside() == [GAME + ".bps"] and page.patch_on() == "Hard Mode"
+    assert ("Patch", "Hard Mode") in page.facts(page.record())
+    page.action("x")
+    row = next(e for e in app.modal.entries if e and e[0] == "Patches")
+    assert row[1] == "On: Hard Mode"
+    row[2]()
+    assert [e and e[0] for e in app.modal.entries] == ["Bug Fix", "Hard Mode", None, "Play without a patch"]
+    assert app.modal.entries[1][1] == "On now"
+    app.modal.entries[3][2]()                                 # no save here: off at once
+    assert app.modal is None or not isinstance(app.modal, rb.Confirm)
+    assert box.beside() == [] and page.patch_on() is None
+
+
+def test_a_save_on_the_box_is_named_before_a_patch_goes_on_or_off(rb, app, box):
+    rom = _game(_file(51, "Bug Fix.ips"))
+    box.put(rom)
+    save = os.path.join(rommlib.SAVES_ROOT, "nes", GAME + ".srm")
+    os.makedirs(os.path.dirname(save))
+    open(save, "wb").write(b"save")
+    page = _patch_page(rb, app, box, rom)
+    page.ask_patch(_pick(rom, "Bug Fix"))
+    assert "This game has a save on this box" in app.modal.body
+    app.modal.action("back")
+    assert box.beside() == []                                 # backed out: nothing done
+    page.ask_patch(_pick(rom, "Bug Fix"))
+    app.modal.action("ok")
+    assert box.beside() == [GAME + ".ips"]
+    page.ask_no_patch()
+    assert isinstance(app.modal, rb.Confirm) and "This game has a save on this box" in app.modal.body
+    app.modal.action("ok")
+    assert box.beside() == [] and open(save, "rb").read() == b"save"
+
+
+def test_no_patches_row_without_patches_or_off_the_box(rb, app, box):
+    rom = _game(_file(51, "Bug Fix.ips"))
+    page = _patch_page(rb, app, box, rom)                     # not on the box
+    assert "Patches" not in _entries(app, page)
+    bare = _game(_file(53, "Readme.txt"), rid=6)              # on the box, RomM has no patch for it
+    box.put(bare, name="Other (World).zip")
+    assert "Patches" not in _entries(app, _patch_page(rb, app, box, bare))

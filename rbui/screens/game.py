@@ -5,6 +5,7 @@ only when it has something). A is the page's one verb, named in the hint bar and
 the state line says what makes the choice (size, folder, room, progress, why it waits or
 failed). The Achievements list screen is here too."""
 
+import os
 import re
 import time
 
@@ -505,7 +506,8 @@ class GameScreen(Screen):
                 def ask():
                     return {"copy": rommlib.box_copy(app.library, rom, system),
                             "play": rommlib.played_here(app.library, rom, system),
-                            "save": rommlib.save_wanted(app.library, rom, system)}    # (no save here, and one could land)
+                            "save": rommlib.save_wanted(app.library, rom, system),    # (no save here, and one could land)
+                            "patch": rommlib.patch_state(app.library, rom, system)}   # (None: no patch for this one)
 
                 def got(res, want=want):
                     if self.box_for == want:
@@ -716,7 +718,9 @@ class GameScreen(Screen):
         devs = [d for d in (md.get("developers") or md.get("companies") or []) if isinstance(d, str)]
         genres = [g for g in (md.get("genres") or rec.get("genres") or []) if isinstance(g, str) and g]
         ra = rommlib.ra_summary(rec)
+        # i18n: a game's facts: the patch (a hack, a translation) the game is played with on this box
         return out + [
+            (_("Patch"), self.patch_on() or ""),
             (_("Region"), "/".join(rec.get("regions") or [])),
             (_("Manual"), _("Included") if rommlib.manual_path(rec) else ""),    # i18n: the game's manual comes with it
             (_("Released"), rom_year(rec)),
@@ -772,6 +776,73 @@ class GameScreen(Screen):
                       theme.GREEN if res[1] == rommlib.BROUGHT else None)
         app.toast(_("Asking RomM for your save…"))
         app.bg(lambda: rommlib.bring_save(app.api, app.library, rom, system), got)
+
+    def patch_on(self):
+        """The name of the patch from RomM the game on the box is played with, or None."""
+        state = self.box_facts().get("patch") if self.status()[0] == "installed" else None
+        return (state or {}).get("on")
+
+    def open_patches(self, patches):
+        """Actions' Patches: RomM's patches for the game, the one that's on marked, and the way
+        back to the game as it is."""
+        app, on = self.app, self.patch_on()
+        rows = [(p["name"],
+                 # i18n: beside a patch in a game's Patches menu: this is the one the game is played with now
+                 _("On now") if on == p["name"] else " · ".join(b for b in (p["format"], human_size(p["size"]) if p["size"] else "") if b),
+                 lambda p=p: self.ask_patch(p)) for p in patches]
+        if on:
+            # i18n: a game's Patches menu: take the patch off again
+            rows += [None, (_("Play without a patch"), _("Takes “%s” off this box · RomM keeps it") % on, self.ask_no_patch)]
+        # i18n: the title of a game's menu of patches (rom hacks, translations, fixes) kept in RomM
+        app.modal = ActionMenu(app, _("Patches"), rows)
+
+    def patch_done(self, res):
+        """Say how putting a patch on or taking it off went, and ask the box again."""
+        app = self.app
+        self.box_for = None
+        path, how = res
+        words = {
+            rommlib.PATCH_ON: _("The patch is on: the game starts with it from now on"),
+            rommlib.PATCH_OFF: _("The patch is off: the game plays as it is in RomM"),
+            rommlib.PATCH_BAD: _("What RomM sent isn't the patch it lists: nothing was changed"),
+        }
+        if how == rommlib.PATCH_THEIRS:
+            return app.toast(_("A patch the app didn't put there is beside this game (%s): nothing was changed")
+                             % os.path.basename(path or ""))
+        app.toast(words.get(how, _("A patch can't be used for this game on this box")),
+                  theme.GREEN if how in (rommlib.PATCH_ON, rommlib.PATCH_OFF) else None)
+
+    def ask_patch(self, patch):
+        """Ask before a patch goes on: what it does, and what it means for the game's saves."""
+        app, rom = self.app, self.rom
+        system = app.system_for(rom)
+        state = self.box_facts().get("patch") or {}
+        body = _("“%s” is applied each time the game starts. The game's own file isn't changed.") % patch["name"]
+        if state.get("save"):
+            body += "\n\n" + _("This game has a save on this box, and the patched game uses it too. A save from one may "
+                               "not work in the other: copy it somewhere first if it matters.")
+        else:
+            body += "\n\n" + _("Saves made with the patch are kept as this game's saves: they may not work once the patch is off.")
+
+        def go():
+            app.toast(_("Asking RomM for the patch…"))
+            app.bg(lambda: rommlib.apply_patch(app.api, app.library, rom, system, patch), self.patch_done)
+        # i18n: the question before a patch from RomM is put on a game, and its button
+        app.modal = Confirm(app, _("Play with this patch?"), body, _("Use the patch"), go)
+
+    def ask_no_patch(self):
+        """Take the patch off: asked first when the game has a save, which may be the patched game's."""
+        app, rom = self.app, self.rom
+        system = app.system_for(rom)
+
+        def go():
+            app.bg(lambda: rommlib.remove_patch(app.library, rom, system), self.patch_done)
+        if not (self.box_facts().get("patch") or {}).get("save"):
+            return go()
+        app.modal = Confirm(app, _("Play without a patch?"),
+                            _("This game has a save on this box. One made with the patch may not work without it: "
+                              "copy it somewhere first if it matters."),
+                            _("Take the patch off"), go)
 
     def soundtrack_fact(self, rec):
         ost = self.soundtrack(rec)
@@ -958,6 +1029,13 @@ class GameScreen(Screen):
         if installed and self.box_facts().get("save") and rommlib.romm_saves(self.known()):
             # i18n: a game's Actions: fetch the player's save for this game from RomM onto this box
             box.append((_("Bring my save from RomM"), _("This box has none for it · nothing is replaced"), self.bring_save))
+        patches = rommlib.romm_patches(self.known()) if installed and self.box_facts().get("patch") else []
+        if patches:
+            on = self.patch_on()
+            # i18n: a game's Actions: the patches (rom hacks, translations, fixes) RomM keeps for it
+            box.append((_("Patches"), _("On: %s") % on if on else
+                        _n("{n:,} in RomM · none on", "{n:,} in RomM · none on", len(patches)).format(n=len(patches)),
+                        lambda: self.open_patches(patches)))
         if installed:
             m = ManageMenu(app, rom, then=self.then, plan=plan)
             play = m.plan["play"][0]                   # the menu's own Play now: the page's verb has it

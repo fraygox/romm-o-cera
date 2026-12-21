@@ -553,6 +553,17 @@ class OwnedIndex:
         return out
 
 
+def own_patch(rec):
+    """The patch the app put beside a game (romm/patches.py: the record's "patch"), while it's
+    still the file it wrote: its path, normalised. None when there's none or it's another file
+    now (the owner's: never the app's to touch)."""
+    note = rec.get("patch") if isinstance(rec, dict) else None
+    try:
+        return os.path.normpath(note["path"]) if file_sig(note["path"]) == list(note["sig"]) else None
+    except (OSError, TypeError, KeyError, ValueError):
+        return None
+
+
 class NotDownloadedHere(_core.RommError):
     """A game found on the box by its name, not downloaded by the app: never deleted,
     replaced or overwritten by it (it may be another game, a hack, the owner's own copy)."""
@@ -1425,6 +1436,8 @@ class Library:
             was = inst.get(str(rom["id"]))
             if isinstance(was, dict) and was.get("save"):
                 rec["save"] = was["save"]          # the save that came from RomM with it (romm/saves.py) stays noted
+            if own_patch(was):
+                rec["patch"] = was["patch"]        # the patch the app put beside it (romm/patches.py) stays its own
             inst[str(rom["id"])] = rec
         try:
             self.update(put)
@@ -1679,6 +1692,14 @@ class Library:
         paths = [p for p in paths if p not in shared]
         if not paths:                            # (all in it is the other game's, or nothing says it's this one's)
             raise NotDownloadedHere(_i18n.trv(NOT_OURS) % (rom.get("name") or rom.get("fs_name")))
+        patch = own_patch(rec)                   # the patch the app put beside it goes with it
+        if patch and _core._inside(patch, sysdir):
+            try:
+                size = os.path.getsize(patch)
+                os.remove(patch)
+                freed += size
+            except OSError as e:
+                _core.log("uninstall: its patch %s stays (%r)" % (patch, e))
         for p in paths:
             size = _core.freed_size(p)
             try:

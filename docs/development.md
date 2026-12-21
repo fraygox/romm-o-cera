@@ -306,6 +306,7 @@ The modules:
 | `romm/tools.py` | the tools a converter downloads (dolphin-tool, the Xbox 360 tools, wuatool, Orbis), each described once as a `ToolSpec` (pinned archives, Settings row state, credits' commits) that its Converter names (`Converter.tool`), and their one installer |
 | `romm/bios.py` | BIOS checks and fetching |
 | `romm/saves.py` | the user's save from RomM for a game that has none on the box: with a download (`restore_save`, called once the download is recorded) or asked for from the game's page (`bring_save`, which also says why nothing came; `save_wanted` and `romm_saves` for the page's fact and action): the short table of systems whose save is the same file in RomM and on the box (`SAVE_SYSTEMS`, each checked on a Batocera 44), the check that the box starts the system with that core (Batocera's defaults file, `batocera.conf`), and a write that never lands on an existing file |
+| `romm/patches.py` | patches RomM keeps with a game, played by RetroArch's soft-patching (see [Patches](#patches)): which of a game's files count (`romm_patches`: the `patch` category, `.ips`/`.bps`/`.ups`, not one lying beside the game, which comes down with it), the systems and cores it was checked with (`PATCH_SYSTEMS`; the box's emulator is asked as for saves, `saves.emulator_elsewhere`), what stands for a game on the box (`patch_state`: the one that's on, another's patch in the way, a save the game has), and `apply_patch` / `remove_patch`: the file goes beside the one EmulationStation starts, under its name, never over a file; the record notes it (`"patch"`: path, `file_sig`, RomM's name and file id; `library.own_patch`), `Library.uninstall` deletes it with the game and `mark` keeps the note when the game is downloaded again |
 | `romm/ps3.py` | PS3 discs |
 | `romm/wiiu.py` | Wii U discs: disc keys (Cemu's keys.txt, bios/wiiukeys, RomM's firmware) and the check before a .wua |
 | `romm/switch.py` | Switch `.nsz` and `.xcz`: a solid one rewritten block-compressed, the only kind Eden plays |
@@ -366,6 +367,43 @@ checked against the previous release's tag; bump it with each release).
 `romm` is a generic name: it is found first because every entry point is a
 script in the app folder (sys.path[0]), and install.sh's version check puts
 the app folder first too.
+
+### Patches
+
+`romm/patches.py` relies on RetroArch's soft-patching: when content is loaded by the
+frontend, a patch beside it named after it is applied in memory. What it rests on was
+checked on Batocera 44 (RetroArch as EmulationStation starts it, nothing set) with a
+homebrew cart for each system and a hand-made patch that stops the game from starting,
+judged by a screenshot and RetroArch's `[Patch]` log lines:
+
+| System (core) | Cart as it is | In a `.zip` | In a `.7z` |
+|---|---|---|---|
+| nes (fceumm) | applied | applied | applied |
+| snes (snes9x) | applied | applied | applied |
+| gb, gbc (gambatte) | applied | applied | applied |
+| gba (mgba) | applied | applied | applied |
+| megadrive, mastersystem (genesisplusgx) | applied | applied | applied |
+
+- The patch is named after the file EmulationStation starts, less its last extension:
+  `Game.zip` takes `Game.ips`, whatever the cart inside is called. `Game.sfc.ips` is not
+  looked at.
+- `.ips`, `.bps` and `.ups` were each seen applied. With an `.ips` and a `.bps` beside one
+  game only the `.ips` is applied, so the app puts one file and refuses while another
+  patch is there.
+- A patch RetroArch can't apply (seen with a malformed `.ups`) is logged as failed and the
+  game starts unpatched.
+- The save and state names come from the content file's name alone, so a patched game
+  and the unpatched one share them. The app touches no save: the page asks first.
+- n64 isn't in the table: Batocera 44 starts it with standalone mupen64plus, which isn't
+  RetroArch. A system or core joins `PATCH_SYSTEMS` only after the same check.
+- EmulationStation's extension lists for these systems have no patch extension, so the
+  file is never listed as a game.
+
+RomM 5.5.2 lists every file of a game's `patch/` folder in the `patch` category (a readme
+too, hence the extension filter), and a patch file anywhere else in the game's folder as
+well (`hack/Name.ips`). A game with such a folder is always a folder game there. The file
+comes from `GET /api/roms/{file id}/files/content/{name}` (`Api.rom_file`, the route the
+walkthrough reader uses), with the app's token scopes, and its `md5_hash` is checked.
 
 ### Memory
 

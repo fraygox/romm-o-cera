@@ -323,6 +323,31 @@ def add_walkthrough(roms):
     return r
 
 
+def mock_patch(ext, seed):
+    """A file with the header and trailer of a patch in that format and invented bytes between
+    (it patches nothing: no game is changed by it)."""
+    body = hashlib.sha1(("mock-patch-%s" % seed).encode()).digest() * 3
+    return {".ips": b"PATCH" + body + b"EOF", ".bps": b"BPS1" + body, ".ups": b"UPS1" + body}[ext]
+
+
+MOCK_PATCHES = (("patch", "Bug Fix (v1.1).ips"), ("hack", "Hard Mode by lorem_ipsum.bps"), ("patch", "Readme.txt"))
+
+
+def add_patches(roms):
+    """Patches on the same game as the walkthrough, as RomM 5.5 lists them: files of the game's
+    in the "patch" category, which is every file of its patch/ folder (a readme too) and a
+    patch file wherever else it lies (here among its hacks). Their names are invented."""
+    r = next((r for r in roms if r["name"] == FEATURED), None) or next(r for r in roms if r["name"] == "Lorem Odyssey")
+    for k, (folder, name) in enumerate(MOCK_PATCHES):
+        ext = os.path.splitext(name)[1]
+        data = mock_patch(ext, name) if ext != ".txt" else b"Apply to the World release.\r\n"
+        r["files"].append({"id": r["id"] * 10 + 3 + k, "rom_id": r["id"], "file_name": name,
+                           "file_size_bytes": len(data), "category": "patch", "missing_from_fs": False,
+                           "full_path": "%s/%s/%s" % (r["full_path"].rsplit(".", 1)[0], folder, name),
+                           "md5_hash": hashlib.md5(data).hexdigest(), "_data": data})
+    return r
+
+
 def add_switch(roms):
     rid = max(r["id"] for r in roms) + 1
     name, tid = SWITCH_GAME
@@ -1752,6 +1777,7 @@ def main():
     add_special(Handler.roms)
     add_switch(Handler.roms)
     add_walkthrough(Handler.roms)
+    add_patches(Handler.roms)
     add_regions(Handler.roms)
     add_user_data(Handler.roms)
     if a.fat:
