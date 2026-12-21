@@ -92,6 +92,15 @@ def remote_named(rom, system, cfg, ids, names=None):
     return named, {f.get("id") for f in lost} & (ids | {f["id"] for f in named})
 
 
+def remote_ask(rom, named, lost=(), only=False):
+    """The game as the downloader is asked for it with the update and DLC files a request names
+    (named, lost: remote_named's): those files and no others (not every DLC RomM has for it because one
+    was named), with the game or by themselves (only: the game is here). One RomM has lost isn't asked
+    for (it's on the box already, or the request was answered). The game alone when none is left."""
+    want = _extras.extras_want([f for f in named if f["id"] not in lost])
+    return dict(rom, _extras="only" if only else True, _extras_want=want, _extras_named=True) if want else rom
+
+
 def remote_short(rom, system, cfg, ids, job=None, names=None):
     """Why a request that named update or DLC files (ids, names: its record's "files" and "names") isn't
     done though its game is on the box: one of them isn't here. None when they all are. rom: RomM's
@@ -289,7 +298,9 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
                 # and DLC are fetched by themselves now, once, as for a game that was here already
                 reports[i] = None                          # not ended yet
                 if not (hold and hold()):                  # (a game is being played: next round)
-                    dl.enqueue(dict(now, _extras="only"), rec["system"])
+                    # (if it has a download again by now, this joins it and never makes it less: Downloader._ask)
+                    dl.enqueue(remote_ask(now, *remote_named(now, rec["system"], dl.cfg, rec["files"], rec.get("names")),
+                                          only=True), rec["system"])
                     if dl.saved():                         # (asked once: noted only with the queue that holds it)
                         rec["asked"] = asked = True
                 continue
@@ -369,8 +380,7 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
         elif what[0] in ("queue", "extras"):
             # with its update and DLC when the request names one the box fetches (one RomM has lost
             # is on the box already here, or the request was answered above)
-            both = any(f["id"] not in lost for f in named)
-            dl.enqueue(dict(rom, _extras="only" if what[0] == "extras" else True) if both else rom, system)
+            dl.enqueue(remote_ask(rom, named, lost, only=what[0] == "extras"), system)
             events.append(("game", rom))
         fresh[req["id"]] = remote_record(rom, system, files=named)
     if fresh and not dl.saved():

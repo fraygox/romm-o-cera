@@ -441,6 +441,33 @@ def test_an_install_naming_dlc_for_a_game_already_here_fetches_them(app, rb, rom
     assert rommlib.extras_on_box(rom, extras, "switch")
 
 
+def test_an_install_naming_one_dlc_fetches_that_one_and_no_other(app, rb, romm, monkeypatch):
+    """RomM names the files it wants on the box. One DLC named was every DLC and the update fetched."""
+    pair(app, rb, romm)
+    tick(app)
+    rom, extras, game = _switch(app, monkeypatch)
+    one = next(f for f in extras if f["category"] == "dlc")
+    rest = [f for f in extras if f is not one]
+    assert rest
+    # with the game
+    mock(romm, "install", rom_id=rom["id"], file_ids=game + [one["id"]])
+    tick(app)
+    assert finished(app, rom["id"], 60).state == J.DONE
+    tick(app)
+    assert [e["status"] for e in mock(romm, "state")[1]["ended"]] == ["done"]
+    assert rommlib.extras_on_box(rom, [one], "switch") and rommlib.extras_missing(rom, extras, "switch") == rest
+    # for a game that's here: another one alone (the update named: the one the box takes)
+    up = extras[0]
+    mock(romm, "install", rom_id=rom["id"], file_ids=game + [up["id"]])
+    tick(app)
+    j = app.downloader.job_for(rom["id"])
+    assert j.rom["_extras"] == "only" and [w["id"] for w in j.rom["_extras_want"]] == [up["id"]]
+    assert finished(app, rom["id"], 60).state == J.DONE
+    tick(app)
+    assert [e["status"] for e in mock(romm, "state")[1]["ended"]] == ["done", "done"]
+    assert rommlib.extras_missing(rom, extras, "switch") == [f for f in rest if f is not up]
+
+
 def test_an_install_naming_dlc_for_a_game_the_box_is_already_downloading_fetches_them_after(app, rb, romm, monkeypatch):
     """Picked on the box first, then sent from RomM with its update and DLC: the download under way
     is the game alone. When it ends the update and DLC are fetched by themselves, and RomM hears

@@ -809,10 +809,10 @@ class Downloader:
     SLIM_KEYS = ("id", "name", "fs_name", "fs_name_no_ext", "fs_size_bytes", "platform_id",
                  "platform_slug", "regions", "summary", "metadatum", "path_cover_small",
                  "path_cover_large", "has_multiple_files", "has_nested_single_file", "_members",
-                 "languages", "has_manual", "path_manual", "_extras", "_extras_want", "_version")
+                 "languages", "has_manual", "path_manual", "_extras", "_extras_want", "_extras_named", "_version")
     HISTORY_KEYS = ("id", "name", "fs_name", "fs_name_no_ext", "fs_size_bytes", "platform_id", "platform_slug",
                     "path_cover_small", "path_cover_large", "has_multiple_files", "_extras", "_extras_want",
-                    "_version")     # enough to list it again, and to try it again as the same ask (which update and
+                    "_extras_named", "_version")     # enough to list it again, and to try it again as the same ask (which update and
     #                                 DLC it set out for: Retry of one that failed for a lost update takes no older one)
 
     def __init__(self, api, library, cfg, persist=True):
@@ -860,9 +860,10 @@ class Downloader:
                 j = next((x for x in self.jobs if x.rom["id"] == rom["id"]
                           and x.state in (Job.PAUSED, Job.FAILED, Job.CANCELLED)), None)
                 if j is not None:                    # re-use a paused/failed entry in place
+                    again = j.state != Job.PAUSED    # (a paused one is still wanted as it was: _ask)
                     j.requeue()
                     j.group = group or j.group
-                    self._ask(j, rom, again=True)
+                    self._ask(j, rom, again=again)
                 else:
                     # downloaded before and finished: this download is its row now (two "Ready to play"
                     # rows for one game otherwise, once it's deleted and downloaded again)
@@ -893,9 +894,10 @@ class Downloader:
                 if j is None:
                     j = next((x for x in mine if x.state in (Job.PAUSED, Job.FAILED, Job.CANCELLED)), None)
                     if j is not None:
+                        again = j.state != Job.PAUSED
                         j.requeue()
                         j.group = group or j.group
-                        self._ask(j, rom, again=True)
+                        self._ask(j, rom, again=again)
                     else:
                         drop.update(id(x) for x in mine if x.state == Job.DONE)
                         j = Job(rom, system, group)
@@ -926,18 +928,54 @@ class Downloader:
     @staticmethod
     def _ask(j, rom, again=False):
         """What this ask wants of the game: itself, with its update and DLC too (rom["_extras"]: True)
-        or only those ("only"). again: the job starts over, so just that. One on its way that was
-        only fetching those goes on to the game (_post_extras_only); one not started gets them too.
-        True when that changed what it fetches. Which files this ask set out for (_pinned) goes with
-        it: an ask that starts over or adds them names its own."""
+        or only those ("only"). An ask for a game that has a download never makes that download less
+        than it was for: one on its way that was only fetching those goes on to the game
+        (_post_extras_only); one not started gets them too; the game it was for stays (an ask for
+        only its update and DLC, as RomM's page sends for a game it takes to be here, adds those). So
+        with which files (_united). again: the job had ended (failed, cancelled) and starts over, so
+        just this ask. A paused one hadn't: it's joined as one waiting. True when that changed what
+        it fetches."""
         was, want = j.rom.get("_extras"), rom.get("_extras")
         if not again:
             want = True if (was == "only" and want != "only") or (want and not was and j.state == Job.QUEUED) else was
-        if was != want or again:
-            pin = rom.get("_extras_want") if want and rom.get("_extras") else None
-            j.rom = dict({k: v for k, v in j.rom.items() if k != "_extras_want"}, _extras=want,
-                         **({"_extras_want": pin} if isinstance(pin, list) else {}))
-        return was != want
+        had, mine = Downloader._chosen(j.rom), Downloader._chosen(rom)
+        if again:
+            pick = mine
+        elif was != want or j.state == Job.QUEUED:
+            pick = Downloader._united(had, mine)
+        else:
+            pick = had                               # (under way: what it fetches is settled)
+        new = dict({k: v for k, v in j.rom.items() if k not in ("_extras_want", "_extras_named")}, _extras=want)
+        if want and pick is not None and isinstance(pick[0], list):
+            new.update(_extras_want=pick[0], **({"_extras_named": True} if pick[1] else {}))
+        keys = ("_extras", "_extras_want", "_extras_named")
+        changed = [new.get(k) for k in keys] != [j.rom.get(k) for k in keys]
+        if changed or again:
+            j.rom = new
+        return changed
+
+    @staticmethod
+    def _chosen(rom):
+        """Which of its update and DLC an ask (or a job) is for: None when none, else (the files it set
+        out for (_pinned) or None when not noted yet, True when those and no others: "_extras_named",
+        a game sent from RomM with the files RomM named)."""
+        if not rom.get("_extras"):
+            return None
+        pin = rom.get("_extras_want") if isinstance(rom.get("_extras_want"), list) else None
+        return pin, bool(pin is not None and rom.get("_extras_named"))
+
+    @staticmethod
+    def _united(a, b):
+        """Two asks' update and DLC (_chosen's) as one job fetches them: all of them when either
+        wants all; else the files either names."""
+        if a is None or b is None:
+            return b if a is None else a
+        if not (a[1] and b[1]):
+            return b if a[1] else a
+        ids = {w.get("id") for w in a[0] if isinstance(w, dict)}
+        keys = {(w.get("name"), w.get("category")) for w in a[0] if isinstance(w, dict)}
+        return a[0] + [w for w in b[0] if isinstance(w, dict) and w.get("id") not in ids
+                       and (w.get("name"), w.get("category")) not in keys], True
 
     @staticmethod
     def _pin(j, paths, given=None):
@@ -1890,6 +1928,8 @@ class Downloader:
             # the ones it set out for (_pinned; noted now when it wasn't then): one RomM has lost since
             # is said, and no older update comes in its place
             extras, lost = _extras.extras_still(rom.get("_extras_want"), detail, extras)
+            if rom.get("_extras_named"):         # (asked for with these files and no others: _chosen)
+                extras = _extras.extras_named(rom.get("_extras_want"), extras)
             if lost is None:
                 j.rom = rom = dict(rom, _extras_want=_extras.extras_want(extras))
             else:

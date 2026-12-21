@@ -311,6 +311,22 @@ def extras_still(want, rom, files):
     return files, str(gone[0].get("name") or "")
 
 
+def extras_named(want, files):
+    """Of a game's update and DLC (files: romm_extra_files', after extras_still), the ones a download
+    asked for by name (want: extras_want's) is for, and no others: a game sent from RomM with the files
+    RomM named. A file is one of them by its id, or its name in its category (a Wii U title by its
+    folder's). An update named stands for the update the box takes, the newest RomM has: the game with
+    its update is what was asked for."""
+    if not isinstance(want, list):
+        return files
+    want = [w for w in want if isinstance(w, dict)]
+    ids, keys = {w.get("id") for w in want}, {_extra_key(w.get("name"), w.get("category")) for w in want}
+    update = any(w.get("category") == "update" for w in want)
+    mine = {f.get("group") or f["id"] for f in files if f["id"] in ids or _extra_key(
+        os.path.basename(f["group"]) if f.get("group") else f["file_name"], f["category"]) in keys}
+    return [f for f in files if (f.get("group") or f["id"]) in mine or (update and f["category"] == "update")]
+
+
 def _wiiu_files(rom, files):
     """Those of RomM's update and DLC files for a Wii U game that belong to a title the app installs,
     each with "rel" (its path under update/ or dlc/, which it keeps here) and "group" (the title it's

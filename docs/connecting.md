@@ -105,7 +105,9 @@ failed with the reason the box gave.
   download on the box tells RomM it failed ("Cancelled on the box").
 - A Switch or Xbox 360 game's update and DLC, and a PS4 `.zar` game's DLC,
   come along when RomM sends them with the game, and RomM hears "done" only
-  once they are on the box too. Sent for a game that's already on the box,
+  once they are on the box too. Only the ones RomM names come: one DLC sent
+  with a game brings that DLC, not every DLC the game has (downloading on
+  the box with **its update and DLC** still brings them all). Sent for a game that's already on the box,
   they are fetched alone; sent for a game the box is already downloading,
   they are fetched alone once that download ends. When RomM has lost one of them from its disk
   (missing from its library), the request fails with that reason and nothing
