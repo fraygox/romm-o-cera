@@ -374,19 +374,28 @@ def remote_service_script(app_dir):
     return """#!/bin/bash
 # RomM-o-Cera: takes the games sent to this box from RomM's web page while the app is closed.
 # Written by RomM-o-Cera (Settings: Receive games with the app closed); turning that off
-# there removes this file, and it removes itself once the app's folder is gone. It only starts
+# there removes this file, and it removes itself once the app's folder has been gone a day. It only starts
 # the app's own watcher, which does nothing when the setting is off.
 APP=%(app)s
 PID=%(pid)s
+GONE="$PID.gone"
 running() { [ -f "$PID" ] && grep -qa rb_watch.py "/proc/$(cat "$PID")/cmdline" 2>/dev/null; }
 case "$1" in
     start)
         if [ -f "$APP/rb_watch.py" ]; then
+            rm -f "$GONE"
             running || (cd / && setsid nice -n 10 python3 "$APP/rb_watch.py" >/dev/null 2>&1 &)
         elif [ -d "$(dirname "$APP")" ] && [ ! -e "$APP" ]; then
-            # the app was removed (its folder is gone from a system folder that's there): so is this
-            command -v batocera-services >/dev/null && batocera-services disable %(name)s >/dev/null 2>&1
-            rm -f "$0"
+            # the app's folder is gone from a system folder that's there: removed, unless a drive isn't
+            # mounted yet or an update was cut off. So this goes only when it was already gone at a
+            # start a day or more ago.
+            if [ -n "$(find "$GONE" -mmin +1440 2>/dev/null)" ]; then
+                command -v batocera-services >/dev/null && batocera-services disable %(name)s >/dev/null 2>&1
+                rm -f "$GONE" "$0"
+                rmdir "$(dirname "$GONE")" 2>/dev/null
+            elif [ ! -e "$GONE" ]; then
+                mkdir -p "$(dirname "$GONE")" && : > "$GONE"
+            fi
         fi ;;
     stop) running && kill "$(cat "$PID")" ;;
     status) running && echo started || echo stopped ;;

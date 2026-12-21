@@ -172,7 +172,8 @@ def test_the_service_is_written_enabled_and_taken_away(isolated, tmp_path, monke
 
 def test_the_service_takes_itself_away_once_the_app_is_removed(isolated, tmp_path, monkeypatch):
     """Deleting the app's folder is how it's uninstalled: at the next start the service disables and deletes
-    itself. Not while the system folder itself isn't there (roms on a drive that isn't mounted yet)."""
+    itself, once the folder had already been gone a day (a late drive or a cut-off update brings it back
+    sooner). Not while the system folder itself isn't there (roms on a drive that isn't mounted yet)."""
     monkeypatch.setattr(rommlib, "USERDATA", str(tmp_path))
     bin_dir, said = tmp_path / "bin", tmp_path / "said"
     bin_dir.mkdir()
@@ -195,7 +196,17 @@ def test_the_service_takes_itself_away_once_the_app_is_removed(isolated, tmp_pat
     app.mkdir(parents=True)
     assert start() and not said.exists()                   # the folder is there (an update swapping it in): kept
     app.rmdir()
-    assert not start() and said.read_text().split() == ["disable", "romm_o_cera"]
+    gone = rommlib.watch_pid_path() + ".gone"
+    assert start() and os.path.exists(gone) and not said.exists()      # gone at this start: noted, not yet believed
+    app.mkdir()
+    (app / "rb_watch.py").write_text("")
+    assert start() and not os.path.exists(gone)             # back (a drive mounted late, an update finished)
+    (app / "rb_watch.py").unlink()
+    app.rmdir()
+    assert start() and start() and not said.exists()        # gone again, for less than a day
+    old = time.time() - 2 * 86400
+    os.utime(gone, (old, old))
+    assert not start() and not os.path.exists(gone) and said.read_text().split() == ["disable", "romm_o_cera"]
 
 
 def test_a_system_without_services_is_said_so(isolated, tmp_path, monkeypatch):

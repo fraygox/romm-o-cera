@@ -133,8 +133,8 @@ closed** (on by default) turns that off.
   setting off, or **Install from RomM's web page** or **Keep downloading
   after exit** off, removes it: with the last one off nothing downloads
   while the app is closed, a game sent from RomM included. If you remove
-  the app by deleting its folder, the service removes itself the next time
-  the box starts. On a
+  the app by deleting its folder, the service removes itself at a start of
+  the box a day or more later. On a
   system without services the helper runs from when you leave the app until
   the box restarts.
 - A game sent while a game is being played waits at RomM until that game
