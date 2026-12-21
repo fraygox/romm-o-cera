@@ -9,6 +9,7 @@ import pytest
 import requests
 
 import rommlib
+from test_lost_extras import lose
 
 J = rommlib.Job
 
@@ -65,6 +66,12 @@ def test_an_install_seen_for_the_first_time():
     assert f(req, None, None, None, False)[:2] == ("report", "failed")
     assert "no system that plays nes games" in f(req, rom, None, None, False)[2]
     assert "missing" in f(req, dict(rom, missing_from_fs=True), "nes", None, False)[2]
+    # it names an update or DLC: one RomM has lost fails it whatever else is so; ones not on the box come
+    assert f(req, rom, "nes", None, True, lost="G [v2].nsp") == \
+        ("report", "failed", "RomM has no file for G [v2].nsp any more (missing from its library)")
+    assert f(req, rom, "nes", FakeJob(J.QUEUED), False, lost="G [v2].nsp")[:2] == ("report", "failed")
+    assert f(req, rom, "nes", None, True, more=True) == ("extras",)
+    assert f(req, rom, "nes", None, False, more=True) == ("queue",)
 
 
 def test_the_store_survives_a_torn_or_foreign_file(isolated):
@@ -341,6 +348,96 @@ def test_a_switch_games_update_and_dlc_come_along_when_romm_sends_them(app, rb, 
     mock(romm, "install", rom_id=rom["id"], file_ids=game)        # the game alone
     tick(app)
     assert not app.downloader.job_for(rom["id"]).rom.get("_extras")
+
+
+def _switch(app, monkeypatch):
+    """A Switch game with an update and DLC in RomM, the box ready for it: (its record, the update
+    and DLC the box fetches, its own files' ids)."""
+    monkeypatch.setattr(app, "system_for", lambda rom: "switch")
+    app.downloader.es = dict(app.downloader.es, switch={".nsp", ".nsz", ".xci"})
+    pid = next(p["id"] for p in app.api.platforms() if p["fs_slug"] == "switch")
+    rom = next(app.api.rom(r["id"]) for r in app.api.roms(platform_ids=[pid], limit=50)["items"])
+    extras = rommlib.romm_extra_files(rom, "switch")
+    assert extras[0]["category"] == "update" and len(extras) > 1
+    return rom, extras, [f["id"] for f in rom["files"] if f.get("category") in (None, "game")]
+
+
+def test_an_install_naming_an_update_romm_has_lost_is_never_told_as_installed(app, rb, romm, monkeypatch):
+    """RomM's record leaves a lost update out (api.present): the request that names it isn't answered
+    from the game alone, neither "done" after queueing what's left nor "already here"."""
+    pair(app, rb, romm)
+    app.downloader.hold = True
+    tick(app)
+    rom, extras, game = _switch(app, monkeypatch)
+    lose(app.api, monkeypatch, lambda f: f["id"] == extras[0]["id"])
+    mock(romm, "install", rom_id=rom["id"], file_ids=game + [f["id"] for f in extras])
+    tick(app)
+    (ended,) = mock(romm, "state")[1]["ended"]
+    assert ended["status"] == "failed" and ended["reason"] == \
+        "RomM has no file for %s any more (missing from its library)" % extras[0]["file_name"]
+    assert app.downloader.job_for(rom["id"]) is None and rommlib.remote_load() == {}
+    assert any("can't be downloaded" in s and extras[0]["file_name"] in s for s in app.said)
+    # with the game on the box it's the same answer, not "already here"
+    monkeypatch.setattr(app.library, "is_installed", lambda r, system: True)
+    mock(romm, "install", rom_id=rom["id"], file_ids=game + [extras[0]["id"]])
+    tick(app)
+    assert [e["status"] for e in mock(romm, "state")[1]["ended"]] == ["failed", "failed"]
+    # the game alone is still what it was: here already
+    mock(romm, "install", rom_id=rom["id"], file_ids=game)
+    tick(app)
+    assert mock(romm, "state")[1]["ended"][-1]["status"] == "already_installed"
+
+
+def test_an_update_lost_while_its_install_waited_ends_it_as_failed_not_done(app, rb, romm, monkeypatch):
+    pair(app, rb, romm)
+    app.downloader.hold = True
+    tick(app)
+    rom, extras, game = _switch(app, monkeypatch)
+    mock(romm, "install", rom_id=rom["id"], file_ids=game + [f["id"] for f in extras])
+    tick(app)
+    j = app.downloader.job_for(rom["id"])
+    assert j.rom["_extras"] is True and list(rommlib.remote_load().values())[0]["files"] == sorted(f["id"] for f in extras)
+    lose(app.api, monkeypatch, lambda f: f["id"] == extras[0]["id"])
+    app.downloader.release_all()
+    j = finished(app, rom["id"], 60)
+    assert j.state == J.DONE and app.library.is_installed(rom, "switch")
+    tick(app)
+    (ended,) = mock(romm, "state")[1]["ended"]
+    assert ended["status"] == "failed" and ended["reason"] == \
+        "RomM has no file for %s any more (missing from its library)" % extras[0]["file_name"]
+    assert rommlib.remote_load() == {}
+
+
+def test_an_install_with_its_update_and_dlc_is_done_once_they_are_here_too(app, rb, romm, monkeypatch):
+    pair(app, rb, romm)
+    tick(app)
+    rom, extras, game = _switch(app, monkeypatch)
+    mock(romm, "install", rom_id=rom["id"], file_ids=game + [f["id"] for f in extras])
+    tick(app)
+    assert finished(app, rom["id"], 60).state == J.DONE
+    tick(app)
+    assert [e["status"] for e in mock(romm, "state")[1]["ended"]] == ["done"]
+    # sent again, update and DLC included: all of it is here
+    mock(romm, "install", rom_id=rom["id"], file_ids=game + [f["id"] for f in extras])
+    tick(app)
+    assert [e["status"] for e in mock(romm, "state")[1]["ended"]] == ["done", "already_installed"]
+
+
+def test_an_install_naming_dlc_for_a_game_already_here_fetches_them(app, rb, romm, monkeypatch):
+    pair(app, rb, romm)
+    app.downloader.hold = True
+    tick(app)
+    rom, extras, game = _switch(app, monkeypatch)
+    monkeypatch.setattr(app.library, "is_installed", lambda r, system: True)
+    mock(romm, "install", rom_id=rom["id"], file_ids=game + [f["id"] for f in extras])
+    tick(app)
+    assert mock(romm, "state")[1]["ended"] == []                       # not "already here": its update and DLC aren't
+    assert app.downloader.job_for(rom["id"]).rom["_extras"] == "only"
+    app.downloader.release_all()
+    assert finished(app, rom["id"], 60).state == J.DONE
+    tick(app)
+    assert [e["status"] for e in mock(romm, "state")[1]["ended"]] == ["done"]
+    assert rommlib.extras_on_box(rom, extras, "switch")
 
 
 def test_a_game_romm_no_longer_has_is_told_as_failed(app, rb, romm):

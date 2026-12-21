@@ -5,7 +5,9 @@ says it takes installs. RomM keeps each one asked for until the box claims it; t
 any download, and tells RomM how it ended: done, already here, or failed and why. A request
 cancelled in RomM stops its download here. RomM is the list of what's asked for (a claim gives
 every request the box still holds); what's kept here is only which of them the box queued, so
-it can tell "done" from "was here already" and notice one that was cancelled."""
+it can tell "done" from "was here already" and notice one that was cancelled. A request can name
+an update or DLC with the game: RomM is told "done" or "already here" only once those are on the box
+too (remote_named, remote_short), and "failed" at once for one RomM has lost from its disk."""
 import json
 import os
 import shutil
@@ -15,7 +17,7 @@ import time
 import uuid
 
 from . import (core as _core, config as _config, i18n as _i18n, api as _api, library as _library, extras as _extras, es as _es,
-               tracked as _tracked)
+               tracked as _tracked, downloader as _downloader)
 
 REMOTE_EVERY = 30             # seconds between claims (RomM shows a device as online for 90 s after one)
 # A request RomM no longer lists: cancelled there when it's younger than this, else run out (RomM
@@ -31,7 +33,8 @@ def remote_store_path():
 
 def remote_load():
     """{request id: {"rom": {...}, "system", "at"}}: the installs this box queued and hasn't
-    told RomM the end of."""
+    told RomM the end of. With "files" (ids) when the request named update or DLC files the box
+    fetches (remote_named)."""
     try:
         with open(remote_store_path()) as f:
             got = json.load(f)
@@ -48,8 +51,41 @@ def remote_save(records):
         _core.atomic_write_json(remote_store_path(), records)
 
 
-def remote_record(rom, system, now=None):
-    return {"rom": {k: rom.get(k) for k in REMOTE_KEYS}, "system": system, "at": time.time() if now is None else now}
+def remote_record(rom, system, now=None, files=None):
+    rec = {"rom": {k: rom.get(k) for k in REMOTE_KEYS}, "system": system, "at": time.time() if now is None else now}
+    if files:
+        rec["files"] = sorted(files)
+    return rec
+
+
+def remote_named(rom, system, cfg, ids):
+    """Of a game's update and DLC, the files a request names by id (ids) that this box fetches
+    (extras.romm_extra_files' choice; of updates only the newest: a request for an older one is a
+    request for the game with its update), the ones RomM has lost from its disk among them (present()
+    left those out of the record: "_lost_extras"). Returns (the files, the ids of the lost ones)."""
+    ids = {i for i in ids if isinstance(i, int)} if isinstance(ids, list) else set()
+    lost = [f for f in rom.get("_lost_extras") or [] if isinstance(f, dict)]
+    if not ids or not system:
+        return [], set()
+    full = dict(rom, files=list(rom.get("files") or []) + lost) if lost else rom
+    return ([f for f in _extras.romm_extra_files(full, system, cfg) if f["id"] in ids],
+            {f.get("id") for f in lost} & ids)
+
+
+def remote_short(rom, system, cfg, ids, job=None):
+    """Why a request that named update or DLC files (ids: its record's "files") isn't done though its
+    game is on the box: one of them isn't here. None when they all are. rom: RomM's record now."""
+    named, lost = remote_named(rom, system, cfg, ids)
+    missing = _extras.extras_missing(rom, named, system) if named else []
+    if not missing:
+        return None
+    gone = next((f for f in missing if f["id"] in lost), None)
+    if gone is not None:
+        return _i18n.tr("RomM has no file for %s any more (missing from its library)") % gone["file_name"]
+    if job is not None and job.state == job.CANCELLED:
+        return _i18n.tr("Cancelled on the box")
+    return (job is not None and (getattr(job, "warn", "") or (job.state == job.FAILED and job.message))) \
+        or _i18n.tr("The download failed")
 
 
 def new_device_uid():
@@ -96,21 +132,25 @@ def remote_plan(taken, records, job_for, installed, now=None):
     return new, reports, cancels, gone
 
 
-def remote_first(req, rom, system, job, here):
+def remote_first(req, rom, system, job, here, lost=None, more=False):
     """A request seen for the first time, its game looked up (rom: RomM's record, None when RomM
     has no such game for this token; system: where it goes on the box, None when nowhere; job: its
-    download if it has one; here: it's on the box). ("report", status, reason), ("adopt",) for one
-    already downloading, or ("queue",)."""
+    download if it has one; here: it's on the box; lost: the name of an update or DLC file the request
+    names that RomM has lost and the box hasn't got; more: it names update or DLC files that aren't on
+    the box). ("report", status, reason), ("adopt",) for one already downloading, ("queue",), or
+    ("extras",): the game is here, only the update and DLC it names are fetched."""
     if rom is None:
         return "report", "failed", _i18n.tr("RomM has no such game for this box's token")
     if not system:
         if rom.get("platform_slug"):
             return "report", "failed", _i18n.tr("This box has no system that plays %s games") % rom["platform_slug"]
         return "report", "failed", _i18n.tr("This box has no system that plays these games")
+    if lost:              # never "done" or "already here" for a request whose file can't come
+        return "report", "failed", _i18n.tr("RomM has no file for %s any more (missing from its library)") % lost
     if job is not None and (job.active or job.state == job.PAUSED):
         return ("adopt",)
     if here:
-        return "report", "already_installed", None
+        return ("extras",) if more else ("report", "already_installed", None)
     if rom.get("missing_from_fs") is True:
         return "report", "failed", _i18n.tr("RomM has no file for it any more (missing from its library)")
     return ("queue",)
@@ -172,6 +212,24 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
     new, reports, cancels, gone = remote_plan(taken, records, dl.job_for, lib.is_installed)
     if new and hold and hold():
         new = []
+    for i, (rid, status, _why) in enumerate(reports):
+        rec = records[rid]
+        if status != "done" or not rec.get("files"):
+            continue
+        # it named update or DLC files: done only once those are here too
+        if str(rec["rom"]["id"]) in _downloader.pending_installs():
+            reports[i] = None                              # they wait to be installed: not ended yet
+            continue
+        try:
+            short = remote_short(api.rom(rec["rom"]["id"]), rec["system"], dl.cfg, rec["files"], dl.job_for(rec["rom"]["id"]))
+        except _core.RommError as e:
+            if _core.http_status(e) != 404:                # (gone from RomM since: the game is here, that's all there is)
+                _core.log("remote installs: %s" % e)       # looked at again next round
+                reports[i] = None
+            continue
+        if short:
+            reports[i] = (rid, "failed", short)
+    reports = [r for r in reports if r]
     for rid, j in cancels:
         dl.cancel_job(j)
         events.append(("cancelled", j))
@@ -211,7 +269,10 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
         system = system_for(rom) if rom else None
         j = dl.job_for(rom["id"]) if rom else None
         here = bool(rom and system and lib.is_installed(rom, system))
-        what = remote_first(req, rom, system, j, here)
+        named, lost = remote_named(rom, system, dl.cfg, req.get("file_ids")) if rom else ([], set())
+        absent = _extras.extras_missing(rom, named, system) if named else []
+        what = remote_first(req, rom, system, j, here, more=bool(absent),
+                            lost=next((f["file_name"] for f in absent if f["id"] in lost), None))
         if what[0] == "report":
             reports.append((req["id"],) + tuple(what[1:]))
             answered[req["id"]] = ("answered", rom, what[1], what[2])    # nothing downloads: the box says why too
@@ -227,14 +288,15 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
             if unrecorded is not None:
                 events.append(("unrecorded", unrecorded))
             events.append(("set", group, len(discs)))
-            queued = True
-        elif what[0] == "queue":
-            extras = _extras.romm_extra_files(rom, system, dl.cfg)
-            both = bool({f["id"] for f in extras} & set(req.get("file_ids") or []))
-            dl.enqueue(dict(rom, _extras=True) if both else rom, system)
+            queued, named = True, []               # (a disc set comes as its discs alone)
+        elif what[0] in ("queue", "extras"):
+            # with its update and DLC when the request names one the box fetches (one RomM has lost
+            # is on the box already here, or the request was answered above)
+            both = any(f["id"] not in lost for f in named)
+            dl.enqueue(dict(rom, _extras="only" if what[0] == "extras" else True) if both else rom, system)
             events.append(("game", rom))
             queued = True
-        records[req["id"]] = remote_record(rom, system)
+        records[req["id"]] = remote_record(rom, system, files=[f["id"] for f in named])
     if queued or any(r["id"] in records for r in new):
         remote_save(records)
     ended = []

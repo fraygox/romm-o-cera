@@ -853,7 +853,8 @@ def present(rom):
     title short of a file must not look whole). A lost file of the game itself (a track, a disc
     of its folder) makes the game gone(): a download would leave it incomplete ("_lost_file"
     marks that it's by a file of its own, so a version kept in its folder isn't gone with it).
-    Any other lost file stays listed."""
+    Any other lost file stays listed. The update and DLC files left out are kept apart in
+    "_lost_extras", for whoever was asked for one by its id (a game sent from RomM names its files)."""
     files = rom.get("files") if isinstance(rom, dict) else None
     if not isinstance(files, list):
         return rom
@@ -877,7 +878,8 @@ def present(rom):
         rom = dict(rom, _lost_file=rom.get("missing_from_fs") is not True, missing_from_fs=True)   # (the whole game lost stays that)
     if not extras:
         return rom
-    return dict(rom, files=[f for f in files if not (isinstance(f, dict) and title(f) in extras)])
+    out = [isinstance(f, dict) and title(f) in extras for f in files]
+    return dict(rom, files=[f for f, o in zip(files, out) if not o], _lost_extras=[f for f, o in zip(files, out) if o])
 
 
 def gone(rom):
