@@ -195,6 +195,8 @@ def test_cd32_and_dvd5_are_not_disc_numbers(isolated):
     assert [fs for _, fs, _ in _sets("amigacd32")] == [["Gala (CD32).cue"], ["Hydra (CD32).cue"]]
     import rb_chd
     assert rb_chd.disc_title("Iris (DVD9)") is None and rb_chd.disc_title("Iris (DVD 2)") == "Iris"
+    for name in ("Iris (CD 32)", "Iris (DVD 9)", "Iris (DVD 5) (USA)"):     # a disc type written with a space: no disc of a set
+        assert rommlib.disc_info(name) is None and rb_chd.disc_title(name) is None
 
 
 def test_bare_disc_folders_are_discs_of_their_game(isolated):

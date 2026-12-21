@@ -366,41 +366,20 @@ def sources_of(cue_or_gdi):
     return [cue_or_gdi] + rommlib.sheet_sources(cue_or_gdi, strict=True)     # unreadable: OSError
 
 
-# next release: rommlib.disc_info recognises the same tags; a local copy so a worker
-# loaded by an older rommlib (an in-app update) tells discs apart the same way.
+# The disc tag and what's a set are the app's own rule (rommlib.disc_info, romm/library.py):
 # "(Disc 1)", "(Disc 1 of 2)", "(Disk 2)", "(CD1)", "(CD 2)", "(DVD 2)", "(Disc A)", "(Side B)" —
 # never "(CD32)" (Amiga CD32) or "(DVD5)"/"(DVD9)" (disc types).
-DISC_TAG = re.compile(r"\s*\((?!CD\s*32\)|DVD\s*[59]\))(?:Disc|Disk|Side|CD|DVD)\s*([0-9]{1,2}|[A-H])"
-                      r"(?:\s*of\s*[0-9]{1,2})?\)", re.I)
+DISC_TAG = rommlib.DISC_RE
 # a disc subfolder named only for its disc: "Game/Disc 1/", "Game/CD2/"
 BARE_DISC = re.compile(r"^(?:Disc|Disk|CD|DVD)\s*[0-9]{1,2}$", re.I)
-
-
-# A tag after the disc tag that tells one release from another ("(Rev 1)", "(Unl)", "(En,Fr)", a
-# region); any other there is the disc's own name ("(Disc 2) (Summer)") and no part of its set's.
-# next release: rommlib.disc_info says the same (romm/library.py has the rule; a test holds the two together)
-_LANG = r"(?:En|Ja|Fr|De|Es|It|Nl|Pt|Sv|No|Da|Fi|Zh|Ko|Pl|Ru|El|Cs|Hu|Tr|Ar|He|Ca)(?:-[A-Za-z]+)?"
-_REGION = (r"(?i:usa|europe|japan|world|australia|brazil|canada|china|france|germany|spain|italy|korea|netherlands"
-           r"|sweden|uk|asia|taiwan|hong kong|russia|scandinavia|latin america|unknown|[uejwfgsik]|us|eu|jp|au|br|ca"
-           r"|ch|cn|fr|de|es|it|kr|ue|ju|jue)")
-RELEASE_TAG = re.compile(
-    r"\((?:(?i:Rev\s*\w+|v\d[\w.]*|\d{1,2}[A-Z](?:\s*,\s*\d{1,2}[A-Z])*|Alt(?:\s*\d+)?|Unl|Demo|Beta(?:\s*\d+)?"
-    r"|Proto(?:type)?(?:\s*\d+)?|Possible Proto|Alpha(?:\s*\d+)?|Sample|Pirate"
-    r"|Aftermarket|Kiosk[^()]*|Debug[^()]*|Promo[^()]*|Pre-?Production|Preview|Review[^()]*|Not for Resale"
-    r"|Trial[^()]*|Taikenban[^()]*|\d{4}-\d\d-\d\d)"
-    r"|%s(?:\s*[,+]\s*%s)*|%s(?:\s*,\s*%s)*)\)$" % (_LANG, _LANG, _REGION, _REGION))
 
 
 def disc_title(name):
     """The title of a disc-tagged name ("Game (USA)" for "Game (USA) (Disc 2)" and for
     "Game (USA) (Disc 2) (Summer)"; a tag after the disc tag that tells releases apart is kept),
     None when it names no disc."""
-    m = DISC_TAG.search(name or "")
-    if not m:
-        return None
-    rest = re.sub(r"\s*\([^()]*\)", lambda t: t.group(0) if RELEASE_TAG.match(t.group(0).strip()) else "",
-                  name[m.end():])
-    return re.sub(r"\s{2,}", " ", (name[:m.start()] + rest).strip())
+    info = rommlib.disc_info(name or "")
+    return info[0] if info else None
 
 
 def disc_editions(names):
@@ -409,9 +388,7 @@ def disc_editions(names):
     1) (Limited Edition)", "(Disc 2) (Limited Edition)"): a tag after the disc tag that more than
     one number carries is an edition's, and the discs with the same ones are a set, under them."""
     def parts(name):
-        m = DISC_TAG.search(name)
-        tags = [t.strip() for t in re.findall(r"\s*\([^()]*\)", name[m.end():]) if not RELEASE_TAG.match(t.strip())]
-        return m.group(1).lower().lstrip("0") or "0", tags
+        return rommlib.disc_info(name)[1], rommlib.disc_labels(name)
     info = {n: parts(n) for n in names}
     numbers = [v[0] for v in info.values()]
     if len(set(numbers)) == len(numbers):
@@ -1291,7 +1268,7 @@ def convert_ps3(src, tmp):
 
 
 # a PS4 package's store licence: Orbis has no key for it, and no emulator reads it
-PKG_LICENCES = {"sce_sys/license.info", "sce_sys/license.dat"}
+PKG_LICENCES = rommlib.PKG_LICENCES
 PKG_SKIPPED = re.compile(r"(?m)^warning: skipped (.+?): ")
 
 

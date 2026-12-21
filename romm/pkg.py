@@ -293,8 +293,8 @@ def is_pkg_dlc(path):
 
 
 # -------------------------------------- one add-on on its own (a game kept as .zar: romm/extras.py)
-# The same rules as the worker's for a package's add-ons (rb_chd: _orbis_left_out, _unpacked_bad), which
-# workers can't take from here until the release after this one (# next release: rb_chd may use these).
+# The same rules as the worker's for a package's add-ons (rb_chd: _orbis_left_out, _unpacked_bad; it
+# takes PKG_LICENCES from here).
 PKG_LICENCES = {"sce_sys/license.info", "sce_sys/license.dat"}     # the store's lock: shadPS4 never reads it
 _DLC_SKIPPED = re.compile(r"(?m)^warning: skipped (.+?): ")
 DLC_TIMEOUT = 4 * 3600                   # one Orbis step (a 7 GB add-on unpacks in minutes on a slow drive)
