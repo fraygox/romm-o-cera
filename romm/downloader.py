@@ -383,6 +383,7 @@ HISTORY_KEEP = 50                   # finished downloads Activity still lists af
 
 
 _SAVED_VER = itertools.count(1)
+_ANY = object()                     # (Downloader.enqueue's seen: a plain ask, whatever the game's downloads are)
 
 
 class Job:
@@ -395,7 +396,7 @@ class Job:
     # what the saved queue keeps of a job: setting one of these marks it changed (saved_ver), so a
     # save makes its entry again; one changed in place says so with touch()
     SAVED = frozenset(("rom", "system", "group", "user_paused", "replace", "replace_pins", "made", "checked",
-                       "state", "message", "warn", "verified", "chd_task", "chd_mode", "save_restored"))
+                       "state", "message", "warn", "verified", "chd_task", "chd_mode", "save_restored", "uid"))
     saved_ver = 0
     unpack_wait = False           # its message says it waits its turn to unpack (any new message: no longer)
 
@@ -414,6 +415,11 @@ class Job:
         self.rom = rom
         self.system = system
         self.group = group            # multi-disc set: {"id", "base", "rom_ids"}
+        # Which download this is, as it was asked for: kept in the queue file, so the same across a restart
+        # and a hand-over. Another one (renew) once it starts over after it ended (requeue) and once a plain
+        # ask joins it (Downloader.enqueue): who noted it (a game sent from RomM: remote.py's record) finds
+        # it under this only while it is still that download, asked for by nobody else since.
+        self.uid = os.urandom(8).hex()
         self.state = Job.QUEUED
         self.done_bytes = 0
         self.got = 0                  # bytes it took from the network this session, never less (a resume's .part isn't)
@@ -472,7 +478,12 @@ class Job:
         gone = (time.time() if now is None else now) - self.last_data
         return gone if gone >= STALLED_AFTER else 0
 
+    def renew(self):
+        self.uid = os.urandom(8).hex()
+
     def requeue(self):
+        if self.state in Job.FINISHED:
+            self.renew()              # (it had ended: this is another download of the game)
         self.state, self.message, self.pause, self.resume = Job.QUEUED, "", False, False
         self.warn, self.not_playable, self.retry_why, self.status = "", None, "", None
         self.save_restored = False
@@ -847,21 +858,34 @@ class Downloader:
         self.fold_log()
 
     # -- queue ------------------------------------------------------------
-    def enqueue(self, rom, system, group=None, replace=None, save=True, pins=None):
+    def enqueue(self, rom, system, group=None, replace=None, save=True, pins=None, seen=_ANY):
         """replace: paths of a broken copy under another name (Check games): once
         RomM's copy is in, saves move over, playlists follow, and they're deleted.
-        save=False: the caller saves the queue once when it's done adding."""
+        save=False: the caller saves the queue once when it's done adding.
+
+        seen: for an ask that was decided from a look at the game's downloads a while ago (a game sent
+        from RomM: remote.remote_round), what that look found: seen_as() of its latest download, None for
+        none. The ask is taken only while that still holds and the game has no download queued, under way
+        or paused; else nothing is changed and None is returned, for the asker to decide afresh from what
+        is there now. So it never brings back a download the player cancelled since, nor changes one it
+        didn't see. A plain ask (the player's) joins or restarts whatever is there, and a download it
+        joins is another from then on (Job.uid)."""
         rom = self._pinned(rom, system)
         with self.cv:
+            if seen is not _ANY and not self._as_seen([x for x in self.jobs if x.rom["id"] == rom["id"]], seen):
+                return None
             j = next((x for x in self.jobs if x.rom["id"] == rom["id"] and x.active), None)
             if j is not None:
-                save = self._ask(j, rom) and save
+                self._ask(j, rom)
+                j.renew()
             else:
                 j = next((x for x in self.jobs if x.rom["id"] == rom["id"]
                           and x.state in (Job.PAUSED, Job.FAILED, Job.CANCELLED)), None)
                 if j is not None:                    # re-use a paused/failed entry in place
                     again = j.state != Job.PAUSED    # (a paused one is still wanted as it was: _ask)
                     j.requeue()
+                    if not again:
+                        j.renew()
                     j.group = group or j.group
                     self._ask(j, rom, again=again)
                 else:
@@ -878,10 +902,25 @@ class Downloader:
             self.save_queue()
         return j
 
-    def enqueue_many(self, items, save=True):
+    @staticmethod
+    def seen_as(j):
+        """A game's latest download (job_for's) as a look found it, for enqueue's seen."""
+        return None if j is None else (j.uid, j.state)
+
+    @staticmethod
+    def _as_seen(mine, seen):
+        """Are a game's downloads (mine: its jobs, in the queue's order) still as an earlier look found
+        them (seen: seen_as of the latest), with none queued, under way or paused?"""
+        if any(x.active or x.state == Job.PAUSED for x in mine):
+            return False
+        return Downloader.seen_as(mine[-1] if mine else None) == seen
+
+    def enqueue_many(self, items, save=True, seen=None):
         """Queue [(rom, system, group)] at once, each as enqueue would (one already queued stays
         as it is; a paused, failed or cancelled one is queued again in its place; a finished one's
-        row goes), with one look over the queue and one save. Returns their jobs, in order."""
+        row goes), with one look over the queue and one save. Returns their jobs, in order.
+        seen: {rom id: enqueue's seen} for the ones asked on that condition: None in the place of
+        one that wasn't taken."""
         out, add, drop = [], [], set()
         items = [(self._pinned(rom, system), system, group) for rom, system, group in items]
         with self.cv:
@@ -890,12 +929,17 @@ class Downloader:
                 by_id.setdefault(j.rom["id"], []).append(j)
             for rom, system, group in items:
                 mine = by_id.get(rom["id"], [])
+                if seen is not None and rom["id"] in seen and not self._as_seen(mine, seen[rom["id"]]):
+                    out.append(None)
+                    continue
                 j = next((x for x in mine if x.active), None)
                 if j is None:
                     j = next((x for x in mine if x.state in (Job.PAUSED, Job.FAILED, Job.CANCELLED)), None)
                     if j is not None:
                         again = j.state != Job.PAUSED
                         j.requeue()
+                        if not again:
+                            j.renew()
                         j.group = group or j.group
                         self._ask(j, rom, again=again)
                     else:
@@ -905,6 +949,7 @@ class Downloader:
                         by_id[rom["id"]] = [x for x in mine if x.state != Job.DONE] + [j]
                 else:
                     self._ask(j, rom)
+                    j.renew()
                 out.append(j)
             if drop:
                 self.jobs = [x for x in self.jobs if id(x) not in drop]
@@ -1173,9 +1218,14 @@ class Downloader:
                     d = os.path.dirname(d)
         job.made, job.checked = [], []
 
-    def cancel_job(self, job):
+    def cancel_job(self, job, only=None):
+        """only: cancel it only while it is still the download noted under that Job.uid (a request
+        cancelled in RomM stops the download it queued, never one the player has asked for since).
+        False when it wasn't, nothing changed."""
         drop = False
         with self.cv:
+            if only is not None and job.uid != only:
+                return False
             if job.state in (Job.QUEUED, Job.PAUSED):
                 job.state, job.message = Job.CANCELLED, _i18n.tr("Cancelled")
                 drop = True
@@ -1187,6 +1237,7 @@ class Downloader:
             self._drop_parts(job)
         self._unhold_soon()
         self.save_queue()
+        return True
 
     def remove(self, job):
         """Drop a finished/failed/cancelled/paused job from the list."""
@@ -1280,7 +1331,8 @@ class Downloader:
         if history:
             e = {"rom": {key: j.rom.get(key) for key in self.HISTORY_KEYS if j.rom.get(key) is not None},
                  "system": j.system, "group": j.group, "state": j.state, "message": j.message,
-                 "verified": j.verified, "chd_task": j.chd_task, "chd_mode": getattr(j, "chd_mode", None)}
+                 "verified": j.verified, "chd_task": j.chd_task, "chd_mode": getattr(j, "chd_mode", None),
+                 "uid": j.uid}
             if getattr(j, "warn", ""):
                 e["warn"] = j.warn            # what its message says after ", but " (read by Activity, not parsed)
             if getattr(j, "save_restored", False):
@@ -1290,7 +1342,8 @@ class Downloader:
             e = {"rom": self._saved_rom(j), "system": j.system,
                  "group": j.group, "paused": bool(j.user_paused), "replace": j.replace or None,
                  "replace_pins": getattr(j, "replace_pins", None) or None,
-                 "made": list(j.made) or None, "checked": list(getattr(j, "checked", None) or []) or None}
+                 "made": list(j.made) or None, "checked": list(getattr(j, "checked", None) or []) or None,
+                 "uid": j.uid}
         j.__dict__[k] = (ver, e)
         return e
 
@@ -1435,6 +1488,8 @@ class Downloader:
             j.warn = it.get("warn") if isinstance(it.get("warn"), str) else ""
             j.chd_task, j.chd_mode, j.restored = it.get("chd_task"), it.get("chd_mode"), True
             j.save_restored = it.get("save_restored") is True
+            if isinstance(it.get("uid"), str):           # (a queue file of an earlier version has none: a new one)
+                j.uid = it["uid"]
             j.done_bytes = j.total_bytes
             old.append(j)
         if old:
@@ -1452,8 +1507,11 @@ class Downloader:
         saved = [it for it in self.saved_queue() if it.get("rom", {}).get("id") and it.get("system")]
         n = 0
         with self.cv:                     # (reentrant) the worker starts none of them before they're as they were
+            were = {id(x) for x in self.jobs}
             jobs = self.enqueue_many([(it["rom"], it["system"], it.get("group")) for it in saved], save=False)
             for it, j in zip(saved, jobs):
+                if id(j) not in were and isinstance(it.get("uid"), str):
+                    j.uid = it["uid"]              # the download it was (one from an earlier version has none: a new one)
                 if it.get("replace"):
                     j.replace = sorted(set(j.replace or []) | set(it["replace"]))
                     # what the files were when the user confirmed, not now (swapped while it was closed)

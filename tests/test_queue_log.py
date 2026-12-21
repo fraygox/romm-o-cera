@@ -42,11 +42,13 @@ def _reference(d):
                          _version=rommlib.version_label(j.rom)),
              "system": j.system, "group": j.group, "paused": bool(j.user_paused), "replace": j.replace or None,
              "replace_pins": getattr(j, "replace_pins", None) or None,
-             "made": list(j.made) or None, "checked": list(getattr(j, "checked", None) or []) or None}
+             "made": list(j.made) or None, "checked": list(getattr(j, "checked", None) or []) or None,
+             "uid": j.uid}
             for j in list(d.jobs) if j.active or j.state == J.PAUSED]
     done = [{"rom": {k: j.rom.get(k) for k in d.HISTORY_KEYS if j.rom.get(k) is not None},
              "system": j.system, "group": j.group, "state": j.state, "message": j.message,
-             "verified": j.verified, "chd_task": j.chd_task, "chd_mode": getattr(j, "chd_mode", None)}
+             "verified": j.verified, "chd_task": j.chd_task, "chd_mode": getattr(j, "chd_mode", None),
+             "uid": j.uid}
             for j in list(d.jobs) if j.state in J.FINISHED][-rommlib.HISTORY_KEEP:]
     return json.loads(json.dumps({"held": bool(d.hold), "jobs": pend, "history": done}))
 

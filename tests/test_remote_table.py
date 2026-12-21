@@ -186,13 +186,65 @@ def test_what_becomes_of_a_request_whose_game_romm_no_longer_has(box, row):
     assert rommlib.remote_unlisted(rec, j) == why
 
 
-def test_named_files_count_as_asked_for_only_when_the_download_has_them():
-    ask = {"id": 1, "_extras": "only", "_extras_named": True, "_extras_want": [{"id": 5, "name": "a", "category": "dlc"}]}
-    has = lambda **rom: rommlib.remote_carried(FakeRom(rom), ask)        # noqa: E731
-    assert has(**ask) and has(_extras=True) and has(_extras=True, _extras_want=[{"id": 9}])     # (all of the game's)
-    assert has(_extras=True, _extras_named=True, _extras_want=[{"id": 5}, {"id": 6}])
-    assert not has() and not has(_extras=None, _extras_want=[{"id": 5}])       # one under way as the game alone
-    assert not has(_extras="only", _extras_named=True, _extras_want=[{"id": 6}])
+W = lambda f: {"id": f["id"], "name": f["file_name"], "category": f["category"]}       # noqa: E731  (extras_want's)
+
+# what the download set out for (its "_extras", "_extras_named", "_extras_want"), the files asked for  ->  it fetches them
+CARRIED = [
+    ("the game alone",                               (None, None, None), [A], False),
+    ("the game alone, files noted all the same",     (None, None, [A]), [A], False),
+    ("its own ask",                                  ("only", True, [A]), [A], True),
+    ("named, more than asked",                       (True, True, [A, B]), [A], True),
+    ("named, another DLC",                           ("only", True, [B]), [A], False),
+    ("named, one of two",                            (True, True, [A]), [A, B], False),
+    ("named, under another id by name",              (True, True, [new(A)]), [A], True),
+    ("named, the same name in another category",     (True, True, [new(A, category="update")]), [A], False),
+    ("named, an older update for the newest",        (True, True, [V1]), [V2], True),
+    ("all of the game's, none noted yet",            (True, None, None), [A], True),
+    ("all of the game's, noted with it",             (True, None, [V2, A, B]), [V2, A], True),
+    ("all of the game's, noted before this DLC was listed", (True, None, [V2, B]), [A], False),
+    ("all of the game's, noted before, under another id by name", (True, None, [new(A)]), [A], True),
+    ("all of the game's, an older update noted",     (True, None, [V1, A]), [V2, A], True),
+    ("all of the game's, no update noted",           (True, None, [A]), [V2, A], False),
+    ("all of the game's, none listed then",          (True, None, []), [A], False),
+]
+
+
+@pytest.mark.parametrize("row", CARRIED, ids=[r[0] for r in CARRIED])
+def test_named_files_count_as_asked_for_only_when_the_download_has_them(row):
+    _label, (extras, named, pin), want, carried = row
+    ask = {"id": 1, "_extras": "only", "_extras_named": True, "_extras_want": [W(f) for f in want]}
+    rom = {"id": 1, "_extras": extras, "_extras_named": named}
+    if pin is not None:
+        rom["_extras_want"] = [W(f) for f in pin]
+    assert rommlib.remote_carried(FakeRom(rom), ask) is carried
+    assert rommlib.remote_carried(None, ask) is False
+
+
+# the download its record notes ("job"), the game's latest download now (which, its state), the record's age
+#   ->  a request RomM lists no more stops it
+HOUR = 3600
+CANCEL = [
+    ("the one it queued, waiting",                   "u1", ("u1", J.QUEUED), HOUR, True),
+    ("the one it queued, downloading",               "u1", ("u1", J.DOWNLOADING), HOUR, True),
+    ("the one it queued, paused",                    "u1", ("u1", J.PAUSED), HOUR, True),
+    ("the one it queued, ended",                     "u1", ("u1", J.DONE), HOUR, False),
+    ("the one it queued, a day old (run out at RomM)", "u1", ("u1", J.DOWNLOADING), 25 * HOUR, False),
+    ("another download of the game since",           "u1", ("u2", J.DOWNLOADING), HOUR, False),
+    ("none noted (it found the game downloading)",   None, ("u1", J.DOWNLOADING), HOUR, False),
+    ("none noted, the download of an earlier version", None, (None, J.DOWNLOADING), HOUR, False),
+    ("no download listed",                           "u1", None, HOUR, False),
+]
+
+
+@pytest.mark.parametrize("row", CANCEL, ids=[r[0] for r in CANCEL])
+def test_a_request_romm_lists_no_more_stops_only_the_download_it_queued(row):
+    _label, noted, latest, age, stops = row
+    rec = rommlib.remote_record({"id": 1, "name": "G"}, "switch", now=1000, job=noted)
+    assert rec.get("job") == noted
+    j = FakeJob(latest[1], uid=latest[0]) if latest else None
+    new_, reports, cancels, gone = rommlib.remote_plan([], {"r1": rec}, lambda i: j, lambda rom, system: True, now=1000 + age)
+    assert (new_, reports, gone) == ([], [], ["r1"])             # forgotten either way
+    assert cancels == ([("r1", j)] if stops else [])
 
 
 class FakeRom:

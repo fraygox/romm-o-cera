@@ -30,8 +30,8 @@ def romm(fast_mock_url):
 class FakeJob:
     PAUSED, FAILED, DONE, CANCELLED = J.PAUSED, J.FAILED, J.DONE, J.CANCELLED
 
-    def __init__(self, state, message=""):
-        self.state, self.message = state, message
+    def __init__(self, state, message="", uid=None):
+        self.state, self.message, self.uid = state, message, uid
         self.active = state in (J.QUEUED, J.DOWNLOADING, J.VERIFYING, J.EXTRACTING)
 
 
@@ -42,11 +42,11 @@ def _req(rid, rom_id):
 def test_what_becomes_of_the_installs_the_box_holds():
     rec = lambda rom_id, at=1000: {"rom": {"id": rom_id, "name": "G%d" % rom_id}, "system": "nes", "at": at}   # noqa: E731
     jobs = {2: FakeJob(J.DOWNLOADING), 3: FakeJob(J.PAUSED), 4: FakeJob(J.DONE), 5: FakeJob(J.FAILED, "No room"),
-            6: FakeJob(J.CANCELLED), 8: FakeJob(J.DOWNLOADING), 9: FakeJob(J.QUEUED), 11: FakeJob(J.DONE)}
+            6: FakeJob(J.CANCELLED), 8: FakeJob(J.DOWNLOADING, uid="u8"), 9: FakeJob(J.QUEUED), 11: FakeJob(J.DONE)}
     here = {4, 7}
     taken = [_req("r%d" % i, i) for i in (1, 2, 3, 4, 5, 6, 7, 11)]
     records = {"r%d" % i: rec(i) for i in (2, 3, 4, 5, 6, 7, 11)}
-    records["r8"], records["r9"], records["r10"] = rec(8, at=1000), rec(9, at=1000 - 30 * 3600), rec(10)
+    records["r8"], records["r9"], records["r10"] = dict(rec(8, at=1000), job="u8"), rec(9, at=1000 - 30 * 3600), rec(10)
     new, reports, cancels, gone = rommlib.remote_plan(
         taken, records, jobs.get, lambda rom, system: rom["id"] in here, now=1100)
     assert [r["id"] for r in new] == ["r1"]                    # never seen: looked up first
@@ -945,3 +945,186 @@ def test_named_files_are_asked_for_again_when_the_download_joined_did_not_take_t
     assert finished(app, rom["id"], 60).state == J.DONE
     tick(app)
     assert [(e["status"], e["reason"]) for e in mock(romm, "state")[1]["ended"]] == [("done", None)]
+
+
+# ---- a round decides from a look at the game's downloads and acts later: only on what it saw
+
+def test_an_ask_decided_from_an_earlier_look_is_taken_only_while_that_look_holds(app, rb, romm):
+    d = app.downloader
+    d.hold, d.hold_why = True, "held"                    # (a hold that an emptied queue doesn't lift)
+    rom = small_rom(app)
+    look = lambda: d.seen_as(d.job_for(rom["id"]))      # noqa: E731
+    seen = look()
+    assert seen is None
+    mine = d.enqueue(rom, "gba")
+    d.cancel_job(mine)                                   # queued and cancelled by the player since
+    assert d.enqueue(rom, "gba", seen=seen) is None and mine.state == J.CANCELLED and d.jobs == [mine]
+    seen = look()                                        # seen cancelled, and still that: taken, another download now
+    assert d.enqueue(rom, "gba", seen=seen) is mine and mine.state == J.QUEUED and mine.uid != seen[0]
+    for pause in (False, True):                          # one queued or paused is never joined
+        if pause:
+            d.pause_job(mine)
+        was = mine.uid
+        assert d.enqueue(dict(rom, _extras="only"), "gba", seen=look()) is None
+        assert not mine.rom.get("_extras") and mine.uid == was
+    d.resume_job(mine)
+    assert mine.state == J.QUEUED and mine.uid == was    # paused and resumed: the same download
+    d.cancel_job(mine)
+    seen = look()
+    d.resume_job(mine)                                   # cancelled, started again and cancelled again by the player
+    d.cancel_job(mine)
+    assert look() != seen and d.enqueue(rom, "gba", seen=seen) is None and mine.state == J.CANCELLED
+    d.resume_job(mine)
+    was = mine.uid
+    assert d.enqueue(rom, "gba") is mine and mine.uid != was          # a plain ask joins it: the player's too now
+    assert d.enqueue_many([(rom, "gba", None)], seen={rom["id"]: look()}) == [None]
+    d.cancel_job(mine)
+    assert d.enqueue_many([(rom, "gba", None)], seen={rom["id"]: look()}) == [mine] and mine.state == J.QUEUED
+    assert d.cancel_job(mine, only="another") is False and mine.state == J.QUEUED
+    assert d.cancel_job(mine, only=mine.uid) is True and mine.state == J.CANCELLED
+
+
+def test_which_download_a_job_is_survives_a_restart_and_an_older_queue_file_loads(app, rb, romm):
+    d = app.downloader
+    d.hold = True
+    rom, other = small_rom(app), None
+    other = next(r for r in app.api.roms(platform_ids=[rom["platform_id"]], limit=50)["items"] if r["id"] != rom["id"])
+    a, b = d.enqueue(rom, "gba"), d.enqueue(other, "gba")
+    d.cancel_job(b)
+    assert [e["uid"] for e in rommlib.Downloader.saved_queue()] == [a.uid]
+    assert [e["uid"] for e in rommlib.Downloader.saved_history()] == [b.uid]
+    d2 = rommlib.Downloader(None, app.library, dict(rommlib.DEFAULT_CONFIG))
+    try:
+        d2.hold = True
+        assert d2.resume() == 1 and {j.rom["id"]: j.uid for j in d2.jobs} == {rom["id"]: a.uid, other["id"]: b.uid}
+    finally:
+        d2.close()
+    # a queue file of a version before: no "uid" in it. It loads, each job with one of its own
+    data = rommlib.read_queue()
+    for e in data["jobs"] + data["history"]:
+        del e["uid"]
+    rommlib.atomic_write_json(rommlib.QUEUE_PATH, data)
+    open(rommlib.queue_changes_path(), "w").close()
+    d3 = rommlib.Downloader(None, app.library, dict(rommlib.DEFAULT_CONFIG))
+    try:
+        d3.hold = True
+        assert d3.resume() == 1 and [j.state for j in d3.jobs] == [J.CANCELLED, J.PAUSED if d3.jobs[1].user_paused else J.QUEUED]
+        assert all(isinstance(j.uid, str) and j.uid not in (a.uid, b.uid) for j in d3.jobs)
+    finally:
+        d3.close()
+
+
+def _dlc_for_a_game_already_here(app, rb, romm, monkeypatch):
+    """A request for the DLC of a game that's on the box, its download queued: (the game, the request's id, its job)."""
+    pair(app, rb, romm)
+    app.downloader.hold = True
+    tick(app)
+    rom, extras, game = _switch(app, monkeypatch)
+    monkeypatch.setattr(app.library, "is_installed", lambda r, system: True)
+    rid = mock(romm, "install", rom_id=rom["id"], file_ids=game + [f["id"] for f in extras])[1]["id"]
+    tick(app)
+    j = app.downloader.job_for(rom["id"])
+    assert j.rom["_extras"] == "only" and rommlib.remote_load()[rid]["job"] == j.uid
+    return rom, rid, j
+
+
+def test_a_request_cancelled_in_romm_stops_the_download_it_queued(app, rb, romm, monkeypatch):
+    rom, rid, j = _dlc_for_a_game_already_here(app, rb, romm, monkeypatch)
+    app.downloader.pause_job(j)                    # (paused on the box: still the request's own)
+    mock(romm, "cancel", id=rid)
+    tick(app)
+    assert j.state == J.CANCELLED and rommlib.remote_load() == {}
+    assert any(s.startswith("Cancelled in RomM: ") for s in app.said)
+
+
+def test_a_request_cancelled_in_romm_leaves_a_download_the_player_started_since(app, rb, romm, monkeypatch):
+    """The DLC of a game already here, sent from RomM; the player stops that and downloads the game again.
+    Cancelled in RomM then, the request's record still named the game: the player's download was cancelled."""
+    rom, rid, j = _dlc_for_a_game_already_here(app, rb, romm, monkeypatch)
+    app.downloader.hold_why = "held"               # (a hold that an emptied queue doesn't lift)
+    app.downloader.cancel_job(j)
+    mine = app.downloader.enqueue(dict(rom), "switch")             # the game again, picked on the box
+    mock(romm, "cancel", id=rid)
+    tick(app)
+    assert mine.state == J.QUEUED and mine.rom.get("_extras") is None and rommlib.remote_load() == {}
+    assert not any(s.startswith("Cancelled in RomM: ") for s in app.said)
+
+
+def test_a_request_cancelled_in_romm_leaves_a_download_the_player_asked_for_too(app, rb, romm, monkeypatch):
+    """... and one the player's own ask has joined since (the game wanted on the box as well): no longer
+    only the request's, so it is left as it is and the request forgotten."""
+    rom, rid, j = _dlc_for_a_game_already_here(app, rb, romm, monkeypatch)
+    assert app.downloader.enqueue(dict(rom), "switch") is j and j.rom["_extras"] is True      # the game too now
+    mock(romm, "cancel", id=rid)
+    tick(app)
+    assert j.state == J.QUEUED and j.rom["_extras"] is True and rommlib.remote_load() == {}
+    assert not any(s.startswith("Cancelled in RomM: ") for s in app.said)
+
+
+def test_a_request_cancelled_in_romm_leaves_a_download_it_found_there(app, rb, romm, monkeypatch):
+    pair(app, rb, romm)
+    app.downloader.hold = True
+    tick(app)
+    rom, extras, game = _switch(app, monkeypatch)
+    mine = app.downloader.enqueue(dict(rom), "switch")
+    rid = mock(romm, "install", rom_id=rom["id"], file_ids=game + [f["id"] for f in extras])[1]["id"]
+    tick(app)
+    assert "job" not in rommlib.remote_load()[rid]                 # taken as it is: the player's
+    mock(romm, "cancel", id=rid)
+    tick(app)
+    assert mine.state == J.QUEUED and rommlib.remote_load() == {}
+
+
+def _game_alone_ended_with_named_files_to_come(app, rb, romm, monkeypatch):
+    pair(app, rb, romm)
+    app.downloader.hold = True
+    tick(app)
+    rom, extras, game = _switch(app, monkeypatch)
+    first = app.downloader.enqueue(rom, "switch")
+    mock(romm, "install", rom_id=rom["id"], file_ids=game + [f["id"] for f in extras])
+    tick(app)
+    app.downloader.release_all()
+    assert finished(app, rom["id"], 60) is first and first.state == J.DONE
+    app.downloader.hold = True
+    return rom, extras
+
+
+def test_named_files_fetched_after_never_bring_back_a_download_the_player_cancelled(app, rb, romm, monkeypatch):
+    """The game alone had ended; the round saw that and went to fetch the update and DLC the request named.
+    The player had queued the game again and cancelled it in between: that cancelled download was started
+    again, as the update and DLC alone."""
+    rom, extras = _game_alone_ended_with_named_files_to_come(app, rb, romm, monkeypatch)
+    real, mine = app.downloader.enqueue, []
+
+    app.downloader.hold_why = "held"
+    def racing(r, system, *a, **k):               # picked on the box and cancelled right before the round's own ask
+        monkeypatch.setattr(app.downloader, "enqueue", real)
+        mine.append(real(dict(rom), "switch"))
+        app.downloader.cancel_job(mine[0])
+        return real(r, system, *a, **k)
+    monkeypatch.setattr(app.downloader, "enqueue", racing)
+    tick(app)
+    (rec,) = rommlib.remote_load().values()
+    assert mine and mine[0].state == J.CANCELLED and not mine[0].rom.get("_extras") and not rec.get("asked")
+    assert app.downloader.jobs == mine and mock(romm, "state")[1]["ended"] == []
+    tick(app)                                      # the next round decides from what is there: a download cancelled on the box
+    (ended,) = mock(romm, "state")[1]["ended"]
+    assert (ended["status"], ended["reason"]) == ("failed", "Cancelled on the box") and mine[0].state == J.CANCELLED
+
+
+def test_a_download_started_while_romm_was_asked_is_waited_for(app, rb, romm, monkeypatch):
+    """The round's first look found no download of the game; one the player started while RomM was asked
+    for the game's record was taken for an ended one: RomM heard "failed" while it was on its way."""
+    rom, extras = _game_alone_ended_with_named_files_to_come(app, rb, romm, monkeypatch)
+    real, mine = app.api.rom, []
+
+    def asked(rid, *a, **k):
+        got = real(rid, *a, **k)
+        if not mine:
+            mine.append(app.downloader.enqueue(dict(rom, _extras=True), "switch"))
+        return got
+    monkeypatch.setattr(app.api, "rom", asked)
+    tick(app)
+    (rec,) = rommlib.remote_load().values()
+    assert mine and mine[0].state == J.QUEUED and not rec.get("asked") and mock(romm, "state")[1]["ended"] == []
+    assert app.downloader.job_for(rom["id"]) is mine[0]

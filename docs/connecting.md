@@ -101,8 +101,14 @@ failed with the reason the box gave.
   picked up when you next open the app. A download already queued goes
   on in the background after you leave the app, as any download does; RomM
   hears that it finished the next time the app is open.
-- Cancelling the request in RomM stops its download on the box. Cancelling the
-  download on the box tells RomM it failed ("Cancelled on the box").
+- Cancelling the request in RomM stops the download the box queued for it.
+  It stops nothing else: a download of the game you started on the box
+  yourself (before the request came, or after), and one you have since asked
+  for on the box too (the game picked there while RomM's download of it or
+  of its DLC waited), goes on as it is. Cancelling the
+  download on the box tells RomM it failed ("Cancelled on the box"), and once
+  the box has taken a request, that request never starts again a download of
+  the game that you cancelled afterwards.
 - A Switch or Xbox 360 game's update and DLC, and a PS4 `.zar` game's DLC,
   come along when RomM sends them with the game, and RomM hears "done" only
   once they are on the box too. Only the ones RomM names come: one DLC sent

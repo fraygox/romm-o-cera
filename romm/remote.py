@@ -3,7 +3,8 @@
 The box is one of its owner's RomM devices (paired with a code to scan: api.device_pair_start) and
 says it takes installs. RomM keeps each one asked for until the box claims it; the box queues it as
 any download, and tells RomM how it ended: done, already here, or failed and why. A request
-cancelled in RomM stops its download here. RomM is the list of what's asked for (a claim gives
+cancelled in RomM stops the download the box queued for it (that very one, and only while nobody on
+the box has asked for the game since). RomM is the list of what's asked for (a claim gives
 every request the box still holds); what's kept here is only which of them the box queued, so
 it can tell "done" from "was here already" and notice one that was cancelled. A request can name
 an update or DLC with the game: RomM is told "done" or "already here" only once those are on the box
@@ -35,7 +36,8 @@ def remote_store_path():
 def remote_load():
     """{request id: {"rom": {...}, "system", "at"}}: the installs this box queued and hasn't
     told RomM the end of. With "files" (ids) and "names" (_named_key's) when the request named
-    update or DLC files the box fetches (remote_account)."""
+    update or DLC files the box fetches (remote_account), and "job": the download the box queued for it
+    (its Job.uid; none for a request that found the game downloading already, which is the player's)."""
     try:
         with open(remote_store_path()) as f:
             got = json.load(f)
@@ -59,9 +61,12 @@ def _named_key(f):
     return "%s/%s/%s" % (f.get("category"), f.get("group") or "", f.get("file_name"))
 
 
-def remote_record(rom, system, now=None, files=None):
-    """files: the update and DLC files the request names that the box fetches (remote_account's)."""
+def remote_record(rom, system, now=None, files=None, job=None):
+    """files: the update and DLC files the request names that the box fetches (remote_account's).
+    job: the download queued for it (its Job.uid)."""
     rec = {"rom": {k: rom.get(k) for k in REMOTE_KEYS}, "system": system, "at": time.time() if now is None else now}
+    if job:
+        rec["job"] = job
     if files:
         rec["files"] = sorted(f["id"] for f in files)
         rec["names"] = sorted(_named_key(f) for f in files)
@@ -207,15 +212,24 @@ def remote_ask(rom, named, lost=(), only=False):
 
 def remote_carried(job, ask):
     """Does a download (job: what Downloader.enqueue gave for ask, remote_ask's) fetch the files asked
-    for? One the ask joined while it was under way keeps what it was fetching (Downloader._ask): then
-    they are still to be asked for, once it has ended."""
+    for? Only when the files it set out for ("_extras_want": noted when it was queued or when it started,
+    and kept from then on) have every one asked for, by id or by name and category; an update it set out
+    for stands for the one asked for (the box takes the newest RomM has, whichever was named:
+    extras.extras_still, extras_named). So also for a download of the game with all its update and DLC:
+    what it set out for may be older than a DLC RomM lists now. One that has noted none yet takes all the
+    box fetches of the game's when it starts. Not carried: they are still to be asked for, once it has ended."""
     rom = job.rom if job is not None else {}
     if not rom.get("_extras"):
         return False
     pin = rom.get("_extras_want")
-    if not rom.get("_extras_named") or not isinstance(pin, list):
-        return True                          # (all the box takes of the game's)
-    return {w["id"] for w in ask.get("_extras_want") or []} <= {w.get("id") for w in pin if isinstance(w, dict)}
+    if not isinstance(pin, list):
+        return True                          # (none noted yet: all the box takes of the game's, as RomM lists them then)
+    pin = [w for w in pin if isinstance(w, dict)]
+    ids = {w.get("id") for w in pin}
+    keys = {_extras._extra_key(w.get("name"), w.get("category")) for w in pin}
+    update = any(w.get("category") == "update" for w in pin)
+    return all(w["id"] in ids or _extras._extra_key(w.get("name"), w.get("category")) in keys
+               or (update and w.get("category") == "update") for w in ask.get("_extras_want") or [])
 
 
 def remote_unlisted(rec, job=None):
@@ -258,7 +272,10 @@ def remote_plan(taken, records, job_for, installed, now=None):
     Returns (new, reports, cancels, gone):
       new      requests seen for the first time: look the game up, then remote_first decides
       reports  [(request id, status, reason)] to tell RomM, a record's download having ended
-      cancels  [(request id, job)] cancelled in RomM while still downloading here
+      cancels  [(request id, job)] cancelled in RomM while the download the box queued for it (its
+               record's "job": that very one, Job.uid) is still queued, under way or paused. A download
+               the request found there, one the player started since, or one an ask of the player's has
+               joined since is none of the request's: left as it is, the record forgotten
       gone     request ids to forget (RomM no longer lists them)"""
     now = time.time() if now is None else now
     new, reports, cancels, gone = [], [], [], []
@@ -287,7 +304,8 @@ def remote_plan(taken, records, job_for, installed, now=None):
             continue
         gone.append(rid)
         j = job_for(rec["rom"]["id"])
-        if j is not None and (j.active or j.state == j.PAUSED) and now - (rec.get("at") or 0) < REMOTE_CANCEL_WITHIN:
+        if j is not None and (j.active or j.state == j.PAUSED) and now - (rec.get("at") or 0) < REMOTE_CANCEL_WITHIN \
+                and rec.get("job") and getattr(j, "uid", None) == rec["job"]:
             cancels.append((rid, j))
     return new, reports, cancels, gone
 
@@ -383,17 +401,22 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
             continue
         try:
             now, j = api.rom(rec["rom"]["id"]), dl.job_for(rec["rom"]["id"])
+            if j is not None and (j.active or j.state == j.PAUSED):
+                reports[i] = None                          # one started since the round's first look: waited for
+                continue
             n, what, short = remote_settle(now, rec["system"], dl.cfg, rec["files"], rec.get("names"), j, bool(rec.get("asked")))
             if what == "fetch":
                 # the game was downloading already when RomM sent it, as the game alone: its update
                 # and DLC are fetched by themselves now, as for a game that was here already
                 reports[i] = None                          # not ended yet
                 if not (hold and hold()):                  # (a game is being played: next round)
-                    # (if it has a download again by now, this joins it and never makes it less: Downloader._ask.
-                    # One under way stays as it is: then they are asked for again once it has ended)
+                    # (only while the game's downloads are as this look found them, j: one the player queued
+                    # since, cancelled or not, is left as it is, and the next round decides from what is there)
                     ask = remote_ask(now, n.files, n.lost, only=True)
-                    if remote_carried(dl.enqueue(ask, rec["system"]), ask) and dl.saved():   # (asked once: noted only with the queue that holds it)
+                    got = dl.enqueue(ask, rec["system"], seen=dl.seen_as(j))
+                    if got is not None and remote_carried(got, ask) and dl.saved():   # (asked once: noted only with the queue that holds it)
                         rec["asked"] = asked = True
+                        rec["job"] = got.uid               # the download a cancel in RomM stops, from now
                 continue
         except _core.RommError as e:
             if _core.http_status(e) != 404:
@@ -408,8 +431,8 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
     if asked:
         remote_save(records)
     for rid, j in cancels:
-        dl.cancel_job(j)
-        events.append(("cancelled", j))
+        if dl.cancel_job(j, only=records[rid]["job"]):         # (still that download now, not only when looked at)
+            events.append(("cancelled", j))
     for rid in gone:
         records.pop(rid, None)
     if gone:
@@ -450,6 +473,7 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
         here = bool(rom and system and lib.is_installed(rom, system))
         named, lost, absent, cant = remote_account(rom, system, dl.cfg, req.get("file_ids")) if rom else Named([], set(), [], [])
         what = remote_first(req, rom, system, j, here, more=bool(absent), lost=cant[0] if cant else None)
+        made = None                                # the download queued for it (Job.uid): what a cancel in RomM stops
         if what[0] == "report":
             reports.append((req["id"],) + tuple(what[1:]))
             answered[req["id"]] = ("answered", rom, what[1], what[2])    # nothing downloads: the box says why too
@@ -459,7 +483,9 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
             group = _library.disc_group(slug_for(rom), discs, _library.set_title(rom))
             entries, unrecorded = disc_set_entries(lib, dl, group, [(r, system) for _, r in discs])
             if entries:
-                dl.enqueue_many(entries)
+                # (each disc only while its downloads are as they were found: enqueue's seen)
+                got = dl.enqueue_many(entries, seen={r["id"]: dl.seen_as(dl.job_for(r["id"])) for r, _, _ in entries})
+                made = next((g.uid for g in got if g is not None and g.rom["id"] == rom["id"]), None)
             else:
                 dl.save_queue()                    # the discs already downloading may have joined the set
             if unrecorded is not None:
@@ -469,9 +495,14 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
         elif what[0] in ("queue", "extras"):
             # with its update and DLC when the request names one the box fetches (one RomM has lost
             # is on the box already here, or the request was answered above)
-            dl.enqueue(remote_ask(rom, named, lost, only=what[0] == "extras"), system)
+            # (only while the game's downloads are as the look above found them, j: else nothing is
+            # queued or noted, and the next round decides from what is there)
+            got = dl.enqueue(remote_ask(rom, named, lost, only=what[0] == "extras"), system, seen=dl.seen_as(j))
+            if got is None:
+                continue
+            made = got.uid
             events.append(("game", rom))
-        fresh[req["id"]] = remote_record(rom, system, files=named)
+        fresh[req["id"]] = remote_record(rom, system, files=named, job=made)
     if fresh and not dl.saved():
         # the queue isn't on disk (a full disk): a downloader that ended here would leave these noted as
         # queued with no download, told to RomM as cancelled on the box. Not noted: RomM gives them again

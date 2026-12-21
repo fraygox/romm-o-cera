@@ -396,16 +396,48 @@ Then the request:
 | first seen | the game has a download queued, running or paused | taken as it is; the files named are noted for later |
 | first seen | the game is on the box | the files not here are fetched alone; none: "already installed" |
 | first seen | otherwise | the game is queued with the files named (failed if RomM has lost the game's own file) |
-| later | its download is queued, running or paused; or its files wait to be installed; or RomM can't be asked | wait |
+| first seen | the game's downloads are no longer as the round's look found them when it comes to queue (one queued, or queued and cancelled, on the box in between) | nothing is queued or noted; the next round sees the request as new |
+| later | its download is queued, running or paused (also one started after the round's first look, while RomM was asked); or its files wait to be installed; or RomM can't be asked | wait |
 | later | the game is not on the box | failed: the download's message, "isn't on the box" after one that ended well, else "Cancelled on the box" |
 | later, game on the box | every file named is here | done |
 | later, game on the box | a file can't come | failed with the file's name, before anything the download said |
 | later, game on the box | files still to come, download cancelled | failed, "Cancelled on the box" |
 | later, game on the box | files still to come, download failed or ended with a warning | failed with what it said |
-| later, game on the box | files still to come, never asked for (the request joined a download of the game alone), that download ended well or is listed no more | fetched alone; noted as asked only when the download returned carries them (`remote_carried()`), else asked again once that one ends |
+| later, game on the box | files still to come, never asked for (the request joined a download of the game alone), that download ended well or is listed no more | fetched alone, as a download of the request's own; noted as asked only when that download carries them (`remote_carried()`) |
+| later, game on the box | the same, but the game's downloads are no longer as that look found them (the player queued the game again since, cancelled or not) | nothing is queued or changed: the next round decides from what is there (a download under way: wait; one cancelled: failed, "Cancelled on the box") |
 | later, game on the box | files still to come, asked for already | failed, "… isn't on the box" |
 | later, game gone from RomM | every name noted is a file on the box | done |
 | later, game gone from RomM | otherwise | failed: what the download said, else the file that isn't here, else (nothing says which files) "RomM has no such game" |
+
+Does a download carry the files asked for (`remote_carried()`)? By what it set out
+for, its `_extras_want`, noted when it was queued or when it started and kept from then on:
+
+| The download | Carries them |
+|---|---|
+| the game alone | no |
+| with named files, or with all the game's update and DLC, noted | when every file asked for is among those noted, by id or by name and category; an update noted stands for the update asked for (the box takes the newest) |
+| with all the game's update and DLC, noted before a DLC asked for was listed | no |
+| with all the game's update and DLC, none noted yet | yes: it notes what RomM lists when it starts |
+
+A request RomM no longer lists (cancelled there when its record is younger than
+`REMOTE_CANCEL_WITHIN`, else run out) is forgotten, and:
+
+| The game's latest download | Outcome |
+|---|---|
+| the one the box queued for the request (its record's `job`), queued, running or paused | cancelled |
+| that one, ended; or the record is a day old | left as it is |
+| one the request found there ("taken as it is": no `job` noted) | left as it is: the player's |
+| another download of the game (started on the box since) | left as it is |
+| the one the box queued, joined since by an ask on the box (the game wanted there too, more of its DLC) | left as it is, whole: it is the player's as well now |
+
+Every one of these acts only on the download the round looked at. A job says which
+download it is with `Job.uid`, kept in the queue file (`download-queue.json` and its
+history; a file of an earlier version has none and each job gets one as it loads): a
+new one when the job starts over after it ended (`Job.requeue()`) and when a plain ask
+joins it (`Downloader.enqueue()`). A round's own asks go through `enqueue(..., seen=)`
+with what its look found (`Downloader.seen_as()`), which changes nothing and returns
+None when the game's latest download is another by then or one is queued, running or
+paused; a cancel goes through `cancel_job(job, only=uid)`.
 
 ### Patches
 
