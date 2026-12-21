@@ -91,8 +91,9 @@ that off.
   which didn't come, and **Get its update and DLC** tries again.
 - A download keeps to the update and DLC it was queued for. When RomM has lost
   one of them from its disk before the download runs, Activity says which, and
-  no older update is fetched in its place; **Get its update and DLC** then
-  offers what RomM still has.
+  no older update is fetched in its place, nor by **Retry** in Activity (the
+  same download again); **Get its update and DLC** then offers what RomM
+  still has.
 - One that comes as a solid `.nsz` or `.xcz` is rewritten too, when **Switch
   .nsz/.xcz for Eden** is on.
 

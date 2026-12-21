@@ -811,8 +811,9 @@ class Downloader:
                  "path_cover_large", "has_multiple_files", "has_nested_single_file", "_members",
                  "languages", "has_manual", "path_manual", "_extras", "_extras_want", "_version")
     HISTORY_KEYS = ("id", "name", "fs_name", "fs_name_no_ext", "fs_size_bytes", "platform_id", "platform_slug",
-                    "path_cover_small", "path_cover_large", "has_multiple_files", "_extras",
-                    "_version")     # enough to list it again
+                    "path_cover_small", "path_cover_large", "has_multiple_files", "_extras", "_extras_want",
+                    "_version")     # enough to list it again, and to try it again as the same ask (which update and
+    #                                 DLC it set out for: Retry of one that failed for a lost update takes no older one)
 
     def __init__(self, api, library, cfg, persist=True):
         self.api = api

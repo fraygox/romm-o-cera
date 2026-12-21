@@ -105,6 +105,12 @@ def test_only_its_update_and_dlc_fails_plainly_when_all_it_set_out_for_is_lost(i
     _wait([j], 60)
     assert j.state == "Failed" and "RomM has no file for %s any more" % files[0]["file_name"] in j.message
     assert rommlib.extras_here(rom) == []
+    # Retry in Activity is the same ask again: still no older update in the lost one's place, a restart later too
+    assert j.rom["_extras_want"] and rommlib.Downloader.saved_history()[-1]["rom"]["_extras_want"] == j.rom["_extras_want"]
+    d.resume_job(j)
+    _wait([j], 60)
+    assert j.state == "Failed" and "RomM has no file for %s any more" % files[0]["file_name"] in j.message
+    assert rommlib.extras_here(rom) == []
     # asked for again, it's a new ask: what RomM has now
     j = d.enqueue(dict(api.rom(rom["id"]), _extras="only"), "switch")
     _wait([j], 60)
