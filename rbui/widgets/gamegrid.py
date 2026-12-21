@@ -154,12 +154,13 @@ def alert_mark(c, center, r=None):
     state_mark(c, "failed", center, r - 1 if r else None)
 
 
-def game_tile(c, app, rom, rect, focused, exc, picked=None):
+def game_tile(c, app, rom, rect, focused, exc, picked=None, more=0):
     """A game in the Covers look: its cover (lifted inside the focus ring when focused); the tick
     when it's here (exc[0] == "here"), a bar while it downloads ("busy", frac), the red mark when
-    it failed ("failed"); picked True/False: a pick box at the top left."""
+    it failed ("failed"); picked True/False: a pick box at the top left; more: "+more" at the top
+    right (the other versions an entry stands for)."""
     kind = exc[0] if exc else None
-    r = cover_tile(c, app, rom, rect, focused, on_box=kind == "here")
+    r = cover_tile(c, app, rom, rect, focused, on_box=kind == "here", badge=more)
     if kind == "busy":
         busy_bar(c, r, exc[2] if len(exc) > 2 else 0)
     elif kind == "failed":

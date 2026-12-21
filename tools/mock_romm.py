@@ -262,8 +262,7 @@ def add_special(roms):
     # IGDB-style siblings: every Lorem Odyssey copy is a "sibling" of the others
     lo = [r for r in made if r["name"] == "Lorem Odyssey"]
     for r in lo:
-        r["sibling_roms"] = [{"id": o["id"], "name": o["name"], "fs_name_no_ext": o["fs_name_no_ext"]}
-                             for o in lo if o is not r]
+        r["sibling_roms"] = [sibling(o) for o in lo if o is not r]
     return made
 
 
@@ -352,6 +351,94 @@ def add_switch(roms):
          "updated_at": "2026-11-20T10:00:00Z", "full_path": full, "files": files}
     roms.append(r)
     return r
+
+
+# One game in several regions and versions, the way RomM files them: each a rom of its own, the others its
+# sibling_roms (the roms of a platform sharing a metadata id). Invented titles, small real zips. What a listing
+# with group_by_meta_id shows of each (GROUP_ORDER) is the first stem here.
+REGION_COPIES = [
+    (13, "Adipiscing Alley", ["Adipiscing Alley (USA)", "Adipiscing Alley (Europe)", "Adipiscing Alley (Japan)",
+                              "Adipiscing Alley (USA) (Rev 1)", "Adipiscing Alley (USA) (Beta)"]),
+    (13, "Adipiscing Arena", ["Adipiscing Arena (Europe)", "Adipiscing Arena (Japan)"]),
+    (13, "Adipiscing Athletics", ["Adipiscing Athletics (Japan)", "Adipiscing Athletics (World) (Proto)"]),
+]
+
+
+def add_regions(roms):
+    import zipfile
+    import zlib
+    plat = {p[0]: p for p in PLATFORMS}
+    rid = max(r["id"] for r in roms) + 1
+    made = []
+    for pid, name, stems in REGION_COPIES:
+        slug, group = plat[pid][1], []
+        for stem in stems:
+            rom_bytes = bytes((rid + i) % 256 for i in range(256)) * 128
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
+                z.writestr(zipfile.ZipInfo(stem + ".gbc", date_time=(2020, 1, 1, 0, 0, 0)), rom_bytes)
+            data, fs_name = buf.getvalue(), stem + ".zip"
+            sha1 = hashlib.sha1(rom_bytes).hexdigest()
+            tags = re.findall(r"\(([^)]*)\)", stem)
+            r = {
+                "id": rid, "platform_id": pid, "platform_slug": slug, "platform_fs_slug": slug,
+                "platform_display_name": plat[pid][2], "name": name, "fs_name": fs_name,
+                "fs_name_no_ext": stem, "fs_extension": "zip", "fs_size_bytes": len(data),
+                "regions": [tags[0]], "summary": "An invented game RomM holds in several regions and versions.",
+                "metadatum": {"genres": ["Sport"], "first_release_date": int(30 * MS_PER_YEAR),
+                              "player_count": "1-2", "developers": ["Lorem Ipsum Soft"],
+                              "publishers": ["Lorem Ipsum Soft"], "average_rating": 78},
+                "path_cover_small": "/covers/%d.png?s=1" % rid, "path_cover_large": "/covers/%d.png?s=2" % rid,
+                "has_multiple_files": False, "has_nested_single_file": False, "tags": tags[1:], "verified": True,
+                "updated_at": "2026-10-%02dT10:00:00Z" % (1 + rid % 28),
+                "full_path": "roms/%s/%s" % (slug, fs_name),
+                "files": [{"id": rid * 10, "rom_id": rid, "file_name": fs_name, "file_size_bytes": len(data),
+                           "category": "game", "full_path": "roms/%s/%s" % (slug, fs_name),
+                           "sha1_hash": sha1, "md5_hash": None, "crc_hash": None,
+                           "archive_members": [{"name": stem + ".gbc", "size": len(rom_bytes),
+                                                "crc_hash": "%08x" % zlib.crc32(rom_bytes),
+                                                "md5_hash": hashlib.md5(rom_bytes).hexdigest(),
+                                                "sha1_hash": sha1}]}],
+                "_data": data,
+            }
+            group.append(r)
+            rid += 1
+        for r in group:
+            r["sibling_roms"] = [sibling(o) for o in group if o is not r]
+        made += group
+    roms.extend(made)
+    return made
+
+
+def sibling(r):
+    """A rom as another's sibling_roms names it."""
+    return {"id": r["id"], "name": r["name"], "fs_name_no_ext": r["fs_name_no_ext"],
+            "fs_name_no_tags": re.sub(r"\s*[(\[][^)\]]*[)\]]", "", r["fs_name_no_ext"]).strip(),
+            "is_main_sibling": bool((r.get("rom_user") or {}).get("is_main_sibling"))}
+
+
+# What RomM lists of a game's versions with group_by_meta_id (5.5): the one you made the main version, a full
+# release before a prototype, beta or demo, its region order (config.yml scan.priority.region; here its
+# default), the file name, the id. The rest of the listing's filters are applied first.
+REGION_ORDER = ("USA", "World", "Europe", "Japan")
+PRERELEASE = re.compile(r"\((proto|beta|demo|sample|alpha)", re.I)
+
+
+def group_order(r):
+    region = (r.get("regions") or [None])[0]
+    return (not (r.get("rom_user") or {}).get("is_main_sibling"), bool(PRERELEASE.search(r["fs_name_no_ext"])),
+            REGION_ORDER.index(region) if region in REGION_ORDER else len(REGION_ORDER), r["fs_name_no_ext"], r["id"])
+
+
+def one_per_game(items):
+    """items with each game's versions as the one RomM lists (group_order), in items' order."""
+    best = {}
+    for r in items:
+        key = min([r["id"]] + [s["id"] for s in r.get("sibling_roms") or []])
+        if key not in best or group_order(r) < group_order(best[key]):
+            best[key] = r
+    keep = {r["id"] for r in best.values()}
+    return [r for r in items if r["id"] in keep]
 
 
 # Your RomM side, like 5.4's rom_user: homebrew you're playing, finished, backlogged...;
@@ -850,7 +937,7 @@ for _i, (_pid, _name) in enumerate([(6, "scph5501.bin"), (6, "scph1001.bin")]):
                      "data": _data})
 
 
-HIDDEN = ("files", "_data", "sibling_roms", "_notes", "_slug", "ss_metadata")   # never in list records
+HIDDEN = ("files", "_data", "_notes", "_slug", "ss_metadata")   # never in list records (sibling_roms is: RomM 5.5)
 
 
 def fatten(roms, seed=29):
@@ -1384,6 +1471,8 @@ class Handler(BaseHTTPRequestHandler):
             term = (q.get("search_term") or [""])[0].lower()
             if term:
                 items = [r for r in items if all(t in r["name"].lower() for t in term.split())]
+            if (q.get("group_by_meta_id") or ["false"])[0] == "true":      # after the filters, as RomM does
+                items = one_per_game(items)
             order = (q.get("order_by") or ["name"])[0]
             rev = (q.get("order_dir") or ["asc"])[0] == "desc"
             if order == "id":                          # the homebrew first, then the filler
@@ -1606,6 +1695,7 @@ def main():
     add_special(Handler.roms)
     add_switch(Handler.roms)
     add_walkthrough(Handler.roms)
+    add_regions(Handler.roms)
     add_user_data(Handler.roms)
     if a.fat:
         fatten(Handler.roms)

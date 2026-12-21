@@ -201,11 +201,12 @@ class Api:
 
     def roms(self, platform_ids=None, search=None, collection=None,
              offset=0, limit=60, order_by="name", char_index=False, regions=None,
-             verified=None, exclude_tags=None, player_counts=None, statuses=None, order_dir="asc"):
+             verified=None, exclude_tags=None, player_counts=None, statuses=None, order_dir="asc", group=False):
         """collection: (param, id) with param one of collection_id,
         smart_collection_id, virtual_collection_id. player_counts: RomM's own
         player count values to keep (party_values() picks them). statuses:
-        your RomM statuses to keep, any of them (USER_LISTS names them)."""
+        your RomM statuses to keep, any of them (USER_LISTS names them). group:
+        one entry for RomM's versions of a game (GROUPED has what RomM does)."""
         params = {"offset": offset, "limit": limit,
                   "with_char_index": "true" if char_index else "false",
                   "with_filter_values": "false", "with_rom_id_index": "false",
@@ -231,7 +232,18 @@ class Api:
         if statuses:
             params["statuses"] = list(statuses)
             params["statuses_logic"] = "any"
+        if group:
+            params.update(self.GROUPED)
         return self.get("/api/roms", params)
+
+    # One entry a game: RomM lists one of the versions it holds of a game (those sharing a metadata id on one
+    # platform, each one's sibling_roms) among those the other filters keep. Its pick: the one you made the main
+    # version in RomM, then a full release before a prototype, beta or demo, then its own region order
+    # (config.yml scan.priority.region; us, wor, eu, jp unless changed), then the file name. The total, the
+    # letter index and the pages count entries. Every /api/roms listing can ask for it; only the lists that
+    # show games do: one that reads what RomM holds (Check games, Compare, a download of whole platforms, the
+    # watcher) asks for every file.
+    GROUPED = {"group_by_meta_id": "true"}
 
     def user_list(self, name, offset=0, limit=60, platform_ids=None):
         """One page of one of your RomM lists (USER_LISTS: "playing",

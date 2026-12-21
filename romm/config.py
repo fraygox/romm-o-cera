@@ -350,6 +350,13 @@ SETTINGS = (
             help=_i18n.N_("How lists of games show them. List: six rows under the focused game's description. "
                           "Compact: the same rows, twelve at a time, under its name alone. Covers: twenty covers. "
                           "Actions › View in a list switches it too.")),
+    Setting("one_per_game", True,      # a platform's list and search results: one entry for RomM's versions of a game
+            row="onepergame", label=_i18n.N_("One entry per game"),
+            sub=_i18n.N_("A game's regions and versions show once"),
+            kind="onoff",
+            help=_i18n.N_("A game RomM has in several regions or versions shows once in a platform's list and in "
+                          "search: the copy on this box, else the one RomM's region order picks. The others are "
+                          "on its page. Collections and On this box list every copy.")),
     Setting("ratings", True,           # each game's rating from RomM (its average of the sources that score it)
             row="ratings", label=_i18n.N_("Game ratings"), sub=_i18n.N_("RomM's score out of 100, after a game's name"),
             kind="onoff",

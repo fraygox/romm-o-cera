@@ -11,7 +11,7 @@ from rbui.screens.gamebrowse import BOX_FILTERS, GameBrowse
 from rbui.screens.compare import compare_entry
 from rbui.screens.game import GameScreen
 from rbui.screens.gamenight import GameNightScreen, Scope
-from rbui.screens.versions import versions_entry
+from rbui.screens.versions import also, versions_entry
 from rbui.modals import ActionMenu, DownloadConfirm, InfoDialog, ManageMenu
 from rbui.widgets.hero import game_verb
 from rbui.widgets.gamegrid import short_platform
@@ -54,6 +54,26 @@ def rank_search(query, items):
     return sorted(items, key=key)
 
 
+def here_first(app, page):
+    """A page of entries (one a game: Api.GROUPED), each as the copy on this box when RomM's pick isn't here
+    and another version is (its whole record, asked from RomM: a worker thread). So the tick, {A} and the
+    downloads of a list go by the copy that's here."""
+    tests, items = {}, page.get("items") or []
+    for k, r in enumerate(items):
+        system = r.get("sibling_roms") and app.system_for(r)
+        if not system:
+            continue
+        if system not in tests:
+            tests[system] = app.library.here_test(system)
+        sid = rommlib.copy_here(r, tests[system])
+        if sid is not None:
+            try:
+                items[k] = app.api.rom(sid)
+            except rommlib.RommError:
+                pass                                   # RomM's pick stays
+    return page
+
+
 def more_like(app, rom):
     """RomM's similar games to rom, as a list of their own."""
     name = rom.get("name") or rom.get("fs_name_no_ext")
@@ -81,7 +101,14 @@ class GameListScreen(GameBrowse, ListScreen):
     length the count (no listing at all when no game folder of the list's systems holds a game;
     for a list of more than SCAN_AUTO games across many platforms, only when the tab is chosen).
     Not here is RomM's list with those left out, read page after page as the cursor moves (no
-    letter jumps there; when nothing is here it's the whole list, paged as All is)."""
+    letter jumps there; when nothing is here it's the whole list, paged as All is).
+
+    One entry per game (Settings, on unless turned off): a platform's list and search results ask RomM for one
+    entry for the versions it holds of a game (Api.GROUPED: the regions, revisions, hacks and discs RomM files
+    under one game), so the count, the pages and the letters are RomM's, of entries. An entry is the copy on
+    this box when one is (here_first), else RomM's pick; it's marked "+N" for the versions under it, which its
+    page and {X} Actions list. A collection, a fixed list and On this box list every copy: what was put
+    in a collection, and the files this box holds, are never folded."""
     PAGE = 60
     REGION_CHOICES = [(None, N_("All regions")), (["USA", "World"], N_("USA + World")),
                       (["Europe", "World"], N_("Europe + World")), (["Japan"], N_("Japan"))]
@@ -180,6 +207,19 @@ class GameListScreen(GameBrowse, ListScreen):
     def regions(self):
         return self.REGION_CHOICES[self.region_i][0]
 
+    def one_wanted(self):
+        """One entry per game is asked for this list: Settings has it on, and RomM builds the list (a platform's
+        games, search results), not a collection's games or a fixed list."""
+        return bool(self.app.cfg.get("one_per_game", True)) and self.static is None and not self.collection
+
+    def folded(self):
+        """The rows shown are entries, each standing for its versions (not On this box: the files here)."""
+        return self.one and self.static is None and self.box_filter != "here"
+
+    def more_versions(self, rom):
+        """How many other versions an entry stands for (0: none, or the list isn't folded)."""
+        return also(self.app, rom)[1] if self.folded() and rom.get("sibling_roms") else 0
+
     def nothing_here(self):
         """The box was asked and holds none of this list."""
         sc = self.scan
@@ -205,6 +245,7 @@ class GameListScreen(GameBrowse, ListScreen):
         self.gen = getattr(self, "gen", 0) + 1
         self.bubble, self.bubble_until = None, 0.0
         self.server_off, self.server_total, self.exhausted = 0, None, False
+        self.one = self.one_wanted()   # one entry per game: as this listing was asked
         self.__dict__.pop("_local_starts", None)
         if self.fetching_whole:
             return                    # the whole collection is on its way: nothing to page
@@ -276,7 +317,7 @@ class GameListScreen(GameBrowse, ListScreen):
             return
         sc.update(sig=sig, state="busy", redo=False)
         app, lib = self.app, self.app.library
-        query = lambda off, n: self._query(off, n)       # noqa: E731
+        query = lambda off, n: self._query(off, n, group=False)       # noqa: E731  (the files here: every copy)
 
         def keep(r):
             system = app.system_for(r)
@@ -337,6 +378,10 @@ class GameListScreen(GameBrowse, ListScreen):
             self.want_scan(again=True)
 
     def enter(self):
+        if self.one != self.one_wanted():                    # Settings changed it meanwhile: the list is asked again
+            self.scan.update(sig=None, state=None, items=[])
+            self.all_total = None
+            return self.reset()
         if self.static is None and self.scan["state"] in ("done", "failed"):
             self.want_scan(again=True)
 
@@ -369,9 +414,14 @@ class GameListScreen(GameBrowse, ListScreen):
             return [p["id"] for p in self.app.platforms]
         return None
 
-    def _query(self, offset, limit, char_index=False, players=None):
+    def _query(self, offset, limit, char_index=False, players=None, group=None):
         """One page from RomM with this list's filters (blocking); players: another party
-        filter than the list's own (Game night's)."""
+        filter than the list's own (Game night's). group False: every copy, whatever the list shows."""
+        if self.one if group is None else group:
+            return here_first(self.app, self._ask(offset, limit, char_index, players, True))
+        return self._ask(offset, limit, char_index, players, False)
+
+    def _ask(self, offset, limit, char_index, players, group):
         app, pids = self.app, self._pids()
         players = self.players if players is None else players
         counts = rommlib.party_values(app.player_counts, players) if players else None
@@ -390,13 +440,15 @@ class GameListScreen(GameBrowse, ListScreen):
                 p["tags"], p["tags_logic"] = app.junk, "none"
             if counts:
                 p["player_counts"], p["player_counts_logic"] = counts, "any"
+            if group:
+                p.update(app.api.GROUPED)
             return app.api.get("/api/roms", p)
         return app.api.roms(platform_ids=pids, search=self.search, offset=offset, limit=limit,
                             order_by=self.order_by, char_index=char_index, regions=self.regions,
                             verified=self.only_verified,
                             exclude_tags=app.junk if self.hide_junk else None, player_counts=counts,
                             collection=(self.collection["param"], self.collection["id"])
-                            if self.collection else None)
+                            if self.collection else None, group=group)
 
     def party_ok(self, rom):
         """A game the party filter keeps (a fixed list filters here; RomM filters the rest)."""
@@ -805,9 +857,11 @@ class GameListScreen(GameBrowse, ListScreen):
         app = self.app
         if self.static is not None:                # "More like this": exactly what's shown
             return self._queue_many([r for r in self.items if r], _("Download this whole list?"))
-        whole = bool(self.platform) and not (self.search or self.regions or self.hide_junk or self.only_verified
-                                             or self.players or self.collection)
-        what = (_("%s, every game.") if whole else _("%s, with this list's filters.")) % self.title
+        plain = not (self.search or self.regions or self.hide_junk or self.only_verified or self.players)
+        # (a list of entries isn't every disc of its platform: each set is found in RomM)
+        whole = bool(self.platform) and plain and not self.collection and not self.one
+        what = (_("%s, every game.") if whole else _("%s, one copy of each game.") if self.one and plain
+                else _("%s, with this list's filters.")) % self.title
         app.bulk_download(_("Download this whole list?"), [(self.title, {"query": lambda off, n: self._query(off, n)},
                                                          self.all_total)],
                           whole=whole, after=self._unpick, what=what)
@@ -915,9 +969,12 @@ class GameListScreen(GameBrowse, ListScreen):
     def row_col(self, rom):
         if self.platform is None:
             p = self.app.platform_by_id.get(rom.get("platform_id")) or {}
-            return short_platform(p.get("display_name") or p.get("name") or rom.get("platform_display_name")
-                                  or rom.get("platform_slug") or "")
-        return ", ".join(rom.get("regions") or [])
+            col = short_platform(p.get("display_name") or p.get("name") or rom.get("platform_display_name")
+                                 or rom.get("platform_slug") or "")
+        else:
+            col = ", ".join(rom.get("regions") or [])
+        n = self.more_versions(rom)
+        return ("%s +%d" % (col, n)).strip() if n else col
 
     def draw(self, c):
         self.check_box_changed()

@@ -1,0 +1,250 @@
+"""One entry per game (Settings, on unless turned off): a platform's list and search results show RomM's
+versions of a game (its regions, revisions...) as one entry, grouped and counted by RomM (Api.GROUPED); the
+entry is the copy on this box when one is. Collections, fixed lists and On this box list every copy."""
+import os
+
+import pytest
+
+import rommlib
+
+GBC = 13                      # the mock's region copies are here (tools/mock_romm.py REGION_COPIES)
+PICKS = ["Adipiscing Alley (USA)", "Adipiscing Arena (Europe)", "Adipiscing Athletics (Japan)"]
+
+
+@pytest.fixture
+def app(isolated, rb, monkeypatch, fast_mock_url):
+    import pygame
+    monkeypatch.setenv("ROMM_URL", fast_mock_url)
+    monkeypatch.setenv("ROMM_TOKEN", "demo")
+    pygame.init()
+    monkeypatch.setattr(rb.theme, "K", 1.0)
+    a = rb.App(None, headless=True)
+
+    def bg(fn, done=None, err=None):              # at once, in this thread
+        try:
+            res = fn()
+        except Exception as e:                    # noqa: BLE001
+            return err(e) if err else None
+        if done:
+            done(res)
+    monkeypatch.setattr(a, "bg", bg)
+    a.load_platforms()
+    a.downloader.hold = True
+    return a
+
+
+def _gbc(app):
+    return next(p for p in app.platforms if p["id"] == GBC)
+
+
+def _copies(app, name):
+    return [r for r in app.api.roms(platform_ids=[GBC], search=name, limit=50)["items"] if r["name"] == name]
+
+
+def _put(system, stem, ext=".gbc"):
+    folder = os.path.join(rommlib.ROMS_ROOT, system)
+    os.makedirs(folder, exist_ok=True)
+    open(os.path.join(folder, stem + ext), "wb").write(b"x" * 64)
+
+
+def _stems(scr, n=4):
+    scr.ensure(0)
+    return [r["fs_name_no_ext"] for r in scr.items[:n]]
+
+
+def _draw(app, scr):
+    app.targets = []
+    scr.draw(app.canvas)
+
+
+# ---------------------------------------------------------------- what RomM is asked, and answers (the mock)
+def test_the_setting_is_on_unless_turned_off(isolated):
+    assert rommlib.DEFAULT_CONFIG["one_per_game"] is True
+    assert rommlib.Api.GROUPED == {"group_by_meta_id": "true"}
+
+
+def test_romm_lists_one_entry_a_game_and_counts_entries(isolated, fast_mock_url):
+    api = rommlib.Api(fast_mock_url, "demo")
+    every = api.roms(platform_ids=[GBC], limit=10, char_index=True)
+    one = api.roms(platform_ids=[GBC], limit=10, char_index=True, group=True)
+    assert every["total"] - one["total"] == 6                     # nine files of three games
+    assert [r["fs_name_no_ext"] for r in one["items"][:3]] == PICKS
+    # USA first, a full release before a beta; no USA: Europe; a prototype never before a release
+    assert [len(r["sibling_roms"]) for r in one["items"][:3]] == [4, 1, 1]
+    assert {"id", "name", "fs_name_no_ext"} <= set(one["items"][0]["sibling_roms"][0])
+    assert every["char_index"]["a"] == one["char_index"]["a"] == 0
+    b = next(k for k in sorted(one["char_index"]) if k > "a")
+    assert every["char_index"][b] - one["char_index"][b] == 6     # the letters count entries too
+    assert not any(r.get("sibling_roms") for r in one["items"][3:])   # a game of one file is itself
+
+
+def test_the_other_filters_come_first_so_a_region_filter_shows_that_regions_copy(isolated, fast_mock_url):
+    api = rommlib.Api(fast_mock_url, "demo")
+    japan = api.roms(platform_ids=[GBC], search="adipiscing alley", regions=["Japan"], group=True)
+    assert [r["fs_name_no_ext"] for r in japan["items"]] == ["Adipiscing Alley (Japan)"] and japan["total"] == 1
+    assert api.roms(platform_ids=[GBC], search="adipiscing alley", group=True)["total"] == 1
+    assert api.roms(platform_ids=[GBC], search="adipiscing alley")["total"] == 5
+
+
+# ---------------------------------------------------------------- the list screen
+def test_a_platforms_list_shows_one_entry_a_game_marked_with_its_other_versions(app, rb):
+    scr = rb.GameListScreen(app, "GBC", platform=_gbc(app))
+    app.push(scr)
+    every = app.api.roms(platform_ids=[GBC], limit=1)["total"]
+    assert scr.one and scr.total == scr.all_total == every - 6
+    assert _stems(scr, 3) == PICKS
+    assert [scr.more_versions(r) for r in scr.items[:4]] == [4, 1, 1, 0]
+    assert scr.row_col(scr.items[0]) == "USA +4" and scr.row_col(scr.items[1]) == "Europe +1"
+    for look in ("list", "compact", "covers"):
+        app.cfg["game_look"] = look
+        _draw(app, scr)
+    # its other versions are one press away: X on the entry
+    assert "Other versions" in [e[0] for e in scr.game_entries(scr.items[0])]
+
+
+def test_off_lists_every_copy_as_before(app, rb):
+    app.cfg["one_per_game"] = False
+    scr = rb.GameListScreen(app, "GBC", platform=_gbc(app))
+    app.push(scr)
+    assert not scr.one and scr.total == app.api.roms(platform_ids=[GBC], limit=1)["total"]
+    assert sorted(_stems(scr, 5)) == ["Adipiscing Alley (Europe)", "Adipiscing Alley (Japan)", "Adipiscing Alley (USA)",
+                                      "Adipiscing Alley (USA) (Beta)", "Adipiscing Alley (USA) (Rev 1)"]
+    assert scr.row_col(scr.items[1]) == "Europe" and scr.more_versions(scr.items[1]) == 0
+    _draw(app, scr)
+
+
+def test_the_setting_changed_under_an_open_list_asks_it_again(app, rb):
+    scr = rb.GameListScreen(app, "GBC", platform=_gbc(app))
+    app.push(scr)
+    folded = scr.total
+    app.cfg["one_per_game"] = False
+    scr.enter()                                               # back from Settings
+    assert not scr.one and scr.total == folded + 6
+    app.cfg["one_per_game"] = True
+    scr.enter()
+    assert scr.one and scr.total == folded
+
+
+def test_the_region_filter_shows_that_regions_copies(app, rb):
+    scr = rb.GameListScreen(app, "GBC", platform=_gbc(app), search="adipiscing alley")
+    app.push(scr)
+    assert _stems(scr) == ["Adipiscing Alley (USA)"]
+    scr.region_i = [lab for _r, lab in scr.REGION_CHOICES].index("Japan")
+    scr.reset()
+    assert _stems(scr) == ["Adipiscing Alley (Japan)"] and scr.total == 1
+
+
+def test_an_entry_is_the_copy_on_this_box(app, rb):
+    """RomM picks the USA copy; the Japan one is here: the entry is the Japan one, ticked, and A plays it."""
+    _put("gbc", "Adipiscing Alley (Japan)")
+    scr = rb.GameListScreen(app, "GBC", platform=_gbc(app))
+    app.push(scr)
+    first = scr.items[0]
+    assert first["fs_name_no_ext"] == "Adipiscing Alley (Japan)" and first["regions"] == ["Japan"]
+    assert scr.exception(first) == ("here", "") and scr.more_versions(first) == 4
+    assert ("A", "Play now") in scr.hints()
+    assert scr.items[1]["fs_name_no_ext"] == "Adipiscing Arena (Europe)"       # the others as RomM picks
+    assert scr.total == app.api.roms(platform_ids=[GBC], limit=1)["total"] - 6
+    _draw(app, scr)
+
+
+def test_on_this_box_lists_every_copy_here_and_not_here_leaves_their_game_out(app, rb):
+    _put("gbc", "Adipiscing Alley (Japan)")
+    _put("gbc", "Adipiscing Alley (Europe)")
+    scr = rb.GameListScreen(app, "GBC", platform=_gbc(app))
+    app.push(scr)
+    scr.set_box_filter(1)                                     # On this box: the files here, both
+    assert sorted(r["fs_name_no_ext"] for r in scr.items) == ["Adipiscing Alley (Europe)", "Adipiscing Alley (Japan)"]
+    assert not scr.folded() and all(scr.more_versions(r) == 0 for r in scr.items)
+    scr.set_box_filter(2)                                     # Not here: no entry for a game that is here
+    assert scr.dense and not [r for r in scr.items if r["name"] == "Adipiscing Alley"]
+    assert scr.items[0]["fs_name_no_ext"] == "Adipiscing Arena (Europe)"
+
+
+def test_search_results_and_the_top_matches_are_one_entry_a_game(app, rb):
+    scr = rb.GameListScreen(app, "Search", search="adipiscing alley")
+    app.push(scr)
+    assert scr.one and scr.total == 1 and _stems(scr) == ["Adipiscing Alley (USA)"]
+    assert scr.row_col(scr.items[0]).endswith(" +4")          # across platforms the column is the platform
+    asked = []
+    real = app.api.roms
+    app.api.roms = lambda **kw: asked.append(kw) or real(**kw)
+    s = rb.SearchScreen(app)
+    app.push(s)
+    s.kb.type_text("adipiscing alley")
+    s.pending_at = 1
+    s.live_preview()
+    assert asked and asked[-1]["group"] is True
+    assert s.preview_total == 1 and [r["fs_name_no_ext"] for r in s.preview] == ["Adipiscing Alley (USA)"]
+    app.cfg["one_per_game"] = False
+    s.kb.type_text("x")
+    s.pending_at = 1
+    s.live_preview()
+    assert asked[-1]["group"] is False
+
+
+def test_a_collection_and_a_fixed_list_list_every_copy(app, rb):
+    copies = _copies(app, "Adipiscing Alley")
+    assert len(copies) == 5
+    fixed = rb.GameListScreen(app, "More like this", static=copies)
+    assert not fixed.one and fixed.total == 5 and fixed.more_versions(copies[0]) == 0
+    asked = []
+    real = app.api.roms
+    app.api.roms = lambda **kw: asked.append(kw) or real(**kw)
+    col = app.api.collections()[0]
+    scr = rb.GameListScreen(app, col["name"], collection={"param": "collection_id", "id": col["id"],
+                                                         "name": col["name"]})
+    assert not scr.one and asked and not any(kw.get("group") for kw in asked)
+
+
+def test_download_every_game_takes_what_the_list_shows_and_says_so(app, rb, monkeypatch):
+    _put("gbc", "Adipiscing Alley (Japan)")
+    scr = rb.GameListScreen(app, "GBC", platform=_gbc(app), search="a")
+    app.push(scr)
+    shown = scr.total
+    [entry] = [e for e in scr.list_actions() if e[0] == "Download every game in this list"]
+    assert "{:,} games".format(shown) in entry[1]
+    seen = {}
+    monkeypatch.setattr(app, "bulk_download", lambda title, scopes, whole=False, after=None, what="":
+                        seen.update(scopes=scopes, whole=whole, what=what))
+    scr._download_all()
+    assert seen["scopes"][0][2] == shown and not seen["whole"]
+    got = app.api.roms_all(limit=250, **seen["scopes"][0][1])
+    assert len(got) == shown                                  # exactly the entries, as the list has them
+    names = [r["fs_name_no_ext"] for r in got if r["name"] in ("Adipiscing Alley", "Adipiscing Arena")]
+    assert names == ["Adipiscing Alley (Japan)", "Adipiscing Arena (Europe)"]      # the copy here is the entry: skipped
+    plain = rb.GameListScreen(app, "GBC", platform=_gbc(app))
+    plain._download_all()
+    assert seen["what"] == "GBC, one copy of each game." and not seen["whole"]
+    app.cfg["one_per_game"] = False
+    every = rb.GameListScreen(app, "GBC", platform=_gbc(app))
+    every._download_all()
+    assert seen["what"] == "GBC, every game." and seen["whole"]
+
+
+def test_the_lists_that_read_what_romm_holds_ask_for_every_file(isolated, fast_mock_url, monkeypatch):
+    """Check games, Compare, whole platforms, kept collections (Api.roms_all without a list's query): never grouped."""
+    api = rommlib.Api(fast_mock_url, "demo")
+    asked = []
+    real = api.get
+    monkeypatch.setattr(api, "get", lambda path, params=None, **kw: asked.append(params) or real(path, params, **kw))
+    got = api.roms_all(platform_ids=[GBC], limit=250, fields=("id", "name"))
+    assert sum(1 for r in got if r["name"] == "Adipiscing Alley") == 5
+    assert asked and not any("group_by_meta_id" in (p or {}) for p in asked)
+
+
+# ---------------------------------------------------------------- which copy is here
+def test_copy_here_is_another_version_on_the_box_never_a_disc_of_the_same_set():
+    sib = lambda i, stem: {"id": i, "name": "Lorem", "fs_name_no_ext": stem}        # noqa: E731
+    rom = {"id": 1, "fs_name": "Lorem (USA).zip", "fs_name_no_ext": "Lorem (USA)",
+           "sibling_roms": [sib(2, "Lorem (Europe)"), sib(3, "Lorem (Japan)")]}
+    here = lambda names: (lambda r: r["fs_name_no_ext"] in names)                   # noqa: E731
+    assert rommlib.copy_here(rom, here({"Lorem (Japan)"})) == 3
+    assert rommlib.copy_here(rom, here({"Lorem (Europe)", "Lorem (Japan)"})) == 2   # the first RomM lists
+    assert rommlib.copy_here(rom, here({"Lorem (USA)", "Lorem (Japan)"})) is None   # RomM's pick is here
+    assert rommlib.copy_here(rom, here(set())) is None
+    assert rommlib.copy_here(dict(rom, sibling_roms=[]), here({"Lorem (Japan)"})) is None
+    disc = {"id": 1, "fs_name": "Lorem (USA) (Disc 1).zip", "fs_name_no_ext": "Lorem (USA) (Disc 1)",
+            "sibling_roms": [sib(2, "Lorem (USA) (Disc 2)"), sib(3, "Lorem (Europe) (Disc 1)")]}
+    assert rommlib.copy_here(disc, here({"Lorem (USA) (Disc 2)"})) is None          # its own set's disc
+    assert rommlib.copy_here(disc, here({"Lorem (Europe) (Disc 1)"})) == 3

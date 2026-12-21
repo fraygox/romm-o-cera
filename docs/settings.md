@@ -179,6 +179,12 @@ description; Compact shows the same rows, twelve at a time, under a short strip 
 the focused game's name and where it stands; Covers shows twenty covers, ten across.
 **X Actions › View** in a list steps through them too. It takes effect at once.
 
+**One entry per game** (in Appearance, on by default) shows a game RomM has in several
+regions or versions once in a platform's list and in search results, instead of once
+a file ([Browsing](browsing-and-downloading.md#one-entry-per-game) says which copy and
+where the others are). RomM does the grouping, so it costs no extra request. Off lists
+every file, as before. A list that's open is asked again when you come back to it.
+
 **Game ratings** (in Appearance, on by default) shows RomM's rating of a game, a number
 out of 100 in a small box after its name, on every row of a list, and source by source on
 the game's About tab ([Browsing](browsing-and-downloading.md) has the details). It comes
@@ -290,6 +296,7 @@ file is saved in `/userdata/system/romm-browser/profiles/`.
 | `collections_look` | `cards` | the Collections screen's look: `covers` (three covers a tile, ten to a screen), `cards` (a mosaic beside the whole name, six to a screen at Default text size) or `list` (a row each); Actions on that screen switches it too |
 | `home_collections` | `recent` | the order of Home's Collections tab: `recent` (the ones opened lately on this box first) or `favourites` (your RomM favourites first); the rest follow from A to Z |
 | `ratings` | `true` | show RomM's rating of a game (its average of the sources that score it, out of 100) in a box beside the game's name, and each source's own score on a game's About tab; `false` hides both |
+| `one_per_game` | `true` | a platform's list and search results show RomM's versions of a game (other regions, revisions, hacks, the discs of a set) as one entry: the copy on this box when one is, else the one RomM picks (its region order); `false` lists every file. Collections and the On this box tab always list every copy |
 | `game_look` | `list` | how every list of games shows them (a platform's games, a collection, Backlog, search results): `list` (rows with each game's name, region and size), `compact` (the same rows, more at once, under a short hero) or `covers` (ten covers across, two rows); X › View in a list switches it too |
 | `cache_limit_mb` | `1024` | cover cache cap in MB; least recently used covers are removed first (`0` = no cap) |
 | `platform_map` | `{}` | override the target system per RomM platform slug, e.g. `{"arcade": "mame", "msx": null}` (`null` hides it) |

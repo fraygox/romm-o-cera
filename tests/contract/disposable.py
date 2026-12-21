@@ -73,6 +73,10 @@ def make_library(root):
         name = "%s Contract Test (USA)" % word
         with zipfile.ZipFile(os.path.join(roms, "nes", name + ".zip"), "w") as z:
             z.writestr(name + ".nes", b"NES\x1a" + rnd(16 * 1024 + i))
+    for name in ("Alpha Contract Test (Europe)", "Alpha Contract Test (Japan)", "Alpha Contract Test (USA) (Beta)",
+                 "Bravo Contract Test (Japan)"):   # other regions and a beta of two games (versions(): one entry a game)
+        with zipfile.ZipFile(os.path.join(roms, "nes", name + ".zip"), "w") as z:
+            z.writestr(name + ".nes", b"NES\x1a" + rnd(16 * 1024))
     os.makedirs(os.path.join(roms, "gba"))
     with zipfile.ZipFile(os.path.join(roms, "gba", "Contract Cart (World).zip"), "w") as z:
         z.writestr("Contract Cart (World).gba", rnd(64 * 1024))
@@ -151,6 +155,21 @@ def scan(base, user, pw):
         raise HarnessError("scan did not finish within 10 min")
     if not done["ok"]:
         raise HarnessError("scan refused: " + done["msg"])
+
+
+def versions(base, user, pw):
+    """Make the Alpha and the Bravo files versions of one game each, as a metadata match does: the roms of a
+    platform that share a metadata id are each other's sibling_roms. No provider is asked (none is enabled)."""
+    for word, meta_id in (("alpha", 900001), ("bravo", 900002)):
+        roms = requests.get(base + "/api/roms", auth=(user, pw), timeout=20,
+                            params={"search_term": word + " contract", "limit": 50}).json()["items"]
+        for r in roms:
+            got = requests.put(base + "/api/roms/%d" % r["id"], auth=(user, pw), timeout=60,
+                               files={"igdb_id": (None, str(meta_id))})
+            if not got.ok:
+                log("versions: HTTP %d for %s (the one entry a game test will have less to check)"
+                    % (got.status_code, r["fs_name"]))
+                return
 
 
 def host_can_test():
@@ -256,6 +275,8 @@ def main():
         log("scanned: %s" % counts)
         if sum(counts.values()) < 30:
             raise HarnessError("scan found too few roms: %s" % counts)
+
+        versions(base, user, pw)
 
         # a collection, so collection filtering is exercised
         roms = requests.get(base + "/api/roms", auth=(user, pw), timeout=20,

@@ -119,6 +119,10 @@ class GameBrowse:
         """The List look's column beside the exception: the region, or the platform in a list of many."""
         return ""
 
+    def more_versions(self, rom):
+        """How many other versions of the game this row stands for (a list of one entry per game), else 0."""
+        return 0
+
     def extra_exception(self, rom):
         """An exception of the screen's own for a game not here and not downloading (Backlog's
         "Waits for space"), as gamegrid's exc tuple, or None."""
@@ -407,9 +411,10 @@ class GameBrowse:
             if i == self.sel:
                 focus = (rom, r)
                 continue
-            gg.game_tile(c, app, rom, r, False, self.exception(rom), self.picked_state(rom))
+            gg.game_tile(c, app, rom, r, False, self.exception(rom), self.picked_state(rom), self.more_versions(rom))
         if focus:
-            gg.game_tile(c, app, focus[0], focus[1], True, self.exception(focus[0]), self.picked_state(focus[0]))
+            gg.game_tile(c, app, focus[0], focus[1], True, self.exception(focus[0]), self.picked_state(focus[0]),
+                         self.more_versions(focus[0]))
 
     def col_says_something(self, rows):
         """Whether the List look's column (region, platform) tells rows apart: a list whose every

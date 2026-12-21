@@ -200,6 +200,7 @@ class SettingsScreen(Screen):
             table("colllook"),
             table("homecolls"),
             table("gamelook"),
+            table("onepergame"),
             table("ratings"),
             sec(N_("Sounds")),
             table("soundstyle"),

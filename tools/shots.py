@@ -1853,6 +1853,15 @@ SCENES += [
     ("games-recent", lambda: game_list_at(sort="id_desc", sel=0, look="covers")),
     ("games-rated", lambda: game_list_at(order="rating", sel=0, here=(), busy=None)),
     ("games-fixed", lambda: game_list_at(rows=(0, 1, 2, 3, 4, 5, 6, 7, 8))),
+    # one entry per game (the mock's region copies, on Game Boy Color): RomM's pick of each, "+N" for the rest;
+    # -here: the Japan copy is on the box, so the entry is that one; -menu: X leads to the other versions
+    ("games-one", lambda: game_list_at(system="gbc", here=(), busy=None, sel=0)),
+    ("games-one-covers", lambda: game_list_at(system="gbc", look="covers", here=(), busy=None, sel=0)),
+    ("games-one-compact", lambda: game_list_at(system="gbc", look="compact", here=(), busy=None, sel=1)),
+    ("games-one-here", lambda: game_list_at(system="gbc", here=(2,), busy=None, sel=0)),
+    ("games-one-menu", lambda: game_list_at(system="gbc", here=(), busy=None, sel=0, menu=True)),
+    ("games-one-off", lambda: (app.cfg.update(one_per_game=False),
+                               game_list_at(system="gbc", here=(), busy=None, sel=0))),
     ("games-collection-covers", lambda: collections_at(1, 4, inside=True) or app.cfg.update(game_look="covers")),
     ("mylist-backlog-covers", lambda: (install_backlog(), app.cfg.update(game_look="covers"),
                                        app.push(rb.BacklogScreen(app)))),
@@ -1955,6 +1964,7 @@ def reset():
     app.cfg["keep_free_gb"] = KEEP_FREE
     app.cfg["collections_look"] = "cards"
     app.cfg["game_look"] = rommlib.DEFAULT_CONFIG["game_look"]     # the game list scenes' look
+    app.cfg["one_per_game"] = rommlib.DEFAULT_CONFIG["one_per_game"]
     game_list_restore()
     app.cfg["menu_music"] = False                 # the Music scenes' state
     app.cfg["sounds"] = app.cfg["popup_sounds"] = "normal"    # settings-sounds' Quiet and Off

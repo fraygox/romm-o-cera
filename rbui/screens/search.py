@@ -191,7 +191,10 @@ class SearchScreen(KeyboardScreen):
                         self.pick = min(self.pick, self.shown_n() - 1) if self.preview else None
 
             def call():
-                page = app.api.roms(platform_ids=pids, search=q, limit=250, collection=col)
+                one = bool(app.cfg.get("one_per_game", True)) and not col      # as the list of results is asked
+                page = app.api.roms(platform_ids=pids, search=q, limit=250, collection=col, group=one)
+                if one:
+                    games.here_first(app, page)
                 page["items"] = games.rank_search(q, page.get("items", []))[:MATCH_MAX]
                 return page
             app.bg(call, done, failed)

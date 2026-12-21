@@ -103,7 +103,8 @@ other RomM lists all look the same:
   tap one), and at the right how many of the list are on this box ("26 of
   1,240 on this box") with a thin meter, then **Search** (**Y**: this
   platform, this collection, or this list).
-- Then the games, in one of three looks: **List** (six rows: a small cover,
+- Then the games, one entry a game ([below](#one-entry-per-game)), in one of
+  three looks: **List** (six rows: a small cover,
   the name, its region, or its platform in a list from many, and its size),
   **Compact** (the same rows, twelve at a time, under a short strip with just
   the focused game's name and where it stands) or **Covers** (ten across, two
@@ -417,6 +418,41 @@ which one this is ("2 of 3"); it fades away after a few seconds so the picture
 is clean, and any button brings it back (**A** hides it at once). On a touch
 screen, tap the left or right of the screen to step, and the middle to show or
 hide the strip.
+
+### One entry per game
+
+RomM often holds a game several times: a USA, a Europe and a Japan copy, a
+revision, a beta, a rom hack. A platform's list, the whole Recently added list
+and search results show such a game once, and the count, the letters and "Download every game in this list"
+go by those entries. It's on unless you turn it off in Settings › Appearance ›
+**One entry per game**; off, every file is a row, as before.
+
+- **What counts as one game** is RomM's own grouping: the files of a platform
+  it matched to the same game (the ones a game's page lists as its other
+  versions). The app never groups by comparing names, so two files RomM hasn't
+  matched to one game stay two rows. RomM groups everything it files under
+  the game, not only regions: a revision, a prototype, a hack matched to the
+  original, and the discs of a set are under the one entry too.
+- **Which copy you see:** the one that's on this box when one is (so the tick
+  and **A** go by what you have). Otherwise RomM's pick: the version you made
+  the main one in RomM, then a full release before a prototype, beta or demo,
+  then RomM's region order (USA, World, Europe, Japan unless its
+  `config.yml` says otherwise under `scan.priority.region`), then the file
+  name. RomM 5.5 picks this way; an older RomM groups too but may pick another
+  copy.
+- **The mark:** an entry that stands for more says how many, "+2" after its
+  region in the List and Compact looks and on the cover's corner in Covers.
+  **X Actions › Other versions** lists them, and so does **Y** on the game's
+  page, with which of them are on this box.
+- **Filters come first.** With the region filter on Japan, a game's Japan copy
+  is its entry; a search, Only checksum-verified dumps and the rest work the
+  same way.
+- **On this box** lists the files this box holds, every copy. **Not here**
+  leaves out a game any copy of which is here.
+- **Collections** and fixed lists (More like this, Recommended for you) list
+  exactly the copies in them, and so do Home's shelves, Backlog and your other
+  RomM lists. Compare with RomM, Check games and a download of whole platforms
+  from the Platforms screen go by every file RomM has.
 
 ### Other versions of a game
 

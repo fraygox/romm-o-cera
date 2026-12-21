@@ -92,6 +92,36 @@ def test_name_order_and_char_index(api, busiest):
         assert key.startswith(ch), (ch, off, r["name"])
 
 
+def test_one_entry_a_game(api, busiest):
+    """Api.GROUPED: a listing's records name their other versions (sibling_roms), and asked for one entry a
+    game RomM lists one of each game's versions among those the filters keep, counting entries (the total,
+    the pages and the letter index)."""
+    pid = busiest["id"]
+    every = api.roms_all(platform_ids=[pid], limit=250)
+    assert all(isinstance(r.get("sibling_roms"), list) for r in every), "list records without sibling_roms"
+    for r in every:
+        for s in r["sibling_roms"]:
+            assert {"id", "name", "fs_name_no_ext"} <= set(s), set(s)
+    games = {min([r["id"]] + [s["id"] for s in r["sibling_roms"]]) for r in every}
+    one = api.roms_all(platform_ids=[pid], limit=250, group=True)
+    assert len(one) == len(games), (len(one), len(games), len(every))
+    assert {min([r["id"]] + [s["id"] for s in r["sibling_roms"]]) for r in one} == games
+    page = api.roms(platform_ids=[pid], limit=5, char_index=True, group=True)
+    assert page["total"] == len(games)
+    assert all(0 <= v < page["total"] for v in (page.get("char_index") or {}).values())
+    if len(games) == len(every):
+        pytest.skip("no game with several versions on this platform: only the shape was checked")
+    # the other filters come first: a region's copy is listed when the filter keeps only that one
+    many = next(r for r in one if r["sibling_roms"])
+    family = [r for r in every if r["id"] == many["id"] or r["id"] in {s["id"] for s in many["sibling_roms"]}]
+    other = next((r for r in family if r["id"] != many["id"] and r.get("regions")
+                  and not set(r["regions"]) & set(many.get("regions") or [])), None)
+    if other:
+        got = api.roms_all(platform_ids=[pid], limit=250, regions=other["regions"][:1], group=True)
+        mine = [r for r in got if r["id"] in {f["id"] for f in family}]
+        assert len(mine) == 1 and other["regions"][0] in mine[0]["regions"], [r["fs_name"] for r in mine]
+
+
 def test_newest_first_order(api, busiest):
     p = api.get("/api/roms", {"platform_ids": [busiest["id"]], "limit": 10, "order_by": "id",
                               "order_dir": "desc", "with_char_index": "false",
