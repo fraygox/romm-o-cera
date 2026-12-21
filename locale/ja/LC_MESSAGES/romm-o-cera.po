@@ -4758,6 +4758,11 @@ msgstr "このゲームのセーブが本体にあり、パッチを当てたゲ
 msgid "This game has a save on this box. One made with the patch may not work without it: copy it somewhere first if it matters."
 msgstr "このゲームのセーブが本体にあります。パッチを使って作ったセーブは、パッチなしでは使えないことがあります。大事なら先にコピーしてください。"
 
+#. a game's Patches: the game was downloaded with a patch file of its own (%s: its file name), so none of RomM's others is added
+#: rbui/screens/game.py
+msgid "This game's copy in RomM comes with its own patch (%s): no other is put beside it"
+msgstr "RomMにあるこのゲームには専用のパッチが付属しています（%s）: 別のパッチは置きません"
+
 #: rbui/screens/game.py
 msgid "To earn"
 msgstr "未獲得"
@@ -11190,6 +11195,10 @@ msgstr "そのzipはPS4システムモジュールとしては大きすぎるた
 #: romm/ps4.py romm/tools.py
 msgid "shadPS4 isn't on this box"
 msgstr "この本体にshadPS4がありません"
+
+#: romm/remote.py
+msgid "%s isn't on the box"
+msgstr "%s は本体にありません"
 
 #: romm/remote.py
 msgid "Cancelled on the box"

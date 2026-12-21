@@ -5082,6 +5082,11 @@ msgstr "У этой игры есть сохранение на приставк
 msgid "This game has a save on this box. One made with the patch may not work without it: copy it somewhere first if it matters."
 msgstr "У этой игры есть сохранение на приставке. Сделанное с патчем может не работать без него: сначала скопируйте его, если оно важно."
 
+#. a game's Patches: the game was downloaded with a patch file of its own (%s: its file name), so none of RomM's others is added
+#: rbui/screens/game.py
+msgid "This game's copy in RomM comes with its own patch (%s): no other is put beside it"
+msgstr "Копия этой игры в RomM идёт со своим патчем (%s): другой рядом не кладётся"
+
 #: rbui/screens/game.py
 msgid "To earn"
 msgstr "Осталось получить"
@@ -11702,6 +11707,10 @@ msgstr "Этот zip слишком велик для системных мод�
 #: romm/ps4.py romm/tools.py
 msgid "shadPS4 isn't on this box"
 msgstr "shadPS4 нет на этой приставке"
+
+#: romm/remote.py
+msgid "%s isn't on the box"
+msgstr "%s нет на приставке"
 
 #: romm/remote.py
 msgid "Cancelled on the box"

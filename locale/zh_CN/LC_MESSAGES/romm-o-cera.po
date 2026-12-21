@@ -4758,6 +4758,11 @@ msgstr "这个游戏在本机有存档，打了补丁的游戏也会使用它。
 msgid "This game has a save on this box. One made with the patch may not work without it: copy it somewhere first if it matters."
 msgstr "这个游戏在本机有存档。使用补丁时产生的存档在没有补丁时可能无法使用：如果重要，请先复制一份。"
 
+#. a game's Patches: the game was downloaded with a patch file of its own (%s: its file name), so none of RomM's others is added
+#: rbui/screens/game.py
+msgid "This game's copy in RomM comes with its own patch (%s): no other is put beside it"
+msgstr "RomM 中的这个游戏自带补丁（%s）：不会再放置其他补丁"
+
 #: rbui/screens/game.py
 msgid "To earn"
 msgstr "待获得"
@@ -11190,6 +11195,10 @@ msgstr "那个 zip 对 PS4 系统模块来说太大；未安装"
 #: romm/ps4.py romm/tools.py
 msgid "shadPS4 isn't on this box"
 msgstr "本机上没有 shadPS4"
+
+#: romm/remote.py
+msgid "%s isn't on the box"
+msgstr "%s 不在本机上"
 
 #: romm/remote.py
 msgid "Cancelled on the box"

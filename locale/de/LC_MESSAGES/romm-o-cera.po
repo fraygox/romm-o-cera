@@ -4920,6 +4920,11 @@ msgstr "Dieses Spiel hat einen Spielstand auf diesem Gerät, und das gepatchte S
 msgid "This game has a save on this box. One made with the patch may not work without it: copy it somewhere first if it matters."
 msgstr "Dieses Spiel hat einen Spielstand auf diesem Gerät. Ein mit dem Patch erstellter funktioniert ohne ihn vielleicht nicht: Kopiere ihn vorher, falls er wichtig ist."
 
+#. a game's Patches: the game was downloaded with a patch file of its own (%s: its file name), so none of RomM's others is added
+#: rbui/screens/game.py
+msgid "This game's copy in RomM comes with its own patch (%s): no other is put beside it"
+msgstr "Die RomM-Kopie dieses Spiels bringt ihren eigenen Patch mit (%s): Es wird kein weiterer danebengelegt"
+
 #: rbui/screens/game.py
 msgid "To earn"
 msgstr "Offen"
@@ -11446,6 +11451,10 @@ msgstr "Diese Zip ist zu groß für PS4-Systemmodule; nicht installiert"
 #: romm/ps4.py romm/tools.py
 msgid "shadPS4 isn't on this box"
 msgstr "shadPS4 ist nicht auf diesem Gerät"
+
+#: romm/remote.py
+msgid "%s isn't on the box"
+msgstr "%s ist nicht auf dem Gerät"
 
 #: romm/remote.py
 msgid "Cancelled on the box"

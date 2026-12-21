@@ -5082,6 +5082,11 @@ msgstr "Ta gra ma zapis na urządzeniu, a gra z łatką też z niego korzysta. Z
 msgid "This game has a save on this box. One made with the patch may not work without it: copy it somewhere first if it matters."
 msgstr "Ta gra ma zapis na urządzeniu. Zapis zrobiony z łatką może bez niej nie działać: skopiuj go najpierw, jeśli jest ważny."
 
+#. a game's Patches: the game was downloaded with a patch file of its own (%s: its file name), so none of RomM's others is added
+#: rbui/screens/game.py
+msgid "This game's copy in RomM comes with its own patch (%s): no other is put beside it"
+msgstr "Kopia tej gry w RomM ma własną łatkę (%s): obok nie jest umieszczana żadna inna"
+
 #: rbui/screens/game.py
 msgid "To earn"
 msgstr "Do zdobycia"
@@ -11702,6 +11707,10 @@ msgstr "Ten zip jest za duży na moduły systemowe PS4; nie zainstalowano"
 #: romm/ps4.py romm/tools.py
 msgid "shadPS4 isn't on this box"
 msgstr "shadPS4 nie ma na tym urządzeniu"
+
+#: romm/remote.py
+msgid "%s isn't on the box"
+msgstr "%s nie ma na urządzeniu"
 
 #: romm/remote.py
 msgid "Cancelled on the box"

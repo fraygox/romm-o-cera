@@ -4916,6 +4916,11 @@ msgstr ""
 msgid "This game has a save on this box. One made with the patch may not work without it: copy it somewhere first if it matters."
 msgstr ""
 
+#. a game's Patches: the game was downloaded with a patch file of its own (%s: its file name), so none of RomM's others is added
+#: rbui/screens/game.py
+msgid "This game's copy in RomM comes with its own patch (%s): no other is put beside it"
+msgstr ""
+
 #: rbui/screens/game.py
 msgid "To earn"
 msgstr ""
@@ -11441,6 +11446,10 @@ msgstr ""
 
 #: romm/ps4.py romm/tools.py
 msgid "shadPS4 isn't on this box"
+msgstr ""
+
+#: romm/remote.py
+msgid "%s isn't on the box"
 msgstr ""
 
 #: romm/remote.py
