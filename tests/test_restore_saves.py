@@ -553,3 +553,68 @@ def test_asked_from_the_page_it_says_why_nothing_came(app, rb, isolated, monkeyp
     mock(app.api.base, mode="down")
     page.bring_save()
     assert not os.path.exists(os.path.join(rommlib.SAVES_ROOT, "gba")) and "another emulator" not in app.toasts[-1][0]
+
+
+# -- a cart RomM keeps as a folder (every game with a patch/ folder is one) --
+
+def _folder_cart(box, monkeypatch, *more, es=("{ext}", ".7z")):
+    """The cart downloaded as roms/gba/<name>/<its file>, with more files beside it in there
+    ({stem}, {ext}: the cart's own name and extension); es: what EmulationStation lists for gba."""
+    stem, ext = box.cart["fs_name_no_ext"], os.path.splitext(box.cart["fs_name"])[1]
+    more = [n.format(stem=stem, ext=ext) for n in more]
+    monkeypatch.setattr(rommlib, "load_es_systems", lambda *a, **k: {"gba": {e.format(ext=ext) for e in es}} if es else {})
+    folder = os.path.join(rommlib.ROMS_ROOT, "gba", stem)
+    os.makedirs(os.path.join(folder, "patch"), exist_ok=True)
+    cart = os.path.join(folder, box.cart["fs_name"])
+    for p in [cart] + [os.path.join(folder, n) for n in more]:
+        open(p, "wb").write(b"cart")
+    box.lib.mark(box.cart, "gba", [folder], files=[cart])
+    return folder
+
+
+def test_a_cart_kept_in_a_folder_gets_its_save_named_after_the_one_file_that_starts(box, monkeypatch):
+    """It got none ("0 files, not one that starts"): only files were looked at, never a folder."""
+    box.add()
+    folder = _folder_cart(box, monkeypatch, "{stem}.ips", "Readme.txt", "patch/Other.bps")
+    assert rommlib.save_wanted(box.lib, box.cart, "gba")
+    assert rommlib.restore_save(box.api, box.lib, box.cfg, box.cart, "gba", [folder]) == box.srm
+    assert open(box.srm, "rb").read() == SAVE and rommlib.read_installed()[str(box.cart["id"])]["save"]["path"] == box.srm
+    # asked again: the save that's here now is in the way
+    assert not rommlib.save_wanted(box.lib, box.cart, "gba")
+    assert rommlib.bring_save(box.api, box.lib, box.cart, "gba") == (None, rommlib.SAVE_HERE)
+    os.remove(box.srm)
+    assert rommlib.bring_save(box.api, box.lib, box.cart, "gba") == (box.srm, rommlib.BROUGHT)   # from its page
+
+
+@pytest.mark.parametrize("more, es", [(("Hack ({stem}){ext}",), ("{ext}", ".7z")),     # two that start
+                                      (("{stem}.7z",), ("{ext}", ".7z")),
+                                      (("{stem}.m3u",), ("{ext}", ".m3u")),            # a playlist starts too
+                                      (("{stem}.m3u",), (".m3u",)),                    # only a playlist starts
+                                      (("sub/{stem} (v2){ext}",), ("{ext}",)),         # one deeper in
+                                      ((), ()),                                        # the box doesn't say what starts
+                                      ((), (".7z",))])                                 # nothing in it starts
+def test_a_folder_with_no_one_file_that_starts_gets_no_save(box, monkeypatch, more, es):
+    box.add()
+    stem = box.cart["fs_name_no_ext"]
+    os.makedirs(os.path.join(rommlib.ROMS_ROOT, "gba", stem, "sub"))
+    folder = _folder_cart(box, monkeypatch, *more, es=es)
+    assert not rommlib.save_wanted(box.lib, box.cart, "gba")
+    assert rommlib.restore_save(box.api, box.lib, box.cfg, box.cart, "gba", [folder]) is None
+    assert rommlib.bring_save(box.api, box.lib, box.cart, "gba") == (None, rommlib.NOT_BROUGHT)
+    assert box.asked() == 0 and not os.path.exists(box.srm)
+
+
+@pytest.mark.parametrize("there", ["saves:{stem}.srm", "saves:{stem}.state1", "{stem}.sav", "{stem}.state", "saves:Readme.srm"])
+def test_a_save_or_state_a_folder_game_has_is_never_touched(box, monkeypatch, there):
+    """In saves/<system>, or in the game's folder beside the cart; one named after another file of
+    the folder counts too (it may be what the owner starts)."""
+    box.add()
+    folder = _folder_cart(box, monkeypatch, "Readme.txt")
+    name = there.replace("saves:", "").format(stem=box.cart["fs_name_no_ext"])
+    mine = os.path.join(os.path.join(rommlib.SAVES_ROOT, "gba") if there.startswith("saves:") else folder, name)
+    os.makedirs(os.path.dirname(mine), exist_ok=True)
+    open(mine, "wb").write(b"my own progress")
+    assert not rommlib.save_wanted(box.lib, box.cart, "gba")
+    assert rommlib.restore_save(box.api, box.lib, box.cfg, box.cart, "gba", [folder]) is None
+    assert open(mine, "rb").read() == b"my own progress" and box.asked() == 0
+    assert mine == box.srm or not os.path.exists(box.srm)

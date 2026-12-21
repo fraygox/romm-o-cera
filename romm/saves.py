@@ -19,6 +19,10 @@ loaded and wrote back:
   nds         melonds                saves/nds/....sav: the cartridge's save as it is, written by
                                      the core itself (a .srm beside it is not read)
 
+A cart RomM keeps as a folder (roms/<system>/<name>/<name>.gba, as every game with a patch/
+folder is kept) has its save under the name of the one file in the folder that starts, in
+saves/<system> all the same (seen on Batocera 44 and 43.1, 2026-12-21).
+
 (RetroArch names it after the file it's given, a .zip included, with savefile_directory
 /userdata/saves/<system> and no sorting into folders.) Left out on purpose: N64 (Batocera starts
 the standalone mupen64plus, whose .eep/.sra/.mpk/.fla files aren't the .srm a libretro core
@@ -168,7 +172,10 @@ def _why_not_this_box(system, game_name, conf=None):
 def _game_files(system, results):
     """(the file EmulationStation starts, every file of the game) from what a download made or
     the game's paths; (None, files) when it isn't one file that starts. A disc system: its one
-    playlist, else its one disc image, folders looked into."""
+    playlist, else its one disc image, folders looked into. A cart RomM keeps as a folder (every
+    game with a patch/ folder is one): the one file in it, at any depth, that EmulationStation
+    lists for the system (its extensions: a patch, a manual or notes beside the cart start
+    nothing); two that would start, or a box that doesn't say what the system starts: none."""
     files = []
     for p in results or []:
         if os.path.isfile(p):
@@ -182,7 +189,16 @@ def _game_files(system, results):
                 return (starts[0] if len(starts) == 1 else None), files
         return None, files
     games = [p for p in files if not p.lower().endswith(".m3u")]
-    return (games[0] if len(games) == 1 else None), files
+    inside = [os.path.join(dp, fn) for p in results or [] if os.path.isdir(p) for dp, _dirs, fns in os.walk(p) for fn in fns]
+    if inside:
+        exts = _es.load_es_systems().get(system)
+        if not exts:
+            return None, files
+        games += [p for p in inside if os.path.splitext(p)[1].lower() in exts]
+        # (a save or state lying in the folder is no file of the game: it's in the way, _in_the_way)
+        files = files + [p for p in inside if os.path.splitext(p)[1].lower() not in _BESIDE_EXTS
+                         and not _library._STATE_RE.search(p.lower())]
+    return (games[0] if len(games) == 1 and not games[0].lower().endswith(".m3u") else None), files
 
 
 def _in_the_way(system, game_path, files=()):
@@ -312,7 +328,7 @@ def bring_save(api, library, rom, system, results=None):
         return None, NOT_BROUGHT
     game, files = _game_files(system, library.paths_for(rom, system) if results is None else results)
     if not isinstance(rid, int) or not game:
-        _core.log("save %s: not looked for (%d files, not one that starts)" % (name, len(files)))
+        _core.log("save %s: not looked for (%d files, not exactly one that starts)" % (name, len(files)))
         return None, NOT_BROUGHT
     why = _why_not_this_box(system, os.path.basename(game))
     if why:

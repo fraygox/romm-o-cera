@@ -802,6 +802,9 @@ It is careful on purpose:
   exactly the file Batocera's emulator reads: a battery save (`.srm`) made by
   the same core (FCEUmm, Snes9x, Gambatte, mGBA, Genesis Plus GX, PCSX
   ReARMed). It lands as `saves/<system>/<the game file's name>.srm`.
+- A cartridge game RomM keeps as a folder (one with patches is) gets its save
+  too, named after the one file in the folder that starts. A folder with two
+  files that would start gets nothing.
 - A Nintendo DS save is the `.sav` melonDS keeps (`saves/nds/<the game
   file's name>.sav`), and only a save RomM lists as a `.sav` from melonDS
   comes. One RomM lists as a `.srm`, as its web player names every save, stays
