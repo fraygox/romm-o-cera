@@ -646,16 +646,18 @@ def game_patches(show="page"):
     the Patches menu then, with the way back."""
     rom = app.api.user_list("playing")["items"][0]
     app.details.pop(rom["id"], None)
-    PATCH_SCENE[:] = [rommlib.box_emulator, rom]
+    system = app.system_for(rom)
+    save = os.path.join(R, system, rom["fs_name_no_ext"] + ".srm")       # (RetroArch told to keep saves beside the game)
+    # all that patches_off() undoes, before anything below can fail: a scene that does must not
+    # leave the next one's reset with half of it
+    PATCH_SCENE[:] = [rommlib.box_emulator, rom, save]
     # (no Batocera here to say which core starts the system: the one a patch was checked with)
     rommlib.box_emulator = lambda system: rommlib.PATCH_SYSTEMS.get(system, (None, None))[:2]
     game_page(here=True)
-    page, system = app.stack[-1], app.system_for(rom)
+    page = app.stack[-1]
     patches = rommlib.romm_patches(app.api.rom(rom["id"]))
     if show in ("page", "menu"):
         rommlib.apply_patch(app.api, app.library, rom, system, patches[1])
-    save = os.path.join(R, system, rom["fs_name_no_ext"] + ".srm")       # (RetroArch told to keep saves beside the game)
-    PATCH_SCENE.append(save)
     if show == "ask-save":
         mk(os.path.relpath(save, R), 8192)
 
