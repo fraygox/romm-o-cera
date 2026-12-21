@@ -222,3 +222,131 @@ def test_every_listed_system_names_its_core(isolated):
     assert set(rommlib.SAVE_SYSTEMS) == {"nes", "snes", "gb", "gbc", "gba", "megadrive"}
     for emulator, core, names in rommlib.SAVE_SYSTEMS.values():
         assert emulator == "libretro" and core and names and all(n == n.lower() for n in names)
+
+
+# ---- asked for from a game's page: the same engine, with why
+
+def test_asked_for_a_game_on_the_box_brings_its_save_and_says_why_not(box):
+    box.d.enqueue(box.cart, "gba")
+    _wait(box.d.jobs)
+    assert not os.path.exists(box.srm) and rommlib.save_wanted(box.lib, box.cart, "gba")
+    assert rommlib.bring_save(box.api, box.lib, box.cart, "gba") == (None, rommlib.NO_SAVE)
+    box.add(emulator="vba_next")
+    assert rommlib.bring_save(box.api, box.lib, box.cart, "gba") == (None, rommlib.OTHER_SAVE)
+    box.add(content_hash="0" * 32, updated_at="2026-12-01T00:00:00+00:00")
+    assert rommlib.bring_save(box.api, box.lib, box.cart, "gba") == (None, rommlib.BAD_SAVE)
+    box.add(updated_at="2026-12-02T00:00:00+00:00")
+    assert rommlib.bring_save(box.api, box.lib, dict(box.cart), "gba") == (box.srm, rommlib.BROUGHT)
+    assert open(box.srm, "rb").read() == SAVE
+    assert rommlib.read_installed()[str(box.cart["id"])]["save"]["path"] == box.srm
+    # again: the save that's here now is never touched, and RomM isn't asked
+    asked = box.asked()
+    assert not rommlib.save_wanted(box.lib, box.cart, "gba")
+    assert rommlib.bring_save(box.api, box.lib, box.cart, "gba") == (None, rommlib.SAVE_HERE)
+    assert box.asked() == asked and open(box.srm, "rb").read() == SAVE
+    assert rommlib.bring_save(box.api, box.lib, box.cart, "n64") == (None, rommlib.NOT_BROUGHT)
+
+
+def test_asked_for_it_comes_whatever_the_setting_says_and_a_box_set_otherwise_gets_nothing(box):
+    box.add()
+    game = box.game()
+    assert box.restore(restore_saves=False) is None
+    os.makedirs(os.path.join(rommlib.USERDATA, "system"))
+    conf = os.path.join(rommlib.USERDATA, "system", "batocera.conf")
+    open(conf, "w").write("gba.core=gpsp\n")
+    assert rommlib.bring_save(box.api, box.lib, box.cart, "gba", [game]) == (None, rommlib.OTHER_BOX)
+    os.remove(conf)
+    assert rommlib.bring_save(box.api, box.lib, box.cart, "gba", [game]) == (box.srm, rommlib.BROUGHT)
+
+
+def test_the_detail_record_lists_your_saves(box):
+    assert rommlib.romm_saves(box.api.rom(box.cart["id"])) == [] and rommlib.romm_saves({"user_saves": None}) == []
+    box.add()
+    assert [s["emulator"] for s in rommlib.romm_saves(box.api.rom(box.cart["id"]))] == ["mgba"]
+
+
+# ---- the game's page: RomM's saves among the facts, Bring my save from RomM in its Actions
+
+@pytest.fixture
+def app(isolated, rb, monkeypatch, fast_mock_url):
+    """An App on the mock RomM (no saves in it) whose background work runs at once."""
+    import pygame
+    monkeypatch.setenv("ROMM_URL", fast_mock_url)
+    monkeypatch.setenv("ROMM_TOKEN", "demo")
+    mock(fast_mock_url, reset=True)
+    pygame.init()
+    a = rb.App(None, headless=True)
+
+    def bg(fn, done=None, err=None):
+        try:
+            r = fn()
+        except Exception as e:                      # noqa: BLE001
+            (err or (lambda e: a.toast(str(e))))(e)
+            return
+        if done:
+            done(r)
+    monkeypatch.setattr(a, "bg", bg)
+    a.load_platforms()
+    yield a
+    mock(fast_mock_url, reset=True)
+
+
+def test_a_game_on_the_box_with_no_save_offers_the_one_romm_holds(app, rb, isolated, monkeypatch):
+    main = isolated / "defaults.yml"
+    main.write_text(DEFAULTS)
+    monkeypatch.setattr(rommlib, "EMULATOR_DEFAULTS", ((str(main), str(isolated / "none.yml")),))
+    gba = next(p for p in app.api.platforms() if p["fs_slug"] == "gba")
+    rom = app.api.roms(platform_ids=[gba["id"]], search="apotris")["items"][0]
+    game = os.path.join(rommlib.ROMS_ROOT, "gba", rom["fs_name"])
+    os.makedirs(os.path.dirname(game))
+    open(game, "wb").write(b"cart")
+    app.library.mark(rom, "gba", [game])
+    srm = os.path.join(rommlib.SAVES_ROOT, "gba", rom["fs_name_no_ext"] + ".srm")
+
+    def entry(page):
+        page.open_menu()
+        got = [e for e in app.modal.entries if e and e[0] == "Bring my save from RomM"]
+        app.modal = None
+        return got[0] if got else None
+    page = rb.GameScreen(app, rom)
+    app.push(page)
+    page.facts(page.record())                   # (the record and the box's facts come at once here)
+    assert dict(page.facts(page.record()))["Saves"] == "" and entry(page) is None       # RomM holds none: nothing offered
+    mock(app.api.base, add={"rom_id": rom["id"], "emulator": "mgba", "file_name": "a.srm", "hex": SAVE.hex()})
+    app.details.pop(rom["id"], None)
+    page = rb.GameScreen(app, rom)
+    app.push(page)
+    page.facts(page.record())                   # (the record and the box's facts come at once here)
+    assert dict(page.facts(page.record()))["Saves"] == "1 in RomM · none here"
+    entry(page)[2]()
+    assert open(srm, "rb").read() == SAVE and app.toasts[-1][0] == "Your save from RomM is on this box"
+    assert dict(page.facts(page.record()))["Saves"] == "1 in RomM" and entry(page) is None      # here now: not offered again
+    # a game that isn't on the box: the fact alone
+    os.remove(game)
+    os.remove(srm)
+    app.library.update(lambda inst: inst.pop(str(rom["id"]), None))
+    page = rb.GameScreen(app, rom)
+    app.push(page)
+    page.facts(page.record())                   # (the record and the box's facts come at once here)
+    assert dict(page.facts(page.record()))["Saves"] == "1 in RomM" and entry(page) is None
+
+
+def test_asked_from_the_page_it_says_why_nothing_came(app, rb, isolated, monkeypatch):
+    main = isolated / "defaults.yml"
+    main.write_text(DEFAULTS)
+    monkeypatch.setattr(rommlib, "EMULATOR_DEFAULTS", ((str(main), str(isolated / "none.yml")),))
+    gba = next(p for p in app.api.platforms() if p["fs_slug"] == "gba")
+    rom = app.api.roms(platform_ids=[gba["id"]], search="apotris")["items"][0]
+    game = os.path.join(rommlib.ROMS_ROOT, "gba", rom["fs_name"])
+    os.makedirs(os.path.dirname(game))
+    open(game, "wb").write(b"cart")
+    app.library.mark(rom, "gba", [game])
+    mock(app.api.base, add={"rom_id": rom["id"], "emulator": "vba_next", "file_name": "a.srm", "hex": SAVE.hex()})
+    page = rb.GameScreen(app, rom)
+    app.push(page)
+    page.facts(page.record())                   # (the record and the box's facts come at once here)
+    page.bring_save()
+    assert "another emulator" in app.toasts[-1][0] and not os.path.exists(os.path.join(rommlib.SAVES_ROOT, "gba"))
+    mock(app.api.base, mode="down")
+    page.bring_save()
+    assert not os.path.exists(os.path.join(rommlib.SAVES_ROOT, "gba")) and "another emulator" not in app.toasts[-1][0]

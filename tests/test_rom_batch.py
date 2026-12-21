@@ -32,7 +32,7 @@ def _old(api):
 
 def _listed(rom):
     """A game's own record less what only that has (the mock keeps ScreenScraper's media out of list records)."""
-    return {k: v for k, v in rom.items() if k not in ("all_user_notes", "ss_metadata")}
+    return {k: v for k, v in rom.items() if k not in ("all_user_notes", "user_saves", "ss_metadata")}
 
 
 def _ids(api, n=12, **kw):

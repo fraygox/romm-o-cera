@@ -621,6 +621,21 @@ def game_walkthrough(top=0, menu=False):
     app._after = after
 
 
+def game_save(menu=False):
+    """The featured game on the box with no save here while RomM holds two of yours: About says
+    so; menu: its Actions, Bring my save from RomM among them."""
+    rom = app.api.user_list("playing")["items"][0]
+    for k in (1, 2):
+        requests.post(app.api.base + "/mock/saves", timeout=10, json={"add": {
+            "rom_id": rom["id"], "emulator": "fceumm", "file_name": rom["fs_name_no_ext"] + ".srm", "hex": "00" * 64 * k}})
+    app.details.pop(rom["id"], None)
+    game_page(here=True)
+    after = [lambda: requests.post(app.api.base + "/mock/saves", timeout=10, json={"reset": True})]
+    if menu:
+        after.append(lambda: app.dispatch("x"))
+    app._after = lambda: [f() for f in after]
+
+
 GAME_JOB = []                            # the game page's download states: the job a scene put in the queue
 
 
@@ -1699,6 +1714,9 @@ SCENES = [
     ("game-walkthrough", lambda: game_walkthrough()),
     ("game-walkthrough-map", lambda: game_walkthrough(top=62)),
     ("game-walkthrough-actions", lambda: game_walkthrough(menu=True)),
+    # on the box with no save, and RomM holds yours: About's fact, and Bring my save from RomM in its Actions
+    ("game-save", lambda: game_save()),
+    ("game-save-actions", lambda: game_save(menu=True)),
     ("game-achievements-unearned", lambda: game_achievements(sel=7)),
     ("game-page-shots", lambda: game_page_tab("shots")),
     ("shot-viewer", lambda: shot_viewer("Gravity Wave")),

@@ -742,6 +742,16 @@ app's log says why a save didn't come. Deleting the game from the box leaves
 the save, like every save. **Bring my save from RomM** under Settings →
 Downloads turns it off.
 
+For a game that's already on the box, its page shows what RomM holds: **Saves**
+among About's facts counts your saves of it in RomM ("2 in RomM"), and adds
+"none here" when the box has no save for it and one could be brought. Then the
+page's Actions offer **Bring my save from RomM**. It follows the same rules as
+above, so it asks nothing first (nothing is ever replaced), and it works
+whatever the setting says. A message tells you how it went: the save is on the
+box, RomM has none of yours for the game, RomM's saves are from another
+emulator than the box plays it with, the box plays the system another way or
+keeps saves elsewhere, or the box already has a save for it.
+
 ### Switch updates and DLC
 
 RomM keeps a Switch game's update and DLC in `update/` and `dlc/` folders

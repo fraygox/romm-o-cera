@@ -503,7 +503,8 @@ class GameScreen(Screen):
             if here:
                 def ask():
                     return {"copy": rommlib.box_copy(app.library, rom, system),
-                            "play": rommlib.played_here(app.library, rom, system)}
+                            "play": rommlib.played_here(app.library, rom, system),
+                            "save": rommlib.save_wanted(app.library, rom, system)}    # (no save here, and one could land)
 
                 def got(res, want=want):
                     if self.box_for == want:
@@ -727,6 +728,7 @@ class GameScreen(Screen):
              if ra and ra[0] and self.ra(rec) is None else ""),
             (_("Update & DLC"), self.extras_fact(rec)),
             (_("Soundtrack"), self.soundtrack_fact(rec)),
+            (_("Saves"), self.saves_fact(rec)),
         ]
 
     def rating_fact(self, rec):
@@ -735,6 +737,40 @@ class GameScreen(Screen):
         if not self.app.cfg.get("ratings", True):
             return ""
         return " · ".join("%s %d" % s for s in rommlib.rating_sources(rec, self.app.rating_order))
+
+    def saves_fact(self, rec):
+        """About's Saves: how many RomM holds for you, and when the game is here with none and
+        one may be brought, that it isn't on the box."""
+        n = len(rommlib.romm_saves(rec))
+        if not n:
+            return ""
+        # i18n: a game's facts, beside "Saves": how many of the player's saves RomM holds for it
+        said = _n("{n:,} in RomM", "{n:,} in RomM", n).format(n=n)
+        if self.status()[0] == "installed" and self.box_facts().get("save"):
+            # i18n: a game's facts, after "2 in RomM": the box has no save for this game
+            return _("{saves} · none here").format(saves=said)
+        return said
+
+    def bring_save(self):
+        """Actions' Bring my save from RomM: the newest save RomM holds that this box's emulator
+        reads, written only where the game has none (nothing is replaced, so nothing is asked)."""
+        app, rom = self.app, self.rom
+        system = app.system_for(rom)
+        words = {
+            rommlib.BROUGHT: _("Your save from RomM is on this box"),
+            rommlib.SAVE_HERE: _("This box already has a save for it: nothing was changed"),
+            rommlib.NO_SAVE: _("RomM has no save of yours for it"),
+            rommlib.OTHER_SAVE: _("RomM's saves for it are from another emulator than this box plays it with: left in RomM"),
+            rommlib.OTHER_BOX: _("This box plays it with another emulator or keeps saves elsewhere: nothing was fetched"),
+            rommlib.BAD_SAVE: _("What RomM sent isn't the save it lists: nothing was written"),
+        }
+
+        def got(res):
+            self.box_for = None                # the facts ask the box again
+            app.toast(words.get(res[1], _("A save can't be brought for this game")),
+                      theme.GREEN if res[1] == rommlib.BROUGHT else None)
+        app.toast(_("Asking RomM for your save…"))
+        app.bg(lambda: rommlib.bring_save(app.api, app.library, rom, system), got)
 
     def soundtrack_fact(self, rec):
         ost = self.soundtrack(rec)
@@ -909,6 +945,9 @@ class GameScreen(Screen):
             where = app.extras_where(system)
             box.append((_("Remove its DLC") if dlc_only(system) else _("Remove its update and DLC"),
                         _("Keeps the game · %s") % where if installed else where, self.ask_remove_extras))
+        if installed and self.box_facts().get("save") and rommlib.romm_saves(self.known()):
+            # i18n: a game's Actions: fetch the player's save for this game from RomM onto this box
+            box.append((_("Bring my save from RomM"), _("This box has none for it · nothing is replaced"), self.bring_save))
         if installed:
             play = app.play_entry(rom)[0]              # the menu's own Play now: the page's verb has it
             entries += [None] + box + [e for e in ManageMenu(app, rom, then=self.then).entries if e and e[0] != play]

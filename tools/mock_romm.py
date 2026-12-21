@@ -1574,7 +1574,10 @@ class Handler(BaseHTTPRequestHandler):
         if m and int(m.group(1)) in self.by_id:
             r = self.by_id[int(m.group(1))]
             out = dict({k: v for k, v in r.items() if k not in ("_data", "_notes", "_slug")},
-                       sibling_roms=r.get("sibling_roms", []), all_user_notes=r.get("_notes", []))
+                       sibling_roms=r.get("sibling_roms", []), all_user_notes=r.get("_notes", []),
+                       # yours alone, on the detail record only (RomM 5.5.2)
+                       user_saves=[{k: v for k, v in x.items() if k != "data"} for x in Handler.saves
+                                   if x["rom_id"] == r["id"]])
             if "files" in r:
                 out["files"] = [{k: v for k, v in f.items() if k != "_data"} for f in r["files"]]
             return self._json(out)

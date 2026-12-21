@@ -288,9 +288,9 @@ SETTINGS = (
             row="restoresaves", label=_i18n.N_("Bring my save from RomM"),
             sub=_i18n.N_("For a downloaded game with no save here"),
             kind="onoff", effects=("downloader",),
-            help=_i18n.N_("A downloaded game with no save on this box gets your newest save for it from RomM. Only "
-                          "NES, SNES, Game Boy, Color, Advance and Mega Drive games, and only a save made by the "
-                          "emulator this box plays them with. A save or save state already here is never replaced.")),
+            help=_i18n.N_("A downloaded game with no save on this box gets your newest save for it from RomM, where "
+                          "RomM's save is the very file this box's emulator reads. A save or save state already "
+                          "here is never replaced. A game's Actions can bring one later.")),
     # Settings → Metadata: what EmulationStation gets for a game (library.gamelist_entry)
     Setting("es_image", "screenshot",   # ES's big picture (<image>): the screenshot, or the box art
             row="esimage", label=_i18n.N_("Game image in ES"), sub=_i18n.N_("The big picture: screenshot or box art"),

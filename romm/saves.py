@@ -1,8 +1,10 @@
-"""Your RomM save, put back when a game arrives on a box that has no save for it.
+"""Your RomM save, put back where a game on the box has no save for it: with a download, or
+when asked from the game's page.
 
-Only where the file RomM holds is the very file the box's emulator reads, byte for byte: a
-battery save (.srm) written by the same libretro core Batocera starts the system with. Checked
-on Batocera 44 (2026-12-21) by starting games through EmulationStation and planting a save:
+Only where the file RomM holds is the very file the box's emulator reads, byte for byte: a save
+written by the same libretro core Batocera starts the system with. Checked on Batocera 44
+(2026-12-21) by starting games through EmulationStation and planting a save, which the core
+loaded and wrote back:
 
   system      core Batocera starts   the save it reads
   nes         fceumm                 saves/nes/<game file's name without extension>.srm
@@ -14,8 +16,8 @@ on Batocera 44 (2026-12-21) by starting games through EmulationStation and plant
 (RetroArch names it after the file it's given, a .zip included, with savefile_directory
 /userdata/saves/<system> and no sorting into folders.) Left out on purpose: N64 (Batocera starts
 the standalone mupen64plus, whose .eep/.sra/.mpk/.fla files aren't the .srm a libretro core
-writes), PlayStation and Nintendo DS (not checked on a box: memory cards and playlists, and
-melonDS's own file), and every save RomM would have to convert.
+writes), PlayStation and Nintendo DS (not checked on a box), and every save RomM would have to
+convert.
 
 The rules: it only ever writes a file where the game has no save or state at all (never over,
 never beside one), only when the box starts the system with that core (Batocera's own defaults
@@ -45,6 +47,16 @@ SAVE_SYSTEMS = {
     "gba": ("libretro", "mgba", ("mgba",)),
     "megadrive": ("libretro", "genesisplusgx", ("genesis_plus_gx", "genesisplusgx")),
 }
+SAVE_EXTS = {}                    # the file the core reads where it isn't RetroArch's .srm
+SAVE_LIMITS = {}                 # a system whose saves go past SAVE_MAX
+PSX_CARD = 131072                  # a PlayStation memory card, whole: the only size pcsx_rearmed's .srm has
+# systems whose game is several files: the one EmulationStation starts names the save (a
+# playlist before a disc image)
+DISC_SYSTEMS = ()
+_DISC_EXTS = (".cue", ".chd", ".pbp", ".iso", ".ccd", ".img", ".toc", ".mdf", ".cbn")
+# what bring_save() answers with (the UI has words for each)
+BROUGHT, SAVE_HERE, NO_SAVE, OTHER_SAVE, OTHER_BOX, BAD_SAVE, NOT_BROUGHT = \
+    "brought", "here", "none", "other", "box", "bad", "no"
 # where a Batocera says which emulator starts each system: 44's launcher, then 43's configgen;
 # each with the file of what this kind of machine changes
 EMULATOR_DEFAULTS = (
@@ -113,31 +125,55 @@ def _why_not_this_box(system, game_name, conf=None):
                 or head.startswith(system + ".folder[")
             if mine and value.strip().lower() not in _NOT_SET and value.strip() != (emulator if what == "emulator" else core):
                 return "batocera.conf sets %s=%s" % (key, value)
-        elif ".retroarch.save" in key or ".retroarch.sort_save" in key:
+        elif ".retroarch.save" in key or ".retroarch.sort_save" in key or (".retroarchcore." in key and "memcard" in key):
             if key.startswith(("global.", system + ".", system + "[")):
                 return "batocera.conf moves RetroArch's saves (%s)" % key
     return None
 
 
-def _in_the_way(system, game_path):
-    """A save or state the game already has (a path), or None: anything named after the game in
-    saves/<system> (a folder under it too), or a save beside the game itself."""
-    name = os.path.basename(game_path)
-    stems = {os.path.splitext(name)[0].lower(), _core.stem_of(name).lower()}
+def _game_files(system, results):
+    """(the file EmulationStation starts, every file of the game) from what a download made or
+    the game's paths; (None, files) when it isn't one file that starts. A disc system: its one
+    playlist, else its one disc image, folders looked into."""
+    files = []
+    for p in results or []:
+        if os.path.isfile(p):
+            files.append(p)
+        elif system in DISC_SYSTEMS and os.path.isdir(p):
+            files += [os.path.join(dp, fn) for dp, _dirs, fns in os.walk(p) for fn in fns]
+    if system in DISC_SYSTEMS:
+        for exts in ((".m3u",), _DISC_EXTS):
+            starts = [p for p in files if p.lower().endswith(exts)]
+            if starts:
+                return (starts[0] if len(starts) == 1 else None), files
+        return None, files
+    games = [p for p in files if not p.lower().endswith(".m3u")]
+    return (games[0] if len(games) == 1 else None), files
+
+
+def _in_the_way(system, game_path, files=()):
+    """A save or state the game already has (a path), or None: anything named after the game
+    (or another of its files: a disc started by itself) in saves/<system> (a folder under it
+    too), or a save beside the game itself."""
+    mine = {os.path.basename(p) for p in files} | {os.path.basename(game_path)}
+    stems = set()
+    for name in mine:
+        stems |= {os.path.splitext(name)[0].lower(), _core.stem_of(name).lower()}
     root = os.path.join(_core.SAVES_ROOT, system)
     for dp, _dirs, fns in os.walk(root):
         for fn in fns:
             if any(fn.lower().startswith(st + ".") for st in stems):
                 return os.path.join(dp, fn)
-    try:
-        beside = os.listdir(os.path.dirname(game_path))
-    except OSError:
-        beside = []
-    for fn in beside:
-        low = fn.lower()
-        if fn != name and any(low.startswith(st + ".") for st in stems) and (
-                os.path.splitext(low)[1] in _BESIDE_EXTS or _library._STATE_RE.search(low)):
-            return os.path.join(os.path.dirname(game_path), fn)
+    for folder in {os.path.dirname(p) for p in files} | {os.path.dirname(game_path)}:
+        try:
+            beside = os.listdir(folder)
+        except OSError:
+            beside = []
+        for fn in beside:
+            low = fn.lower()
+            if fn not in mine and any(low.startswith(st + ".") for st in stems) and (
+                    os.path.splitext(low)[1] in _BESIDE_EXTS or _library._STATE_RE.search(low)):
+                return os.path.join(folder, fn)
     return None
 
 
@@ -157,8 +193,10 @@ def _when(save):
 def pick_save(saves, system, rom_id):
     """(the newest of RomM's saves for the game that this box's core reads as it is, why the
     others were left: words for the log). A save is taken only when RomM names the same core as
-    its `emulator`, it's a .srm, and it's there; one from another emulator is never converted."""
+    its `emulator`, it has the extension the core reads (.srm; SAVE_EXTS), and it's there; one
+    from another emulator is never converted, and none is renamed."""
     names = SAVE_SYSTEMS[system][2]
+    ext, cap = SAVE_EXTS.get(system, SAVE_EXT), SAVE_LIMITS.get(system, SAVE_MAX)
     good, left = [], []
     for s in saves:
         if not isinstance(s, dict) or s.get("rom_id") != rom_id or not isinstance(s.get("id"), int):
@@ -168,10 +206,11 @@ def pick_save(saves, system, rom_id):
         size = s.get("file_size_bytes")
         if emu not in names:
             left.append("%s is from %s" % (name or s["id"], emu or "an emulator RomM doesn't name"))
-        elif not name.lower().endswith(SAVE_EXT):
-            left.append("%s isn't a %s" % (name or s["id"], SAVE_EXT))
-        elif s.get("missing_from_fs") or not isinstance(size, int) or not 0 < size <= SAVE_MAX:
-            left.append("%s is missing or not a battery save's size" % name)
+        elif not name.lower().endswith(ext):
+            left.append("%s isn't a %s" % (name or s["id"], ext))
+        elif s.get("missing_from_fs") or not isinstance(size, int) or not 0 < size <= cap \
+                or (system == "psx" and size != PSX_CARD):
+            left.append("%s is missing or not a save's size for this system" % name)
         else:
             good.append(s)
     good.sort(key=lambda s: (_when(s), s["id"]))
@@ -220,6 +259,21 @@ def _write_new(dest, data):
     return True
 
 
+def romm_saves(rec):
+    """The saves RomM's own record of a game lists as yours (`user_saves`, on the detail record only)."""
+    got = rec.get("user_saves")
+    return [s for s in got if isinstance(s, dict)] if isinstance(got, list) else []
+
+
+def save_wanted(library, rom, system):
+    """Whether a save from RomM could land for a game on the box: one of SAVE_SYSTEMS, one file
+    that starts, not a disc of a set, and no save or state here. Reads folders: off the UI thread."""
+    if system not in SAVE_SYSTEMS or not isinstance(rom.get("id"), int) or library.group_for(rom["id"]):
+        return False
+    game, files = _game_files(system, library.paths_for(rom, system))
+    return bool(game) and not _in_the_way(system, game, files)
+
+
 def restore_save(api, library, cfg, rom, system, results):
     """The game has just been downloaded: when it has no save here and RomM holds one this
     box's emulator reads as it is, the newest such save is written where the emulator looks.
@@ -228,35 +282,51 @@ def restore_save(api, library, cfg, rom, system, results):
     raise (RommError, OSError): the caller logs it, a download never fails on its save."""
     if system not in SAVE_SYSTEMS or not _config.config_value(cfg, "restore_saves"):
         return None
+    return bring_save(api, library, rom, system, results)[0]
+
+
+def bring_save(api, library, rom, system, results=None):
+    """restore_save() when asked for (the setting isn't looked at), with why: (the path written
+    or None, BROUGHT / SAVE_HERE (a save or state is on the box: its path) / NO_SAVE (RomM has
+    none for the game) / OTHER_SAVE (RomM's are another emulator's or format's) / OTHER_BOX (the
+    box plays the system another way) / BAD_SAVE (the bytes aren't the save RomM lists) /
+    NOT_BROUGHT (not a game a save is brought for)). results: the game's files (None: the
+    library's paths for it). Raises RommError, OSError."""
+    if system not in SAVE_SYSTEMS:
+        return None, NOT_BROUGHT
     rid, name = rom.get("id"), rom.get("fs_name") or rom.get("name") or ""
-    games = [p for p in results or [] if os.path.isfile(p) and not p.lower().endswith(".m3u")]
-    if not isinstance(rid, int) or len(games) != 1:
-        _core.log("save %s: not looked for (%d game files)" % (name, len(games)))
-        return None
-    game = games[0]
+    if isinstance(rid, int) and library.group_for(rid):
+        _core.log("save %s: not looked for (a disc of a set: one card for the set here, a save a disc in RomM)" % name)
+        return None, NOT_BROUGHT
+    game, files = _game_files(system, library.paths_for(rom, system) if results is None else results)
+    if not isinstance(rid, int) or not game:
+        _core.log("save %s: not looked for (%d files, not one that starts)" % (name, len(files)))
+        return None, NOT_BROUGHT
     why = _why_not_this_box(system, os.path.basename(game))
     if why:
         _core.log("save %s: not looked for, %s" % (name, why))
-        return None
-    there = _in_the_way(system, game)
+        return None, OTHER_BOX
+    there = _in_the_way(system, game, files)
     if there:
         _core.log("save %s: the box has %s, nothing fetched" % (name, there))
-        return None
-    save, left = pick_save(api.saves(rid), system, rid)
+        return None, SAVE_HERE
+    listed = api.saves(rid)
+    save, left = pick_save(listed, system, rid)
     if left:
         _core.log("save %s: left in RomM: %s" % (name, "; ".join(left[:5])))
     if not save:
-        return None
-    data = api.save_content(save["id"], SAVE_MAX)
+        return None, OTHER_SAVE if left else NO_SAVE
+    data = api.save_content(save["id"], SAVE_LIMITS.get(system, SAVE_MAX))
     md5 = str(save.get("content_hash") or "").strip().lower()
-    if len(data) != save["file_size_bytes"] or (re.fullmatch(r"[0-9a-f]{32}", md5) and hashlib.md5(data).hexdigest() != md5):
+    if len(data) != save["file_size_bytes"] or (re.fullmatch(r"[0-9a-f]{32}", md5) and hashlib.md5(data).hexdigest() != md5) \
+            or (system == "psx" and data[:2] != b"MC"):
         _core.log("save %s: what RomM sent isn't the save it lists (%d bytes), nothing written" % (name, len(data)))
-        return None
-    dest = os.path.join(_core.SAVES_ROOT, system, os.path.splitext(os.path.basename(game))[0] + SAVE_EXT)
-    there = _in_the_way(system, game)                 # (a game started meanwhile makes its own)
+        return None, BAD_SAVE
+    dest = os.path.join(_core.SAVES_ROOT, system, os.path.splitext(os.path.basename(game))[0] + SAVE_EXTS.get(system, SAVE_EXT))
+    there = _in_the_way(system, game, files)          # (a game started meanwhile makes its own)
     if there or not _write_new(dest, data):
         _core.log("save %s: %s appeared meanwhile, nothing written" % (name, there or dest))
-        return None
+        return None, SAVE_HERE
     note = {"path": dest, "sig": _library.file_sig(dest), "romm_save": save["id"],
             "emulator": save.get("emulator"), "when": time.strftime("%Y-%m-%d %H:%M:%S")}
 
@@ -270,4 +340,4 @@ def restore_save(api, library, cfg, rom, system, results):
         _core.log("save %s: in place, not noted in its record: %s" % (name, e))
     _core.log("save %s: RomM's save %s (%s, %d bytes) restored as %s"
               % (name, save["id"], save.get("emulator"), len(data), dest))
-    return dest
+    return dest, BROUGHT
