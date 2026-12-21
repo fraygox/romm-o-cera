@@ -33,7 +33,7 @@ PATCH_SYSTEMS = {
     "mastersystem": ("libretro", "genesisplusgx", (".sms",)),
 }
 # what apply_patch() and remove_patch() answer with (the UI has words for each)
-PATCH_ON, PATCH_OFF, PATCH_THEIRS, PATCH_BAD, PATCH_NOT = "on", "off", "theirs", "bad", "no"
+PATCH_ON, PATCH_OFF, PATCH_THEIRS, PATCH_BAD, PATCH_NOT, PATCH_CAME = "on", "off", "theirs", "bad", "no", "came"
 
 
 def romm_patches(detail):
@@ -85,18 +85,23 @@ def patch_state(library, rom, system):
     """What stands for patching a game on the box, or None when a patch from RomM can't be
     used for it (not the app's download, a system or an emulator it wasn't checked with, not
     one cart): {"on": the name of the app's patch that's beside the game now, or None,
-    "theirs": a patch beside it that the app didn't put there (its path; while it's there the
-    app puts none), "save": a save or state the game has here (its path), or None}. Reads
-    folders: off the UI thread."""
+    "came": a patch beside it that came down with the game (it lies beside the game in RomM
+    too: one of the game's own recorded files, still as the app wrote it; its path; the game is
+    played with it, and the app puts no other), "theirs": a patch beside it that the app didn't
+    put there (its path; while it's there the app puts none), "save": a save or state the game
+    has here (its path), or None}. Reads folders: off the UI thread."""
     target = _patch_target(library, rom, system)
     if not target:
         return None
     stem = os.path.splitext(target)[0]
-    mine = _library.own_patch(library.snapshot().get(str(rom["id"])))
+    rec = library.snapshot().get(str(rom["id"]))
+    mine, game = _library.own_patch(rec), _library.owned_files(rec) or ()
     beside = [os.path.normpath(stem + e) for e in SOFT_PATCH_EXTS if os.path.lexists(stem + e)]
     on = mine in beside
-    theirs = [p for p in beside if p != mine]
+    came = [p for p in beside if p != mine and p in game]
+    theirs = [p for p in beside if p != mine and p not in game]
     return {"on": str((_noted_patch(library, rom) or {}).get("name") or "") if on else None,
+            "came": came[0] if came else None,
             "theirs": theirs[0] if theirs else None,
             "save": _saves._in_the_way(system, target, [target])}
 
@@ -122,12 +127,15 @@ def apply_patch(api, library, rom, system, patch):
     """Put one of RomM's patches (romm_patches' record) beside the game under the game's name,
     in place of the app's own earlier one: (the path written or in the way, PATCH_ON /
     PATCH_THEIRS (a patch the app didn't put there is beside the game: nothing changed) /
+    PATCH_CAME (the game came down with a patch of its own beside it: nothing changed) /
     PATCH_BAD (what RomM sent isn't the patch it lists) / PATCH_NOT (not a game a patch is put
     on)). Never over a file. Raises RommError, OSError, GameBusy (a game is running)."""
     _library.not_while_playing()
     st = patch_state(library, rom, system)
     if st is None:
         return None, PATCH_NOT
+    if st["came"]:
+        return st["came"], PATCH_CAME
     if st["theirs"]:
         return st["theirs"], PATCH_THEIRS
     ext = os.path.splitext(patch["file_name"])[1].lower()

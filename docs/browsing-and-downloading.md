@@ -448,7 +448,10 @@ second copy of the game.
   and no game running. A patch larger than 32 MB, or in another format
   (`.xdelta`, `.ppf`), isn't offered: apply those in RomM with its patcher.
 - A patch file that lies right beside the game in RomM (same folder, not in
-  `patch/`) has always come down with the game; it isn't listed here.
+  `patch/`) has always come down with the game; it isn't listed here. A game
+  that came with one named after it is played with it: **Patch** in About
+  shows its file name, and Patches offers no other, since RetroArch would
+  apply only one of the two.
 
 ### Screenshots full screen
 

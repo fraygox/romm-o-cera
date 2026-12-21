@@ -91,7 +91,7 @@ def test_the_patch_goes_beside_the_game_under_the_game_s_name_and_is_the_app_s(b
     rom = _game(_file(51, "Bug Fix (v1.1).ips"))
     game = box.put(rom)
     api = Api(rom)
-    assert rommlib.patch_state(box.lib, rom, "nes") == {"on": None, "theirs": None, "save": None}
+    assert rommlib.patch_state(box.lib, rom, "nes") == {"on": None, "came": None, "theirs": None, "save": None}
     path, how = rommlib.apply_patch(api, box.lib, rom, "nes", _pick(rom, "Bug Fix (v1.1)"))
     assert how == rommlib.PATCH_ON and path == os.path.splitext(game)[0] + ".ips"      # the archive's name, not the cart's
     assert open(path, "rb").read() == IPS and api.asked == [(51, "Bug Fix (v1.1).ips")]
@@ -343,7 +343,7 @@ def test_free_up_space_takes_the_app_s_patch_with_the_game(box):
     assert gone == [game] and freed == len(b"cart") + len(IPS)        # counted in what it freed
     assert box.beside() == [] and box.lib.snapshot() == {}
     box.put(rom)                                                      # downloaded again: as a game that never had one
-    assert rommlib.patch_state(box.lib, rom, "nes") == {"on": None, "theirs": None, "save": None}
+    assert rommlib.patch_state(box.lib, rom, "nes") == {"on": None, "came": None, "theirs": None, "save": None}
 
 
 def test_free_up_space_takes_a_folder_game_and_its_patch_whole(box):
@@ -382,7 +382,7 @@ def test_a_game_downloaded_again_under_another_name_loses_the_old_name_s_patch(b
     d._replace_old(types.SimpleNamespace(system="nes", replace=[old], rom=rom, group=None), [new])
     box.lib.mark(rom, "nes", [new])
     assert box.beside() == [] and "patch" not in box.lib.snapshot()["5"]
-    assert rommlib.patch_state(box.lib, rom, "nes") == {"on": None, "theirs": None, "save": None}
+    assert rommlib.patch_state(box.lib, rom, "nes") == {"on": None, "came": None, "theirs": None, "save": None}
 
 
 def test_a_record_written_anew_for_another_file_does_not_keep_the_old_file_s_patch(box):
@@ -414,7 +414,7 @@ def test_a_patch_left_by_a_delete_that_was_cut_short_is_not_put_on_the_next_game
     other = _game(_file(61, "Other Fix.ips"), rid=9)
     box.put(other)
     assert not os.path.exists(path) and "patch" not in box.lib.snapshot().get("5", {})
-    assert rommlib.patch_state(box.lib, other, "nes") == {"on": None, "theirs": None, "save": None}
+    assert rommlib.patch_state(box.lib, other, "nes") == {"on": None, "came": None, "theirs": None, "save": None}
 
 
 def test_deleting_a_copy_the_owner_changed_takes_the_app_s_patch_too(box):
@@ -428,3 +428,56 @@ def test_deleting_a_copy_the_owner_changed_takes_the_app_s_patch_too(box):
     gone, freed = box.lib.delete_theirs(rom, "nes", files, rommlib.pin_files(files))
     assert gone == [game] and not os.path.exists(path) and box.beside() == []
     assert "patch" not in box.lib.snapshot().get("5", {})
+
+
+# -- a patch that lies beside the game in RomM came down with it: one of the game's own files ---
+
+def _came_with(box, more=()):
+    """A game RomM keeps in a folder with a patch right beside it (not in patch/): the app
+    downloaded both, and recorded both as the game's files."""
+    rom = _game(_file(57, GAME + ".ips", sub=""), *more)
+    folder = os.path.join(rommlib.ROMS_ROOT, "nes", GAME)
+    cart, came = os.path.join(folder, GAME + ".nes"), os.path.join(folder, GAME + ".ips")
+    os.makedirs(folder)
+    open(cart, "wb").write(b"cart")
+    open(came, "wb").write(IPS)
+    box.lib.mark(rom, "nes", [folder], files=[cart, came])
+    return rom, folder, came
+
+
+def test_a_patch_that_came_down_with_the_game_is_the_game_s_own_not_someone_else_s(box):
+    rom, folder, came = _came_with(box, [_file(51, "Bug Fix.ips")])
+    api = Api(rom)
+    assert rommlib.patch_state(box.lib, rom, "nes") == {"on": None, "came": came, "theirs": None, "save": None}
+    # no other is put beside it (RetroArch would apply only one of them), and nothing is asked of RomM
+    assert rommlib.apply_patch(api, box.lib, rom, "nes", _pick(rom, "Bug Fix")) == (came, rommlib.PATCH_CAME)
+    assert api.asked == [] and sorted(os.listdir(folder)) == [GAME + ".ips", GAME + ".nes"]
+    assert rommlib.remove_patch(box.lib, rom, "nes") == (None, rommlib.PATCH_OFF) and os.path.exists(came)
+    box.lib.uninstall(rom, "nes")                             # it goes with the game, as any of its files
+    assert not os.path.exists(folder)
+
+
+def test_a_patch_that_came_with_the_game_and_was_changed_since_is_the_owner_s(box):
+    rom, _folder, came = _came_with(box)
+    os.remove(came)
+    open(came, "wb").write(b"PATCH" + b"their own" + b"EOF")
+    st = rommlib.patch_state(box.lib, rom, "nes")
+    assert st["came"] is None and st["theirs"] == came
+
+
+def test_the_game_page_names_the_patch_a_game_came_with_and_offers_no_other(rb, app, box):
+    rom, _folder, came = _came_with(box, [_file(51, "Bug Fix.ips")])
+    page = _patch_page(rb, app, box, rom)
+    _draw(app, page)
+    assert ("Patch", GAME + ".ips") in page.facts(page.record())
+    page.action("x")
+    row = next(e for e in app.modal.entries if e and e[0] == "Patches")
+    assert row[1] == "On: " + GAME + ".ips"
+    said = []
+    app.toast = lambda text, *a, **k: said.append(text)
+    row[2]()
+    assert said == ["This game's copy in RomM comes with its own patch (%s): no other is put beside it" % (GAME + ".ips")]
+    assert not isinstance(app.modal, rb.Confirm) and Api(rom).asked == []
+    said.clear()
+    page.patch_done((came, rommlib.PATCH_CAME))               # (it landed while the question was up)
+    assert said == ["This game's copy in RomM comes with its own patch (%s): no other is put beside it" % (GAME + ".ips")]

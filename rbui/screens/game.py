@@ -720,7 +720,7 @@ class GameScreen(Screen):
         ra = rommlib.ra_summary(rec)
         # i18n: a game's facts: the patch (a hack, a translation) the game is played with on this box
         return out + [
-            (_("Patch"), self.patch_on() or ""),
+            (_("Patch"), self.patch_on() or self.patch_came() or ""),
             (_("Region"), "/".join(rec.get("regions") or [])),
             (_("Manual"), _("Included") if rommlib.manual_path(rec) else ""),    # i18n: the game's manual comes with it
             (_("Released"), rom_year(rec)),
@@ -782,6 +782,17 @@ class GameScreen(Screen):
         state = self.box_facts().get("patch") if self.status()[0] == "installed" else None
         return (state or {}).get("on")
 
+    def patch_came(self):
+        """The file name of the patch the game on the box came down with (it lies beside the game
+        in RomM: one of the game's own files, and the game is played with it), or None."""
+        state = self.box_facts().get("patch") if self.status()[0] == "installed" else None
+        return os.path.basename((state or {}).get("came") or "") or None
+
+    def say_patch_came(self, name=None):
+        # i18n: a game's Patches: the game was downloaded with a patch file of its own (%s: its file name), so none of RomM's others is added
+        self.app.toast(_("This game's copy in RomM comes with its own patch (%s): no other is put beside it")
+                       % (name or self.patch_came() or ""))
+
     def open_patches(self, patches):
         """Actions' Patches: RomM's patches for the game, the one that's on marked, and the way
         back to the game as it is."""
@@ -806,6 +817,8 @@ class GameScreen(Screen):
             rommlib.PATCH_OFF: _("The patch is off: the game plays as it is in RomM"),
             rommlib.PATCH_BAD: _("What RomM sent isn't the patch it lists: nothing was changed"),
         }
+        if how == rommlib.PATCH_CAME:
+            return self.say_patch_came(os.path.basename(path or ""))
         if how == rommlib.PATCH_THEIRS:
             return app.toast(_("A patch the app didn't put there is beside this game (%s): nothing was changed")
                              % os.path.basename(path or ""))
@@ -1031,11 +1044,12 @@ class GameScreen(Screen):
             box.append((_("Bring my save from RomM"), _("This box has none for it · nothing is replaced"), self.bring_save))
         patches = rommlib.romm_patches(self.known()) if installed and self.box_facts().get("patch") else []
         if patches:
-            on = self.patch_on()
+            on, came = self.patch_on(), self.patch_came()
             # i18n: a game's Actions: the patches (rom hacks, translations, fixes) RomM keeps for it
-            box.append((_("Patches"), _("On: %s") % on if on else
+            box.append((_("Patches"), _("On: %s") % (on or came) if on or came else
                         _n("{n:,} in RomM · none on", "{n:,} in RomM · none on", len(patches)).format(n=len(patches)),
-                        lambda: self.open_patches(patches)))
+                        # (the one it came with is the game's own file: no other goes beside it)
+                        self.say_patch_came if came and not on else lambda: self.open_patches(patches)))
         if installed:
             m = ManageMenu(app, rom, then=self.then, plan=plan)
             play = m.plan["play"][0]                   # the menu's own Play now: the page's verb has it
