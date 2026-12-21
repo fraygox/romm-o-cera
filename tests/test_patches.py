@@ -1330,3 +1330,176 @@ def test_the_delete_row_and_its_question_count_the_app_s_patch(rb, app, box, fol
     app.modal.on_ok()
     nes = os.path.join(rommlib.ROMS_ROOT, "nes")
     assert not os.path.isdir(nes) or os.listdir(nes) == []
+
+
+# ---- a drive that numbers its files anew (exFAT and FAT: seen on Batocera 44 after a restart)
+
+@pytest.fixture
+def drive(box, monkeypatch):
+    """The box's drive as exfat-fuse was seen to answer: a file's modification time in whole
+    seconds from the moment it's written, and another inode number for it after each restart
+    (drive.restart()). drive.renumbers: what the mount table says of it (False: a drive taken to
+    keep its numbers, whatever it then does)."""
+    real = os.lstat
+
+    class Drive:
+        boots, renumbers, kept = 0, True, ()
+
+        def restart(self, kept=()):
+            """(kept: files that have their numbers still)"""
+            self.boots, self.kept = self.boots + 1, kept
+
+    d = Drive()
+
+    class Told:
+        def __init__(self, p, st):
+            self._st = st
+            self.st_ino = st.st_ino + (0 if p in d.kept else 1000 * d.boots)
+            self.st_mtime_ns = st.st_mtime_ns // 10**9 * 10**9
+
+        def __getattr__(self, name):
+            return getattr(self._st, name)
+
+    monkeypatch.setattr(os, "lstat", lambda p, *a, **k: Told(p, real(p, *a, **k)))
+    monkeypatch.setattr(rommlib, "renumbers_files", lambda path: d.renumbers)
+    return d
+
+
+def _stage_left():
+    stage = rommlib.patch_stage_dir()
+    return os.listdir(stage) if os.path.isdir(stage) else []
+
+
+def test_on_a_drive_that_renumbers_its_files_the_app_s_patch_is_still_its_own_after_a_restart(box, drive):
+    """On exFAT the patch read as someone else's after a restart: it couldn't be changed or
+    taken off, and stayed behind when the game was deleted."""
+    rom = _game(_file(51, "Bug Fix.ips"), _file(52, "Hard Mode.bps", sub="hack", data=BPS))
+    game = box.put(rom)
+    api = Api(rom)
+    path, how = rommlib.apply_patch(api, box.lib, rom, "nes", _pick(rom, "Bug Fix"))
+    assert how == rommlib.PATCH_ON
+    noted = list(box.lib.snapshot()["5"]["patch"]["sig"])
+    drive.restart()
+    assert rommlib.file_sig(path) != noted and rommlib.file_sig(path)[::2] == noted[::2]   # (another number, the rest as noted)
+    st = rommlib.patch_state(box.lib, rom, "nes")
+    assert st["on"] == "Bug Fix" and st["theirs"] is None
+    rec = box.lib.snapshot()["5"]
+    assert rommlib.own_patch(rec) == path and rommlib.patch_files(rec) == [path]
+    # changed for another
+    new, how = rommlib.apply_patch(api, box.lib, rom, "nes", _pick(rom, "Hard Mode"))
+    assert how == rommlib.PATCH_ON and box.beside() == [GAME + ".bps"] and open(new, "rb").read() == BPS
+    drive.restart()
+    assert rommlib.patch_state(box.lib, rom, "nes")["on"] == "Hard Mode"
+    # for one of the very name (the earlier one is told as the app's once it's out from under the name)
+    rom2 = _game(_file(53, "Harder Mode.bps", sub="hack", data=BPS + b"!"))
+    assert rommlib.apply_patch(Api(rom2), box.lib, rom2, "nes", _pick(rom2, "Harder Mode")) == (new, rommlib.PATCH_ON)
+    assert box.beside() == [GAME + ".bps"] and open(new, "rb").read() == BPS + b"!" and _stage_left() == []
+    drive.restart()
+    # taken off
+    assert rommlib.remove_patch(box.lib, rom, "nes") == (new, rommlib.PATCH_OFF)
+    assert box.beside() == [] and "patch" not in box.lib.snapshot()["5"] and _stage_left() == []
+    # and it goes with the game
+    path, _how = rommlib.apply_patch(api, box.lib, rom, "nes", _pick(rom, "Bug Fix"))
+    drive.restart()
+    # (the game itself, by the rule for games, is deleted as one the app can't tell as its download:
+    # after its own question, which lists the files)
+    assert not box.lib.downloaded(rom) and rommlib.patch_files(box.lib.snapshot()["5"]) == [path]
+    theirs = box.lib.their_files(rom, "nes")
+    assert theirs == [game]
+    gone, freed = box.lib.delete_theirs(rom, "nes", theirs, rommlib.pin_files(theirs))
+    assert gone == [game] and freed == len(b"cart") + len(IPS)
+    nes = os.path.join(rommlib.ROMS_ROOT, "nes")
+    assert (not os.path.isdir(nes) or os.listdir(nes) == []) and _stage_left() == []
+    assert "patch" not in (rommlib.Library().snapshot().get("5") or {})
+
+
+def test_a_change_cut_short_before_a_restart_is_cleared_after_it_on_such_a_drive(box, drive, monkeypatch):
+    rom = _game(_file(51, "Bug Fix.ips"), _file(52, "Hard Mode.bps", sub="hack", data=BPS))
+    box.put(rom)
+    api = Api(rom)
+    old, _how = rommlib.apply_patch(api, box.lib, rom, "nes", _pick(rom, "Bug Fix"))
+
+    def cut(*a, **k):
+        raise KeyboardInterrupt
+    with monkeypatch.context() as m:
+        m.setattr(rommlib._patches, "_publish", cut)
+        with pytest.raises(KeyboardInterrupt):
+            rommlib.apply_patch(api, box.lib, rom, "nes", _pick(rom, "Hard Mode"))
+    assert len(_stage_left()) == 1 and "next" in box.lib.snapshot()["5"]["patch"]
+    drive.restart()
+    assert len(rommlib.patch_files(box.lib.snapshot()["5"])) == 2          # the patch and what was staged: both still the app's
+    assert rommlib.remove_patch(box.lib, rom, "nes") == (old, rommlib.PATCH_OFF)
+    assert box.beside() == [] and _stage_left() == [] and "patch" not in box.lib.snapshot()["5"]
+
+
+def test_on_a_drive_that_keeps_its_numbers_a_file_with_another_number_is_not_the_app_s(box, drive):
+    rom = _game(_file(51, "Bug Fix.ips"), _file(52, "Hard Mode.bps", sub="hack", data=BPS))
+    game = box.put(rom)
+    api = Api(rom)
+    drive.renumbers = False
+    path, _how = rommlib.apply_patch(api, box.lib, rom, "nes", _pick(rom, "Bug Fix"))
+    assert rommlib.patch_state(box.lib, rom, "nes")["on"] == "Bug Fix"
+    drive.restart(kept=[game])          # (the same size and time, another number: a copy put in its place)
+    st = rommlib.patch_state(box.lib, rom, "nes")
+    assert st["on"] is None and st["theirs"] == path
+    assert rommlib.own_patch(box.lib.snapshot()["5"]) is None
+    assert rommlib.apply_patch(api, box.lib, rom, "nes", _pick(rom, "Hard Mode")) == (path, rommlib.PATCH_THEIRS)
+    assert rommlib.remove_patch(box.lib, rom, "nes") == (None, rommlib.PATCH_OFF)
+    assert box.lib.take_patches(rid="5") == 0 and box.beside() == [GAME + ".ips"]
+    # nor is the game, with another number, one the app puts a patch beside (as before)
+    os.remove(path)
+    drive.restart()
+    assert not box.lib.downloaded(rom) and rommlib.patch_state(box.lib, rom, "nes") is None
+    assert rommlib.apply_patch(api, box.lib, rom, "nes", _pick(rom, "Hard Mode")) == (None, rommlib.PATCH_NOT)
+
+
+@pytest.mark.parametrize("what", ["size", "time"])
+def test_on_a_drive_that_renumbers_its_files_another_size_or_time_is_not_the_app_s(box, drive, what):
+    rom = _game(_file(51, "Bug Fix.ips"), _file(52, "Hard Mode.bps", sub="hack", data=BPS))
+    box.put(rom)
+    api = Api(rom)
+    path, _how = rommlib.apply_patch(api, box.lib, rom, "nes", _pick(rom, "Bug Fix"))
+    st = os.stat(path)
+    drive.restart()
+    if what == "size":
+        open(path, "ab").write(b"!")
+        os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns))
+    else:
+        os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns + 10**9))
+    state = rommlib.patch_state(box.lib, rom, "nes")
+    assert state["on"] is None and state["theirs"] == path
+    assert rommlib.apply_patch(api, box.lib, rom, "nes", _pick(rom, "Hard Mode")) == (path, rommlib.PATCH_THEIRS)
+    assert rommlib.remove_patch(box.lib, rom, "nes") == (None, rommlib.PATCH_OFF)
+    assert box.lib.take_patches(rid="5") == 0 and box.beside() == [GAME + ".ips"]
+    assert not rommlib.same_patch_file(path, None) and not rommlib.same_patch_file(path, [None, 1, None])
+    # and a game that's another size by now is not one the app puts a patch beside
+    os.remove(path)
+    game = os.path.join(rommlib.ROMS_ROOT, "nes", GAME + ".zip")
+    st = os.stat(game)
+    open(game, "ab").write(b"!")
+    os.utime(game, ns=(st.st_atime_ns, st.st_mtime_ns))
+    assert rommlib.patch_state(box.lib, rom, "nes") is None
+    assert rommlib.apply_patch(api, box.lib, rom, "nes", _pick(rom, "Hard Mode")) == (None, rommlib.PATCH_NOT)
+
+
+def test_which_drives_renumber_their_files_is_read_from_the_mount_table(tmp_path, monkeypatch):
+    """As Batocera 44 lists them: exFAT by exfat-fuse and NTFS by ntfs-3g are both "fuseblk",
+    told apart by the name the drive carries at its start."""
+    exfat, ntfs = tmp_path / "exfat.dev", tmp_path / "ntfs.dev"
+    exfat.write_bytes(b"\xeb\x76\x90EXFAT   " + bytes(64))
+    ntfs.write_bytes(b"\xeb\x52\x90NTFS    " + bytes(64))
+    table = tmp_path / "mountinfo"
+    table.write_text(
+        "1 0 8:1 / / rw,relatime - ext4 /dev/sda1 rw\n"
+        "49 36 7:2 / /drives/vf rw,noatime - vfat /dev/loop2 rw,fmask=0077,iocharset=utf8,flush,errors=remount-ro\n"
+        "52 36 7:5 / /drives/ex rw,noatime - exfat /dev/loop5 rw,fmask=0077,iocharset=utf8,errors=remount-ro\n"
+        "51 36 7:3 / /drives/kx rw,nosuid,nodev,relatime - fuseblk %s rw,user_id=0,group_id=0,default_permissions,allow_other,blksize=4096\n"
+        "50 36 7:4 / /drives/nt rw,nosuid,nodev,noatime - fuseblk %s rw,user_id=0,group_id=0,allow_other,blksize=4096\n"
+        "53 36 7:6 / /drives/gone rw,nosuid,nodev - fuseblk %s rw,user_id=0,group_id=0,allow_other,blksize=4096\n"
+        "54 36 0:50 / /drives/net rw,relatime - nfs4 nas:/games rw\n" % (exfat, ntfs, tmp_path / "none.dev"))
+    real_open = open
+    monkeypatch.setattr("builtins.open", lambda p, *a, **k: real_open(table if p == "/proc/self/mountinfo" else p, *a, **k))
+    got = {m: rommlib.renumbers_files("/drives/%s/roms/nes" % m) for m in ("vf", "ex", "kx", "nt", "gone", "net")}
+    assert got == {"vf": True, "ex": True, "kx": True, "nt": False, "gone": False, "net": False}
+    assert rommlib.renumbers_files("/usr/share") is False
+    assert rommlib.windows_names("/drives/vf/roms") is True and rommlib.windows_names("/drives/nt") is False

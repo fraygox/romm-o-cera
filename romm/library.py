@@ -554,6 +554,26 @@ class OwnedIndex:
         return out
 
 
+def same_patch_file(p, sig):
+    """The file at p is the one sig tells (what file_sig told of it once it was written whole),
+    for the patches the app puts beside games and for nothing else (romm/patches.py): the one
+    rule every test of a patch as the app's own goes by, the file beside the game, the one its
+    bytes were staged in and one moved aside alike. Its size, inode and modification time, as for
+    a game's files; on a drive that numbers its files anew over time (core.renumbers_files: FAT
+    and exFAT, where the number read after a restart is another, and another file may have the
+    old one) its size and modification time alone, which read the same there before and after a
+    restart. OSError when nothing is at p."""
+    now = file_sig(p)
+    try:
+        sig = list(sig)
+    except TypeError:
+        return False
+    if now == sig:
+        return True
+    return len(sig) == 3 and None not in now and type(sig[0]) is int and type(sig[2]) is int \
+        and now[0] == sig[0] and now[2] == sig[2] and _core.renumbers_files(os.path.dirname(p))
+
+
 def patch_stage_dir():
     """The app's own folder a patch's bytes are written in before the file gets its game's name
     (romm/patches.py): in the app's data, so on a box that keeps its games on the same drive
@@ -570,7 +590,7 @@ def noted_file(rec, note, key="path"):
     one (a system's folder; staged: there or the app's own patch_stage_dir)."""
     try:
         p = os.path.normpath(note[key])
-        if file_sig(p) != list(note["sig"]):
+        if not same_patch_file(p, note["sig"]):
             return None
     except (OSError, TypeError, KeyError, ValueError):
         return None
@@ -659,8 +679,8 @@ def take_own(path, sig):
             if e.errno != errno.EXDEV or folder == os.path.dirname(path):
                 raise
     try:
-        mine = file_sig(aside) == list(sig)
-    except (OSError, TypeError):
+        mine = same_patch_file(aside, sig)
+    except OSError:
         mine = False
     if mine:
         return aside

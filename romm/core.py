@@ -661,16 +661,16 @@ def portable_name(name):
     return name or "unnamed"
 
 
-def windows_names(path):
-    """True when the drive path is on refuses the characters Windows refuses in file names
-    (an exFAT or FAT32 drive, or one mounted with windows_names). Read from the mount table."""
+def _mount_of(path):
+    """The mount path is on, from the mount table: (its filesystem type, its options, the device
+    it's of). None when the table can't be read or names none."""
     try:
         real = os.path.realpath(path)
         with open("/proc/self/mountinfo", encoding="utf-8", errors="surrogateescape") as f:
             lines = f.read().splitlines()
     except OSError:
-        return False
-    best, kind = "", False
+        return None
+    best, got = "", None
     for line in lines:
         left, _, right = line.partition(" - ")
         parts, rest = left.split(), right.split()
@@ -679,8 +679,37 @@ def windows_names(path):
         mnt = parts[4].replace("\\040", " ")
         if (real == mnt or real.startswith(mnt.rstrip("/") + "/")) and len(mnt) >= len(best):
             best = mnt
-            kind = rest[0] in _FAT_TYPES or "windows_names" in (parts[5] + "," + rest[2]).split(",")
-    return kind
+            got = rest[0], (parts[5] + "," + rest[2]).split(","), rest[1].replace("\\040", " ")
+    return got
+
+
+def windows_names(path):
+    """True when the drive path is on refuses the characters Windows refuses in file names
+    (an exFAT or FAT32 drive, or one mounted with windows_names). Read from the mount table."""
+    got = _mount_of(path)
+    return bool(got) and (got[0] in _FAT_TYPES or "windows_names" in got[1])
+
+
+def renumbers_files(path):
+    """True when the drive path is on gives a file another inode number over time (seen on
+    Batocera 44: after the kernel drops its caches and after every mount), so that a number
+    read once tells nothing later: FAT and exFAT by the kernel's drivers, and exFAT by
+    exfat-fuse, as Batocera mounts it. That one is "fuseblk" in the mount table, as NTFS by
+    ntfs-3g is, whose numbers stay: the two are told apart by the name the drive itself carries
+    at its start. False for any other drive, and whenever it can't be told."""
+    got = _mount_of(path)
+    if not got:
+        return False
+    kind = got[0]
+    if kind in _FAT_TYPES or kind in ("fuse.exfat", "fuseblk.exfat", "fuse.exfat-fuse", "fuseblk.exfat-fuse"):
+        return True
+    if kind != "fuseblk":
+        return False
+    try:
+        with open(got[2], "rb") as f:
+            return f.read(11)[3:] == b"EXFAT   "
+    except OSError:
+        return False
 
 
 def write_png(data, dest):

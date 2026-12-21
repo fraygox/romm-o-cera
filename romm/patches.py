@@ -110,11 +110,16 @@ def _patch_target(library, rom, system):
     would be applied: one cart of a PATCH_SYSTEMS system, as it is or in an archive, on a box
     that starts the system with the core it was checked with. None otherwise."""
     if system not in PATCH_SYSTEMS or not isinstance(rom.get("id"), int) or rom["id"] <= 0 \
-            or library.group_for(rom["id"]) or not library.downloaded(rom):
+            or library.group_for(rom["id"]):
         return None
+    mine = library.downloaded(rom)
+    if not mine and not _game_as_recorded(library, rom):
+        return None                                  # (before the box's systems are read for a game that isn't the app's)
     path = _library.play_target(library, rom, system)[0]
     emulator, core, exts = PATCH_SYSTEMS[system]
     if not path or not os.path.isfile(path) or os.path.splitext(path)[1].lower() not in exts + _ARCHIVES:
+        return None
+    if not mine and not _game_as_recorded(library, rom, path):
         return None
     # (asked for every page of a game on the box: nothing logged)
     return None if _saves.emulator_elsewhere(system, emulator, core, os.path.basename(path)) else path
@@ -122,6 +127,24 @@ def _patch_target(library, rom, system):
 
 def _noted_patch(library, rom):
     return (library.snapshot().get(str(rom.get("id"))) or {}).get("patch")
+
+
+def _game_as_recorded(library, rom, path=None):
+    """The file path (None: any file) of a game's record is still the one the app downloaded, by
+    the rule its patch is told by (library.same_patch_file): on a drive that numbers its files
+    anew, where no game reads as the app's download after a restart (Library.downloaded), a game
+    it did download keeps its patches. Only whether a patch may lie beside the game hangs on it:
+    what the app may delete or replace of the game itself doesn't."""
+    files = (library.snapshot().get(str(rom.get("id"))) or {}).get("files")
+    if not isinstance(files, dict):
+        return False
+    for p, sig in files.items():
+        try:
+            if (path is None or os.path.normpath(p) == os.path.normpath(path)) and _library.same_patch_file(p, sig):
+                return True
+        except (OSError, TypeError):
+            pass
+    return False
 
 
 def patch_state(library, rom, system):
@@ -205,8 +228,8 @@ def _swap_in(tmp, dest, sig):
         return "rename"
     if got:
         try:
-            mine = _library.file_sig(tmp) == list(sig)
-        except (OSError, TypeError):
+            mine = _library.same_patch_file(tmp, sig)
+        except OSError:
             mine = False
         if not mine:
             _core.exchange_files(tmp, dest)
