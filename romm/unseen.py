@@ -399,6 +399,8 @@ def delete_unseen(finding, library=None, files=None, pins=None):
         except OSError as e:
             raise _core.RommError(_i18n.tr("Couldn't delete %(file)s (%(why)s)") % {"file": os.path.basename(p), "why": e.strerror or e}) from None
         freed += size
+    if library is not None:
+        freed += library.take_patches(paths)      # a patch the app put beside one of them goes with it
     for d in sorted({os.path.dirname(p) for p in paths}, key=len, reverse=True):
         while _core._inside(d, sysdir) and os.path.isdir(d) and not os.listdir(d):
             os.rmdir(d)

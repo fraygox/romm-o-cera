@@ -322,3 +322,109 @@ def test_no_patches_row_without_patches_or_off_the_box(rb, app, box):
     bare = _game(_file(53, "Readme.txt"), rid=6)              # on the box, RomM has no patch for it
     box.put(bare, name="Other (World).zip")
     assert "Patches" not in _entries(app, _patch_page(rb, app, box, bare))
+
+
+# -- the app's patch goes with its game, whichever way the game goes ---------------------------
+
+def _folder_game(box, rom):
+    folder = os.path.join(rommlib.ROMS_ROOT, "nes", GAME)
+    cart = os.path.join(folder, GAME + ".nes")
+    os.makedirs(folder)
+    open(cart, "wb").write(b"cart")
+    box.lib.mark(rom, "nes", [folder], files=[cart])
+    return folder, cart
+
+
+def test_free_up_space_takes_the_app_s_patch_with_the_game(box):
+    rom = _game(_file(51, "Bug Fix.ips"))
+    game = box.put(rom)
+    rommlib.apply_patch(Api(rom), box.lib, rom, "nes", _pick(rom, "Bug Fix"))
+    gone, freed = rommlib.delete_game("nes", game, box.lib, pins=rommlib.pin_files([game]), extras=True)
+    assert gone == [game] and freed == len(b"cart") + len(IPS)        # counted in what it freed
+    assert box.beside() == [] and box.lib.snapshot() == {}
+    box.put(rom)                                                      # downloaded again: as a game that never had one
+    assert rommlib.patch_state(box.lib, rom, "nes") == {"on": None, "theirs": None, "save": None}
+
+
+def test_free_up_space_takes_a_folder_game_and_its_patch_whole(box):
+    rom = _game(_file(51, "Bug Fix.ips"))
+    folder, cart = _folder_game(box, rom)
+    rommlib.apply_patch(Api(rom), box.lib, rom, "nes", _pick(rom, "Bug Fix"))
+    gone, freed = rommlib.delete_game("nes", cart, box.lib, pins=rommlib.pin_files([cart]), extras=True)
+    assert gone == [cart] and freed == len(b"cart") + len(IPS)
+    assert not os.path.exists(folder) and box.lib.snapshot() == {} and not box.lib.is_installed(rom, "nes")
+
+
+@pytest.mark.parametrize("how", ["theirs", "changed"])
+def test_free_up_space_leaves_a_patch_that_is_not_the_app_s(box, how):
+    rom = _game(_file(51, "Bug Fix.ips"))
+    game = box.put(rom)
+    path = os.path.splitext(game)[0] + ".ips"
+    if how == "changed":
+        rommlib.apply_patch(Api(rom), box.lib, rom, "nes", _pick(rom, "Bug Fix"))
+        os.remove(path)
+    open(path, "wb").write(b"PATCH" + b"the owner's own" + b"EOF")
+    rommlib.delete_game("nes", game, box.lib, pins=rommlib.pin_files([game]), extras=True)
+    assert box.beside() == [GAME + ".ips"] and box.lib.snapshot() == {}
+
+
+def test_a_game_downloaded_again_under_another_name_loses_the_old_name_s_patch(box):
+    """The old copy goes as the new one lands (Downloader._replace_old): its patch, named after
+    the old file, would be applied to whatever is next put there under that name."""
+    import types
+    rom = _game(_file(51, "Bug Fix.ips"))
+    old = box.put(rom)
+    rommlib.apply_patch(Api(rom), box.lib, rom, "nes", _pick(rom, "Bug Fix"))
+    new = os.path.join(os.path.dirname(old), "Lorem Kart (World) (Rev 1).zip")
+    open(new, "wb").write(b"cart 2")
+    d = rommlib.Downloader.__new__(rommlib.Downloader)
+    d.library, d.es = box.lib, {"nes": {".nes", ".zip"}}
+    d._replace_old(types.SimpleNamespace(system="nes", replace=[old], rom=rom, group=None), [new])
+    box.lib.mark(rom, "nes", [new])
+    assert box.beside() == [] and "patch" not in box.lib.snapshot()["5"]
+    assert rommlib.patch_state(box.lib, rom, "nes") == {"on": None, "theirs": None, "save": None}
+
+
+def test_a_record_written_anew_for_another_file_does_not_keep_the_old_file_s_patch(box):
+    rom = _game(_file(51, "Bug Fix.ips"))
+    old = box.put(rom)
+    path, _how = rommlib.apply_patch(Api(rom), box.lib, rom, "nes", _pick(rom, "Bug Fix"))
+    box.put(rom, name="Lorem Kart (World) (Rev 1).zip")               # (the old file still there: nothing replaced it)
+    assert not os.path.exists(path) and "patch" not in box.lib.snapshot()["5"] and os.path.exists(old)
+
+
+def test_a_record_that_goes_takes_its_patch_whoever_dropped_it(box):
+    """The last line of defence: no way of forgetting a game leaves the app's patch behind with
+    nothing recording it."""
+    rom = _game(_file(51, "Bug Fix.ips"))
+    game = box.put(rom)
+    path, _how = rommlib.apply_patch(Api(rom), box.lib, rom, "nes", _pick(rom, "Bug Fix"))
+    os.remove(game)
+    box.lib.update(lambda inst: inst.pop("5"))
+    assert not os.path.exists(path)
+
+
+def test_a_patch_left_by_a_delete_that_was_cut_short_is_not_put_on_the_next_game_of_that_name(box):
+    """The game's file went and the box lost power before its record did: another game that
+    lands under the same name isn't played with the first one's patch."""
+    rom = _game(_file(51, "Bug Fix.ips"))
+    game = box.put(rom)
+    path, _how = rommlib.apply_patch(Api(rom), box.lib, rom, "nes", _pick(rom, "Bug Fix"))
+    os.remove(game)
+    other = _game(_file(61, "Other Fix.ips"), rid=9)
+    box.put(other)
+    assert not os.path.exists(path) and "patch" not in box.lib.snapshot().get("5", {})
+    assert rommlib.patch_state(box.lib, other, "nes") == {"on": None, "theirs": None, "save": None}
+
+
+def test_deleting_a_copy_the_owner_changed_takes_the_app_s_patch_too(box):
+    rom = _game(_file(51, "Bug Fix.ips"))
+    game = box.put(rom)
+    path, _how = rommlib.apply_patch(Api(rom), box.lib, rom, "nes", _pick(rom, "Bug Fix"))
+    os.remove(game)
+    open(game, "wb").write(b"the owner's own copy")                   # no longer the file the app wrote
+    files = box.lib.their_files(rom, "nes")
+    assert files == [game]
+    gone, freed = box.lib.delete_theirs(rom, "nes", files, rommlib.pin_files(files))
+    assert gone == [game] and not os.path.exists(path) and box.beside() == []
+    assert "patch" not in box.lib.snapshot().get("5", {})

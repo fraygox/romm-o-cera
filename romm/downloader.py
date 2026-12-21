@@ -2543,6 +2543,7 @@ class Downloader:
                                            " (not all: %s left)" % files[len(gone):]))
             if gone:
                 done = {os.path.normpath(p) for p in gone}
+                self.library.take_patches(gone)      # the app's patch named after the old copy goes with it
 
                 def drop(inst):
                     for rid, rec in list(inst.items()):

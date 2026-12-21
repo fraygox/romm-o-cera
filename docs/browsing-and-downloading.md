@@ -437,7 +437,9 @@ second copy of the game.
   core set in EmulationStation for the system, a folder or the game, Patches
   isn't offered.
 - The patch file is the app's own: deleting the game from the box deletes it
-  too, and EmulationStation never lists it. A patch you put beside the game
+  too (from its page, from Free up space, or when a copy downloaded again
+  under another file name replaces it), and EmulationStation never lists it.
+  A patch you put beside the game
   yourself is never replaced or removed: while one is there, the app puts none
   and says so.
 - With an `.ips` and a `.bps` beside the same game, RetroArch applies only

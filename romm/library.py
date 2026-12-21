@@ -564,6 +564,29 @@ def own_patch(rec):
         return None
 
 
+def _take_own_patch(rec):
+    """Delete the patch the app put beside a record's game (own_patch: only while it's still the
+    file it wrote; the owner's own, or one they changed, stays), then the folders inside
+    roms/<system> that leaves empty. Bytes freed (0: none, not the app's now, or it won't go)."""
+    patch = own_patch(rec)
+    sysdir = os.path.join(_core.ROMS_ROOT, str(rec.get("system") or "")) if patch else ""
+    if not patch or not rec.get("system") or not _core._inside(patch, sysdir):
+        return 0
+    try:
+        size = os.path.getsize(patch)
+        os.remove(patch)
+    except OSError as e:
+        _core.log("patch %s stays (%r)" % (patch, e))
+        return 0
+    _core.log("patch %s went with its game" % patch)
+    d = os.path.dirname(patch)
+    with contextlib.suppress(OSError):
+        while _core._inside(d, sysdir) and not os.listdir(d):
+            os.rmdir(d)
+            d = os.path.dirname(d)
+    return size
+
+
 class NotDownloadedHere(_core.RommError):
     """A game found on the box by its name, not downloaded by the app: never deleted,
     replaced or overwritten by it (it may be another game, a hack, the owner's own copy)."""
@@ -1147,6 +1170,12 @@ class Library:
                 except BaseException:
                     self._sig = self._fps = None      # not on disk: read it again next time
                     raise
+            for k in dels:
+                # a record that went, whoever dropped it: the patch the app put beside its game
+                # would be left with nothing recording it (and applied to the next game of that
+                # name). Those that delete a game take it first (take_patches); this is the net
+                if isinstance(before.get(k), dict) and "patch" in before[k]:
+                    _take_own_patch(before[k])
             return out
 
     def _fresh(self):
@@ -1315,6 +1344,35 @@ class Library:
         """their_files() of a game found on the box by its name (not the app's download)."""
         return their_files(self.paths_for(rom, system), system, self.owned())
 
+    def take_patches(self, gone=(), rid=None):
+        """The one place a game's delete or replacement takes the app's own patch with it
+        (romm/patches.py; own_patch: only while it's the file the app wrote, like the game's
+        recorded files, so nothing of the owner's): the patch of the record rid, and of every
+        record whose patch lay beside one of gone (game files just deleted: the same name with
+        another ending). Its note leaves the record, and a folder it was the last file of goes.
+        Called by everything that deletes a game's files (uninstall, es.delete_game,
+        delete_theirs, unseen.delete_unseen, the Downloader's replacing of an old copy); a
+        record dropped any other way loses its patch in update(). Bytes freed."""
+        stems = {os.path.splitext(os.path.normpath(g))[0] for g in gone if not os.path.lexists(g)}
+        freed, took = 0, []
+        for k, rec in self.snapshot().items():
+            if not isinstance(rec, dict) or "patch" not in rec or not (k == rid or stems):
+                continue
+            patch = own_patch(rec)
+            if patch and (k == rid or os.path.splitext(patch)[0] in stems):
+                freed += _take_own_patch(rec)
+                took.append(k)
+        if took:
+            def forget(inst):
+                for k in took:
+                    if dict.__contains__(inst, k) and "patch" in inst[k] and not own_patch(inst[k]):
+                        del inst[k]["patch"]
+            try:
+                self.update(forget)
+            except (LibraryUnreadable, OSError) as e:      # (a note of a file that's gone: read as none)
+                _core.log("patch notes of %s not dropped: %r" % (took, e))
+        return freed
+
     def delete_theirs(self, rom, system, files, pins=None):
         """Delete a game put on the box another way: exactly files (what its confirm listed,
         their_files), never more, and only those still as they were when it opened (pins:
@@ -1330,6 +1388,7 @@ class Library:
                 _core.log("DELETE %s: kept %s: changed since the confirm" % (rom.get("name"), kept))
             files = [f for f in files if f not in kept]
         gone, freed, failed = remove_their_files(files, system)
+        freed += self.take_patches(gone)         # the app's own patch of the copy that went
         _core.log("DELETE (not downloaded here) %s: %s (%s)%s" % (rom.get("name") or rom.get("fs_name"), gone,
                                                                  _core.human_size(freed),
                                                                  " FAILED %r" % failed if failed else ""))
@@ -1436,11 +1495,28 @@ class Library:
             was = inst.get(str(rom["id"]))
             if isinstance(was, dict) and was.get("save"):
                 rec["save"] = was["save"]          # the save that came from RomM with it (romm/saves.py) stays noted
+            del stale[:]
+            beside = {os.path.splitext(os.path.normpath(p))[0] for p in list(rec["files"]) + rec["paths"]}
             if own_patch(was):
-                rec["patch"] = was["patch"]        # the patch the app put beside it (romm/patches.py) stays its own
+                # the patch the app put beside it (romm/patches.py) stays its own while it's beside
+                # the game as it's named now; one named after a file this record no longer holds goes
+                if os.path.splitext(own_patch(was))[0] in beside:
+                    rec["patch"] = was["patch"]
+                else:
+                    stale.append(dict(was))
+            for oid, other in list(inst.peek()):
+                # the patch of a game whose file went without its record (a delete cut short), where
+                # this game's file is now: never played with another game's patch
+                if oid != str(rom["id"]) and isinstance(other, dict) and "patch" in other \
+                        and os.path.splitext(own_patch(other) or "")[0] in beside and owned_files(other) == set():
+                    stale.append(dict(other))
+                    del inst[oid]["patch"]
             inst[str(rom["id"])] = rec
+        stale = []
         try:
             self.update(put)
+            for old in stale:
+                _take_own_patch(old)
         finally:
             self.rescan(system)
 
@@ -1692,14 +1768,8 @@ class Library:
         paths = [p for p in paths if p not in shared]
         if not paths:                            # (all in it is the other game's, or nothing says it's this one's)
             raise NotDownloadedHere(_i18n.trv(NOT_OURS) % (rom.get("name") or rom.get("fs_name")))
-        patch = own_patch(rec)                   # the patch the app put beside it goes with it
-        if patch and _core._inside(patch, sysdir):
-            try:
-                size = os.path.getsize(patch)
-                os.remove(patch)
-                freed += size
-            except OSError as e:
-                _core.log("uninstall: its patch %s stays (%r)" % (patch, e))
+        if own_patch(rec):
+            freed += self.take_patches(rid=str(rom["id"]))   # the patch the app put beside it goes with it
         for p in paths:
             size = _core.freed_size(p)
             try:
