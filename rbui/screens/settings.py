@@ -795,7 +795,7 @@ class SettingsScreen(Screen):
         def done(ver):
             # on_exit starts no helpers: all of it resumes when it's back. Once the app has closed, its
             # own process becomes the new version (rommbrowser.pygame: startup.restart_in_place)
-            app.updated = ver
+            app.updated = ver or "?"                # (its version couldn't be read: swapped all the same)
             app._quit()
 
         def err(e):

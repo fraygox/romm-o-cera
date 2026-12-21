@@ -146,6 +146,13 @@ def test_going_back_closes_too(app, rb, monkeypatch):
     assert app.updated == "0.9.0"                     # the same restart in place as an update
 
 
+def test_a_version_that_cannot_be_read_restarts_all_the_same(app, rb, monkeypatch):
+    monkeypatch.setattr(rommlib, "stop_helpers", list)
+    st = _settings(app, rb)
+    st._swap(None, lambda: None)                      # swapped, but its version couldn't be read
+    assert app.running is False and app.updated       # what the entry point restarts on
+
+
 @pytest.fixture
 def es(isolated, monkeypatch):
     """A fake ES (not the fake_es fixture: that one makes time.sleep a no-op)."""
