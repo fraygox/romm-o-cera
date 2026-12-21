@@ -235,12 +235,19 @@ def walkthrough_lines(raw, cols=WALKTHROUGH_COLS):
         blank = 0
         pad = ln[:len(ln) - len(ln.lstrip())]
         pad = pad if len(pad) < cols // 2 else ""
-        while len(ln) > cols:
-            cut = ln.rfind(" ", len(pad) + 1, cols + 1)
+        # what's left of the line is pre + ln[pos:]: only each piece is copied, never the rest
+        # of the line again (a guide of one 4 MiB line took seconds that way)
+        pos, pre, n = 0, "", len(ln)
+        while len(pre) + n - pos > cols:
+            head = pre + ln[pos:pos + cols + 1 - len(pre)]
+            cut = head.rfind(" ", len(pad) + 1, cols + 1)
             cut = cut if cut > len(pad) else cols
-            out.append(ln[:cut].rstrip())
-            ln = pad + ln[cut:].lstrip()
-        out.append(ln)
+            out.append(head[:cut].rstrip())
+            pos += cut - len(pre)
+            while pos < n and ln[pos].isspace():
+                pos += 1
+            pre = pad
+        out.append(pre + ln[pos:] if pos else ln)
     while out and not out[-1]:
         out.pop()
     return out

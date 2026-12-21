@@ -103,3 +103,49 @@ def test_several_walkthroughs_are_offered_by_name_and_a_failure_is_said(rb, app,
     assert rommlib.reader_place(scr.key) == 0
     page2 = _page(rb, app, _rom(2))                                           # a game with none: no row
     assert "Read walkthrough" not in _entries(app, page2)
+
+
+def _old_lines(raw, cols=80):
+    """walkthrough_lines' wrapping as it was (the rest of the line copied at each cut)."""
+    raw = raw.decode("utf-8")
+    out, blank = [], 0
+    for ln in raw.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        ln = "".join(ch for ch in ln.expandtabs(8) if ch >= " " and ch != "\x7f").rstrip()
+        if not ln:
+            blank += 1
+            if blank <= 2 and out:
+                out.append("")
+            continue
+        blank = 0
+        pad = ln[:len(ln) - len(ln.lstrip())]
+        pad = pad if len(pad) < cols // 2 else ""
+        while len(ln) > cols:
+            cut = ln.rfind(" ", len(pad) + 1, cols + 1)
+            cut = cut if cut > len(pad) else cols
+            out.append(ln[:cut].rstrip())
+            ln = pad + ln[cut:].lstrip()
+        out.append(ln)
+    while out and not out[-1]:
+        out.pop()
+    return out
+
+
+def test_wrapping_gives_the_same_lines_as_before_for_any_text():
+    import random
+    rng = random.Random(7)
+    bits = ["a", "word", "x" * 9, " ", "  ", "   ", "\t", "\n", "\n\n\n\n", "|", "{A}", "é", "　", "\xa0", "=" * 50,
+            "y" * 130, " " * 45, " " * 39, "\r\n", "-"]
+    for _ in range(400):
+        text = "".join(rng.choice(bits) for _ in range(rng.randrange(1, 120)))
+        for cols in (80, 40, 7, 2):
+            assert rommlib.walkthrough_lines(text.encode(), cols=cols) == _old_lines(text.encode(), cols), (text, cols)
+
+
+def test_a_guide_of_one_very_long_line_is_ready_at_once():
+    import time
+    raw = (b"lorem ipsum dolor " * 240000)[:rommlib.WALKTHROUGH_MAX]          # one line of about 4 MiB
+    t = time.perf_counter()
+    got = rommlib.walkthrough_lines(raw)
+    assert len(got) > 50000 and all(len(ln) <= 80 for ln in got[:100])
+    assert time.perf_counter() - t < 4                                         # (it took 9 s and more)
+
