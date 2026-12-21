@@ -2239,6 +2239,9 @@ class App:
         self._finish_moves()
         if self.headless or getattr(self, "updated", None):
             return                            # updated: it all carries on when the new version starts
+        if not getattr(self, "play_after", None):     # (Play now's waiter is that net too)
+            # the screen goes back to ES: a net under that for half a minute, where the compositor keeps a log
+            rommlib.watch_es_when_closed(python="/usr/bin/python3" if os.path.exists("/usr/bin/python3") else None)
         if rommlib.remote_background(self.cfg):
             self.spawn_helper("rb_watch.py")  # takes the games sent from RomM from here on (one at a time: flock)
         if pending and self.cfg["background_downloads"]:

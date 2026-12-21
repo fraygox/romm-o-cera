@@ -69,6 +69,13 @@ def _fast_polls(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_compositor_log(monkeypatch):
+    """The net under a hand-back to ES reads the compositor's log (/var/log/labwc.log): a machine
+    running the tests may have one. Tests stand on a box without it unless they make one (test_es_net.py)."""
+    monkeypatch.setattr(rommlib, "COMPOSITOR_LOG", "/nonexistent/labwc.log")
+
+
+@pytest.fixture(autouse=True)
 def _a_box_with_chdman(monkeypatch):
     """Batocera ships chdman; the test image doesn't. Tests stand on a box that has it unless
     they say otherwise (test_chdman_missing.py)."""

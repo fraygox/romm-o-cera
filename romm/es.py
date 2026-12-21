@@ -527,12 +527,114 @@ def es_messagebox(msg):
 # must first have been idle for a few seconds, answering each time. It eases that race; it can't
 # fix ES or the driver. Without `system` (the app reopening itself after an update) the waiter
 # also checks that something did start, and says so in ES when nothing did.
+#
+# The net under that hand-back. When ES does lose that race, the compositor drops its window and
+# says so in its log: "error in client communication (pid N)", N being ES. ES itself stays alive
+# and its HTTP port goes on answering, with nothing on screen. So for NET seconds from the moment
+# the app is gone the waiter also reads what the compositor's log (COMPOSITOR_LOG) gained since
+# the waiter started, and on that very line for the running emulationstation's pid, with no game
+# running, it restarts ES (batocera-es-swissknife --restart, when the box has it), waits until ES
+# answers again, lets it settle and goes on with its launch (again, when it had been posted). It
+# says what it did in the app's log. Never on a guess: no such log (X11, Batocera 43.1), another
+# pid, a line from before, a game running or an ES that doesn't answer all leave everything alone.
+# With no path (watch_es_when_closed: a plain Exit) the waiter is only that net.
 _LAUNCHER = r"""
-import json, os, sys, time, urllib.parse, urllib.request
+import json, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request
 es, path, system, name, wait = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], float(sys.argv[5])
 lock, queue = (sys.argv[6], sys.argv[7]) if len(sys.argv) > 7 else ("", "")
+applog, complog = (sys.argv[8], sys.argv[9]) if len(sys.argv) > 9 else ("", "")
 pace = float(os.environ.get("ROMM_BROWSER_LAUNCH_PACE") or 1)   # tests: the same waits, shorter
 SETTLE = 4
+NET = 30                              # s after the app is gone in which a dropped ES window is acted on
+DROPPED = re.compile(rb"error in client communication \(pid (\d+)\)")
+def logged():
+    try:
+        return os.path.getsize(complog) if complog else -1
+    except OSError:
+        return -1
+mark = logged()                       # only what the compositor logs from here on counts (-1: no log, no net)
+gone = None                           # when the app was seen gone
+def note(msg):
+    try:
+        fd = os.open(applog, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
+        try:
+            os.write(fd, (time.strftime("%Y-%m-%d %H:%M:%S ") + msg + "\n").encode("utf-8", "backslashreplace"))
+        finally:
+            os.close(fd)
+    except OSError:
+        pass
+def es_pids():
+    found = set()
+    for d in os.listdir("/proc"):
+        if d.isdigit():
+            try:
+                with open("/proc/" + d + "/cmdline", "rb") as f:
+                    if os.path.basename(f.read().split(b"\0")[0]) == b"emulationstation":
+                        found.add(int(d))
+            except OSError:
+                pass
+    return found
+def dropped():
+    global mark
+    size = logged()
+    if size < mark:                   # the log was started over: only what comes after this look
+        mark = size
+    if mark < 0 or size == mark:
+        return 0
+    try:
+        with open(complog, "rb") as f:
+            f.seek(mark)
+            new = f.read(size - mark)
+    except OSError:
+        return 0
+    new = new[:new.rfind(b"\n") + 1]  # whole lines; the rest next time
+    mark += len(new)
+    pids = set(int(n) for n in DROPPED.findall(new))
+    return next(iter(pids & es_pids()), 0) if pids else 0
+def net():
+    global mark
+    if mark < 0 or gone is None or time.time() - gone > NET * pace:
+        return False
+    pid = dropped()
+    if not pid:
+        return False
+    mark = -1                         # once
+    said = "EmulationStation's window was dropped when the app closed (the compositor's log: error in client communication, pid %d)" % pid
+    if running() != "":
+        note("ES NET %s; a game is running or EmulationStation doesn't answer: left alone" % said)
+        return False
+    tool = shutil.which("batocera-es-swissknife")
+    if not tool:
+        note("ES NET %s; no batocera-es-swissknife here: left alone" % said)
+        return False
+    note("ES NET %s: restarting EmulationStation" % said)
+    try:
+        subprocess.run([tool, "--restart"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, timeout=60)
+    except Exception as e:
+        note("ES NET the restart failed: %r" % e)
+        return False
+    end = time.time() + 120 * pace
+    while time.time() < end:
+        time.sleep(1 * pace)
+        if pid not in es_pids() and running() is not None:
+            note("ES NET EmulationStation is back and answering")
+            return True
+    note("ES NET EmulationStation didn't answer again within 2 minutes")
+    sys.exit()
+def nap(s):
+    time.sleep(s * pace)
+    if net():
+        settle()
+def settle():                         # ES back in its menus, and settled there: idle on SETTLE looks
+    end = time.time() + 90            # a second apart, each answered at once
+    calm = 0
+    while calm < SETTLE:
+        if time.time() >= end:
+            sys.exit()
+        nap(1)
+        t = time.time()
+        calm = calm + 1 if running() == "" and time.time() - t < 1 else 0
 def get(p, timeout=10):
     with urllib.request.urlopen(es + p, timeout=timeout) as r:
         return r.read()
@@ -576,15 +678,16 @@ def locked():
 def finalizing():
     return bool(queue) and pending() and locked()
 end = time.time() + 90
-while time.time() < end and running() != "":
-    time.sleep(0.3 * pace)
-calm = 0                              # ES back in its menus, and settled there: idle on SETTLE looks
-while calm < SETTLE:                  # a second apart, each answered at once
+while running() != "":
     if time.time() >= end:
         sys.exit()
-    time.sleep(1 * pace)
-    t = time.time()
-    calm = calm + 1 if running() == "" and time.time() - t < 1 else 0
+    time.sleep(0.3 * pace)
+gone = time.time()
+if not path:                          # a plain Exit: only the net
+    while mark >= 0 and time.time() - gone <= NET * pace:
+        nap(1)
+    sys.exit()
+settle()
 if system:
     end = time.time() + wait
     while not listed():
@@ -593,23 +696,31 @@ if system:
         if time.time() >= end:
             say("%s isn't in EmulationStation's list yet: start it from %s once it shows." % (name, system))
             sys.exit()
-        time.sleep(2 * pace)
+        nap(2)
     while finalizing():               # rb_finalize still writing game info: never under a running game
         if running():
             sys.exit()
         if time.time() >= end:
             say("%s is ready: start it from %s." % (name, system))
             sys.exit()
-        time.sleep(1 * pace)
+        nap(1)
     if running():
         sys.exit()
 post("/launch", path)
-if not system:                        # the app itself (after an update): ES answers 200 to a launch it then drops
-    end = time.time() + 20 * pace
-    while time.time() < end:
-        if running():                 # it started (or the player started something)
+# the app itself (after an update): ES answers 200 to a launch it then drops, so look whether it started.
+# Either way the net stays under the launch: a window dropped now means ES never made it
+end = 0 if system else time.time() + 20 * pace
+while time.time() < end or (mark >= 0 and time.time() - gone <= NET * pace):
+    if running():                     # it started (or the player started something)
+        sys.exit()
+    time.sleep(1 * pace)
+    if net():
+        settle()
+        if running():
             sys.exit()
-        time.sleep(1 * pace)
+        post("/launch", path)
+        end = 0 if system else time.time() + 20 * pace
+if not system and not running():
     say("RomM-o-Cera didn't start again by itself: open it from Pygame.")
 """
 
@@ -619,22 +730,34 @@ def finalize_lock_path():
     return os.path.join(_core.DATA_DIR, "finalize.lock")
 
 
+COMPOSITOR_LOG = os.environ.get("ROMM_BROWSER_COMPOSITOR_LOG", "/var/log/labwc.log")   # labwc's (Batocera 44 on Wayland)
+
+
 def launch_when_closed(path, system=None, name=None, wait=600, python=None):
     """Start the waiter that has ES launch `path` once this app has quit.
     system: the game's system, when ES may not list it yet (Play now: the
     waiter waits for the list, then for rb_finalize to finish); name: the
     game's name for the popup if ES never lists it. True when the waiter is
-    running."""
+    running. It is also the net under the hand-back to ES (see _LAUNCHER)."""
     import subprocess
     import sys
     try:
         name = (name or "").encode("utf-8", "replace").decode("utf-8").replace("\0", "")   # a name from RomM: any text
         subprocess.Popen([python or sys.executable, "-c", _LAUNCHER, ES_API, path, system or "", name,
-                          str(wait), finalize_lock_path(), _core.GAMELIST_QUEUE], start_new_session=True,
+                          str(wait), finalize_lock_path(), _core.GAMELIST_QUEUE, _core.LOG_PATH, COMPOSITOR_LOG],
+                         start_new_session=True,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return True
     except (OSError, ValueError):
         return False
+
+
+def watch_es_when_closed(python=None):
+    """A plain exit: the waiter as the net alone (see _LAUNCHER), for the half minute after the
+    app has quit. Nothing is started on a box whose compositor keeps no such log. True when it runs."""
+    if not os.path.exists(COMPOSITOR_LOG):
+        return False
+    return launch_when_closed("", python=python)
 
 
 _XML_BAD = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")

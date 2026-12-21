@@ -133,6 +133,20 @@ Turning something off here doesn't remove what EmulationStation already has.
   moment later (unless you start a game in that moment).
 - **What's new in this version**: this version's release notes from GitHub
   (shown once by themselves after an update).
+
+!!! note "A black screen after the app closes"
+    On some boxes (seen on Batocera 44 with an NVIDIA card) EmulationStation
+    can lose its window at the moment it takes the screen back from the app:
+    the screen stays black, and EmulationStation is still running behind it.
+    For half a minute after the app has closed (Exit, Play now, or an update
+    that had to go through EmulationStation) a small helper reads the
+    compositor's log (`/var/log/labwc.log`). When that log says
+    EmulationStation's window was dropped and no game is running, the helper
+    restarts EmulationStation (`batocera-es-swissknife --restart`) and then
+    starts what was to start (the game for Play now, the app after such an
+    update). It writes what it did to
+    `romm-browser.log` (lines starting `ES NET`). On a box without that log
+    (Batocera 43.1) the helper isn't started.
 - **Go back to the previous version** (only after an update or a `deploy.sh`) swaps the
   version you had back in and restarts the app the same way. The one you leave
   is kept, so this can be undone too. The download queue stays, and the
@@ -348,4 +362,5 @@ environment (they win over `config.json`), and these paths:
 `ROMM_BROWSER_ROMS` (`/userdata/roms`), `ROMM_BROWSER_SAVES`
 (`/userdata/saves`), `ROMM_BROWSER_ES_SYSTEMS` (path to an
 `es_systems.cfg`), `ROMM_BROWSER_ES` (ES API, `http://127.0.0.1:1234`),
+`ROMM_BROWSER_COMPOSITOR_LOG` (the compositor's log, `/var/log/labwc.log`),
 `ROMM_BROWSER_SCALE` (headless render scale).
