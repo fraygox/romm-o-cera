@@ -596,4 +596,5 @@ def test_a_translation_is_still_offered_when_romm_lost_the_game_s_own_file():
     assert not rommlib.gone(got)
     assert sorted(rommlib.gone(v) for v in rommlib.inner_versions(got)) == [False, True]
     whole = dict(folder_game("translation/English v1.0.sfc"), missing_from_fs=True)      # RomM lost the whole game
+    whole["files"][0]["missing_from_fs"] = True                                       # (and says so of its file too)
     assert all(rommlib.gone(v) for v in rommlib.inner_versions(rommlib.present(whole)))

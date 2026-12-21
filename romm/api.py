@@ -758,7 +758,7 @@ def present(rom):
         return cat, "/".join(rel[:-1] if cut is None else rel[:cut])
     extras = {title(f) for f in lost if str(f.get("category")).lower() in ("update", "dlc")}
     if any(str(f.get("category") or "game").lower() == "game" for f in lost):
-        rom = dict(rom, missing_from_fs=True, _lost_file=True)
+        rom = dict(rom, _lost_file=rom.get("missing_from_fs") is not True, missing_from_fs=True)   # (the whole game lost stays that)
     if not extras:
         return rom
     return dict(rom, files=[f for f in files if not (isinstance(f, dict) and title(f) in extras)])
