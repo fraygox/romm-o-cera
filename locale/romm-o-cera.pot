@@ -10823,7 +10823,7 @@ msgstr ""
 msgid "RomM has no file for %s any more (missing from its library)"
 msgstr ""
 
-#: romm/downloader.py romm/remote.py
+#: romm/downloader.py
 msgid "RomM lists no update or DLC for it"
 msgstr ""
 
@@ -11466,6 +11466,10 @@ msgstr ""
 
 #: romm/remote.py
 msgid "RomM has no such game for this box's token"
+msgstr ""
+
+#: romm/remote.py
+msgid "RomM no longer lists a file that was asked for with it"
 msgstr ""
 
 #: romm/remote.py

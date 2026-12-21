@@ -10576,7 +10576,7 @@ msgstr "RomM 没有为这款游戏提供可用的文件名"
 msgid "RomM has no file for %s any more (missing from its library)"
 msgstr "RomM 里已没有 %s 的文件（在其游戏库中缺失）"
 
-#: romm/downloader.py romm/remote.py
+#: romm/downloader.py
 msgid "RomM lists no update or DLC for it"
 msgstr "RomM 里没有它的更新或 DLC"
 
@@ -11215,6 +11215,10 @@ msgstr "RomM 里已没有它的文件（在其游戏库中缺失）"
 #: romm/remote.py
 msgid "RomM has no such game for this box's token"
 msgstr "用本机的令牌在 RomM 里找不到这款游戏"
+
+#: romm/remote.py
+msgid "RomM no longer lists a file that was asked for with it"
+msgstr "RomM 已不再列出随它一起请求的某个文件"
 
 #: romm/remote.py
 msgid "Sent from RomM: %(game)s can't be downloaded. %(why)s"

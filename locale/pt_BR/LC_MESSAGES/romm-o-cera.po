@@ -10827,7 +10827,7 @@ msgstr "O RomM não deu um nome de arquivo utilizável para este jogo"
 msgid "RomM has no file for %s any more (missing from its library)"
 msgstr "O RomM não tem mais arquivo de %s (ausente da biblioteca dele)"
 
-#: romm/downloader.py romm/remote.py
+#: romm/downloader.py
 msgid "RomM lists no update or DLC for it"
 msgstr "O RomM não lista atualização nem DLC dele"
 
@@ -11471,6 +11471,10 @@ msgstr "O RomM não tem mais arquivo dele (ausente da biblioteca)"
 #: romm/remote.py
 msgid "RomM has no such game for this box's token"
 msgstr "O RomM não tem esse jogo para o token deste aparelho"
+
+#: romm/remote.py
+msgid "RomM no longer lists a file that was asked for with it"
+msgstr "O RomM não lista mais um arquivo pedido junto com ele"
 
 #: romm/remote.py
 msgid "Sent from RomM: %(game)s can't be downloaded. %(why)s"
