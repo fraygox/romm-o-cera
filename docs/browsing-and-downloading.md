@@ -794,6 +794,8 @@ It is careful on purpose:
   emulator's games, in another format than Batocera's.
 - A save from another emulator stays in RomM: saves are never converted. So
   does one RomM doesn't name the emulator of.
+- The bytes must be the save RomM lists, by its size and its checksum. A save
+  RomM lists no checksum for is not written.
 - When the box plays the system with another emulator or core than Batocera's
   default (set in EmulationStation for the system, a folder or the game), or
   keeps RetroArch's saves somewhere else, nothing is fetched.

@@ -157,7 +157,8 @@ def test_a_save_that_cant_be_fetched_never_fails_the_download(box, mode):
     assert os.path.isfile(os.path.join(rommlib.ROMS_ROOT, "gba", box.cart["fs_name"]))
 
 
-@pytest.mark.parametrize("lie", [{"content_hash": "0" * 32}, {"file_size_bytes": 5}])
+@pytest.mark.parametrize("lie", [{"content_hash": "0" * 32}, {"file_size_bytes": 5}, {"content_hash": ""},
+                                 {"content_hash": None}, {"content_hash": "not a checksum"}])    # (none to check by: not written)
 def test_bytes_that_arent_the_save_romm_lists_arent_written(box, lie):
     box.add(**lie)
     assert box.restore() is None and not os.path.exists(box.srm)
