@@ -129,8 +129,13 @@ Turning something off here doesn't remove what EmulationStation already has.
   install it, keeping the version you had. Downloads in progress pause and
   carry on when it's back; a disc being compressed stops (its originals stay)
   and starts over. Nothing of the old version keeps running in the
-  background. The app closes, and EmulationStation opens the new version a
-  moment later (unless you start a game in that moment).
+  background. The app closes and starts again as the new version right
+  away, without going back to EmulationStation's menus: for a second or two
+  the screen shows EmulationStation's launch screen. (Should that restart
+  not be possible, the app quits and EmulationStation opens the new version
+  a few seconds later, and says so.) The version doing this is the one you
+  update *from*, so an update from v0.22.0 or older still goes through
+  EmulationStation.
 - **What's new in this version**: this version's release notes from GitHub
   (shown once by themselves after an update).
 

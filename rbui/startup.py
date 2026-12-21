@@ -1,10 +1,14 @@
 """Start-up chores: markers, registering with ES, memory budgets, malloc tuning."""
+import atexit
+import fcntl
 import os
+import sys
 import threading
 import time
 
 import pygame
 import rommlib
+from rommlib import tr as _
 from rbui import APP_DIR, APP_NAME, draw, gpu
 from rbui.theme import H, W
 
@@ -111,3 +115,63 @@ def tame_malloc():
             time.sleep(30)
             malloc_trim(0)
     threading.Thread(target=trim, daemon=True, name="malloc-trim").start()
+
+
+# After an update (or going back) the app starts again as the version now in its folder. It does
+# not quit and have EmulationStation start it: on some boxes (Batocera 44, labwc, NVIDIA:
+# 2026-12-16 and 2026-12-21) ES taking the screen back for those few seconds left it stalled in
+# the driver with its window dropped, a black screen until ES was restarted. So the process ES is
+# waiting on stays: closed down as for any exit, it becomes the new version (exec: the same pid,
+# the command and environment Batocera started it with). ES never sees its game end.
+# The version that does this is the one running when the update is installed.
+THREADS_WAIT = 10              # s given to threads Python would wait for at a normal exit
+
+
+def _close_for_exec():
+    """What a normal exit of the interpreter does and exec doesn't: threads that are waited for,
+    the atexit work (installed.json and the queue folded, a running check stopped), what's
+    written to stdout; and no open file is handed to the new version (locks go with them)."""
+    end = time.monotonic() + THREADS_WAIT
+    for t in threading.enumerate():
+        if t is not threading.current_thread() and not t.daemon:
+            t.join(max(0, end - time.monotonic()))
+    atexit._run_exitfuncs()
+    for f in (sys.stdout, sys.stderr):
+        try:
+            f.flush()
+        except (OSError, ValueError, AttributeError):
+            pass
+    try:
+        fds = [int(n) for n in os.listdir("/proc/self/fd")]
+    except (OSError, ValueError):
+        fds = []
+    for fd in fds:
+        if fd > 2:
+            try:
+                fcntl.fcntl(fd, fcntl.F_SETFD, fcntl.fcntl(fd, fcntl.F_GETFD) | fcntl.FD_CLOEXEC)
+            except OSError:
+                pass
+
+
+def restart_in_place(version, env, cwd=None, argv=None):
+    """The closed app becomes the version now in its folder (see above). Called last, by the
+    entry point: the window is closed and the app's lock let go. env, cwd: as the app was started.
+    It only returns when the restart couldn't be made: then EmulationStation is asked to open the
+    app once this one has quit, as before (rommlib.relaunch_when_closed), and says so."""
+    argv = list(argv or getattr(sys, "orig_argv", None) or [sys.executable] + sys.argv)
+    rommlib.log("UPDATE restarting in place as v%s (pid %d)" % (version, os.getpid()))
+    try:
+        if not sys.executable:
+            raise OSError("no interpreter path")
+        _close_for_exec()
+        if cwd:
+            try:
+                os.chdir(cwd)                       # the app folder was swapped: the new one, by its path
+            except OSError:
+                pass
+        os.execve(sys.executable, argv, env)
+    except OSError as e:
+        rommlib.log("UPDATE no restart in place (%s): EmulationStation is asked to open the app again" % e)
+    back = rommlib.relaunch_when_closed(python="/usr/bin/python3" if os.path.exists("/usr/bin/python3") else None)
+    rommlib.es_notify((_("%(app)s is now v%(version)s. Opening it again…") if back else
+                       _("%(app)s is now v%(version)s. Open it again from Pygame.")) % {"app": APP_NAME, "version": version})

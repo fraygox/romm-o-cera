@@ -1163,8 +1163,8 @@ scrapes, installs, computes RetroAchievements hashes or updates Batocera
 
 **Settings → Updates** checks GitHub, then downloads, verifies and installs a
 new release in place, keeping the previous version for one-step rollback.
-The app closes and opens again by itself on the new version; downloads
-carry on where they were.
+The app closes and starts again by itself as the new version, without
+going back to EmulationStation's menus; downloads carry on where they were.
 The swap is a single step where the drive allows it, so a power cut mid-update
 never leaves the box without the app. **Update channel** picks what it
 offers: *Stable* releases, or *Nightly* builds of the newest changes as they

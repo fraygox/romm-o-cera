@@ -106,18 +106,21 @@ def test_an_update_closes_the_app_and_starts_nothing(app, rb, monkeypatch):
     monkeypatch.setattr(rommlib, "stop_helpers", lambda: calls.append("stop") or [])
     monkeypatch.setattr(rommlib, "es_notify", lambda msg: calls.append(msg))
     monkeypatch.setattr(rommlib, "relaunch_when_closed", lambda **kw: calls.append("relaunch") or True)
+    monkeypatch.setattr(rommlib, "watch_es_when_closed", lambda **kw: calls.append("watch") or True)
     monkeypatch.setattr(app.downloader, "pause_all", lambda: calls.append("pause"))
     spawned = []
     monkeypatch.setattr(app, "spawn_helper", spawned.append)
     st = _settings(app, rb)
     st._swap(lambda: "/staged", lambda staged: calls.append(("install", staged)) or "9.9.9")
-    assert calls[:4] == ["pause", "stop", ("install", "/staged"), "relaunch"]
-    assert "v9.9.9" in calls[4] and "Opening it again" in calls[4]
+    # nothing is asked of EmulationStation: the entry point restarts the app in place (test_restart_in_place.py)
+    assert calls == ["pause", "stop", ("install", "/staged")]
     assert app.running is False and app.updated == "9.9.9"
+    del calls[:]
     app.headless = False                              # on_exit as on the box
     monkeypatch.setattr(rommlib, "conversions_pending", lambda: True)
     app.on_exit()
     assert spawned == []                              # it all carries on when the new version starts
+    assert "watch" not in calls and "relaunch" not in calls
 
 
 def test_a_failed_download_changes_nothing(app, rb, monkeypatch):
@@ -140,6 +143,7 @@ def test_going_back_closes_too(app, rb, monkeypatch):
     st = _settings(app, rb)
     st._swap(None, lambda: calls.append("rollback") or "0.9.0")
     assert calls == ["stop", "rollback"] and app.running is False
+    assert app.updated == "0.9.0"                     # the same restart in place as an update
 
 
 @pytest.fixture

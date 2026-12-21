@@ -754,7 +754,8 @@ class SettingsScreen(Screen):
     def _swap(self, prepare, install):
         """Update (prepare = download and check, while everything still runs)
         or go back, then close: downloads pause (kept in the queue), the
-        background helpers stop, the app folder is swapped and the app quits.
+        background helpers stop, the app folder is swapped and the app closes,
+        to start again as the version now in the folder.
         Nothing of the old version is left running beside the new files."""
         app = self.app
         if getattr(app, "updating", False):
@@ -792,11 +793,10 @@ class SettingsScreen(Screen):
             app.bg(run, done, err)
 
         def done(ver):
+            # on_exit starts no helpers: all of it resumes when it's back. Once the app has closed, its
+            # own process becomes the new version (rommbrowser.pygame: startup.restart_in_place)
             app.updated = ver
-            back = rommlib.relaunch_when_closed(python="/usr/bin/python3" if os.path.exists("/usr/bin/python3") else None)
-            rommlib.es_notify((_("%(app)s is now v%(version)s. Opening it again…") if back else
-                               _("%(app)s is now v%(version)s. Open it again from Pygame.")) % {"app": APP_NAME, "version": ver})
-            app._quit()                             # on_exit starts no helpers: all of it resumes when it's back
+            app._quit()
 
         def err(e):
             app.updating = False

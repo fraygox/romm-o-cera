@@ -10,6 +10,11 @@ the UI in the rbui/ package. This file only sets up and starts it.
 import os
 import sys
 
+START_ENV = dict(os.environ)             # as Batocera started the app: an update starts the new version with the same
+try:
+    START_CWD = os.getcwd()
+except OSError:
+    START_CWD = None
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, APP_DIR)
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
@@ -22,7 +27,7 @@ import pygame  # noqa: E402
 import rommlib  # noqa: E402
 from rbui import APP_NAME  # noqa: E402
 from rbui.app import App  # noqa: E402
-from rbui.startup import fit_memory_budgets, open_display, register_self, tame_malloc  # noqa: E402
+from rbui.startup import fit_memory_budgets, open_display, register_self, restart_in_place, tame_malloc  # noqa: E402
 
 
 # --------------------------------------------------------------------- main
@@ -37,9 +42,11 @@ def main():
                 rommlib.log("start: RomM-o-Cera is running already; this one leaves")
                 print("%s is running already." % APP_NAME)
                 return
-            run()
+            updated = run()
     except OSError:                  # no lock to be had (a full disk): start anyway (Free up space is in here)
-        run()
+        updated = run()
+    if updated:                      # updated or gone back: closed, the lock let go, and now the new version
+        restart_in_place(updated, START_ENV, START_CWD)
 
 
 def run():
@@ -69,6 +76,7 @@ def run():
     finally:
         rommlib.log("exit")
         pygame.quit()
+    return getattr(app, "updated", None)     # the version an update or going back just installed
 
 
 if __name__ == "__main__":

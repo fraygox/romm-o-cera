@@ -166,8 +166,9 @@ GitHub, checks it against the release's SHA256SUMS, confirms every file stays
 inside the app folder and compiles, then swaps it in (in one step where the
 drive allows it, so a power cut can't leave you without the app) and keeps the
 previous version ("Go back to the previous version" appears below Updates).
-The app then closes and opens again on the new version by itself; downloads
-pause for that moment and carry on.
+The app then closes and starts again as the new version by itself, without
+going back to EmulationStation's menus; downloads pause for that moment and
+carry on.
 Re-running the install one-liner works too, and puts back an app folder that
 went missing. Your config, queue and logs are never touched.
 
