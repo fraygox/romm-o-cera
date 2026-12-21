@@ -445,11 +445,13 @@ second copy of the game.
   under another file name replaces it), and EmulationStation never lists it.
   A patch you put beside the game
   yourself is never replaced or removed: while one is there, the app puts none
-  and says so. Like a save, the patch is written whole under a name of the
-  app's own (a hidden `.romm-patch-….tmp` beside the game, for a moment) and
-  gets the game's name in one step; a drive that has no such step gets no
-  patch. Of such hidden files the app only ever removes the one it noted as
-  its own.
+  and says so. Like a save, the patch is written whole somewhere else first
+  (in the app's own data; when the games are on another drive, as a hidden
+  `.romm-patch-….tmp` beside the game, for a moment) and gets the game's name
+  in one step; a drive that has no such step gets no patch. Of such hidden
+  files the app only ever removes the one it noted as its own, by more than
+  its name. Choosing another patch that then can't be put on (the drive is
+  full, say) leaves the one that was on.
 - With an `.ips` and a `.bps` beside the same game, RetroArch applies only
   the `.ips`. That is why the app keeps to one patch file a game.
 - Putting a patch on needs RomM to be reachable (the file is fetched then),

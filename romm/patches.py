@@ -8,21 +8,39 @@ The file the app puts there is the app's own: noted in the game's install record
 its path, what told it apart when written, RomM's name for it), deleted with the game, and
 never written over a patch that was already there. One patch a game.
 
-The record says the file is the app's before RetroArch can see it, and before it's made: the
-record first notes the name the bytes will be written under (_staged: a name of the app's
-making that RetroArch takes for nothing, and that nothing had), they're written there as a
-new file, the record notes the file they will be (a file keeps what tells it apart,
-file_sig, when it's given its name), and only then does it get the game's name, by a step
-that never replaces a file and never leaves part of one (_publish). Cut short anywhere,
-there's no file the app wrote that it can't tell as its own: a note of a patch that isn't
-there reads as no patch, and what the note says was staged is cleared by the game's next
-patch change or with the game (library.take_staged_patch). A file the record doesn't name is
-never the app's to remove, whatever it's called. One change at a time a game (_game_lock).
+What holds at every step, and after a stop or a failure at any of them:
+ 1. The app never deletes or writes over a file it didn't make. Its own is the file the record
+    notes by what file_sig told of it once it was written whole (library.noted_file), never a
+    file known by its name alone.
+ 2. No patch of the app's has the game's name (where RetroArch finds it) without the record
+    already noting that very file.
+ 3. No part of a patch ever has the game's name: the bytes are written whole and made durable
+    somewhere else, and the finished file is given the name in one step.
+ 4. A stop anywhere leaves the patch that was on, or the new one, and at most files RetroArch
+    takes for nothing: ones the record notes, cleared by the game's next patch change or with
+    the game, or one no record notes, which stays for good (never guessed at by its name).
+ 5. A change that fails keeps the patch that was on.
+
+How: the bytes are staged as a new file (_stage_folders: in the app's own data when the game
+is on the same drive, so nothing unfinished is in the owner's folders; else in the game's
+folder under a name RetroArch matches to no game). Only then, whole and durable, does the
+record note the change: "next", the name the file will have, where it's staged, and what tells
+that one file apart, which it keeps when it's given the name (a hard link, or a rename: same
+file). Then it gets the name: by a step that never replaces a file (core.publish_new), or, when
+the app's own earlier patch has that very name, by a rename over that one (still the file the
+record notes: checked just before). Last, _settle: the earlier patch under another name goes,
+"next" becomes the note, the staged name is cleared. _settle is also all there is to do after a
+stop, so it runs before every change: a "next" that has the game's name is finished, one that
+hasn't is dropped with what it staged, and a file that won't go keeps its note (the change
+asked for then fails: nothing is noted over it). The one file no record notes is a staged one
+whose writing a power cut stopped before the record was written; it's left where it is. One
+change at a time a game (_game_lock).
 
 Checked on Batocera 44 through EmulationStation (docs/development.md, "Patches"): the systems
 and cores of PATCH_SYSTEMS, a cart as it is or in a .zip/.7z, the patch named after the file
 EmulationStation starts (the archive's name, not the cart's inside it)."""
 import contextlib
+import errno
 import hashlib
 import os
 import re
@@ -109,12 +127,12 @@ def patch_state(library, rom, system):
         return None
     stem = os.path.splitext(target)[0]
     rec = library.snapshot().get(str(rom["id"]))
-    mine, game = _library.own_patch(rec), _library.owned_files(rec) or ()
+    mine, game = _library.patch_files(rec), _library.owned_files(rec) or ()
     beside = [os.path.normpath(stem + e) for e in SOFT_PATCH_EXTS if os.path.lexists(stem + e)]
-    on = mine in beside
-    came = [p for p in beside if p != mine and p in game]
-    theirs = [p for p in beside if p != mine and p not in game]
-    return {"on": str((_noted_patch(library, rom) or {}).get("name") or "") if on else None,
+    on = next((n for n in _library._patch_notes(rec) if _library.noted_file(rec, n) in beside), None)
+    came = [p for p in beside if p not in mine and p in game]
+    theirs = [p for p in beside if p not in mine and p not in game]
+    return {"on": str(on.get("name") or "") if on else None,
             "came": came[0] if came else None,
             "theirs": theirs[0] if theirs else None,
             "save": _saves._in_the_way(system, target, [target])}
@@ -135,45 +153,118 @@ def patch_busy(rom):
     return _game_lock(rom).locked()
 
 
-def _staged(dest, rid):
-    """Where a game's patch is written before it gets the game's name: in the same folder
-    (so the file itself is given the name, not a copy), under a name RetroArch matches to no
-    game and no one else would pick (library.STAGED_PATCH). The record notes it before the
-    file is made."""
-    return os.path.join(os.path.dirname(dest), ".romm-patch-%s-%s.tmp" % (rid, os.urandom(6).hex()))
+def _stage_folders(dest):
+    """Where a patch for dest may be staged, best first: the app's own folder for it when it's
+    on the drive dest is on (a file there can be given a name beside the game as the file it
+    is), then the game's folder."""
+    folder, own = os.path.dirname(dest), _library.patch_stage_dir()
+    out = [folder]
+    with contextlib.suppress(OSError):
+        os.makedirs(own, exist_ok=True)
+        if os.stat(own).st_dev == os.stat(folder).st_dev:
+            out.insert(0, own)
+    return out
 
 
-def _publish(tmp, dest):
-    """Give the staged file the name dest, only if nothing has it (core.publish_new: True;
-    False when something was in the way; None when this drive can do it in no one step)."""
+def _stage(folder, rid, data):
+    """data written whole and durable as a new file of folder, under a name nothing had and
+    RetroArch matches to no game: (its path, what tells it apart). Nothing is left of a write
+    that failed."""
+    tmp = os.path.join(folder, ".romm-patch-%s-%s.tmp" % (rid, os.urandom(6).hex()))
+    _core.new_file(tmp, data)
+    return tmp, _library.file_sig(tmp)
+
+
+def _unstage(tmp, sig):
+    """Remove a file this call staged, while it's still that file."""
+    with contextlib.suppress(OSError):
+        if _library.file_sig(tmp) == sig:
+            os.remove(tmp)
+
+
+def _publish(tmp, dest, over=False):
+    """Give the staged file the name dest: only if nothing has it (core.publish_new: "link" or
+    "rename"; False when something was in the way; None when this drive can do it in no one
+    step), or, over=True, in place of the file that has it (the caller's to say it's the
+    app's own earlier patch)."""
+    if over:
+        os.replace(tmp, dest)
+        return "rename"
     return _core.publish_new(tmp, dest)
 
 
-def _forget_note(library, rid, note=None):
-    """Take a game's patch note out of its record (note: only while it's that one). A note
-    that can't be dropped now is of a file that isn't there: it reads as no patch."""
-    def forget(inst):
+def _set_note(library, rid, was, new):
+    """A game's patch note changed from was to new (None: none), only while it's still was.
+    True when it's written."""
+    def put(inst):
         rec = inst.get(rid)
-        if isinstance(rec, dict) and "patch" in rec and (note is None or rec["patch"] == note):
-            del rec["patch"]
-    try:
-        library.update(forget)
-    except (_core.RommError, OSError) as e:
-        _core.log("patches: the note of %s not dropped: %r" % (rid, e))
+        if not isinstance(rec, dict) or rec.get("patch") != was:
+            return False
+        if new is None:
+            rec.pop("patch", None)
+        else:
+            rec["patch"] = new
+        return True
+    return was == new or bool(library.update(put))
+
+
+def _settle(library, rid):
+    """Bring a game's patch files and its note to rest (the last steps of a change, and all of
+    what a stop left to do): a "next" that has the game's name becomes the note, the app's
+    earlier patch under another name going first (it won't go: the new one is taken back, and
+    the earlier stays the patch); a "next" that hasn't is dropped; what either staged is
+    removed. Only files the note tells as the app's (library.noted_file), and one that won't go
+    stays noted: OSError then, with the rest done."""
+    rec = library.snapshot().get(rid)
+    note = rec.get("patch") if isinstance(rec, dict) else None
+    if not isinstance(note, dict):
+        return
+    keep = {k: v for k, v in note.items() if k != "next"}
+    new, nxt, err = keep, note.get("next"), None
+    if isinstance(nxt, dict):
+        there, old = _library.noted_file(rec, nxt), _library.noted_file(rec, keep)
+        if there and old and old != there:
+            try:
+                os.remove(old)
+            except OSError as e:
+                os.remove(there)             # (it won't go either: both stay noted, tried again next time)
+                there, err = None, e
+        if there:
+            new = dict(nxt)
+        else:
+            try:
+                tmp = _library.noted_file(rec, nxt, "staged")
+                if tmp:
+                    os.remove(tmp)
+            except OSError as e:
+                new, err = dict(keep, next=nxt), err or e
+    if "staged" in new:                      # (the note that stands: its patch under the name it was staged as)
+        try:
+            tmp = _library.noted_file(rec, new, "staged")
+            if tmp:
+                os.remove(tmp)
+            new = {k: v for k, v in new.items() if k != "staged"}
+        except OSError as e:
+            err = err or e
+    _set_note(library, rid, note, new if new.get("path") or new.get("next") else None)
+    if err:
+        raise err
 
 
 def _drop_own_patch(library, rom):
     """The app's own patch of a game taken off the box (only while it's the file it wrote) and
-    out of its record, with what a try cut short left staged. The path that went, or None."""
+    out of its record, with what a change cut short left. The path that went, or None."""
     rid = str(rom["id"])
+    _settle(library, rid)
     rec = library.snapshot().get(rid)
-    noted = _noted_patch(library, rom)
-    mine = _library.own_patch(rec)
-    _library.take_staged_patch(rec)
+    note, mine = _noted_patch(library, rom), _library.own_patch(rec)
     if mine:
         os.remove(mine)                      # (one that won't go keeps its note: asked again, it's tried again)
-    if noted is not None:
-        _forget_note(library, rid)
+    if note is not None:
+        try:
+            _set_note(library, rid, note, None)
+        except (_core.RommError, OSError) as e:      # (a note of a file that isn't there reads as no patch)
+            _core.log("patches: the note of %s not dropped: %r" % (rid, e))
     return mine
 
 
@@ -203,6 +294,7 @@ def _patch_refused(library, rom, system):
 
 
 def _apply(api, library, rom, system, patch):
+    _settle(library, str(rom.get("id")))            # what an earlier change left (it won't go: nothing is changed)
     no = _patch_refused(library, rom, system)       # (before anything is fetched)
     if no:
         return no
@@ -222,60 +314,51 @@ def _apply(api, library, rom, system, patch):
     if not target:
         return no or (None, PATCH_NOT)
     rid = str(rom["id"])
-    dest = os.path.splitext(target)[0] + ext
-    tmp = _staged(dest, rid)
-    note = {"path": dest, "sig": None, "name": patch["name"], "id": patch["id"], "staged": tmp}
-
-    def put(inst):
-        rec = inst.get(rid)
-        if isinstance(rec, dict):
-            rec["patch"] = dict(note)
-            return True
-        return False
-    was = library.snapshot().get(rid)
-    _library.take_staged_patch(was)          # what an earlier try cut short left (only what its note names)
-    if os.path.lexists(tmp):                 # (something has the name the record would hold: not the app's)
-        return None, PATCH_NOT
-    old = _library.own_patch(was)
-    if old:
-        os.remove(old)                       # the app's earlier one: one patch a game
-    if not library.update(put):
-        return None, PATCH_NOT               # (the game went meanwhile: no patch without its record)
-    made = False
-    try:
+    dest = os.path.normpath(os.path.splitext(target)[0] + ext)
+    was = _noted_patch(library, rom)
+    old = _library.own_patch(library.snapshot().get(rid))
+    for folder in _stage_folders(dest):
+        tmp, sig = _stage(folder, rid, data)             # (it can't be written: nothing has changed)
+        nxt = {"path": dest, "sig": sig, "name": patch["name"], "id": patch["id"], "staged": tmp}
+        note = dict(was if isinstance(was, dict) else {}, next=nxt)
         try:
-            _core.new_file(tmp, data)        # a new file under the name the record holds: the app's own
-            made = True
-            note["sig"] = _library.file_sig(tmp)
-            if not library.update(put):
-                return None, PATCH_NOT
-            try:
-                done = _publish(tmp, dest)
-            except FileNotFoundError:
-                if _noted_patch(library, rom) == note:
-                    raise
-                return None, PATCH_NOT       # the game was deleted meanwhile, and what was staged went with it
+            if not _set_note(library, rid, was, note):
+                _unstage(tmp, sig)
+                return None, PATCH_NOT                   # (the game went meanwhile: no patch without its record)
         except BaseException:
-            _forget_note(library, rid, note)
+            _unstage(tmp, sig)
             raise
-        if not done:
-            _forget_note(library, rid, note)
-            if done is None:
-                # neither a hard link nor a rename that won't replace on this drive: not written
-                # straight under the game's name, where a stop midway would leave RetroArch part of a patch
-                _core.log("patches: this drive can't put a whole file under a new name in one step: %s not put on" % dest)
+        # noted: from here on what's staged is cleared by its note alone (_settle)
+        try:
+            # the app's earlier patch under this very name: the new one takes its place in one step
+            done = _publish(tmp, dest, over=old == dest and _library.own_patch(library.snapshot().get(rid)) == dest)
+        except OSError as e:
+            gone = _noted_patch(library, rom) != note    # the game was deleted meanwhile, and what was staged with it
+            _settle(library, rid)
+            if isinstance(e, FileNotFoundError) and gone:
                 return None, PATCH_NOT
-            return dest, PATCH_THEIRS
-    finally:
-        if made:
-            with contextlib.suppress(OSError):
-                os.remove(tmp)
+            if e.errno == errno.EXDEV and folder != os.path.dirname(dest):
+                continue                                 # (not one drive after all: staged beside the game instead)
+            raise
+        break
     if _noted_patch(library, rom) != note:
         # the game was deleted while the patch got its name: no patch without its record
-        with contextlib.suppress(OSError):
-            if _library.file_sig(dest) == note["sig"]:
-                os.remove(dest)
+        for p in (dest, tmp):
+            _unstage(p, sig)
         return None, PATCH_NOT
+    try:
+        _settle(library, rid)
+    except OSError as e:
+        if not done or _library.own_patch(library.snapshot().get(rid)) != dest:
+            raise                                        # (the earlier patch wouldn't go: it's still the one that's on)
+        _core.log("patches: %s is on; what was staged for it stays noted (%r)" % (dest, e))
+    if not done:
+        if done is None:
+            # neither a hard link nor a rename that won't replace on this drive: not written
+            # straight under the game's name, where a stop midway would leave RetroArch part of a patch
+            _core.log("patches: this drive can't put a whole file under a new name in one step: %s not put on" % dest)
+            return None, PATCH_NOT
+        return dest, PATCH_THEIRS
     _core.log("patches: %s on %s" % (patch["file_name"], dest))
     return dest, PATCH_ON
 

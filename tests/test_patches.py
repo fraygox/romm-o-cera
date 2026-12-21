@@ -606,11 +606,6 @@ class Cut(BaseException):
     """The app stopped here (nothing after it runs)."""
 
 
-def _staged(lib, rid=5):
-    """The name the game's record says its patch is (or was) staged under."""
-    return lib.snapshot()[str(rid)]["patch"]["staged"]
-
-
 def _nes():
     return sorted(os.listdir(os.path.join(rommlib.ROMS_ROOT, "nes")))
 
@@ -635,7 +630,7 @@ def test_a_patch_that_can_t_be_given_its_name_leaves_nothing_and_no_note(box, mo
     rom = _game(_file(51, "Bug Fix.ips"))
     box.put(rom)
 
-    def broken(tmp, dest):
+    def broken(tmp, dest, over=False):
         raise OSError(5, "Input/output error")
     monkeypatch.setattr(rommlib._patches, "_publish", broken)
     with pytest.raises(OSError):
@@ -643,84 +638,234 @@ def test_a_patch_that_can_t_be_given_its_name_leaves_nothing_and_no_note(box, mo
     assert box.beside() == [] and "patch" not in box.lib.snapshot()["5"]
 
 
-def test_the_app_stopping_at_any_step_leaves_no_patch_it_can_t_tell_as_its_own(box, monkeypatch):
+IPS2 = b"PATCH" + b"\x00\x00\x20\x00\x01\x7f" + b"EOF"
+OWNERS = b"PATCHthe owner'sEOF"
+_START = {"none": None, "other": "Hard Mode", "same": "Old Fix"}      # the app's patch that's on before the change
+# what goes wrong while "Bug Fix" (.ips) is put on -> (what apply_patch does: an answer, or the
+# error it raises; which patch is on right after, "old" or "new"; per start where it differs)
+_STEPS = {
+    "the staged file can't be written (disk full)": (OSError, "old"),
+    "stopped once staged, before the record": ("cut", "old"),
+    "the record can't be written": (OSError, "old"),
+    "stopped once recorded, before the name": ("cut", "old"),
+    "stopped once recorded, and the owner replaced the staged file": ("cut", "old"),
+    "the owner put a patch under the name meanwhile": (rommlib.PATCH_THEIRS, {"none": None, "other": "old", "same": None}),
+    "the drive names no whole file in one step": ({"none": rommlib.PATCH_NOT, "other": rommlib.PATCH_NOT, "same": rommlib.PATCH_ON},
+                                                    {"none": "old", "other": "old", "same": "new"}),
+    "giving the name fails": (OSError, "old"),
+    "the app's folder turns out to be another drive": (rommlib.PATCH_ON, "new"),
+    "stopped once named, before tidying": ("cut", "new"),
+    "stopped once named, and the owner replaced the patch": ("cut", {"none": None, "other": "old", "same": None}),
+    "the earlier patch won't go": ({"none": rommlib.PATCH_ON, "other": OSError, "same": rommlib.PATCH_ON},
+                                   {"none": "new", "other": "old", "same": "new"}),
+    "the staged file won't go": (rommlib.PATCH_ON, "new"),
+}
+
+
+@pytest.mark.parametrize("place", ["app", "beside"])
+@pytest.mark.parametrize("start", sorted(_START))
+@pytest.mark.parametrize("step", sorted(_STEPS))
+def test_a_patch_change_stopped_or_failing_at_any_step_keeps_every_promise(box, monkeypatch, place, start, step):
+    """romm/patches.py's five promises, after each thing that can go wrong at each step of a
+    change, wherever the bytes are staged (the app's own folder, the game's), with no patch on
+    before, one under another name, one under the same name; then after the app starts again,
+    and after the next change."""
+    rom = _game(_file(51, "Bug Fix.ips"), _file(52, "Hard Mode.bps", sub="hack", data=BPS), _file(53, "Old Fix.ips", data=IPS2))
+    game = box.put(rom)
+    nes, own = os.path.dirname(game), rommlib._library.patch_stage_dir()
+    os.makedirs(own, exist_ok=True)
+    dest = os.path.splitext(game)[0] + ".ips"
+    P = rommlib._patches
+    if place == "beside":
+        monkeypatch.setattr(P, "_stage_folders", lambda d: [os.path.dirname(d)])
+    old = _applied(box, rom, _START[start])[0] if _START[start] else None
+    names = {"old": _START[start], "new": "Bug Fix", None: None}
+    owner, staged = {}, []                 # the owner's files (path: bytes); every file the app staged
+
+    def owners(p):
+        """The owner puts a file of their own at p (in place of what's there)."""
+        if os.path.lexists(p):
+            os.unlink(p)
+        open(p, "wb").write(OWNERS)
+        os.utime(p, ns=(1, 1))             # (never the file the app wrote, even should it get its inode)
+        owner[p] = OWNERS
+
+    def holds():
+        rec = rommlib.Library().snapshot()["5"]
+        mine = rommlib._library.patch_files(rec)
+        for n in os.listdir(nes):
+            p = os.path.join(nes, n)
+            if p in owner or p == game:
+                continue
+            if n.endswith(rommlib.SOFT_PATCH_EXTS):
+                assert p in mine, "2: a patch RetroArch sees that the record doesn't tell as the app's: " + n
+                assert open(p, "rb").read() in (IPS, IPS2, BPS), "3: part of a patch under the game's name"
+            else:
+                assert n.startswith(".romm-patch-") and n.endswith(".tmp") and p in staged, "4: " + n
+        for p, data in owner.items():
+            assert open(p, "rb").read() == data, "1: the owner's file touched: " + p
+
+    def on():
+        return rommlib.patch_state(rommlib.Library(), rom, "nes")["on"]
+
+    real_stage, real_publish, real_remove = P._stage, P._publish, os.remove
+
+    def stage(folder, rid, data):
+        if step.startswith("the staged file can't be written"):
+            raise OSError(28, "No space left on device")
+        got = real_stage(folder, rid, data)
+        staged.append(got[0])
+        if step.startswith("stopped once staged"):
+            raise Cut()
+        if step.startswith("the owner put a patch"):
+            owners(dest)
+        if step == "the record can't be written":
+            def full(self, fn):
+                raise OSError(28, "No space left on device")
+            ctx[0].setattr(rommlib.Library, "update", full)
+        return got
+
+    def publish(tmp, d, over=False):
+        if step.startswith("stopped once recorded"):
+            raise Cut()
+        if step == "giving the name fails":
+            raise OSError(5, "Input/output error")
+        if step.startswith("the app's folder turns out") and os.path.dirname(tmp) == own:
+            raise OSError(18, "Invalid cross-device link")
+        got = real_publish(tmp, d, over)
+        if step.startswith("stopped once named"):
+            raise Cut()
+        return got
+
+    def remove(p, *a, **k):
+        p = os.fspath(p)
+        if (step == "the earlier patch won't go" and p == old and old != dest) \
+                or (step == "the staged file won't go" and p in staged):
+            raise PermissionError(13, "Permission denied", p)
+        return real_remove(p, *a, **k)
+
+    want, then = [w[start] if isinstance(w, dict) else w for w in _STEPS[step]]
+    with monkeypatch.context() as m:
+        ctx = [m]
+        m.setattr(P, "_stage", stage)
+        m.setattr(P, "_publish", publish)
+        m.setattr(os, "remove", remove)
+        if step.startswith("the drive names no whole file"):
+            _no_links(m)
+            m.setattr(rommlib._core, "_renameat2", None)
+        if want == "cut" or want is OSError:
+            with pytest.raises(Cut if want == "cut" else OSError):
+                _applied(box, rom)
+        else:
+            assert _applied(box, rom)[1] == want
+        holds()
+    unnoted = [p for p in staged if step.startswith("stopped once staged")]
+    if step.endswith("the owner replaced the staged file"):
+        owners(staged[-1])
+    if step.endswith("the owner replaced the patch"):
+        owners(dest)
+    # 4 and 5: the patch that was on, or the new one, and it is the app's
+    holds()
+    assert on() == names[then]
+    seen = sorted(n for n in os.listdir(nes) if n.endswith(rommlib.SOFT_PATCH_EXTS) and os.path.join(nes, n) not in owner)
+    if step.startswith("stopped once named") and start == "other":
+        assert GAME + ".ips" in seen or dest in owner                  # (both of the app's, both noted, until the next change)
+    elif names[then]:
+        assert seen == [os.path.basename(dest if then == "new" else old)]
+        assert open(os.path.join(nes, seen[0]), "rb").read() == {"Bug Fix": IPS, "Old Fix": IPS2, "Hard Mode": BPS}[names[then]]
+    # the next change, the app started again: what the record notes as left is cleared, nothing else
+    lib = rommlib.Library()
+    for p in [p for p in owner if p.endswith(rommlib.SOFT_PATCH_EXTS)]:
+        assert rommlib.apply_patch(Api(rom), lib, rom, "nes", _pick(rom, "Bug Fix")) == (p, rommlib.PATCH_THEIRS)
+        holds()
+        os.unlink(p)                       # (the owner takes theirs away again)
+        del owner[p]
+    assert rommlib.apply_patch(Api(rom), lib, rom, "nes", _pick(rom, "Bug Fix")) == (dest, rommlib.PATCH_ON)
+    holds()
+    assert on() == "Bug Fix" and open(dest, "rb").read() == IPS
+    left = sorted(unnoted + list(owner))
+    assert sorted(os.path.join(nes, n) for n in os.listdir(nes)) == sorted([game, dest] + [p for p in left if os.path.dirname(p) == nes])
+    assert sorted(os.path.join(own, n) for n in os.listdir(own)) == [p for p in left if os.path.dirname(p) == own]
+    assert set(rommlib.Library().snapshot()["5"]["patch"]) == {"path", "sig", "name", "id"}
+    assert rommlib.remove_patch(lib, rom, "nes") == (dest, rommlib.PATCH_OFF)
+    assert "patch" not in rommlib.Library().snapshot()["5"]
+    assert sorted(os.path.join(nes, n) for n in os.listdir(nes)) == sorted([game] + [p for p in left if os.path.dirname(p) == nes])
+    holds()
+
+
+def test_what_a_stopped_change_left_and_won_t_go_stays_noted_and_nothing_is_noted_over_it(box, monkeypatch):
+    """A staged file the app can't remove now keeps its note: the next change asked for fails
+    instead of noting another over it, taking the patch off says so, and it goes once it can."""
     rom = _game(_file(51, "Bug Fix.ips"), _file(52, "Hard Mode.bps", sub="hack", data=BPS))
     game = box.put(rom)
-    dest = os.path.splitext(game)[0] + ".ips"
-    # (a stop runs no tidying: the note stays, and what was staged is put back below)
-    forget = rommlib._patches._forget_note
-    monkeypatch.setattr(rommlib._patches, "_forget_note", lambda *a, **k: None)
+    old = _applied(box, rom, "Hard Mode")[0]
 
-    # stopped once the record was written, before the file had the game's name
-    real = rommlib._patches._publish
-    kept = []
-
-    def stop(tmp, dest):
-        kept.append(open(tmp, "rb").read())
+    def stop(tmp, dest, over=False):
         raise Cut()
-    monkeypatch.setattr(rommlib._patches, "_publish", stop)
-    with pytest.raises(Cut):
-        _applied(box, rom)
-    lib = rommlib.Library()                            # the app started again
-    left = _staged(lib)
-    open(left, "wb").write(kept[0])                    # (what the stop left staged: the name its record holds)
-    assert os.path.dirname(left) == os.path.dirname(dest) and rommlib._library.STAGED_PATCH.fullmatch(os.path.basename(left))
-    assert not os.path.exists(dest) and lib.snapshot()["5"]["patch"]["path"] == dest
-    assert rommlib.own_patch(lib.snapshot()["5"]) is None
-    assert rommlib.patch_state(lib, rom, "nes") == {"on": None, "came": None, "theirs": None, "save": None}
-
-    # stopped once the file had the game's name, before the staged name was cleared
-    def stop_after(tmp, dest):
-        real(tmp, dest)
-        raise Cut()
-    monkeypatch.setattr(rommlib._patches, "_publish", stop_after)
-    with pytest.raises(Cut):
-        rommlib.apply_patch(Api(rom), lib, rom, "nes", _pick(rom, "Bug Fix"))
-    assert not os.path.exists(left)                    # the earlier try's, cleared by this one
+    with monkeypatch.context() as m:
+        m.setattr(rommlib._patches, "_publish", stop)
+        with pytest.raises(Cut):
+            _applied(box, rom)
     lib = rommlib.Library()
-    left = _staged(lib)
-    os.link(dest, left)
-    assert os.path.exists(dest) and os.path.exists(left)
-    assert rommlib.own_patch(lib.snapshot()["5"]) == dest                     # the app's own: shown on, and removable
-    assert rommlib.patch_state(lib, rom, "nes")["on"] == "Bug Fix" and rommlib.patch_state(lib, rom, "nes")["theirs"] is None
+    left = lib.snapshot()["5"]["patch"]["next"]["staged"]
+    real = os.remove
 
-    monkeypatch.setattr(rommlib._patches, "_publish", real)
-    monkeypatch.setattr(rommlib._patches, "_forget_note", forget)
-    # the next change clears what was staged, whichever it is
-    assert rommlib.remove_patch(lib, rom, "nes") == (dest, rommlib.PATCH_OFF)
-    assert sorted(os.listdir(os.path.dirname(game))) == [GAME + ".zip"]
-    assert rommlib.apply_patch(Api(rom), lib, rom, "nes", _pick(rom, "Hard Mode"))[1] == rommlib.PATCH_ON
-    assert sorted(os.listdir(os.path.dirname(game))) == [GAME + ".bps", GAME + ".zip"]
+    def remove(p, *a, **k):
+        if os.fspath(p) == left:
+            raise PermissionError(13, "Permission denied", p)
+        return real(p, *a, **k)
+    with monkeypatch.context() as m:
+        m.setattr(os, "remove", remove)
+        for change in (lambda: rommlib.apply_patch(Api(rom), lib, rom, "nes", _pick(rom, "Bug Fix")),
+                       lambda: rommlib.remove_patch(lib, rom, "nes")):
+            with pytest.raises(PermissionError):
+                change()
+            assert rommlib.Library().snapshot()["5"]["patch"]["next"]["staged"] == left and os.path.exists(left)
+            assert rommlib.own_patch(lib.snapshot()["5"]) == old and rommlib.patch_state(lib, rom, "nes")["on"] == "Hard Mode"
+        # and the game's delete says what stayed, the record still noting it
+        with pytest.raises(rommlib.UninstallIncomplete):
+            lib.uninstall(rom, "nes")
+        assert rommlib._library.patch_files(rommlib.Library().snapshot()["5"]) == [left]
+    assert lib.uninstall(rom, "nes")[1] >= len(IPS)
+    assert not os.path.exists(left) and "5" not in rommlib.Library().snapshot() and not os.path.exists(game)
 
 
 def test_a_file_named_like_a_staged_patch_that_no_record_names_is_never_removed(box, monkeypatch):
-    """Only the file the game's record names as staged is the app's: another of that kind in the
-    owner's folder (the name an older version staged under, one like the app's own) stays
-    through a patch going on, changing, coming off, and the game's delete."""
+    """Only the file the game's record tells as the one the app staged is the app's: another
+    named like one, in the owner's folder or the app's own (the name an older version staged
+    under, one like the app's own, one a record names without what tells it apart) stays through
+    a patch going on, changing, coming off, and the game's delete."""
     rom = _game(_file(51, "Bug Fix.ips"), _file(52, "Hard Mode.bps", sub="hack", data=BPS))
     game = box.put(rom)
-    nes = os.path.dirname(game)
-    theirs = [os.path.join(nes, ".romm-patch-5.tmp"), os.path.join(nes, ".romm-patch-5-0123456789ab.tmp")]
+    nes, stage = os.path.dirname(game), rommlib._library.patch_stage_dir()
+    os.makedirs(stage)
+    theirs = [os.path.join(nes, ".romm-patch-5.tmp"), os.path.join(nes, ".romm-patch-5-0123456789ab.tmp"),
+              os.path.join(stage, ".romm-patch-5-000000000000.tmp")]
     for p in theirs:
         open(p, "wb").write(b"the owner's")
     assert _applied(box, rom)[1] == rommlib.PATCH_ON
     assert rommlib.apply_patch(Api(rom), box.lib, rom, "nes", _pick(rom, "Hard Mode"))[1] == rommlib.PATCH_ON
     assert rommlib.remove_patch(box.lib, rom, "nes")[1] == rommlib.PATCH_OFF
     assert _applied(box, rom)[1] == rommlib.PATCH_ON
-    # the name the app would stage under is taken: nothing is written there, no patch is put on
+    # the name the app would stage under is taken: nothing is written there, and the patch that's on stays
     with monkeypatch.context() as m:
-        m.setattr(rommlib._patches, "_staged", lambda dest, rid: theirs[1])
-        assert rommlib.apply_patch(Api(rom), box.lib, rom, "nes", _pick(rom, "Hard Mode")) == (None, rommlib.PATCH_NOT)
-    # a record that names a file it didn't stage (not a name of the app's making, another folder) clears nothing
-    other = os.path.join(nes, "notes.txt")
-    open(other, "wb").write(b"mine")
+        m.setattr(rommlib.os, "urandom", lambda n: bytes(n))
+        with pytest.raises(FileExistsError):
+            rommlib.apply_patch(Api(rom), box.lib, rom, "nes", _pick(rom, "Hard Mode"))
+    assert rommlib.patch_state(box.lib, rom, "nes")["on"] == "Bug Fix"
+    # a record that names a file as staged which isn't the file it noted clears nothing
+    for i, other in enumerate((os.path.join(nes, "notes.txt"), theirs[1], theirs[2])):
+        open(other, "wb").write(b"mine %d" % i)
 
-    def point(inst):
-        inst["5"]["patch"] = dict(inst["5"].get("patch") or {"path": game[:-4] + ".ips", "sig": None}, staged=other)
+        def point(inst, other=other):
+            inst["5"]["patch"] = dict(inst["5"]["patch"], staged=other, next={"path": other, "sig": None, "staged": other})
+        box.lib.update(point)
+        assert rommlib.patch_state(box.lib, rom, "nes")["on"] == "Bug Fix"
+        assert _applied(box, rom, "Hard Mode")[1] == rommlib.PATCH_ON and _applied(box, rom)[1] == rommlib.PATCH_ON
+        assert open(other, "rb").read() == b"mine %d" % i
     box.lib.update(point)
     box.lib.uninstall(rom, "nes")
-    assert _nes() == sorted([os.path.basename(p) for p in theirs] + ["notes.txt"])
-    assert all(open(p, "rb").read() == b"the owner's" for p in theirs)
+    assert _nes() == sorted([os.path.basename(p) for p in theirs[:2]] + ["notes.txt"]) and os.listdir(stage) == [os.path.basename(theirs[2])]
 
 
 def test_a_patch_put_there_while_the_app_s_was_on_its_way_wins(box, monkeypatch):
@@ -729,9 +874,9 @@ def test_a_patch_put_there_while_the_app_s_was_on_its_way_wins(box, monkeypatch)
     dest = os.path.splitext(game)[0] + ".ips"
     real = rommlib._patches._publish
 
-    def raced(tmp, d):
+    def raced(tmp, d, over=False):
         open(d, "wb").write(b"PATCHmineEOF")
-        return real(tmp, d)
+        return real(tmp, d, over)
     monkeypatch.setattr(rommlib._patches, "_publish", raced)
     assert _applied(box, rom) == (dest, rommlib.PATCH_THEIRS)
     assert open(dest, "rb").read() == b"PATCHmineEOF" and box.beside() == [GAME + ".ips"]
@@ -807,9 +952,9 @@ def test_a_game_deleted_while_its_patch_got_its_name_keeps_no_patch(box, monkeyp
     box.put(rom)
     real = rommlib._patches._publish
 
-    def deleted_meanwhile(tmp, dest):
+    def deleted_meanwhile(tmp, dest, over=False):
         box.lib.uninstall(rom, "nes")
-        return real(tmp, dest)
+        return real(tmp, dest, over)
     monkeypatch.setattr(rommlib._patches, "_publish", deleted_meanwhile)
     assert _applied(box, rom) == (None, rommlib.PATCH_NOT)
     nes = os.path.join(rommlib.ROMS_ROOT, "nes")

@@ -553,65 +553,80 @@ class OwnedIndex:
         return out
 
 
+def patch_stage_dir():
+    """The app's own folder a patch's bytes are written in before the file gets its game's name
+    (romm/patches.py): in the app's data, so on a box that keeps its games on the same drive
+    nothing unfinished is ever in the owner's folders."""
+    return os.path.join(_core.DATA_DIR, "patch-stage")
+
+
+def noted_file(rec, note, key="path"):
+    """The file a record's patch note (its "patch", or that note's "next": a change under way)
+    names under key ("path": beside the game; "staged": where its bytes were written first),
+    while it's still the file the app wrote: what file_sig told of it once it was written whole,
+    which a file keeps when it's given another name. Its path, normalised; None when there's
+    none or another file is there now (never the app's to touch), or it's nowhere the app puts
+    one (a system's folder; staged: there or the app's own patch_stage_dir)."""
+    try:
+        p = os.path.normpath(note[key])
+        if file_sig(p) != list(note["sig"]):
+            return None
+    except (OSError, TypeError, KeyError, ValueError):
+        return None
+    system = rec.get("system") if isinstance(rec, dict) else None
+    if system and isinstance(system, str) and _core._inside(p, os.path.join(_core.ROMS_ROOT, system)):
+        return p
+    return p if key == "staged" and _core._inside(p, patch_stage_dir()) else None
+
+
+def _patch_notes(rec):
+    note = rec.get("patch") if isinstance(rec, dict) else None
+    nxt = note.get("next") if isinstance(note, dict) else None
+    return [n for n in (nxt, note) if isinstance(n, dict)]
+
+
 def own_patch(rec):
     """The patch the app put beside a game (romm/patches.py: the record's "patch"), while it's
     still the file it wrote: its path, normalised. None when there's none or it's another file
-    now (the owner's: never the app's to touch)."""
-    note = rec.get("patch") if isinstance(rec, dict) else None
-    try:
-        return os.path.normpath(note["path"]) if file_sig(note["path"]) == list(note["sig"]) else None
-    except (OSError, TypeError, KeyError, ValueError):
-        return None
+    now (the owner's: never the app's to touch). (Of a change a stop cut short, the new one once
+    it has the game's name.)"""
+    return next((p for p in (noted_file(rec, n) for n in _patch_notes(rec)) if p), None)
 
 
-# the name a patch is written under before it gets its game's name (romm/patches.py _staged)
-STAGED_PATCH = re.compile(r"\.romm-patch-\d+-[0-9a-f]{12}\.tmp")
-
-
-def take_staged_patch(rec):
-    """Remove what a patch change cut short left staged beside a record's game: the file its
-    patch note names as "staged", a name of the app's making that the record held before the
-    file was made (as a new file: romm/patches.py), in the folder of the patch itself. Nothing
-    else: a file no record names isn't known to be the app's, whatever it's called."""
-    note = rec.get("patch") if isinstance(rec, dict) else None
-    p, dest = (note.get("staged"), note.get("path")) if isinstance(note, dict) else (None, None)
-    if not isinstance(p, str) or not isinstance(dest, str) or not STAGED_PATCH.fullmatch(os.path.basename(p)) \
-            or os.path.dirname(p) != os.path.dirname(dest) \
-            or not _core._inside(p, os.path.join(_core.ROMS_ROOT, str(rec.get("system") or "\0"))):
-        return
-    try:
-        if stat.S_ISREG(os.lstat(p).st_mode):
-            os.remove(p)
-            _core.log("patch: %s, left staged, cleared" % p)
-    except OSError:
-        pass
+def patch_files(rec):
+    """Every file a record's patch note says is the app's and that still is (noted_file): the
+    patch beside the game, and what a change cut short left (the one it was putting on, the
+    file its bytes were staged in). All of them go with the game."""
+    out = []
+    for n in _patch_notes(rec):
+        out += [p for p in (noted_file(rec, n, "path"), noted_file(rec, n, "staged")) if p and p not in out]
+    return out
 
 
 def _take_own_patch(rec, failed=None):
-    """Delete the patch the app put beside a record's game (own_patch: only while it's still the
-    file it wrote; the owner's own, or one they changed, stays), then the folders inside
-    roms/<system> that leaves empty. Bytes freed (0: none, not the app's now, or it won't go:
-    then (its path, the error) joins failed, and it stays the app's by its note)."""
-    take_staged_patch(rec)
-    patch = own_patch(rec)
-    sysdir = os.path.join(_core.ROMS_ROOT, str(rec.get("system") or "")) if patch else ""
-    if not patch or not rec.get("system") or not _core._inside(patch, sysdir):
-        return 0
-    try:
-        size = os.path.getsize(patch)
-        os.remove(patch)
-    except OSError as e:
-        _core.log("patch %s stays (%r)" % (patch, e))
-        if failed is not None:
-            failed.append((patch, e))
-        return 0
-    _core.log("patch %s went with its game" % patch)
-    d = os.path.dirname(patch)
-    with contextlib.suppress(OSError):
-        while _core._inside(d, sysdir) and not os.listdir(d):
-            os.rmdir(d)
-            d = os.path.dirname(d)
-    return size
+    """Delete what the app put beside a record's game as its patch (patch_files: only while each
+    is still the file it wrote; the owner's own, or one they changed, stays), then the folders
+    inside roms/<system> that leaves empty. Bytes freed; one that won't go joins failed as (its
+    path, the error), and stays the app's by its note."""
+    sysdir = os.path.join(_core.ROMS_ROOT, str(rec.get("system") or "\0"))
+    freed = 0
+    for patch in patch_files(rec):
+        try:
+            size = os.lstat(patch).st_size if os.lstat(patch).st_nlink == 1 else 0
+            os.remove(patch)
+        except OSError as e:
+            _core.log("patch %s stays (%r)" % (patch, e))
+            if failed is not None:
+                failed.append((patch, e))
+            continue
+        _core.log("patch %s went with its game" % patch)
+        freed += size
+        d = os.path.dirname(patch)
+        with contextlib.suppress(OSError):
+            while _core._inside(d, sysdir) and not os.listdir(d):
+                os.rmdir(d)
+                d = os.path.dirname(d)
+    return freed
 
 
 class NotDownloadedHere(_core.RommError):
@@ -1198,7 +1213,7 @@ class Library:
                     # game file, so the patch is taken when the game is deleted or downloaded again
                     # and never passes for the owner's
                     _take_own_patch(before[k])
-                    if own_patch(before[k]):
+                    if patch_files(before[k]):
                         left = {f: before[k][f] for f in ("system", "name", "fs_name", "when", "patch") if f in before[k]}
                         after[k] = sets[k] = dict(left, paths=[], files={})
                         dels.remove(k)
@@ -1392,14 +1407,13 @@ class Library:
         for k, rec in self.snapshot().items():
             if not isinstance(rec, dict) or "patch" not in rec or not (k == rid or stems):
                 continue
-            patch = own_patch(rec)
-            if patch and (k == rid or os.path.splitext(patch)[0] in stems):
+            if k == rid or any(os.path.splitext(p)[0] in stems for p in patch_files(rec)):
                 freed += _take_own_patch(rec, failed)
                 took.append(k)
         if took:
             def forget(inst):
                 for k in took:
-                    if dict.__contains__(inst, k) and "patch" in inst[k] and not own_patch(inst[k]):
+                    if dict.__contains__(inst, k) and "patch" in inst[k] and not patch_files(inst[k]):
                         del inst[k]["patch"]
             try:
                 self.update(forget)
@@ -1538,12 +1552,11 @@ class Library:
                 # the game as it's named now. One named after a file this record no longer holds goes,
                 # before its note does: one that won't go stays noted here, the app's to take away
                 # with the game or at its next patch change, and never passes for the owner's
-                if own_patch(was) and os.path.splitext(own_patch(was))[0] not in beside:
+                # (with no patch beside the game, what a change cut short left staged goes the same way)
+                if os.path.splitext(own_patch(was) or "")[0] not in beside:
                     _take_own_patch(was, failed)
-                if own_patch(was):
+                if patch_files(was):
                     rec["patch"] = was["patch"]
-                else:
-                    take_staged_patch(was)
             for oid, other in list(inst.peek()):
                 # the patch of a game whose file went without its record (a delete cut short), where
                 # this game's file is now: never played with another game's patch. It goes first,
@@ -1551,7 +1564,7 @@ class Library:
                 if oid != str(rom["id"]) and isinstance(other, dict) and "patch" in other \
                         and os.path.splitext(own_patch(other) or "")[0] in beside and owned_files(other) == set():
                     _take_own_patch(other, failed)
-                    if not own_patch(other):
+                    if not patch_files(other):
                         del inst[oid]["patch"]
             inst[str(rom["id"])] = rec
         failed = []
@@ -1782,7 +1795,7 @@ class Library:
                       and os.path.lexists(q) and _core._inside(q, sysdir)]
         if not paths:
             freed, failed = 0, []
-            if own_patch(rec):
+            if patch_files(rec):
                 # a delete cut short left only the patch the app put beside it: it goes now, and
                 # the record with it; one that still won't go stays noted, and that's said
                 freed = self.take_patches(rid=str(rom["id"]), failed=failed)
@@ -1819,7 +1832,7 @@ class Library:
         paths = [p for p in paths if p not in shared]
         if not paths:                            # (all in it is the other game's, or nothing says it's this one's)
             raise NotDownloadedHere(_i18n.trv(NOT_OURS) % (rom.get("name") or rom.get("fs_name")))
-        if own_patch(rec):
+        if patch_files(rec):
             # the patch the app put beside it goes with it (one that won't go: told, and still noted)
             freed += self.take_patches(rid=str(rom["id"]), failed=failed)
         for p in paths:
