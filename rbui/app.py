@@ -1284,8 +1284,10 @@ class App:
             self.space_freed()
             if then:
                 then()
-        self.bg(lambda: rommlib.remove_extras(rom), done,
-                lambda e: self.toast(_("Couldn't remove them: %s") % e, theme.RED))
+        def remove():
+            rommlib.not_while_playing()       # (its emulator may hold them open, as when deleting the game)
+            return rommlib.remove_extras(rom)
+        self.bg(remove, done, lambda e: self.toast(_("Couldn't remove them: %s") % e, theme.RED))
 
     # ---- Play now: quit, and a waiter has EmulationStation start the game
     def play_entry(self, rom, system=None, title=None):

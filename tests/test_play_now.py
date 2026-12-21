@@ -417,3 +417,25 @@ def test_the_delete_confirm_says_its_update_and_dlc_go_too(app, rb, monkeypatch)
     assert ask().endswith("Saves and states are kept.")
     monkeypatch.setattr(rommlib, "extras_here", lambda rom: ["/userdata/x/update.bin"])
     assert ask().endswith("Saves and states are kept. Its update and DLC files go from %s." % app.extras_where("gba"))
+
+
+def test_an_update_and_dlc_arent_removed_while_a_game_is_running(app, rb, monkeypatch):
+    """Remove its update and DLC refuses under a running game, as deleting the game does: its emulator may hold them open."""
+    rom, p = _here(app)
+    removed = []
+    monkeypatch.setattr(rommlib, "remove_extras", lambda rom, **k: removed.append(rom["id"]) or 10)
+    monkeypatch.setattr(app, "bg", lambda fn, ok=None, err=None: _run(fn, ok, err))
+    monkeypatch.setattr(rommlib, "es_running_game", lambda *a, **k: "/userdata/roms/snes/Dolor.sfc")
+    app.remove_extras(rom)
+    assert not removed and "A game is running" in app.toasts[-1][0]
+    monkeypatch.setattr(rommlib, "es_running_game", lambda *a, **k: "")
+    app.remove_extras(rom)
+    assert removed == [rom["id"]] and "freed" in app.toasts[-1][0]
+
+
+def _run(fn, ok, err):
+    try:
+        got = fn()
+    except Exception as e:
+        return err(e) if err else None
+    return ok(got) if ok else None
