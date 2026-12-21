@@ -1673,6 +1673,9 @@ SCENES = [
     ("manage", lambda: (app.push(show_list()),
                         setattr(app, "_after", lambda: setattr(app, "modal", rb.ManageMenu(
                             app, install_some(show_platform())))))),
+    # X on a game that's on the box, while what it takes is still being read (a folder game on a slow card)
+    ("manage-reading", lambda: (app.push(show_list()),
+                                setattr(app, "_after", lambda: setattr(app.stack[-1], "planning", (object(), 0.0))))),
     ("free-up", lambda: (app.push(rb.OnThisBoxScreen(app)), app.push(rb.FreeUpScreen(app)))),
     ("free-up-menu", lambda: (app.push(rb.FreeUpScreen(app)),
                               setattr(app, "_after", lambda: app.stack[-1].open_menu()))),

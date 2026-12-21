@@ -12,7 +12,7 @@ from rbui.screens.compare import compare_entry
 from rbui.screens.game import GameScreen
 from rbui.screens.gamenight import GameNightScreen, Scope
 from rbui.screens.versions import also, versions_entry
-from rbui.modals import ActionMenu, DownloadConfirm, InfoDialog, ManageMenu
+from rbui.modals import ActionMenu, DownloadConfirm, InfoDialog, manage_plan, ManageMenu
 from rbui.widgets.hero import game_verb
 from rbui.widgets.gamegrid import short_platform
 
@@ -657,9 +657,22 @@ class GameListScreen(GameBrowse, ListScreen):
         self.ensure(i)
         return self.items[i] if 0 <= i < len(self.items) else None
 
+    PLAN_PILL = True                # (reading what a game on the box takes, before its menu: said in a pill)
+    menu_plan = None                # (rom id, manage_plan()) of the game the open menu is for
+
     def open_menu(self):
-        self.menu_rom = self.focused_rom()
-        super().open_menu()
+        """A game on the box: what it takes is read first, off the UI thread (a folder game is
+        thousands of files), and the menu keeps that reading while it is open."""
+        app = self.app
+        rom = self.menu_rom = self.focused_rom()
+        self.menu_plan = None
+        if rom is None or self.rom_status(rom)[0] != "installed" or not app.system_for(rom):
+            return super().open_menu()
+
+        def show(plan):
+            self.menu_plan = (rom["id"], plan)
+            super(GameListScreen, self).open_menu()
+        self.plan(lambda: manage_plan(app, rom), show, key=lambda: (self.focused_rom() or {}).get("id"))
 
     def menu_title(self):
         if self.collection:
@@ -680,7 +693,8 @@ class GameListScreen(GameBrowse, ListScreen):
         e = []
         st = self.rom_status(rom)[0]
         if st == "installed" and app.system_for(rom):
-            e += [x for x in ManageMenu(app, rom, then=lambda: self.want_scan(again=True)).entries if x]
+            plan = self.menu_plan[1] if self.menu_plan and self.menu_plan[0] == rom["id"] else None
+            e += [x for x in ManageMenu(app, rom, then=lambda: self.want_scan(again=True), plan=plan).entries if x]
         elif app.system_for(rom):
             dl = game_verb(app, rom)
             e.append((dl["label"], dl.get("detail", ""), (lambda: setattr(app, "modal", DownloadConfirm(app, rom)))

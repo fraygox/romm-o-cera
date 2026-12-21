@@ -94,6 +94,8 @@ class Screen:
     # -- working out what a confirmation or a menu needs before it opens (what a delete takes,
     # each file pinned as it is): off the UI thread, so many picks or a slow card never freeze the app
     planning = None                 # (token, since) while plan() works
+    PLAN_PILL = False               # a screen with no place of its own for planning_note(): the app says it
+                                    # in a pill (draw_toasts) and lets only Back through meanwhile (dispatch)
     PLAN_SAYS_AFTER = 0.3           # a plan that takes longer says so (a quick one never flickers)
 
     def plan(self, work, show, key=None):

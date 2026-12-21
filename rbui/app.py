@@ -2019,7 +2019,10 @@ class App:
             apply_theme(self.theme_key())          # a theme being previewed (Settings, Theme) isn't kept
             self.stack[0].enter()
             return
-        self.stack[-1].action(a)
+        top = self.stack[-1]
+        if a != "back" and getattr(top, "planning", None) and getattr(top, "PLAN_PILL", False):
+            return                                 # working out a menu or a confirm (Screen.plan): Back leaves
+        top.action(a)
         self._moved_sound(snd, before)
 
     def nav_state(self):
@@ -2383,7 +2386,10 @@ class App:
         now = time.time()
         self.toasts = [t for t in self.toasts if t[2] > now][-3:]
         y = H - 64
-        for t in reversed(self.toasts):
+        top = self.stack[-1] if self.stack else None
+        said = top.planning_note() if self.modal is None and getattr(top, "PLAN_PILL", False) else ""
+        # (a screen working out a game's menu, with no line of its own to say so: lowest, while it lasts)
+        for t in ([[said, theme.AMBER, 0, 1, None]] if said else []) + list(reversed(self.toasts)):
             msg, color = t[0], t[1]
             if t[3] > 1:
                 msg = "%s  ×%d" % (msg, t[3])

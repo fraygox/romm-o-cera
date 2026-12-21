@@ -15,7 +15,7 @@ from rbui.screens.games import GameListScreen, SearchScreen, more_like
 from rbui.screens.versions import versions_entry
 from rbui.screens.gamenight import GameNightScreen, Scope
 from rbui.screens.backlog import BacklogScreen, MyListScreen
-from rbui.modals import ActionMenu, DownloadConfirm, ManageMenu
+from rbui.modals import ActionMenu, DownloadConfirm, manage_plan, ManageMenu
 from rbui.screens.downloads import DownloadsScreen
 from rbui.screens.game import GameScreen
 from rbui.screens.settings import SettingsScreen
@@ -45,6 +45,7 @@ class HomeScreen(Screen):
     Actions; Y: Game night; B: exit. The focus is a tab's slot (self.tab, self.cols) or a
     place (self.rail_i, on_rail); a tab chosen by nothing yet (tab None) is the first that has
     something (or is still loading), fixed once you move."""
+    PLAN_PILL = True                # (reading what a game on the box takes, before its menu: said in a pill)
     TABS = [("playing", N_("Playing")), ("recommended", N_("For you")), ("new", N_("New in RomM")),
             ("backlog", N_("Backlog")), ("collections", N_("Collections"))]
     RAIL = [("search", N_("Search"), N_("Find any game across every platform")),
@@ -551,8 +552,12 @@ class HomeScreen(Screen):
                 *versions_entry(app, rom, lambda r: app.push(GameScreen(app, r))),
                 (_("See the whole shelf"), heading, lambda: self.open_shelf(key))]
         if app.rom_status(rom)[0] == "installed":
-            m = ManageMenu(app, rom)
-            m.entries = m.set_apart(m.entries + [None] + more)       # (its delete stays last, set apart)
+            def show(plan):
+                m = ManageMenu(app, rom, plan=plan)
+                m.entries = m.set_apart(m.entries + [None] + more)   # (its delete stays last, set apart)
+                app.modal = m
+            # (what it takes on the box: read off the UI thread, a folder game is thousands of files)
+            return self.plan(lambda: manage_plan(app, rom), show, key=lambda: self.focused()[1] == "game" and self.focused()[2].get("id"))
         else:
             dl = game_verb(app, rom)
             m = ActionMenu(app, name, [(dl["label"], dl.get("detail", ""),

@@ -258,35 +258,71 @@ def playlists_note(system, paths):
                      "%(playlist)s and %(more)d more playlists still point at it: they are kept.", more)) % {"playlist": names[0], "more": more}
 
 
-class ManageMenu(ActionMenu):
-    """For a game already on the box. then: runs after a delete (a list to reload)."""
+def manage_plan(app, rom):
+    """What a game's menu (ManageMenu) shows and its confirmations name, read from the box in one
+    pass: its files, what they take, whether they're the app's download, a disc set's discs, and
+    whether it can start. This reads roms/ (a folder game: every file in it; a game that isn't
+    the app's: every file the app wrote), so a screen asks for it through Screen.plan, off the
+    UI thread, and ManageMenu(…, plan=…) then opens without touching the disk."""
+    system = app.system_for(rom)
+    lib = app.library
+    paths = lib.paths_for(rom, system) if system else []
+    name = rom_title(rom)
+    group = lib.group_for(rom["id"]) if system else None
+    plan = {"kind": "ours", "system": system, "paths": paths, "group": group, "title": name}
+    if group:
+        allp = []
+        for rid in group["rom_ids"]:
+            for p in lib.paths_for({"id": rid, "fs_name": None, "fs_name_no_ext": None}, system):
+                if p not in allp:
+                    allp.append(p)
+        plan.update(kind="set", title=group.get("title") or name, files=allp,
+                    size=sum(rommlib.path_size(p) for p in allp))
+    elif paths and not lib.downloaded(rom):
+        # put here another way (or changed since the app downloaded it): it acts on it only when
+        # asked, and its confirm names every file that goes or gets replaced
+        theirs = lib.their_files(rom, system)
+        plan.update(kind="theirs", files=theirs, size=sum(rommlib.path_size(p) for p in theirs))
+    else:
+        plan["size"] = sum(rommlib.path_size(p) for p in paths) + (lib.install_bytes(rom, system) if paths else 0)
+    plan["play"] = app.play_entry(rom, system, plan["title"])
+    return plan
 
-    def __init__(self, app, rom, then=None):
-        system = app.system_for(rom)
-        lib = app.library
-        paths = lib.paths_for(rom, system) if system else []
-        size = sum(rommlib.path_size(p) for p in paths) + (lib.install_bytes(rom, system) if paths else 0)
-        name = rom_title(rom)
-        group = lib.group_for(rom["id"]) if system else None
-        if group:
+
+class ManageMenu(ActionMenu):
+    """For a game already on the box. then: runs after a delete (a list to reload). plan:
+    manage_plan() of the game, worked out before (Screen.plan); without it, it is read here."""
+
+    def __init__(self, app, rom, then=None, plan=None):
+        plan = manage_plan(app, rom) if plan is None else plan
+        self.plan = plan
+        system, paths, group, name = plan["system"], plan["paths"], plan["group"], rom_title(rom)
+
+        def ask(read, show):
+            """A confirmation's own reading (the playlists that name the game, its update and DLC,
+            the files it names pinned as they are) is off the UI thread as well: the screen under
+            the menu plans it, so it is dropped when that screen is left meanwhile."""
+            stack = getattr(app, "stack", None)
+            planner = getattr(stack[-1], "plan", None) if stack else None
+            if planner is None:
+                show(read())
+            else:
+                planner(read, show)
+
+        if plan["kind"] == "set":
             n = len(group.get("rom_ids") or [])
-            allp = []
-            for rid in group["rom_ids"]:
-                for p in lib.paths_for({"id": rid, "fs_name": None, "fs_name_no_ext": None}, system):
-                    if p not in allp:
-                        allp.append(p)
+            allp, gsize, title = plan["files"], plan["size"], plan["title"]
             gmedia = []                           # art and video stay: never deleted with a game
-            gsize = sum(rommlib.path_size(p) for p in allp + gmedia)
-            title = group.get("title") or name
 
             def delete_set():
-                app.modal = Confirm(app, _n("Delete all %(n)d discs of %(game)s?", "Delete all %(n)d discs of %(game)s?", n) % {"n": n, "game": title},
-                                    _("Removes the discs and their playlist from roms/%(folder)s%(media)s (%(size)s). Saves and "
-                                      "states are kept.") % {"folder": system, "media": media_note(gmedia), "size": human_size(gsize)}
-                                    + playlists_note(system, allp), _("Delete"),
-                                    lambda: app.uninstall_group(group, system, title, then), danger=True)
+                ask(lambda: playlists_note(system, allp), lambda note: setattr(app, "modal", Confirm(
+                    app, _n("Delete all %(n)d discs of %(game)s?", "Delete all %(n)d discs of %(game)s?", n) % {"n": n, "game": title},
+                    _("Removes the discs and their playlist from roms/%(folder)s%(media)s (%(size)s). Saves and "
+                      "states are kept.") % {"folder": system, "media": media_note(gmedia), "size": human_size(gsize)}
+                    + note, _("Delete"),
+                    lambda: app.uninstall_group(group, system, title, then), danger=True)))
             super().__init__(app, title, [
-                app.play_entry(rom, system, title),
+                plan["play"],
                 danger_row(_n("Delete all {:,} discs", "Delete all {:,} discs", n).format(n), _("Frees %s. Saves are kept; download them again any time") % human_size(gsize),
                            delete_set if allp else None),
                 again_row(_("Download this disc again"), _("Replaces this disc only"),
@@ -294,24 +330,26 @@ class ManageMenu(ActionMenu):
             ])
             return
 
-        if paths and not lib.downloaded(rom):
-            # put here another way (or changed since the app downloaded it): it acts on it only when
-            # asked, and its confirm names every file that goes or gets replaced
-            theirs = lib.their_files(rom, system)
-            tsize = sum(rommlib.path_size(p) for p in theirs)
+        if plan["kind"] == "theirs":
+            theirs, tsize = plan["files"], plan["size"]
 
             def delete_theirs():
-                pins = rommlib.pin_files(theirs)       # what the confirm names, as it opens
-                app.modal = Confirm(app, _("Delete %s?") % name,
-                                    _("Not downloaded by RomM-o-Cera, or changed since it was. These go from roms/%(folder)s (%(size)s): "
-                                      "%(files)s. Anything else beside or in its folder stays (notes, saves, patches, other "
-                                      "games); saves and states are kept.") % {"folder": system, "size": human_size(tsize),
-                                                                               "files": files_list(theirs, system)}
-                                    + playlists_note(system, theirs),
-                                    _("Delete"), lambda: app.delete_theirs(rom, system, theirs, then, pins),
-                                    danger=True)
+                def read():                            # what the confirm names, as it opens
+                    return rommlib.pin_files(theirs), playlists_note(system, theirs)
+
+                def show(res):
+                    pins, note = res
+                    app.modal = Confirm(app, _("Delete %s?") % name,
+                                        _("Not downloaded by RomM-o-Cera, or changed since it was. These go from roms/%(folder)s (%(size)s): "
+                                          "%(files)s. Anything else beside or in its folder stays (notes, saves, patches, other "
+                                          "games); saves and states are kept.") % {"folder": system, "size": human_size(tsize),
+                                                                                   "files": files_list(theirs, system)}
+                                        + note,
+                                        _("Delete"), lambda: app.delete_theirs(rom, system, theirs, then, pins),
+                                        danger=True)
+                ask(read, show)
             super().__init__(app, name, [
-                app.play_entry(rom, system, name),
+                plan["play"],
                 danger_row(_("Delete from this box"), _("Not downloaded by RomM-o-Cera, or changed since: frees %(size)s (%(files)s)") % {
                     "size": human_size(tsize), "files": plural_files(len(theirs))}, delete_theirs if theirs else None),
                 again_row(_("Download again"), _("Replaces these files with RomM's copy"), (lambda: setattr(
@@ -319,7 +357,7 @@ class ManageMenu(ActionMenu):
             ])
             return
         media = []                                # art and video stay: never deleted with a game
-        size += sum(rommlib.path_size(p) for p in media)
+        size = plan["size"]
 
         def extras_note():                        # its update and DLC go with it: the confirm says so, and from where
             try:
@@ -332,14 +370,15 @@ class ManageMenu(ActionMenu):
 
         def delete():
             files = ", ".join(os.path.basename(p) for p in paths[:3]) + ("…" if len(paths) > 3 else "")
-            app.modal = Confirm(app, _("Delete %s?") % name,
-                                _("Removes %(files)s from roms/%(folder)s%(media)s (%(size)s). Saves and states are kept.")
-                                % {"files": files, "folder": system, "media": media_note(media), "size": human_size(size)}
-                                + extras_note() + playlists_note(system, paths),
-                                _("Delete"), lambda: app.uninstall(rom, system, then), danger=True)
+            ask(lambda: extras_note() + playlists_note(system, paths), lambda notes: setattr(app, "modal", Confirm(
+                app, _("Delete %s?") % name,
+                _("Removes %(files)s from roms/%(folder)s%(media)s (%(size)s). Saves and states are kept.")
+                % {"files": files, "folder": system, "media": media_note(media), "size": human_size(size)}
+                + notes,
+                _("Delete"), lambda: app.uninstall(rom, system, then), danger=True)))
         nf = len(paths) + len(media)
         super().__init__(app, name, [
-            app.play_entry(rom, system, name),
+            plan["play"],
             danger_row(_("Delete from this box"), _n("Frees %(size)s (%(n)d file). Saves are kept; download it again any time",
                                                      "Frees %(size)s (%(n)d files). Saves are kept; download it again any time",
                                                      nf) % {"size": human_size(size), "n": nf},

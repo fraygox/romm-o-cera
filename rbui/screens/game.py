@@ -15,7 +15,7 @@ from rbui import pads, theme
 from rbui.theme import S, SR, T, W
 from rbui.draw import (_fade, chevron, fit_line, leading, measure, meter, polygon, rom_title, rrect, scroll_text,
                        scrollbar, smooth_scale, text, wrap)
-from rbui.modals import ActionMenu, Confirm, ManageMenu
+from rbui.modals import ActionMenu, Confirm, manage_plan, ManageMenu
 from rbui.screens.about import draw_qr
 from rbui.screens.base import ListScreen, Screen
 from rbui.screens.jukebox import album_order, TracksScreen
@@ -433,6 +433,7 @@ class GameScreen(Screen):
     left/right: the previous or next game of the list it came from (source: a screen with sel,
     listed() and page_rom(i) -> rom or None while it loads); B: back. why: RomM's reason it was
     recommended."""
+    PLAN_PILL = True                # (reading what a game on the box takes, before its menu: said in a pill)
     TABS = (("about", N_("About")), ("shots", N_("Screenshots")), ("ach", N_("Achievements")), ("notes", N_("Notes")))
     WIDE = (N_("Update & DLC"), N_("Soundtrack"), N_("On this box"), N_("In RomM"), N_("Developer"))
     LABELS = (N_("Size"), N_("Format"), N_("Region"), N_("Manual"), N_("Released"), N_("Genre"), N_("Players"),
@@ -894,8 +895,16 @@ class GameScreen(Screen):
 
     def open_menu(self):
         """The game's Actions: what its menu in a list offers (delete, download again when it's
-        here), More like this, and Game night from the list it came from."""
+        here), More like this, and Game night from the list it came from. What a game on the box
+        takes is read first, off the UI thread (a folder game is thousands of files)."""
         app, rom = self.app, self.rom
+        if self.status()[0] == "installed":
+            self.plan(lambda: manage_plan(app, rom), lambda plan: self.show_menu(rom, plan), key=lambda: self.rom.get("id"))
+        else:
+            self.show_menu(rom)
+
+    def show_menu(self, rom, plan=None):
+        app = self.app
         entries = [(_("More like this"), _("Games RomM says are like it"), self.more_like)] + \
             versions_entry(app, rom, self.show)
         n = len(self.shot_count(self.known()) or [])
@@ -949,8 +958,9 @@ class GameScreen(Screen):
             # i18n: a game's Actions: fetch the player's save for this game from RomM onto this box
             box.append((_("Bring my save from RomM"), _("This box has none for it · nothing is replaced"), self.bring_save))
         if installed:
-            play = app.play_entry(rom)[0]              # the menu's own Play now: the page's verb has it
-            entries += [None] + box + [e for e in ManageMenu(app, rom, then=self.then).entries if e and e[0] != play]
+            m = ManageMenu(app, rom, then=self.then, plan=plan)
+            play = m.plan["play"][0]                   # the menu's own Play now: the page's verb has it
+            entries += [None] + box + [e for e in m.entries if e and e[0] != play]
         elif box:
             entries += [None] + box
         app.modal = ActionMenu(app, rom_title(rom), entries)

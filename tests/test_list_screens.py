@@ -726,7 +726,10 @@ def test_games_from_romm_sorts_and_offers_the_game_list_menu(app, rb, monkeypatc
     rects = _frame(app, scr)
     assert (800, 81, 432, 581) in rects                   # the side column with RomM's record (the tool screens')
     tap = next(fn for r, fn in app.targets if tuple(r) == (800, 81, 432, 581))
-    tap()                                                 # tapped: the game's menu at once
+    held = app.bg
+    monkeypatch.setattr(app, "bg", lambda fn, done=None, err=None: done(fn()))    # (what's on the box: read inline here)
+    tap()                                                 # tapped: the game's menu, once its files are read
+    monkeypatch.setattr(app, "bg", held)
     assert isinstance(app.modal, rb.ManageMenu)
     assert [e and e[0] for e in app.modal.entries] == ["Play now", "More like this", "Download again", None,
                                                        "Delete from this box"]

@@ -14,7 +14,7 @@ from rbui.screens.versions import also, also_line
 from rbui.screens.box_data import (RESULT_LABELS, conversion_rows, conversion_status, focus_wanted, installed_games,
                                    work_begin, work_end, work_step,
                                    reason, result_line, room_note)
-from rbui.modals import ActionMenu, again_row, Confirm, danger_row, ManageMenu, playlists_note, what_goes
+from rbui.modals import ActionMenu, again_row, Confirm, danger_row, manage_plan, ManageMenu, playlists_note, what_goes
 from rbui.widgets import toolpage
 from rbui.widgets.toolpage import message, row as list_row, ROW_GAP, ROWS_TOP, Side, split
 from rbui.widgets.hero import day, rom_year
@@ -179,9 +179,11 @@ class InstalledScreen(ListScreen):
         app = self.app
         d = self.record(it)
         if d and d.get("id") is not None and app.system_for(d):
-            m = ManageMenu(app, d, then=self.load)
-            m.entries.insert(1, (_("More like this"), _("Games RomM says are like it"), lambda: self._more_like(d)))
-            app.modal = m
+            def show(plan):
+                m = ManageMenu(app, d, then=self.load, plan=plan)
+                m.entries.insert(1, (_("More like this"), _("Games RomM says are like it"), lambda: self._more_like(d)))
+                app.modal = m
+            self.plan(lambda: manage_plan(app, d), show, key=lambda: self.sel)   # (its files: not on the UI thread)
             return
         why = _("Looking it up in RomM…") if d is None else _("RomM doesn't have it, or can't be reached")
         app.modal = ActionMenu(app, it["name"], [
