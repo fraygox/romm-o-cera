@@ -340,13 +340,14 @@ def move_unseen(finding, dest, library=None, es=None):
     return new
 
 
-def unseen_files(finding, library=None, refs=None):
+def unseen_files(finding, library=None, refs=None, index=None):
     """The exact files deleting a file ES can't see takes, for its confirm to name and pin: the
     file, and the tracks its .cue/.gdi names. As any delete of a file the app didn't download
     (library.their_files): a playlist goes alone, never with the discs it lists (those are games
     or files of their own), and never a track another sheet or playlist names, nor a file of one
     of the app's games. One the app downloaded: with the files of it the app wrote. Never outside
-    its system folder. refs: a dict kept across the files of one confirm."""
+    its system folder. refs: a dict kept across the files of one confirm; index: for many files,
+    library.owned_index() taken once for them all (the same answers, the records read once)."""
     src, system = os.path.normpath(finding["path"]), finding["system"]
     sysdir = os.path.join(_core.ROMS_ROOT, system)
     files = [p for p in [src] + [q for q in _es.game_files(src) if q != src]
@@ -355,13 +356,14 @@ def unseen_files(finding, library=None, refs=None):
         return files
     if src.lower().endswith(".m3u"):
         return [src]                           # a playlist alone, whoever wrote it: its discs are games of their own
-    owned = library.owned(near=files)
+    owned = library.owned(near=files) if index is None else index.near(files)
     if not library.owns(src, owned):
         theirs = set(library.their_files_at([src], system, set(owned) - {src}, refs))
         return [p for p in files if p in theirs]
     # the app's own sheet: its tracks that no other sheet or playlist names, and that are this
     # game's own or nobody's (never a file of another of the app's games)
-    free, mine = set(library.their_files_at([src], system, set(), refs)), library.owned_with(src)
+    free, mine = set(library.their_files_at([src], system, set(), refs)), \
+        (library.owned_with(src) if index is None else index.owned_with(src))
     return [p for p in files if p == src or (p in free and (p in mine or p not in owned))]
 
 

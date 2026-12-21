@@ -490,6 +490,69 @@ def owned_files(rec):
     return out
 
 
+class OwnedIndex:
+    """Library.owned(near=…) and Library.owned_with() for the many files of one plan (a bulk
+    delete's confirmation): the records are read once and each record's files are looked at once,
+    where asking the Library for every file reads all the records again each time (thousands of
+    files against thousands of records took most of a minute). Its answers are the Library's own
+    for records and files that don't change meanwhile; a delete still asks the Library itself."""
+
+    def __init__(self, records):
+        self._recs = [r for r in records if isinstance(r, dict)]
+        self._exact, self._inside = {}, {}      # {a record's path or file: its records}; {a folder holding one: …}
+        self._files, self._chains = {}, {}      # {record: owned_files()}; {folder: the folders holding it}
+        for i, r in enumerate(self._recs):
+            files = r.get("files")
+            for c in list(r.get("paths") or []) + (list(files) if isinstance(files, dict) else []):
+                c = os.path.normpath(c) if isinstance(c, str) else ""
+                if not c:
+                    continue
+                self._exact.setdefault(c, set()).add(i)
+                k = c.find(os.sep)
+                while k >= 0:                   # every q that c.startswith(q + os.sep)
+                    self._inside.setdefault(c[:k], set()).add(i)
+                    k = c.find(os.sep, k + 1)
+
+    def _ups(self, q):
+        d = os.path.dirname(q)
+        got = self._chains.get(d)
+        if got is None:
+            got, e = [], d
+            while e != os.path.dirname(e):
+                got.append(e)
+                e = os.path.dirname(e)
+            self._chains[d] = got
+        return got
+
+    def _owned_files(self, i):
+        if i not in self._files:
+            self._files[i] = owned_files(self._recs[i])
+        return self._files[i]
+
+    def near(self, paths):
+        """Library.owned(near=paths)."""
+        hit = set()
+        for q in {os.path.normpath(p) for p in paths}:
+            hit |= self._exact.get(q, set())
+            hit |= self._inside.get(q, set())
+            for d in self._ups(q):
+                hit |= self._exact.get(d, set())
+        out = set()
+        for i in hit:
+            of = self._owned_files(i)
+            out |= of if of is not None else {os.path.normpath(q) for q in self._recs[i].get("paths") or []}
+        return out
+
+    def owned_with(self, path):
+        """Library.owned_with(path)."""
+        q, out = os.path.normpath(path), set()
+        for i in self._exact.get(q, ()):
+            of = self._owned_files(i)
+            if of and q in of:
+                out |= of
+        return out
+
+
 class NotDownloadedHere(_core.RommError):
     """A game found on the box by its name, not downloaded by the app: never deleted,
     replaced or overwritten by it (it may be another game, a hack, the owner's own copy)."""
@@ -1188,6 +1251,11 @@ class Library:
             of = owned_files(r)
             out |= of if of is not None else {os.path.normpath(q) for q in r.get("paths") or []}
         return out
+
+    def owned_index(self):
+        """owned(near=…) and owned_with() over the records as they are now, for the many files of
+        one plan (OwnedIndex)."""
+        return OwnedIndex(self.snapshot().values())
 
     def owned_with(self, path):
         """The files the app wrote for the game(s) path is a file of (owned_files of their records):

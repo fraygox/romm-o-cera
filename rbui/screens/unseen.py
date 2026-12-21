@@ -91,8 +91,9 @@ class UnseenScreen(ListScreen):
 
         def work():                                  # exactly what goes, and as it is now: nothing else is taken
             extra, refs, plan = 0, {}, {}
+            index = app.library.owned_index()        # the app's records read once, not once a file
             for it in todo:
-                files = rommlib.unseen_files(it, app.library, refs)
+                files = rommlib.unseen_files(it, app.library, refs, index)
                 plan[it["path"]] = (files, rommlib.pin_files(files))
                 extra += max(0, len(files) - 1)
             return extra, plan
