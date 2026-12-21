@@ -8,11 +8,23 @@ The file the app puts there is the app's own: noted in the game's install record
 its path, what told it apart when written, RomM's name for it), deleted with the game, and
 never written over a patch that was already there. One patch a game.
 
+The record says the file is the app's before RetroArch can see it: the bytes are written
+under a name RetroArch takes for nothing (_staged), the record notes the file they will be
+(a file keeps what tells it apart, file_sig, when it's given its name), and only then does
+it get the game's name, by a step that never replaces a file (_publish). Cut short anywhere,
+there's no patch the app wrote that it can't tell as its own: a note of a file that isn't
+there reads as no patch, and the staged file is cleared by the game's next patch change.
+One change at a time a game (_game_lock).
+
 Checked on Batocera 44 through EmulationStation (docs/development.md, "Patches"): the systems
 and cores of PATCH_SYSTEMS, a cart as it is or in a .zip/.7z, the patch named after the file
 EmulationStation starts (the archive's name, not the cart's inside it)."""
+import contextlib
+import ctypes
+import errno
 import hashlib
 import os
+import threading
 
 from . import core as _core, library as _library, saves as _saves
 
@@ -106,20 +118,93 @@ def patch_state(library, rom, system):
             "save": _saves._in_the_way(system, target, [target])}
 
 
-def _drop_own_patch(library, rom):
-    """The app's own patch of a game taken off the box (only while it's the file it wrote) and
-    out of its record. The path that went, or None."""
-    rid = str(rom["id"])
-    mine = _library.own_patch(library.snapshot().get(rid))
-    if mine:
-        os.remove(mine)
+_LOCKS, _LOCKS_GUARD = {}, threading.Lock()
+_NO_LINKS = (errno.EPERM, errno.ENOTSUP, errno.EOPNOTSUPP, errno.ENOSYS, errno.EMLINK, errno.EXDEV)
+try:
+    _renameat2 = ctypes.CDLL(None, use_errno=True).renameat2      # (Linux: rename, refusing to replace)
+except (OSError, AttributeError):
+    _renameat2 = None
 
+
+def _game_lock(rom):
+    """The lock a game's patch is changed under: putting one on and taking it off never
+    overlap for one game (two at once each wrote a file, the record remembering one)."""
+    with _LOCKS_GUARD:
+        return _LOCKS.setdefault(str(rom.get("id")), threading.Lock())
+
+
+def patch_busy(rom):
+    """A patch of this game is being put on or taken off right now."""
+    return _game_lock(rom).locked()
+
+
+def _staged(dest, rid):
+    """Where a game's patch is written before it gets the game's name: in the same folder
+    (so the file itself is given the name, not a copy), under a name RetroArch matches to no
+    game. One a game: what an earlier try left is cleared by the next."""
+    return os.path.join(os.path.dirname(dest), ".romm-patch-%s.tmp" % rid)
+
+
+def _stage(tmp, data):
+    with contextlib.suppress(FileNotFoundError):
+        os.remove(tmp)                       # (an earlier try cut short)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o644)
+    with os.fdopen(fd, "wb") as f:
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def _publish(tmp, dest):
+    """Give the staged file the name dest, only if nothing has it (never over a file): True;
+    False when something was in the way; None when this drive can do neither a hard link nor
+    a rename that refuses to replace. The file stays the one it was (file_sig)."""
+    try:
+        os.link(tmp, dest)
+        return True
+    except FileExistsError:
+        return False
+    except OSError as e:
+        if e.errno not in _NO_LINKS:
+            raise
+    if _renameat2 is None:
+        return None
+    if _renameat2(-100, os.fsencode(tmp), -100, os.fsencode(dest), 1) == 0:      # AT_FDCWD, RENAME_NOREPLACE
+        return True
+    err = ctypes.get_errno()
+    if err == errno.EEXIST:
+        return False
+    if err in (errno.EINVAL, errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP):
+        return None
+    raise OSError(err, os.strerror(err), dest)
+
+
+def _forget_note(library, rid, note=None):
+    """Take a game's patch note out of its record (note: only while it's that one). A note
+    that can't be dropped now is of a file that isn't there: it reads as no patch."""
     def forget(inst):
         rec = inst.get(rid)
-        if isinstance(rec, dict) and "patch" in rec:
+        if isinstance(rec, dict) and "patch" in rec and (note is None or rec["patch"] == note):
             del rec["patch"]
-    if _noted_patch(library, rom) is not None:
+    try:
         library.update(forget)
+    except (_core.RommError, OSError) as e:
+        _core.log("patches: the note of %s not dropped: %r" % (rid, e))
+
+
+def _drop_own_patch(library, rom):
+    """The app's own patch of a game taken off the box (only while it's the file it wrote) and
+    out of its record, with what a try cut short left staged. The path that went, or None."""
+    rid = str(rom["id"])
+    noted = _noted_patch(library, rom)
+    mine = _library.own_patch(library.snapshot().get(rid))
+    if isinstance(noted, dict) and isinstance(noted.get("path"), str):
+        with contextlib.suppress(OSError):
+            os.remove(_staged(noted["path"], rid))
+    if mine:
+        os.remove(mine)                      # (one that won't go keeps its note: asked again, it's tried again)
+    if noted is not None:
+        _forget_note(library, rid)
     return mine
 
 
@@ -131,6 +216,12 @@ def apply_patch(api, library, rom, system, patch):
     PATCH_BAD (what RomM sent isn't the patch it lists) / PATCH_NOT (not a game a patch is put
     on)). Never over a file. Raises RommError, OSError, GameBusy (a game is running)."""
     _library.not_while_playing()
+    with _game_lock(rom):
+        return _apply(api, library, rom, system, patch)
+
+
+def _patch_refused(library, rom, system):
+    """Why a patch isn't put on a game as the box is now, as apply_patch answers, or None."""
     st = patch_state(library, rom, system)
     if st is None:
         return None, PATCH_NOT
@@ -138,29 +229,71 @@ def apply_patch(api, library, rom, system, patch):
         return st["came"], PATCH_CAME
     if st["theirs"]:
         return st["theirs"], PATCH_THEIRS
+    return None
+
+
+def _apply(api, library, rom, system, patch):
+    no = _patch_refused(library, rom, system)       # (before anything is fetched)
+    if no:
+        return no
     ext = os.path.splitext(patch["file_name"])[1].lower()
     data = api.rom_file(patch["id"], patch["file_name"], PATCH_MAX)
     if (patch.get("size") and len(data) != patch["size"]) or not data.startswith(_PATCH_MAGIC[ext]) \
             or (patch.get("md5") and hashlib.md5(data).hexdigest() != patch["md5"]):
         _core.log("patches: %s isn't the patch RomM lists (%d bytes)" % (patch["file_name"], len(data)))
         return None, PATCH_BAD
-    target = _patch_target(library, rom, system)
+    # the box as it is now the patch is here: a game started, deleted or given a patch meanwhile
+    _library.not_while_playing()
+    no = _patch_refused(library, rom, system)
+    target = None if no else _patch_target(library, rom, system)
     if not target:
-        return None, PATCH_NOT
+        return no or (None, PATCH_NOT)
+    rid = str(rom["id"])
     dest = os.path.splitext(target)[0] + ext
-    _drop_own_patch(library, rom)
-    if not _saves._write_new(dest, data):
-        return dest, PATCH_THEIRS
-    note = {"path": dest, "sig": _library.file_sig(dest), "name": patch["name"], "id": patch["id"]}
+    tmp = _staged(dest, rid)
+    note = {"path": dest, "sig": None, "name": patch["name"], "id": patch["id"]}
 
     def put(inst):
-        rec = inst.get(str(rom["id"]))
+        rec = inst.get(rid)
         if isinstance(rec, dict):
-            rec["patch"] = note
+            rec["patch"] = dict(note)
             return True
         return False
-    if not library.update(put):           # (the game went meanwhile: no patch without its record)
-        os.remove(dest)
+    try:
+        _stage(tmp, data)
+        note["sig"] = _library.file_sig(tmp)
+        old = _library.own_patch(library.snapshot().get(rid))
+        if old:
+            os.remove(old)                   # the app's earlier one: one patch a game
+        if not library.update(put):          # (the game went meanwhile: no patch without its record)
+            return None, PATCH_NOT
+        try:
+            done = _publish(tmp, dest)
+            if done is None:
+                # neither a hard link nor a rename that won't replace on this drive: written
+                # as a new file, which the record can only note once it's there
+                done = _saves._write_new(dest, data)
+                if done:
+                    try:
+                        note["sig"] = _library.file_sig(dest)
+                        library.update(put)
+                    except BaseException:
+                        os.remove(dest)
+                        raise
+        except BaseException:
+            _forget_note(library, rid, note)
+            raise
+        if not done:
+            _forget_note(library, rid, note)
+            return dest, PATCH_THEIRS
+    finally:
+        with contextlib.suppress(OSError):
+            os.remove(tmp)
+    if _noted_patch(library, rom) != note:
+        # the game was deleted while the patch got its name: no patch without its record
+        with contextlib.suppress(OSError):
+            if _library.file_sig(dest) == note["sig"]:
+                os.remove(dest)
         return None, PATCH_NOT
     _core.log("patches: %s on %s" % (patch["file_name"], dest))
     return dest, PATCH_ON
@@ -170,7 +303,8 @@ def remove_patch(library, rom, system):
     """Take the app's own patch off a game: (the path that went or None, PATCH_OFF). A patch
     the app didn't write stays. Raises OSError, GameBusy (a game is running)."""
     _library.not_while_playing()
-    gone = _drop_own_patch(library, rom)
+    with _game_lock(rom):
+        gone = _drop_own_patch(library, rom)
     if gone:
         _core.log("patches: %s taken off" % gone)
     return gone, PATCH_OFF

@@ -839,6 +839,8 @@ class GameScreen(Screen):
 
         def go():
             app.toast(_("Asking RomM for the patch…"))
+            if rommlib.patch_busy(rom):          # one change at a time a game: the one under way finishes first
+                return
             app.bg(lambda: rommlib.apply_patch(app.api, app.library, rom, system, patch), self.patch_done)
         # i18n: the question before a patch from RomM is put on a game, and its button
         app.modal = Confirm(app, _("Play with this patch?"), body, _("Use the patch"), go)
@@ -849,6 +851,8 @@ class GameScreen(Screen):
         system = app.system_for(rom)
 
         def go():
+            if rommlib.patch_busy(rom):
+                return app.toast(_("Asking RomM for the patch…"))
             app.bg(lambda: rommlib.remove_patch(app.library, rom, system), self.patch_done)
         if not (self.box_facts().get("patch") or {}).get("save"):
             return go()
