@@ -1255,3 +1255,32 @@ def test_a_patch_romm_lists_no_checksum_for_is_not_put_on(box):
         assert _applied(box, rom) == (None, rommlib.PATCH_BAD) and box.beside() == []
     rom = _game(_file(51, "Bug Fix.ips", file_size_bytes=None))             # no size listed: the checksum says it all
     assert _applied(box, rom)[1] == rommlib.PATCH_ON
+
+
+def test_the_game_page_asks_the_box_again_once_the_game_was_deleted_and_downloaded_again(rb, app, box):
+    """Deleted and downloaded again with the page open, it still said "Patch: <name>", "On: <name>"
+    and "On now": what the page knows of the box's copy was only asked again when it was looked
+    up while the game wasn't there, which the page never does."""
+    rom = _game(_file(51, "Bug Fix.ips"), _file(52, "Hard Mode.bps", sub="hack", data=BPS))
+    box.put(rom)
+    page = _patch_page(rb, app, box, rom)
+    _draw(app, page)
+    page.ask_patch(_pick(rom, "Bug Fix"))
+    app.modal.action("ok")
+    _draw(app, page)
+    assert page.patch_on() == "Bug Fix" and ("Patch", "Bug Fix") in page.facts(page.record())
+    box.lib.uninstall(rom, "nes")
+    _draw(app, page)                                          # (the page as it's drawn with the game gone)
+    assert box.beside() == []
+    box.put(rom)
+    _draw(app, page)
+    assert page.patch_on() is None and ("Patch", "") in page.facts(page.record())
+    page.action("x")
+    assert next(e for e in app.modal.entries if e and e[0] == "Patches")[1] == "2 in RomM · none on"
+    app.modal = None
+    # and when it changed behind the page (another screen in front, a worker): nothing drawn meanwhile
+    rommlib.apply_patch(Api(rom), box.lib, rom, "nes", _pick(rom, "Hard Mode"))
+    assert page.patch_on() == "Hard Mode"
+    box.lib.uninstall(rom, "nes")
+    box.put(rom)
+    assert page.patch_on() is None

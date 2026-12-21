@@ -495,13 +495,17 @@ class GameScreen(Screen):
 
     def box_facts(self):
         """The box's copy and its plays here, asked off the UI thread whenever the game is found on
-        the box (again after a download or a delete)."""
+        the box, and again whenever the box's records change (a delete and a download again, a
+        patch put on or taken off, a save brought: by this page, another screen or a worker). What
+        was known stays up for the moment the new answer takes, while it's the same game, here."""
         app, rom = self.app, self.rom
         system = app.system_for(rom)
         here = self.status()[0] == "installed"
-        want = (rom["id"], here)
+        want = (rom["id"], here, app.library.stamp() if here else None)
         if want != self.box_for:
-            self.box_for, self.box = want, None
+            if want[:2] != (self.box_for or ())[:2]:
+                self.box = None
+            self.box_for = want
             if here:
                 def ask():
                     return {"copy": rommlib.box_copy(app.library, rom, system),
@@ -532,7 +536,8 @@ class GameScreen(Screen):
 
     def state(self):
         """page_state for this game now: (key, verb, mark, words, frac)."""
-        play = self.box_facts().get("play") if self.status()[0] == "installed" else None
+        facts = self.box_facts()               # (asked while the game isn't here too: what was known of its copy goes)
+        play = facts.get("play") if self.status()[0] == "installed" else None
         return page_state(self.app, self.rom, self.free(), play, self.converting())
 
     def soundtrack(self, rec):
