@@ -234,8 +234,11 @@ def cmd_review(a):
             sys.exit("no release yet: nothing for %s to start from" % STABLE)
         say("GitHub has no %s branch yet: starting it at %s" % (STABLE, tag))
         run("git", "push", "origin", "%s:refs/heads/%s" % (git("rev-parse", tag + "^{commit}"), STABLE))
-    git("fetch", "-q", "origin", STABLE)
-    if git("rev-list", "--count", "FETCH_HEAD..HEAD") == "0":
+        base = tag                                     # (where it starts: also what a dry run compares with)
+    else:
+        git("fetch", "-q", "origin", STABLE)
+        base = "FETCH_HEAD"
+    if git("rev-list", "--count", base + "..HEAD") == "0":
         sys.exit("nothing on main since %s moved: nothing to review" % STABLE)
     notes = open(a.notes, encoding="utf-8").read() if a.notes else draft_notes(tag) or "No user-facing changes."
     body = ("Everything on main since %s, up for review before the next stable release. Fixes are committed "
@@ -424,7 +427,7 @@ def cmd_stable(a):
     refs = ["HEAD:main", tag]
     if git("ls-remote", "--heads", "origin", STABLE):
         refs.append("HEAD:refs/heads/" + STABLE)          # the release's pull request merges with this
-    run("git", "push", "origin", *refs)
+    run("git", "push", "--atomic", "origin", *refs)     # all of them or none: never a tag without its branches
     say("pushed %s: release.yml tests, builds and publishes it; docs.yml updates the site" % tag)
     if a.wait:
         watch("release.yml")
