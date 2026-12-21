@@ -54,28 +54,35 @@ def rank_search(query, items):
     return sorted(items, key=key)
 
 
-def here_first(app, page):
+def here_first(app, page, keeps=None, picks=None):
     """A page of entries (one a game: Api.GROUPED), each as the copy on this box when RomM's pick isn't here
     and another version is (its whole record, asked from RomM: a worker thread). So the tick, {A} and the
-    downloads of a list go by the copy that's here."""
+    downloads of a list go by the copy that's here. keeps: what the list's filters ask of a record (the
+    version RomM picked passed them; one standing in for it must too: a list of Japan's games never shows
+    the copy from Europe), the first version here that passes; False: a filter is on that only RomM can
+    tell, so its picks stay. picks: {the id put in: RomM's pick it stands for}, noted for a list that
+    looks again when the box's games change."""
     tests, items, swap = {}, page.get("items") or [], {}
     for k, r in enumerate(items):
-        system = r.get("sibling_roms") and app.system_for(r)
+        system = keeps is not False and r.get("sibling_roms") and app.system_for(r)
         if not system:
             continue
         if system not in tests:
             tests[system] = app.library.here_test(system)
-        sid = rommlib.copy_here(r, tests[system])
-        if sid is not None:
-            swap[k] = sid
+        ids = rommlib.copies_here(r, tests[system])
+        if ids:
+            swap[k] = ids if keeps else ids[:1]
     if swap:
         try:
-            got = app.api.roms_by_id(swap.values())    # the page's in one request
+            got = app.api.roms_by_id([i for ids in swap.values() for i in ids])    # the page's in one request
         except rommlib.RommError:
             got = {}                                   # RomM's picks stay
-        for k, sid in swap.items():
-            if sid in got:
-                items[k] = got[sid]
+        for k, ids in swap.items():
+            new = next((got[i] for i in ids if i in got and (not keeps or keeps(got[i]))), None)
+            if new is not None:
+                if picks is not None:
+                    picks[new["id"]] = items[k]
+                items[k] = new
     return page
 
 
@@ -251,6 +258,8 @@ class GameListScreen(GameBrowse, ListScreen):
         self.bubble, self.bubble_until = None, 0.0
         self.server_off, self.server_total, self.exhausted = 0, None, False
         self.one = self.one_wanted()   # one entry per game: as this listing was asked
+        self.stands = {}               # the id of a copy shown for its entry -> RomM's pick (here_first)
+        self.reps_sig = self.queue_sig()
         self.__dict__.pop("_local_starts", None)
         if self.fetching_whole:
             return                    # the whole collection is on its way: nothing to page
@@ -377,6 +386,8 @@ class GameListScreen(GameBrowse, ListScreen):
             if sig != self.counts_sig:
                 self.count_held()
             return
+        if sig != self.reps_sig:
+            self.fresh_entries()
         sc = self.scan
         if sc["state"] == "done" and sc.get("at") != sig and (self.all_total or 0) <= self.SCAN_AUTO:
             sc["at"] = sig
@@ -387,8 +398,70 @@ class GameListScreen(GameBrowse, ListScreen):
             self.scan.update(sig=None, state=None, items=[])
             self.all_total = None
             return self.reset()
+        self.fresh_entries()
         if self.static is None and self.scan["state"] in ("done", "failed"):
             self.want_scan(again=True)
+
+    def fresh_entries(self):
+        """The box's games changed (a download landed, a game went): each loaded entry is shown again as
+        the copy that's here now (here_first), as the list would be opened. Only the rows whose copy
+        changed are asked from RomM, in one request; the list isn't read again."""
+        self.reps_sig = self.queue_sig()
+        if not self.folded() or self.dense:           # (On this box lists files; Not here reads RomM's pages again)
+            return
+        app, gen, keeps, tests, want = self.app, self.gen, self.swap_keeps(), {}, []
+        for i, r in enumerate(self.items):
+            base = None if r is None else self.stands.get(r["id"], r)
+            system = base is not None and base.get("sibling_roms") and app.system_for(base)
+            if not system:
+                continue
+            if system not in tests:
+                tests[system] = app.library.here_test(system)
+            ids = rommlib.copies_here(base, tests[system]) if keeps is not False else []
+            if not ids:
+                if base is not r:                      # RomM's pick is here now, or nothing of it is: its pick again
+                    self.stands.pop(r["id"], None)
+                    self.items[i] = base
+                    self.__dict__.pop("_col_on", None)
+            elif r["id"] not in ids:
+                want.append((i, r, base))
+        if not want:
+            return
+
+        def ask():
+            picks = {}
+            page = here_first(app, {"items": [base for _i, _r, base in want]}, keeps, picks)
+            return page["items"], picks
+
+        def done(res):
+            new, picks = res
+            if gen != self.gen:
+                return
+            for (i, r, base), rom in zip(want, new):
+                if i < len(self.items) and self.items[i] is r and rom is not r:
+                    self.stands.pop(r["id"], None)
+                    self.items[i] = rom
+            self.stands.update(picks)
+            self.__dict__.pop("_col_on", None)
+            self.refresh_menu()
+        app.bg(ask, done, lambda e: None)
+
+    def swap_keeps(self, players=None):
+        """What a version on this box must pass to stand for its entry (here_first's keeps): the list's
+        filters that a game's record tells (regions, hidden prototypes/demos/hacks, players). None: no
+        filter is on; False: verified only is, which only RomM can tell."""
+        players = self.players if players is None else players
+        regions, junk = self.regions, set(self.app.junk or ()) if self.hide_junk else set()
+        if self.only_verified:
+            return False
+        if not (regions or junk or players):
+            return None
+
+        def keeps(rom):
+            return (not regions or any(x in regions for x in rom.get("regions") or [])) \
+                and not junk & set(rom.get("tags") or []) \
+                and (not players or rommlib.max_players((rom.get("metadatum") or {}).get("player_count")) >= players)
+        return keeps
 
     def crumbs(self):
         if self.collection:             # the collection's own name is the last crumb
@@ -423,7 +496,8 @@ class GameListScreen(GameBrowse, ListScreen):
         """One page from RomM with this list's filters (blocking); players: another party
         filter than the list's own (Game night's). group False: every copy, whatever the list shows."""
         if self.one if group is None else group:
-            return here_first(self.app, self._ask(offset, limit, char_index, players, True))
+            return here_first(self.app, self._ask(offset, limit, char_index, players, True),
+                              self.swap_keeps(players), self.stands)
         return self._ask(offset, limit, char_index, players, False)
 
     def _ask(self, offset, limit, char_index, players, group):

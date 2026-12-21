@@ -2406,18 +2406,21 @@ def other_versions(rom):
     return out + [r["id"] for r in inner_versions(rom)]
 
 
-def copy_here(rom, here):
-    """The id of RomM's other version of rom that is on the box when rom itself isn't, else None. here(record):
-    Library.here_test's for rom's system (a version is on its platform). The first of them as RomM lists them;
-    another disc of rom's own set is no other version (other_versions)."""
+def copies_here(rom, here):
+    """The ids of RomM's other versions of rom that are on the box when rom itself isn't (else none), as RomM
+    lists them. here(record): Library.here_test's for rom's system (a version is on its platform); another disc
+    of rom's own set is no other version (other_versions)."""
     if not rom.get("sibling_roms") or here(rom):
-        return None
+        return []
     ids = set(other_versions(rom))
-    for s in rom["sibling_roms"]:
-        if s.get("id") in ids and s["id"] >= 0 and s.get("fs_name_no_ext") and \
-                here({"id": s["id"], "fs_name": s.get("fs_name"), "fs_name_no_ext": s["fs_name_no_ext"]}):
-            return s["id"]
-    return None
+    return [s["id"] for s in rom["sibling_roms"]
+            if s.get("id") in ids and s["id"] >= 0 and s.get("fs_name_no_ext") and
+            here({"id": s["id"], "fs_name": s.get("fs_name"), "fs_name_no_ext": s["fs_name_no_ext"]})]
+
+
+def copy_here(rom, here):
+    """The first of copies_here, else None."""
+    return next(iter(copies_here(rom, here)), None)
 
 
 def version_kind(rom):

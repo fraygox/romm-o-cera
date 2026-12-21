@@ -326,6 +326,88 @@ def test_copy_here_is_another_version_on_the_box_never_a_disc_of_the_same_set():
     assert rommlib.copy_here(disc, here({"Lorem (Europe) (Disc 1)"})) == 3
 
 
+# ---------------------------------------------------------------- the copy here stays within the list's filters
+def _region(scr, name):
+    scr.region_i = [lab for _r, lab in scr.REGION_CHOICES].index(name)
+    scr.reset()
+
+
+def test_a_region_filter_never_shows_another_regions_copy_for_being_here(app, rb):
+    """Japan's games are listed and only the Europe copy is on the box: the entry stays the Japan one."""
+    _put("gbc", "Adipiscing Alley (Europe)")
+    scr = rb.GameListScreen(app, "GBC", platform=_gbc(app), search="adipiscing alley")
+    app.push(scr)
+    assert _stems(scr) == ["Adipiscing Alley (Europe)"]                   # no filter: the copy here
+    _region(scr, "Japan")
+    assert _stems(scr) == ["Adipiscing Alley (Japan)"] and scr.exception(scr.items[0]) != ("here", "")
+    # of two copies here, the one the filter keeps stands for the entry, not the first RomM lists
+    _put("gbc", "Adipiscing Alley (USA) (Rev 1)")
+    _region(scr, "Europe + World")
+    assert _stems(scr) == ["Adipiscing Alley (Europe)"]
+    _region(scr, "USA + World")
+    assert _stems(scr) == ["Adipiscing Alley (USA) (Rev 1)"]
+
+
+def test_hidden_prototypes_and_verified_only_keep_the_copy_here_out_too(app, rb):
+    _put("gbc", "Adipiscing Alley (USA) (Beta)")
+    scr = rb.GameListScreen(app, "GBC", platform=_gbc(app), search="adipiscing alley")
+    app.push(scr)
+    assert _stems(scr) == ["Adipiscing Alley (USA) (Beta)"]
+    app.junk, scr.hide_junk = ["Beta"], True
+    scr.reset()
+    assert _stems(scr) == ["Adipiscing Alley (USA)"]                       # a beta is hidden: RomM's pick stays
+    scr.hide_junk, scr.only_verified = False, True
+    scr.reset()
+    assert _stems(scr) == ["Adipiscing Alley (USA)"]                       # only RomM can tell: its pick stays
+    assert scr.swap_keeps() is False
+    scr.only_verified, scr.players = False, 9
+    assert not scr.swap_keeps()({"regions": ["USA"], "metadatum": {"player_count": "1-4"}})
+    assert scr.swap_keeps()({"metadatum": {"player_count": "1-10"}})
+
+
+# ---------------------------------------------------------------- an open list follows the box
+def test_an_open_list_shows_the_copy_downloaded_meanwhile_without_being_read_again(app, rb, monkeypatch):
+    scr = rb.GameListScreen(app, "GBC", platform=_gbc(app))
+    app.push(scr)
+    assert _stems(scr, 2) == PICKS[:2]
+    second = scr.items[1]
+    asked, get = [], app.api.s.get
+    monkeypatch.setattr(app.api.s, "get", lambda url, **kw: asked.append(
+        dict(kw.get("params") or {}, _path=url[len(app.api.base):])) or get(url, **kw))
+    _put("gbc", "Adipiscing Alley (Japan)")                   # (through Other versions, on its page)
+    scr.enter()                                               # back to the list
+    assert [r["fs_name_no_ext"] for r in scr.items[:2]] == ["Adipiscing Alley (Japan)", PICKS[1]]
+    assert scr.exception(scr.items[0]) == ("here", "") and scr.more_versions(scr.items[0]) == 4
+    one = [q for q in asked if "rom_ids" in q or q.get("_path", "").startswith("/api/roms/")]
+    assert len(one) == 1 and scr.items[1] is second          # only its row was asked
+    # and it went again: RomM's pick is back, with nothing asked
+    del asked[:]
+    os.remove(os.path.join(rommlib.ROMS_ROOT, "gbc", "Adipiscing Alley (Japan).gbc"))
+    app.library.rescan("gbc")
+    scr.enter()
+    assert [r["fs_name_no_ext"] for r in scr.items[:2]] == PICKS[:2]
+    assert not [q for q in asked if "rom_ids" in q or q["_path"].startswith("/api/roms/")]
+    # RomM's pick downloaded while another copy stood for it: the pick again
+    _put("gbc", "Adipiscing Alley (Japan)")
+    scr.enter()
+    _put("gbc", "Adipiscing Alley (USA)")
+    scr.enter()
+    assert scr.items[0]["fs_name_no_ext"] == "Adipiscing Alley (USA)"
+
+
+def test_a_download_landing_while_the_list_is_up_changes_its_entry(app, rb, monkeypatch):
+    scr = rb.GameListScreen(app, "GBC", platform=_gbc(app))
+    app.push(scr)
+    scr.ensure(0)
+    _draw(app, scr)
+    _put("gbc", "Adipiscing Arena (Japan)")
+    _draw(app, scr)
+    assert scr.items[1]["fs_name_no_ext"] == PICKS[1]         # (nothing said the box changed)
+    monkeypatch.setattr(scr, "queue_sig", lambda: (1, 0, 1))  # a download landed
+    _draw(app, scr)
+    assert scr.items[1]["fs_name_no_ext"] == "Adipiscing Arena (Japan)"
+
+
 # ---------------------------------------------------------------- the "+N" mark
 def test_one_result_standing_for_more_is_still_marked_in_the_list_looks(app, rb):
     scr = rb.GameListScreen(app, "GBC", platform=_gbc(app), search="adipiscing alley")

@@ -496,7 +496,13 @@ go by those entries. It's on unless you turn it off in Settings â€º Appearance â
   page, with which of them are on this box.
 - **Filters come first.** With the region filter on Japan, a game's Japan copy
   is its entry; a search, Only checksum-verified dumps and the rest work the
-  same way.
+  same way. The copy on this box stands for its entry only when the filters
+  keep it too: with Japan chosen and only the Europe copy here, the entry is
+  still the Japan one. With Only checksum-verified dumps on, the entries are
+  RomM's picks (only RomM knows which copies are verified).
+- **An open list follows the box.** Download another version from a game's
+  page, or delete the one you had, and its entry is the right copy when you
+  come back, without the list loading again.
 - **On this box** lists the files this box holds, every copy. **Not here**
   leaves out a game any copy of which is here. The "on this box" count at the
   top is in entries like the list: three copies of one game here count once.
