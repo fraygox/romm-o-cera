@@ -809,7 +809,7 @@ class Downloader:
     SLIM_KEYS = ("id", "name", "fs_name", "fs_name_no_ext", "fs_size_bytes", "platform_id",
                  "platform_slug", "regions", "summary", "metadatum", "path_cover_small",
                  "path_cover_large", "has_multiple_files", "has_nested_single_file", "_members",
-                 "languages", "has_manual", "path_manual", "_extras", "_version")
+                 "languages", "has_manual", "path_manual", "_extras", "_extras_want", "_version")
     HISTORY_KEYS = ("id", "name", "fs_name", "fs_name_no_ext", "fs_size_bytes", "platform_id", "platform_slug",
                     "path_cover_small", "path_cover_large", "has_multiple_files", "_extras",
                     "_version")     # enough to list it again
@@ -850,6 +850,7 @@ class Downloader:
         """replace: paths of a broken copy under another name (Check games): once
         RomM's copy is in, saves move over, playlists follow, and they're deleted.
         save=False: the caller saves the queue once when it's done adding."""
+        rom = self._pinned(rom, system)
         with self.cv:
             j = next((x for x in self.jobs if x.rom["id"] == rom["id"] and x.active), None)
             if j is not None:
@@ -880,6 +881,7 @@ class Downloader:
         as it is; a paused, failed or cancelled one is queued again in its place; a finished one's
         row goes), with one look over the queue and one save. Returns their jobs, in order."""
         out, add, drop = [], [], set()
+        items = [(self._pinned(rom, system), system, group) for rom, system, group in items]
         with self.cv:
             by_id = {}
             for j in self.jobs:
@@ -909,17 +911,31 @@ class Downloader:
             self.save_queue()
         return out
 
+    def _pinned(self, rom, system):
+        """The game as its job keeps it: with which update and DLC files it sets out to get
+        ("_extras_want", extras.extras_want), when it's asked for with them and the record at hand
+        lists its files. (One that doesn't: _process notes them the first time it runs.) So a job
+        that waited, was paused or runs in another session doesn't quietly take an older update
+        when RomM has lost the one it was queued for (extras.extras_still)."""
+        if rom.get("_extras") and "_extras_want" not in rom and system in _extras.EXTRAS_SYSTEMS \
+                and isinstance(rom.get("files"), list):
+            return dict(rom, _extras_want=_extras.extras_want(_extras.romm_extra_files(rom, system, self.cfg)))
+        return rom
+
     @staticmethod
     def _ask(j, rom, again=False):
         """What this ask wants of the game: itself, with its update and DLC too (rom["_extras"]: True)
         or only those ("only"). again: the job starts over, so just that. One on its way that was
         only fetching those goes on to the game (_post_extras_only); one not started gets them too.
-        True when that changed what it fetches."""
+        True when that changed what it fetches. Which files this ask set out for (_pinned) goes with
+        it: an ask that starts over or adds them names its own."""
         was, want = j.rom.get("_extras"), rom.get("_extras")
         if not again:
             want = True if (was == "only" and want != "only") or (want and not was and j.state == Job.QUEUED) else was
-        if was != want:
-            j.rom = dict(j.rom, _extras=want)
+        if was != want or again:
+            pin = rom.get("_extras_want") if want and rom.get("_extras") else None
+            j.rom = dict({k: v for k, v in j.rom.items() if k != "_extras_want"}, _extras=want,
+                         **({"_extras_want": pin} if isinstance(pin, list) else {}))
         return was != want
 
     @staticmethod
@@ -1846,9 +1862,19 @@ class Downloader:
         files = _library.romm_game_files(detail)
         # its update and DLC when asked for (rom["_extras"]: True with the game, "only" without it)
         extras = _extras.romm_extra_files(detail, system, self.cfg) if rom.get("_extras") else []
+        j.extras_lost = ""
+        if rom.get("_extras"):
+            # the ones it set out for (_pinned; noted now when it wasn't then): one RomM has lost since
+            # is said, and no older update comes in its place
+            extras, lost = _extras.extras_still(rom.get("_extras_want"), detail, extras)
+            if lost is None:
+                j.rom = rom = dict(rom, _extras_want=_extras.extras_want(extras))
+            else:
+                j.extras_lost = _i18n.tr("RomM has no file for %s any more (missing from its library)") % lost
+                _core.log("extras %s: %s" % (j.name, j.extras_lost))
         if rom.get("_extras") == "only":
             if not extras:
-                raise _core.RommError(_i18n.tr("RomM lists no update or DLC for it"))
+                raise _core.RommError(j.extras_lost or _i18n.tr("RomM lists no update or DLC for it"))
             return self._process_extras_only(j, rom, extras)
         j.extras = extras
         # (the game's own size: it's the game file's size hint; the update and DLC join it as they start)
@@ -2096,7 +2122,7 @@ class Downloader:
     def _fetch_extras(self, j, rom, extras):
         """Fetch the update and DLC files into the game's own folder outside roms/switch (one
         already there as RomM has it is kept)."""
-        j.extras_wrote, j.extras_left, j.extras_failed = [], [], ""
+        j.extras_wrote, j.extras_left, j.extras_failed = [], [], getattr(j, "extras_lost", "")
         if j.rom.get("_extras") != "only":
             j.total_bytes += _extras.extras_bytes(extras)
         mine = {os.path.normpath(p) for p in _extras.extras_here(rom)}    # (a rewritten .nsz isn't RomM's size)

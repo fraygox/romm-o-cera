@@ -261,6 +261,40 @@ def romm_extra_files(rom, system, cfg=None):
 _WIIU_LAST = {}
 
 
+def extras_want(files):
+    """What a download sets out to get of a game's update and DLC (files: romm_extra_files'), as its job
+    keeps it in the queue: [{"id", "name", "category"}], one a title (a Wii U title is hundreds of files:
+    its first, under its folder's name)."""
+    out, seen = [], set()
+    for f in files:
+        key = f.get("group") or f["id"]
+        if key not in seen:
+            seen.add(key)
+            out.append({"id": f["id"], "name": os.path.basename(f["group"]) if f.get("group") else f["file_name"],
+                        "category": f["category"]})
+    return out
+
+
+def extras_still(want, rom, files):
+    """A download that set out for `want` (extras_want's, None when it set out for nothing in particular)
+    comes to run, RomM's record of the game (rom) now giving `files` (romm_extra_files'). Returns (the
+    files to fetch, the name of one it set out for that RomM no longer lists or None). When an update it
+    set out for is gone, no other update is fetched in its place: an older one taken quietly isn't what
+    was asked for."""
+    if not isinstance(want, list):
+        return files, None
+    have = {f.get("id") for f in rom.get("files") or [] if isinstance(f, dict)}
+    want = [w for w in want if isinstance(w, dict)]
+    gone = [w for w in want if w.get("id") not in have]
+    if not gone:
+        return files, None
+    if any(w.get("category") == "update" for w in gone):
+        ids = {w.get("id") for w in want}
+        mine = {f.get("group") or f["id"] for f in files if f["id"] in ids}
+        files = [f for f in files if f["category"] != "update" or (f.get("group") or f["id"]) in mine]
+    return files, str(gone[0].get("name") or "")
+
+
 def _wiiu_files(rom, files):
     """Those of RomM's update and DLC files for a Wii U game that belong to a title the app installs,
     each with "rel" (its path under update/ or dlc/, which it keeps here) and "group" (the title it's

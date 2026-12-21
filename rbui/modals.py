@@ -1113,7 +1113,7 @@ class DownloadConfirm(Confirm):
         size = game + rommlib.extras_bytes(extras)
         entries = [(_("Download with its %s") % about.replace("Update", "update"),
                     "%s · %s" % (human_size(size), app.extras_note(system)),
-                    lambda: app.eden_first(lambda: app.start_download(rom, extras=True), system)),
+                    lambda: app.eden_first(lambda: app.start_download(rom, extras=True, want=extras), system)),
                    (_("Only the game"), (_("%s · the DLC stays in RomM") if system in rommlib.PKG_SYSTEMS
                                          else _("%s · the update and DLC stay in RomM")) % human_size(game),
                     lambda: app.start_download(rom))]

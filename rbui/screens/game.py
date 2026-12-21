@@ -948,7 +948,7 @@ class GameScreen(Screen):
             about = "%s · %s" % (rommlib.extras_about(files), human_size(rommlib.extras_bytes(files)))
             box.append((_("Get its DLC") if dlc_only(system) else _("Get its update and DLC"),
                         "%s · %s" % (about, app.extras_note(system)),
-                        lambda: app.eden_first(lambda: app.start_download(rom, extras="only"), system)))
+                        lambda: app.eden_first(lambda: app.start_download(rom, extras="only", want=got[0]), system)))
         if self.status()[0] != "active" and rommlib.extras_here(rom):     # (also once the game itself is gone)
             system = app.system_for(rom)
             where = app.extras_where(system)

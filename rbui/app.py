@@ -774,10 +774,11 @@ class App:
                 then()
         self.bg(lambda: self.library.uninstall_group(group, system), done, self._uninstall_failed(then))
 
-    def start_download(self, rom, replace=None, group=None, pins=None, extras=None):
+    def start_download(self, rom, replace=None, group=None, pins=None, extras=None, want=None):
         """group: the disc set this game belongs to, kept when one disc is fetched again.
         pins: what the files of replace were when its confirm opened (rommlib.pin_files).
-        extras: a Switch game's update and DLC too (True), or only those ("only")."""
+        extras: a Switch game's update and DLC too (True), or only those ("only"); want: the
+        files of them the player was shown (rommlib.romm_extra_files'), which the download keeps to."""
         system = self.system_for(rom)
         if not system:
             self.toast(_("No Batocera system for this platform"), theme.RED)
@@ -786,7 +787,7 @@ class App:
             self.toast(_("RomM has no file for %s any more (missing from its library)") % rom_title(rom), theme.RED)
             return
         if extras:
-            rom = dict(rom, _extras=extras)
+            rom = dict(rom, _extras=extras, **({"_extras_want": rommlib.extras_want(want)} if want else {}))
         self.downloader.enqueue(rom, system, replace=replace, pins=pins, **({'group': group} if group else {}))
         self.toast_as("queued", (_("Queued: its update and DLC") if extras == "only" else _("Queued: %s") % rom_title(rom))
                    + self.hours_note(), theme.AMBER if self.downloader.hold else theme.GREEN)

@@ -89,6 +89,10 @@ that off.
   as a game of its own.
 - When RomM can't give one of them, the game is still finished: Activity says
   which didn't come, and **Get its update and DLC** tries again.
+- A download keeps to the update and DLC it was queued for. When RomM has lost
+  one of them from its disk before the download runs, Activity says which, and
+  no older update is fetched in its place; **Get its update and DLC** then
+  offers what RomM still has.
 - One that comes as a solid `.nsz` or `.xcz` is rewritten too, when **Switch
   .nsz/.xcz for Eden** is on.
 
