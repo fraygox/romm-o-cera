@@ -156,6 +156,7 @@ class Push:
                     _core.log("push: %s" % str(e)[:200])
             was_on, self.state = self.state == "on", ""
             fails = 0 if was_on and time.monotonic() - began > 60 else fails + 1
-            self._sleep(PUSH_RETRY[min(fails, len(PUSH_RETRY)) - 1])
+            # (a listening that had held: the first wait again, not the last one)
+            self._sleep(PUSH_RETRY[max(0, min(fails, len(PUSH_RETRY)) - 1)])
         self.state = ""
         self.s.close()

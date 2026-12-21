@@ -3,6 +3,7 @@ what RomM has for the box, queueing it, and telling RomM how it ended (romm/remo
 import json
 import os
 import time
+import types
 
 import pytest
 import requests
@@ -467,6 +468,27 @@ def test_a_server_without_the_channel_is_tried_again_later_not_hammered(fast_moc
     p.start()
     p.thread.join(10)
     assert waits == [5, 15, 60, 300, 300, 300]
+
+
+def test_a_listening_that_held_and_then_dropped_connects_again_after_the_first_wait(fast_mock_url, monkeypatch):
+    # (RomM forgets a session now and then: with several workers, about once an hour)
+    api, waits, now = rommlib.Api(fast_mock_url, "rmm_demo"), [], [0.0]
+    p = rommlib.Push(api, "rmm_demo", lambda *a: None)
+    monkeypatch.setattr(rommlib._push, "time", types.SimpleNamespace(monotonic=lambda: now[0]))
+
+    def session():
+        p.state = "on"
+        now[0] += 3600
+        raise rommlib.RommError("HTTP 400")
+
+    def sleep(secs):
+        waits.append(secs)
+        if len(waits) == 3:
+            p.stop()
+    p._session, p._sleep = session, sleep
+    p.start()
+    p.thread.join(10)
+    assert waits == [5, 5, 5]
 
 
 def test_the_app_starts_a_round_the_moment_romm_says_a_game_was_sent(app, rb, romm):
