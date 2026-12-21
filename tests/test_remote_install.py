@@ -42,16 +42,17 @@ def _req(rid, rom_id):
 def test_what_becomes_of_the_installs_the_box_holds():
     rec = lambda rom_id, at=1000: {"rom": {"id": rom_id, "name": "G%d" % rom_id}, "system": "nes", "at": at}   # noqa: E731
     jobs = {2: FakeJob(J.DOWNLOADING), 3: FakeJob(J.PAUSED), 4: FakeJob(J.DONE), 5: FakeJob(J.FAILED, "No room"),
-            6: FakeJob(J.CANCELLED), 8: FakeJob(J.DOWNLOADING), 9: FakeJob(J.QUEUED)}
+            6: FakeJob(J.CANCELLED), 8: FakeJob(J.DOWNLOADING), 9: FakeJob(J.QUEUED), 11: FakeJob(J.DONE)}
     here = {4, 7}
-    taken = [_req("r%d" % i, i) for i in (1, 2, 3, 4, 5, 6, 7)]
-    records = {"r%d" % i: rec(i) for i in (2, 3, 4, 5, 6, 7)}
+    taken = [_req("r%d" % i, i) for i in (1, 2, 3, 4, 5, 6, 7, 11)]
+    records = {"r%d" % i: rec(i) for i in (2, 3, 4, 5, 6, 7, 11)}
     records["r8"], records["r9"], records["r10"] = rec(8, at=1000), rec(9, at=1000 - 30 * 3600), rec(10)
     new, reports, cancels, gone = rommlib.remote_plan(
         taken, records, jobs.get, lambda rom, system: rom["id"] in here, now=1100)
     assert [r["id"] for r in new] == ["r1"]                    # never seen: looked up first
     assert reports == [("r4", "done", None), ("r5", "failed", "No room"),      # (r2 downloading, r3 paused: they wait)
-                       ("r6", "failed", "Cancelled on the box"), ("r7", "done", None)]    # r7: its row was cleared
+                       ("r6", "failed", "Cancelled on the box"), ("r7", "done", None),     # r7: its row was cleared
+                       ("r11", "failed", "G11 isn't on the box")]         # downloaded, deleted since: not "cancelled"
     assert [(rid, j is jobs[8]) for rid, j in cancels] == [("r8", True)]       # cancelled in RomM while downloading
     assert sorted(gone) == ["r10", "r8", "r9"]                 # r9 ran out at RomM after a day: its download goes on
 

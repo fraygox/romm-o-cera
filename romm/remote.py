@@ -147,6 +147,9 @@ def remote_plan(taken, records, job_for, installed, now=None):
             reports.append((rid, "done", None))
         elif j is not None and j.state == j.FAILED:
             reports.append((rid, "failed", j.message or _i18n.tr("The download failed")))
+        elif j is not None and j.state == j.DONE:      # downloaded, and gone again since: nobody cancelled it
+            reports.append((rid, "failed", _i18n.tr("%s isn't on the box") % (
+                rec["rom"].get("name") or rec["rom"].get("fs_name") or "")))
         else:
             reports.append((rid, "failed", _i18n.tr("Cancelled on the box")))
     for rid, rec in records.items():
