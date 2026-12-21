@@ -4844,6 +4844,16 @@ msgstr "Sortear un juego de la lista en la que está este"
 msgid "RomM has no save of yours for it"
 msgstr "RomM no tiene ninguna partida tuya para este juego"
 
+#. a game's Patches: RomM's record of the patch has no checksum (MD5: its scan's hash calculation can be turned off), so the app can't check the file and doesn't use it
+#: rbui/screens/game.py
+msgid "RomM lists no checksum for this patch, so it can't be checked and isn't put on. RomM's hash calculation may be turned off."
+msgstr "RomM no lista una suma de verificación para este parche, así que no se puede comprobar y no se pone. Puede que el cálculo de hashes de RomM esté desactivado."
+
+#. asked for a save from RomM: RomM's record of the save has no checksum (MD5), so the app can't check the file and leaves it
+#: rbui/screens/game.py
+msgid "RomM lists no checksum for your save, so it can't be checked and isn't brought"
+msgstr "RomM no lista una suma de verificación para tu partida guardada, así que no se puede comprobar y no se trae"
+
 #: rbui/screens/game.py
 msgid "RomM's saves for it are from another emulator than this box plays it with: left in RomM"
 msgstr "Las partidas de RomM para este juego son de otro emulador distinto al de este dispositivo: se quedan en RomM"

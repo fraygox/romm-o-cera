@@ -5006,6 +5006,16 @@ msgstr "Выбрать случайную игру из списка, где э�
 msgid "RomM has no save of yours for it"
 msgstr "В RomM нет вашего сохранения для этой игры"
 
+#. a game's Patches: RomM's record of the patch has no checksum (MD5: its scan's hash calculation can be turned off), so the app can't check the file and doesn't use it
+#: rbui/screens/game.py
+msgid "RomM lists no checksum for this patch, so it can't be checked and isn't put on. RomM's hash calculation may be turned off."
+msgstr "RomM не указывает контрольную сумму этого патча, поэтому его нельзя проверить, и он не ставится. Возможно, в RomM отключён расчёт хешей."
+
+#. asked for a save from RomM: RomM's record of the save has no checksum (MD5), so the app can't check the file and leaves it
+#: rbui/screens/game.py
+msgid "RomM lists no checksum for your save, so it can't be checked and isn't brought"
+msgstr "RomM не указывает контрольную сумму вашего сохранения, поэтому его нельзя проверить, и оно не загружается"
+
 #: rbui/screens/game.py
 msgid "RomM's saves for it are from another emulator than this box plays it with: left in RomM"
 msgstr "Сохранения в RomM сделаны другим эмулятором, не тем, что на приставке: оставлены в RomM"

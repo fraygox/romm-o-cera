@@ -4682,6 +4682,16 @@ msgstr "从这款游戏所在的列表里抽一款"
 msgid "RomM has no save of yours for it"
 msgstr "RomM 中没有你的这个游戏的存档"
 
+#. a game's Patches: RomM's record of the patch has no checksum (MD5: its scan's hash calculation can be turned off), so the app can't check the file and doesn't use it
+#: rbui/screens/game.py
+msgid "RomM lists no checksum for this patch, so it can't be checked and isn't put on. RomM's hash calculation may be turned off."
+msgstr "RomM 没有列出此补丁的校验和，无法校验，因此不会应用。RomM 的哈希计算可能已关闭。"
+
+#. asked for a save from RomM: RomM's record of the save has no checksum (MD5), so the app can't check the file and leaves it
+#: rbui/screens/game.py
+msgid "RomM lists no checksum for your save, so it can't be checked and isn't brought"
+msgstr "RomM 没有列出你的存档的校验和，无法校验，因此不会取回"
+
 #: rbui/screens/game.py
 msgid "RomM's saves for it are from another emulator than this box plays it with: left in RomM"
 msgstr "RomM 中的存档来自与本机不同的模拟器：已留在 RomM"

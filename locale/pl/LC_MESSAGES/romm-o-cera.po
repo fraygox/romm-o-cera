@@ -5006,6 +5006,16 @@ msgstr "Wylosuj grę z listy, w której jest ta"
 msgid "RomM has no save of yours for it"
 msgstr "RomM nie ma twojego zapisu tej gry"
 
+#. a game's Patches: RomM's record of the patch has no checksum (MD5: its scan's hash calculation can be turned off), so the app can't check the file and doesn't use it
+#: rbui/screens/game.py
+msgid "RomM lists no checksum for this patch, so it can't be checked and isn't put on. RomM's hash calculation may be turned off."
+msgstr "RomM nie podaje sumy kontrolnej tej łatki, więc nie można jej sprawdzić i nie jest nakładana. Obliczanie skrótów w RomM może być wyłączone."
+
+#. asked for a save from RomM: RomM's record of the save has no checksum (MD5), so the app can't check the file and leaves it
+#: rbui/screens/game.py
+msgid "RomM lists no checksum for your save, so it can't be checked and isn't brought"
+msgstr "RomM nie podaje sumy kontrolnej twojego zapisu, więc nie można go sprawdzić i nie jest pobierany"
+
 #: rbui/screens/game.py
 msgid "RomM's saves for it are from another emulator than this box plays it with: left in RomM"
 msgstr "Zapisy tej gry w RomM pochodzą z innego emulatora niż używany na tym urządzeniu: zostają w RomM"

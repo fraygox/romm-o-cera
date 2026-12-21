@@ -4682,6 +4682,16 @@ msgstr "이 게임이 속한 목록에서 뽑기"
 msgid "RomM has no save of yours for it"
 msgstr "RomM에 이 게임의 내 세이브가 없습니다"
 
+#. a game's Patches: RomM's record of the patch has no checksum (MD5: its scan's hash calculation can be turned off), so the app can't check the file and doesn't use it
+#: rbui/screens/game.py
+msgid "RomM lists no checksum for this patch, so it can't be checked and isn't put on. RomM's hash calculation may be turned off."
+msgstr "RomM에 이 패치의 체크섬이 없어 확인할 수 없으므로 적용하지 않습니다. RomM의 해시 계산이 꺼져 있을 수 있습니다."
+
+#. asked for a save from RomM: RomM's record of the save has no checksum (MD5), so the app can't check the file and leaves it
+#: rbui/screens/game.py
+msgid "RomM lists no checksum for your save, so it can't be checked and isn't brought"
+msgstr "RomM에 세이브의 체크섬이 없어 확인할 수 없으므로 가져오지 않습니다"
+
 #: rbui/screens/game.py
 msgid "RomM's saves for it are from another emulator than this box plays it with: left in RomM"
 msgstr "RomM의 세이브는 이 기기가 쓰는 것과 다른 에뮬레이터의 것입니다: RomM에 그대로 두었습니다"
