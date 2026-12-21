@@ -24,6 +24,7 @@ import ctypes
 import errno
 import hashlib
 import os
+import re
 import threading
 
 from . import core as _core, library as _library, saves as _saves
@@ -118,6 +119,7 @@ def patch_state(library, rom, system):
             "save": _saves._in_the_way(system, target, [target])}
 
 
+_PATCH_MD5 = re.compile(r"[0-9a-f]{32}")
 _LOCKS, _LOCKS_GUARD = {}, threading.Lock()
 _NO_LINKS = (errno.EPERM, errno.ENOTSUP, errno.EOPNOTSUPP, errno.ENOSYS, errno.EMLINK, errno.EXDEV)
 try:
@@ -213,7 +215,8 @@ def apply_patch(api, library, rom, system, patch):
     in place of the app's own earlier one: (the path written or in the way, PATCH_ON /
     PATCH_THEIRS (a patch the app didn't put there is beside the game: nothing changed) /
     PATCH_CAME (the game came down with a patch of its own beside it: nothing changed) /
-    PATCH_BAD (what RomM sent isn't the patch it lists) / PATCH_NOT (not a game a patch is put
+    PATCH_BAD (what RomM sent isn't the patch it lists: its MD5, which RomM must list, its size
+    when listed, the format's first bytes) / PATCH_NOT (not a game a patch is put
     on)). Never over a file. Raises RommError, OSError, GameBusy (a game is running)."""
     _library.not_while_playing()
     with _game_lock(rom):
@@ -238,8 +241,11 @@ def _apply(api, library, rom, system, patch):
         return no
     ext = os.path.splitext(patch["file_name"])[1].lower()
     data = api.rom_file(patch["id"], patch["file_name"], PATCH_MAX)
-    if (patch.get("size") and len(data) != patch["size"]) or not data.startswith(_PATCH_MAGIC[ext]) \
-            or (patch.get("md5") and hashlib.md5(data).hexdigest() != patch["md5"]):
+    # what RomM sent is the patch it lists: its checksum (one RomM lists none for can't be told, so
+    # it isn't put on), its size when listed, and the format's first bytes
+    md5 = str(patch.get("md5") or "")
+    if not _PATCH_MD5.fullmatch(md5) or hashlib.md5(data).hexdigest() != md5 or not data.startswith(_PATCH_MAGIC[ext]) \
+            or (patch.get("size") and len(data) != patch["size"]):
         _core.log("patches: %s isn't the patch RomM lists (%d bytes)" % (patch["file_name"], len(data)))
         return None, PATCH_BAD
     # the box as it is now the patch is here: a game started, deleted or given a patch meanwhile

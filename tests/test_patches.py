@@ -732,3 +732,13 @@ def test_the_game_page_starts_no_second_patch_change_while_one_runs(rb, app, box
         assert started == []
     page.ask_no_patch()
     assert len(started) == 1
+
+
+def test_a_patch_romm_lists_no_checksum_for_is_not_put_on(box):
+    """Its first bytes alone don't say it's the patch RomM lists."""
+    for bad in (None, "", "abc", "z" * 32):
+        rom = _game(_file(51, "Bug Fix.ips", md5_hash=bad))
+        box.put(rom)
+        assert _applied(box, rom) == (None, rommlib.PATCH_BAD) and box.beside() == []
+    rom = _game(_file(51, "Bug Fix.ips", file_size_bytes=None))             # no size listed: the checksum says it all
+    assert _applied(box, rom)[1] == rommlib.PATCH_ON

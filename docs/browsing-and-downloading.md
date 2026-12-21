@@ -436,6 +436,9 @@ second copy of the game.
   Plus GX). Those are the ones it was checked with. With another emulator or
   core set in EmulationStation for the system, a folder or the game, Patches
   isn't offered.
+- What RomM sends is checked before it's put beside the game: against the
+  MD5 RomM lists for the file, its size, and the format's first bytes. A patch
+  RomM lists no MD5 for isn't put on (rescan the game in RomM so it has one).
 - The patch file is the app's own: deleting the game from the box deletes it
   too (from its page, from Free up space, or when a copy downloaded again
   under another file name replaces it), and EmulationStation never lists it.
