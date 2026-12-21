@@ -737,6 +737,7 @@ class BulkDownload:
         self.state, self.error, self.sel, self.unknown, self.never, self.drive = "listing", None, 0, False, False, 0
         self.listed, self.total, self.wanted = 0, 0, 0
         self.labels, self.roms = [], []
+        self.items, self.pool, self.rows, self.fit, self.size = [], None, [], [], 0   # (plan() fills them: a listing that failed never gets there)
         if roms is not None:
             self.labels = list(labels) if labels else [None] * len(roms)
             self.roms = list(roms)
@@ -873,9 +874,9 @@ class BulkDownload:
 
     def options(self):
         """The choices under the bar: (label, sub, fn)."""
-        n = len(self.items)
         if self.state == "empty" or self.state == "failed":
             return [(_("OK"), "", lambda: None)]
+        n = len(self.items)
         if self.space["fits"]:
             return [(_("Download {:,}").format(n), "", lambda: self.go(self.items))]
         if self.whole:

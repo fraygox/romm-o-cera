@@ -299,3 +299,17 @@ def test_a_big_run_says_failures_together_not_a_red_popup_each(app, rb):
     app.downloader.jobs[:] = [job(400, J.FAILED)]                # a short queue: by name, as before
     app.tick_downloads()
     assert toasts[-2:] == ["Failed: G300 — Not found on RomM", "Failed: G400 — Not found on RomM"]
+
+
+def test_a_listing_that_failed_is_dismissed_with_ok_or_back(app, rb, monkeypatch):
+    """The dialog never worked out what to download (RomM couldn't be asked): its error is closed like any other."""
+    def boom(*a, **k):
+        raise rommlib.RommError("RomM is away")
+    monkeypatch.setattr(app.api, "roms_all", boom)
+    for key in ("ok", "back"):
+        m = rb.BulkDownload(app, "x", scopes=[("Lorem", {"platform_ids": [1]})])
+        app.modal = m
+        assert m.state == "failed" and "away" in m.error
+        assert [o[0] for o in m.options()] == ["OK"]
+        m.action(key)
+        assert app.modal is None
