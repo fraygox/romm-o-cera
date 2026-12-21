@@ -57,6 +57,27 @@ def test_what_a_download_set_out_for_and_what_is_left_of_it():
     assert still(rommlib.extras_want(t), {"files": old}, old) == ([], "Title [v32]")
 
 
+def test_files_romm_gave_new_ids_since_are_still_the_ones_it_set_out_for():
+    """RomM scanned its library again before the queued download ran and its file rows came back
+    under other ids: the same names in the same categories are the same files, not lost ones."""
+    v1, v2, a, b = _f(2, "update", "G [v1].nsp"), _f(3, "update", "G [v2].nsp"), _f(4, "dlc", "A.nsp"), _f(5, "dlc", "B.nsp")
+    want, still = rommlib.extras_want([v2, a, b]), rommlib.extras_still
+    n1, n2, na, nb = (dict(f, id=f["id"] + 100) for f in (v1, v2, a, b))
+    assert still(want, {"files": [n1, n2, na, nb]}, [n2, na, nb]) == ([n2, na, nb], None)
+    # one of them really gone as well: only that one is said, and the update it set out for still comes
+    assert still(want, {"files": [n1, n2, na]}, [n2, na]) == ([n2, na], "B.nsp")
+    # the update gone and the rest renumbered: no older update in its place, the DLC come
+    assert still(want, {"files": [n1, na, nb]}, [n1, na, nb]) == ([na, nb], "G [v2].nsp")
+    # the same name in another category isn't the file
+    assert still(want, {"files": [n1, n2, na, dict(nb, category="update")]}, [n2, na])[1] == "B.nsp"
+    # a Wii U title, known by its folder's name
+    t = [_f(10 + i, "update", n, group="update/Title [v32]") for i, n in enumerate(("app.xml", "cos.xml"))]
+    nt = [dict(f, id=f["id"] + 100) for f in t]
+    assert still(rommlib.extras_want(t), {"files": nt}, nt + [na]) == (nt + [na], None)
+    older = [_f(120, "update", "app.xml", group="update/Title [v16]")]
+    assert still(rommlib.extras_want(t), {"files": older}, older) == ([], "Title [v32]")
+
+
 def test_a_queued_download_never_takes_an_older_update_for_the_one_romm_lost(isolated, fast_mock_url, monkeypatch):
     api, d, rom = _game(isolated, fast_mock_url)
     newest = rommlib.romm_extra_files(rom, "switch")[0]
