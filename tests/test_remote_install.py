@@ -485,6 +485,30 @@ def test_named_files_that_still_are_not_here_after_being_fetched_alone_are_said_
     assert rommlib.remote_unasked(lost, "switch", dict(rommlib.DEFAULT_CONFIG), [3], done) is False     # it can't come
 
 
+def test_files_a_request_named_are_still_the_ones_after_romm_gave_them_new_ids(isolated):
+    """RomM scanned its library again while the game downloaded and its files came back under other
+    ids: the request's update is still the file of that name in that category, so a box without it
+    doesn't tell RomM "done"."""
+    cfg = dict(rommlib.DEFAULT_CONFIG)
+    up = {"id": 3, "file_name": "G [v2].nsp", "category": "update", "file_size_bytes": 4}
+    game = {"id": 2, "file_name": "G.nsp", "category": "game"}
+    rom = {"id": 1, "fs_name": "G.nsp", "fs_name_no_ext": "G", "files": [game, up]}
+    named, _lost = rommlib.remote_named(rom, "switch", cfg, [3])
+    rec = rommlib.remote_record(rom, "switch", files=named)
+    assert rec["files"] == [3] and rec["names"] == ["update//G [v2].nsp"]
+    again = dict(rom, files=[game, dict(up, id=103)])
+    assert [f["id"] for f in rommlib.remote_named(again, "switch", cfg, rec["files"], rec["names"])[0]] == [103]
+    assert rommlib.remote_short(again, "switch", cfg, rec["files"], names=rec["names"]) == "G [v2].nsp isn't on the box"
+    assert rommlib.remote_unasked(again, "switch", cfg, rec["files"], names=rec["names"]) is True
+    # lost from RomM's disk under its new id: said as that
+    lost = dict(rom, files=[game], _lost_extras=[dict(up, id=103)])
+    assert rommlib.remote_short(lost, "switch", cfg, rec["files"], names=rec["names"]) == \
+        "RomM has no file for G [v2].nsp any more (missing from its library)"
+    # another file of that name in another category isn't it
+    other = dict(rom, files=[game, dict(up, id=103, category="dlc")])
+    assert rommlib.remote_named(other, "switch", cfg, rec["files"], rec["names"])[0] == []
+
+
 def test_a_game_romm_no_longer_has_is_told_as_failed(app, rb, romm):
     pair(app, rb, romm)
     tick(app)

@@ -33,8 +33,8 @@ def remote_store_path():
 
 def remote_load():
     """{request id: {"rom": {...}, "system", "at"}}: the installs this box queued and hasn't
-    told RomM the end of. With "files" (ids) when the request named update or DLC files the box
-    fetches (remote_named)."""
+    told RomM the end of. With "files" (ids) and "names" (_named_key's) when the request named
+    update or DLC files the box fetches (remote_named)."""
     try:
         with open(remote_store_path()) as f:
             got = json.load(f)
@@ -51,31 +51,45 @@ def remote_save(records):
         _core.atomic_write_json(remote_store_path(), records)
 
 
+def _named_key(f):
+    """What tells one of a game's update and DLC files (remote_named's) from the others when RomM
+    lists it under another id: its category, the title it's part of (a Wii U title's folder) and
+    its name."""
+    return "%s/%s/%s" % (f.get("category"), f.get("group") or "", f.get("file_name"))
+
+
 def remote_record(rom, system, now=None, files=None):
+    """files: the update and DLC files the request names that the box fetches (remote_named's)."""
     rec = {"rom": {k: rom.get(k) for k in REMOTE_KEYS}, "system": system, "at": time.time() if now is None else now}
     if files:
-        rec["files"] = sorted(files)
+        rec["files"] = sorted(f["id"] for f in files)
+        rec["names"] = sorted(_named_key(f) for f in files)
     return rec
 
 
-def remote_named(rom, system, cfg, ids):
+def remote_named(rom, system, cfg, ids, names=None):
     """Of a game's update and DLC, the files a request names by id (ids) that this box fetches
     (extras.romm_extra_files' choice; of updates only the newest: a request for an older one is a
     request for the game with its update), the ones RomM has lost from its disk among them (present()
-    left those out of the record: "_lost_extras"). Returns (the files, the ids of the lost ones)."""
+    left those out of the record: "_lost_extras"). Returns (the files, the ids of the lost ones).
+    names: a request kept since (its record's "names"): a file RomM now lists under another id (it may
+    give a game's files new ids when it scans its library again) is still the one that was named, by
+    its category and name."""
     ids = {i for i in ids if isinstance(i, int)} if isinstance(ids, list) else set()
+    names = set(names) if isinstance(names, list) else set()
     lost = [f for f in rom.get("_lost_extras") or [] if isinstance(f, dict)]
     if not ids or not system:
         return [], set()
     full = dict(rom, files=list(rom.get("files") or []) + lost) if lost else rom
-    return ([f for f in _extras.romm_extra_files(full, system, cfg) if f["id"] in ids],
-            {f.get("id") for f in lost} & ids)
+    named = [f for f in _extras.romm_extra_files(full, system, cfg) if f["id"] in ids or _named_key(f) in names]
+    return named, {f.get("id") for f in lost} & (ids | {f["id"] for f in named})
 
 
-def remote_short(rom, system, cfg, ids, job=None):
-    """Why a request that named update or DLC files (ids: its record's "files") isn't done though its
-    game is on the box: one of them isn't here. None when they all are. rom: RomM's record now."""
-    named, lost = remote_named(rom, system, cfg, ids)
+def remote_short(rom, system, cfg, ids, job=None, names=None):
+    """Why a request that named update or DLC files (ids, names: its record's "files" and "names") isn't
+    done though its game is on the box: one of them isn't here. None when they all are. rom: RomM's
+    record now."""
+    named, lost = remote_named(rom, system, cfg, ids, names)
     missing = _extras.extras_missing(rom, named, system) if named else []
     if not missing:
         return None
@@ -89,13 +103,13 @@ def remote_short(rom, system, cfg, ids, job=None):
         or _i18n.tr("%s isn't on the box") % missing[0]["file_name"]
 
 
-def remote_unasked(rom, system, cfg, ids, job=None):
+def remote_unasked(rom, system, cfg, ids, job=None, names=None):
     """The update or DLC files a request names aren't here, and no download was ever asked for them:
     the game was already downloading when the request came (remote_first's "adopt"), as the game
     alone, and that download ended well (job: the game's latest, None when it's no longer listed).
     True: fetching them by themselves is what's left to do. Never for one RomM has lost, nor after a
     download that failed, was cancelled or said what it couldn't get (remote_short has the reason)."""
-    named, lost = remote_named(rom, system, cfg, ids)
+    named, lost = remote_named(rom, system, cfg, ids, names)
     missing = _extras.extras_missing(rom, named, system) if named else []
     return bool(missing) and not any(f["id"] in lost for f in missing) and \
         (job is None or (job.state == job.DONE and not getattr(job, "warn", "")))
@@ -236,8 +250,9 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
             continue
         try:
             now, j = api.rom(rec["rom"]["id"]), dl.job_for(rec["rom"]["id"])
-            short = remote_short(now, rec["system"], dl.cfg, rec["files"], j)
-            if short and not rec.get("asked") and remote_unasked(now, rec["system"], dl.cfg, rec["files"], j):
+            short = remote_short(now, rec["system"], dl.cfg, rec["files"], j, rec.get("names"))
+            if short and not rec.get("asked") and \
+                    remote_unasked(now, rec["system"], dl.cfg, rec["files"], j, rec.get("names")):
                 # the game was downloading already when RomM sent it, as the game alone: its update
                 # and DLC are fetched by themselves now, once, as for a game that was here already
                 reports[i] = None                          # not ended yet
@@ -321,7 +336,7 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
             dl.enqueue(dict(rom, _extras="only" if what[0] == "extras" else True) if both else rom, system)
             events.append(("game", rom))
             queued = True
-        records[req["id"]] = remote_record(rom, system, files=[f["id"] for f in named])
+        records[req["id"]] = remote_record(rom, system, files=named)
     if queued or any(r["id"] in records for r in new):
         remote_save(records)
     ended = []
