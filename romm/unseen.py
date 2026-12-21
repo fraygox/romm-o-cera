@@ -353,12 +353,16 @@ def unseen_files(finding, library=None, refs=None):
              if os.path.isfile(p) and not os.path.islink(p) and _core._inside(p, sysdir)]
     if library is None or src not in files:
         return files
+    if src.lower().endswith(".m3u"):
+        return [src]                           # a playlist alone, whoever wrote it: its discs are games of their own
     owned = library.owned(near=files)
-    theirs = set(library.their_files_at([src], system, set(owned) - {src}, refs))
     if not library.owns(src, owned):
+        theirs = set(library.their_files_at([src], system, set(owned) - {src}, refs))
         return [p for p in files if p in theirs]
-    # the app's own: the files it wrote, and a sheet's tracks beside it that no other game names
-    return [p for p in files if p == src or p in theirs or any(p == o or p.startswith(o + os.sep) for o in owned)]
+    # the app's own sheet: its tracks that no other sheet or playlist names, and that are this
+    # game's own or nobody's (never a file of another of the app's games)
+    free, mine = set(library.their_files_at([src], system, set(), refs)), library.owned_with(src)
+    return [p for p in files if p == src or (p in free and (p in mine or p not in owned))]
 
 
 def delete_unseen(finding, library=None, files=None, pins=None):

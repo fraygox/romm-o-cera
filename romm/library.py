@@ -1189,6 +1189,16 @@ class Library:
             out |= of if of is not None else {os.path.normpath(q) for q in r.get("paths") or []}
         return out
 
+    def owned_with(self, path):
+        """The files the app wrote for the game(s) path is a file of (owned_files of their records):
+        what an app-made file may take with it, and never another of the app's games' files."""
+        q, out = os.path.normpath(path), set()
+        for r in self.snapshot().values():
+            of = owned_files(r) if isinstance(r, dict) else None
+            if of and q in of:
+                out |= of
+        return out
+
     def downloaded(self, rom):
         """True when the app downloaded this game and its record still names a file that's
         there and still the one it wrote (owned_files): only such a game is ever deleted or

@@ -556,3 +556,33 @@ def test_a_track_of_a_sheet_in_another_folder_stays_and_the_app_says_why(ui, rb)
     with pytest.raises(rommlib.RommError, match="part of another game"):
         rommlib.delete_unseen(f, ui.library)
     assert os.path.exists(track)
+
+
+def test_a_playlist_the_app_wrote_goes_alone_too(isolated):
+    """The app's own multi-disc game: its playlist, should ES stop taking .m3u there, never takes the discs."""
+    d1, d2 = _w("n64/Vellum (Disc 1).z64"), _w("n64/Vellum (Disc 2).z64")
+    m3u = _m3u("n64/Vellum.m3u", ["Vellum (Disc 1).z64", "Vellum (Disc 2).z64"])
+    lib = rommlib.Library()
+    lib.mark({"id": 9, "name": "Vellum", "fs_name": "Vellum.m3u"}, "n64", [m3u, d1, d2])
+    f = {"system": "n64", "path": m3u, "size": os.path.getsize(m3u), "kind": "other"}
+    assert rommlib.unseen_files(f, lib) == [m3u]
+    assert rommlib.delete_unseen(f, lib)[0] == [m3u] and os.path.exists(d1) and os.path.exists(d2)
+
+
+def test_a_sheet_the_app_wrote_leaves_a_track_another_of_its_games_needs(isolated):
+    """Two of the app's games name one track: deleting one sheet leaves the track for the other.
+    A track that is only another game's own file stays as well; its own track goes."""
+    cue = _cue("", "Tallow", "n64")
+    own = cue[:-4] + ".bin"
+    shared, other = _w("n64/Shared.bin", b"\0" * 2352), _w("n64/Other.bin", b"\0" * 2352)
+    with open(cue, "a") as fh:
+        fh.write('FILE "Shared.bin" BINARY\n  TRACK 02 AUDIO\n    INDEX 01 00:00:00\n'
+                 'FILE "Other.bin" BINARY\n  TRACK 03 AUDIO\n    INDEX 01 00:00:00\n')
+    cue2 = _w("n64/Fennel.cue", 'FILE "Shared.bin" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n')
+    lib = rommlib.Library()
+    lib.mark({"id": 7, "name": "Tallow", "fs_name": "Tallow.cue"}, "n64", [cue, own, shared])
+    lib.mark({"id": 8, "name": "Fennel", "fs_name": "Fennel.cue"}, "n64", [cue2, shared])
+    lib.mark({"id": 9, "name": "Other", "fs_name": "Other.bin"}, "n64", [other])
+    f = {"system": "n64", "path": cue, "size": os.path.getsize(cue), "kind": "other"}
+    assert rommlib.unseen_files(f, lib) == [cue, own]
+    assert rommlib.delete_unseen(f, lib)[0] == [cue, own] and os.path.exists(shared) and os.path.exists(other)
