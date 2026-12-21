@@ -463,8 +463,9 @@ class Api:
         got = fetch_many(self.rom, ids, PAGE_WORKERS)
         if all(isinstance(got[i], BaseException) for i in ids):
             fetched(got[ids[0]])                        # (one RomM can't give now doesn't take the others along)
-        roms = [got[i] for i in ids if not isinstance(got[i], BaseException) and not gone(got[i])]
-        return sorted(roms + [v for r in roms for v in _library.inner_versions(r)],
+        roms = [got[i] for i in ids if not isinstance(got[i], BaseException)]
+        # (a version kept in a game's folder is there or gone by its own files: _inner_version)
+        return sorted((r for r in roms + [v for r in roms for v in _library.inner_versions(r)] if not gone(r)),
                       key=lambda r: _library.game_title(r).lower())
     VERSIONS_MAX = 60
 
@@ -731,19 +732,30 @@ REASON_WORDS = {"igdb": _i18n.N_("Similar on IGDB"), "top_rated": _i18n.N_("High
 
 def present(rom):
     """A game's record as it can be fetched, when RomM knows a file of it has left its disk (the
-    file's own missing_from_fs). An update or DLC that's lost is left out: neither offered,
-    counted nor waited for. A lost file of the game itself (a track, a disc of its folder) makes
-    the game gone(): a download would leave it incomplete. Any other lost file stays listed."""
+    file's own missing_from_fs). A lost update or DLC is left out, neither offered, counted nor
+    waited for: with every other file of its title (the folder it's in under update/ or dlc/: a
+    title short of a file must not look whole). A lost file of the game itself (a track, a disc
+    of its folder) makes the game gone(): a download would leave it incomplete ("_lost_file"
+    marks that it's by a file of its own, so a version kept in its folder isn't gone with it).
+    Any other lost file stays listed."""
     files = rom.get("files") if isinstance(rom, dict) else None
     if not isinstance(files, list):
         return rom
     lost = [f for f in files if isinstance(f, dict) and f.get("missing_from_fs") is True]
     if not lost:
         return rom
-    extra = [f for f in lost if str(f.get("category")).lower() in ("update", "dlc")]
+    top = (rom.get("full_path") or "").rstrip("/")
+
+    def title(f):
+        cat, full = str(f.get("category")).lower(), f.get("full_path") or ""
+        parts = [p for p in (full[len(top) + 1:].split("/") if top and full.startswith(top + "/") else []) if p]
+        return (cat, parts[1].lower()) if len(parts) > 2 and parts[0].lower() == cat else (cat, f.get("id"))
+    extras = {title(f) for f in lost if str(f.get("category")).lower() in ("update", "dlc")}
     if any(str(f.get("category") or "game").lower() == "game" for f in lost):
-        rom = dict(rom, missing_from_fs=True)
-    return dict(rom, files=[f for f in files if not any(f is x for x in extra)]) if extra else rom
+        rom = dict(rom, missing_from_fs=True, _lost_file=True)
+    if not extras:
+        return rom
+    return dict(rom, files=[f for f in files if not (isinstance(f, dict) and title(f) in extras)])
 
 
 def gone(rom):

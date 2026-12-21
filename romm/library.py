@@ -2182,6 +2182,10 @@ def _inner_version(rom, top, cat, folder, sub, files, taken):
         "languages": (_languages_in(own) or rom.get("languages") or []) if cat == "translation" else rom.get("languages") or []})
     for k in ("crc_hash", "md5_hash", "sha1_hash", "ra_hash", "chd_sha1_hash"):
         out[k] = one.get(k) if one else None
+    # gone when RomM has lost a file of its own, or the whole game (not: a file of the base game only)
+    out["missing_from_fs"] = any(f.get("missing_from_fs") is True for f in files) or (
+        rom.get("missing_from_fs") is True and not rom.get("_lost_file"))
+    out.pop("_lost_file", None)
     return out
 
 

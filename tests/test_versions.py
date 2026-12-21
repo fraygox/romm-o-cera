@@ -579,3 +579,21 @@ def test_y_on_the_page_goes_to_a_version_and_back(rb, isolated, fake_es):
         assert ("Y", "Versions") not in lone.hints()
         lone.action("y")
         assert not asked
+
+
+def test_a_translation_is_still_offered_when_romm_lost_the_game_s_own_file():
+    """The base file is gone from RomM's disk, the translation in its folder isn't: the game counts as
+    gone, the translation doesn't. One whose own file is lost does."""
+    rom = folder_game("translation/English v1.0.sfc", "hack/Hard Mode.sfc")
+    rom["files"][0]["missing_from_fs"] = True
+    got = rommlib.present(rom)
+    assert rommlib.gone(got)
+    inner = rommlib.inner_versions(got)
+    assert len(inner) == 2 and not any(rommlib.gone(v) for v in inner) and "_lost_file" not in inner[0]
+    rom = folder_game("translation/English v1.0.sfc", "hack/Hard Mode.sfc")
+    rom["files"][1]["missing_from_fs"] = True
+    got = rommlib.present(rom)
+    assert not rommlib.gone(got)
+    assert sorted(rommlib.gone(v) for v in rommlib.inner_versions(got)) == [False, True]
+    whole = dict(folder_game("translation/English v1.0.sfc"), missing_from_fs=True)      # RomM lost the whole game
+    assert all(rommlib.gone(v) for v in rommlib.inner_versions(rommlib.present(whole)))

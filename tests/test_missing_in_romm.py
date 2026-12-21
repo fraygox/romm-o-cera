@@ -61,6 +61,23 @@ def test_a_lost_update_is_left_out_of_the_games_record(monkeypatch):
     assert [f["id"] for f in rom["files"]] == [1, 3] and not rommlib.gone(rom)
 
 
+def test_a_title_short_of_a_file_is_left_out_whole(monkeypatch):
+    """A Wii U update is hundreds of files in a folder: with one of them lost, none of that title is
+    offered (the rest would install as if it were whole). Another title, and a loose file, stay."""
+    top = "roms/wiiu/Lorem"
+
+    def f(i, rel, cat, lost=False):
+        return {"id": i, "file_name": rel.rsplit("/", 1)[-1], "full_path": top + "/" + rel, "category": cat, "missing_from_fs": lost}
+    files = [f(1, "Lorem.wua", "game"),
+             f(2, "update/Lorem v80/code/app.xml", "update"), f(3, "update/Lorem v80/content/ipsum.bin", "update", True),
+             f(4, "update/Lorem v80/meta/meta.xml", "update"),
+             f(5, "dlc/Lorem DLC/code/app.xml", "dlc"), f(6, "dlc/Lorem DLC/meta/meta.xml", "dlc"),
+             f(7, "update/Lorem v64.zip", "update"), f(8, "dlc/Extra.zip", "dlc", True)]
+    api, _ = _api(monkeypatch, lambda path, params: {"id": 5, "full_path": top, "files": list(files), "missing_from_fs": False})
+    rom = api.rom(5)
+    assert [x["id"] for x in rom["files"]] == [1, 5, 6, 7] and not rommlib.gone(rom)
+
+
 def test_a_game_with_a_file_of_its_own_lost_counts_as_gone(monkeypatch):
     """A track or a disc of the game itself: downloading the rest would leave it incomplete."""
     api, _ = _api(monkeypatch, lambda path, params: {"id": 5, "missing_from_fs": False, "files": [
