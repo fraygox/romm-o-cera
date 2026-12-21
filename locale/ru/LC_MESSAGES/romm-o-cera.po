@@ -816,10 +816,6 @@ msgid "RomM can't send games to this box: pair it again by scanning a code (or i
 msgstr "RomM не может отправлять игры на эту приставку: привяжите её заново, отсканировав код (или установки выключены в RomM)"
 
 #: rbui/app.py
-msgid "RomM has no file for %s any more (missing from its library)"
-msgstr "В RomM больше нет файла для «%s» (его нет в библиотеке)"
-
-#: rbui/app.py
 msgid "RomM no longer knows this box: pair it again by scanning a code"
 msgstr "RomM больше не знает эту приставку: привяжите её заново, отсканировав код"
 
@@ -2016,6 +2012,10 @@ msgstr "Снять выбор"
 #: rbui/screens/base.py
 msgid "Couldn't load this list"
 msgstr "Не удалось загрузить список"
+
+#: rbui/screens/base.py rbui/screens/unseen.py
+msgid "Looking through roms/…"
+msgstr "Просмотр roms/…"
 
 #. Pick: the A button's hint that ticks the focused item, to act on several at once
 #: rbui/screens/base.py rbui/screens/gamebrowse.py rbui/screens/music.py rbui/screens/platforms.py
@@ -3508,7 +3508,7 @@ msgstr "Топ"
 msgid "Top lists"
 msgstr "Топы"
 
-#: rbui/screens/collection.py rbui/screens/gamebrowse.py
+#: rbui/screens/collection.py rbui/screens/gamebrowse.py rbui/screens/games.py
 msgid "View"
 msgstr "Вид"
 
@@ -4725,6 +4725,18 @@ msgid "%s, played in EmulationStation's menus"
 msgstr "%s, играет в меню EmulationStation"
 
 #: rbui/screens/game.py
+msgid "A patch can't be used for this game on this box"
+msgstr "На этой приставке для этой игры нельзя использовать патч"
+
+#: rbui/screens/game.py
+msgid "A patch the app didn't put there is beside this game (%s): nothing was changed"
+msgstr "Рядом с игрой лежит патч, который положило не приложение (%s): ничего не изменено"
+
+#: rbui/screens/game.py
+msgid "A save can't be brought for this game"
+msgstr "Для этой игры нельзя получить сохранение"
+
+#: rbui/screens/game.py
 msgid "About"
 msgstr "Об игре"
 
@@ -4762,6 +4774,14 @@ msgstr[1] "Все {total:,}, каждое получено"
 msgstr[2] "Все {total:,}, каждое получено"
 
 #: rbui/screens/game.py
+msgid "Asking RomM for the patch…"
+msgstr "Запрашиваю патч у RomM…"
+
+#: rbui/screens/game.py
+msgid "Asking RomM for your save…"
+msgstr "Запрашиваю ваше сохранение у RomM…"
+
+#: rbui/screens/game.py
 msgid "Developer"
 msgstr "Разработчик"
 
@@ -4785,7 +4805,7 @@ msgstr "Формат"
 msgid "From RetroAchievements, through RomM"
 msgstr "Из RetroAchievements через RomM"
 
-#: rbui/screens/game.py rbui/screens/installed.py
+#: rbui/screens/game.py rbui/screens/games.py rbui/screens/installed.py
 msgid "Games RomM says are like it"
 msgstr "Игры, похожие на эту, по мнению RomM"
 
@@ -4869,9 +4889,18 @@ msgstr "Пока не получено"
 msgid "Notes"
 msgstr "Заметки"
 
+#. beside a patch in a game's Patches menu: this is the one the game is played with now
+#: rbui/screens/game.py
+msgid "On now"
+msgstr "Включён"
+
 #: rbui/screens/game.py rbui/screens/home.py
 msgid "On your backlog"
 msgstr "В вашем бэклоге"
+
+#: rbui/screens/game.py
+msgid "On: %s"
+msgstr "Включён: %s"
 
 #. beside a game's QR code on its page; \n is where the line breaks
 #: rbui/screens/game.py
@@ -4888,8 +4917,32 @@ msgid "Page"
 msgstr "Страница"
 
 #: rbui/screens/game.py
+msgid "Patch"
+msgstr "Патч"
+
+#. the title of a game's menu of patches (rom hacks, translations, fixes) kept in RomM
+#. a game's Actions: the patches (rom hacks, translations, fixes) RomM keeps for it
+#: rbui/screens/game.py
+msgid "Patches"
+msgstr "Патчи"
+
+#: rbui/screens/game.py
 msgid "Play soundtrack"
 msgstr "Включить саундтрек"
+
+#. the question before a patch from RomM is put on a game, and its button
+#: rbui/screens/game.py
+msgid "Play with this patch?"
+msgstr "Играть с этим патчем?"
+
+#. a game's Patches menu: take the patch off again
+#: rbui/screens/game.py
+msgid "Play without a patch"
+msgstr "Играть без патча"
+
+#: rbui/screens/game.py
+msgid "Play without a patch?"
+msgstr "Играть без патча?"
 
 #: rbui/screens/game.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/installed.py
 msgid "Players"
@@ -4950,8 +5003,24 @@ msgid "Roll a game from the list this one is in"
 msgstr "Выбрать случайную игру из списка, где эта"
 
 #: rbui/screens/game.py
+msgid "RomM has no save of yours for it"
+msgstr "В RomM нет вашего сохранения для этой игры"
+
+#: rbui/screens/game.py
+msgid "RomM's saves for it are from another emulator than this box plays it with: left in RomM"
+msgstr "Сохранения в RomM сделаны другим эмулятором, не тем, что на приставке: оставлены в RomM"
+
+#: rbui/screens/game.py
 msgid "Saved. Menu music is off: switch it on under Music on Home"
 msgstr "Сохранено. Музыка меню выключена: включите её в разделе «Музыка» на «Главной»"
+
+#: rbui/screens/game.py
+msgid "Saves"
+msgstr "Сохранения"
+
+#: rbui/screens/game.py
+msgid "Saves made with the patch are kept as this game's saves: they may not work once the patch is off."
+msgstr "Сохранения, сделанные с патчем, остаются сохранениями этой игры: без патча они могут не работать."
 
 #: rbui/screens/game.py rbui/screens/viewer.py
 msgid "Screenshots"
@@ -4965,6 +5034,14 @@ msgstr "Размер"
 msgid "Soundtrack"
 msgstr "Саундтрек"
 
+#: rbui/screens/game.py
+msgid "Take the patch off"
+msgstr "Снять патч"
+
+#: rbui/screens/game.py
+msgid "Takes “%s” off this box · RomM keeps it"
+msgstr "Убирает «%s» с приставки · в RomM он остаётся"
+
 #: rbui/screens/game.py rbui/screens/music.py
 msgid "That couldn't be saved (%s)"
 msgstr "Не удалось сохранить (%s)"
@@ -4974,12 +5051,48 @@ msgid "The download keeps going if you leave this page"
 msgstr "Загрузка продолжится, если вы уйдёте с этой страницы"
 
 #: rbui/screens/game.py
+msgid "The patch is off: the game plays as it is in RomM"
+msgstr "Патч выключен: игра запускается такой, какая она в RomM"
+
+#: rbui/screens/game.py
+msgid "The patch is on: the game starts with it from now on"
+msgstr "Патч включён: теперь игра запускается с ним"
+
+#: rbui/screens/game.py
+msgid "This box already has a save for it: nothing was changed"
+msgstr "На приставке уже есть сохранение для этой игры: ничего не изменено"
+
+#: rbui/screens/game.py
+msgid "This box has none for it · nothing is replaced"
+msgstr "На приставке его нет · ничего не заменяется"
+
+#: rbui/screens/game.py
+msgid "This box plays it with another emulator or keeps saves elsewhere: nothing was fetched"
+msgstr "Приставка запускает игру другим эмулятором или хранит сохранения в другом месте: ничего не скачано"
+
+#: rbui/screens/game.py rbui/screens/games.py
+msgid "This game"
+msgstr "Эта игра"
+
+#: rbui/screens/game.py
+msgid "This game has a save on this box, and the patched game uses it too. A save from one may not work in the other: copy it somewhere first if it matters."
+msgstr "У этой игры есть сохранение на приставке, и игра с патчем тоже им пользуется. Сохранение одной может не работать в другой: сначала скопируйте его, если оно важно."
+
+#: rbui/screens/game.py
+msgid "This game has a save on this box. One made with the patch may not work without it: copy it somewhere first if it matters."
+msgstr "У этой игры есть сохранение на приставке. Сделанное с патчем может не работать без него: сначала скопируйте его, если оно важно."
+
+#: rbui/screens/game.py
 msgid "To earn"
 msgstr "Осталось получить"
 
 #: rbui/screens/game.py
 msgid "Update & DLC"
 msgstr "Обновление и DLC"
+
+#: rbui/screens/game.py
+msgid "Use the patch"
+msgstr "Использовать патч"
 
 #: rbui/screens/game.py
 msgid "Versions"
@@ -4994,6 +5107,14 @@ msgstr[1] "Смотреть скриншоты"
 msgstr[2] "Смотреть скриншоты"
 
 #: rbui/screens/game.py
+msgid "What RomM sent isn't the patch it lists: nothing was changed"
+msgstr "RomM прислал не тот патч, что в его списке: ничего не изменено"
+
+#: rbui/screens/game.py
+msgid "What RomM sent isn't the save it lists: nothing was written"
+msgstr "RomM прислал не то сохранение, что в его списке: ничего не записано"
+
+#: rbui/screens/game.py
 msgid "Your newest of {:,} notes, written in RomM"
 msgid_plural "Your newest of {:,} notes, written in RomM"
 msgstr[0] "Ваша новейшая из {:,} заметки, написанных в RomM"
@@ -5003,6 +5124,10 @@ msgstr[2] "Ваша новейшая из {:,} заметок, написанн�
 #: rbui/screens/game.py
 msgid "Your note, written in RomM"
 msgstr "Ваша заметка, написанная в RomM"
+
+#: rbui/screens/game.py
+msgid "Your save from RomM is on this box"
+msgstr "Ваше сохранение из RomM теперь на приставке"
 
 #: rbui/screens/game.py
 msgid "downloading %(percent)d%%, %(left)s left"
@@ -5088,6 +5213,21 @@ msgstr "{format} (станет {target})"
 msgid "{format} in a {archive}"
 msgstr "{format} в архиве {archive}"
 
+#. a game's facts, beside "Saves": how many of the player's saves RomM holds for it
+#: rbui/screens/game.py
+msgid "{n:,} in RomM"
+msgid_plural "{n:,} in RomM"
+msgstr[0] "{n:,} в RomM"
+msgstr[1] "{n:,} в RomM"
+msgstr[2] "{n:,} в RomM"
+
+#: rbui/screens/game.py
+msgid "{n:,} in RomM · none on"
+msgid_plural "{n:,} in RomM · none on"
+msgstr[0] "{n:,} в RomM · ни один не включён"
+msgstr[1] "{n:,} в RomM · ни один не включён"
+msgstr[2] "{n:,} в RomM · ни один не включён"
+
 #: rbui/screens/game.py
 msgid "{n:,} screenshot, full screen"
 msgid_plural "{n:,} screenshots, full screen"
@@ -5124,6 +5264,11 @@ msgstr "{points} из {all} очков"
 msgid "{points} of {all} points, {hard} in hardcore"
 msgstr "{points} из {all} очков, {hard} в хардкоре"
 
+#. a game's facts, after "2 in RomM": the box has no save for this game
+#: rbui/screens/game.py
+msgid "{saves} · none here"
+msgstr "{saves} · здесь нет"
+
 #: rbui/screens/game.py rbui/screens/viewer.py
 msgid "{shown} of {total}"
 msgstr "{shown} из {total}"
@@ -5151,6 +5296,10 @@ msgstr "{size}, больше, чем свободно здесь ({free})"
 #: rbui/screens/game.py
 msgid "{tracks} · {time} · in the menu music"
 msgstr "{tracks} · {time} · в музыке меню"
+
+#: rbui/screens/game.py
+msgid "“%s” is applied each time the game starts. The game's own file isn't changed."
+msgstr "«%s» применяется при каждом запуске игры. Файл самой игры не меняется."
 
 #: rbui/screens/gamebrowse.py
 msgid "Already here"
@@ -5474,6 +5623,10 @@ msgstr "Поиск: %s"
 #: rbui/screens/games.py rbui/screens/installed.py rbui/screens/space.py
 msgid "Sort"
 msgstr "Сортировка"
+
+#: rbui/screens/games.py
+msgid "This list"
+msgstr "Этот список"
 
 #: rbui/screens/games.py
 msgid "USA + World"
@@ -8182,10 +8335,6 @@ msgid "Leave it (it does no harm) or delete it."
 msgstr "Оставить (вреда нет) или удалить."
 
 #: rbui/screens/unseen.py
-msgid "Looking through roms/…"
-msgstr "Просмотр roms/…"
-
-#: rbui/screens/unseen.py
 msgid "Move it to a system folder that takes it, or delete it."
 msgstr "Переместите в папку системы, которая его принимает, или удалите."
 
@@ -9614,8 +9763,8 @@ msgid "A Switch game downloaded as one of many (a list, a collection, Backlog, a
 msgstr "Игра для Switch, загружаемая вместе с другими (список, коллекция, Бэклог, хранимая коллекция), получает последнее обновление и DLC; они могут быть больше самой игры. Выключено: загружаются только игры. Пункт «Получить обновление и DLC» в Действиях игры загрузит их позже."
 
 #: romm/config.py
-msgid "A downloaded game with no save on this box gets your newest save for it from RomM. Only NES, SNES, Game Boy, Color, Advance and Mega Drive games, and only a save made by the emulator this box plays them with. A save or save state already here is never replaced."
-msgstr "Скачанная игра, у которой на приставке нет сохранения, получает ваше самое новое сохранение из RomM. Только игры для NES, SNES, Game Boy, Color, Advance и Mega Drive и только сохранение, сделанное эмулятором, которым приставка их запускает. Сохранение или быстрое сохранение, которое уже есть, никогда не заменяется."
+msgid "A downloaded game with no save on this box gets your newest save for it from RomM, where RomM's save is the very file this box's emulator reads. A save or save state already here is never replaced. A game's Actions can bring one later."
+msgstr "Скачанная игра, у которой на приставке нет сохранения, получает ваше самое новое сохранение из RomM, если сохранение в RomM — именно тот файл, который читает эмулятор приставки. Сохранение или быстрое сохранение, которое уже есть, никогда не заменяется. Позже его можно получить через «Действия» игры."
 
 #: romm/config.py
 msgid "A game RomM has in several regions or versions shows once in a platform's list and in search: the copy on this box, else the one RomM's region order picks. The others are on its page. Collections and On this box list every copy."
@@ -9665,7 +9814,8 @@ msgstr "По мере завершения загрузок; проблемы п
 msgid "Azahar installs them as they arrive"
 msgstr "Azahar устанавливает их по мере поступления"
 
-#: romm/config.py
+#. a game's Actions: fetch the player's save for this game from RomM onto this box
+#: romm/config.py rbui/screens/game.py
 msgid "Bring my save from RomM"
 msgstr "Брать моё сохранение из RomM"
 
@@ -10914,6 +11064,10 @@ msgstr "RomM занят (HTTP %d)."
 #: romm/downloader.py
 msgid "RomM gave no usable file name for this game"
 msgstr "RomM не дал пригодного имени файла для этой игры"
+
+#: romm/downloader.py romm/remote.py rbui/app.py
+msgid "RomM has no file for %s any more (missing from its library)"
+msgstr "В RomM больше нет файла для «%s» (его нет в библиотеке)"
 
 #: romm/downloader.py
 msgid "RomM lists no update or DLC for it"

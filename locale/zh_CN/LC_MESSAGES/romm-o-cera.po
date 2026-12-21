@@ -776,10 +776,6 @@ msgid "RomM can't send games to this box: pair it again by scanning a code (or i
 msgstr "RomM 无法向本机发送游戏：请重新扫码配对（或 RomM 里已关闭安装）"
 
 #: rbui/app.py
-msgid "RomM has no file for %s any more (missing from its library)"
-msgstr "RomM 里已没有 %s 的文件（在其游戏库中缺失）"
-
-#: rbui/app.py
 msgid "RomM no longer knows this box: pair it again by scanning a code"
 msgstr "RomM 已不认识本机：请重新扫码配对"
 
@@ -1908,6 +1904,10 @@ msgstr "清除选择"
 #: rbui/screens/base.py
 msgid "Couldn't load this list"
 msgstr "无法加载此列表"
+
+#: rbui/screens/base.py rbui/screens/unseen.py
+msgid "Looking through roms/…"
+msgstr "正在查看 roms/…"
 
 #. Pick: the A button's hint that ticks the focused item, to act on several at once
 #: rbui/screens/base.py rbui/screens/gamebrowse.py rbui/screens/music.py rbui/screens/platforms.py
@@ -3276,7 +3276,7 @@ msgstr "热门列表"
 msgid "Top lists"
 msgstr "排行榜"
 
-#: rbui/screens/collection.py rbui/screens/gamebrowse.py
+#: rbui/screens/collection.py rbui/screens/gamebrowse.py rbui/screens/games.py
 msgid "View"
 msgstr "视图"
 
@@ -4409,6 +4409,18 @@ msgid "%s, played in EmulationStation's menus"
 msgstr "%s，在 EmulationStation 菜单中播放"
 
 #: rbui/screens/game.py
+msgid "A patch can't be used for this game on this box"
+msgstr "本机无法为这个游戏使用补丁"
+
+#: rbui/screens/game.py
+msgid "A patch the app didn't put there is beside this game (%s): nothing was changed"
+msgstr "这个游戏旁边有一个不是应用放置的补丁（%s）：未做任何更改"
+
+#: rbui/screens/game.py
+msgid "A save can't be brought for this game"
+msgstr "无法为这个游戏取回存档"
+
+#: rbui/screens/game.py
 msgid "About"
 msgstr "简介"
 
@@ -4440,6 +4452,14 @@ msgid_plural "All {total:,}, every one earned"
 msgstr[0] "全部 {total:,} 个，已全部获得"
 
 #: rbui/screens/game.py
+msgid "Asking RomM for the patch…"
+msgstr "正在向 RomM 请求补丁…"
+
+#: rbui/screens/game.py
+msgid "Asking RomM for your save…"
+msgstr "正在向 RomM 请求你的存档…"
+
+#: rbui/screens/game.py
 msgid "Developer"
 msgstr "开发商"
 
@@ -4463,7 +4483,7 @@ msgstr "格式"
 msgid "From RetroAchievements, through RomM"
 msgstr "来自 RetroAchievements，经由 RomM"
 
-#: rbui/screens/game.py rbui/screens/installed.py
+#: rbui/screens/game.py rbui/screens/games.py rbui/screens/installed.py
 msgid "Games RomM says are like it"
 msgstr "RomM 认为与它相似的游戏"
 
@@ -4545,9 +4565,18 @@ msgstr "尚未获得"
 msgid "Notes"
 msgstr "笔记"
 
+#. beside a patch in a game's Patches menu: this is the one the game is played with now
+#: rbui/screens/game.py
+msgid "On now"
+msgstr "使用中"
+
 #: rbui/screens/game.py rbui/screens/home.py
 msgid "On your backlog"
 msgstr "在你的待玩清单里"
+
+#: rbui/screens/game.py
+msgid "On: %s"
+msgstr "使用中：%s"
 
 #. beside a game's QR code on its page; \n is where the line breaks
 #: rbui/screens/game.py
@@ -4564,8 +4593,32 @@ msgid "Page"
 msgstr "页面"
 
 #: rbui/screens/game.py
+msgid "Patch"
+msgstr "补丁"
+
+#. the title of a game's menu of patches (rom hacks, translations, fixes) kept in RomM
+#. a game's Actions: the patches (rom hacks, translations, fixes) RomM keeps for it
+#: rbui/screens/game.py
+msgid "Patches"
+msgstr "补丁"
+
+#: rbui/screens/game.py
 msgid "Play soundtrack"
 msgstr "播放原声"
+
+#. the question before a patch from RomM is put on a game, and its button
+#: rbui/screens/game.py
+msgid "Play with this patch?"
+msgstr "使用这个补丁游玩？"
+
+#. a game's Patches menu: take the patch off again
+#: rbui/screens/game.py
+msgid "Play without a patch"
+msgstr "不使用补丁游玩"
+
+#: rbui/screens/game.py
+msgid "Play without a patch?"
+msgstr "不使用补丁游玩？"
 
 #: rbui/screens/game.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/installed.py
 msgid "Players"
@@ -4626,8 +4679,24 @@ msgid "Roll a game from the list this one is in"
 msgstr "从这款游戏所在的列表里抽一款"
 
 #: rbui/screens/game.py
+msgid "RomM has no save of yours for it"
+msgstr "RomM 中没有你的这个游戏的存档"
+
+#: rbui/screens/game.py
+msgid "RomM's saves for it are from another emulator than this box plays it with: left in RomM"
+msgstr "RomM 中的存档来自与本机不同的模拟器：已留在 RomM"
+
+#: rbui/screens/game.py
 msgid "Saved. Menu music is off: switch it on under Music on Home"
 msgstr "已保存。菜单音乐已关闭：请在主页的“音乐”里打开"
+
+#: rbui/screens/game.py
+msgid "Saves"
+msgstr "存档"
+
+#: rbui/screens/game.py
+msgid "Saves made with the patch are kept as this game's saves: they may not work once the patch is off."
+msgstr "使用补丁时产生的存档仍是这个游戏的存档：取下补丁后可能无法使用。"
 
 #: rbui/screens/game.py rbui/screens/viewer.py
 msgid "Screenshots"
@@ -4641,6 +4710,14 @@ msgstr "大小"
 msgid "Soundtrack"
 msgstr "原声"
 
+#: rbui/screens/game.py
+msgid "Take the patch off"
+msgstr "取下补丁"
+
+#: rbui/screens/game.py
+msgid "Takes “%s” off this box · RomM keeps it"
+msgstr "从本机取下“%s” · RomM 中保留"
+
 #: rbui/screens/game.py rbui/screens/music.py
 msgid "That couldn't be saved (%s)"
 msgstr "无法保存（%s）"
@@ -4650,12 +4727,48 @@ msgid "The download keeps going if you leave this page"
 msgstr "离开此页面后下载仍会继续"
 
 #: rbui/screens/game.py
+msgid "The patch is off: the game plays as it is in RomM"
+msgstr "补丁已取下：游戏按 RomM 中的原样运行"
+
+#: rbui/screens/game.py
+msgid "The patch is on: the game starts with it from now on"
+msgstr "补丁已启用：今后游戏将带补丁启动"
+
+#: rbui/screens/game.py
+msgid "This box already has a save for it: nothing was changed"
+msgstr "本机已有这个游戏的存档：未做任何更改"
+
+#: rbui/screens/game.py
+msgid "This box has none for it · nothing is replaced"
+msgstr "本机没有存档 · 不会替换任何文件"
+
+#: rbui/screens/game.py
+msgid "This box plays it with another emulator or keeps saves elsewhere: nothing was fetched"
+msgstr "本机用其他模拟器运行它，或把存档放在别处：未取回任何内容"
+
+#: rbui/screens/game.py rbui/screens/games.py
+msgid "This game"
+msgstr "这个游戏"
+
+#: rbui/screens/game.py
+msgid "This game has a save on this box, and the patched game uses it too. A save from one may not work in the other: copy it somewhere first if it matters."
+msgstr "这个游戏在本机有存档，打了补丁的游戏也会使用它。一方的存档在另一方可能无法使用：如果重要，请先复制一份。"
+
+#: rbui/screens/game.py
+msgid "This game has a save on this box. One made with the patch may not work without it: copy it somewhere first if it matters."
+msgstr "这个游戏在本机有存档。使用补丁时产生的存档在没有补丁时可能无法使用：如果重要，请先复制一份。"
+
+#: rbui/screens/game.py
 msgid "To earn"
 msgstr "待获得"
 
 #: rbui/screens/game.py
 msgid "Update & DLC"
 msgstr "更新和 DLC"
+
+#: rbui/screens/game.py
+msgid "Use the patch"
+msgstr "使用补丁"
 
 #: rbui/screens/game.py
 msgid "Versions"
@@ -4668,6 +4781,14 @@ msgid_plural "View screenshots"
 msgstr[0] "查看截图"
 
 #: rbui/screens/game.py
+msgid "What RomM sent isn't the patch it lists: nothing was changed"
+msgstr "RomM 发来的不是它列出的补丁：未做任何更改"
+
+#: rbui/screens/game.py
+msgid "What RomM sent isn't the save it lists: nothing was written"
+msgstr "RomM 发来的不是它列出的存档：未写入任何内容"
+
+#: rbui/screens/game.py
 msgid "Your newest of {:,} notes, written in RomM"
 msgid_plural "Your newest of {:,} notes, written in RomM"
 msgstr[0] "你在 RomM 里写的 {:,} 条笔记中最新的一条"
@@ -4675,6 +4796,10 @@ msgstr[0] "你在 RomM 里写的 {:,} 条笔记中最新的一条"
 #: rbui/screens/game.py
 msgid "Your note, written in RomM"
 msgstr "你在 RomM 里写的笔记"
+
+#: rbui/screens/game.py
+msgid "Your save from RomM is on this box"
+msgstr "你在 RomM 的存档已取回本机"
 
 #: rbui/screens/game.py
 msgid "downloading %(percent)d%%, %(left)s left"
@@ -4756,6 +4881,17 @@ msgstr "{format}（会变成 {target}）"
 msgid "{format} in a {archive}"
 msgstr "{archive} 中的 {format}"
 
+#. a game's facts, beside "Saves": how many of the player's saves RomM holds for it
+#: rbui/screens/game.py
+msgid "{n:,} in RomM"
+msgid_plural "{n:,} in RomM"
+msgstr[0] "RomM 中有 {n:,} 个"
+
+#: rbui/screens/game.py
+msgid "{n:,} in RomM · none on"
+msgid_plural "{n:,} in RomM · none on"
+msgstr[0] "RomM 中有 {n:,} 个 · 未使用"
+
 #: rbui/screens/game.py
 msgid "{n:,} screenshot, full screen"
 msgid_plural "{n:,} screenshots, full screen"
@@ -4784,6 +4920,11 @@ msgstr "{points}/{all} 分"
 msgid "{points} of {all} points, {hard} in hardcore"
 msgstr "{points}/{all} 分，其中硬核 {hard} 分"
 
+#. a game's facts, after "2 in RomM": the box has no save for this game
+#: rbui/screens/game.py
+msgid "{saves} · none here"
+msgstr "{saves} · 本机没有"
+
 #: rbui/screens/game.py rbui/screens/viewer.py
 msgid "{shown} of {total}"
 msgstr "{shown}/{total}"
@@ -4811,6 +4952,10 @@ msgstr "{size}，超过这里的可用空间 {free}"
 #: rbui/screens/game.py
 msgid "{tracks} · {time} · in the menu music"
 msgstr "{tracks} · {time} · 在菜单音乐中"
+
+#: rbui/screens/game.py
+msgid "“%s” is applied each time the game starts. The game's own file isn't changed."
+msgstr "每次启动游戏时都会应用“%s”。游戏本身的文件不会被更改。"
 
 #: rbui/screens/gamebrowse.py
 msgid "Already here"
@@ -5116,6 +5261,10 @@ msgstr "搜索 %s"
 #: rbui/screens/games.py rbui/screens/installed.py rbui/screens/space.py
 msgid "Sort"
 msgstr "排序"
+
+#: rbui/screens/games.py
+msgid "This list"
+msgstr "这个列表"
 
 #: rbui/screens/games.py
 msgid "USA + World"
@@ -7728,10 +7877,6 @@ msgid "Leave it (it does no harm) or delete it."
 msgstr "不管它（无害）或删除它。"
 
 #: rbui/screens/unseen.py
-msgid "Looking through roms/…"
-msgstr "正在查看 roms/…"
-
-#: rbui/screens/unseen.py
 msgid "Move it to a system folder that takes it, or delete it."
 msgstr "把它移到接受它的系统文件夹，或删除它。"
 
@@ -9116,8 +9261,8 @@ msgid "A Switch game downloaded as one of many (a list, a collection, Backlog, a
 msgstr "批量下载的 Switch 游戏（列表、合集、待玩清单、保留在本机的合集）会带上最新的更新和 DLC，它们可能比游戏本身还大。关闭后只下载游戏：之后可在游戏的操作里用“获取它的更新和 DLC”补上。"
 
 #: romm/config.py
-msgid "A downloaded game with no save on this box gets your newest save for it from RomM. Only NES, SNES, Game Boy, Color, Advance and Mega Drive games, and only a save made by the emulator this box plays them with. A save or save state already here is never replaced."
-msgstr "下载的游戏在本机没有存档时，会从 RomM 取回你最新的存档。仅限 NES、SNES、Game Boy、Color、Advance 和 Mega Drive 游戏，且只取本机运行这些游戏所用模拟器生成的存档。本机已有的存档或即时存档绝不会被替换。"
+msgid "A downloaded game with no save on this box gets your newest save for it from RomM, where RomM's save is the very file this box's emulator reads. A save or save state already here is never replaced. A game's Actions can bring one later."
+msgstr "下载的游戏在本机没有存档时，会从 RomM 取回你最新的存档，前提是 RomM 的存档正是本机模拟器读取的那个文件。本机已有的存档或即时存档绝不会被替换。之后也可以从游戏的操作菜单取回。"
 
 #: romm/config.py
 msgid "A game RomM has in several regions or versions shows once in a platform's list and in search: the copy on this box, else the one RomM's region order picks. The others are on its page. Collections and On this box list every copy."
@@ -9167,7 +9312,8 @@ msgstr "下载完成时提示；问题始终显示"
 msgid "Azahar installs them as they arrive"
 msgstr "Azahar 会在文件到达时安装"
 
-#: romm/config.py
+#. a game's Actions: fetch the player's save for this game from RomM onto this box
+#: romm/config.py rbui/screens/game.py
 msgid "Bring my save from RomM"
 msgstr "从 RomM 取回我的存档"
 
@@ -10416,6 +10562,10 @@ msgstr "RomM 忙碌（HTTP %d）。"
 #: romm/downloader.py
 msgid "RomM gave no usable file name for this game"
 msgstr "RomM 没有为这款游戏提供可用的文件名"
+
+#: romm/downloader.py romm/remote.py rbui/app.py
+msgid "RomM has no file for %s any more (missing from its library)"
+msgstr "RomM 里已没有 %s 的文件（在其游戏库中缺失）"
 
 #: romm/downloader.py
 msgid "RomM lists no update or DLC for it"

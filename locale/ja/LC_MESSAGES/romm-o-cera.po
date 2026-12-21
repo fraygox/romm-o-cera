@@ -776,10 +776,6 @@ msgid "RomM can't send games to this box: pair it again by scanning a code (or i
 msgstr "RomMからこの本体にゲームを送れません。コードをスキャンして、もう一度ペアリングしてください（またはRomM側でインストールがオフになっています）"
 
 #: rbui/app.py
-msgid "RomM has no file for %s any more (missing from its library)"
-msgstr "RomMに%sのファイルがなくなりました（ライブラリから欠落）"
-
-#: rbui/app.py
 msgid "RomM no longer knows this box: pair it again by scanning a code"
 msgstr "RomMがこの本体を認識しなくなりました。コードをスキャンして、もう一度ペアリングしてください"
 
@@ -1908,6 +1904,10 @@ msgstr "選択をクリア"
 #: rbui/screens/base.py
 msgid "Couldn't load this list"
 msgstr "このリストを読み込めませんでした"
+
+#: rbui/screens/base.py rbui/screens/unseen.py
+msgid "Looking through roms/…"
+msgstr "roms/を調べています…"
 
 #. Pick: the A button's hint that ticks the focused item, to act on several at once
 #: rbui/screens/base.py rbui/screens/gamebrowse.py rbui/screens/music.py rbui/screens/platforms.py
@@ -3276,7 +3276,7 @@ msgstr "トップリスト"
 msgid "Top lists"
 msgstr "トップリスト"
 
-#: rbui/screens/collection.py rbui/screens/gamebrowse.py
+#: rbui/screens/collection.py rbui/screens/gamebrowse.py rbui/screens/games.py
 msgid "View"
 msgstr "ビュー"
 
@@ -4409,6 +4409,18 @@ msgid "%s, played in EmulationStation's menus"
 msgstr "%s、EmulationStationのメニューで再生"
 
 #: rbui/screens/game.py
+msgid "A patch can't be used for this game on this box"
+msgstr "この本体では、このゲームにパッチを使えません"
+
+#: rbui/screens/game.py
+msgid "A patch the app didn't put there is beside this game (%s): nothing was changed"
+msgstr "アプリが置いたものではないパッチがこのゲームの横にあります（%s）: 何も変更していません"
+
+#: rbui/screens/game.py
+msgid "A save can't be brought for this game"
+msgstr "このゲームのセーブは取得できません"
+
+#: rbui/screens/game.py
 msgid "About"
 msgstr "概要"
 
@@ -4440,6 +4452,14 @@ msgid_plural "All {total:,}, every one earned"
 msgstr[0] "全{total:,}件、すべて獲得済み"
 
 #: rbui/screens/game.py
+msgid "Asking RomM for the patch…"
+msgstr "RomMにパッチを問い合わせ中…"
+
+#: rbui/screens/game.py
+msgid "Asking RomM for your save…"
+msgstr "RomMにセーブを問い合わせ中…"
+
+#: rbui/screens/game.py
 msgid "Developer"
 msgstr "開発元"
 
@@ -4463,7 +4483,7 @@ msgstr "形式"
 msgid "From RetroAchievements, through RomM"
 msgstr "RetroAchievementsより（RomM経由）"
 
-#: rbui/screens/game.py rbui/screens/installed.py
+#: rbui/screens/game.py rbui/screens/games.py rbui/screens/installed.py
 msgid "Games RomM says are like it"
 msgstr "RomMが選んだ似ているゲーム"
 
@@ -4545,9 +4565,18 @@ msgstr "まだ獲得していません"
 msgid "Notes"
 msgstr "メモ"
 
+#. beside a patch in a game's Patches menu: this is the one the game is played with now
+#: rbui/screens/game.py
+msgid "On now"
+msgstr "適用中"
+
 #: rbui/screens/game.py rbui/screens/home.py
 msgid "On your backlog"
 msgstr "積みゲー"
+
+#: rbui/screens/game.py
+msgid "On: %s"
+msgstr "適用中: %s"
 
 #. beside a game's QR code on its page; \n is where the line breaks
 #: rbui/screens/game.py
@@ -4564,8 +4593,32 @@ msgid "Page"
 msgstr "ページ"
 
 #: rbui/screens/game.py
+msgid "Patch"
+msgstr "パッチ"
+
+#. the title of a game's menu of patches (rom hacks, translations, fixes) kept in RomM
+#. a game's Actions: the patches (rom hacks, translations, fixes) RomM keeps for it
+#: rbui/screens/game.py
+msgid "Patches"
+msgstr "パッチ"
+
+#: rbui/screens/game.py
 msgid "Play soundtrack"
 msgstr "サウンドトラックを再生"
+
+#. the question before a patch from RomM is put on a game, and its button
+#: rbui/screens/game.py
+msgid "Play with this patch?"
+msgstr "このパッチでプレイしますか？"
+
+#. a game's Patches menu: take the patch off again
+#: rbui/screens/game.py
+msgid "Play without a patch"
+msgstr "パッチなしでプレイ"
+
+#: rbui/screens/game.py
+msgid "Play without a patch?"
+msgstr "パッチなしでプレイしますか？"
 
 #: rbui/screens/game.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/installed.py
 msgid "Players"
@@ -4626,8 +4679,24 @@ msgid "Roll a game from the list this one is in"
 msgstr "このゲームが入っているリストからルーレットで選ぶ"
 
 #: rbui/screens/game.py
+msgid "RomM has no save of yours for it"
+msgstr "RomMにこのゲームのあなたのセーブはありません"
+
+#: rbui/screens/game.py
+msgid "RomM's saves for it are from another emulator than this box plays it with: left in RomM"
+msgstr "RomMにあるセーブは、この本体が使うものとは別のエミュレーターのものです: RomMに残しました"
+
+#: rbui/screens/game.py
 msgid "Saved. Menu music is off: switch it on under Music on Home"
 msgstr "保存しました。メニューBGMはオフです。ホームのミュージックでオンにしてください"
+
+#: rbui/screens/game.py
+msgid "Saves"
+msgstr "セーブ"
+
+#: rbui/screens/game.py
+msgid "Saves made with the patch are kept as this game's saves: they may not work once the patch is off."
+msgstr "パッチを使って作ったセーブは、このゲームのセーブとして残ります。パッチを外すと使えないことがあります。"
 
 #: rbui/screens/game.py rbui/screens/viewer.py
 msgid "Screenshots"
@@ -4641,6 +4710,14 @@ msgstr "サイズ"
 msgid "Soundtrack"
 msgstr "サウンドトラック"
 
+#: rbui/screens/game.py
+msgid "Take the patch off"
+msgstr "パッチを外す"
+
+#: rbui/screens/game.py
+msgid "Takes “%s” off this box · RomM keeps it"
+msgstr "「%s」を本体から外します · RomMには残ります"
+
 #: rbui/screens/game.py rbui/screens/music.py
 msgid "That couldn't be saved (%s)"
 msgstr "保存できませんでした（%s）"
@@ -4650,12 +4727,48 @@ msgid "The download keeps going if you leave this page"
 msgstr "このページを離れてもダウンロードは続きます"
 
 #: rbui/screens/game.py
+msgid "The patch is off: the game plays as it is in RomM"
+msgstr "パッチを外しました: RomMにあるとおりのゲームでプレイします"
+
+#: rbui/screens/game.py
+msgid "The patch is on: the game starts with it from now on"
+msgstr "パッチを適用しました: 今後はパッチ付きで起動します"
+
+#: rbui/screens/game.py
+msgid "This box already has a save for it: nothing was changed"
+msgstr "この本体にはすでにセーブがあります: 何も変更していません"
+
+#: rbui/screens/game.py
+msgid "This box has none for it · nothing is replaced"
+msgstr "この本体にセーブはありません · 何も置き換えません"
+
+#: rbui/screens/game.py
+msgid "This box plays it with another emulator or keeps saves elsewhere: nothing was fetched"
+msgstr "この本体は別のエミュレーターを使うか、セーブを別の場所に保存しています: 何も取得していません"
+
+#: rbui/screens/game.py rbui/screens/games.py
+msgid "This game"
+msgstr "このゲーム"
+
+#: rbui/screens/game.py
+msgid "This game has a save on this box, and the patched game uses it too. A save from one may not work in the other: copy it somewhere first if it matters."
+msgstr "このゲームのセーブが本体にあり、パッチを当てたゲームもそれを使います。一方のセーブがもう一方で使えないことがあります。大事なら先にコピーしてください。"
+
+#: rbui/screens/game.py
+msgid "This game has a save on this box. One made with the patch may not work without it: copy it somewhere first if it matters."
+msgstr "このゲームのセーブが本体にあります。パッチを使って作ったセーブは、パッチなしでは使えないことがあります。大事なら先にコピーしてください。"
+
+#: rbui/screens/game.py
 msgid "To earn"
 msgstr "未獲得"
 
 #: rbui/screens/game.py
 msgid "Update & DLC"
 msgstr "アップデートとDLC"
+
+#: rbui/screens/game.py
+msgid "Use the patch"
+msgstr "パッチを使う"
 
 #: rbui/screens/game.py
 msgid "Versions"
@@ -4668,6 +4781,14 @@ msgid_plural "View screenshots"
 msgstr[0] "スクリーンショットを見る"
 
 #: rbui/screens/game.py
+msgid "What RomM sent isn't the patch it lists: nothing was changed"
+msgstr "RomMから届いたものは一覧にあるパッチではありません: 何も変更していません"
+
+#: rbui/screens/game.py
+msgid "What RomM sent isn't the save it lists: nothing was written"
+msgstr "RomMから届いたものは一覧にあるセーブではありません: 何も書き込んでいません"
+
+#: rbui/screens/game.py
 msgid "Your newest of {:,} notes, written in RomM"
 msgid_plural "Your newest of {:,} notes, written in RomM"
 msgstr[0] "{:,}件のメモのうち最新のもの（RomMで作成）"
@@ -4675,6 +4796,10 @@ msgstr[0] "{:,}件のメモのうち最新のもの（RomMで作成）"
 #: rbui/screens/game.py
 msgid "Your note, written in RomM"
 msgstr "あなたのメモ（RomMで作成）"
+
+#: rbui/screens/game.py
+msgid "Your save from RomM is on this box"
+msgstr "RomMのセーブを本体に取得しました"
 
 #: rbui/screens/game.py
 msgid "downloading %(percent)d%%, %(left)s left"
@@ -4756,6 +4881,17 @@ msgstr "{format}（{target}になります）"
 msgid "{format} in a {archive}"
 msgstr "{archive}内の{format}"
 
+#. a game's facts, beside "Saves": how many of the player's saves RomM holds for it
+#: rbui/screens/game.py
+msgid "{n:,} in RomM"
+msgid_plural "{n:,} in RomM"
+msgstr[0] "RomMに{n:,}件"
+
+#: rbui/screens/game.py
+msgid "{n:,} in RomM · none on"
+msgid_plural "{n:,} in RomM · none on"
+msgstr[0] "RomMに{n:,}件 · 適用なし"
+
 #: rbui/screens/game.py
 msgid "{n:,} screenshot, full screen"
 msgid_plural "{n:,} screenshots, full screen"
@@ -4784,6 +4920,11 @@ msgstr "{points}/{all}ポイント"
 msgid "{points} of {all} points, {hard} in hardcore"
 msgstr "{points}/{all}ポイント（ハードコア{hard}）"
 
+#. a game's facts, after "2 in RomM": the box has no save for this game
+#: rbui/screens/game.py
+msgid "{saves} · none here"
+msgstr "{saves} · 本体になし"
+
 #: rbui/screens/game.py rbui/screens/viewer.py
 msgid "{shown} of {total}"
 msgstr "{shown}/{total}"
@@ -4811,6 +4952,10 @@ msgstr "{size}、ここの空き{free}を超えています"
 #: rbui/screens/game.py
 msgid "{tracks} · {time} · in the menu music"
 msgstr "{tracks} · {time} · メニューBGMに登録済み"
+
+#: rbui/screens/game.py
+msgid "“%s” is applied each time the game starts. The game's own file isn't changed."
+msgstr "「%s」はゲームを起動するたびに適用されます。ゲームのファイルは変更されません。"
 
 #: rbui/screens/gamebrowse.py
 msgid "Already here"
@@ -5116,6 +5261,10 @@ msgstr "%sを検索"
 #: rbui/screens/games.py rbui/screens/installed.py rbui/screens/space.py
 msgid "Sort"
 msgstr "並べ替え"
+
+#: rbui/screens/games.py
+msgid "This list"
+msgstr "このリスト"
 
 #: rbui/screens/games.py
 msgid "USA + World"
@@ -7728,10 +7877,6 @@ msgid "Leave it (it does no harm) or delete it."
 msgstr "そのままにする（害はありません）か、削除してください。"
 
 #: rbui/screens/unseen.py
-msgid "Looking through roms/…"
-msgstr "roms/を調べています…"
-
-#: rbui/screens/unseen.py
 msgid "Move it to a system folder that takes it, or delete it."
 msgstr "対応するシステムのフォルダに移動するか、削除してください。"
 
@@ -9116,8 +9261,8 @@ msgid "A Switch game downloaded as one of many (a list, a collection, Backlog, a
 msgstr "まとめてダウンロードするSwitchのゲーム（リスト、コレクション、積みゲー、本体に保持したコレクション）は、最新のアップデートとDLCも一緒に入手します。ゲーム本体より大きいこともあります。オフにするとゲームだけを入手し、後からゲームのアクションの「アップデートとDLCを取得」で入手できます。"
 
 #: romm/config.py
-msgid "A downloaded game with no save on this box gets your newest save for it from RomM. Only NES, SNES, Game Boy, Color, Advance and Mega Drive games, and only a save made by the emulator this box plays them with. A save or save state already here is never replaced."
-msgstr "ダウンロードしたゲームのセーブが本体にない場合、RomMにある最新のセーブを取得します。対象はNES、SNES、ゲームボーイ、カラー、アドバンス、メガドライブのゲームのみで、本体がそのゲームに使うエミュレーターで作られたセーブに限ります。すでにあるセーブやステートセーブは置き換えません。"
+msgid "A downloaded game with no save on this box gets your newest save for it from RomM, where RomM's save is the very file this box's emulator reads. A save or save state already here is never replaced. A game's Actions can bring one later."
+msgstr "ダウンロードしたゲームのセーブが本体にない場合、RomMにある最新のセーブを取得します。RomMのセーブが、この本体のエミュレーターが読むファイルそのものである場合に限ります。すでにあるセーブやステートセーブは置き換えません。あとからゲームのアクションで取得することもできます。"
 
 #: romm/config.py
 msgid "A game RomM has in several regions or versions shows once in a platform's list and in search: the copy on this box, else the one RomM's region order picks. The others are on its page. Collections and On this box list every copy."
@@ -9167,7 +9312,8 @@ msgstr "ダウンロード完了ごと。問題は常に表示"
 msgid "Azahar installs them as they arrive"
 msgstr "届いたらAzaharがインストールします"
 
-#: romm/config.py
+#. a game's Actions: fetch the player's save for this game from RomM onto this box
+#: romm/config.py rbui/screens/game.py
 msgid "Bring my save from RomM"
 msgstr "RomMから自分のセーブを取得"
 
@@ -10416,6 +10562,10 @@ msgstr "RomMがビジー状態です（HTTP %d）。"
 #: romm/downloader.py
 msgid "RomM gave no usable file name for this game"
 msgstr "RomMがこのゲームの使えるファイル名を返しませんでした"
+
+#: romm/downloader.py romm/remote.py rbui/app.py
+msgid "RomM has no file for %s any more (missing from its library)"
+msgstr "RomMに%sのファイルがなくなりました（ライブラリから欠落）"
 
 #: romm/downloader.py
 msgid "RomM lists no update or DLC for it"

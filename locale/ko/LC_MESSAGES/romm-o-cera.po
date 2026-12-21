@@ -776,10 +776,6 @@ msgid "RomM can't send games to this box: pair it again by scanning a code (or i
 msgstr "RomM이 이 기기로 게임을 보낼 수 없습니다: 코드를 스캔해 다시 페어링하세요 (또는 RomM에서 설치가 꺼져 있습니다)"
 
 #: rbui/app.py
-msgid "RomM has no file for %s any more (missing from its library)"
-msgstr "RomM에 %s 파일이 더 이상 없습니다 (라이브러리에서 누락됨)"
-
-#: rbui/app.py
 msgid "RomM no longer knows this box: pair it again by scanning a code"
 msgstr "RomM이 이 기기를 더 이상 인식하지 못합니다: 코드를 스캔해 다시 페어링하세요"
 
@@ -1908,6 +1904,10 @@ msgstr "선택 해제"
 #: rbui/screens/base.py
 msgid "Couldn't load this list"
 msgstr "이 목록을 불러오지 못했습니다"
+
+#: rbui/screens/base.py rbui/screens/unseen.py
+msgid "Looking through roms/…"
+msgstr "roms/ 살펴보는 중…"
 
 #. Pick: the A button's hint that ticks the focused item, to act on several at once
 #: rbui/screens/base.py rbui/screens/gamebrowse.py rbui/screens/music.py rbui/screens/platforms.py
@@ -3276,7 +3276,7 @@ msgstr "인기 목록"
 msgid "Top lists"
 msgstr "인기 목록"
 
-#: rbui/screens/collection.py rbui/screens/gamebrowse.py
+#: rbui/screens/collection.py rbui/screens/gamebrowse.py rbui/screens/games.py
 msgid "View"
 msgstr "보기"
 
@@ -4409,6 +4409,18 @@ msgid "%s, played in EmulationStation's menus"
 msgstr "%s, EmulationStation 메뉴에서 플레이"
 
 #: rbui/screens/game.py
+msgid "A patch can't be used for this game on this box"
+msgstr "이 기기에서는 이 게임에 패치를 쓸 수 없습니다"
+
+#: rbui/screens/game.py
+msgid "A patch the app didn't put there is beside this game (%s): nothing was changed"
+msgstr "앱이 넣지 않은 패치가 이 게임 옆에 있습니다(%s): 아무것도 바꾸지 않았습니다"
+
+#: rbui/screens/game.py
+msgid "A save can't be brought for this game"
+msgstr "이 게임의 세이브는 가져올 수 없습니다"
+
+#: rbui/screens/game.py
 msgid "About"
 msgstr "정보"
 
@@ -4440,6 +4452,14 @@ msgid_plural "All {total:,}, every one earned"
 msgstr[0] "전체 {total:,}개, 모두 달성"
 
 #: rbui/screens/game.py
+msgid "Asking RomM for the patch…"
+msgstr "RomM에 패치 요청 중…"
+
+#: rbui/screens/game.py
+msgid "Asking RomM for your save…"
+msgstr "RomM에 세이브 요청 중…"
+
+#: rbui/screens/game.py
 msgid "Developer"
 msgstr "개발사"
 
@@ -4463,7 +4483,7 @@ msgstr "형식"
 msgid "From RetroAchievements, through RomM"
 msgstr "RetroAchievements 제공, RomM 경유"
 
-#: rbui/screens/game.py rbui/screens/installed.py
+#: rbui/screens/game.py rbui/screens/games.py rbui/screens/installed.py
 msgid "Games RomM says are like it"
 msgstr "RomM이 비슷하다고 하는 게임"
 
@@ -4545,9 +4565,18 @@ msgstr "아직 달성 못함"
 msgid "Notes"
 msgstr "메모"
 
+#. beside a patch in a game's Patches menu: this is the one the game is played with now
+#: rbui/screens/game.py
+msgid "On now"
+msgstr "적용 중"
+
 #: rbui/screens/game.py rbui/screens/home.py
 msgid "On your backlog"
 msgstr "나중에 플레이 목록에 있음"
+
+#: rbui/screens/game.py
+msgid "On: %s"
+msgstr "적용 중: %s"
 
 #. beside a game's QR code on its page; \n is where the line breaks
 #: rbui/screens/game.py
@@ -4564,8 +4593,32 @@ msgid "Page"
 msgstr "페이지"
 
 #: rbui/screens/game.py
+msgid "Patch"
+msgstr "패치"
+
+#. the title of a game's menu of patches (rom hacks, translations, fixes) kept in RomM
+#. a game's Actions: the patches (rom hacks, translations, fixes) RomM keeps for it
+#: rbui/screens/game.py
+msgid "Patches"
+msgstr "패치"
+
+#: rbui/screens/game.py
 msgid "Play soundtrack"
 msgstr "사운드트랙 재생"
+
+#. the question before a patch from RomM is put on a game, and its button
+#: rbui/screens/game.py
+msgid "Play with this patch?"
+msgstr "이 패치로 플레이할까요?"
+
+#. a game's Patches menu: take the patch off again
+#: rbui/screens/game.py
+msgid "Play without a patch"
+msgstr "패치 없이 플레이"
+
+#: rbui/screens/game.py
+msgid "Play without a patch?"
+msgstr "패치 없이 플레이할까요?"
 
 #: rbui/screens/game.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/installed.py
 msgid "Players"
@@ -4626,8 +4679,24 @@ msgid "Roll a game from the list this one is in"
 msgstr "이 게임이 속한 목록에서 뽑기"
 
 #: rbui/screens/game.py
+msgid "RomM has no save of yours for it"
+msgstr "RomM에 이 게임의 내 세이브가 없습니다"
+
+#: rbui/screens/game.py
+msgid "RomM's saves for it are from another emulator than this box plays it with: left in RomM"
+msgstr "RomM의 세이브는 이 기기가 쓰는 것과 다른 에뮬레이터의 것입니다: RomM에 그대로 두었습니다"
+
+#: rbui/screens/game.py
 msgid "Saved. Menu music is off: switch it on under Music on Home"
 msgstr "저장됨. 메뉴 음악이 꺼져 있습니다: 홈의 음악에서 켜세요"
+
+#: rbui/screens/game.py
+msgid "Saves"
+msgstr "세이브"
+
+#: rbui/screens/game.py
+msgid "Saves made with the patch are kept as this game's saves: they may not work once the patch is off."
+msgstr "패치로 만든 세이브는 이 게임의 세이브로 남습니다. 패치를 빼면 작동하지 않을 수 있습니다."
 
 #: rbui/screens/game.py rbui/screens/viewer.py
 msgid "Screenshots"
@@ -4641,6 +4710,14 @@ msgstr "크기"
 msgid "Soundtrack"
 msgstr "사운드트랙"
 
+#: rbui/screens/game.py
+msgid "Take the patch off"
+msgstr "패치 빼기"
+
+#: rbui/screens/game.py
+msgid "Takes “%s” off this box · RomM keeps it"
+msgstr "이 기기에서 “%s”을(를) 뺍니다 · RomM에는 남습니다"
+
 #: rbui/screens/game.py rbui/screens/music.py
 msgid "That couldn't be saved (%s)"
 msgstr "저장하지 못했습니다 (%s)"
@@ -4650,12 +4727,48 @@ msgid "The download keeps going if you leave this page"
 msgstr "이 페이지를 나가도 다운로드는 계속됩니다"
 
 #: rbui/screens/game.py
+msgid "The patch is off: the game plays as it is in RomM"
+msgstr "패치를 뺐습니다: RomM에 있는 그대로 플레이합니다"
+
+#: rbui/screens/game.py
+msgid "The patch is on: the game starts with it from now on"
+msgstr "패치를 적용했습니다: 이제부터 패치와 함께 시작합니다"
+
+#: rbui/screens/game.py
+msgid "This box already has a save for it: nothing was changed"
+msgstr "이 기기에 이미 세이브가 있습니다: 아무것도 바꾸지 않았습니다"
+
+#: rbui/screens/game.py
+msgid "This box has none for it · nothing is replaced"
+msgstr "이 기기에 세이브가 없습니다 · 아무것도 바꾸지 않습니다"
+
+#: rbui/screens/game.py
+msgid "This box plays it with another emulator or keeps saves elsewhere: nothing was fetched"
+msgstr "이 기기는 다른 에뮬레이터를 쓰거나 세이브를 다른 곳에 둡니다: 아무것도 가져오지 않았습니다"
+
+#: rbui/screens/game.py rbui/screens/games.py
+msgid "This game"
+msgstr "이 게임"
+
+#: rbui/screens/game.py
+msgid "This game has a save on this box, and the patched game uses it too. A save from one may not work in the other: copy it somewhere first if it matters."
+msgstr "이 게임의 세이브가 이 기기에 있고, 패치한 게임도 그것을 씁니다. 한쪽의 세이브가 다른 쪽에서 작동하지 않을 수 있습니다. 중요하다면 먼저 복사해 두세요."
+
+#: rbui/screens/game.py
+msgid "This game has a save on this box. One made with the patch may not work without it: copy it somewhere first if it matters."
+msgstr "이 게임의 세이브가 이 기기에 있습니다. 패치로 만든 세이브는 패치 없이는 작동하지 않을 수 있습니다. 중요하다면 먼저 복사해 두세요."
+
+#: rbui/screens/game.py
 msgid "To earn"
 msgstr "달성할 것"
 
 #: rbui/screens/game.py
 msgid "Update & DLC"
 msgstr "업데이트 및 DLC"
+
+#: rbui/screens/game.py
+msgid "Use the patch"
+msgstr "패치 사용"
 
 #: rbui/screens/game.py
 msgid "Versions"
@@ -4668,6 +4781,14 @@ msgid_plural "View screenshots"
 msgstr[0] "스크린샷 보기"
 
 #: rbui/screens/game.py
+msgid "What RomM sent isn't the patch it lists: nothing was changed"
+msgstr "RomM이 보낸 것이 목록의 패치가 아닙니다: 아무것도 바꾸지 않았습니다"
+
+#: rbui/screens/game.py
+msgid "What RomM sent isn't the save it lists: nothing was written"
+msgstr "RomM이 보낸 것이 목록의 세이브가 아닙니다: 아무것도 쓰지 않았습니다"
+
+#: rbui/screens/game.py
 msgid "Your newest of {:,} notes, written in RomM"
 msgid_plural "Your newest of {:,} notes, written in RomM"
 msgstr[0] "RomM에 쓴 메모 {:,}개 중 최신"
@@ -4675,6 +4796,10 @@ msgstr[0] "RomM에 쓴 메모 {:,}개 중 최신"
 #: rbui/screens/game.py
 msgid "Your note, written in RomM"
 msgstr "RomM에 쓴 내 메모"
+
+#: rbui/screens/game.py
+msgid "Your save from RomM is on this box"
+msgstr "RomM의 내 세이브를 이 기기로 가져왔습니다"
 
 #: rbui/screens/game.py
 msgid "downloading %(percent)d%%, %(left)s left"
@@ -4756,6 +4881,17 @@ msgstr "{format} (→ {target})"
 msgid "{format} in a {archive}"
 msgstr "{archive} 안의 {format}"
 
+#. a game's facts, beside "Saves": how many of the player's saves RomM holds for it
+#: rbui/screens/game.py
+msgid "{n:,} in RomM"
+msgid_plural "{n:,} in RomM"
+msgstr[0] "RomM에 {n:,}개"
+
+#: rbui/screens/game.py
+msgid "{n:,} in RomM · none on"
+msgid_plural "{n:,} in RomM · none on"
+msgstr[0] "RomM에 {n:,}개 · 적용 없음"
+
 #: rbui/screens/game.py
 msgid "{n:,} screenshot, full screen"
 msgid_plural "{n:,} screenshots, full screen"
@@ -4784,6 +4920,11 @@ msgstr "{points}/{all}점"
 msgid "{points} of {all} points, {hard} in hardcore"
 msgstr "{points}/{all}점, 하드코어 {hard}"
 
+#. a game's facts, after "2 in RomM": the box has no save for this game
+#: rbui/screens/game.py
+msgid "{saves} · none here"
+msgstr "{saves} · 이 기기에 없음"
+
 #: rbui/screens/game.py rbui/screens/viewer.py
 msgid "{shown} of {total}"
 msgstr "{shown}/{total}"
@@ -4811,6 +4952,10 @@ msgstr "{size}, 여기 여유 {free}보다 큼"
 #: rbui/screens/game.py
 msgid "{tracks} · {time} · in the menu music"
 msgstr "{tracks} · {time} · 메뉴 음악에 포함됨"
+
+#: rbui/screens/game.py
+msgid "“%s” is applied each time the game starts. The game's own file isn't changed."
+msgstr "“%s”은(는) 게임을 시작할 때마다 적용됩니다. 게임 파일은 바뀌지 않습니다."
 
 #: rbui/screens/gamebrowse.py
 msgid "Already here"
@@ -5116,6 +5261,10 @@ msgstr "%s 검색"
 #: rbui/screens/games.py rbui/screens/installed.py rbui/screens/space.py
 msgid "Sort"
 msgstr "정렬"
+
+#: rbui/screens/games.py
+msgid "This list"
+msgstr "이 목록"
 
 #: rbui/screens/games.py
 msgid "USA + World"
@@ -7728,10 +7877,6 @@ msgid "Leave it (it does no harm) or delete it."
 msgstr "그대로 두거나 (문제는 없습니다) 삭제하세요."
 
 #: rbui/screens/unseen.py
-msgid "Looking through roms/…"
-msgstr "roms/ 살펴보는 중…"
-
-#: rbui/screens/unseen.py
 msgid "Move it to a system folder that takes it, or delete it."
 msgstr "받아 주는 시스템 폴더로 옮기거나 삭제하세요."
 
@@ -9116,8 +9261,8 @@ msgid "A Switch game downloaded as one of many (a list, a collection, Backlog, a
 msgstr "여러 게임과 함께 받는 Switch 게임(목록, 컬렉션, 나중에 플레이, 이 기기에 유지한 컬렉션)은 최신 업데이트와 DLC도 함께 받습니다. 게임보다 클 수 있습니다. 끄면 게임만 받으며, 나중에 게임의 작업에서 업데이트와 DLC 받기로 받을 수 있습니다."
 
 #: romm/config.py
-msgid "A downloaded game with no save on this box gets your newest save for it from RomM. Only NES, SNES, Game Boy, Color, Advance and Mega Drive games, and only a save made by the emulator this box plays them with. A save or save state already here is never replaced."
-msgstr "다운로드한 게임의 세이브가 이 기기에 없으면 RomM에 있는 최신 세이브를 가져옵니다. NES, SNES, 게임보이, 컬러, 어드밴스, 메가 드라이브 게임만 해당하며, 이 기기가 해당 게임에 쓰는 에뮬레이터로 만든 세이브만 가져옵니다. 이미 있는 세이브나 상태 저장은 절대 바꾸지 않습니다."
+msgid "A downloaded game with no save on this box gets your newest save for it from RomM, where RomM's save is the very file this box's emulator reads. A save or save state already here is never replaced. A game's Actions can bring one later."
+msgstr "다운로드한 게임의 세이브가 이 기기에 없으면 RomM에 있는 최신 세이브를 가져옵니다. RomM의 세이브가 이 기기의 에뮬레이터가 읽는 바로 그 파일일 때만 해당합니다. 이미 있는 세이브나 상태 저장은 절대 바꾸지 않습니다. 나중에 게임의 동작 메뉴에서 가져올 수도 있습니다."
 
 #: romm/config.py
 msgid "A game RomM has in several regions or versions shows once in a platform's list and in search: the copy on this box, else the one RomM's region order picks. The others are on its page. Collections and On this box list every copy."
@@ -9167,7 +9312,8 @@ msgstr "다운로드가 끝날 때마다, 문제는 항상 표시"
 msgid "Azahar installs them as they arrive"
 msgstr "도착하는 대로 Azahar가 설치함"
 
-#: romm/config.py
+#. a game's Actions: fetch the player's save for this game from RomM onto this box
+#: romm/config.py rbui/screens/game.py
 msgid "Bring my save from RomM"
 msgstr "RomM에서 내 세이브 가져오기"
 
@@ -10416,6 +10562,10 @@ msgstr "RomM이 바쁨 (HTTP %d)."
 #: romm/downloader.py
 msgid "RomM gave no usable file name for this game"
 msgstr "RomM이 이 게임에 쓸 수 있는 파일 이름을 주지 않았습니다"
+
+#: romm/downloader.py romm/remote.py rbui/app.py
+msgid "RomM has no file for %s any more (missing from its library)"
+msgstr "RomM에 %s 파일이 더 이상 없습니다 (라이브러리에서 누락됨)"
 
 #: romm/downloader.py
 msgid "RomM lists no update or DLC for it"

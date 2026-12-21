@@ -22003,7 +22003,7 @@
   "remoteinstall": "In RomM's web page, a game's menu can send it to this box: it downloads here as if you had picked it, and RomM hears how it went. It needs the box paired with a code to scan (Pair by scanning a code).",
   "remotepush": "The box keeps one connection open to RomM, and RomM says at once when a game is sent to it. The box does the calling: nothing connects to it. Off, or when that connection can't be kept, the box asks RomM every 30 seconds instead. It needs Install from RomM's web page.",
   "resetcfg": "Puts every setting back to its default, server and token included. The old file is kept as config.json.bad-…, so nothing is lost.",
-  "restoresaves": "A downloaded game with no save on this box gets your newest save for it from RomM. Only NES, SNES, Game Boy, Color, Advance and Mega Drive games, and only a save made by the emulator this box plays them with. A save or save state already here is never replaced.",
+  "restoresaves": "A downloaded game with no save on this box gets your newest save for it from RomM, where RomM's save is the very file this box's emulator reads. A save or save state already here is never replaced. A game's Actions can bring one later.",
   "rollback": "Swaps the previous version back in and restarts the app. The current one is kept, so this can be undone too.",
   "rvz": "Turns GameCube, Wii and Triforce images into RVZ, usually 30-60% smaller and lossless; the original is deleted once the copy is verified. Downloads dolphin-tool (about 8 MB) once.",
   "sounds": "The clicks as you move around and press buttons: On, Quiet or Off. Popup sounds, below, has the chimes.",
