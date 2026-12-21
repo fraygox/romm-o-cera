@@ -114,8 +114,9 @@ failed with the reason the box gave.
   is downloaded.
   The box takes a game's newest update only: a request that names an older
   one gets the newest RomM still has, and is done once that is on the box.
-  If the game is gone from RomM by the time its download ended, RomM hears
-  "done" only when the files it named are on the box, and otherwise why not.
+  If the game, or one of the files named, is gone from RomM by the time its
+  download ended, RomM hears "done" only when the files it named are on the
+  box, and otherwise why not.
 - A disc of a multi-disc game brings the whole game: the box downloads every
   disc of that set and makes their playlist, as it does when you download the
   game on the box. RomM hears about the disc it sent; cancelling that request

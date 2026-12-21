@@ -75,21 +75,48 @@ def remote_named(rom, system, cfg, ids, names=None):
     left those out of the record: "_lost_extras"). Returns (the files, the ids of the lost ones).
     names: a request kept since (its record's "names"): a file RomM now lists under another id (it may
     give a game's files new ids when it scans its library again) is still the one that was named, by
-    its category and name."""
+    its category and name. A file it named that RomM lists no more at all isn't among these:
+    remote_short looks for that one on the box (_unlisted)."""
     ids = {i for i in ids if isinstance(i, int)} if isinstance(ids, list) else set()
-    names = set(names) if isinstance(names, list) else set()
+    names = {n for n in names if isinstance(n, str)} if isinstance(names, list) else set()
     lost = [f for f in rom.get("_lost_extras") or [] if isinstance(f, dict)]
     if not ids or not system:
         return [], set()
     full = dict(rom, files=list(rom.get("files") or []) + lost) if lost else rom
     named = [f for f in _extras.romm_extra_files(full, system, cfg) if f["id"] in ids or _named_key(f) in names]
-    if not any(f["category"] == "update" for f in named) and any(
-            f.get("id") in ids and str(f.get("category")).lower() == "update" for f in full.get("files") or []):
+    if not any(f["category"] == "update" for f in named) and (any(n.startswith("update/") for n in names) or any(
+            f.get("id") in ids and str(f.get("category")).lower() == "update" for f in full.get("files") or [])):
         # it names an update, and not the one the box takes: the update RomM still has for the game is
         # the one, in its place (it holds the older ones whole). So the request is never answered "done"
-        # from a box with no update at all, whether RomM still has the one named or has lost it.
+        # from a box with no update at all, whether RomM still has the one named or has lost it, and
+        # whether it lists the one named under the id it had or under a new one (then known by its name).
         named = [f for f in _extras.romm_extra_files(rom, system, cfg) if f["category"] == "update"] + named
     return named, {f.get("id") for f in lost} & (ids | {f["id"] for f in named})
+
+
+def _unlisted(rom, system, named, ids, names):
+    """What a request kept since (ids, names: its record's "files" and "names") named that none of RomM's
+    files for the game answers to now (named: remote_named's), and that isn't on the box either: every
+    file it named is one RomM lists, or one the box has under the name it was fetched by, or the request
+    isn't done. Returns the names of those (a Wii U title's folder: its files are known by RomM's list of
+    them alone, so one RomM lists no more can't be found here). An update stands for the game's update:
+    answered by the one in named, whatever its name. [""]: a record with no names (an earlier version's)
+    naming an id RomM no longer lists: nothing says which file that was."""
+    if not isinstance(names, list) or not names:
+        listed = {f.get("id") for f in list(rom.get("files") or []) + list(rom.get("_lost_extras") or []) if isinstance(f, dict)}
+        return [""] if any(isinstance(i, int) and i not in listed for i in ids or []) else []
+    keys, update, out = {_named_key(f) for f in named}, any(f["category"] == "update" for f in named), []
+    for key in names:
+        category, _, rest = str(key).partition("/")
+        group, _, name = rest.rpartition("/")
+        if key in keys or (category == "update" and update):
+            continue
+        f = {"category": category, "file_name": name}
+        if group or not name or category not in _extras.EXTRAS_CATEGORIES or _extras.extras_missing(rom, [f], system):
+            what = os.path.basename(group) or name
+            if what not in out:
+                out.append(what)
+    return out
 
 
 def remote_ask(rom, named, lost=(), only=False):
@@ -103,11 +130,12 @@ def remote_ask(rom, named, lost=(), only=False):
 
 def remote_short(rom, system, cfg, ids, job=None, names=None):
     """Why a request that named update or DLC files (ids, names: its record's "files" and "names") isn't
-    done though its game is on the box: one of them isn't here. None when they all are. rom: RomM's
-    record now."""
+    done though its game is on the box: one of them isn't here. None when they all are: every one it
+    named, also one RomM lists no more (_unlisted). rom: RomM's record now."""
     named, lost = remote_named(rom, system, cfg, ids, names)
     missing = _extras.extras_missing(rom, named, system) if named else []
-    if not missing:
+    absent = [f["file_name"] for f in missing] + _unlisted(rom, system, named, ids, names)
+    if not absent:
         return None
     gone = next((f for f in missing if f["id"] in lost), None)
     if gone is not None:
@@ -116,7 +144,7 @@ def remote_short(rom, system, cfg, ids, job=None, names=None):
         return _i18n.tr("Cancelled on the box")
     # (what its download said of it; with none that says anything, what is so: no download failed)
     return (job is not None and (getattr(job, "warn", "") or (job.state == job.FAILED and job.message))) \
-        or _i18n.tr("%s isn't on the box") % missing[0]["file_name"]
+        or (_i18n.tr("%s isn't on the box") % absent[0] if absent[0] else _i18n.tr("RomM lists no update or DLC for it"))
 
 
 def remote_unlisted(rec, job=None):
