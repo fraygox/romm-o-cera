@@ -135,7 +135,10 @@ Turning something off here doesn't remove what EmulationStation already has.
   (shown once by themselves after an update).
 - **Go back to the previous version** (only after an update or a `deploy.sh`) swaps the
   version you had back in and restarts the app the same way. The one you leave
-  is kept, so this can be undone too.
+  is kept, so this can be undone too. The download queue stays, and the
+  older version reads it by its own rules: a download queued with an update
+  or DLC gets the game's newest update and all of its DLC there, also one
+  that was queued for particular files (a game sent from RomM with one DLC).
 
 **Low-memory mode** (in Disc compression) is Auto, On or Off: Auto turns it
 on for boxes with less than 4 GB of RAM, and the row says which it is and
