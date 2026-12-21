@@ -327,6 +327,18 @@ def extras_named(want, files):
     return [f for f in files if (f.get("group") or f["id"]) in mine or (update and f["category"] == "update")]
 
 
+def extras_listed(rom, system):
+    """Every update and DLC file RomM lists for a game (its record), whether the box takes it or not
+    (romm_extra_files picks those): a file of a Wii U title with its "group", as there."""
+    files = [dict(f, category=str(f.get("category")).lower()) for f in rom.get("files") or []
+             if isinstance(f, dict) and str(f.get("category")).lower() in EXTRAS_CATEGORIES and f.get("id") and f.get("file_name")]
+    if system not in WIIU_SYSTEMS:
+        return files
+    titles = _wiiu_titles(rom, files)
+    held = {f["id"] for f in titles}
+    return titles + [f for f in files if f["id"] not in held]
+
+
 def _wiiu_files(rom, files):
     """Those of RomM's update and DLC files for a Wii U game that belong to a title the app installs,
     each with "rel" (its path under update/ or dlc/, which it keeps here) and "group" (the title it's

@@ -7,7 +7,8 @@ cancelled in RomM stops its download here. RomM is the list of what's asked for 
 every request the box still holds); what's kept here is only which of them the box queued, so
 it can tell "done" from "was here already" and notice one that was cancelled. A request can name
 an update or DLC with the game: RomM is told "done" or "already here" only once those are on the box
-too (remote_named, remote_short), and "failed" at once for one RomM has lost from its disk."""
+too (remote_account, remote_settle), and "failed" at once for one that can't come."""
+import collections
 import json
 import os
 import shutil
@@ -34,7 +35,7 @@ def remote_store_path():
 def remote_load():
     """{request id: {"rom": {...}, "system", "at"}}: the installs this box queued and hasn't
     told RomM the end of. With "files" (ids) and "names" (_named_key's) when the request named
-    update or DLC files the box fetches (remote_named)."""
+    update or DLC files the box fetches (remote_account)."""
     try:
         with open(remote_store_path()) as f:
             got = json.load(f)
@@ -52,14 +53,14 @@ def remote_save(records):
 
 
 def _named_key(f):
-    """What tells one of a game's update and DLC files (remote_named's) from the others when RomM
+    """What tells one of a game's update and DLC files (remote_account's) from the others when RomM
     lists it under another id: its category, the title it's part of (a Wii U title's folder) and
     its name."""
     return "%s/%s/%s" % (f.get("category"), f.get("group") or "", f.get("file_name"))
 
 
 def remote_record(rom, system, now=None, files=None):
-    """files: the update and DLC files the request names that the box fetches (remote_named's)."""
+    """files: the update and DLC files the request names that the box fetches (remote_account's)."""
     rec = {"rom": {k: rom.get(k) for k in REMOTE_KEYS}, "system": system, "at": time.time() if now is None else now}
     if files:
         rec["files"] = sorted(f["id"] for f in files)
@@ -67,118 +68,168 @@ def remote_record(rom, system, now=None, files=None):
     return rec
 
 
-def remote_named(rom, system, cfg, ids, names=None):
-    """Of a game's update and DLC, the files a request names by id (ids) that this box fetches
-    (extras.romm_extra_files' choice; of updates only the newest: a request for an older one is a
-    request for the game with its update, the newest RomM still has, also when the older one is lost and
-    when the newest isn't named), the ones RomM has lost from its disk among them (present()
-    left those out of the record: "_lost_extras"). Returns (the files, the ids of the lost ones).
-    names: a request kept since (its record's "names"): a file RomM now lists under another id (it may
-    give a game's files new ids when it scans its library again) is still the one that was named, by
-    its category and name. A file it named that RomM lists no more at all isn't among these:
-    remote_short looks for that one on the box (_unlisted)."""
+# What a request named, and what becomes of it. One accounting (remote_account) for both sides: what is
+# asked of the downloader (remote_ask) and what RomM is told (remote_first, remote_settle). The table
+# is in docs/development.md ("A game sent from RomM with update or DLC files"); tests/test_remote_table.py
+# has a row for each line of it.
+
+Named = collections.namedtuple("Named", "files lost absent gone")
+
+
+def _what(f):
+    """The name a file is said by: its own, or its title's folder (a Wii U title is hundreds of files)."""
+    return os.path.basename(f.get("group") or "") or f["file_name"]
+
+
+def remote_account(rom, system, cfg, ids, names=None):
+    """Every file a request named, accounted for: by id (ids: the request's "file_ids", or its record's
+    "files") and, for a request kept since, by what it was noted as (names: the record's "names",
+    _named_key's). rom: RomM's record of the game now. Returns Named:
+
+      files   RomM's files that answer it, of the update and DLC this box fetches
+              (extras.romm_extra_files' choice), one RomM has lost from its disk included
+      lost    the ids of those of `files` RomM has lost from its disk (present()'s "_lost_extras")
+      absent  those of `files` that aren't on the box and can still come
+      gone    what can't come and isn't on the box, by name: a file RomM has lost from its disk, or one
+              it lists no more at all ("" when nothing says its name: an id alone). A request with
+              any of these is never done.
+
+    A file is the one named when RomM lists it under that id, or (names) under that category and name
+    with another id: RomM may give a game's files new ids when it scans its library again. A named
+    update that RomM still lists and that isn't the one the box takes (an older one; the box takes the
+    newest) stands for the update the box takes of those RomM still has on its disk: the game with its
+    update is what was asked for. One RomM lists no more at all stands for nothing, and nothing stands
+    for it: with only others left it is gone (an older one fetched in its place isn't what was asked
+    for; extras.extras_still holds a download to the same). A file named that RomM lists and the box
+    doesn't fetch (the game's own, a manual, a kind the system's emulator can't take) is no part of
+    this: the game alone answers it. One listed no more is looked for on the box under its noted name
+    (a Wii U title's files are known by RomM's list of them alone, so that one can't be found here).
+    An id that matches nothing in RomM's list with no name noted (a request first seen, a record of an
+    earlier version) is gone, on a system whose update and DLC the app fetches: nothing says it wasn't one."""
     ids = {i for i in ids if isinstance(i, int)} if isinstance(ids, list) else set()
-    names = {n for n in names if isinstance(n, str)} if isinstance(names, list) else set()
-    lost = [f for f in rom.get("_lost_extras") or [] if isinstance(f, dict)]
-    if not ids or not system:
-        return [], set()
-    full = dict(rom, files=list(rom.get("files") or []) + lost) if lost else rom
-    named = [f for f in _extras.romm_extra_files(full, system, cfg) if f["id"] in ids or _named_key(f) in names]
-    if not any(f["category"] == "update" for f in named) and (any(n.startswith("update/") for n in names) or any(
-            f.get("id") in ids and str(f.get("category")).lower() == "update" for f in full.get("files") or [])):
-        # it names an update, and not the one the box takes: the update RomM still has for the game is
-        # the one, in its place (it holds the older ones whole). So the request is never answered "done"
-        # from a box with no update at all, whether RomM still has the one named or has lost it, and
-        # whether it lists the one named under the id it had or under a new one (then known by its name).
-        named = [f for f in _extras.romm_extra_files(rom, system, cfg) if f["category"] == "update"] + named
-    return named, {f.get("id") for f in lost} & (ids | {f["id"] for f in named})
+    names = [n for n in names if isinstance(n, str)] if isinstance(names, list) else []
+    if not ids or system not in _extras.EXTRAS_SYSTEMS:
+        return Named([], set(), [], [])
+    marked = [f for f in rom.get("_lost_extras") or [] if isinstance(f, dict)]
+    full = dict(rom, files=list(rom.get("files") or []) + marked) if marked else rom
+    every = _extras.extras_listed(full, system)
+    mine = lambda f: f["id"] in ids or _named_key(f) in names        # noqa: E731
+    files = [f for f in _extras.romm_extra_files(full, system, cfg) if mine(f)]
+    if not any(f["category"] == "update" for f in files) and any(f["category"] == "update" and mine(f) for f in every):
+        files = [f for f in _extras.romm_extra_files(rom, system, cfg) if f["category"] == "update"] + files
+    lost = {f.get("id") for f in marked} & {f["id"] for f in files}
+    short = _extras.extras_missing(rom, files, system) if files else []
+    gone = list(dict.fromkeys(_what(f) for f in short if f["id"] in lost))
+    if names:
+        keys = {_named_key(f) for f in every}
+        spare = [f for f in every if f["id"] in ids and _named_key(f) not in names]   # (named anew in RomM, the same row)
+        for key in names:
+            if key in keys:
+                continue
+            category, _, rest = key.partition("/")
+            group, _, name = rest.rpartition("/")
+            same = next((f for f in spare if f["category"] == category), None)
+            if same is not None:
+                spare.remove(same)
+                continue
+            f = {"category": category, "file_name": name}
+            if group or not name or category not in _extras.EXTRAS_CATEGORIES or _extras.extras_missing(rom, [f], system):
+                what = os.path.basename(group) or name
+                if what not in gone:
+                    gone.append(what)
+    elif isinstance(rom.get("files"), list):
+        listed = {f.get("id") for f in full["files"] if isinstance(f, dict)}
+        if ids - listed:
+            gone.append("")
+    return Named(files, lost, [f for f in short if f["id"] not in lost], gone)
 
 
-def _unlisted(rom, system, named, ids, names):
-    """What a request kept since (ids, names: its record's "files" and "names") named that none of RomM's
-    files for the game answers to now (named: remote_named's), and that isn't on the box either: every
-    file it named is one RomM lists, or one the box has under the name it was fetched by, or the request
-    isn't done. Returns the names of those (a Wii U title's folder: its files are known by RomM's list of
-    them alone, so one RomM lists no more can't be found here). An update stands for the game's update:
-    answered by the one in named, whatever its name. [""]: a record with no names (an earlier version's)
-    naming an id RomM no longer lists: nothing says which file that was."""
-    if not isinstance(names, list) or not names:
-        listed = {f.get("id") for f in list(rom.get("files") or []) + list(rom.get("_lost_extras") or []) if isinstance(f, dict)}
-        return [""] if any(isinstance(i, int) and i not in listed for i in ids or []) else []
-    keys, update, out = {_named_key(f) for f in named}, any(f["category"] == "update" for f in named), []
-    for key in names:
-        category, _, rest = str(key).partition("/")
-        group, _, name = rest.rpartition("/")
-        if key in keys or (category == "update" and update):
-            continue
-        f = {"category": category, "file_name": name}
-        if group or not name or category not in _extras.EXTRAS_CATEGORIES or _extras.extras_missing(rom, [f], system):
-            what = os.path.basename(group) or name
-            if what not in out:
-                out.append(what)
-    return out
+def _cant(name):
+    """Why a request isn't done: a file it named can't come (remote_account's gone)."""
+    if name:
+        return _i18n.tr("RomM has no file for %s any more (missing from its library)") % name
+    return _i18n.tr("RomM no longer lists a file that was asked for with it")
+
+
+def remote_settle(rom, system, cfg, ids, names=None, job=None, asked=True):
+    """What becomes of a request that named update or DLC files (ids, names: its record's "files" and
+    "names") once its game is on the box and no download of it is under way. rom: RomM's record now;
+    job: the game's latest download (None when it's no longer listed); asked: its files were asked of
+    the downloader (with the game, or by themselves since). Returns (remote_account's, what, why):
+
+      "done"    every file it named is on the box
+      "failed"  why: a file can't come (said before anything else: sending it again changes nothing);
+                else its download was cancelled; else what its download said (a warning, a failure);
+                else the file that isn't on the box
+      "fetch"   they were never asked for (the game was downloading already when the request came, as
+                the game alone: remote_first's "adopt") and that download ended well, or is no longer
+                listed: fetching them by themselves is what's left to do"""
+    n = remote_account(rom, system, cfg, ids, names)
+    if n.gone:
+        return n, "failed", _cant(n.gone[0])
+    if not n.absent:
+        return n, "done", None
+    if job is not None and job.state == job.CANCELLED:
+        return n, "failed", _i18n.tr("Cancelled on the box")
+    said = job is not None and (getattr(job, "warn", "") or (job.state == job.FAILED and job.message))
+    if said:
+        return n, "failed", said
+    if not asked and (job is None or job.state == job.DONE):
+        return n, "fetch", None
+    return n, "failed", _i18n.tr("%s isn't on the box") % _what(n.absent[0])
+
+
+def remote_named(rom, system, cfg, ids, names=None):
+    """(remote_account's files, its lost)."""
+    n = remote_account(rom, system, cfg, ids, names)
+    return n.files, n.lost
+
+
+def remote_short(rom, system, cfg, ids, job=None, names=None):
+    """Why a request whose files were asked for isn't done (remote_settle's), None when it is."""
+    return remote_settle(rom, system, cfg, ids, names, job)[2]
+
+
+def remote_unasked(rom, system, cfg, ids, job=None, names=None):
+    """Fetching the files it named by themselves is what's left to do (remote_settle's "fetch")."""
+    return remote_settle(rom, system, cfg, ids, names, job, asked=False)[1] == "fetch"
 
 
 def remote_ask(rom, named, lost=(), only=False):
     """The game as the downloader is asked for it with the update and DLC files a request names
-    (named, lost: remote_named's): those files and no others (not every DLC RomM has for it because one
-    was named), with the game or by themselves (only: the game is here). One RomM has lost isn't asked
-    for (it's on the box already, or the request was answered). The game alone when none is left."""
+    (named, lost: remote_account's files and lost): those files and no others (not every DLC RomM has
+    for it because one was named), with the game or by themselves (only: the game is here). One RomM has
+    lost isn't asked for (it's on the box already, or the request was answered). The game alone when
+    none is left."""
     want = _extras.extras_want([f for f in named if f["id"] not in lost])
     return dict(rom, _extras="only" if only else True, _extras_want=want, _extras_named=True) if want else rom
 
 
-def remote_short(rom, system, cfg, ids, job=None, names=None):
-    """Why a request that named update or DLC files (ids, names: its record's "files" and "names") isn't
-    done though its game is on the box: one of them isn't here. None when they all are: every one it
-    named, also one RomM lists no more (_unlisted). rom: RomM's record now."""
-    named, lost = remote_named(rom, system, cfg, ids, names)
-    missing = _extras.extras_missing(rom, named, system) if named else []
-    absent = [f["file_name"] for f in missing] + _unlisted(rom, system, named, ids, names)
-    if not absent:
-        return None
-    gone = next((f for f in missing if f["id"] in lost), None)
-    if gone is not None:
-        return _i18n.tr("RomM has no file for %s any more (missing from its library)") % gone["file_name"]
-    if job is not None and job.state == job.CANCELLED:
-        return _i18n.tr("Cancelled on the box")
-    # (what its download said of it; with none that says anything, what is so: no download failed)
-    return (job is not None and (getattr(job, "warn", "") or (job.state == job.FAILED and job.message))) \
-        or (_i18n.tr("%s isn't on the box") % absent[0] if absent[0] else _i18n.tr("RomM lists no update or DLC for it"))
-
-
 def remote_unlisted(rec, job=None):
-    """remote_short for a request (rec: its record) whose game RomM no longer has, so nothing lists the
-    files it named: why it isn't done, None when it is. Never "done" on the game alone: what its
-    download said (job: the game's latest), else whether the files it named ("names") are on the box, and
-    when that can't be told (a Wii U title's files, known by RomM's list of them) that RomM has no such game."""
-    if job is not None and job.state == job.CANCELLED:
-        return _i18n.tr("Cancelled on the box")
-    if job is not None and (getattr(job, "warn", "") or job.state == job.FAILED):
-        return getattr(job, "warn", "") or job.message or _i18n.tr("The download failed")
-    files = []
+    """remote_settle's why for a request (rec: its record) whose game RomM no longer has, so nothing
+    lists the files it named: None when it is done, which is only when every file it named ("names") is
+    on the box under its name. Else what its download said (job: the game's latest); else the file that
+    isn't here, or, when that can't be told (a Wii U title's files, known by RomM's list of them; a
+    record with no names), that RomM has no such game. Never "done" on the game alone."""
+    files, known = [], True
     for key in rec.get("names") or []:
         category, _, rest = str(key).partition("/")
         group, _, name = rest.rpartition("/")
         if group or not name or category not in _extras.EXTRAS_CATEGORIES:
-            return _i18n.tr("RomM has no such game for this box's token")
-        files.append({"category": category, "file_name": name})
-    if not files:
+            known = False
+        else:
+            files.append({"category": category, "file_name": name})
+    known = known and bool(files)
+    missing = _extras.extras_missing(rec["rom"], files, rec["system"]) if files else []
+    if known and not missing:
+        return None
+    if job is not None and job.state == job.CANCELLED:
+        return _i18n.tr("Cancelled on the box")
+    if job is not None and (getattr(job, "warn", "") or job.state == job.FAILED):
+        return getattr(job, "warn", "") or job.message or _i18n.tr("The download failed")
+    if not known:
         return _i18n.tr("RomM has no such game for this box's token")
-    missing = _extras.extras_missing(rec["rom"], files, rec["system"])
-    return _i18n.tr("%s isn't on the box") % missing[0]["file_name"] if missing else None
-
-
-def remote_unasked(rom, system, cfg, ids, job=None, names=None):
-    """The update or DLC files a request names aren't here, and no download was ever asked for them:
-    the game was already downloading when the request came (remote_first's "adopt"), as the game
-    alone, and that download ended well (job: the game's latest, None when it's no longer listed).
-    True: fetching them by themselves is what's left to do. Never for one RomM has lost, nor after a
-    download that failed, was cancelled or said what it couldn't get (remote_short has the reason)."""
-    named, lost = remote_named(rom, system, cfg, ids, names)
-    missing = _extras.extras_missing(rom, named, system) if named else []
-    return bool(missing) and not any(f["id"] in lost for f in missing) and \
-        (job is None or (job.state == job.DONE and not getattr(job, "warn", "")))
+    return _i18n.tr("%s isn't on the box") % missing[0]["file_name"]
 
 
 def new_device_uid():
@@ -231,9 +282,9 @@ def remote_plan(taken, records, job_for, installed, now=None):
 def remote_first(req, rom, system, job, here, lost=None, more=False):
     """A request seen for the first time, its game looked up (rom: RomM's record, None when RomM
     has no such game for this token; system: where it goes on the box, None when nowhere; job: its
-    download if it has one; here: it's on the box; lost: the name of an update or DLC file the request
-    names that RomM has lost and the box hasn't got; more: it names update or DLC files that aren't on
-    the box). ("report", status, reason), ("adopt",) for one already downloading, ("queue",), or
+    download if it has one; here: it's on the box; lost: a file the request names that can't come and
+    the box hasn't got (remote_account's gone: its name, "" for one nothing names; None when there is
+    none); more: it names update or DLC files that aren't on the box and can come). ("report", status, reason), ("adopt",) for one already downloading, ("queue",), or
     ("extras",): the game is here, only the update and DLC it names are fetched."""
     if rom is None:
         return "report", "failed", _i18n.tr("RomM has no such game for this box's token")
@@ -241,8 +292,8 @@ def remote_first(req, rom, system, job, here, lost=None, more=False):
         if rom.get("platform_slug"):
             return "report", "failed", _i18n.tr("This box has no system that plays %s games") % rom["platform_slug"]
         return "report", "failed", _i18n.tr("This box has no system that plays these games")
-    if lost:              # never "done" or "already here" for a request whose file can't come
-        return "report", "failed", _i18n.tr("RomM has no file for %s any more (missing from its library)") % lost
+    if lost is not None:  # never "done" or "already here" for a request whose file can't come, and nothing queued for it
+        return "report", "failed", _cant(lost)
     if job is not None and (job.active or job.state == job.PAUSED):
         return ("adopt",)
     if here:
@@ -319,16 +370,14 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
             continue
         try:
             now, j = api.rom(rec["rom"]["id"]), dl.job_for(rec["rom"]["id"])
-            short = remote_short(now, rec["system"], dl.cfg, rec["files"], j, rec.get("names"))
-            if short and not rec.get("asked") and \
-                    remote_unasked(now, rec["system"], dl.cfg, rec["files"], j, rec.get("names")):
+            n, what, short = remote_settle(now, rec["system"], dl.cfg, rec["files"], rec.get("names"), j, bool(rec.get("asked")))
+            if what == "fetch":
                 # the game was downloading already when RomM sent it, as the game alone: its update
-                # and DLC are fetched by themselves now, once, as for a game that was here already
+                # and DLC are fetched by themselves now, as for a game that was here already
                 reports[i] = None                          # not ended yet
                 if not (hold and hold()):                  # (a game is being played: next round)
                     # (if it has a download again by now, this joins it and never makes it less: Downloader._ask)
-                    dl.enqueue(remote_ask(now, *remote_named(now, rec["system"], dl.cfg, rec["files"], rec.get("names")),
-                                          only=True), rec["system"])
+                    dl.enqueue(remote_ask(now, n.files, n.lost, only=True), rec["system"])
                     if dl.saved():                         # (asked once: noted only with the queue that holds it)
                         rec["asked"] = asked = True
                 continue
@@ -385,10 +434,8 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
         system = system_for(rom) if rom else None
         j = dl.job_for(rom["id"]) if rom else None
         here = bool(rom and system and lib.is_installed(rom, system))
-        named, lost = remote_named(rom, system, dl.cfg, req.get("file_ids")) if rom else ([], set())
-        absent = _extras.extras_missing(rom, named, system) if named else []
-        what = remote_first(req, rom, system, j, here, more=bool(absent),
-                            lost=next((f["file_name"] for f in absent if f["id"] in lost), None))
+        named, lost, absent, cant = remote_account(rom, system, dl.cfg, req.get("file_ids")) if rom else Named([], set(), [], [])
+        what = remote_first(req, rom, system, j, here, more=bool(absent), lost=cant[0] if cant else None)
         if what[0] == "report":
             reports.append((req["id"],) + tuple(what[1:]))
             answered[req["id"]] = ("answered", rom, what[1], what[2])    # nothing downloads: the box says why too

@@ -113,10 +113,15 @@ failed with the reason the box gave.
   (missing from its library), the request fails with that reason and nothing
   is downloaded.
   The box takes a game's newest update only: a request that names an older
-  one gets the newest RomM still has, and is done once that is on the box.
-  If the game, or one of the files named, is gone from RomM by the time its
-  download ended, RomM hears "done" only when the files it named are on the
-  box, and otherwise why not.
+  one RomM still lists gets the newest RomM still has, and is done once that
+  is on the box. A file named that RomM no longer lists at all is never
+  replaced by another: when RomM has removed the update that was named and
+  only an older one is left, the request fails saying RomM has no file for
+  the one named, unless that one is on the box already. A file RomM stopped
+  listing before the box first saw the request fails it the same way, and
+  nothing is downloaded.
+  If the game is gone from RomM by the time its download ended, RomM hears
+  "done" only when the files it named are on the box, and otherwise why not.
 - A disc of a multi-disc game brings the whole game: the box downloads every
   disc of that set and makes their playlist, as it does when you download the
   game on the box. RomM hears about the disc it sent; cancelling that request

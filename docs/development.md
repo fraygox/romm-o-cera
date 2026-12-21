@@ -326,7 +326,7 @@ The modules:
 | `romm/audit.py` | Check games, and game info for games already here |
 | `romm/unseen.py` | games EmulationStation can't see |
 | `romm/qr.py` | a small QR code encoder (byte mode, versions 1-6) for the Documentation row |
-| `romm/remote.py` | games sent to the box from RomM's web page ("Install on device"): `remote_plan()` and `remote_first()` decide what to queue, report or cancel from what RomM says the box holds and the downloads here; the small store of what the box queued (`remote-installs.json`). The calls are in `romm/api.py` (`device_pair_start/poll`, `Api.installs_claim`, `Api.install_report`). `remote_round()` is one whole round, run by the app (`App.remote_tick`) and, while the app is closed, by `rb_dl.py` beside its queue (`remote_hook()`); `rb_watch.py` only asks whether there is something (`remote_waiting()`), and `remote_service_set()` writes the Batocera service that starts it. RomM is told "done" for a request that named update or DLC files only once those are on the box (`remote_named()`: a named update that isn't the one the box takes stands for the newest RomM still has; `remote_ask()` asks the downloader for those files and no others: `_extras_named` on the job's record makes its `_extras_want` the whole of what it fetches (`extras_named()`), and `Downloader._ask()` joins an ask to the download a game already has without ever making that less: the game stays, the files wanted are united; `remote_short()`, which accounts for every file the record names: one RomM lists no more is looked for on the box under its noted name, and is otherwise the reason the request failed; `remote_unlisted()` when the game is gone from RomM, from its download and the record's names). A round asks `hold()` (a game is being played) again right before it queues, after its requests, and notes a request as queued (and a kept collection's games as seen, `kept_round()`) only once `Downloader.saved()` says the queue holding them is on disk |
+| `romm/remote.py` | games sent to the box from RomM's web page ("Install on device"): `remote_plan()` and `remote_first()` decide what to queue, report or cancel from what RomM says the box holds and the downloads here; the small store of what the box queued (`remote-installs.json`). The calls are in `romm/api.py` (`device_pair_start/poll`, `Api.installs_claim`, `Api.install_report`). `remote_round()` is one whole round, run by the app (`App.remote_tick`) and, while the app is closed, by `rb_dl.py` beside its queue (`remote_hook()`); `rb_watch.py` only asks whether there is something (`remote_waiting()`), and `remote_service_set()` writes the Batocera service that starts it. RomM is told "done" for a request that named update or DLC files only once those are on the box: `remote_account()` accounts for every file the request named, for what is asked of the downloader (`remote_ask()`: those files and no others, `_extras_named` on the job's record makes its `_extras_want` the whole of what it fetches, `extras_named()`; `Downloader._ask()` joins an ask to the download a game already has without ever making that less) and for what RomM is told (`remote_first()`, `remote_settle()`; `remote_unlisted()` when the game is gone from RomM). The whole table is under [A game sent from RomM with update or DLC files](#a-game-sent-from-romm-with-update-or-dlc-files). A round asks `hold()` (a game is being played) again right before it queues, after its requests, and notes a request as queued (and a kept collection's games as seen, `kept_round()`) only once `Downloader.saved()` says the queue holding them is on disk |
 | `romm/push.py` | hearing from RomM at once that a game was sent to the box or cancelled: `Push`, a thread holding a long-poll connection to RomM's Socket.IO namespace for devices (`/devices` at `/ws/socket.io`, Engine.IO 4 polling over its own `requests.Session`, so a held request never counts as RomM being busy for the shared one). `App.push_sync` starts and stops it; an event only brings the next `App.remote_tick` round forward |
 | `romm/tracked.py` | collections kept on this box: the store (`kept-collections.json`: per collection, the game ids it held when last looked at) and `tracked_plan()`, which finds the games added since from RomM's collection lists. `App.track_tick` runs a round every `TRACK_EVERY` seconds and queues them with `queue_bulk`; `App.keep_collection`/`App.kept` and the Keep on this box row are the UI's side (`rbui/screens/collection.py`). The app and the background downloader both write the store: every change goes through `tracked_update()` (read, change and save under a lock; `App.track_save` for the app, which then takes the file's records for the ones it keeps, and keeps a change that couldn't be saved to save it with the next one, by itself every `REMOTE_EVERY` seconds and as the app exits), never a save of a copy read earlier, and the app reads it again when it takes the queue over |
 | `romm/onbox.py` | which RomM games are on this box, known ahead of the screens that count them: `OnBox` (per platform, the ids here by `Library.is_installed`'s rule, saved per server in `on-this-box.json`) and `onbox_pass()`, which lists a platform from RomM again only when its signature changed (the box's: the folder's game names no install record owns, and the live records' ids; RomM's: the platform's count, size and date). An install record in a folder that isn't its platform's (the platform map changed since) is asked about once (all of them in one request, `Api.rom_batch`; `Api.rom` each from a RomM that can't) and counted for its platform (`OnBox.owners`). `App.onbox_tick` runs it off the UI thread (`onbox_soon` asks for a look, `onbox_note` follows a download or a delete at once) and `App.here_ids` is what Collections and Home intersect with a collection's `rom_ids`; Platforms and a platform's list read `OnBox.count` |
@@ -367,6 +367,45 @@ checked against the previous release's tag; bump it with each release).
 `romm` is a generic name: it is found first because every entry point is a
 script in the app folder (sys.path[0]), and install.sh's version check puts
 the app folder first too.
+
+### A game sent from RomM with update or DLC files
+
+A request names files by id. What is fetched and what RomM is told both come
+from one accounting, `remote_account()` in `romm/remote.py`, and
+`tests/test_remote_table.py` has a row for each line below. Change the rule
+there and in the table, not at one of its callers.
+
+Each file named, by what RomM says of it now (the record kept for a queued
+request notes each file's category and name beside its id):
+
+| The file named | Counts as |
+|---|---|
+| listed under its id, or (a kept request) under its category and name with a new id | that file |
+| an update RomM lists that is not the one the box takes (an older one) | the update the box takes of those RomM still has on disk |
+| listed, of a kind the box does not fetch (the game's own file, a manual, a system without update and DLC) | nothing: the game alone answers |
+| marked missing from RomM's disk | here if it is on the box, else it can't come |
+| listed no more, its name noted | here if it is on the box under that name, else it can't come. No other file stands for it: an update removed with only others left is not replaced |
+| listed no more, no name (a request first seen, a record of ids alone) | it can't come |
+
+Then the request:
+
+| When | State | Outcome |
+|---|---|---|
+| first seen | RomM has no such game, or the box no system for it | failed, with that reason |
+| first seen | a file can't come | failed at once with the file's name (or "RomM no longer lists a file that was asked for with it"); nothing is queued |
+| first seen | the game has a download queued, running or paused | taken as it is; the files named are noted for later |
+| first seen | the game is on the box | the files not here are fetched alone; none: "already installed" |
+| first seen | otherwise | the game is queued with the files named (failed if RomM has lost the game's own file) |
+| later | its download is queued, running or paused; or its files wait to be installed; or RomM can't be asked | wait |
+| later | the game is not on the box | failed: the download's message, "isn't on the box" after one that ended well, else "Cancelled on the box" |
+| later, game on the box | every file named is here | done |
+| later, game on the box | a file can't come | failed with the file's name, before anything the download said |
+| later, game on the box | files still to come, download cancelled | failed, "Cancelled on the box" |
+| later, game on the box | files still to come, download failed or ended with a warning | failed with what it said |
+| later, game on the box | files still to come, never asked for (the request joined a download of the game alone), that download ended well or is listed no more | fetched alone, once |
+| later, game on the box | files still to come, asked for already | failed, "… isn't on the box" |
+| later, game gone from RomM | every name noted is a file on the box | done |
+| later, game gone from RomM | otherwise | failed: what the download said, else the file that isn't here, else (nothing says which files) "RomM has no such game" |
 
 ### Patches
 

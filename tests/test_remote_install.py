@@ -73,6 +73,8 @@ def test_an_install_seen_for_the_first_time():
     assert f(req, rom, "nes", FakeJob(J.QUEUED), False, lost="G [v2].nsp")[:2] == ("report", "failed")
     assert f(req, rom, "nes", None, True, more=True) == ("extras",)
     assert f(req, rom, "nes", None, False, more=True) == ("queue",)
+    assert f(req, rom, "nes", None, True, lost="") == f(req, rom, "nes", None, False, lost="") == \
+        ("report", "failed", "RomM no longer lists a file that was asked for with it")     # (an id RomM lists no more)
 
 
 def test_the_store_survives_a_torn_or_foreign_file(isolated):
@@ -578,16 +580,17 @@ def test_every_file_a_request_named_is_looked_for_before_romm_hears_done(isolate
     # the DLC it named is in RomM's list no more, lost or not: not done, and what its download said is the reason
     bare = dict(rom, files=[game])
     only = dict(rec, files=[5], names=["dlc//G [DLC].nsp"])
-    assert short(bare, rec=only) == "G [DLC].nsp isn't on the box"
+    gone = "RomM has no file for %s any more (missing from its library)"
+    assert short(bare, rec=only) == gone % "G [DLC].nsp"
     failed = FakeJob(J.FAILED, "RomM lists no update or DLC for it")
     failed.warn = ""
-    assert short(bare, failed, only) == "RomM lists no update or DLC for it"
-    assert short(bare, FakeJob(J.CANCELLED), only) == "Cancelled on the box"
+    # (a file that can't come is the reason before what its download said: sending it again changes nothing)
+    assert short(bare, failed, only) == short(bare, FakeJob(J.CANCELLED), only) == gone % "G [DLC].nsp"
     assert short(bare, rec=dict(rec, files=[3], names=["update//G [v65536].nsp"])) == \
-        "G [v65536].nsp isn't on the box"                                         # (an update too, when RomM has none now)
+        gone % "G [v65536].nsp"                                                   # (an update too, when RomM has none now)
     # a record of an earlier version has ids alone: one RomM lists no more is never "done"
-    assert rommlib.remote_short(bare, "switch", cfg, [5]) == "RomM lists no update or DLC for it"
-    assert rommlib.remote_short(bare, "switch", cfg, [5], failed) == "RomM lists no update or DLC for it"
+    assert rommlib.remote_short(bare, "switch", cfg, [5]) == "RomM no longer lists a file that was asked for with it"
+    assert rommlib.remote_short(bare, "switch", cfg, [5], failed) == "RomM no longer lists a file that was asked for with it"
     assert rommlib.remote_short(rom, "switch", cfg, [2]) is None                  # (the game's own file: nothing named)
     # on the box under the name it was fetched by: here, so done
     seen = []
@@ -864,3 +867,46 @@ def test_no_listening_on_a_box_that_isnt_paired_as_a_device_or_takes_no_installs
     app.cfg["remote_install"] = True
     tick(app)
     assert app.listener is not None
+
+
+# ------------------------------------------------ round three: what a request named, accounted for
+
+def test_an_update_romm_has_removed_is_not_answered_with_the_older_one_left(isolated):
+    """The request's update (the newest then) is gone from RomM's list altogether and an older one is
+    left: the older one was fetched in its place and RomM told "done"."""
+    cfg = dict(rommlib.DEFAULT_CONFIG)
+    game = {"id": 2, "file_name": "G.nsp", "category": "game"}
+    v2 = {"id": 3, "file_name": "G [v65536].nsp", "category": "update", "file_size_bytes": 4}
+    v3 = {"id": 4, "file_name": "G [v131072].nsp", "category": "update", "file_size_bytes": 4}
+    rom = {"id": 1, "fs_name": "G.nsp", "fs_name_no_ext": "G", "files": [game, v2, v3]}
+    rec = rommlib.remote_record(rom, "switch", files=rommlib.remote_named(rom, "switch", cfg, [4])[0])
+    assert rec["names"] == ["update//G [v131072].nsp"]
+    left = dict(rom, files=[game, v2])
+    done = FakeJob(J.DONE)
+    assert rommlib.remote_named(left, "switch", cfg, rec["files"], rec["names"])[0] == []
+    assert rommlib.remote_unasked(left, "switch", cfg, rec["files"], done, rec["names"]) is False
+    assert rommlib.remote_short(left, "switch", cfg, rec["files"], done, rec["names"]) == \
+        "RomM has no file for G [v131072].nsp any more (missing from its library)"
+    # still listed (under a new id) beside a newer one: the newer one is the game's update, as ever
+    v4 = {"id": 9, "file_name": "G [v196608].nsp", "category": "update", "file_size_bytes": 4}
+    more = dict(rom, files=[game, v2, dict(v3, id=104), v4])
+    assert [f["id"] for f in rommlib.remote_named(more, "switch", cfg, rec["files"], rec["names"])[0]] == [9]
+
+
+def test_a_file_id_romm_no_longer_lists_fails_the_request_when_it_is_first_seen(app, rb, romm, monkeypatch):
+    """A DLC picked in RomM and gone from its list before the box looked: the id matched nothing and was
+    left out, so a game on the box was "already installed" and one to download came without it, as done."""
+    pair(app, rb, romm)
+    app.downloader.hold = True
+    tick(app)
+    rom, extras, game = _switch(app, monkeypatch)
+    mock(romm, "install", rom_id=rom["id"], file_ids=game + [extras[1]["id"], 987654321])
+    tick(app)
+    (ended,) = mock(romm, "state")[1]["ended"]
+    assert (ended["status"], ended["reason"]) == ("failed", "RomM no longer lists a file that was asked for with it")
+    assert app.downloader.job_for(rom["id"]) is None and rommlib.remote_load() == {}
+    monkeypatch.setattr(app.library, "is_installed", lambda r, system: True)
+    mock(romm, "install", rom_id=rom["id"], file_ids=game + [987654321])
+    tick(app)
+    assert [e["status"] for e in mock(romm, "state")[1]["ended"]] == ["failed", "failed"]
+
