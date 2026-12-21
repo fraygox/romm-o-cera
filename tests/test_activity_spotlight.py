@@ -3,6 +3,8 @@ how far, how fast, where it went or why it failed), one list with a state column
 the exceptions, and the tab row's note with the counts and the time."""
 import pytest
 
+import conftest
+
 import rommlib
 
 MB = 1 << 20
@@ -15,6 +17,7 @@ def app(isolated, rb, monkeypatch):
     monkeypatch.setenv("ROMM_TOKEN", "x")
     pygame.init()
     a = rb.App(None, headless=True)
+    conftest.no_worker(a)
     monkeypatch.setattr(a, "spawn_helper", lambda name: None)
     return a
 

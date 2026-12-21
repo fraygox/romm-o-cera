@@ -10,6 +10,8 @@ import time
 
 import pytest
 
+import conftest
+
 import rommlib
 
 MB = 1 << 20
@@ -22,6 +24,7 @@ def app(isolated, rb, monkeypatch):
     monkeypatch.setenv("ROMM_TOKEN", "x")
     pygame.init()
     a = rb.App(None, headless=True)
+    conftest.no_worker(a)
     a.spawned = []
     monkeypatch.setattr(a, "spawn_helper", lambda name: a.spawned.append(name))
     return a

@@ -245,3 +245,15 @@ def pytest_collection_modifyitems(config, items):
 def pytest_configure(config):
     config.addinivalue_line("markers", "theirs: a leftovers test about files the app didn't make")
     config.addinivalue_line("markers", "real_text: runs at the app's real Default text size, not the layout's 1.0")
+
+
+def no_worker(app):
+    """Stop the app's download worker: a job a test queues stays as the test left it (the worker took
+    one within its poll, and for the half second it tried RomM the screens said "Downloading")."""
+    d = app.downloader
+    with d.cv:
+        d._closed = True
+        d.cv.notify_all()
+    d.t.join(10)
+    assert not d.t.is_alive()
+    return app

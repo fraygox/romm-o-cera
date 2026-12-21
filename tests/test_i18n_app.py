@@ -8,6 +8,8 @@ import time
 
 import pytest
 
+import conftest
+
 import rommlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -46,6 +48,7 @@ def app(isolated, rb, monkeypatch):
     monkeypatch.setenv("ROMM_TOKEN", "x")
     pygame.init()
     a = rb.App(None, headless=True)
+    conftest.no_worker(a)
     a.input.names = lambda: ["Xbox Wireless Controller"]
     a.spawned, a.chimes = [], []
     monkeypatch.setattr(a, "spawn_helper", lambda name: a.spawned.append(name))

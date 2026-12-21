@@ -8,6 +8,8 @@ import time
 
 import pytest
 
+import conftest
+
 import rommlib
 
 MB = 1 << 20
@@ -20,11 +22,7 @@ def app(isolated, rb, monkeypatch):
     monkeypatch.setenv("ROMM_TOKEN", "x")
     pygame.init()
     a = rb.App(None, headless=True)
-    with a.downloader.cv:               # the worker stops: a job a test queues stays as the test left it
-        a.downloader._closed = True     # (it took one within its poll, and for the half second it tried RomM
-        a.downloader.cv.notify_all()    # the screen said "Downloading")
-    a.downloader.t.join(10)
-    assert not a.downloader.t.is_alive()
+    conftest.no_worker(a)
     a.spawned = []
     monkeypatch.setattr(a, "spawn_helper", lambda name: a.spawned.append(name))
     return a
