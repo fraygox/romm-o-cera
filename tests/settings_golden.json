@@ -69,6 +69,116 @@
    ],
    "wake": 0
   },
+  "bare/defaults/backupall/left": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "bare/defaults/backupall/ok": {
+   "bg": 1,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Nothing to back up: RomM has this box's saves",
+     "GREEN"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/backupall/right": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "bare/defaults/backupsaves/left": {
+   "bg": 0,
+   "cfg": {
+    "backup_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/backupsaves/ok": {
+   "bg": 0,
+   "cfg": {
+    "backup_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/backupsaves/right": {
+   "bg": 0,
+   "cfg": {
+    "backup_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
   "bare/defaults/bgdl/left": {
    "bg": 0,
    "cfg": {
@@ -4422,6 +4532,101 @@
    "toasts": [],
    "wake": 0
   },
+  "full/changed/backupall/left": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/backupall/ok": {
+   "bg": 1,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Nothing to back up: RomM has this box's saves",
+     "GREEN"
+    ]
+   ],
+   "wake": 0
+  },
+  "full/changed/backupall/right": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/backupsaves/left": {
+   "bg": 0,
+   "cfg": {
+    "backup_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/backupsaves/ok": {
+   "bg": 0,
+   "cfg": {
+    "backup_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/backupsaves/right": {
+   "bg": 0,
+   "cfg": {
+    "backup_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/changed/bgdl/left": {
    "bg": 0,
    "cfg": {
@@ -7941,6 +8146,101 @@
    "prune": [],
    "pushed": [],
    "reconnect": true,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/backupall/left": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/backupall/ok": {
+   "bg": 1,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Nothing to back up: RomM has this box's saves",
+     "GREEN"
+    ]
+   ],
+   "wake": 0
+  },
+  "full/defaults/backupall/right": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/backupsaves/left": {
+   "bg": 0,
+   "cfg": {
+    "backup_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/backupsaves/ok": {
+   "bg": 0,
+   "cfg": {
+    "backup_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/backupsaves/right": {
+   "bg": 0,
+   "cfg": {
+    "backup_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
    "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
@@ -11504,6 +11804,95 @@
    "toasts": [],
    "wake": 0
   },
+  "full/odd/backupall/left": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/backupall/ok": {
+   "bg": 1,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Nothing to back up: RomM has this box's saves",
+     "GREEN"
+    ]
+   ],
+   "wake": 0
+  },
+  "full/odd/backupall/right": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/backupsaves/left": {
+   "bg": 0,
+   "cfg": {
+    "backup_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/backupsaves/ok": {
+   "bg": 0,
+   "cfg": {
+    "backup_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/backupsaves/right": {
+   "bg": 0,
+   "cfg": {
+    "backup_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/odd/bgdl/left": {
    "bg": 0,
    "cfg": {
@@ -14845,6 +15234,101 @@
    "prune": [],
    "pushed": [],
    "reconnect": true,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/backupall/left": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/backupall/ok": {
+   "bg": 1,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Nothing to back up: RomM has this box's saves",
+     "GREEN"
+    ]
+   ],
+   "wake": 0
+  },
+  "tools/changed/backupall/right": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/backupsaves/left": {
+   "bg": 0,
+   "cfg": {
+    "backup_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/backupsaves/ok": {
+   "bg": 0,
+   "cfg": {
+    "backup_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/backupsaves/right": {
+   "bg": 0,
+   "cfg": {
+    "backup_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
    "saved": "cfg",
    "sfx": [],
    "sfx_level": [],
@@ -18412,6 +18896,101 @@
    "toasts": [],
    "wake": 0
   },
+  "tools/defaults/backupall/left": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/backupall/ok": {
+   "bg": 1,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "Nothing to back up: RomM has this box's saves",
+     "GREEN"
+    ]
+   ],
+   "wake": 0
+  },
+  "tools/defaults/backupall/right": {
+   "bg": 0,
+   "cfg": {},
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/backupsaves/left": {
+   "bg": 0,
+   "cfg": {
+    "backup_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/backupsaves/ok": {
+   "bg": 0,
+   "cfg": {
+    "backup_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/backupsaves/right": {
+   "bg": 0,
+   "cfg": {
+    "backup_saves": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "tools/defaults/bgdl/left": {
    "bg": 0,
    "cfg": {
@@ -21957,6 +22536,8 @@
  },
  "help": {
   "arcade": "Where arcade games go: fbneo is forgiving about romset versions, mame needs exact sets.",
+  "backupall": "Sends every save this box has for its games from RomM, also those from before backups were on. RomM then shows these games as played today.",
+  "backupsaves": "After you play a game this app downloaded, its save goes to your RomM as a new version; nothing there is replaced. For the systems Bring my save from RomM covers. Save states aren't sent. It needs a token that may write saves: pairing by scanning a code gives one.",
   "bgdl": "When you leave RomM-o-Cera, the queue keeps going in the background, also while you play.",
   "bios": "What each system needs, what's missing, and what your RomM can supply.",
   "bulkextras": "A Switch game downloaded as one of many (a list, a collection, Backlog, a kept collection) brings its newest update and its DLC, which can be bigger than the game. Off, only the games come: Get its update and DLC in a game's Actions fetches them later.",
@@ -22031,6 +22612,30 @@
  },
  "hints": {
   "arcade": [
+   [
+    "A",
+    "Change"
+   ],
+   [
+    "LEFT RIGHT",
+    "Choose"
+   ],
+   [
+    "B",
+    "Back"
+   ]
+  ],
+  "backupall": [
+   [
+    "A",
+    "Select"
+   ],
+   [
+    "B",
+    "Back"
+   ]
+  ],
+  "backupsaves": [
    [
     "A",
     "Change"
@@ -23170,6 +23775,18 @@
     "For a downloaded game with no save here"
    ],
    [
+    "backupsaves",
+    "Back up my saves to RomM",
+    "On",
+    "After you play, as a new version"
+   ],
+   [
+    "backupall",
+    "Back up all saves now",
+    "",
+    "Also the ones from before this was on"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -23668,6 +24285,18 @@
     "Bring my save from RomM",
     "On",
     "For a downloaded game with no save here"
+   ],
+   [
+    "backupsaves",
+    "Back up my saves to RomM",
+    "On",
+    "After you play, as a new version"
+   ],
+   [
+    "backupall",
+    "Back up all saves now",
+    "",
+    "Also the ones from before this was on"
    ],
    [
     "§",
@@ -24170,6 +24799,18 @@
     "For a downloaded game with no save here"
    ],
    [
+    "backupsaves",
+    "Back up my saves to RomM",
+    "On",
+    "After you play, as a new version"
+   ],
+   [
+    "backupall",
+    "Back up all saves now",
+    "",
+    "Also the ones from before this was on"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -24670,6 +25311,18 @@
     "For a downloaded game with no save here"
    ],
    [
+    "backupsaves",
+    "Back up my saves to RomM",
+    "On",
+    "After you play, as a new version"
+   ],
+   [
+    "backupall",
+    "Back up all saves now",
+    "",
+    "Also the ones from before this was on"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -25162,6 +25815,18 @@
     "Bring my save from RomM",
     "On",
     "For a downloaded game with no save here"
+   ],
+   [
+    "backupsaves",
+    "Back up my saves to RomM",
+    "On",
+    "After you play, as a new version"
+   ],
+   [
+    "backupall",
+    "Back up all saves now",
+    "",
+    "Also the ones from before this was on"
    ],
    [
     "§",
@@ -25658,6 +26323,18 @@
     "For a downloaded game with no save here"
    ],
    [
+    "backupsaves",
+    "Back up my saves to RomM",
+    "On",
+    "After you play, as a new version"
+   ],
+   [
+    "backupall",
+    "Back up all saves now",
+    "",
+    "Also the ones from before this was on"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -26152,6 +26829,18 @@
     "For a downloaded game with no save here"
    ],
    [
+    "backupsaves",
+    "Back up my saves to RomM",
+    "On",
+    "After you play, as a new version"
+   ],
+   [
+    "backupall",
+    "Back up all saves now",
+    "",
+    "Also the ones from before this was on"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -26644,6 +27333,18 @@
     "Bring my save from RomM",
     "On",
     "For a downloaded game with no save here"
+   ],
+   [
+    "backupsaves",
+    "Back up my saves to RomM",
+    "On",
+    "After you play, as a new version"
+   ],
+   [
+    "backupall",
+    "Back up all saves now",
+    "",
+    "Also the ones from before this was on"
    ],
    [
     "§",

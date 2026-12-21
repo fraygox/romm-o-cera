@@ -100,16 +100,17 @@ class Api:
         except ValueError:
             raise _core.RommError(_i18n.trv(NOT_ROMM))
 
-    def send(self, method, path, body=None, timeout=20):
+    def send(self, method, path, body=None, timeout=20, params=None, files=None):
         """A call that changes something at RomM (the app's few: its own device record, the
-        outcome of an install asked for from RomM, what was played on the box and when): its JSON
-        answer, None for an empty one. A
+        outcome of an install asked for from RomM, what was played on the box and when, a save made
+        on it: files, as requests takes them): its JSON answer, None for an empty one. A
         RommError carries RomM's status in .status (404: no such thing for this token; 403: this
         token may not; 409: it's no longer in the state the call needs)."""
         if not self.base:
             raise _core.RommError(_i18n.tr("No RomM server set — open Settings"))
         try:
-            r = self.s.request(method, self.base + path, json=body, timeout=timeout, allow_redirects=False)
+            r = self.s.request(method, self.base + path, json=body, params=params, files=files, timeout=timeout,
+                               allow_redirects=False)
         except requests.exceptions.SSLError as e:
             raise _core.TlsRejected(_i18n.tr("TLS certificate rejected — set verify_tls in Settings"), _core.tls_why(e)) from None
         except requests.RequestException as e:
@@ -776,6 +777,15 @@ class Api:
         d = self.get("/api/saves", params={"rom_id": rom_id}, timeout=15, scope="assets.read")
         return [s for s in d if isinstance(s, dict)] if isinstance(d, list) else []
 
+    def save_send(self, rom_id, emulator, slot, name, data, md5):
+        """Add a save as the newest version in a slot (RomM 5.1+; savebackup.py): RomM's record of it.
+        RommError .status 403: the token may not (assets.write)."""
+        got = self.send("POST", "/api/saves", timeout=60, files={"saveFile": (name, data, "application/octet-stream")},
+                        params={"rom_id": rom_id, "emulator": emulator, "core": emulator, "slot": slot})
+        if not isinstance(got, dict) or got.get("content_hash") not in (None, md5):
+            raise _core.RommError(_i18n.trv(NOT_ROMM))       # not what was sent: not taken as backed up
+        return got
+
     def save_content(self, save_id, cap):
         """A save's bytes as RomM stores them (never converted: no `core`), at most cap."""
         path = "/api/saves/%d/content" % save_id
@@ -1195,7 +1205,8 @@ def exchange_pair_code(url, code, verify_tls=True, timeout=20):
 # token may take the installs sent to that device.
 DEVICE_SCOPES = ("me.read", "roms.read", "roms.user.read", "platforms.read", "assets.read", "firmware.read",
                  "collections.read", "playlists.read", "devices.read", "devices.write",
-                 "roms.user.write")        # (what was played here: romm/plays.py)
+                 "roms.user.write",        # (what was played here: romm/plays.py)
+                 "assets.write")           # (saves made here: romm/savebackup.py)
 DEVICE_PAIR_GONE = _i18n.N_("The code ran out or was used: start again")
 
 

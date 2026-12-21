@@ -93,7 +93,8 @@ class Plays:
     """Tells RomM what was played on the box (rommlib.play_sync_round), off this loop's thread:
     only when a gamelist changed since the last look that got through (a few stat calls to know)
     and not more often than every PLAY_SYNC_GAP seconds, so waiting costs next to nothing.
-    threaded=False: in the caller's thread (tests)."""
+    The saves made on the box go to RomM the same way (rommlib.backup_round), after the plays:
+    RomM takes no play from before a save it was sent. threaded=False: in the caller's thread (tests)."""
 
     def __init__(self, threaded=True):
         self.threaded, self.sig, self.at, self.thread = threaded, None, 0.0, None
@@ -104,23 +105,31 @@ class Plays:
         now = time.monotonic()
         if now < self.at:
             return
-        if not cfg.get("play_sync", rommlib.DEFAULT_CONFIG["play_sync"]):
+        plays, saves = (cfg.get(k, rommlib.DEFAULT_CONFIG[k]) for k in ("play_sync", "backup_saves"))
+        if not plays and not saves:
             if self.sig is not False:
                 rommlib.play_forget()
+                rommlib.backup_forget()
                 self.sig = False
             return
-        sig = rommlib.gamelists_signature()
+        sig = (plays, saves, rommlib.gamelists_signature())      # (a setting switched is a look too)
         if sig == self.sig:
             return
         self.at = now + rommlib.PLAY_SYNC_GAP
 
         def run():
             try:
-                what, n = rommlib.play_sync_round(cfg, rommlib.Api.from_config(cfg), rommlib.Library())
+                api, lib, said = rommlib.Api.from_config(cfg), rommlib.Library(), set()
+                for on, look, forget in ((plays, rommlib.play_sync_round, rommlib.play_forget),
+                                         (saves, rommlib.backup_round, rommlib.backup_forget)):
+                    if on:
+                        said.add(look(cfg, api, lib)[0])
+                    else:
+                        forget()
             except Exception as e:           # (never the end of the helper)
                 rommlib.log("watch: plays: %r" % e)
                 return
-            if what not in ("playing", "busy", "down"):
+            if not said & {"playing", "busy", "down"}:
                 self.sig = sig               # else looked at again after the gap
         if self.threaded:
             self.thread = threading.Thread(target=run, daemon=True)

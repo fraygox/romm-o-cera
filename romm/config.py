@@ -291,6 +291,13 @@ SETTINGS = (
             help=_i18n.N_("A downloaded game with no save on this box gets your newest save for it from RomM, where "
                           "RomM's save is the very file this box's emulator reads. A save or save state already "
                           "here is never replaced. A game's Actions can bring one later.")),
+    Setting("backup_saves", True,       # a save that changed on the box goes to the user's RomM (romm/savebackup.py)
+            row="backupsaves", label=_i18n.N_("Back up my saves to RomM"),
+            sub=_i18n.N_("After you play, as a new version"),
+            kind="onoff", effects=("backup_saves",),
+            help=_i18n.N_("After you play a game this app downloaded, its save goes to your RomM as a new version; nothing "
+                          "there is replaced. For the systems Bring my save from RomM covers. Save states aren't sent. It "
+                          "needs a token that may write saves: pairing by scanning a code gives one.")),
     # Settings → Metadata: what EmulationStation gets for a game (library.gamelist_entry)
     Setting("es_image", "screenshot",   # ES's big picture (<image>): the screenshot, or the box art
             row="esimage", label=_i18n.N_("Game image in ES"), sub=_i18n.N_("The big picture: screenshot or box art"),

@@ -512,6 +512,7 @@ class GameScreen(Screen):
                     return {"copy": rommlib.box_copy(app.library, rom, system),
                             "play": rommlib.played_here(app.library, rom, system),
                             "save": rommlib.save_wanted(app.library, rom, system),    # (no save here, and one could land)
+                            "backup": rommlib.backed_up(rom["id"]),
                             "patch": rommlib.patch_state(app.library, rom, system)}   # (None: no patch for this one)
 
                 def got(res, want=want):
@@ -757,7 +758,11 @@ class GameScreen(Screen):
             return ""
         # i18n: a game's facts, beside "Saves": how many of the player's saves RomM holds for it
         said = _n("{n:,} in RomM", "{n:,} in RomM", n).format(n=n)
-        if self.status()[0] == "installed" and self.box_facts().get("save"):
+        here = self.status()[0] == "installed"
+        if here and self.box_facts().get("backup"):
+            # i18n: a game's facts, after "2 in RomM": when this box's own save was last sent there; {date} as "3 Oct 2026"
+            return _("{saves} · backed up {date}").format(saves=said, date=day(self.box_facts()["backup"]))
+        if here and self.box_facts().get("save"):
             # i18n: a game's facts, after "2 in RomM": the box has no save for this game
             return _("{saves} · none here").format(saves=said)
         return said

@@ -510,6 +510,10 @@ msgstr "압축 해제 후 %s"
 msgid "%s to download"
 msgstr "다운로드 %s"
 
+#: rbui/app.py
+msgid "A game is running: saves are backed up once it ends"
+msgstr "게임이 실행 중입니다. 끝나면 세이브를 백업합니다"
+
 #: rbui/app.py rbui/screens/downloads.py rbui/screens/home.py
 msgid "Activity"
 msgstr "활동"
@@ -538,6 +542,10 @@ msgstr "모든 디스크가 이미 이 기기에 있습니다"
 #: rbui/app.py rbui/modals.py rbui/screens/about.py rbui/screens/base.py rbui/screens/box.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/devicepair.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/gamebrowse.py rbui/screens/gamenight.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/platforms.py rbui/screens/reader.py rbui/screens/search.py rbui/screens/settings.py rbui/screens/space.py rbui/screens/themes.py rbui/screens/unseen.py rbui/screens/viewer.py rbui/screens/welcome.py
 msgid "Back"
 msgstr "뒤로"
+
+#: rbui/app.py
+msgid "Backing up saves needs RomM 5.1 or newer"
+msgstr "세이브를 백업하려면 RomM 5.1 이상이 필요합니다"
 
 #: rbui/app.py
 msgid "Cancelled in RomM: %s"
@@ -663,6 +671,10 @@ msgstr "이 플랫폼에 맞는 Batocera 시스템이 없습니다"
 msgid "No Switch keys in your RomM: add your own prod.keys and title.keys to its Switch firmware (none come with the app)"
 msgstr "RomM에 Switch 키가 없습니다: Switch 펌웨어에 본인의 prod.keys와 title.keys를 추가하세요 (앱에는 포함되어 있지 않습니다)"
 
+#: rbui/app.py rbui/screens/settings.py
+msgid "Nothing to back up: RomM has this box's saves"
+msgstr "백업할 것이 없습니다. 이 기기의 세이브는 RomM에 있습니다"
+
 #: rbui/app.py
 msgid "Nothing to download — all on this box already"
 msgstr "다운로드할 항목 없음 - 모두 이미 이 기기에 있습니다"
@@ -776,8 +788,20 @@ msgid "RomM can't send games to this box: pair it again by scanning a code (or i
 msgstr "RomM이 이 기기로 게임을 보낼 수 없습니다: 코드를 스캔해 다시 페어링하세요 (또는 RomM에서 설치가 꺼져 있습니다)"
 
 #: rbui/app.py
+msgid "RomM couldn't be reached: the saves left are sent next time"
+msgstr "RomM에 연결할 수 없습니다. 남은 세이브는 다음에 보냅니다"
+
+#: rbui/app.py
+msgid "RomM doesn't let this box back up saves yet: pair again in Settings"
+msgstr "RomM이 아직 이 기기의 세이브 백업을 허용하지 않습니다. 설정에서 다시 페어링하세요"
+
+#: rbui/app.py
 msgid "RomM no longer knows this box: pair it again by scanning a code"
 msgstr "RomM이 이 기기를 더 이상 인식하지 못합니다: 코드를 스캔해 다시 페어링하세요"
+
+#: rbui/app.py
+msgid "Saves are being backed up already"
+msgstr "이미 세이브를 백업하는 중입니다"
 
 #: rbui/app.py
 msgid "Saves to roms/%(folder)s; %(free)s free afterwards."
@@ -972,6 +996,16 @@ msgstr[0] "실행 중이던 다운로드 {n:,}개를 일시정지했으며 다�
 #: rbui/app.py
 msgid "{n:,} in queue, {speed}/s"
 msgstr "대기열 {n:,}개, {speed}/s"
+
+#: rbui/app.py
+msgid "{n:,} save backed up to RomM"
+msgid_plural "{n:,} saves backed up to RomM"
+msgstr[0] "세이브 {n:,}개를 RomM에 백업했습니다"
+
+#: rbui/app.py
+msgid "{n:,} save wasn't taken: RomM doesn't have its game any more, or refused it"
+msgid_plural "{n:,} saves weren't taken: RomM doesn't have their games any more, or refused them"
+msgstr[0] "세이브 {n:,}개를 받지 않았습니다. RomM에 해당 게임이 더 이상 없거나 RomM이 거부했습니다"
 
 #. continues "Removes game.cue from roms/psx": the box art, video and manual files that go with the game
 #: rbui/modals.py
@@ -4935,6 +4969,11 @@ msgstr "{points}/{all}점"
 msgid "{points} of {all} points, {hard} in hardcore"
 msgstr "{points}/{all}점, 하드코어 {hard}"
 
+#. a game's facts, after "2 in RomM": when this box's own save was last sent there; {date} as "3 Oct 2026"
+#: rbui/screens/game.py
+msgid "{saves} · backed up {date}"
+msgstr "{saves} · {date} 백업"
+
 #. a game's facts, after "2 in RomM": the box has no save for this game
 #: rbui/screens/game.py
 msgid "{saves} · none here"
@@ -6664,6 +6703,10 @@ msgid "All themes"
 msgstr "모든 테마"
 
 #: rbui/screens/settings.py
+msgid "Also the ones from before this was on"
+msgstr "켜기 전의 세이브도 포함"
+
+#: rbui/screens/settings.py
 msgid "Alt+F4 exits"
 msgstr "Alt+F4로 종료"
 
@@ -6698,6 +6741,19 @@ msgstr "자동 (%s)"
 #: rbui/screens/settings.py
 msgid "BIOS check, documentation, credits, reset"
 msgstr "BIOS 확인, 문서, 크레딧, 초기화"
+
+#: rbui/screens/settings.py
+msgid "Back up"
+msgstr "백업"
+
+#: rbui/screens/settings.py
+msgid "Back up all saves now"
+msgstr "모든 세이브 지금 백업"
+
+#: rbui/screens/settings.py
+msgid "Back up {n:,} save to RomM?"
+msgid_plural "Back up {n:,} saves to RomM?"
+msgstr[0] "세이브 {n:,}개를 RomM에 백업할까요?"
 
 #: rbui/screens/settings.py
 msgid "Box art"
@@ -6847,6 +6903,10 @@ msgstr "다운로드 중…"
 #: rbui/screens/settings.py
 msgid "Downloads and checks it, then restarts %(app)s to install it. Downloads pause and carry on after; a disc being compressed starts over. v%(version)s is kept so you can go back."
 msgstr "다운로드하고 확인한 뒤 %(app)s 앱을 다시 시작해 설치합니다. 다운로드는 일시정지되었다가 이어지며, 압축 중인 디스크는 처음부터 다시 시작합니다. 되돌릴 수 있도록 v%(version)s 버전은 보관됩니다."
+
+#: rbui/screens/settings.py
+msgid "Each goes to your RomM as a new version; nothing there is replaced. RomM will show these games as played today."
+msgstr "각각 새 버전으로 RomM에 저장되며, 그곳의 것은 바뀌지 않습니다. RomM에는 이 게임들이 오늘 플레이한 것으로 표시됩니다."
 
 #: rbui/screens/settings.py
 msgid "East (right)"
@@ -7057,6 +7117,10 @@ msgid "Screenshot"
 msgstr "스크린샷"
 
 #: rbui/screens/settings.py
+msgid "Sends every save this box has for its games from RomM, also those from before backups were on. RomM then shows these games as played today."
+msgstr "이 기기에 있는 RomM 게임의 세이브를 모두 보냅니다. 백업을 켜기 전의 세이브도 포함합니다. 그 후 RomM에는 이 게임들이 오늘 플레이한 것으로 표시됩니다."
+
+#: rbui/screens/settings.py
 msgid "Set"
 msgstr "설정됨"
 
@@ -7140,6 +7204,10 @@ msgstr "GitHub의 이 버전 릴리스 노트: 바뀐 내용을 1분이면 읽�
 #: rbui/screens/settings.py
 msgid "Times every frame for 5 seconds, then notes for 5 more which parts of the app the time goes to. Go to what's slow and use it meanwhile. The file goes to the profiles folder beside config.json: it holds times and the app's own function names, nothing about your server or games."
 msgstr "5초 동안 모든 프레임의 시간을 재고, 이어서 5초 동안 앱의 어느 부분에서 시간이 쓰이는지 기록합니다. 그동안 느린 부분으로 가서 사용해 보세요. 파일은 config.json 옆의 profiles 폴더에 저장되며 시간과 앱 자체의 함수 이름만 들어 있고 서버나 게임에 관한 정보는 없습니다."
+
+#: rbui/screens/settings.py
+msgid "Turn on Back up my saves to RomM first"
+msgstr "먼저 '내 세이브를 RomM에 백업'을 켜세요"
 
 #: rbui/screens/settings.py
 msgid "Type the code from RomM's Pair button"
@@ -9312,8 +9380,16 @@ msgid "API token"
 msgstr "API 토큰"
 
 #: romm/config.py
+msgid "After you play a game this app downloaded, its save goes to your RomM as a new version; nothing there is replaced. For the systems Bring my save from RomM covers. Save states aren't sent. It needs a token that may write saves: pairing by scanning a code gives one."
+msgstr "이 앱으로 내려받은 게임을 플레이하면 그 세이브가 새 버전으로 RomM에 저장되며, 그곳의 것은 바뀌지 않습니다. 'RomM에서 내 세이브 가져오기'가 지원하는 시스템에 해당합니다. 상태 저장은 보내지 않습니다. 세이브를 쓸 수 있는 토큰이 필요하며, 코드를 스캔해 페어링하면 받을 수 있습니다."
+
+#: romm/config.py
 msgid "After you play a game this app downloaded, the box tells your RomM which game, when and for how long: RomM's last played and play sessions show it. Nothing else is sent, and only to your own RomM. It needs a token that may write game data: pairing by scanning a code gives one."
 msgstr "이 앱으로 받은 게임을 플레이하고 나면 기기가 RomM에 어떤 게임을 언제, 얼마나 했는지 알립니다. RomM의 마지막 플레이와 플레이 세션에 표시됩니다. 다른 정보는 보내지 않으며, 보내는 곳은 내 RomM뿐입니다. 게임 데이터를 쓸 수 있는 토큰이 필요하며, 코드 스캔으로 페어링하면 받습니다."
+
+#: romm/config.py
+msgid "After you play, as a new version"
+msgstr "플레이 후 새 버전으로"
 
 #: romm/config.py
 msgid "Any time"
@@ -9326,6 +9402,10 @@ msgstr "다운로드가 끝날 때마다, 문제는 항상 표시"
 #: romm/config.py
 msgid "Azahar installs them as they arrive"
 msgstr "도착하는 대로 Azahar가 설치함"
+
+#: romm/config.py
+msgid "Back up my saves to RomM"
+msgstr "내 세이브를 RomM에 백업"
 
 #. a game's Actions: fetch the player's save for this game from RomM onto this box
 #: romm/config.py rbui/screens/game.py

@@ -166,6 +166,9 @@ class SettingsScreen(Screen):
             table("ciainstall"),
             table("ps3install"),
             table("restoresaves"),
+            row("backupsaves", self._value(SETTING_ROW["backupsaves"]),
+                _("Pair again by scanning a code to turn this on") if cfg["backup_saves"] and self.app.backup_unscoped else None),
+            ("backupall", N_("Back up all saves now"), "", _("Also the ones from before this was on")),
             sec(N_("Metadata")),
             table("esimage"),
             table("esvideo"),
@@ -338,6 +341,7 @@ class SettingsScreen(Screen):
         "remote_background": lambda screen, app: app.remote_background_changed(),
         # off: what was seen is forgotten now, so turning it on again sends nothing from before
         "play_sync": lambda screen, app: app.play_sync_now() if app.cfg["play_sync"] else rommlib.play_forget(),
+        "backup_saves": lambda screen, app: app.backup_now() if app.cfg["backup_saves"] else rommlib.backup_forget(),
         "language": lambda screen, app: rommlib.set_language(app.cfg["language"]),
         "text_size": lambda screen, app: app.apply_text_size(),
         "gpu": lambda screen, app: gpu_works(),      # on again after it failed: try it again
@@ -401,10 +405,10 @@ class SettingsScreen(Screen):
         return sec and sec[0]
 
     ACTIONS = ("url", "token", "pair", "pairqr", "test", "profile", "cache", "update", "rollback", "bios", "credits", "docs", "whatsnew",
-               "fillinfo")
+               "fillinfo", "backupall")
     STEPLESS = ACTIONS + ("resetcfg",)        # rows left/right don't step through
     OPENS = ("bios", "credits", "docs", "whatsnew", "fillinfo")
-    ACTIONS = OPENS + ("pair", "pairqr", "resetcfg", "test", "profile")     # rows that do something: no "Now:" state to show
+    ACTIONS = OPENS + ("pair", "pairqr", "resetcfg", "test", "profile", "backupall")     # rows that do something: no "Now:" state to show
 
     def hints(self):
         if self.current() is None:
@@ -582,6 +586,8 @@ class SettingsScreen(Screen):
                 app.push(BiosScreen(app))
             elif key == "fillinfo" and a == "ok":
                 InfoDialog.start_all(app)
+            elif key == "backupall" and a == "ok":
+                self.backup_all()
             elif key == "cache" and a == "ok":
                 shutil.rmtree(rommlib.COVER_CACHE, ignore_errors=True)
                 app.forget_covers()
@@ -589,6 +595,23 @@ class SettingsScreen(Screen):
                 app.toast(_("Cover cache cleared"), theme.GREEN)
         else:
             super().action(a)
+
+    def backup_all(self):
+        """Back up all saves now: how many first, and what RomM makes of it."""
+        app = self.app
+        if not app.cfg["backup_saves"]:
+            app.toast(_("Turn on Back up my saves to RomM first"), theme.AMBER)
+            return
+
+        def ask(n):
+            if not n:
+                app.toast(_("Nothing to back up: RomM has this box's saves"), theme.GREEN)
+                return
+            app.modal = Confirm(app, _n("Back up {n:,} save to RomM?", "Back up {n:,} saves to RomM?", n).format(n=n),
+                                _("Each goes to your RomM as a new version; nothing there is replaced. RomM will show "
+                                  "these games as played today."),
+                                _("Back up"), lambda: app.backup_now(everything=True))
+        app.bg(lambda: rommlib.backup_waiting(app.library), ask, lambda e: app.toast(str(e), theme.RED))
 
     # switches whose converter needs a tool downloaded (Converter.tool): what they say (marked here,
     # translated where it's said)
@@ -1022,6 +1045,8 @@ SETTING_HELP = dict({s.row: s.help for s in rommlib.SETTINGS if s.row}, **{
                  "web page. It needs RomM 5.4 or newer."),
     "test": N_("Asks RomM for its platform list right now and says how many it found."),
     "arcade": N_("Where arcade games go: fbneo is forgiving about romset versions, mame needs exact sets."),
+    "backupall": N_("Sends every save this box has for its games from RomM, also those from before backups were on. "
+                    "RomM then shows these games as played today."),
     "resetcfg": N_("Puts every setting back to its default, server and token included. The old file is kept "
                    "as config.json.bad-…, so nothing is lost."),
     "profile": N_("Times every frame for 5 seconds, then notes for 5 more which parts of the app the time goes to. Go "

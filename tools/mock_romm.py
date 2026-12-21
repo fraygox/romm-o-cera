@@ -1023,7 +1023,7 @@ class Handler(BaseHTTPRequestHandler):
 
     # pairing: like RomM 5.x, a code works once (then 404). ABCD2345 is
     # there from the start; POST /mock/pair-code mints more (tests).
-    saves, saves_mode, saves_asked = [], "ok", 0      # the user's saves (POST /mock/saves), how the routes answer, calls made
+    saves, saves_mode, saves_asked, saves_sent = [], "ok", 0, 0      # the user's saves (POST /mock/saves), how the routes answer, calls made
     pair_codes = {"ABCD2345"}
     pair_seen = []                 # Authorization header (or None) per exchange call
 
@@ -1031,6 +1031,25 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.urlparse(self.path).path
         n = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(n) if n else b""
+        if path == "/api/saves":                 # a save made on the box (RomM 5.1+: a version in a slot)
+            q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).items()}
+            Handler.saves_sent += 1
+            if Handler.saves_mode in ("down", "noscope"):
+                return self._json({"detail": "no"}, 503 if Handler.saves_mode == "down" else 403)
+            part = re.match(rb'--[^\r]+\r\n.*?filename="([^"]*)".*?\r\n\r\n(.*)\r\n--[^\r]+--\r\n$', raw, re.S)
+            name, data = part.group(1).decode("utf-8"), part.group(2)
+            md5 = hashlib.md5(data).hexdigest()
+            sid = max([x["id"] for x in Handler.saves] + [0]) + 1
+            stem, ext = os.path.splitext(name)
+            save = next((x for x in Handler.saves if (str(x["rom_id"]), x["slot"], x["content_hash"]) == (q["rom_id"], q.get("slot"), md5)), None)
+            if save is None:
+                save = {"id": sid, "rom_id": int(q["rom_id"]), "user_id": 1, "file_name": "%s [%d]%s" % (stem, sid, ext),
+                        "file_extension": ext[1:], "file_size_bytes": len(data), "content_hash": md5,
+                        "emulator": q.get("emulator"), "core": q.get("core"), "slot": q.get("slot"), "missing_from_fs": False,
+                        "download_path": "/api/saves/%d/content" % sid, "data": data}
+                Handler.saves.append(save)
+            save["updated_at"] = time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime())
+            return self._json({k: v for k, v in save.items() if k != "data"})
         if path == PUSH_PATH:
             return self.push_call("POST", urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query), raw)
         if path == "/mock/collection":            # tests: what RomM's web page does to a collection
@@ -1060,7 +1079,7 @@ class Handler(BaseHTTPRequestHandler):
             b = json.loads(raw or b"{}")           # {"reset"}, {"mode": "ok" | "down" | "noscope"}, {"add": {rom_id, emulator, file_name, hex, ...}}
             if b.get("reset"):
                 del Handler.saves[:]
-                Handler.saves_mode, Handler.saves_asked = "ok", 0
+                Handler.saves_mode, Handler.saves_asked, Handler.saves_sent = "ok", 0, 0
             if b.get("mode"):
                 Handler.saves_mode = b["mode"]
             if b.get("add"):
@@ -1077,7 +1096,7 @@ class Handler(BaseHTTPRequestHandler):
                 save.update({k: v for k, v in a.items() if k in ("content_hash", "file_size_bytes", "missing_from_fs")})
                 Handler.saves.append(save)
                 return self._json({k: v for k, v in save.items() if k != "data"})
-            return self._json({"saves": len(Handler.saves), "mode": Handler.saves_mode, "asked": Handler.saves_asked})
+            return self._json({"saves": len(Handler.saves), "mode": Handler.saves_mode, "asked": Handler.saves_asked, "sent": Handler.saves_sent})
         if path == "/mock/rom-ids":                # tests: {"on": false} is a RomM older than 5.5, which ignores rom_ids
             Handler.rom_ids = bool(json.loads(raw or b"{}").get("on", True))
             return self._json({"on": Handler.rom_ids})

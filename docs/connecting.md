@@ -189,15 +189,16 @@ for.
 
 ## What the box tells RomM
 
-Besides the installs above, the box tells RomM one more thing: what you
-played on it. **Settings → RomM server → Tell RomM what I play** (on by
+Besides the installs above, the box sends RomM two more things: what you
+played on it, and [the saves you made](browsing-and-downloading.md#your-saves-backed-up-to-romm)
+(Settings → Downloads → Back up my saves to RomM turns that off). For what you
+played, **Settings → RomM server → Tell RomM what I play** (on by
 default) turns it off.
 
 - After you play a game the app downloaded, RomM gets one play session for
   it: which game, when the play ended, and how long it lasted, from what
   EmulationStation counts. RomM then shows the game as last played, and the
-  session among its play sessions. Nothing else is sent, and only to your own
-  RomM server.
+  session among its play sessions. It goes only to your own RomM server.
 - RomM itself then marks the game **Now Playing**, and a game you had marked
   Finished (or given no status) becomes Incomplete. Completed 100%, Retired
   and Never Playing are left as you set them.
@@ -216,7 +217,8 @@ default) turns it off.
   doesn't have it: Settings says so on the row, and pairing again by scanning
   a code turns it on. A typed token needs that scope too.
 
-Everything else, your library, saves and account, is only ever read.
+Everything else, your library, the saves already in RomM and your account, is
+only ever read.
 
 ## Network and certificates
 

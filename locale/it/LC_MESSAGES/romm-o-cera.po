@@ -521,6 +521,10 @@ msgstr "%s una volta estratto"
 msgid "%s to download"
 msgstr "%s da scaricare"
 
+#: rbui/app.py
+msgid "A game is running: saves are backed up once it ends"
+msgstr "Un gioco è in corso: i salvataggi verranno copiati quando finisce"
+
 #: rbui/app.py rbui/screens/downloads.py rbui/screens/home.py
 msgid "Activity"
 msgstr "Attività"
@@ -550,6 +554,10 @@ msgstr "Tutti i dischi sono già sul dispositivo"
 #: rbui/app.py rbui/modals.py rbui/screens/about.py rbui/screens/base.py rbui/screens/box.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/devicepair.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/gamebrowse.py rbui/screens/gamenight.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/platforms.py rbui/screens/reader.py rbui/screens/search.py rbui/screens/settings.py rbui/screens/space.py rbui/screens/themes.py rbui/screens/unseen.py rbui/screens/viewer.py rbui/screens/welcome.py
 msgid "Back"
 msgstr "Indietro"
+
+#: rbui/app.py
+msgid "Backing up saves needs RomM 5.1 or newer"
+msgstr "Per copiare i salvataggi serve RomM 5.1 o successivo"
 
 #: rbui/app.py
 msgid "Cancelled in RomM: %s"
@@ -675,6 +683,10 @@ msgstr "Nessun sistema Batocera per questa piattaforma"
 msgid "No Switch keys in your RomM: add your own prod.keys and title.keys to its Switch firmware (none come with the app)"
 msgstr "Nessuna chiave Switch nel tuo RomM: aggiungi i tuoi prod.keys e title.keys al suo firmware Switch (con l'app non ne arriva nessuna)"
 
+#: rbui/app.py rbui/screens/settings.py
+msgid "Nothing to back up: RomM has this box's saves"
+msgstr "Niente da copiare: RomM ha i salvataggi di questo dispositivo"
+
 #: rbui/app.py
 msgid "Nothing to download — all on this box already"
 msgstr "Niente da scaricare — è già tutto sul dispositivo"
@@ -796,8 +808,20 @@ msgid "RomM can't send games to this box: pair it again by scanning a code (or i
 msgstr "RomM non può inviare giochi a questo dispositivo: associalo di nuovo inquadrando un codice (oppure le installazioni sono disattivate in RomM)"
 
 #: rbui/app.py
+msgid "RomM couldn't be reached: the saves left are sent next time"
+msgstr "RomM non è raggiungibile: i salvataggi rimasti partiranno la prossima volta"
+
+#: rbui/app.py
+msgid "RomM doesn't let this box back up saves yet: pair again in Settings"
+msgstr "RomM non permette ancora a questo dispositivo di copiare i salvataggi: associalo di nuovo nelle Impostazioni"
+
+#: rbui/app.py
 msgid "RomM no longer knows this box: pair it again by scanning a code"
 msgstr "RomM non riconosce più questo dispositivo: associalo di nuovo inquadrando un codice"
+
+#: rbui/app.py
+msgid "Saves are being backed up already"
+msgstr "I salvataggi sono già in copia"
 
 #: rbui/app.py
 msgid "Saves to roms/%(folder)s; %(free)s free afterwards."
@@ -1000,6 +1024,18 @@ msgstr[1] "{n:,} download ancora in corso sono in pausa e riprendono alla prossi
 #: rbui/app.py
 msgid "{n:,} in queue, {speed}/s"
 msgstr "{n:,} in coda, {speed}/s"
+
+#: rbui/app.py
+msgid "{n:,} save backed up to RomM"
+msgid_plural "{n:,} saves backed up to RomM"
+msgstr[0] "{n:,} salvataggio copiato su RomM"
+msgstr[1] "{n:,} salvataggi copiati su RomM"
+
+#: rbui/app.py
+msgid "{n:,} save wasn't taken: RomM doesn't have its game any more, or refused it"
+msgid_plural "{n:,} saves weren't taken: RomM doesn't have their games any more, or refused them"
+msgstr[0] "{n:,} salvataggio non è stato accettato: RomM non ha più il suo gioco o l'ha rifiutato"
+msgstr[1] "{n:,} salvataggi non sono stati accettati: RomM non ha più i loro giochi o li ha rifiutati"
 
 #. continues "Removes game.cue from roms/psx": the box art, video and manual files that go with the game
 #: rbui/modals.py
@@ -5107,6 +5143,11 @@ msgstr "{points} punti su {all}"
 msgid "{points} of {all} points, {hard} in hardcore"
 msgstr "{points} punti su {all}, {hard} in hardcore"
 
+#. a game's facts, after "2 in RomM": when this box's own save was last sent there; {date} as "3 Oct 2026"
+#: rbui/screens/game.py
+msgid "{saves} · backed up {date}"
+msgstr "{saves} · copiato il {date}"
+
 #. a game's facts, after "2 in RomM": the box has no save for this game
 #: rbui/screens/game.py
 msgid "{saves} · none here"
@@ -6874,6 +6915,10 @@ msgid "All themes"
 msgstr "Tutti i temi"
 
 #: rbui/screens/settings.py
+msgid "Also the ones from before this was on"
+msgstr "Anche quelli di prima dell'attivazione"
+
+#: rbui/screens/settings.py
 msgid "Alt+F4 exits"
 msgstr "Alt+F4 esce"
 
@@ -6908,6 +6953,20 @@ msgstr "Auto (%s)"
 #: rbui/screens/settings.py
 msgid "BIOS check, documentation, credits, reset"
 msgstr "Controllo BIOS, documentazione, crediti, ripristino"
+
+#: rbui/screens/settings.py
+msgid "Back up"
+msgstr "Copia"
+
+#: rbui/screens/settings.py
+msgid "Back up all saves now"
+msgstr "Copia ora tutti i salvataggi"
+
+#: rbui/screens/settings.py
+msgid "Back up {n:,} save to RomM?"
+msgid_plural "Back up {n:,} saves to RomM?"
+msgstr[0] "Copiare {n:,} salvataggio su RomM?"
+msgstr[1] "Copiare {n:,} salvataggi su RomM?"
 
 #: rbui/screens/settings.py
 msgid "Box art"
@@ -7058,6 +7117,10 @@ msgstr "Download…"
 #: rbui/screens/settings.py
 msgid "Downloads and checks it, then restarts %(app)s to install it. Downloads pause and carry on after; a disc being compressed starts over. v%(version)s is kept so you can go back."
 msgstr "Lo scarica e verifica, poi riavvia %(app)s per installarlo. I download si fermano e ripartono dopo; un disco in compressione ricomincia da capo. La v%(version)s viene conservata per poter tornare indietro."
+
+#: rbui/screens/settings.py
+msgid "Each goes to your RomM as a new version; nothing there is replaced. RomM will show these games as played today."
+msgstr "Ognuno va nel tuo RomM come nuova versione; lì non viene sostituito nulla. RomM mostrerà questi giochi come giocati oggi."
 
 #: rbui/screens/settings.py
 msgid "East (right)"
@@ -7268,6 +7331,10 @@ msgid "Screenshot"
 msgstr "Screenshot"
 
 #: rbui/screens/settings.py
+msgid "Sends every save this box has for its games from RomM, also those from before backups were on. RomM then shows these games as played today."
+msgstr "Invia tutti i salvataggi che questo dispositivo ha dei suoi giochi di RomM, anche quelli di prima dell'attivazione. RomM mostra poi questi giochi come giocati oggi."
+
+#: rbui/screens/settings.py
 msgid "Set"
 msgstr "Impostato"
 
@@ -7351,6 +7418,10 @@ msgstr "Le note di rilascio di questa versione da GitHub: cosa è cambiato, si l
 #: rbui/screens/settings.py
 msgid "Times every frame for 5 seconds, then notes for 5 more which parts of the app the time goes to. Go to what's slow and use it meanwhile. The file goes to the profiles folder beside config.json: it holds times and the app's own function names, nothing about your server or games."
 msgstr "Misura ogni fotogramma per 5 secondi, poi annota per altri 5 a quali parti dell'app va il tempo. Vai a ciò che è lento e usalo nel frattempo. Il file va nella cartella dei profili accanto a config.json: contiene tempi e nomi di funzioni dell'app, niente del tuo server o dei tuoi giochi."
+
+#: rbui/screens/settings.py
+msgid "Turn on Back up my saves to RomM first"
+msgstr "Attiva prima Copia i miei salvataggi su RomM"
 
 #: rbui/screens/settings.py
 msgid "Type the code from RomM's Pair button"
@@ -9563,8 +9634,16 @@ msgid "API token"
 msgstr "Token API"
 
 #: romm/config.py
+msgid "After you play a game this app downloaded, its save goes to your RomM as a new version; nothing there is replaced. For the systems Bring my save from RomM covers. Save states aren't sent. It needs a token that may write saves: pairing by scanning a code gives one."
+msgstr "Dopo che giochi a un gioco scaricato da questa app, il suo salvataggio va nel tuo RomM come nuova versione; lì non viene sostituito nulla. Per i sistemi coperti da Porta il mio salvataggio da RomM. Gli stati salvati non vengono inviati. Serve un token che possa scrivere salvataggi: l'associazione con la scansione di un codice ne dà uno."
+
+#: romm/config.py
 msgid "After you play a game this app downloaded, the box tells your RomM which game, when and for how long: RomM's last played and play sessions show it. Nothing else is sent, and only to your own RomM. It needs a token that may write game data: pairing by scanning a code gives one."
 msgstr "Dopo che giochi a un gioco scaricato da questa app, il dispositivo dice al tuo RomM quale gioco, quando e per quanto tempo: l'ultimo avvio e le sessioni di gioco in RomM lo mostrano. Non viene inviato altro, e solo al tuo RomM. Serve un token che possa scrivere dati di gioco: l'associazione tramite codice ne dà uno."
+
+#: romm/config.py
+msgid "After you play, as a new version"
+msgstr "Dopo aver giocato, come nuova versione"
 
 #: romm/config.py
 msgid "Any time"
@@ -9577,6 +9656,10 @@ msgstr "A download finito; i problemi si mostrano sempre"
 #: romm/config.py
 msgid "Azahar installs them as they arrive"
 msgstr "Azahar li installa man mano che arrivano"
+
+#: romm/config.py
+msgid "Back up my saves to RomM"
+msgstr "Copia i miei salvataggi su RomM"
 
 #. a game's Actions: fetch the player's save for this game from RomM onto this box
 #: romm/config.py rbui/screens/game.py

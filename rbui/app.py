@@ -206,6 +206,7 @@ class App:
         self.track_retry = 0.0        # when those are tried again by themselves (time.monotonic)
         self.listener = None          # (conn_gen, rommlib.Push): the listener for games sent from RomM, when that's on
         self.play_busy = False        # a look at what was played here (play_sync_now) is under way
+        self.backup_unscoped = False  # RomM doesn't let this token write saves (Back up my saves to RomM)
         self.play_unscoped = False    # RomM doesn't let this token write game data: Settings says to pair again
         self.recs = None              # Recommended for you: [(rom, why, seed name)], [] when RomM has none (Home asks once)
         self.conn_gen = 0             # bumped on every reconnect: per-server data from before it is dropped
@@ -1044,7 +1045,8 @@ class App:
         """Tell RomM what was played on the box since the last look, off the UI thread: at each
         connect, and when the setting is switched (off: what was seen is forgotten). Quiet: what
         couldn't be sent waits for the next look, and only a token RomM won't let write game data
-        shows, in Settings."""
+        shows, in Settings. The saves made here follow it (backup_now): RomM takes no play from
+        before a save it was sent."""
         if self.headless or self.play_busy:
             return
         cfg, api, gen = dict(self.cfg), self.api, self.conn_gen
@@ -1054,11 +1056,49 @@ class App:
             self.play_busy = False
             if gen == self.conn_gen and res[0] != "playing":
                 self.play_unscoped = res[0] == "unscoped"
+            self.backup_now()
 
         def failed(e):
             self.play_busy = False
             rommlib.log("plays: %s" % e)
+            self.backup_now()
         self.bg(lambda: rommlib.play_sync_round(cfg, api, self.library), done, failed)
+
+    def backup_now(self, everything=False):
+        """Send RomM the saves that changed here (romm/savebackup.py), off the UI thread. Quiet, but
+        for a token RomM won't take saves from, said once, and what everything (asked for) did."""
+        if self.headless:
+            return
+        cfg, api, gen = dict(self.cfg), self.api, self.conn_gen
+
+        def look():
+            what, n = rommlib.backup_round(cfg, api, self.library, everything)
+            tell = what == "unscoped" and rommlib.backup_tell(rommlib.config_value(cfg, "token"))
+            return what, n, tell, rommlib.backup_waiting(self.library) if everything and what == "ok" else 0
+
+        def done(res):
+            what, n, tell, left = res
+            if gen != self.conn_gen:
+                return
+            if what not in ("playing", "busy"):
+                self.backup_unscoped = what == "unscoped"
+            if tell or (everything and what == "unscoped"):
+                self.toast(_("RomM doesn't let this box back up saves yet: pair again in Settings"), theme.AMBER)
+            elif left:
+                self.toast(_n("{n:,} save wasn't taken: RomM doesn't have its game any more, or refused it",
+                              "{n:,} saves weren't taken: RomM doesn't have their games any more, or refused them",
+                              left).format(n=left), theme.AMBER)
+            elif everything:
+                self.toast({
+                    "ok": _n("{n:,} save backed up to RomM", "{n:,} saves backed up to RomM", n).format(n=n) if n else
+                          _("Nothing to back up: RomM has this box's saves"),
+                    "old": _("Backing up saves needs RomM 5.1 or newer"),
+                    "playing": _("A game is running: saves are backed up once it ends"),
+                    "busy": _("Saves are being backed up already"),
+                }.get(what, _("RomM couldn't be reached: the saves left are sent next time")),
+                    theme.GREEN if what == "ok" else theme.AMBER)
+        self.bg(look, done,
+                lambda e: rommlib.log("backup: %s" % e))
 
     def push_sync(self, want):
         """Listen to RomM for games sent to this box (Hear from RomM at once) while want, on the

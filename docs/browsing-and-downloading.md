@@ -850,6 +850,45 @@ emulator than the box plays it with, the box plays the system another way or
 keeps saves elsewhere, RomM lists no checksum for the save, or the box already
 has a save for it.
 
+### Your saves, backed up to RomM
+
+After you play a game the app downloaded, its save goes to your RomM as a new
+version. It covers the systems and emulators [Your save from
+RomM](#your-save-from-romm) does, by the same rules, so what is backed up can
+come back to this box or another one.
+
+- Each box has a slot of its own in RomM ("Batocera" and six characters). The
+  saves RomM's web player or another device made are not touched, and nothing
+  in RomM is replaced. RomM itself keeps the newest 50 versions in a slot,
+  unless its owner set another number.
+- The box's own save is only read.
+- Only saves that change after this was turned on are sent. A save left from
+  a copy of the game you had before isn't, until you play. **Settings →
+  Downloads → Back up all saves now** sends the ones from before too, after
+  saying how many.
+- RomM takes a save it receives for a play: it shows the game as last played
+  at that moment. After **Back up all saves now**, all of those games show as
+  played today.
+- Saves are sent when the app connects. With **Receive games with the app
+  closed** on, the helper also sends them a few minutes after a game ends.
+  Nothing is sent while a game is being played, and what couldn't be sent
+  goes the next time.
+- Save states, blank saves, and games of several discs under one playlist are
+  not sent. A game played with a patch shares the game's save, so that save is
+  the one sent.
+- A save goes only to the game it belongs to: when RomM no longer has a game
+  of that file name, it stays on the box, and **Back up all saves now** says
+  how many did. After a move to another address, what wasn't sent yet still is.
+- It needs RomM 5.1 or newer and a token with the `assets.write` scope, which
+  pairing by scanning a code asks for. A box paired before this version
+  doesn't have it: the app says so once, the row in Settings says so too, and
+  pairing again by scanning a code turns it on. Saves that changed in the
+  meantime are sent then.
+
+The game's page says when: **Saves** among About's facts reads "3 in RomM ·
+backed up 3 Oct 2026". **Back up my saves to RomM** under Settings → Downloads
+turns it off.
+
 ### Switch updates and DLC
 
 RomM keeps a Switch game's update and DLC in `update/` and `dlc/` folders

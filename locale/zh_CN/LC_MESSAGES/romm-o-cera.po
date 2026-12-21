@@ -510,6 +510,10 @@ msgstr "解包后 %s"
 msgid "%s to download"
 msgstr "需下载 %s"
 
+#: rbui/app.py
+msgid "A game is running: saves are backed up once it ends"
+msgstr "游戏正在运行：结束后会备份存档"
+
 #: rbui/app.py rbui/screens/downloads.py rbui/screens/home.py
 msgid "Activity"
 msgstr "任务"
@@ -538,6 +542,10 @@ msgstr "所有光盘都已在本机上"
 #: rbui/app.py rbui/modals.py rbui/screens/about.py rbui/screens/base.py rbui/screens/box.py rbui/screens/collection.py rbui/screens/compress.py rbui/screens/devicepair.py rbui/screens/downloads.py rbui/screens/game.py rbui/screens/gamebrowse.py rbui/screens/gamenight.py rbui/screens/installed.py rbui/screens/jukebox.py rbui/screens/music.py rbui/screens/platforms.py rbui/screens/reader.py rbui/screens/search.py rbui/screens/settings.py rbui/screens/space.py rbui/screens/themes.py rbui/screens/unseen.py rbui/screens/viewer.py rbui/screens/welcome.py
 msgid "Back"
 msgstr "返回"
+
+#: rbui/app.py
+msgid "Backing up saves needs RomM 5.1 or newer"
+msgstr "备份存档需要 RomM 5.1 或更新版本"
 
 #: rbui/app.py
 msgid "Cancelled in RomM: %s"
@@ -663,6 +671,10 @@ msgstr "此平台没有对应的 Batocera 系统"
 msgid "No Switch keys in your RomM: add your own prod.keys and title.keys to its Switch firmware (none come with the app)"
 msgstr "你的 RomM 里没有 Switch 密钥：请把你自己的 prod.keys 和 title.keys 添加到其 Switch 固件中（应用不附带）"
 
+#: rbui/app.py rbui/screens/settings.py
+msgid "Nothing to back up: RomM has this box's saves"
+msgstr "没有要备份的：RomM 已有本机的存档"
+
 #: rbui/app.py
 msgid "Nothing to download — all on this box already"
 msgstr "没有可下载的内容 — 全都已在本机上"
@@ -776,8 +788,20 @@ msgid "RomM can't send games to this box: pair it again by scanning a code (or i
 msgstr "RomM 无法向本机发送游戏：请重新扫码配对（或 RomM 里已关闭安装）"
 
 #: rbui/app.py
+msgid "RomM couldn't be reached: the saves left are sent next time"
+msgstr "无法连接 RomM：剩下的存档下次再发送"
+
+#: rbui/app.py
+msgid "RomM doesn't let this box back up saves yet: pair again in Settings"
+msgstr "RomM 还不允许本机备份存档：请在设置中重新配对"
+
+#: rbui/app.py
 msgid "RomM no longer knows this box: pair it again by scanning a code"
 msgstr "RomM 已不认识本机：请重新扫码配对"
+
+#: rbui/app.py
+msgid "Saves are being backed up already"
+msgstr "已经在备份存档"
 
 #: rbui/app.py
 msgid "Saves to roms/%(folder)s; %(free)s free afterwards."
@@ -972,6 +996,16 @@ msgstr[0] "仍有 {n:,} 个下载在运行，已暂停，下次打开 {app} 时�
 #: rbui/app.py
 msgid "{n:,} in queue, {speed}/s"
 msgstr "队列中 {n:,} 个，{speed}/s"
+
+#: rbui/app.py
+msgid "{n:,} save backed up to RomM"
+msgid_plural "{n:,} saves backed up to RomM"
+msgstr[0] "已将 {n:,} 个存档备份到 RomM"
+
+#: rbui/app.py
+msgid "{n:,} save wasn't taken: RomM doesn't have its game any more, or refused it"
+msgid_plural "{n:,} saves weren't taken: RomM doesn't have their games any more, or refused them"
+msgstr[0] "{n:,} 个存档未被接收：RomM 已没有对应的游戏，或拒绝了存档"
 
 #. continues "Removes game.cue from roms/psx": the box art, video and manual files that go with the game
 #: rbui/modals.py
@@ -4935,6 +4969,11 @@ msgstr "{points}/{all} 分"
 msgid "{points} of {all} points, {hard} in hardcore"
 msgstr "{points}/{all} 分，其中硬核 {hard} 分"
 
+#. a game's facts, after "2 in RomM": when this box's own save was last sent there; {date} as "3 Oct 2026"
+#: rbui/screens/game.py
+msgid "{saves} · backed up {date}"
+msgstr "{saves} · 备份于 {date}"
+
 #. a game's facts, after "2 in RomM": the box has no save for this game
 #: rbui/screens/game.py
 msgid "{saves} · none here"
@@ -6664,6 +6703,10 @@ msgid "All themes"
 msgstr "全部主题"
 
 #: rbui/screens/settings.py
+msgid "Also the ones from before this was on"
+msgstr "也包括开启之前的存档"
+
+#: rbui/screens/settings.py
 msgid "Alt+F4 exits"
 msgstr "Alt+F4 退出"
 
@@ -6698,6 +6741,19 @@ msgstr "自动（%s）"
 #: rbui/screens/settings.py
 msgid "BIOS check, documentation, credits, reset"
 msgstr "BIOS 检查、文档、致谢、重置"
+
+#: rbui/screens/settings.py
+msgid "Back up"
+msgstr "备份"
+
+#: rbui/screens/settings.py
+msgid "Back up all saves now"
+msgstr "立即备份所有存档"
+
+#: rbui/screens/settings.py
+msgid "Back up {n:,} save to RomM?"
+msgid_plural "Back up {n:,} saves to RomM?"
+msgstr[0] "将 {n:,} 个存档备份到 RomM？"
 
 #: rbui/screens/settings.py
 msgid "Box art"
@@ -6847,6 +6903,10 @@ msgstr "下载中…"
 #: rbui/screens/settings.py
 msgid "Downloads and checks it, then restarts %(app)s to install it. Downloads pause and carry on after; a disc being compressed starts over. v%(version)s is kept so you can go back."
 msgstr "下载并校验，然后重启 %(app)s 来安装。下载会暂停，之后继续；正在压缩的光盘会重新开始。v%(version)s 会保留，方便你回退。"
+
+#: rbui/screens/settings.py
+msgid "Each goes to your RomM as a new version; nothing there is replaced. RomM will show these games as played today."
+msgstr "每个存档都会作为新版本存入你的 RomM，那里的内容不会被替换。RomM 会显示这些游戏今天玩过。"
 
 #: rbui/screens/settings.py
 msgid "East (right)"
@@ -7057,6 +7117,10 @@ msgid "Screenshot"
 msgstr "截图"
 
 #: rbui/screens/settings.py
+msgid "Sends every save this box has for its games from RomM, also those from before backups were on. RomM then shows these games as played today."
+msgstr "发送本机上来自 RomM 的游戏的所有存档，也包括开启备份之前的。之后 RomM 会显示这些游戏今天玩过。"
+
+#: rbui/screens/settings.py
 msgid "Set"
 msgstr "已设置"
 
@@ -7140,6 +7204,10 @@ msgstr "GitHub 上此版本的发行说明：改了什么，一分钟读完。"
 #: rbui/screens/settings.py
 msgid "Times every frame for 5 seconds, then notes for 5 more which parts of the app the time goes to. Go to what's slow and use it meanwhile. The file goes to the profiles folder beside config.json: it holds times and the app's own function names, nothing about your server or games."
 msgstr "先逐帧计时 5 秒，再用 5 秒记录时间花在应用的哪些部分。期间请到卡顿的地方操作一下。文件会存到 config.json 旁边的 profiles 文件夹：里面只有时间和应用自己的函数名，不含你的服务器或游戏的任何信息。"
+
+#: rbui/screens/settings.py
+msgid "Turn on Back up my saves to RomM first"
+msgstr "请先开启“将我的存档备份到 RomM”"
 
 #: rbui/screens/settings.py
 msgid "Type the code from RomM's Pair button"
@@ -9312,8 +9380,16 @@ msgid "API token"
 msgstr "API 令牌"
 
 #: romm/config.py
+msgid "After you play a game this app downloaded, its save goes to your RomM as a new version; nothing there is replaced. For the systems Bring my save from RomM covers. Save states aren't sent. It needs a token that may write saves: pairing by scanning a code gives one."
+msgstr "玩过本应用下载的游戏后，其存档会作为新版本存入你的 RomM，那里的内容不会被替换。适用于“从 RomM 取回我的存档”支持的系统。不发送即时存档。需要可写入存档的令牌：扫码配对即可获得。"
+
+#: romm/config.py
 msgid "After you play a game this app downloaded, the box tells your RomM which game, when and for how long: RomM's last played and play sessions show it. Nothing else is sent, and only to your own RomM. It needs a token that may write game data: pairing by scanning a code gives one."
 msgstr "玩过本应用下载的游戏后，本机会告诉你的 RomM 是哪个游戏、何时玩的、玩了多久：RomM 的上次游玩和游玩记录会显示出来。不会发送其他内容，也只发给你自己的 RomM。这需要可写入游戏数据的令牌：扫码配对会获得这样的令牌。"
+
+#: romm/config.py
+msgid "After you play, as a new version"
+msgstr "玩过之后，作为新版本"
 
 #: romm/config.py
 msgid "Any time"
@@ -9326,6 +9402,10 @@ msgstr "下载完成时提示；问题始终显示"
 #: romm/config.py
 msgid "Azahar installs them as they arrive"
 msgstr "Azahar 会在文件到达时安装"
+
+#: romm/config.py
+msgid "Back up my saves to RomM"
+msgstr "将我的存档备份到 RomM"
 
 #. a game's Actions: fetch the player's save for this game from RomM onto this box
 #: romm/config.py rbui/screens/game.py
