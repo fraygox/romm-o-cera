@@ -313,6 +313,40 @@ def test_a_game_whose_queue_could_not_be_saved_is_not_noted_as_seen(app, rb, mon
     assert len(app.downloader.jobs) == 1                             # (queued once)
 
 
+def test_a_collection_stopped_while_that_could_not_be_saved_is_stopped_by_the_next_save(app, rb, monkeypatch):
+    """Each save says only its own change. The stop that couldn't be saved (a full disk) was never said
+    again: the file kept the collection, and a background downloader went on fetching what was added."""
+    scr = collections(app, rb)
+    one = find(scr, lambda it: it["param"] == "collection_id" and it["count"] >= 3)
+    two = find(scr, lambda it: it["param"] == "collection_id" and it["id"] != one["id"])
+    key = rommlib.tracked_key("collection_id", one["id"])
+    app.keep_collection(one)
+    real = rommlib.tracked_save
+
+    def full(records):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(rommlib._tracked, "tracked_save", full)
+    app.keep_collection(one, False)
+    assert app.kept(one) is None and key in rommlib.tracked_load()   # stopped here, said so, not on disk
+    assert any("Couldn't save that" in s for s in app.said)
+    app.track_tick(now=0.0)                                          # (not tried again at every frame)
+    assert key in rommlib.tracked_load() and len(app.track_unsaved) == 1
+    monkeypatch.setattr(rommlib._tracked, "tracked_save", real)
+    app.keep_collection(two)                                         # another change, saved: the stop goes with it
+    assert set(rommlib.tracked_load()) == {rommlib.tracked_key("collection_id", two["id"])} and not app.track_unsaved
+    # with no other change: by itself a little later, and as the app exits
+    monkeypatch.setattr(rommlib._tracked, "tracked_save", full)
+    app.keep_collection(two, False)
+    monkeypatch.setattr(rommlib._tracked, "tracked_save", real)
+    app.track_tick(now=app.track_retry + 1)
+    assert rommlib.tracked_load() == {} and not app.track_unsaved
+    app.keep_collection(one)
+    monkeypatch.setattr(rommlib._tracked, "tracked_save", full)
+    app.keep_collection(one, False)
+    monkeypatch.setattr(rommlib._tracked, "tracked_save", real)
+    assert app.track_unsaved_save() and rommlib.tracked_load() == {}
+
+
 def test_what_a_background_downloader_noted_is_not_undone_by_the_apps_older_copy(app, rb):
     """Both write the kept collections' file. The app read it before the downloader noted a game it
     queued: saving another change, or its own round, keeps that note; taking the queue over reads it."""

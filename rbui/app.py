@@ -202,6 +202,8 @@ class App:
         self.track_busy = 0.0         # when the round looking at them began; 0: none
         self.track_at = 0.0           # when the next one is due (time.monotonic)
         self.track_gen = None         # the conn_gen track_at was set for
+        self.track_unsaved = []       # changes to what's kept that couldn't be saved: saved with the next (track_save)
+        self.track_retry = 0.0        # when those are tried again by themselves (time.monotonic)
         self.listener = None          # (conn_gen, rommlib.Push): the listener for games sent from RomM, when that's on
         self.play_busy = False        # a look at what was played here (play_sync_now) is under way
         self.play_unscoped = False    # RomM doesn't let this token write game data: Settings says to pair again
@@ -816,12 +818,31 @@ class App:
 
     def track_save(self, change, failed):
         """Change what's kept, in the file as it is now (tracked_update: a background downloader may have
-        noted games as seen since this app read it) and here. failed(OSError): it couldn't be saved."""
+        noted games as seen since this app read it) and here. failed(OSError): it couldn't be saved.
+        A change that couldn't be saved is kept and saved with the next one, in order, and tried by
+        itself every so often (track_tick) and as the app exits: each save says only its own change, so
+        a collection the player stopped keeping while the disk was full would stay kept in the file, and
+        a background downloader would go on fetching what's added to it."""
         change(self.tracked)                    # (here whether or not it can be saved, as ever)
+        todo = self.track_unsaved + [change]
+
+        def all_(records):
+            for one in todo:
+                one(records)
         try:
-            self.track_adopt(rommlib.tracked_update(change))
+            records = rommlib.tracked_update(all_)
         except OSError as e:
+            self.track_unsaved, self.track_retry = todo, time.monotonic() + rommlib.REMOTE_EVERY
             failed(e)
+            return
+        self.track_unsaved = []
+        self.track_adopt(records)
+
+    def track_unsaved_save(self):
+        """Try again the changes to what's kept that couldn't be saved. True when none is left."""
+        if self.track_unsaved:
+            self.track_save(lambda records: None, lambda e: rommlib.log("kept collections: still not saved: %s" % e))
+        return not self.track_unsaved
 
     def track_adopt(self, records):
         """Take the kept collections' records as the file has them (a background downloader's notes of the
@@ -833,9 +854,11 @@ class App:
         """Every TRACK_EVERY seconds while connected: look at the collections kept on this box
         and queue the games added to them in RomM since the last look. One round at a time; the
         network and the queueing run off the UI thread."""
+        now = time.monotonic() if now is None else now
+        if self.track_unsaved and now >= self.track_retry:
+            self.track_unsaved_save()
         if not self.tracked or self.status != "Online":
             return
-        now = time.monotonic() if now is None else now
         gen, api = self.conn_gen, self.api
         server = api.base
         if self.track_gen != gen:
@@ -2205,6 +2228,7 @@ class App:
             except Exception as e:                # noqa: BLE001  (never in the way of quitting)
                 rommlib.log("exit: %s not kept: %r" % (s.__class__.__name__, e))
         rommlib.stop_running_checks()             # a Check games tool (chdman, dolphin-tool…) must not outlive the app
+        self.track_unsaved_save()                 # (a collection no longer kept: on disk before a background downloader reads it)
         self.music_stop.set()                     # a menu-music sync ends after the track it's on; the next start goes on
         self.player.stop()
         pending = 0 if self.downloader.hold else self.downloader.pending_count()
