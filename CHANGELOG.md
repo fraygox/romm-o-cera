@@ -3,6 +3,18 @@
 Every stable release. Nightly builds: the commits on main since the last one.
 Releases up to v0.8.0: [GitHub Releases](https://github.com/fraygox/romm-o-cera/releases).
 
+## v0.22.1 (2026-12-21)
+
+Updates restart the app in place, and a black screen left as the app closes is repaired
+
+### Fixes
+- **fix:** After an update, or going back to the previous version, the app starts again as the new version by itself, without handing the screen back to EmulationStation. On some boxes that hand-back could leave a black screen.
+- **fix:** When EmulationStation loses its window as the app closes (seen on Batocera 44 with an NVIDIA card), the black screen it left is repaired: EmulationStation is restarted, and a game started with Play now, or the app after an update, still opens. The app watches for this for half a minute after it closes, and never restarts EmulationStation while a game is running, or while it is scraping, installing content or updating Batocera. Downloads carry on through it.
+
+### Good to know
+- The version you update from does the restarting. Updating to v0.22.1 from v0.22.0 or older still goes through EmulationStation, so a black screen is still possible this once: restarting EmulationStation or the box brings it back, and the update itself is already installed. Updates from v0.22.1 on restart the new way.
+- Both fixes were run on a Batocera 44 virtual machine. The black screen itself couldn't be reproduced there, so if you still get one after updating from v0.22.1 or closing it, please open an issue with your `romm-browser.log`.
+
 ## v0.22.0 (2026-12-21)
 
 One entry per game across regions, saves and patches from RomM, a walkthrough reader, and kept collections that update with the app closed
