@@ -725,11 +725,16 @@ It is careful on purpose:
 - It only writes where the game has nothing: with a save or a save state
   already on the box (in `saves/<system>`, or beside the game), it does
   nothing. It never replaces, renames or moves a file.
-- Only for NES, SNES, Game Boy, Game Boy Color, Game Boy Advance, Mega Drive
-  and PlayStation games, the systems where the file RomM holds is exactly the
-  file Batocera's emulator reads: a battery save (`.srm`) made by the same core
-  (FCEUmm, Snes9x, Gambatte, mGBA, Genesis Plus GX, PCSX ReARMed). It lands as
-  `saves/<system>/<the game file's name>.srm`.
+- Only for NES, SNES, Game Boy, Game Boy Color, Game Boy Advance, Mega Drive,
+  PlayStation and Nintendo DS games, the systems where the file RomM holds is
+  exactly the file Batocera's emulator reads: a battery save (`.srm`) made by
+  the same core (FCEUmm, Snes9x, Gambatte, mGBA, Genesis Plus GX, PCSX
+  ReARMed). It lands as `saves/<system>/<the game file's name>.srm`.
+- A Nintendo DS save is the `.sav` melonDS keeps (`saves/nds/<the game
+  file's name>.sav`), and only a save RomM lists as a `.sav` from melonDS
+  comes. One RomM lists as a `.srm`, as its web player names every save, stays
+  in RomM: the box's melonDS doesn't read a `.srm`, and the app renames
+  nothing.
 - A PlayStation game's `.srm` is its own memory card (card 1, one a game, as
   PCSX ReARMed keeps it). It is named after the playlist when the game starts
   from a `.m3u`. The second card, which every PlayStation game shares

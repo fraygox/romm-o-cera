@@ -16,15 +16,17 @@ loaded and wrote back:
                                      131072-byte card ("MC"); named after the playlist when a
                                      .m3u is what starts. (Card 2, saves/psx/pcsx-card2.mcd, is
                                      one card for every game: never touched.)
+  nds         melonds                saves/nds/....sav: the cartridge's save as it is, written by
+                                     the core itself (a .srm beside it is not read)
 
 (RetroArch names it after the file it's given, a .zip included, with savefile_directory
 /userdata/saves/<system> and no sorting into folders.) Left out on purpose: N64 (Batocera starts
 the standalone mupen64plus, whose .eep/.sra/.mpk/.fla files aren't the .srm a libretro core
-writes), Nintendo DS (not checked on a box), RomM's memory cards (/api/memory-cards: one zipped
-PCSX2 or Dolphin folder card a user and emulator for RomM's own streaming, every game's saves in
-it, where Batocera's PCSX2 keeps a card file), a disc of a set the app joined under one playlist
-(RomM keeps a save a disc, the box one card for the set), and every save RomM would have to
-convert.
+writes), RomM's memory cards (/api/memory-cards: one zipped PCSX2 or Dolphin folder card a user
+and emulator for RomM's own streaming, every game's saves in it, where Batocera's PCSX2 keeps a
+card file), a disc of a set the app joined under one playlist (RomM keeps a save a disc, the
+box one card for the set), and every save RomM would have to convert or rename: a DS save RomM
+lists as a .srm stays there.
 
 The rules: it only ever writes a file where the game has no save or state at all (never over,
 never beside one), only when the box starts the system with that core (Batocera's own defaults
@@ -54,9 +56,10 @@ SAVE_SYSTEMS = {
     "gba": ("libretro", "mgba", ("mgba",)),
     "megadrive": ("libretro", "genesisplusgx", ("genesis_plus_gx", "genesisplusgx")),
     "psx": ("libretro", "pcsx_rearmed", ("pcsx_rearmed",)),
+    "nds": ("libretro", "melonds", ("melonds",)),
 }
-SAVE_EXTS = {}                    # the file the core reads where it isn't RetroArch's .srm
-SAVE_LIMITS = {}                 # a system whose saves go past SAVE_MAX
+SAVE_EXTS = {"nds": ".sav"}        # the file the core reads where it isn't RetroArch's .srm
+SAVE_LIMITS = {"nds": 8 << 20}     # a system whose saves go past SAVE_MAX
 PSX_CARD = 131072                  # a PlayStation memory card, whole: the only size pcsx_rearmed's .srm has
 # systems whose game is several files: the one EmulationStation starts names the save (a
 # playlist before a disc image)

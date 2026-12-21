@@ -140,7 +140,7 @@ def test_turned_off_nothing_is_asked_or_written(box):
 
 def test_a_system_off_the_list_is_left_alone(box):
     box.add(emulator="mupen64plus_next")
-    for system in ("n64", "ps2", "nds", "dreamcast"):
+    for system in ("n64", "ps2", "gamecube", "dreamcast"):
         assert system not in rommlib.SAVE_SYSTEMS and box.restore(system=system) is None
     assert box.asked() == 0 and not os.path.exists(os.path.join(rommlib.SAVES_ROOT, "n64"))
 
@@ -219,7 +219,8 @@ def test_writing_never_replaces_a_file_even_without_hard_links(isolated, monkeyp
 
 
 def test_every_listed_system_names_its_core(isolated):
-    assert set(rommlib.SAVE_SYSTEMS) == {"nes", "snes", "gb", "gbc", "gba", "megadrive", "psx"}
+    assert set(rommlib.SAVE_SYSTEMS) == {"nes", "snes", "gb", "gbc", "gba", "megadrive", "psx", "nds"}
+    assert rommlib.SAVE_EXTS == {"nds": ".sav"}
     for emulator, core, names in rommlib.SAVE_SYSTEMS.values():
         assert emulator == "libretro" and core and names and all(n == n.lower() for n in names)
 
@@ -347,6 +348,23 @@ def test_a_core_option_that_moves_the_card_stops_it(disc):
     os.makedirs(os.path.join(rommlib.USERDATA, "system"))
     open(os.path.join(rommlib.USERDATA, "system", "batocera.conf"), "w").write("psx.retroarchcore.pcsx_rearmed_memcard1=shared\n")
     assert rommlib.bring_save(disc.api, disc.lib, disc.rom, "psx", [disc.folder]) == (None, rommlib.OTHER_BOX)
+
+
+# ---- Nintendo DS: melonDS reads the cartridge's save as <game>.sav, and no .srm
+
+def test_a_ds_save_lands_as_the_sav_melonds_reads_and_a_srm_stays_in_romm(disc):
+    game = os.path.join(rommlib.ROMS_ROOT, "nds", "Lorem Cart (World).nds")
+    os.makedirs(os.path.dirname(game))
+    open(game, "wb").write(b"cart")
+    rom = dict(disc.cart, fs_name="Lorem Cart (World).nds", fs_name_no_ext="Lorem Cart (World)")
+    sav = os.path.join(rommlib.SAVES_ROOT, "nds", "Lorem Cart (World).sav")
+    disc.add(emulator="melonds", file_name="Lorem Cart (World).srm", data=b"\x01" * 8192)       # (RomM's web player names it so)
+    disc.add(emulator="desmume2015", file_name="Lorem Cart (World).sav", data=b"\x02" * 8192)
+    assert rommlib.bring_save(disc.api, disc.lib, rom, "nds", [game]) == (None, rommlib.OTHER_SAVE)
+    big = b"\x03" * (rommlib.SAVE_MAX + 4096)                  # a flash save past the battery saves' cap
+    disc.add(emulator="melonds", file_name="Lorem Cart (World).sav", data=big)
+    assert rommlib.bring_save(disc.api, disc.lib, rom, "nds", [game]) == (sav, rommlib.BROUGHT)
+    assert open(sav, "rb").read() == big and os.listdir(os.path.dirname(sav)) == ["Lorem Cart (World).sav"]
 
 
 # ---- the game's page: RomM's saves among the facts, Bring my save from RomM in its Actions
