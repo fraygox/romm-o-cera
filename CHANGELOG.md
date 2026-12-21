@@ -3,6 +3,33 @@
 Every stable release. Nightly builds: the commits on main since the last one.
 Releases up to v0.8.0: [GitHub Releases](https://github.com/fraygox/romm-o-cera/releases).
 
+## v0.22.0 (2026-12-21)
+
+One entry per game across regions, saves and patches from RomM, a walkthrough reader, and kept collections that update with the app closed
+
+### What moved
+- **A game RomM has in several regions or versions is one entry** in a platform's list, the whole Recently added list and search, marked "+2" for the others. It is RomM's own grouping, so a revision, a beta, a hack matched to the game and the other discs of a set fold in too. The entry is the copy on this box when one is, otherwise RomM's pick. The others are under **Other versions** and on the game's page. Collections, On this box, Home's shelves and your RomM lists still list every copy. Settings › Appearance › **One entry per game** turns it off.
+- **A game list's Actions menu is three tabs**, stepped with L/R: **This game**, **This list** and **View**. The game's Download again and Delete are at the foot of its own tab.
+- **Your save can come from RomM.** A downloaded game with no save or save state on the box gets your newest RomM save for it, when that save is the very file this box's emulator reads. Nothing already on the box is ever replaced. Settings › Downloads › **Bring my save from RomM** turns it off.
+
+### Features
+- **feat:** Saves from RomM, for NES, SNES, Game Boy, Game Boy Color, Game Boy Advance, Mega Drive, PlayStation and Nintendo DS games played with Batocera's default emulator for them. A game already on the box gets its save from **Bring my save from RomM** in its page's Actions, and the page's About tab says how many saves RomM holds for it. A Nintendo DS save comes only when it was uploaded as a melonDS `.sav`; RomM's web player names its DS saves differently and those stay in RomM. A save is written only when RomM lists a checksum for it and what came matches.
+- **feat:** A game on the box can be played with a patch RomM keeps for it (`.ips`, `.bps`, `.ups` in the game's `patch` folder): **Patches** in the game's Actions puts one on, and **Play without a patch** takes it off. The game's own file isn't changed, and the patch goes when the game is deleted. For NES, SNES, Game Boy, Game Boy Color, Game Boy Advance, Mega Drive and Master System games. A patched game shares the game's saves; the app says so before a patch goes on. A patch is put on only when RomM lists a checksum for it and what came matches.
+- **feat:** A game's text walkthrough in RomM can be read in the app: **Read walkthrough** in the game's Actions, scrolled by hand, in a fixed-width font so its tables and maps line up. The place is remembered.
+- **feat:** A game added in RomM to a collection kept on this box downloads with the app closed too, when **Receive games with the app closed** is on.
+
+### Fixes
+- **fix:** The app stays responsive while it works out what a delete or a Download again takes, however many games are picked, and while a game's menu adds up a big folder game. A delete of thousands of picked files under Games ES can't see is worked out several times quicker.
+- **fix:** Download again in Check games replaces exactly the files its question named.
+- **fix:** A queued download says when RomM has lost the update it was queued for, instead of quietly fetching an older one.
+- **fix:** A game sent from RomM with an update or DLC is reported as installed only once those are on the box too, and as failed when RomM has lost one. It gets the files that were named, not every update and DLC the game has; an older update named still gets the game's newest. Files sent for a game already on the box, or already downloading, are fetched too.
+- **fix:** Cancelling in RomM a game that was sent only stops the download that request queued, never one you started on the box.
+- **fix:** A paused download asked for again keeps the update and DLC it was to fetch.
+
+### Under the hood
+- **perf:** Check games, a game's versions, games added to a kept collection and the copies on this box in a list are asked of RomM in one request, not one a game: much quicker with a RomM far away. A RomM older than 5.5 is asked one game at a time as before.
+- **perf:** Check games no longer looks at every file the app wrote on each frame while a finding is shown.
+
 ## v0.21.4 (2026-12-20)
 
 Safer deletes under Games ES can't see, eleven more platforms, and a live link that reconnects in seconds.
