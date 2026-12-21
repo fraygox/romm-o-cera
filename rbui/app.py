@@ -805,14 +805,29 @@ class App:
         """Keep a collection on this box from now on (the games it holds today count as seen:
         Download the rest gets those), or stop keeping it."""
         key = rommlib.tracked_key(it["param"], it["id"])
-        if on:
-            self.tracked[key] = rommlib.tracked_record(it["param"], it["id"], it["full"], it["rom_ids"], self.api.base)
-        else:
-            self.tracked.pop(key, None)
+        rec = rommlib.tracked_record(it["param"], it["id"], it["full"], it["rom_ids"], self.api.base) if on else None
+
+        def change(records):
+            if on:
+                records[key] = rec
+            else:
+                records.pop(key, None)
+        self.track_save(change, lambda e: self.toast(_("Couldn't save that: %s") % e, theme.RED))
+
+    def track_save(self, change, failed):
+        """Change what's kept, in the file as it is now (tracked_update: a background downloader may have
+        noted games as seen since this app read it) and here. failed(OSError): it couldn't be saved."""
+        change(self.tracked)                    # (here whether or not it can be saved, as ever)
         try:
-            rommlib.tracked_save(self.tracked)
+            self.track_adopt(rommlib.tracked_update(change))
         except OSError as e:
-            self.toast(_("Couldn't save that: %s") % e, theme.RED)
+            failed(e)
+
+    def track_adopt(self, records):
+        """Take the kept collections' records as the file has them (a background downloader's notes of the
+        games it queued) for the ones kept here."""
+        for key in self.tracked.keys() & records.keys():
+            self.tracked[key] = records[key]
 
     def track_tick(self, now=None):
         """Every TRACK_EVERY seconds while connected: look at the collections kept on this box
@@ -879,17 +894,23 @@ class App:
 
             def settle(queued=None):
                 for key in gone:
-                    rec = self.tracked.pop(key, None)
+                    rec = self.tracked.get(key)
                     if rec is not None:
                         self.toast(_("%s is no longer in RomM: it isn't kept on this box any more") % rec["name"],
                                    theme.AMBER)
-                for key, ids in new.items():
-                    if key in self.tracked:
-                        rommlib.tracked_seen(self.tracked[key], ids)
-                try:
-                    rommlib.tracked_save(self.tracked)
-                except OSError as e:
-                    rommlib.log("kept collections: %s" % e)
+                # seen only once the queue that holds them is on disk: noted over a queue that wasn't saved,
+                # an app that ended there would leave them neither queued nor new (the next round notes them)
+                held = self.downloader.saved()
+                if not held:
+                    rommlib.log("kept collections: the queue couldn't be saved, looked at again next round")
+
+                def change(records):
+                    for key in gone:
+                        records.pop(key, None)
+                    for key, ids in new.items():
+                        if held and key in records:
+                            rommlib.tracked_seen(records[key], ids)
+                self.track_save(change, lambda e: rommlib.log("kept collections: %s" % e))
                 if queued and queued[0]:
                     n = queued[0]
                     games = _n("{:,} game", "{:,} games", n).format(n)
@@ -1670,6 +1691,7 @@ class App:
         except Exception as e:
             rommlib.log("handover: %r" % e)
             was_running = False
+        self.track_adopt(rommlib.tracked_load())  # (the worker noted the games it queued for the kept collections)
         n = self.downloader.resume()
         if not self.headless and rommlib.conversions_pending():
             self.spawn_helper("rb_chd.py")        # discs left waiting last time (flock'd: no-op if running)

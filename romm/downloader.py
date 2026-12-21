@@ -1194,8 +1194,23 @@ class Downloader:
             return
         try:
             self._save_queue()
+            self.unsaved = False
         except OSError as e:          # e.g. disk full: never take the worker down
+            self.unsaved = True
             _core.log("queue save failed: %r" % e)
+    unsaved = False                   # the last save didn't go through: the queue on disk is an older one
+
+    def saved(self):
+        """Is the queue on disk the queue as it stands? A save that failed is tried again first. For who
+        notes elsewhere that a game was queued (a kept collection's games seen): only once the job itself
+        would survive this process ending, or the note outlives the job and the game never comes."""
+        if not self.persist:
+            return True               # (nothing of this queue is kept: there's none to fall behind)
+        if getattr(self, "_deferred", 0):
+            return False              # (saved when one_save ends)
+        if self.unsaved:
+            self.save_queue()
+        return not self.unsaved
 
     def _save_queue(self):
         with self.qlock:

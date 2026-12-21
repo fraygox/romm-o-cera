@@ -286,3 +286,56 @@ def test_another_romm_s_kept_collections_are_left_alone(app, rb):
     mock(app.url, id=it["id"], add=[a["id"]])
     round_(app)
     assert not app.downloader.jobs and key in app.tracked
+
+
+# ------------------------------------------------------------ seen only for what's safely queued; two writers
+
+def test_a_game_whose_queue_could_not_be_saved_is_not_noted_as_seen(app, rb, monkeypatch):
+    """Noted as seen over a queue that isn't on disk, an app that ended there left the game neither queued
+    nor new. The next round, the queue saved, notes it."""
+    scr = collections(app, rb)
+    it = find(scr, lambda it: it["param"] == "collection_id" and it["count"] >= 3)
+    app.keep_collection(it)
+    a, = outside(app, it)
+    mock(app.url, id=it["id"], add=[a["id"]])
+    app.downloader.hold, app.downloader.persist = True, True
+    real = app.downloader._save_queue
+
+    def full():
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(app.downloader, "_save_queue", full)
+    round_(app)
+    assert [j.rom["id"] for j in app.downloader.jobs] == [a["id"]] and not app.downloader.saved()
+    assert a["id"] not in app.kept(it)["seen"] and a["id"] not in rommlib.tracked_load()[rommlib.tracked_key("collection_id", it["id"])]["seen"]
+    monkeypatch.setattr(app.downloader, "_save_queue", real)
+    round_(app)
+    assert app.downloader.saved() and a["id"] in app.kept(it)["seen"]
+    assert len(app.downloader.jobs) == 1                             # (queued once)
+
+
+def test_what_a_background_downloader_noted_is_not_undone_by_the_apps_older_copy(app, rb):
+    """Both write the kept collections' file. The app read it before the downloader noted a game it
+    queued: saving another change, or its own round, keeps that note; taking the queue over reads it."""
+    scr = collections(app, rb)
+    one = find(scr, lambda it: it["param"] == "collection_id" and it["count"] >= 3)
+    two = find(scr, lambda it: it["param"] == "collection_id" and it["id"] != one["id"])
+    app.keep_collection(one)
+    key = rommlib.tracked_key("collection_id", one["id"])
+    a, b = outside(app, one, 2)
+
+    def worker(i):                                                   # (as kept_round notes one)
+        rommlib.tracked_update(lambda recs: rommlib.tracked_seen(recs[key], [i]))
+    worker(a["id"])
+    assert a["id"] not in app.kept(one)["seen"]                      # the app's copy is the older one
+    app.keep_collection(two)                                         # a change to another collection
+    assert a["id"] in rommlib.tracked_load()[key]["seen"] and a["id"] in app.kept(one)["seen"]
+    worker(b["id"])
+    app.take_over_downloads()
+    assert b["id"] in app.kept(one)["seen"]
+    worker(987654)
+    app.keep_collection(two, False)
+    assert 987654 in rommlib.tracked_load()[key]["seen"] and rommlib.tracked_key("collection_id", two["id"]) not in rommlib.tracked_load()
+    # one the app stopped keeping isn't brought back by a downloader that began before
+    app.keep_collection(one, False)
+    rommlib.tracked_update(lambda recs: key in recs and rommlib.tracked_seen(recs[key], [1]))
+    assert rommlib.tracked_load() == {} and app.kept(one) is None

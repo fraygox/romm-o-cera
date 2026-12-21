@@ -569,6 +569,41 @@ def test_named_files_whose_download_failed_are_told_failed_when_the_game_is_gone
     assert [(e["status"], e["reason"]) for e in mock(romm, "state")[1]["ended"]] == [("failed", "Cancelled on the box")]
 
 
+def test_a_game_started_while_romm_was_asked_leaves_what_was_sent_at_romm(app, rb, romm):
+    pair(app, rb, romm)
+    app.downloader.hold = True
+    rom = small_rom(app)
+    tick(app)
+    mock(romm, "install", rom_id=rom["id"])
+    did, asked = app.cfg["device_id"], []
+    go = lambda hold: rommlib.remote_round(app.api, did, app.downloader, app.library, app.system_for,    # noqa: E731
+                                           lambda r: "x", hold=hold)
+    assert go(lambda: asked.append(1) or len(asked) > 1) == []       # nothing played as it began; a game started since
+    assert len(asked) == 2 and not app.downloader.jobs and rommlib.remote_load() == {}
+    assert mock(romm, "state")[1]["ended"] == []                     # nothing told: RomM still has it for the box
+    assert [e[0] for e in go(lambda: False)] == ["game"] and app.downloader.job_for(rom["id"])
+
+
+def test_a_game_sent_is_noted_as_queued_only_once_the_queue_is_saved(app, rb, romm, monkeypatch):
+    """Noted over a queue that isn't on disk, an app that ended there would tell RomM the game was cancelled
+    on the box. RomM gives it again the next round; it is queued the once."""
+    pair(app, rb, romm)
+    app.downloader.hold = app.downloader.persist = True
+    rom = small_rom(app)
+    tick(app)
+    mock(romm, "install", rom_id=rom["id"])
+    real = app.downloader._save_queue
+
+    def full():
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(app.downloader, "_save_queue", full)
+    tick(app)
+    assert app.downloader.job_for(rom["id"]) and rommlib.remote_load() == {}
+    monkeypatch.setattr(app.downloader, "_save_queue", real)
+    tick(app)
+    assert len(rommlib.remote_load()) == 1 and len(app.downloader.jobs) == 1 and mock(romm, "state")[1]["ended"] == []
+
+
 def test_a_game_romm_no_longer_has_is_told_as_failed(app, rb, romm):
     pair(app, rb, romm)
     tick(app)

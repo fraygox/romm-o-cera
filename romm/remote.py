@@ -290,7 +290,8 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
                 reports[i] = None                          # not ended yet
                 if not (hold and hold()):                  # (a game is being played: next round)
                     dl.enqueue(dict(now, _extras="only"), rec["system"])
-                    rec["asked"] = asked = True
+                    if dl.saved():                         # (asked once: noted only with the queue that holds it)
+                        rec["asked"] = asked = True
                 continue
         except _core.RommError as e:
             if _core.http_status(e) != 404:
@@ -335,7 +336,9 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
                 sets[req["id"]] = discs
     if not alive():
         return events
-    queued, answered = False, {}
+    if new and hold and hold():
+        new = []                # a game started while RomM was asked: nothing was queued or told, the next round has them
+    answered, fresh = {}, {}
     for req in new:
         if req["id"] not in roms:
             continue
@@ -362,16 +365,20 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
             if unrecorded is not None:
                 events.append(("unrecorded", unrecorded))
             events.append(("set", group, len(discs)))
-            queued, named = True, []               # (a disc set comes as its discs alone)
+            named = []                             # (a disc set comes as its discs alone)
         elif what[0] in ("queue", "extras"):
             # with its update and DLC when the request names one the box fetches (one RomM has lost
             # is on the box already here, or the request was answered above)
             both = any(f["id"] not in lost for f in named)
             dl.enqueue(dict(rom, _extras="only" if what[0] == "extras" else True) if both else rom, system)
             events.append(("game", rom))
-            queued = True
-        records[req["id"]] = remote_record(rom, system, files=named)
-    if queued or any(r["id"] in records for r in new):
+        fresh[req["id"]] = remote_record(rom, system, files=named)
+    if fresh and not dl.saved():
+        # the queue isn't on disk (a full disk): a downloader that ended here would leave these noted as
+        # queued with no download, told to RomM as cancelled on the box. Not noted: RomM gives them again
+        _core.log("remote installs: the queue couldn't be saved; %d sent from RomM looked at again next round" % len(fresh))
+    elif fresh:
+        records.update(fresh)
         remote_save(records)
     ended = []
     for rid, status, reason in reports:
@@ -484,20 +491,26 @@ def kept_waiting(api):
 KEPT_ONE_BY_ONE = 20          # more games new in one collection than this: its listing, not one request each
 
 
-def kept_round(api, dl, lib, system_for, slug_for, alive=lambda: True):
+def kept_round(api, dl, lib, system_for, slug_for, alive=lambda: True, hold=None):
     """The app's round for the collections kept on this box (App.track_tick), for a background
     downloader: the games added to them in RomM since the last look are queued, a disc with its
     whole set, each with its update and DLC as Download all does, and never looked at as new
     again. A game already here or downloading is left alone. A collection RomM no longer has is
     left for the app to say so. Returns [(collection name, games queued)]. RommError: RomM
-    couldn't be asked (nothing is marked: the next round finds the same)."""
+    couldn't be asked (nothing is marked: the next round finds the same).
+
+    hold() -> True: a game is being played (remote_playing). Asked again once RomM has answered, right
+    before anything is queued: one that started meanwhile leaves the games unqueued and unseen, for the
+    next round with nothing playing. A collection's games are noted as seen only once the queue that
+    holds them is on disk (Downloader.saved): noted over a queue that wasn't saved, a downloader that
+    ended there would leave them neither queued nor new. And noted into the file as it is then
+    (tracked_update), never from this round's earlier copy of it: the app may have changed it since."""
     server = api.base
-    records = _tracked.tracked_load()
-    mine = {k: r for k, r in records.items() if r.get("server") == server}
+    mine = {k: r for k, r in _tracked.tracked_load().items() if r.get("server") == server}
     if not mine:
         return []
     new, _gone = _tracked.tracked_plan(mine, kept_listing(api, mine), server)
-    extras, out, changed = dl.cfg.get("bulk_extras", _config.DEFAULT_CONFIG["bulk_extras"]), [], False
+    extras, out = dl.cfg.get("bulk_extras", _config.DEFAULT_CONFIG["bulk_extras"]), []
     for key, ids in new.items():
         rec, roms = mine[key], []
         if len(ids) > KEPT_ONE_BY_ONE:
@@ -507,14 +520,23 @@ def kept_round(api, dl, lib, system_for, slug_for, alive=lambda: True):
             roms = list(api.roms_by_id(ids).values())     # (one gone again already isn't among them: nothing to get)
         if not alive():
             break                                         # the app is back: its own round takes these
+        def left(rom):
+            system, j = system_for(rom), dl.job_for(rom["id"])
+            return not system or _api.gone(rom) or lib.is_installed(rom, system) \
+                or (j is not None and (j.active or j.state == j.PAUSED))
+        sets, done = {}, set()
+        for rom in roms:                                  # (RomM asked for each disc's set: before the last look below)
+            if rom["id"] not in done and not left(rom) and _library.disc_info(rom.get("fs_name_no_ext") or ""):
+                sets[rom["id"]] = _library.find_disc_set(api, rom)[0]
+                done |= {r["id"] for _, r in sets[rom["id"]] or []}
+        if not alive() or (hold is not None and hold()):
+            break                                         # the app is back, or a game started: these stay unseen
         entries, done = [], set()
         for rom in roms:
             system = system_for(rom)
-            j = dl.job_for(rom["id"])
-            if rom["id"] in done or not system or _api.gone(rom) or lib.is_installed(rom, system) \
-                    or (j is not None and (j.active or j.state == j.PAUSED)):
+            if rom["id"] in done or left(rom):
                 continue
-            discs = _library.find_disc_set(api, rom)[0] if _library.disc_info(rom.get("fs_name_no_ext") or "") else None
+            discs = sets.get(rom["id"])
             if discs and len(discs) > 1:
                 group = _library.disc_group(slug_for(rom), discs, _library.set_title(rom))
                 entries += disc_set_entries(lib, dl, group, [(r, system) for _, r in discs])[0]
@@ -523,11 +545,16 @@ def kept_round(api, dl, lib, system_for, slug_for, alive=lambda: True):
                 entries.append((dict(rom, _extras=True) if extras and system in _extras.EXTRAS_SYSTEMS else rom, system, None))
         if entries:
             dl.enqueue_many(entries)
+        if not dl.saved():
+            _core.log("kept collections: %s: the queue couldn't be saved, looked at again next round" % rec["name"])
+            break
+        if entries:
             out.append((rec["name"], len(entries)))
-        _tracked.tracked_seen(records[key], ids)
-        changed = True
-    if changed:
-        _tracked.tracked_save(records)
+
+        def seen(records, key=key, ids=ids):
+            if key in records:                            # (no longer kept since: nothing to note)
+                _tracked.tracked_seen(records[key], ids)
+        _tracked.tracked_update(seen)
     return out
 
 
@@ -560,7 +587,7 @@ def remote_hook(cfg):
                             api, d, d.library,
                             lambda rom: (plats.get(rom.get("platform_id")) or {}).get("_system"),
                             lambda rom: (plats.get(rom.get("platform_id")) or {}).get("fs_slug") or str(rom.get("platform_id")),
-                            alive):
+                            alive, remote_playing):
                         _core.log("kept collections: added in RomM to %s: %d queued" % (name, n))
                 except (_core.RommError, OSError) as e:      # looked at again next round
                     _core.log("kept collections: %r" % e)

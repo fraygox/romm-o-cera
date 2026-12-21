@@ -48,6 +48,22 @@ def tracked_save(records):
     _core.atomic_write_json(tracked_path(), records)
 
 
+def tracked_update(change):
+    """Change what's kept, as it is on disk now: change(records) alters tracked_load()'s answer in place,
+    which is saved and returned. The app and the background downloader both write this file (each notes
+    the games it queued as seen), each from a copy read earlier: saving that copy whole would undo what the
+    other noted since, and a game it queued that was cancelled since would be queued again as new. So every
+    writer says only what it changes, under one lock. Raises OSError (nothing saved)."""
+    import fcntl
+    os.makedirs(_core.DATA_DIR, exist_ok=True)
+    with open(tracked_path() + ".lock", "w") as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        records = tracked_load()
+        change(records)
+        tracked_save(records)
+    return records
+
+
 def tracked_record(param, cid, name, rom_ids, server, now=None):
     return {"param": param, "id": cid, "name": name, "server": server,
             "since": time.time() if now is None else now, "checked": None,

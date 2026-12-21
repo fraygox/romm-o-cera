@@ -441,6 +441,57 @@ def test_the_background_downloader_gets_what_was_added_to_a_kept_collection(kept
     assert not rommlib.kept_waiting(api)
 
 
+def _round(cfg, **kw):
+    api, lib = rommlib.Api.from_config(cfg), rommlib.Library()
+    d = rommlib.Downloader(api, lib, cfg)
+    d.hold = True
+    plats = {p["id"]: rommlib.platform_system(p, {}) for p in api.platforms()}
+    return api, d, lambda: rommlib.kept_round(api, d, lib, lambda r: plats.get(r["platform_id"]), lambda r: "gba", **kw)
+
+
+def test_a_game_started_while_romm_was_asked_leaves_the_kept_collections_games_for_the_next_round(kept):
+    """Nothing was playing when the round began; a game started while RomM answered. Nothing is queued in
+    the middle of it, and the games stay new for the round after it ends."""
+    cfg, rom, col, add = kept
+    add()
+    playing = [True]
+    api, d, go = _round(cfg, hold=lambda: playing[0])
+    assert go() == [] and not d.jobs and rommlib.kept_waiting(api)
+    assert rom["id"] not in rommlib.tracked_load()["collection_id:%d" % col["id"]]["seen"]
+    playing[0] = False
+    assert go() == [(col["name"], 1)] and [j.rom["id"] for j in d.jobs] == [rom["id"]] and not rommlib.kept_waiting(api)
+    d.close()
+
+
+def test_the_background_notes_a_kept_collections_game_as_seen_only_once_its_queue_is_saved(kept, monkeypatch):
+    cfg, rom, col, add = kept
+    add()
+    api, d, go = _round(cfg)
+    real = d._save_queue
+
+    def full():
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(d, "_save_queue", full)
+    assert go() == [] and [j.rom["id"] for j in d.jobs] == [rom["id"]]
+    assert rommlib.kept_waiting(api)                                 # a downloader that ended here: found again
+    assert not [e for e in rommlib.Downloader.saved_queue() if e["rom"]["id"] == rom["id"]]
+    monkeypatch.setattr(d, "_save_queue", real)
+    assert go() == [] and not rommlib.kept_waiting(api)              # saved now: noted, and queued the once
+    assert [e["rom"]["id"] for e in rommlib.Downloader.saved_queue()] == [rom["id"]] and len(d.jobs) == 1
+    d.close()
+
+
+def test_a_collection_the_app_stopped_keeping_meanwhile_is_not_brought_back_by_the_background(kept, monkeypatch):
+    cfg, rom, col, add = kept
+    add()
+    api, d, go = _round(cfg)
+    by_id = api.roms_by_id
+    monkeypatch.setattr(api, "roms_by_id", lambda ids, **kw: rommlib.tracked_save({}) or by_id(ids, **kw))
+    go()
+    assert rommlib.tracked_load() == {}
+    d.close()
+
+
 def test_a_kept_collection_s_game_already_here_is_not_downloaded_again(kept, monkeypatch):
     cfg, rom, col, add = kept
     add()
