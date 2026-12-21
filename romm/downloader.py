@@ -1193,10 +1193,9 @@ class Downloader:
         if not self.persist or getattr(self, "_deferred", 0):
             return
         try:
-            self._save_queue()
-            self.unsaved = False
+            self._save_queue()        # (which notes that it went through, under its lock)
         except OSError as e:          # e.g. disk full: never take the worker down
-            self.unsaved = True
+            self.unsaved = True       # (noted there already; here only for one that failed before it got that far)
             _core.log("queue save failed: %r" % e)
     unsaved = False                   # the last save didn't go through: the queue on disk is an older one
 
@@ -1213,17 +1212,25 @@ class Downloader:
         return not self.unsaved
 
     def _save_queue(self):
+        """Write the queue as it stands, and note whether that went through (unsaved), both under the one
+        lock: noted after it, a save that went through could clear the failure of a later one (two threads
+        save: the worker, and whoever queued), and saved() would answer for a queue that isn't on disk."""
         with self.qlock:
-            pend, fin, gone = [], [], Job.FINISHED
-            for j in list(self.jobs):
-                if j.state in gone:
-                    fin.append(j)
-                else:                              # queued, under way or paused
-                    pend.append(self._entry(j))
-            # finished ones (Activity's list) survive a restart too: the last HISTORY_KEEP of them
-            done = [self._entry(j, history=True) for j in fin[-HISTORY_KEEP:]]
-            os.makedirs(_core.DATA_DIR, exist_ok=True)
-            self._write_queue(bool(self.hold), pend, done)
+            try:
+                pend, fin, gone = [], [], Job.FINISHED
+                for j in list(self.jobs):
+                    if j.state in gone:
+                        fin.append(j)
+                    else:                              # queued, under way or paused
+                        pend.append(self._entry(j))
+                # finished ones (Activity's list) survive a restart too: the last HISTORY_KEEP of them
+                done = [self._entry(j, history=True) for j in fin[-HISTORY_KEEP:]]
+                os.makedirs(_core.DATA_DIR, exist_ok=True)
+                self._write_queue(bool(self.hold), pend, done)
+            except OSError:
+                self.unsaved = True
+                raise
+            self.unsaved = False
 
     def _entry(self, j, history=False):
         """The job as the saved queue lists it (pending, or as history), made again only after
