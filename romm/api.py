@@ -730,16 +730,20 @@ REASON_WORDS = {"igdb": _i18n.N_("Similar on IGDB"), "top_rated": _i18n.N_("High
 
 
 def present(rom):
-    """A game's record without the files RomM knows have left its disk (each file's own
-    missing_from_fs): they can't be fetched, so they're neither offered, counted nor waited for.
-    With none of its files left, the game itself counts as gone()."""
+    """A game's record as it can be fetched, when RomM knows a file of it has left its disk (the
+    file's own missing_from_fs). An update or DLC that's lost is left out: neither offered,
+    counted nor waited for. A lost file of the game itself (a track, a disc of its folder) makes
+    the game gone(): a download would leave it incomplete. Any other lost file stays listed."""
     files = rom.get("files") if isinstance(rom, dict) else None
     if not isinstance(files, list):
         return rom
-    kept = [f for f in files if not (isinstance(f, dict) and f.get("missing_from_fs") is True)]
-    if len(kept) == len(files):
+    lost = [f for f in files if isinstance(f, dict) and f.get("missing_from_fs") is True]
+    if not lost:
         return rom
-    return dict(rom, files=kept, missing_from_fs=True) if not kept else dict(rom, files=kept)
+    extra = [f for f in lost if str(f.get("category")).lower() in ("update", "dlc")]
+    if any(str(f.get("category") or "game").lower() == "game" for f in lost):
+        rom = dict(rom, missing_from_fs=True)
+    return dict(rom, files=[f for f in files if not any(f is x for x in extra)]) if extra else rom
 
 
 def gone(rom):

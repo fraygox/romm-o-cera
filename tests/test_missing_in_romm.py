@@ -50,20 +50,24 @@ def test_recommended_and_similar_leave_them_out(monkeypatch):
     assert [r["id"] for r in api.similar(9)] == [4]
 
 
-def test_a_file_romm_has_lost_is_left_out_of_the_games_record(monkeypatch):
-    """One file gone from RomM's disk (a disc, an update): it can't be fetched, so the record the app
-    works from doesn't hold it; the game is still there with the rest."""
+def test_a_lost_update_is_left_out_of_the_games_record(monkeypatch):
+    """An update or DLC gone from RomM's disk can't be fetched: the record the app works from doesn't
+    hold it, and the game is still there."""
     files = [{"id": 1, "file_name": "Copper.gba", "category": None, "missing_from_fs": False},
-             {"id": 2, "file_name": "Copper [v2].bin", "category": "update", "missing_from_fs": True}]
+             {"id": 2, "file_name": "Copper [v2].bin", "category": "update", "missing_from_fs": True},
+             {"id": 3, "file_name": "Copper manual.pdf", "category": "manual", "missing_from_fs": True}]
     api, _ = _api(monkeypatch, lambda path, params: {"id": 5, "files": list(files), "missing_from_fs": False})
     rom = api.rom(5)
-    assert [f["id"] for f in rom["files"]] == [1] and not rommlib.gone(rom)
+    assert [f["id"] for f in rom["files"]] == [1, 3] and not rommlib.gone(rom)
 
 
-def test_a_game_with_every_file_lost_counts_as_gone(monkeypatch):
+def test_a_game_with_a_file_of_its_own_lost_counts_as_gone(monkeypatch):
+    """A track or a disc of the game itself: downloading the rest would leave it incomplete."""
     api, _ = _api(monkeypatch, lambda path, params: {"id": 5, "missing_from_fs": False, "files": [
-        {"id": 1, "file_name": "Copper.gba", "missing_from_fs": True}]})
-    assert rommlib.gone(api.rom(5))
+        {"id": 1, "file_name": "Copper.cue", "category": None, "missing_from_fs": False},
+        {"id": 2, "file_name": "Copper (Track 2).bin", "category": None, "missing_from_fs": True}]})
+    rom = api.rom(5)
+    assert rommlib.gone(rom) and len(rom["files"]) == 2
 
 
 def test_a_record_with_nothing_lost_comes_back_as_it_is(monkeypatch):
