@@ -31,7 +31,7 @@ def test_free_up_confirm_names_the_files_of_games_put_here_another_way(isolated)
     _w(os.path.join(d, "Foo.bin"), b"b" * 10)
     chd = _w(os.path.join(d, "Bar.chd"), b"c" * 10)
     app = types.SimpleNamespace(library=rommlib.Library(), modal=None, toast=lambda *a, **k: None,
-                                bg=lambda *a, **k: None)
+                                bg=lambda fn, done=None, err=None: done(fn()))
     scr = FreeUpScreen.__new__(FreeUpScreen)
     scr.app = app
     g = _games(("psx", cue), ("psx", chd))
@@ -92,7 +92,7 @@ def test_free_up_space_reads_the_box_once_for_many_games_not_once_each(isolated,
     assert len(listed) == 40 and calls == {"owned": 1, "sheets": 1}
 
     calls.update(owned=0, sheets=0)
-    app = types.SimpleNamespace(library=lib, modal=None, toast=lambda *a, **k: None, bg=lambda *a, **k: None)
+    app = types.SimpleNamespace(library=lib, modal=None, toast=lambda *a, **k: None, bg=lambda fn, done=None, err=None: done(fn()))
     scr = FreeUpScreen.__new__(FreeUpScreen)
     scr.app = app
     for g in listed:
@@ -107,9 +107,15 @@ def test_a_macs_file_changed_while_the_question_is_open_stays(isolated, monkeypa
     d = os.path.join(rommlib.ROMS_ROOT, "fbneo")
     game = _w(os.path.join(d, "Game.zip"), b"zip")
     mac = _w(os.path.join(d, "._Game.zip"), b"\x00\x05\x16\x07" + b"\x00" * 60)
-    ran = []
+    ran, planned = [], []
+
+    def bg(run, done, err):                                    # the confirm's plan is handed back; the delete only runs
+        if planned:
+            return ran.append(run())
+        planned.append(run())
+        done(planned[0])
     app = types.SimpleNamespace(library=rommlib.Library(), modal=None, toast=lambda *a, **k: None,
-                                bg=lambda run, done, err: ran.append(run()), work=None, space_freed=lambda: None)
+                                bg=bg, work=None, space_freed=lambda: None)
     scr = FreeUpScreen.__new__(FreeUpScreen)
     scr.app, scr.busy = app, False
     g = _games(("fbneo", game))

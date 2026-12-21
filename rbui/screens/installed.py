@@ -161,12 +161,17 @@ class InstalledScreen(ListScreen):
                                 lambda: app.uninstall_group(it["group"], it["system"], it["name"], self.load),
                                 danger=True)
             return
-        paths = app.library.paths_for(rom, it["system"])
-        # (its art, video and manual stay, as with every delete: they're never named here)
-        app.modal = Confirm(app, _("Delete %s?") % it["name"],
-                            _("Removes it from roms/%(folder)s (%(size)s). Saves and states are kept.")
-                            % {"folder": it["system"], "size": human_size(it["size"])} + playlists_note(it["system"], paths), _("Delete"),
-                            lambda: app.uninstall(rom, it["system"], self.load), danger=True)
+
+        def work():                              # the playlists naming it: a walk of roms/<system>, not on the UI thread
+            return playlists_note(it["system"], app.library.paths_for(rom, it["system"]))
+
+        def ask(note):
+            # (its art, video and manual stay, as with every delete: they're never named here)
+            app.modal = Confirm(app, _("Delete %s?") % it["name"],
+                                _("Removes it from roms/%(folder)s (%(size)s). Saves and states are kept.")
+                                % {"folder": it["system"], "size": human_size(it["size"])} + note, _("Delete"),
+                                lambda: app.uninstall(rom, it["system"], self.load), danger=True)
+        self.plan(work, ask, key=lambda: self.sel)
 
     def menu(self, it):
         """The game's menu from a game list, plus More like this; delete only
@@ -185,7 +190,7 @@ class InstalledScreen(ListScreen):
             again_row(_("Download again"), why, None)])
 
     def action(self, a):
-        if not self.items:
+        if not self.items or self.planning:      # (working out a confirm: Back leaves, and drops it)
             return super().action(a)
         if self.nav(a) or self.pick_action(a):
             return
@@ -226,7 +231,8 @@ class InstalledScreen(ListScreen):
         n = self.pick_count()
         if n:
             head += " · " + _n("%s picked", "%s picked", n) % "{:,}".format(n)
-        toolpage.head(c, self.f, lst, head, _v(dict(self.SORTS)[self.sort]))
+        said = self.planning_note()
+        toolpage.head(c, self.f, lst, head, said or _v(dict(self.SORTS)[self.sort]), note_color=theme.AMBER if said else None)
         for i, r, on in self.row_rects(ROWS_TOP, x=lst.left, w=lst.width, gap=ROW_GAP):
             it = self.items[i]
             sub = (self.app.system_name(it["system"]) if it["system"] else "?") + (

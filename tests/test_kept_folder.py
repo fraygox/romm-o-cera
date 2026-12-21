@@ -330,7 +330,8 @@ def test_check_games_downloads_again_over_a_copy_the_app_didnt_download_and_says
     replaced, and the confirm says it wasn't downloaded by RomM-o-Cera and lists them."""
     jobs = []
     dl = types.SimpleNamespace(enqueue=lambda rom, system, replace=None, **k: jobs.append((rom, system, replace)) or "job")
-    app = types.SimpleNamespace(library=rommlib.Library(), downloader=dl, modal=None, toast=lambda *a, **k: None)
+    app = types.SimpleNamespace(library=rommlib.Library(), downloader=dl, modal=None, toast=lambda *a, **k: None,
+                                bg=lambda fn, done=None, err=None: done(fn()))
     scr = rb.AuditScreen.__new__(rb.AuditScreen)
     scr.app, scr.queued = app, rb.QueuedAgain()
     cue = _w(os.path.join(_sysdir(), GAME + ".cue"), b'FILE "%s.bin" BINARY\n' % GAME.encode())

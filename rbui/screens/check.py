@@ -262,7 +262,7 @@ class AuditScreen(ListScreen):
                  (lambda: self.redownload_many(
                      todo, _n("Download %s picked game again?", "Download %s picked games again?", k) % "{:,}".format(k),
                      _("RomM's copies replace the ones on the box (saves are kept), the ones that only differ "
-                       "from RomM too.") + self.by_name_note(todo) + self.theirs_note(todo))) if todo else None)]
+                       "from RomM too.") + self.by_name_note(todo))) if todo else None)]
 
     @staticmethod
     def by_name_note(todo):
@@ -293,31 +293,35 @@ class AuditScreen(ListScreen):
         mine = self.app.library.their_files(f["rom"], f["system"])
         return sorted({os.path.normpath(p) for p in mine} | {os.path.normpath(f["path"])})
 
-    def replaced_text(self, f):
-        sysdir = os.path.join(rommlib.ROMS_ROOT, f["system"])
-        rel = [os.path.relpath(p, sysdir) for p in self.replaced(f)]
-        return and_more_files(rel)
-
-    def theirs_note(self, todo):
-        """The confirm's word on games the app didn't download: the files RomM's copies replace."""
-        theirs = [f for f in {f["rom"]["id"]: f for f in todo}.values() if not self.ours(f)]
+    def theirs_note(self, todo, replaced=None):
+        """The confirm's word on games the app didn't download: the files RomM's copies replace.
+        replaced: {game id: replaced() of its finding}, when already worked out (redownload_many)."""
+        uniq = {}
+        for f in todo:                           # each game once, by the finding its download goes by
+            uniq.setdefault(f["rom"]["id"], f)
+        if replaced is None:
+            replaced = {rid: self.replaced(f) for rid, f in uniq.items()}
+        theirs = [f for rid, f in uniq.items() if replaced[rid]]
         if not theirs:
             return ""
         files = [os.path.relpath(p, os.path.join(rommlib.ROMS_ROOT, f["system"]))
-                 for f in theirs for p in self.replaced(f)]
+                 for f in theirs for p in replaced[f["rom"]["id"]]]
         return " " + _n("Not as RomM-o-Cera downloaded them (%(n)s game: put here another way, or changed since), so "
                         "these files are replaced: %(files)s. Notes, saves and other files beside them stay.",
                         "Not as RomM-o-Cera downloaded them (%(n)s games: put here another way, or changed since), so "
                         "these files are replaced: %(files)s. Notes, saves and other files beside them stay.", len(theirs)) % {
             "n": "{:,}".format(len(theirs)), "files": and_more_files(files)}
 
-    def redownload(self, f, pins=None):
+    def redownload(self, f, pins=None, replace=None):
+        """replace, pins: what its confirm named and as it was then (open_finding, redownload_many);
+        without them, what the game's files are now."""
         app = self.app
         # always the broken file shown, which the user asked to replace: RomM's copy can land under
         # another name, or unpack beside it (a zipped cue/bin for a junk .chd of that name); the
         # downloader never deletes a path the new copy holds
-        job = app.downloader.enqueue(dict(f["rom"]), f["system"], replace=self.replaced(f) or [f["path"]],
-                                     pins=pins)
+        if replace is None:
+            replace = self.replaced(f) or [f["path"]]
+        job = app.downloader.enqueue(dict(f["rom"]), f["system"], replace=replace, pins=pins)
         self.queued.add(f["path"], job)
 
     def action(self, a):
@@ -329,6 +333,11 @@ class AuditScreen(ListScreen):
                 super().action("back")
             return
         n = len(self.findings)
+        if self.planning:                        # working out a confirm (plan): Back leaves, and drops it
+            if a == "back":
+                self.cancel.set()
+                super().action(a)
+            return
         if self.nav(a) or self.pick_action(a):
             return
         if a == "ok" and n:
@@ -347,26 +356,36 @@ class AuditScreen(ListScreen):
         elif f["path"] in self.queued:
             app.toast(_("Already queued"))
         else:
-            name = f["rom"].get("name") or os.path.basename(f["path"])
-            if self.inside_folder(f):
-                how = _("RomM's copy of the game is downloaded into its folder again (saves are kept).")
-            elif self.renamed(f):
-                how = _("RomM's copy (%s) is downloaded; then saves move to its name and the broken file is "
-                        "deleted.") % (f["rom"].get("fs_name") or name)
-            else:
-                how = _("RomM's copy replaces the one on the box (saves are kept).")
-            if f.get("via") == "name":
-                how += " " + _("RomM has it only under another name, matched by title: it's another release.")
-            if not self.ours(f):
-                how += " " + _("It isn't as RomM-o-Cera downloaded it (put here another way, or changed since), so "
-                               "these files are replaced: %s.") % self.replaced_text(f)
-            if f.get("io_error"):
-                how = _("The box couldn't read this file: check the drive or card first.") + " " + how
-            pins = rommlib.pin_files(self.replaced(f) or [f["path"]])     # what the confirm names, now
-            app.modal = Confirm(app, _("Download %s again?") % name, "%s. %s" % (f["problem"].split(" · ")[0], how),
-                                _("Download again"),
-                                lambda: (self.redownload(f, pins), app.toast_as("queued", _("Queued: %s") % name, theme.GREEN)),
-                                danger=True)                 # it replaces the files here
+            def work():                          # what RomM's copy replaces, pinned as it is now: not on the UI thread
+                files = self.replaced(f)         # ([] for a game as the app downloaded it)
+                return files, rommlib.pin_files(files or [f["path"]])
+            self.plan(work, lambda res: self.ask_again(f, *res), key=lambda: self.sel)
+
+    def ask_again(self, f, files, pins):
+        """The confirm of downloading one finding's game again: files (replaced(f)) are named, and
+        with pins (as they were when it was worked out) they are all the download replaces."""
+        app = self.app
+        name = f["rom"].get("name") or os.path.basename(f["path"])
+        if self.inside_folder(f):
+            how = _("RomM's copy of the game is downloaded into its folder again (saves are kept).")
+        elif self.renamed(f):
+            how = _("RomM's copy (%s) is downloaded; then saves move to its name and the broken file is "
+                    "deleted.") % (f["rom"].get("fs_name") or name)
+        else:
+            how = _("RomM's copy replaces the one on the box (saves are kept).")
+        if f.get("via") == "name":
+            how += " " + _("RomM has it only under another name, matched by title: it's another release.")
+        if files:
+            sysdir = os.path.join(rommlib.ROMS_ROOT, f["system"])
+            how += " " + _("It isn't as RomM-o-Cera downloaded it (put here another way, or changed since), so "
+                           "these files are replaced: %s.") % and_more_files([os.path.relpath(p, sysdir) for p in files])
+        if f.get("io_error"):
+            how = _("The box couldn't read this file: check the drive or card first.") + " " + how
+        app.modal = Confirm(app, _("Download %s again?") % name, "%s. %s" % (f["problem"].split(" · ")[0], how),
+                            _("Download again"),
+                            lambda: (self.redownload(f, pins, files or [f["path"]]),
+                                     app.toast_as("queued", _("Queued: %s") % name, theme.GREEN)),
+                            danger=True)                     # it replaces the files here
 
     def redownload_all(self):
         todo = self.redownloadable()
@@ -374,25 +393,33 @@ class AuditScreen(ListScreen):
         self.redownload_many(todo, _n("Download %s damaged game again?", "Download %s damaged games again?", n)
                              % "{:,}".format(n),
                              _("RomM's copies replace the damaged ones. Games that only differ from RomM "
-                               "(amber) are left alone.") + self.by_name_note(todo) + self.theirs_note(todo))
+                               "(amber) are left alone.") + self.by_name_note(todo))
 
     def redownload_many(self, todo, title, body):
-        """Each game once (two findings can be one game), after a confirm."""
+        """Each game once (two findings can be one game), after a confirm: body, then the files
+        replaced of games the app didn't download (theirs_note)."""
         app = self.app
         uniq = {}
         for f in todo:
             uniq.setdefault(f["rom"]["id"], f)
 
-        pins = {rid: rommlib.pin_files(self.replaced(f) or [f["path"]]) for rid, f in uniq.items()}
+        def work():                              # each game's files read and pinned as they are now: not on the UI thread
+            files = {rid: self.replaced(f) for rid, f in uniq.items()}
+            return files, {rid: rommlib.pin_files(files[rid] or [f["path"]]) for rid, f in uniq.items()}
 
-        def go():
-            for rid, f in uniq.items():
-                self.redownload(f, pins[rid])
-            self.picks.clear()
-            self.picking = False
-            app.toast_as("queued", _n("Queued %s game", "Queued %s games", len(uniq)) % "{:,}".format(len(uniq)),
-                         theme.GREEN)
-        app.modal = Confirm(app, title, body, _("Download %s") % "{:,}".format(len(uniq)), go, danger=True)
+        def ask(res):
+            files, pins = res
+
+            def go():
+                for rid, f in uniq.items():
+                    self.redownload(f, pins[rid], files[rid] or [f["path"]])
+                self.picks.clear()
+                self.picking = False
+                app.toast_as("queued", _n("Queued %s game", "Queued %s games", len(uniq)) % "{:,}".format(len(uniq)),
+                             theme.GREEN)
+            app.modal = Confirm(app, title, body + self.theirs_note(todo, files), _("Download %s") % "{:,}".format(len(uniq)),
+                                go, danger=True)
+        self.plan(work, ask, key=lambda: set(self.picks))
 
     def draw(self, c):
         if self.findings is None:
@@ -422,6 +449,11 @@ class AuditScreen(ListScreen):
                     if st.get("unmatched") else "")
             return
         x = CONTENT.left
+        said = self.planning_note()
+        if said:
+            text(c, self.f.h3, said, (x, top), theme.AMBER, maxw=CONTENT.width)
+            self.draw_rows(c, ROWS_TOP, self.ROWS)
+            return
         r = text(c, self.f.h3, head, (x, top), theme.TEXT, maxw=CONTENT.width)
         x = r.right + 6
         if dmg:
@@ -565,6 +597,8 @@ class CheckScreen(AuditScreen):
 
     def action(self, a):
         app = self.app
+        if self.planning:                        # working out a confirm (plan): Back leaves, and drops it
+            return Screen.action(self, a) if a == "back" else None
         if self.nav(a) or self.pick_action(a):
             return
         it = self.current()
@@ -606,7 +640,7 @@ class CheckScreen(AuditScreen):
                 note += " · " + _n("%(n)d from the full check of %(date)s", "%(n)d from the full check of %(date)s", len(kept)) % {
                     "n": len(kept), "date": when(max(f["full_time"] for f in kept))}
             if self.findings:
-                list_head(c, self.f, lst, needs_a_look(games_in(self.findings)), note)
+                list_head(c, self.f, lst, needs_a_look(games_in(self.findings)), self.planning_note() or note)
             else:       # a quick check can't vouch for checksums, nor any check for games it couldn't compare
                 list_head(c, self.f, lst, _("Every game here looks right") if a.get("deep") and not not_fully_checked(st)
                           else _("Nothing wrong found"), note, color=theme.GREEN)

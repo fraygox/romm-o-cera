@@ -558,6 +558,7 @@ def test_a_tap_picks_while_picking(app, rb, name, monkeypatch):
 def test_deleting_or_cancelling_picks_asks_first(app, rb, name, entry, title, monkeypatch):
     scr = _picking(rb, app, name, 6, monkeypatch)
     app.push(scr)
+    monkeypatch.setattr(app, "bg", lambda fn, done=None, err=None: done(fn()))    # what a confirm needs: worked out inline
     scr.picking = True
     scr.action("ok")
     scr.action("ok")
@@ -602,6 +603,7 @@ def test_check_findings_amber_ones_download_again_together(app, rb, monkeypatch)
     monkeypatch.setattr(rb.rommlib, "load_audit", lambda: {"findings": found, "stats": {}, "time": 0})
     scr = rb.CheckScreen(app)
     app.push(scr)
+    monkeypatch.setattr(app, "bg", lambda fn, done=None, err=None: done(fn()))    # what a confirm needs: worked out inline
     queued = []
     monkeypatch.setattr(app.downloader, "enqueue", lambda rom, system, **kw: queued.append(rom["id"]))
     scr.picking = True

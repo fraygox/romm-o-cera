@@ -55,7 +55,7 @@ class UnseenScreen(ListScreen):
         return it["system"]
 
     def action(self, a):
-        if not self.items or self.busy:
+        if not self.items or self.busy or self.planning:
             if self.busy and a in ("ok", "x", "y"):
                 self.app.toast(_("Still working on the last one…"), theme.AMBER)
                 return
@@ -87,22 +87,29 @@ class UnseenScreen(ListScreen):
 
     def ask_delete_many(self, todo):
         app = self.app
-        size, extra, refs, plan = 0, 0, {}, {}
-        for it in todo:                              # exactly what goes, and as it is now: nothing else is taken
-            size += it["size"]
-            files = rommlib.unseen_files(it, app.library, refs)
-            plan[it["path"]] = (files, rommlib.pin_files(files))
-            extra += max(0, len(files) - 1)
-        n = len(todo)
-        files = _n("{:,} file", "{:,} files", n).format(n)
-        body = (_n("Deletes {files} ({size}), with {n:,} file they name. Saves and states stay. This can't be undone.",
-                   "Deletes {files} ({size}), with {n:,} files they name. Saves and states stay. This can't be undone.",
-                   extra) if extra else
-                _("Deletes {files} ({size}). Saves and states stay. This can't be undone.")).format(
-            files=files, size=human_size(size), n=extra)
-        body = deletes_sentence([os.path.basename(it["path"]) for it in todo]) + body
-        app.modal = Confirm(app, _n("Delete {:,} file?", "Delete {:,} files?", n).format(n), body,
-                            _("Delete {:,}").format(n), lambda: self.run_many("delete", todo, plan), danger=True)
+        size = sum(it["size"] for it in todo)
+
+        def work():                                  # exactly what goes, and as it is now: nothing else is taken
+            extra, refs, plan = 0, {}, {}
+            for it in todo:
+                files = rommlib.unseen_files(it, app.library, refs)
+                plan[it["path"]] = (files, rommlib.pin_files(files))
+                extra += max(0, len(files) - 1)
+            return extra, plan
+
+        def ask(res):
+            extra, plan = res
+            n = len(todo)
+            files = _n("{:,} file", "{:,} files", n).format(n)
+            body = (_n("Deletes {files} ({size}), with {n:,} file they name. Saves and states stay. This can't be undone.",
+                       "Deletes {files} ({size}), with {n:,} files they name. Saves and states stay. This can't be undone.",
+                       extra) if extra else
+                    _("Deletes {files} ({size}). Saves and states stay. This can't be undone.")).format(
+                files=files, size=human_size(size), n=extra)
+            body = deletes_sentence([os.path.basename(it["path"]) for it in todo]) + body
+            app.modal = Confirm(app, _n("Delete {:,} file?", "Delete {:,} files?", n).format(n), body,
+                                _("Delete {:,}").format(n), lambda: self.run_many("delete", todo, plan), danger=True)
+        self.plan(work, ask, key=lambda: set(self.picks))        # (many files, each read and pinned: not on the UI thread)
 
     def run_many(self, what, todo, plan=None):
         """Unpack or delete the picked files one after another; a failure is
@@ -207,21 +214,28 @@ class UnseenScreen(ListScreen):
     def ask_delete(self, it):
         app = self.app
         name = os.path.basename(it["path"])
-        files = rommlib.unseen_files(it, app.library)      # exactly what goes: named here, and pinned as it is now
-        if os.path.normpath(it["path"]) not in files:        # (delete_unseen says why: another game's)
-            return self.delete(it, [], {})                   # an empty plan: nothing goes, whatever changes meanwhile
-        pins = rommlib.pin_files(files)
-        n = max(0, len(files) - 1)
-        body = (_n("Deletes {name} ({size}) with {n:,} file it names from roms/{system}/. Saves and states stay. "
-                   "This can't be undone.",
-                   "Deletes {name} ({size}) with {n:,} files it names from roms/{system}/. Saves and states stay. "
-                   "This can't be undone.", n) if n else
-                _("Deletes {name} ({size}) from roms/{system}/. Saves and states stay. This can't be undone.")).format(
-            name=name, size=human_size(it["size"]), n=n, system=it["system"])
-        if n:                                                # every file it names, one a line: the text scrolls
-            src = os.path.normpath(it["path"])
-            body = "\n".join([body] + sorted(os.path.basename(f) for f in files if f != src))
-        app.modal = Confirm(app, _("Delete %s?") % name, body, _("Delete"), lambda: self.delete(it, files, pins), danger=True)
+
+        def work():                                          # exactly what goes: named below, and pinned as it is now
+            files = rommlib.unseen_files(it, app.library)
+            return files, rommlib.pin_files(files)
+
+        def ask(res):
+            files, pins = res
+            if os.path.normpath(it["path"]) not in files:    # (delete_unseen says why: another game's)
+                return self.delete(it, [], {})               # an empty plan: nothing goes, whatever changes meanwhile
+            n = max(0, len(files) - 1)
+            body = (_n("Deletes {name} ({size}) with {n:,} file it names from roms/{system}/. Saves and states stay. "
+                       "This can't be undone.",
+                       "Deletes {name} ({size}) with {n:,} files it names from roms/{system}/. Saves and states stay. "
+                       "This can't be undone.", n) if n else
+                    _("Deletes {name} ({size}) from roms/{system}/. Saves and states stay. This can't be undone.")).format(
+                name=name, size=human_size(it["size"]), n=n, system=it["system"])
+            if n:                                            # every file it names, one a line: the text scrolls
+                src = os.path.normpath(it["path"])
+                body = "\n".join([body] + sorted(os.path.basename(f) for f in files if f != src))
+            app.modal = Confirm(app, _("Delete %s?") % name, body, _("Delete"), lambda: self.delete(it, files, pins),
+                                danger=True)
+        self.plan(work, ask, key=lambda: self.sel)           # (a sheet's tracks, the app's records: not on the UI thread)
 
     def delete(self, it, files=None, pins=None):
         app = self.app
@@ -283,8 +297,8 @@ class UnseenScreen(ListScreen):
             n=len(picked), size=human_size(sum(i["size"] for i in picked))) if picked else \
             _n("in {:,} system", "in {:,} systems", n_sys).format(n_sys)
         list_head(c, self.f, lst, _n("{:,} file ES can't see", "{:,} files ES can't see", len(self.items)).format(
-            len(self.items)), self.progress or note,
-                  theme.AMBER if self.progress else None)
+            len(self.items)), self.progress or self.planning_note() or note,
+                  theme.AMBER if self.progress or self.planning_note() else None)
         def need(i):                             # a long reason takes two lines in a taller row
             name, why, size = row(self.items[i])
             return two_line_extra(self.f, self.ROW_H, lst.width - 48 - 20, why, size)

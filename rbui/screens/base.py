@@ -91,6 +91,44 @@ class Screen:
                     (56, y + 38, W - 112, 3 * 26), theme.DIM, bg=theme.BG, line_h=26, slot="load-error")
         return True
 
+    # -- working out what a confirmation or a menu needs before it opens (what a delete takes,
+    # each file pinned as it is): off the UI thread, so many picks or a slow card never freeze the app
+    planning = None                 # (token, since) while plan() works
+    PLAN_SAYS_AFTER = 0.3           # a plan that takes longer says so (a quick one never flickers)
+
+    def plan(self, work, show, key=None):
+        """work() runs in the background (app.bg), then show(its result) here, on the UI thread: the
+        confirmation or menu opens with exactly what work() found, so what it names and the pins it
+        took of those files come from one pass. Meanwhile the screen is `planning`: its action()
+        lets only Back through, planning_note() says it's working, and a second plan() starts
+        nothing (False). The result is dropped, unseen, when by then another screen or popup is
+        shown, the app has connected again, or key() (what was picked or focused) gives something
+        else; so is a failure, which is otherwise said in a popup."""
+        app = self.app
+        if self.planning:
+            return False
+        token = object()
+        self.planning = (token, time.time())
+
+        def shown():
+            stack = getattr(app, "stack", None)
+            return (stack[-1] if stack else None, app.modal), (getattr(app, "conn_gen", None), key() if key else None)
+        was = shown()
+
+        def wanted():
+            if not self.planning or self.planning[0] is not token:
+                return False
+            self.planning = None
+            now = shown()
+            return was[0][0] is now[0][0] and was[0][1] is now[0][1] and was[1] == now[1]
+        app.bg(work, lambda res: wanted() and show(res), lambda e: wanted() and app.toast(str(e), theme.RED))
+        return True
+
+    def planning_note(self):
+        """What the screen says while plan() works, once it has taken a moment; "" otherwise."""
+        p = self.planning
+        return _("Looking through roms/…") if p and time.time() - p[1] >= self.PLAN_SAYS_AFTER else ""
+
     def tap_row(self, i):
         """Touch: first tap selects (detail panels update), second opens."""
         if getattr(self, "sel", None) == i:

@@ -126,8 +126,7 @@ class FreeUpScreen(ListScreen):
     def delete_marked(self):
         app, todo = self.app, self.picked()
         size = sum(g["size"] for g in todo)
-        # what the confirm names, as it opens: a file swapped while it's up isn't the one named
-        pins = {g["path"]: rommlib.pin_files(rommlib.game_files(g["path"])) for g in todo}
+        pins = {}                                # what the confirm names, as it opens (plan() below)
 
         def run():
             freed, gone, why = 0, 0, []
@@ -167,31 +166,41 @@ class FreeUpScreen(ListScreen):
             app.space_freed()
             self.load()
         theirs = [g for g in todo if not g.get("ours", True)]
-        names = []
-        ours, refs = (app.library.owned(), {}) if theirs else (None, None)   # once, not once a game (#13)
-        for g in theirs:                         # name what goes for games put here another way
-            base = os.path.join(rommlib.ROMS_ROOT, g["system"])
-            mine = app.library.their_files_at([g["path"]], g["system"], ours, refs)
-            pins[g["path"]].update(rommlib.pin_files([f for f in mine if f not in pins[g["path"]]]))
-            for f in mine:                       # (pinned too: a "._" beside one is named, and only as it is now)
-                names.append(os.path.relpath(f, base))
-        named = ""
-        if names:
-            listed = ", ".join(names) if len(names) <= 8 else _n("{names} and {more:,} more", "{names} and {more:,} more",
-                                                                  len(names) - 8).format(names=", ".join(names[:8]),
-                                                                                         more=len(names) - 8)
-            # i18n: n is how many games; names lists their files ("a.cue, a.bin and 3 more")
-            named = " " + _("Not downloaded by RomM-o-Cera (%(n)d): %(names)s.") % {"n": len(theirs), "names": listed}
-        n = len(todo)
-        app.modal = Confirm(app, _n("Delete %s game?", "Delete %s games?", n) % "{:,}".format(n),
-                            deletes_sentence([g.get("name") for g in todo]) +
-                            _("Frees about %s. Games RomM-o-Cera downloaded lose the files it wrote; "
-                              "for the others only their game file, its sheet's tracks or a playlist go. Saves, states, "
-                              "screenshots and anything else are kept.") % human_size(size) + named + " " +
-                            _("EmulationStation drops them from its lists when you leave RomM-o-Cera."),
-                            _("Delete %s") % "{:,}".format(n),
-                            lambda: work_begin(app, "Deleting", len(todo)) and (setattr(self, "busy", True),
-                                                                             app.bg(run, done, err)), danger=True)
+
+        def work():                              # every picked game's files read and pinned: not on the UI thread
+            # what the confirm names, as it opens: a file swapped while it's up isn't the one named
+            pins = {g["path"]: rommlib.pin_files(rommlib.game_files(g["path"])) for g in todo}
+            names = []
+            ours, refs = (app.library.owned(), {}) if theirs else (None, None)   # once, not once a game (#13)
+            for g in theirs:                     # name what goes for games put here another way
+                base = os.path.join(rommlib.ROMS_ROOT, g["system"])
+                mine = app.library.their_files_at([g["path"]], g["system"], ours, refs)
+                pins[g["path"]].update(rommlib.pin_files([f for f in mine if f not in pins[g["path"]]]))
+                for f in mine:                   # (pinned too: a "._" beside one is named, and only as it is now)
+                    names.append(os.path.relpath(f, base))
+            return pins, names
+
+        def ask(res):
+            names = res[1]
+            pins.update(res[0])                  # (run() above deletes by these, and nothing they don't name)
+            named = ""
+            if names:
+                listed = ", ".join(names) if len(names) <= 8 else _n("{names} and {more:,} more", "{names} and {more:,} more",
+                                                                      len(names) - 8).format(names=", ".join(names[:8]),
+                                                                                             more=len(names) - 8)
+                # i18n: n is how many games; names lists their files ("a.cue, a.bin and 3 more")
+                named = " " + _("Not downloaded by RomM-o-Cera (%(n)d): %(names)s.") % {"n": len(theirs), "names": listed}
+            n = len(todo)
+            app.modal = Confirm(app, _n("Delete %s game?", "Delete %s games?", n) % "{:,}".format(n),
+                                deletes_sentence([g.get("name") for g in todo]) +
+                                _("Frees about %s. Games RomM-o-Cera downloaded lose the files it wrote; "
+                                  "for the others only their game file, its sheet's tracks or a playlist go. Saves, states, "
+                                  "screenshots and anything else are kept.") % human_size(size) + named + " " +
+                                _("EmulationStation drops them from its lists when you leave RomM-o-Cera."),
+                                _("Delete %s") % "{:,}".format(n),
+                                lambda: work_begin(app, "Deleting", len(todo)) and (setattr(self, "busy", True),
+                                                                                 app.bg(run, done, err)), danger=True)
+        self.plan(work, ask, key=lambda: set(self.picks))
 
     def pick_entries(self, games):
         return [danger_row(_n("Delete %s picked", "Delete %s picked", len(games)) % "{:,}".format(len(games)),
@@ -214,7 +223,7 @@ class FreeUpScreen(ListScreen):
         self.resort()
 
     def action(self, a):
-        if not self.items or self.busy:
+        if not self.items or self.busy or self.planning:
             return super().action(a)
         if self.nav(a) or self.pick_action(a):
             return
@@ -253,7 +262,8 @@ class FreeUpScreen(ListScreen):
                          human_size(g["size"]))
         lst, pan = tp.split(need_width(self.f, [row(g) for g in self.items[:200]], mark=True))
         self.BUBBLE_AT = bubble_at(lst)
-        tp.head(c, self.f, lst, head, _v(dict(self.SORTS)[self.sort]))
+        said = self.planning_note()
+        tp.head(c, self.f, lst, head, said or _v(dict(self.SORTS)[self.sort]), note_color=theme.AMBER if said else None)
         for i, r, on in self.row_rects(tp.ROWS_TOP, x=lst.left, w=lst.width, gap=tp.ROW_GAP):
             g = self.items[i]
             tp.row(c, self.f, r, on, *row(g), mark=lambda ctr, g=g: self.draw_pick(c, g, ctr), slot="freeup")
