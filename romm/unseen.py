@@ -389,7 +389,7 @@ def delete_unseen(finding, library=None, files=None, pins=None):
         paths = [p for p in paths if p not in kept]
     if src not in paths:                      # (the file itself was swapped while the question was up)
         raise _core.RommError(_i18n.tr("%s isn't there any more") % os.path.basename(src))
-    freed = 0
+    freed, stuck = 0, []
     for p in paths:
         try:
             size = os.path.getsize(p)
@@ -400,7 +400,7 @@ def delete_unseen(finding, library=None, files=None, pins=None):
             raise _core.RommError(_i18n.tr("Couldn't delete %(file)s (%(why)s)") % {"file": os.path.basename(p), "why": e.strerror or e}) from None
         freed += size
     if library is not None:
-        freed += library.take_patches(paths)      # a patch the app put beside one of them goes with it
+        freed += library.take_patches(paths, failed=stuck)      # a patch the app put beside one of them goes with it
     for d in sorted({os.path.dirname(p) for p in paths}, key=len, reverse=True):
         while _core._inside(d, sysdir) and os.path.isdir(d) and not os.listdir(d):
             os.rmdir(d)
@@ -423,4 +423,7 @@ def delete_unseen(finding, library=None, files=None, pins=None):
             library.update(forget)
         finally:
             library.rescan(system)
+    if stuck:                                 # the app's patch that wouldn't go: still noted as its own, and said
+        raise _core.RommError(_i18n.tr("Couldn't delete %(file)s (%(why)s)")
+                              % {"file": os.path.basename(stuck[0][0]), "why": stuck[0][1].strerror or stuck[0][1]})
     return paths, freed

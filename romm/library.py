@@ -564,10 +564,11 @@ def own_patch(rec):
         return None
 
 
-def _take_own_patch(rec):
+def _take_own_patch(rec, failed=None):
     """Delete the patch the app put beside a record's game (own_patch: only while it's still the
     file it wrote; the owner's own, or one they changed, stays), then the folders inside
-    roms/<system> that leaves empty. Bytes freed (0: none, not the app's now, or it won't go)."""
+    roms/<system> that leaves empty. Bytes freed (0: none, not the app's now, or it won't go:
+    then (its path, the error) joins failed, and it stays the app's by its note)."""
     patch = own_patch(rec)
     sysdir = os.path.join(_core.ROMS_ROOT, str(rec.get("system") or "")) if patch else ""
     if not patch or not rec.get("system") or not _core._inside(patch, sysdir):
@@ -577,6 +578,8 @@ def _take_own_patch(rec):
         os.remove(patch)
     except OSError as e:
         _core.log("patch %s stays (%r)" % (patch, e))
+        if failed is not None:
+            failed.append((patch, e))
         return 0
     _core.log("patch %s went with its game" % patch)
     d = os.path.dirname(patch)
@@ -1164,18 +1167,23 @@ class Library:
                         f = _fp(after[k])
                         if f != self._fps.get(k):
                             sets[k] = after[k]
+                for k in [k for k in dels if isinstance(before.get(k), dict) and "patch" in before[k]]:
+                    # a record that goes, whoever drops it: the patch the app put beside its game
+                    # goes first (those that delete a game take it before: take_patches). One that
+                    # won't go keeps what says it's the app's: the record stays as a record of no
+                    # game file, so the patch is taken when the game is deleted or downloaded again
+                    # and never passes for the owner's
+                    _take_own_patch(before[k])
+                    if own_patch(before[k]):
+                        left = {f: before[k][f] for f in ("system", "name", "fs_name", "when", "patch") if f in before[k]}
+                        after[k] = sets[k] = dict(left, paths=[], files={})
+                        dels.remove(k)
                 self.installed = after
                 try:
                     self._save(state, sets, dels)
                 except BaseException:
                     self._sig = self._fps = None      # not on disk: read it again next time
                     raise
-            for k in dels:
-                # a record that went, whoever dropped it: the patch the app put beside its game
-                # would be left with nothing recording it (and applied to the next game of that
-                # name). Those that delete a game take it first (take_patches); this is the net
-                if isinstance(before.get(k), dict) and "patch" in before[k]:
-                    _take_own_patch(before[k])
             return out
 
     def _fresh(self):
@@ -1344,7 +1352,7 @@ class Library:
         """their_files() of a game found on the box by its name (not the app's download)."""
         return their_files(self.paths_for(rom, system), system, self.owned())
 
-    def take_patches(self, gone=(), rid=None):
+    def take_patches(self, gone=(), rid=None, failed=None):
         """The one place a game's delete or replacement takes the app's own patch with it
         (romm/patches.py; own_patch: only while it's the file the app wrote, like the game's
         recorded files, so nothing of the owner's): the patch of the record rid, and of every
@@ -1352,7 +1360,9 @@ class Library:
         another ending). Its note leaves the record, and a folder it was the last file of goes.
         Called by everything that deletes a game's files (uninstall, es.delete_game,
         delete_theirs, unseen.delete_unseen, the Downloader's replacing of an old copy); a
-        record dropped any other way loses its patch in update(). Bytes freed."""
+        record dropped any other way loses its patch in update(). A patch that won't go keeps
+        its note (and its record, update()), and joins failed as (path, error) for the caller to
+        say the delete was incomplete. Bytes freed."""
         stems = {os.path.splitext(os.path.normpath(g))[0] for g in gone if not os.path.lexists(g)}
         freed, took = 0, []
         for k, rec in self.snapshot().items():
@@ -1360,7 +1370,7 @@ class Library:
                 continue
             patch = own_patch(rec)
             if patch and (k == rid or os.path.splitext(patch)[0] in stems):
-                freed += _take_own_patch(rec)
+                freed += _take_own_patch(rec, failed)
                 took.append(k)
         if took:
             def forget(inst):
@@ -1388,7 +1398,7 @@ class Library:
                 _core.log("DELETE %s: kept %s: changed since the confirm" % (rom.get("name"), kept))
             files = [f for f in files if f not in kept]
         gone, freed, failed = remove_their_files(files, system)
-        freed += self.take_patches(gone)         # the app's own patch of the copy that went
+        freed += self.take_patches(gone, failed=failed)      # the app's own patch of the copy that went
         _core.log("DELETE (not downloaded here) %s: %s (%s)%s" % (rom.get("name") or rom.get("fs_name"), gone,
                                                                  _core.human_size(freed),
                                                                  " FAILED %r" % failed if failed else ""))
@@ -1738,6 +1748,10 @@ class Library:
             paths += [q for q in _es.m3u_paths(m) if os.path.normpath(q) in theirs and q not in paths
                       and os.path.lexists(q) and _core._inside(q, sysdir)]
         if not paths:
+            if own_patch(rec):
+                # a delete cut short left only the patch the app put beside it: it goes now, and
+                # the record with it (update(): or both stay, to be tried again)
+                self.update(lambda inst: inst.pop(str(rom["id"]), None))
             if self.paths_for(rom, system):
                 raise NotDownloadedHere(_i18n.trv(NOT_OURS) % (rom.get("name") or rom.get("fs_name")))
             return [], 0
@@ -1769,7 +1783,8 @@ class Library:
         if not paths:                            # (all in it is the other game's, or nothing says it's this one's)
             raise NotDownloadedHere(_i18n.trv(NOT_OURS) % (rom.get("name") or rom.get("fs_name")))
         if own_patch(rec):
-            freed += self.take_patches(rid=str(rom["id"]))   # the patch the app put beside it goes with it
+            # the patch the app put beside it goes with it (one that won't go: told, and still noted)
+            freed += self.take_patches(rid=str(rom["id"]), failed=failed)
         for p in paths:
             size = _core.freed_size(p)
             try:

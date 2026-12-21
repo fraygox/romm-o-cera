@@ -400,7 +400,7 @@ def delete_game(system, path, library=None, pins=None, extras=False):
         # the patch the app put beside it (romm/patches.py) is the game's as its update and DLC
         # are: not among what a confirm pins, the app's own while it's the file it wrote, counted
         # in what was freed. Before the folders, so a folder it was the last file of goes too
-        freed += library.take_patches(gone)
+        freed += library.take_patches(gone, failed=failed)
     for p in sorted({os.path.dirname(p) for p in gone}, key=len, reverse=True):
         d = p
         try:

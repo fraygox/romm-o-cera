@@ -481,3 +481,78 @@ def test_the_game_page_names_the_patch_a_game_came_with_and_offers_no_other(rb, 
     said.clear()
     page.patch_done((came, rommlib.PATCH_CAME))               # (it landed while the question was up)
     assert said == ["This game's copy in RomM comes with its own patch (%s): no other is put beside it" % (GAME + ".ips")]
+
+
+def _applied(box, rom, name="Bug Fix"):
+    return rommlib.apply_patch(Api(rom), box.lib, rom, "nes", _pick(rom, name))
+
+
+# --- a patch that won't go keeps its note, and the delete says it was incomplete ---
+
+def _stuck(monkeypatch):
+    real = os.remove
+
+    def remove(p, *a, **k):
+        if str(p).endswith(".ips"):
+            raise PermissionError(13, "Permission denied", p)
+        return real(p, *a, **k)
+    monkeypatch.setattr(os, "remove", remove)
+    return lambda: monkeypatch.setattr(os, "remove", real)
+
+
+def test_a_delete_whose_patch_won_t_go_says_so_and_the_patch_stays_the_app_s(box, monkeypatch):
+    rom = _game(_file(51, "Bug Fix.ips"))
+    game = box.put(rom)
+    dest = _applied(box, rom)[0]
+    free = _stuck(monkeypatch)
+    with pytest.raises(rommlib.UninstallIncomplete) as e:
+        box.lib.uninstall(rom, "nes")
+    assert GAME + ".ips" in str(e.value) and e.value.paths == [game] and not os.path.exists(game)
+    rec = rommlib.Library().snapshot()["5"]
+    assert rommlib.own_patch(rec) == dest and rec["paths"] == []           # still noted: never the owner's
+    assert not rommlib.Library().is_installed(rom, "nes") and not rommlib.Library().downloaded(rom)
+    # still stuck: asked again, it's tried again and still noted
+    assert box.lib.uninstall(rom, "nes") == ([], 0) and rommlib.own_patch(box.lib.snapshot()["5"]) == dest
+    # the game downloaded again: the patch is its own, on, and can be taken off
+    box.put(rom)
+    assert rommlib.patch_state(box.lib, rom, "nes")["on"] == "Bug Fix"
+    assert rommlib.patch_state(box.lib, rom, "nes")["theirs"] is None
+    free()
+    assert box.lib.uninstall(rom, "nes")[0] == [game]
+    assert "5" not in box.lib.snapshot() and not os.path.exists(dest)
+
+
+def test_a_delete_asked_again_finishes_with_the_patch_that_was_left(box, monkeypatch):
+    rom = _game(_file(51, "Bug Fix.ips"))
+    box.put(rom)
+    dest = _applied(box, rom)[0]
+    free = _stuck(monkeypatch)
+    with pytest.raises(rommlib.UninstallIncomplete):
+        box.lib.uninstall(rom, "nes")
+    free()
+    assert box.lib.uninstall(rom, "nes") == ([], 0)
+    assert not os.path.exists(dest) and "5" not in box.lib.snapshot()
+
+
+def test_a_record_dropped_any_way_stays_while_its_patch_won_t_go(box, monkeypatch):
+    rom = _game(_file(51, "Bug Fix.ips"))
+    game = box.put(rom)
+    dest = _applied(box, rom)[0]
+    free = _stuck(monkeypatch)
+    os.unlink(game)
+    box.lib.update(lambda inst: inst.pop("5", None))
+    assert rommlib.own_patch(rommlib.Library().snapshot()["5"]) == dest
+    free()
+    box.lib.update(lambda inst: inst.pop("5", None))
+    assert "5" not in rommlib.Library().snapshot() and not os.path.exists(dest)
+
+
+def test_a_game_deleted_from_the_box_s_list_says_when_its_patch_stayed(box, monkeypatch):
+    rom = _game(_file(51, "Bug Fix.ips"))
+    game = box.put(rom)
+    dest = _applied(box, rom)[0]
+    _stuck(monkeypatch)
+    with pytest.raises(rommlib.DeleteIncomplete) as e:
+        rommlib.delete_game("nes", game, library=box.lib)
+    assert GAME + ".ips" in str(e.value) and not os.path.exists(game)
+    assert rommlib.own_patch(rommlib.Library().snapshot()["5"]) == dest
