@@ -362,10 +362,33 @@ def publish_new(tmp, dest):
     except OSError as e:
         if e.errno not in _NO_LINKS:
             raise
+    if os.path.lexists(dest):                # (asked of the drive too, below: one that wouldn't refuse is never asked)
+        return False
+    was = _seen(tmp)
     try:
-        return "rename" if _rename2(tmp, dest, _RENAME_NOREPLACE) else None
+        if not _rename2(tmp, dest, _RENAME_NOREPLACE):
+            return None
     except FileExistsError:
         return False
+    # what the drive answered isn't taken for what it did (_seen)
+    now = _seen(tmp), _seen(dest)
+    if now[0] is None and now[1] and now[1][:2] == was[:2]:
+        return "rename"
+    if now == (was, None):
+        return None
+    raise OSError(errno.EIO, "the drive said it renamed a file and didn't", dest)
+
+
+def _seen(path):
+    """What tells the file that has a name now (size, time changed, inode), None when nothing has
+    it: looked at before and after a step the drive is asked to take in one go, because a drive
+    may answer "done" to a step it took another way (exFAT as Batocera mounts it, exfat-fuse,
+    answers so to a swap of two names and writes the one over the other)."""
+    try:
+        st = os.lstat(path)
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    return st.st_size, st.st_mtime_ns, st.st_ino
 
 
 _RENAME_NOREPLACE, _RENAME_EXCHANGE = 1, 2
@@ -398,13 +421,41 @@ def take_file(path, aside):
         if os.path.lexists(aside):
             raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), aside)
         os.rename(path, aside)
+    if not os.path.lexists(aside):           # (the drive's answer isn't taken for what it did)
+        raise OSError(errno.EIO, "the drive said it moved a file and didn't", path)
+
+
+_NO_EXCHANGE = set()        # drives (st_dev) seen to write one file over the other when asked to swap two
 
 
 def exchange_files(a, b):
     """Swap the files named a and b in one step (each gets the other's name; neither name is
     ever without a file, and nothing is written over): True, or None when this box or this
-    drive can't (nothing changed). FileNotFoundError when either isn't there."""
-    return _rename2(a, b, _RENAME_EXCHANGE)
+    drive can't (nothing changed). FileNotFoundError when either isn't there.
+
+    What the drive answers isn't taken for what it did: both names are looked at before and
+    after (_seen). A drive that says "swapped" and has put a over b instead (exfat-fuse does:
+    b now is the file a was, the file b was is gone, nothing has the name a) gets "replaced" for
+    an answer, and is never asked to swap again while the app runs (None from then on, so the
+    caller goes the way of a drive that can't). OSError when the two names hold anything else."""
+    dev = os.lstat(b).st_dev
+    was = [_seen(a), _seen(b)]
+    if dev in _NO_EXCHANGE and None not in was:
+        return None
+    if not _rename2(a, b, _RENAME_EXCHANGE):
+        return None
+    now = [_seen(a), _seen(b)]
+    if now == [was[1], was[0]]:
+        return True
+    if now[0] is None and now[1]:
+        _NO_EXCHANGE.add(dev)
+        log("this drive writes one file over the other when asked to swap two names (%s): not asked again" % b)
+        return "replaced"
+    if now == was:
+        return None
+    if None not in now and [n[:2] for n in now] == [was[1][:2], was[0][:2]]:
+        return True                          # (a drive that numbers a file anew under its new name)
+    raise OSError(errno.EIO, "the drive said it swapped two files and didn't", b)
 
 
 def _atomic_write(path, write, errors="strict", mode=None, sync=True):

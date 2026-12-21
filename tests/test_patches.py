@@ -664,6 +664,7 @@ _STEPS = {
     "another program replaces the patch between the look at it and the new one taking its name":
         (rommlib.PATCH_THEIRS, {"none": None, "other": "old", "same": None}),
     "the record can't be read once the patch is on": (rommlib.PATCH_ON, "new"),
+    "the drive says it swapped two names and wrote one over the other": (rommlib.PATCH_ON, "new"),
 }
 
 
@@ -775,6 +776,8 @@ def test_a_patch_change_stopped_or_failing_at_any_step_keeps_every_promise(box, 
         if step.startswith("the drive names no whole file"):
             _no_links(m)
             m.setattr(rommlib._core, "_renameat2", None)
+        if step.startswith("the drive says it swapped"):
+            _lying_drive(m)
         if want == "cut" or want is OSError:
             with pytest.raises(Cut if want == "cut" else OSError):
                 _applied(box, rom)
@@ -909,6 +912,112 @@ def _no_links(monkeypatch):
     def no_links(a, b):
         raise OSError(1, "Operation not permitted")
     monkeypatch.setattr(os, "link", no_links)
+
+
+def _lying_drive(monkeypatch, moves=True):
+    """exFAT as Batocera mounts it (exfat-fuse on libfuse3, seen on Batocera 44): no hard links;
+    a rename that refuses to replace is honest; a swap of two names answers "done" and has put
+    the first file over the second. moves=False: a drive whose rename answers "done" and did
+    nothing."""
+    import ctypes
+    import errno
+
+    def renameat2(_fd, a, _fd2, b, flags):
+        if not os.path.lexists(a) or (flags == 2 and not os.path.lexists(b)):
+            ctypes.set_errno(errno.ENOENT)
+            return -1
+        if flags == 1 and os.path.lexists(b):
+            ctypes.set_errno(errno.EEXIST)
+            return -1
+        if moves:
+            (os.replace if flags == 2 else os.rename)(a, b)
+        return 0
+    _no_links(monkeypatch)
+    monkeypatch.setattr(rommlib._core, "_renameat2", renameat2)
+    monkeypatch.setattr(rommlib._core, "_NO_EXCHANGE", set(), raising=False)
+
+
+def test_a_drive_s_answer_is_never_taken_for_what_it_did(tmp_path, monkeypatch):
+    a, b, c = (str(tmp_path / n) for n in ("a", "b", "c"))
+    open(a, "wb").write(IPS)
+    open(b, "wb").write(OWNERS)
+    sig = rommlib.file_sig(a)
+    _lying_drive(monkeypatch)
+    assert rommlib.exchange_files(a, b) == "replaced"                  # not True: b's file is gone
+    assert os.listdir(tmp_path) == ["b"] and rommlib.file_sig(b) == sig
+    open(a, "wb").write(IPS2)
+    was = rommlib.file_sig(a), rommlib.file_sig(b)
+    assert rommlib.exchange_files(a, b) is None                        # and that drive isn't asked again
+    assert (rommlib.file_sig(a), rommlib.file_sig(b)) == was
+    with pytest.raises(FileNotFoundError):
+        rommlib.exchange_files(c, b)
+    assert rommlib.publish_new(a, b) is False and rommlib.publish_new(a, c) == "rename"
+    _lying_drive(monkeypatch, moves=False)                             # "done", and nothing moved
+    assert rommlib.exchange_files(c, b) is None
+    assert rommlib.publish_new(c, a) is None and sorted(os.listdir(tmp_path)) == ["b", "c"]
+    with pytest.raises(OSError):
+        rommlib.take_file(c, a)
+    assert sorted(os.listdir(tmp_path)) == ["b", "c"]
+
+
+@pytest.mark.parametrize("place", ["app", "beside"])
+def test_a_drive_that_writes_over_when_asked_to_swap_still_changes_a_patch_of_the_same_name(box, monkeypatch, place):
+    """exFAT on Batocera: one .ips for another said "Error (FileNotFoundError)" and left the new
+    patch beside the game with the record noting the old one."""
+    rom = _game(_file(51, "Bug Fix.ips"), _file(52, "Hard Mode.bps", sub="hack", data=BPS), _file(53, "Old Fix.ips", data=IPS2))
+    game = box.put(rom)
+    stage = rommlib._library.patch_stage_dir()
+    os.makedirs(stage, exist_ok=True)
+    if place == "beside":
+        monkeypatch.setattr(rommlib._patches, "_stage_folders", lambda d: [os.path.dirname(d)])
+    _lying_drive(monkeypatch)
+    dest = _applied(box, rom, "Old Fix")[0]
+
+    def on(name, data, at=dest):
+        rec = rommlib.Library().snapshot()["5"]
+        assert rommlib.patch_state(box.lib, rom, "nes") == {"on": name, "came": None, "theirs": None, "save": None}
+        assert rommlib.own_patch(rec) == at and open(at, "rb").read() == data
+        assert set(rec["patch"]) == {"path", "sig", "name", "id"} and rec["patch"]["sig"] == rommlib.file_sig(at)
+        assert _nes() == sorted([GAME + ".zip", os.path.basename(at)]) and os.listdir(stage) == []
+    on("Old Fix", IPS2)
+    assert _applied(box, rom) == (dest, rommlib.PATCH_ON)              # the drive writes over: done all the same
+    on("Bug Fix", IPS)
+    assert _applied(box, rom, "Old Fix") == (dest, rommlib.PATCH_ON)   # and again (no swap asked of it now)
+    on("Old Fix", IPS2)
+    bps = os.path.splitext(dest)[0] + ".bps"
+    assert _applied(box, rom, "Hard Mode") == (bps, rommlib.PATCH_ON)
+    on("Hard Mode", BPS, bps)
+    assert rommlib.remove_patch(box.lib, rom, "nes") == (bps, rommlib.PATCH_OFF)
+    assert _nes() == [GAME + ".zip"] and "patch" not in box.lib.snapshot()["5"]
+    for name in ("Old Fix", "Bug Fix"):
+        assert _applied(box, rom, name) == (dest, rommlib.PATCH_ON)
+    assert box.lib.uninstall(rom, "nes")[0] == [game]                  # the game's delete takes it: nothing orphaned
+    nes = os.path.join(rommlib.ROMS_ROOT, "nes")
+    assert (not os.path.isdir(nes) or os.listdir(nes) == []) and os.listdir(stage) == []
+
+
+def test_a_stop_right_after_a_drive_wrote_the_new_patch_over_the_earlier_one_heals(box, monkeypatch):
+    """The record still notes the earlier patch, and the change as under way: the file that has
+    the game's name is the one the change staged, so it's the app's and it's on."""
+    rom = _game(_file(51, "Bug Fix.ips"), _file(53, "Old Fix.ips", data=IPS2))
+    box.put(rom)
+    _lying_drive(monkeypatch)
+    dest = _applied(box, rom, "Old Fix")[0]
+    real = rommlib._core.exchange_files
+
+    def stop(a, b):
+        real(a, b)
+        raise Cut()
+    with monkeypatch.context() as m:
+        m.setattr(rommlib._core, "exchange_files", stop)
+        with pytest.raises(Cut):
+            _applied(box, rom)
+    lib = rommlib.Library()
+    assert rommlib.patch_state(lib, rom, "nes") == {"on": "Bug Fix", "came": None, "theirs": None, "save": None}
+    assert rommlib.own_patch(lib.snapshot()["5"]) == dest and open(dest, "rb").read() == IPS
+    assert _applied(box, rom, "Old Fix") == (dest, rommlib.PATCH_ON) and open(dest, "rb").read() == IPS2
+    assert rommlib.remove_patch(lib, rom, "nes") == (dest, rommlib.PATCH_OFF)
+    assert _nes() == [GAME + ".zip"] and os.listdir(rommlib._library.patch_stage_dir()) == []
 
 
 def test_a_drive_without_hard_links_still_gets_the_patch_as_the_app_s_and_never_over_a_file(box, monkeypatch):

@@ -183,10 +183,19 @@ def _swap_in(tmp, dest, sig):
     what the record tells that one by), and never in place of any other file: the two swap
     names in one step (core.exchange_files), and only then is what came out told: the app's
     earlier patch goes; another program's file, put there at any moment before, gets its name
-    back (False, as when something is in the way). On a drive with no such swap the earlier
+    back (False, as when something is in the way). A drive that answers "swapped" and wrote the
+    new one over the other instead: the change is done ("rename"). On a drive with no such swap the earlier
     one is moved out first (library.take_own), the new one given the name only if nothing has
     it, and the earlier one put back when that can't be done (None)."""
-    if _core.exchange_files(tmp, dest):
+    got = _core.exchange_files(tmp, dest)
+    if got == "replaced":
+        # the drive said "swapped" and wrote the new one over what had the name (exfat-fuse does):
+        # the new patch is on, nothing has the staged name, and what it took the place of, told
+        # as the app's own a moment before (the caller's), is gone. Done, and the drive is asked
+        # for no swap again (core.exchange_files): the next change moves the earlier one out first
+        _core.log("patches: this drive put %s in place by writing over the app's earlier patch" % dest)
+        return "rename"
+    if got:
         try:
             mine = _library.file_sig(tmp) == list(sig)
         except (OSError, TypeError):
