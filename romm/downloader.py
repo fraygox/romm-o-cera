@@ -2103,8 +2103,11 @@ class Downloader:
                 _core.log("gamelist %s: %r" % (j.name, e))
                 warn = warn or _i18n.tr("its game info couldn't be handed to the game list")
             try:
-                self.library.mark(rom, system, results, group=j.group, meta=entry, files=wrote)
+                stuck = self.library.mark(rom, system, results, group=j.group, meta=entry, files=wrote)
                 recorded = True
+                if stuck:                                 # an earlier patch of the app's that wouldn't go: said, not only logged
+                    warn = warn or _i18n.tr("Couldn't delete %(file)s (%(why)s)") % {
+                        "file": os.path.basename(stuck[0][0]), "why": stuck[0][1]}
             except (_core.RommError, OSError) as e:
                 _core.log("mark %s: %s" % (j.name, e))
                 warn = warn or _i18n.tr("installed.json can't be updated now")

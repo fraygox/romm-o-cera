@@ -10468,6 +10468,10 @@ msgstr "已取消"
 msgid "Checksum (%s) doesn't match RomM — got a damaged copy."
 msgstr "校验值（%s）与 RomM 不一致 — 得到的是损坏的副本。"
 
+#: romm/downloader.py romm/unseen.py
+msgid "Couldn't delete %(file)s (%(why)s)"
+msgstr "无法删除 %(file)s（%(why)s）"
+
 #: romm/downloader.py rbui/screens/box_data.py rbui/screens/music.py
 msgid "Done"
 msgstr "已完成"
@@ -10572,7 +10576,7 @@ msgstr "RomM 没有为这款游戏提供可用的文件名"
 msgid "RomM has no file for %s any more (missing from its library)"
 msgstr "RomM 里已没有 %s 的文件（在其游戏库中缺失）"
 
-#: romm/downloader.py
+#: romm/downloader.py romm/remote.py
 msgid "RomM lists no update or DLC for it"
 msgstr "RomM 里没有它的更新或 DLC"
 
@@ -11619,10 +11623,6 @@ msgstr "%s 未能解包"
 #: romm/unseen.py
 msgid "Can't move to %s"
 msgstr "无法移到 %s"
-
-#: romm/unseen.py
-msgid "Couldn't delete %(file)s (%(why)s)"
-msgstr "无法删除 %(file)s（%(why)s）"
 
 #: romm/unseen.py
 msgid "Couldn't move %(file)s (%(why)s)"

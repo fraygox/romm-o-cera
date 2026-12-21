@@ -10468,6 +10468,10 @@ msgstr "취소됨"
 msgid "Checksum (%s) doesn't match RomM — got a damaged copy."
 msgstr "체크섬(%s)이 RomM과 일치하지 않습니다 - 손상된 사본을 받았습니다."
 
+#: romm/downloader.py romm/unseen.py
+msgid "Couldn't delete %(file)s (%(why)s)"
+msgstr "삭제하지 못했습니다: %(file)s (%(why)s)"
+
 #: romm/downloader.py rbui/screens/box_data.py rbui/screens/music.py
 msgid "Done"
 msgstr "완료"
@@ -10572,7 +10576,7 @@ msgstr "RomM이 이 게임에 쓸 수 있는 파일 이름을 주지 않았습�
 msgid "RomM has no file for %s any more (missing from its library)"
 msgstr "RomM에 %s 파일이 더 이상 없습니다 (라이브러리에서 누락됨)"
 
-#: romm/downloader.py
+#: romm/downloader.py romm/remote.py
 msgid "RomM lists no update or DLC for it"
 msgstr "RomM에 이 게임의 업데이트나 DLC가 없습니다"
 
@@ -11619,10 +11623,6 @@ msgstr "%s의 압축을 풀지 못했습니다"
 #: romm/unseen.py
 msgid "Can't move to %s"
 msgstr "%s 폴더로 옮길 수 없음"
-
-#: romm/unseen.py
-msgid "Couldn't delete %(file)s (%(why)s)"
-msgstr "삭제하지 못했습니다: %(file)s (%(why)s)"
 
 #: romm/unseen.py
 msgid "Couldn't move %(file)s (%(why)s)"

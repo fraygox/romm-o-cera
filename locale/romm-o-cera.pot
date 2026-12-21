@@ -10715,6 +10715,10 @@ msgstr ""
 msgid "Checksum (%s) doesn't match RomM — got a damaged copy."
 msgstr ""
 
+#: romm/downloader.py romm/unseen.py
+msgid "Couldn't delete %(file)s (%(why)s)"
+msgstr ""
+
 #: romm/downloader.py rbui/screens/box_data.py rbui/screens/music.py
 msgid "Done"
 msgstr ""
@@ -10819,7 +10823,7 @@ msgstr ""
 msgid "RomM has no file for %s any more (missing from its library)"
 msgstr ""
 
-#: romm/downloader.py
+#: romm/downloader.py romm/remote.py
 msgid "RomM lists no update or DLC for it"
 msgstr ""
 
@@ -11870,10 +11874,6 @@ msgstr ""
 
 #: romm/unseen.py
 msgid "Can't move to %s"
-msgstr ""
-
-#: romm/unseen.py
-msgid "Couldn't delete %(file)s (%(why)s)"
 msgstr ""
 
 #: romm/unseen.py

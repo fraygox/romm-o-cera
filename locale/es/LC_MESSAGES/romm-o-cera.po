@@ -10719,6 +10719,10 @@ msgstr "Cancelado"
 msgid "Checksum (%s) doesn't match RomM — got a damaged copy."
 msgstr "La suma de comprobación (%s) no coincide con RomM — se recibió una copia dañada."
 
+#: romm/downloader.py romm/unseen.py
+msgid "Couldn't delete %(file)s (%(why)s)"
+msgstr "No se pudo eliminar %(file)s (%(why)s)"
+
 #: romm/downloader.py rbui/screens/box_data.py rbui/screens/music.py
 msgid "Done"
 msgstr "Hecho"
@@ -10823,7 +10827,7 @@ msgstr "RomM no dio un nombre de archivo utilizable para este juego"
 msgid "RomM has no file for %s any more (missing from its library)"
 msgstr "RomM ya no tiene archivo de %s (falta en su biblioteca)"
 
-#: romm/downloader.py
+#: romm/downloader.py romm/remote.py
 msgid "RomM lists no update or DLC for it"
 msgstr "RomM no lista actualización ni DLC para él"
 
@@ -11875,10 +11879,6 @@ msgstr "%s no se extrajo"
 #: romm/unseen.py
 msgid "Can't move to %s"
 msgstr "No se puede mover a %s"
-
-#: romm/unseen.py
-msgid "Couldn't delete %(file)s (%(why)s)"
-msgstr "No se pudo eliminar %(file)s (%(why)s)"
 
 #: romm/unseen.py
 msgid "Couldn't move %(file)s (%(why)s)"
