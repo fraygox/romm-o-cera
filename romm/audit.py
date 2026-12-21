@@ -999,7 +999,7 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                     stem = _core.stem_of(n) if _convert.output_converter(path) or not folder else n  # "X.ps3": RomM's X.zip
                     roms[n] = inner.get(path) or find(n, stem, os.path.splitext(n)[0], path=path)
                 # RomM's record of each game, fetched a few at a time just ahead of the loop
-                with _api.Prefetch(api.rom, [r["id"] for r in roms.values() if r]) as records:
+                with _api.Prefetch(api.rom, [r["id"] for r in roms.values() if r], many=api.rom_batch) as records:
                     for n in names:
                         if cancel is not None and cancel.is_set():
                             return findings, stats

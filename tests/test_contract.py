@@ -162,6 +162,45 @@ def test_rom_detail_files(api, busiest):
             assert f["full_path"].startswith(d["full_path"].rstrip("/") + "/")
 
 
+# what a game's own record has beyond its list record: all yours alone, none read from a batch (Api.rom_batch)
+ONLY_ITS_OWN_RECORD = {"all_user_notes", "all_user_saves", "all_user_screenshots", "all_user_states",
+                       "channel_file_id", "download_formats", "snapshot_save_ids", "user_channels", "user_collections",
+                       "user_saves", "user_screenshots", "user_states"}
+
+
+def test_games_by_id_in_one_request(api):
+    """Api.rom_batch (RomM 5.5's rom_ids and with_files): exactly the games asked for, in the order asked,
+    one RomM doesn't have left out, each with its files and equal to its own record but for what is yours
+    alone. An older RomM ignores rom_ids and answers a page: rom_batch says it can't, once, and
+    roms_by_id asks one each."""
+    every = api.roms_all(limit=250, order_by="name")
+    assert len(every) > 6, "too few games to tell an answer by id from a page"
+    ids = [r["id"] for r in every[1:60]][::-1]       # not RomM's own order, and without the game a page starts at
+    nobody = max(r["id"] for r in every) + 10 ** 6
+    rommlib.ROM_IDS_OK.pop(api.base, None)
+    got = api.rom_batch(ids[:3] + [nobody] + ids[3:] + ids[:2])
+    if got is None:
+        print("RomM %s answers rom_ids with a page: one request a game" % api.server_version())
+        assert rommlib.ROM_IDS_OK[api.base] is False
+        assert api.rom_batch(ids) is None
+        assert list(api.roms_by_id(ids[:4] + [nobody])) == ids[:4]
+        return
+    assert list(got) == ids and rommlib.ROM_IDS_OK[api.base] is True
+    folders = [i for i in ids if got[i].get("has_multiple_files")][:3]
+    for i in dict.fromkeys(ids[:5] + folders):
+        one, many = api.rom(i), got[i]
+        assert set(one) - set(many) <= ONLY_ITS_OWN_RECORD, set(one) - set(many) - ONLY_ITS_OWN_RECORD
+        differ = {k for k in set(one) & set(many) - {"rom_user"} if one[k] != many[k]}
+        assert not differ, differ
+        assert many["files"] and all(FILE_FIELDS <= set(f) for f in many["files"])
+    assert all(r["files"] == [] for r in api.rom_batch(ids, files=False).values())
+    assert list(api.rom_batch([ids[0], nobody])) == [ids[0]]        # one of two: still told from a page
+    assert list(api.roms_by_id([ids[1], nobody, ids[0]])) == [ids[1], ids[0]]
+    if len(every) > rommlib.ROM_IDS_MAX:
+        return
+    assert len(api.rom_batch([r["id"] for r in every] + list(range(nobody, nobody + rommlib.ROM_IDS_MAX)))) == len(every)
+
+
 def test_collections(api):
     cols = api.collections()
     assert isinstance(cols, list)

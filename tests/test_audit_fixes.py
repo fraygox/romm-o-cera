@@ -32,6 +32,8 @@ class Api:
     def roms_all(self, platform_ids=None, keep=None, **kw):
         return [r for r in self.games if r["platform_id"] in platform_ids and (keep is None or keep(r))]
 
+    rom_batch, roms_by_id = (lambda self, ids, files=True: None), rommlib.Api.roms_by_id     # (a RomM that can't: one each)
+
     def rom(self, rid):
         if rid in self.broken:
             raise rommlib.RommError("RomM error HTTP 502")
@@ -257,6 +259,8 @@ def test_a_chd_of_one_disc_is_compared_with_that_disc_only(isolated, monkeypatch
     chd = _put("psx", "Set (USA)/Set (USA) (Disc 1).chd", whole_chd())
 
     class A:
+        rom_batch, roms_by_id = (lambda self, ids, files=True: None), rommlib.Api.roms_by_id     # (a RomM that can't: one each)
+
         def rom(self, rid):
             return _set_detail()
     monkeypatch.setattr(rommlib, "_chd_frames", lambda p, c: ("cd", 200000))
@@ -584,6 +588,8 @@ def test_a_folder_game_asks_romm_for_its_record_once(isolated, no_es, no_chdman)
     calls = []
 
     class Counting(Api):
+        rom_batch, roms_by_id = (lambda self, ids, files=True: None), rommlib.Api.roms_by_id     # (a RomM that can't: one each)
+
         def rom(self, rid):
             calls.append(rid)
             return Api.rom(self, rid)

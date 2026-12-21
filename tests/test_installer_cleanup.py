@@ -45,6 +45,8 @@ class _Romm:
     def roms_all(self, keep=None, **kw):
         return [r for r in self.games if keep is None or keep(r)]
 
+    rom_batch, roms_by_id = (lambda self, ids, files=True: None), rommlib.Api.roms_by_id     # (a RomM that can't: one each)
+
     def rom(self, rid):
         return dict(self.games[0])
 

@@ -265,13 +265,17 @@ def _onbox_owners(index, api, live, platforms, unplaced, alive=None, pause=None)
         elif unplaced and all(index.knows(pid) for pid in on) and \
                 not any(_onbox_int(rid) in index.entries[pid]["ids"] for pid in on if index.knows(pid)):
             want[rid] = None
+    ask = [n for n in (_onbox_int(rid) for rid in want if rid not in index.owners) if n is not None and n > 0]
+    had = api.rom_batch(ask, files=False) if alive is None or alive() else None   # all in one request, where RomM can
     for rid in want:
         if rid in index.owners:
             continue
         if alive is not None and not alive():
             break
         pid, n = None, _onbox_int(rid)
-        if n is not None and n > 0:
+        if had is not None:
+            pid = had.get(n, {}).get("platform_id")     # (not among them: no game of this RomM's)
+        elif n is not None and n > 0:
             try:
                 pid = api.rom(n).get("platform_id")
             except _core.RommError as e:

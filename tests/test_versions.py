@@ -86,8 +86,10 @@ def test_the_label_goes_to_the_queue_the_record_and_emulationstation(isolated, r
 def test_other_versions_are_listed_by_title():
     roms = {r["id"]: r for r in versions(STEMS)}
     api = rommlib.Api.__new__(rommlib.Api)
-    api.rom = lambda i: roms[i]
+    api.rom, api.rom_batch = (lambda i: roms[i]), (lambda ids: None)                 # a RomM that gives one a request
     assert [r["id"] for r in api.versions(roms[4])] == [1, 4, 5, 2, 3]
+    api.rom, api.rom_batch = None, (lambda ids: {i: roms[i] for i in ids if i != 2})  # all in one; one it has lost since
+    assert [r["id"] for r in api.versions(roms[4])] == [1, 4, 5, 3]
 
 
 # ------------------------------------------------ versions in a game's own folder

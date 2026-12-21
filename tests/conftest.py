@@ -45,6 +45,15 @@ def _checks_can_run():
 
 
 @pytest.fixture(autouse=True)
+def _rom_ids_unknown():
+    """Whether a server answers games by id in one request (rommlib.ROM_IDS_OK) is kept for the
+    session: each test finds out for itself."""
+    rommlib.ROM_IDS_OK.clear()
+    yield
+    rommlib.ROM_IDS_OK.clear()
+
+
+@pytest.fixture(autouse=True)
 def _fast_polls(monkeypatch):
     """Poll intervals that only set how soon a wait notices it is over: the
     download/unpack workers re-check their queue (a retry or space re-check

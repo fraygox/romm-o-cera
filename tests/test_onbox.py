@@ -44,6 +44,8 @@ class FakeApi:
     def page(self, mine, offset, limit):
         return {"items": mine[offset:offset + limit], "total": len(mine)}
 
+    rom_batch, roms_by_id = (lambda self, ids, files=True: None), rommlib.Api.roms_by_id     # (a RomM that can't: one each)
+
     def rom(self, rom_id):
         self.looked.append(rom_id)
         got = next((r for r in self.games if r["id"] == rom_id), None)
@@ -260,6 +262,20 @@ def test_a_game_recorded_in_another_platforms_folder_reaches_its_own_platform(bo
     api.looked = []
     assert _look(index, box) == (0, []) and api.looked == []
     assert rommlib.OnBox(SERVER).load().ids(2) == {20}
+
+
+def test_whose_game_the_unclaimed_records_are_is_one_request_where_romm_can(box):
+    lib, api, plats = box
+    lib.mark(api.games[3], "megadrive", [_file("megadrive", "Lorem (World).gba.bin")])
+    lib.mark({"id": 99, "fs_name": "Gone.md"}, "megadrive", [_file("megadrive", "Gone.md")])
+    batches = []
+    api.rom_batch = lambda ids, files=True: batches.append((sorted(ids), files)) or {
+        r["id"]: r for r in api.games if r["id"] in ids}
+    index = rommlib.OnBox(SERVER)
+    _look(index, box)
+    assert index.ids(1) == {10, 11} and index.ids(2) == {20}
+    assert [b for b in batches if b[0]] == [([20, 99], False)] and api.looked == []   # both in one, without files; none alone
+    assert sorted(index.owners.values(), key=str) == [2, None]
 
 
 # ------------------------------------------------------------ a listing RomM cut short is no answer

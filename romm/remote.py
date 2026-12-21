@@ -180,9 +180,16 @@ def remote_round(api, did, dl, lib, system_for, slug_for, want=True, tell=None, 
     if gone:
         remote_save(records)
     roms, sets = {}, {}
+    try:
+        had = api.rom_batch([req["rom_id"] for req in new])    # all of them in one request, where RomM can
+    except _core.RommError:
+        had = None                                             # (each asked alone says why, below)
     for req in new:
         try:
-            rom = roms[req["id"]] = api.rom(req["rom_id"])
+            if had is not None and req["rom_id"] not in had:
+                roms[req["id"]] = None             # hidden from this token, or deleted
+                continue
+            rom = roms[req["id"]] = had[req["rom_id"]] if had is not None else api.rom(req["rom_id"])
         except _core.RommError as e:
             if _core.http_status(e) == 404:
                 roms[req["id"]] = None             # hidden from this token, or deleted
@@ -360,12 +367,8 @@ def kept_round(api, dl, lib, system_for, slug_for, alive=lambda: True):
         if len(ids) > KEPT_ONE_BY_ONE:
             want = set(ids)
             roms = api.roms_all(limit=250, collection=(rec["param"], rec["id"]), keep=lambda r, want=want: r.get("id") in want)
-        for i in ids if len(ids) <= KEPT_ONE_BY_ONE else ():
-            try:
-                roms.append(api.rom(i))
-            except _core.RommError as e:
-                if _core.http_status(e) != 404:           # (gone again already: nothing to get)
-                    raise
+        else:
+            roms = list(api.roms_by_id(ids).values())     # (one gone again already isn't among them: nothing to get)
         if not alive():
             break                                         # the app is back: its own round takes these
         entries, done = [], set()

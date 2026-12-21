@@ -181,6 +181,31 @@ def test_many_games_added_at_once_come_from_one_listing(app, rb, monkeypatch):
     assert {j.rom["id"] for j in app.downloader.jobs} == {r["id"] for r in new}
 
 
+def test_a_few_games_added_at_once_come_in_one_request_and_one_each_from_an_older_romm(app, rb, monkeypatch):
+    scr = collections(app, rb)
+    it = find(scr, lambda it: it["param"] == "collection_id" and 3 <= it["count"] <= 30)
+    app.keep_collection(it)
+    app.downloader.hold = True
+    new = outside(app, it, 5)
+    mock(app.url, id=it["id"], add=[r["id"] for r in new[:3]])
+    one = app.api.rom
+    monkeypatch.setattr(app.api, "rom", lambda i: pytest.fail("asked for one game"))
+    round_(app)
+    assert {j.rom["id"] for j in app.downloader.jobs} == {r["id"] for r in new[:3]}
+    assert all(j.rom.get("files") for j in app.downloader.jobs)      # each with its files, as its own record has
+    asked = []
+    monkeypatch.setattr(app.api, "rom", lambda i: asked.append(i) or one(i))
+    rommlib.ROM_IDS_OK.clear()
+    try:
+        requests.post(app.url + "/mock/rom-ids", json={"on": False}, timeout=10)     # a RomM older than 5.5
+        mock(app.url, id=it["id"], add=[r["id"] for r in new[3:]])
+        round_(app)
+    finally:
+        requests.post(app.url + "/mock/rom-ids", json={"on": True}, timeout=10)
+    assert {j.rom["id"] for j in app.downloader.jobs} == {r["id"] for r in new}
+    assert sorted(asked) == sorted(r["id"] for r in new[3:]) and rommlib.ROM_IDS_OK == {app.api.base: False}
+
+
 def test_a_smart_collection_is_kept_too(app, rb):
     scr = collections(app, rb)
     it = find(scr, lambda it: it["param"] == "smart_collection_id")

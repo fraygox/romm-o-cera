@@ -248,6 +248,8 @@ def test_local_games_carry_no_unused_mtime(isolated):
 
 
 class _Api:
+    rom_batch, roms_by_id = (lambda self, ids, files=True: None), rommlib.Api.roms_by_id     # (a RomM that can't: one each)
+
     def rom(self, rid):
         return {"id": rid, "name": "Disc %d" % rid}
 

@@ -167,9 +167,13 @@ def roll(app, scope, players=0, here=False, avoid=()):
         ids = box_pool(app, scope)
         order = random.sample(ids, len(ids))
         order.sort(key=lambda i: (i in avoid, i == last))
+        try:
+            had = app.api.rom_batch(order[:TRIES])      # all in one request, where RomM can
+        except rommlib.RommError:
+            had = {}
         for rid in order[:TRIES]:
             try:
-                r = app.api.rom(rid)
+                r = had.get(rid) if had is not None else app.api.rom(rid)
             except rommlib.RommError:
                 continue                            # gone from RomM since
             if isinstance(r, dict) and r.get("id") and fits(r) and players_ok(r, players):

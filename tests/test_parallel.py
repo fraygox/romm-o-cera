@@ -236,6 +236,8 @@ class AuditApi(PagedApi):
                            "platform_id": 1} for i in range(20)], delay=0.0)
         self.records = Overlap(delay)
 
+    rom_batch, roms_by_id = (lambda self, ids, files=True: None), rommlib.Api.roms_by_id     # (a RomM that can't: one each)
+
     def rom(self, rom_id):
         def rec(i):
             if i == 7:

@@ -213,6 +213,22 @@ def test_a_pairing_that_was_refused_or_ran_out_offers_a_new_code(app, rb, romm):
     assert app.stack[-1] is not scr
 
 
+def test_several_games_sent_at_once_are_asked_for_in_one_request(app, rb, romm, monkeypatch):
+    pair(app, rb, romm)
+    tick(app)
+    pid = next(p["id"] for p in app.platforms if p.get("_system") == "gba")
+    a, b = sorted((r for r in app.api.roms(platform_ids=[pid], limit=50)["items"] if not r.get("has_multiple_files")),
+                  key=lambda r: r["fs_size_bytes"])[:2]
+    app.downloader.hold = True
+    batches, alone, batch, one = [], [], app.api.rom_batch, app.api.rom
+    monkeypatch.setattr(app.api, "rom_batch", lambda ids, files=True: batches.append(sorted(ids)) or batch(ids, files))
+    monkeypatch.setattr(app.api, "rom", lambda i: alone.append(i) or one(i))
+    assert mock(romm, "install", rom_id=a["id"])[0] == 201 and mock(romm, "install", rom_id=b["id"])[0] == 201
+    tick(app)
+    assert batches == [sorted([a["id"], b["id"]])] and alone == []
+    assert sorted(r["rom"]["id"] for r in rommlib.remote_load().values()) == sorted([a["id"], b["id"]])
+
+
 def test_a_game_sent_from_romm_downloads_and_romm_hears_it_is_done(app, rb, romm):
     pair(app, rb, romm)
     tick(app)                                                      # says it takes installs

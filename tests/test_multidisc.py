@@ -881,6 +881,8 @@ def test_a_set_is_found_when_romms_search_misses_its_discs():
                 out["char_index"] = {"a": 0, "i": 1, "l": 6}
             return out
 
+        rom_batch, roms_by_id = (lambda self, ids, files=True: None), rommlib.Api.roms_by_id     # (a RomM that can't: one each)
+
         def rom(self, i):
             return dict(next(r for r in listing if r["id"] == i), sibling_roms=[])
     found, missing = rommlib.find_disc_set(Api(), discs[1])

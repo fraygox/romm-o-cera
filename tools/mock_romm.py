@@ -973,6 +973,7 @@ class Handler(BaseHTTPRequestHandler):
     deleted = []                   # collections /mock/collection took away, for its "restore"
     changed = {}                   # (smart, id) -> (collection, its game ids before /mock/collection changed them)
     music, music_favourites, music_playlists = [], set(), []
+    rom_ids = True                 # /api/roms takes rom_ids as RomM 5.5 does (POST /mock/rom-ids: switch it)
     ra = True                      # a RetroAchievements account linked (--no-ra, POST /mock/ra: switch it)
     metadata_priority = ("igdb", "moby", "ss", "ra", "launchbox", "gamelist")    # RomM's scan.priority.metadata
     series = False                 # --series-library: the collections and virtual ones of a curated real server
@@ -1052,6 +1053,9 @@ class Handler(BaseHTTPRequestHandler):
                 Handler.saves.append(save)
                 return self._json({k: v for k, v in save.items() if k != "data"})
             return self._json({"saves": len(Handler.saves), "mode": Handler.saves_mode, "asked": Handler.saves_asked})
+        if path == "/mock/rom-ids":                # tests: {"on": false} is a RomM older than 5.5, which ignores rom_ids
+            Handler.rom_ids = bool(json.loads(raw or b"{}").get("on", True))
+            return self._json({"on": Handler.rom_ids})
         if path == "/mock/ra":                     # tests: {"linked": false} unlinks RetroAchievements
             Handler.ra = bool(json.loads(raw or b"{}").get("linked", True))
             return self._json({"linked": Handler.ra})
@@ -1467,6 +1471,19 @@ class Handler(BaseHTTPRequestHandler):
             items = [r for r in items if is_real(r)] or items
             r = random.Random("%s#%d" % (u.query, Handler.random_n)).choice(items)
             return self._json({k: v for k, v in r.items() if k not in HIDDEN})
+        if path == "/api/roms" and "rom_ids" in q and Handler.rom_ids:
+            # RomM 5.5: exactly these games, in this order, whatever else is asked (filters, limit, offset);
+            # one it doesn't have is left out, one asked twice comes once; its files only with with_files
+            if len(q["rom_ids"]) > 500 or not all(x.isdigit() for x in q["rom_ids"]):
+                return self._json({"detail": [{"loc": ["query", "rom_ids"], "msg": "at most 500 integers"}]}, 422)
+            ids = list(dict.fromkeys(int(x) for x in q["rom_ids"]))
+            files = (q.get("with_files") or ["false"])[0] == "true"
+            page = []
+            for r in (self.by_id[i] for i in ids if i in self.by_id):
+                out = dict({k: v for k, v in r.items() if k not in HIDDEN}, sibling_roms=r.get("sibling_roms", []))
+                out["files"] = [{k: v for k, v in f.items() if k != "_data"} for f in r.get("files") or []] if files else []
+                page.append(out)
+            return self._json({"items": page, "total": None, "offset": 0, "limit": len(ids)})
         if path == "/api/roms":
             items = self.roms
             if q.get("smart_collection_id"):

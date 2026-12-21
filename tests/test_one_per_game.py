@@ -148,6 +148,19 @@ def test_an_entry_is_the_copy_on_this_box(app, rb):
     _draw(app, scr)
 
 
+def test_a_pages_copies_on_this_box_come_in_one_request(app, rb, monkeypatch):
+    _put("gbc", "Adipiscing Alley (Japan)")
+    _put("gbc", "Adipiscing Arena (Japan)")
+    _put("gbc", "Adipiscing Athletics (World) (Proto)")
+    asked, get = [], app.api.s.get
+    monkeypatch.setattr(app.api.s, "get", lambda url, **kw: asked.append((url[len(app.api.base):], kw.get("params") or {})) or get(url, **kw))
+    scr = rb.GameListScreen(app, "GBC", platform=_gbc(app))
+    app.push(scr)
+    assert _stems(scr, 3) == ["Adipiscing Alley (Japan)", "Adipiscing Arena (Japan)", "Adipiscing Athletics (World) (Proto)"]
+    assert all(scr.exception(r) == ("here", "") for r in scr.items[:3])
+    assert len([1 for path, q in asked if "rom_ids" in q]) == 1 and not [path for path, q in asked if path.startswith("/api/roms/")]
+
+
 def test_on_this_box_lists_every_copy_here_and_not_here_leaves_their_game_out(app, rb):
     _put("gbc", "Adipiscing Alley (Japan)")
     _put("gbc", "Adipiscing Alley (Europe)")

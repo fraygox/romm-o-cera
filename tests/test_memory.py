@@ -112,6 +112,8 @@ def test_check_games_keeps_only_the_games_on_the_box(isolated, monkeypatch):
             kept.append(len(out))
             return out
 
+        rom_batch, roms_by_id = (lambda self, ids, files=True: None), rommlib.Api.roms_by_id     # (a RomM that can't: one each)
+
         def rom(self, rid):
             return {"id": rid, "files": []}
     rommlib.audit(Api(), {"nes": [1]})

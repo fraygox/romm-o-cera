@@ -855,13 +855,7 @@ class App:
                     roms[key] = api.roms_all(limit=250, collection=(rec["param"], rec["id"]),
                                              keep=lambda r, want=want: r.get("id") in want)
                     continue
-                roms[key] = []
-                for i in ids:
-                    try:
-                        roms[key].append(api.rom(i))
-                    except rommlib.RommError as e:
-                        if rommlib.http_status(e) != 404:       # (gone again already: nothing to get)
-                            raise
+                roms[key] = list(api.roms_by_id(ids).values())  # (one gone again already isn't among them: nothing to get)
             return new, gone, roms
 
         def looked(res):

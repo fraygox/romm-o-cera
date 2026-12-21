@@ -361,6 +361,62 @@ class Api:
                 return r
         raise _core.RommError(_i18n.tr("RomM has no such version of the game any more"))
 
+    def rom_batch(self, ids, files=True):
+        """{id: record} of these games (RomM's own: an id below 0 is left out) from as few requests as RomM takes:
+        ROM_IDS_MAX a request (RomM 5.5's rom_ids), each record with its files (files=False: without, for a
+        caller that reads none) and through present() as rom() gives it. It is RomM's list record: what rom()
+        has beyond it is yours alone (all_user_notes, user_saves, user_states, user_screenshots,
+        user_collections) and isn't here. In the order asked; a game RomM doesn't have, or hides from this
+        token, is absent. None when it can't be had that way (one id, or a RomM that doesn't know rom_ids, kept
+        in ROM_IDS_OK for the session): the caller asks one by one (roms_by_id does). RommError: a request
+        failed."""
+        ids = [i for i in dict.fromkeys(ids) if isinstance(i, int) and i >= 0]
+        if len(ids) < 2 or ROM_IDS_OK.get(self.base) is False:
+            return None
+        out = {}
+        for chunk in _id_chunks(ids):
+            # limit: RomM gives every game asked for whatever it says; one that ignores rom_ids gives one game
+            params = {"rom_ids": chunk, "with_files": "true" if files else "false", "limit": 1,
+                      "with_char_index": "false", "with_filter_values": "false", "with_rom_id_index": "false"}
+            try:
+                page = self.get("/api/roms", params)
+            except _core.RommError as e:
+                if _core.http_status(e) in (400, 414, 422, 431):     # the parameter, or an address this long, refused
+                    ROM_IDS_OK[self.base] = False
+                    return None
+                raise
+            items = page.get("items") if isinstance(page, dict) else None
+            got = [r.get("id") if isinstance(r, dict) else None for r in items] if isinstance(items, list) else [None]
+            have = set(got)
+            if got != [i for i in chunk if i in have]:           # games not asked for, or out of order: an ordinary page
+                ROM_IDS_OK[self.base] = False
+                return None
+            if len(got) >= 2 or (got and page.get("total") is None):     # (a page counts RomM's games; this answer doesn't)
+                ROM_IDS_OK[self.base] = True
+            elif got and not ROM_IDS_OK.get(self.base):
+                return None                                      # (one game of several can be a page's too; none is none either way)
+            out.update((r["id"], present(r)) for r in items)
+        return out
+
+    def roms_by_id(self, ids, files=True):
+        """{id: record} of these games, in the order asked, in one request where RomM can (rom_batch) and
+        one each where it can't or for a version kept in a game's folder (an id below 0), as rom() gives
+        them. A game RomM no longer has is absent. RommError: RomM couldn't be asked."""
+        ids = list(dict.fromkeys(ids))
+        got = self.rom_batch([i for i in ids if i >= 0], files)
+        out = {}
+        for i in ids:
+            if got is not None and i >= 0:
+                if i in got:
+                    out[i] = got[i]
+                continue
+            try:
+                out[i] = self.rom(i)
+            except _core.RommError as e:
+                if _core.http_status(e) != 404:
+                    raise
+        return out
+
     def game_of(self, rom_id):
         """RomM's own id for a game: a version kept in a game's folder (below 0) is that game's."""
         if rom_id is None or rom_id >= 0:
@@ -472,10 +528,12 @@ class Api:
     def versions(self, rom):
         """The game's own record and those of RomM's other versions of it (VERSIONS_MAX at most), by title."""
         ids = [i for i in [rom["id"]] + _library.other_versions(rom) if i >= 0][:self.VERSIONS_MAX]
-        got = fetch_many(self.rom, ids, PAGE_WORKERS)
-        if all(isinstance(got[i], BaseException) for i in ids):
-            fetched(got[ids[0]])                        # (one RomM can't give now doesn't take the others along)
-        roms = [got[i] for i in ids if not isinstance(got[i], BaseException)]
+        got = self.rom_batch(ids)
+        if got is None:                                 # (a RomM without rom_ids: one request each)
+            got = fetch_many(self.rom, ids, PAGE_WORKERS)
+            if all(isinstance(got[i], BaseException) for i in ids):
+                fetched(got[ids[0]])                    # (one RomM can't give now doesn't take the others along)
+        roms = [got[i] for i in ids if i in got and not isinstance(got[i], BaseException)]
         # (a version kept in a game's folder is there or gone by its own files: _inner_version)
         return sorted((r for r in roms + [v for r in roms for v in _library.inner_versions(r)] if not gone(r)),
                       key=lambda r: _library.game_title(r).lower())
@@ -848,6 +906,25 @@ def recommendation_why(item):
 # NEW secret when it's exchanged, so anything else using that token stops
 # working: one token per device.
 
+ROM_IDS_MAX = 500         # the most ids RomM takes in one request for games by id
+ROM_IDS_CHARS = 6000      # and the most of the address they may take: a proxy in front refuses a longer one (8 k is common)
+ROM_IDS_OK = {}           # server address -> True once it has answered by rom_ids, False once it has shown it can't
+
+
+def _id_chunks(ids):
+    """ids in runs of ROM_IDS_MAX at most, each short enough for one request's address."""
+    run, chars = [], 0
+    for i in ids:
+        n = len("rom_ids=%d&" % i)
+        if run and (len(run) >= ROM_IDS_MAX or chars + n > ROM_IDS_CHARS):
+            yield run
+            run, chars = [], 0
+        run.append(i)
+        chars += n
+    if run:
+        yield run
+
+
 LOOKUP_WORKERS = 6        # game records at once: RomM's own work (~45 ms each) is the slow part
 PAGE_WORKERS = 4          # listing pages at once
 # connections kept open to RomM: the UI's 12 cover threads, lookups, pages and a download
@@ -932,14 +1009,17 @@ class Prefetch:
     """fn(key) for keys a loop uses in order, each fetched before the loop gets
     there (`workers` at a time, at most `ahead` keys in advance). get() returns
     fn(key) or raises what it raised; a key not in the list, or asked again, is
-    fetched there and then."""
+    fetched there and then. many(keys): {key: value} for `batch` keys in one call
+    (Api.rom_batch), used in place of fn; a key it leaves out, or whose call
+    failed, is asked of fn when the loop gets there (which raises why), and
+    once it answers None (it can't) the rest go through fn as without it."""
 
-    def __init__(self, fn, keys, workers=None, ahead=None):
+    def __init__(self, fn, keys, workers=None, ahead=None, many=None, batch=50):
         workers = workers or LOOKUP_WORKERS
-        self.fn = fn
+        self.fn, self.many, self.batch = fn, many, batch
         self.keys = list(dict.fromkeys(keys))
         self.pos = {k: i for i, k in enumerate(self.keys)}
-        self.ahead = ahead or 3 * workers
+        self.ahead, self.ahead_single = ahead or (2 * batch if many else 3 * workers), ahead or 3 * workers
         self.next = 0
         self.futures = {}
         self.ex = _Workers(max(1, workers)) if self.keys else None
@@ -947,6 +1027,12 @@ class Prefetch:
 
     def _fill(self, done_upto):
         while self.ex and self.next < len(self.keys) and self.next < done_upto + self.ahead:
+            if self.many:
+                ks = self.keys[self.next:self.next + self.batch]
+                f = self.ex.submit(self.many, ks)
+                self.futures.update((k, (f,)) for k in ks)      # (a tuple: one call's answer for several keys)
+                self.next += len(ks)
+                continue
             k = self.keys[self.next]
             self.futures[k] = self.ex.submit(self.fn, k)
             self.next += 1
@@ -956,9 +1042,26 @@ class Prefetch:
         if i is not None:               # the loop is here: keys it went past without asking
             self.next = max(self.next, i)       # are never fetched, the window moves on with it
             for k in [k for k in self.futures if self.pos[k] < i]:
-                self.futures.pop(k).cancel()
+                f = self.futures.pop(k)
+                if not isinstance(f, tuple):
+                    f.cancel()
             self._fill(i + 1)
         f = self.futures.pop(key, None)
+        if isinstance(f, tuple):
+            try:
+                got = f[0].result()
+            except Exception:           # the call for all of them failed: this key's own says why
+                got = {}
+            f = None
+            if got is None:             # it can't: this key and those after it one by one, ahead of the loop as ever
+                self.many, self.ahead = None, self.ahead_single
+                for k in [k for k in self.futures if isinstance(self.futures[k], tuple)]:
+                    del self.futures[k]
+                self.next = i
+                self._fill(i + 1)
+                f = self.futures.pop(key, None)
+            elif key in got:
+                return got[key]
         return self.fn(key) if f is None else f.result()
 
     def close(self):

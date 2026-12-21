@@ -1854,11 +1854,13 @@ def find_disc_set(api, rom):
     except _core.RommError:
         pass
     try:
+        more = []
         for sib in (api.rom(rom["id"]).get("sibling_roms") or []):
             if sib.get("id") not in cands:
                 name = sib.get("fs_name_no_ext") or ""
                 if disc_info(name) and _disc_loose(name) == loose:
-                    cands[sib["id"]] = api.rom(sib["id"])
+                    more.append(sib["id"])
+        cands.update(api.roms_by_id(more))
     except _core.RommError:
         pass
     found = pick_disc_set(rom, cands.values())

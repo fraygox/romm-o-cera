@@ -285,6 +285,10 @@ class CompareScreen(ListScreen):
         def group(full):  # a disc fetched again stays in its set
             return app.library.group_for(full["id"])
 
+        def asked(ids):   # in one request; one RomM has lost since is asked for alone, to say so as ever
+            had = app.api.roms_by_id(ids)
+            return [had[i] if i in had else app.api.rom(i) for i in ids]
+
         def got(fulls):
             if app.stack[-1] is not self or app.modal is not None:
                 return
@@ -302,7 +306,7 @@ class CompareScreen(ListScreen):
             app.modal = modal
             self._watch.append(self.watch_for(it, want, modal))
         app.toast(_("Asking RomM for %s…") % display_name(it))
-        app.bg(lambda: [app.api.rom(x["rom"]["id"]) for x in want], got, lambda e: app.toast(str(e), theme.RED))
+        app.bg(lambda: asked([x["rom"]["id"] for x in want]), got, lambda e: app.toast(str(e), theme.RED))
 
     WATCH_EVERY = 30                        # frames between looks at the downloads
     START_WITHIN = 120                      # seconds a download has to start once its dialog is gone

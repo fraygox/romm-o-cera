@@ -58,7 +58,7 @@ def here_first(app, page):
     """A page of entries (one a game: Api.GROUPED), each as the copy on this box when RomM's pick isn't here
     and another version is (its whole record, asked from RomM: a worker thread). So the tick, {A} and the
     downloads of a list go by the copy that's here."""
-    tests, items = {}, page.get("items") or []
+    tests, items, swap = {}, page.get("items") or [], {}
     for k, r in enumerate(items):
         system = r.get("sibling_roms") and app.system_for(r)
         if not system:
@@ -67,10 +67,15 @@ def here_first(app, page):
             tests[system] = app.library.here_test(system)
         sid = rommlib.copy_here(r, tests[system])
         if sid is not None:
-            try:
-                items[k] = app.api.rom(sid)
-            except rommlib.RommError:
-                pass                                   # RomM's pick stays
+            swap[k] = sid
+    if swap:
+        try:
+            got = app.api.roms_by_id(swap.values())    # the page's in one request
+        except rommlib.RommError:
+            got = {}                                   # RomM's picks stay
+        for k, sid in swap.items():
+            if sid in got:
+                items[k] = got[sid]
     return page
 
 
