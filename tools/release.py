@@ -424,9 +424,7 @@ def cmd_stable(a):
     run("git", "commit", "-q", "-m", "chore: %s" % tag)
     run("git", "tag", tag)
     run("python3", "tools/check_public.py", "--range", "origin/main..HEAD", change=False)
-    refs = ["HEAD:main", tag]
-    if git("ls-remote", "--heads", "origin", STABLE):
-        refs.append("HEAD:refs/heads/" + STABLE)          # the release's pull request merges with this
+    refs = ["HEAD:main", tag, "HEAD:refs/heads/" + STABLE]   # (stable: the release's pull request merges with this)
     run("git", "push", "--atomic", "origin", *refs)     # all of them or none: never a tag without its branches
     say("pushed %s: release.yml tests, builds and publishes it; docs.yml updates the site" % tag)
     if a.wait:
