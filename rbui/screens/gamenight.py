@@ -8,7 +8,7 @@ import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import pads, theme
 from rbui.theme import T, W
-from rbui.draw import leading, rich_text, rom_title, rrect, scroll_text, wrap
+from rbui.draw import leading, literal, rich_text, rom_title, rrect, scroll_text, wrap
 from rbui.screens.base import Screen
 from rbui.modals import ActionMenu
 from rbui.widgets.chips import switch_pill, switch_pill_width
@@ -375,7 +375,7 @@ class GameNightScreen(Screen):
             size, free = app.rom_bytes(rom), self._free
             words = human_size(size) if not (free and size and size > free) else \
                 _("{size}, more than the {free} free here").format(size=human_size(size), free=human_size(free))
-        hero_words(c, f, hero, rom_title(rom), game_meta(app, rec), body=rec.get("summary") or "", facts=facts,
+        hero_words(c, f, hero, rom_title(rom), game_meta(app, rec), body=literal(rec.get("summary") or ""), facts=facts,
                    state=(mark, words, frac, verb), slot="night-hero", score=game_score(app, rec))
 
     def draw_empty(self, c, hero):
