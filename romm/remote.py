@@ -374,18 +374,25 @@ def remote_service_script(app_dir):
     return """#!/bin/bash
 # RomM-o-Cera: takes the games sent to this box from RomM's web page while the app is closed.
 # Written by RomM-o-Cera (Settings: Receive games with the app closed); turning that off
-# there removes this file. It only starts the app's own watcher, which does nothing when the
-# setting is off or the app is gone.
+# there removes this file, and it removes itself once the app's folder is gone. It only starts
+# the app's own watcher, which does nothing when the setting is off.
 APP=%(app)s
 PID=%(pid)s
 running() { [ -f "$PID" ] && grep -qa rb_watch.py "/proc/$(cat "$PID")/cmdline" 2>/dev/null; }
 case "$1" in
-    start) [ -f "$APP/rb_watch.py" ] && ! running && (cd / && setsid nice -n 10 python3 "$APP/rb_watch.py" >/dev/null 2>&1 &) ;;
+    start)
+        if [ -f "$APP/rb_watch.py" ]; then
+            running || (cd / && setsid nice -n 10 python3 "$APP/rb_watch.py" >/dev/null 2>&1 &)
+        elif [ -d "$(dirname "$APP")" ] && [ ! -e "$APP" ]; then
+            # the app was removed (its folder is gone from a system folder that's there): so is this
+            command -v batocera-services >/dev/null && batocera-services disable %(name)s >/dev/null 2>&1
+            rm -f "$0"
+        fi ;;
     stop) running && kill "$(cat "$PID")" ;;
     status) running && echo started || echo stopped ;;
 esac
 exit 0
-""" % {"app": _sh(app_dir), "pid": _sh(watch_pid_path())}
+""" % {"app": _sh(app_dir), "pid": _sh(watch_pid_path()), "name": SERVICE}
 
 
 def _sh(s):

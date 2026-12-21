@@ -2,6 +2,7 @@
 downloader (rb_dl.py) runs beside its queue, and the Batocera service that starts the watcher."""
 import os
 import shutil
+import subprocess
 import time
 
 import pytest
@@ -169,10 +170,38 @@ def test_the_service_is_written_enabled_and_taken_away(isolated, tmp_path, monke
     assert not os.path.exists(path) and ran[-2:] == [["stop"], ["disable", "romm_o_cera"]]
 
 
+def test_the_service_takes_itself_away_once_the_app_is_removed(isolated, tmp_path, monkeypatch):
+    """Deleting the app's folder is how it's uninstalled: at the next start the service disables and deletes
+    itself. Not while the system folder itself isn't there (roms on a drive that isn't mounted yet)."""
+    monkeypatch.setattr(rommlib, "USERDATA", str(tmp_path))
+    bin_dir, said = tmp_path / "bin", tmp_path / "said"
+    bin_dir.mkdir()
+    tool = bin_dir / "batocera-services"
+    tool.write_text("#!/bin/sh\necho \"$@\" >> '%s'\n" % said)
+    tool.chmod(0o755)
+    app = tmp_path / "roms" / "pygame" / "rommbrowser"
+    path = rommlib.remote_service_path()
+    os.makedirs(os.path.dirname(path))
+    env = dict(os.environ, PATH="%s:%s" % (bin_dir, os.environ["PATH"]))
+
+    def start():
+        with open(path, "w") as f:
+            f.write(rommlib.remote_service_script(str(app)))
+        os.chmod(path, 0o755)
+        assert subprocess.run([path, "start"], env=env, timeout=20).returncode == 0
+        return os.path.exists(path)
+
+    assert start() and not said.exists()                   # no roms/pygame at all: the drive may not be there yet
+    app.mkdir(parents=True)
+    assert start() and not said.exists()                   # the folder is there (an update swapping it in): kept
+    app.rmdir()
+    assert not start() and said.read_text().split() == ["disable", "romm_o_cera"]
+
+
 def test_a_system_without_services_is_said_so(isolated, tmp_path, monkeypatch):
     monkeypatch.setattr(rommlib, "USERDATA", str(tmp_path))
     monkeypatch.setattr(shutil, "which", lambda name: None)
-    assert "no services" in rommlib.remote_service_set(True, "/app")
+    assert "no services" in rommlib.remote_service_set(True, str(tmp_path))    # (a folder that's there: the script really runs)
     assert os.path.exists(rommlib.remote_service_path())
 
 
