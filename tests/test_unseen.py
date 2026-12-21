@@ -586,3 +586,40 @@ def test_a_sheet_the_app_wrote_leaves_a_track_another_of_its_games_needs(isolate
     f = {"system": "n64", "path": cue, "size": os.path.getsize(cue), "kind": "other"}
     assert rommlib.unseen_files(f, lib) == [cue, own]
     assert rommlib.delete_unseen(f, lib)[0] == [cue, own] and os.path.exists(shared) and os.path.exists(other)
+
+
+def _a_track_that_won_t_go(ui, monkeypatch):
+    cue = _cue("Amet Saga/", "Amet Saga", "n64")
+    track = cue[:-4] + ".bin"
+    ui.library.mark({"id": 7, "name": "Amet Saga", "fs_name": "Amet Saga.cue"}, "n64", [cue, track])
+    real = os.remove
+
+    def remove(p, *a, **k):
+        if str(p).endswith(".bin"):
+            raise PermissionError(13, "Permission denied", p)
+        return real(p, *a, **k)
+    monkeypatch.setattr(os, "remove", remove)
+    return cue, track, os.path.getsize(cue)
+
+
+def test_a_delete_that_couldn_t_take_every_file_still_records_what_went(ui, monkeypatch):
+    """A track that won't go doesn't hide the cue that did: its record forgets it, its entry in
+    the game list goes, and the error carries what went and what that freed."""
+    cue, track, size = _a_track_that_won_t_go(ui, monkeypatch)
+    f = _by_name(rommlib.find_unseen(ES))["n64/Amet Saga/Amet Saga.cue"]
+    with pytest.raises(rommlib.DeleteIncomplete) as e:
+        rommlib.delete_unseen(f, ui.library)
+    assert (e.value.paths, e.value.freed) == ([cue], size) and [p for p, _e in e.value.failed] == [track]
+    assert "Amet Saga.bin" in str(e.value) and os.path.exists(track)
+    assert rommlib.read_installed()["7"]["paths"] == [track]
+    assert json.loads(open(rommlib.GAMELIST_QUEUE).readlines()[-1])["remove"] == [cue]
+
+
+def test_deleting_several_counts_the_one_that_went_in_part_and_says_what_didn_t(ui, rb, monkeypatch):
+    cue, track, size = _a_track_that_won_t_go(ui, monkeypatch)
+    ui.push(rb.UnseenScreen(ui))
+    sc = ui.stack[-1]
+    sc.run_many("delete", [next(i for i in sc.items if i["path"] == cue)])
+    said = ui.toasts[-1][0]
+    assert said.startswith("Deleted 1, freed %s" % rommlib.human_size(size)) and "Amet Saga.bin" in said and "couldn't be" in said
+    assert not os.path.exists(cue) and os.path.exists(track)

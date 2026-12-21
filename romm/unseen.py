@@ -1,4 +1,6 @@
 """Games EmulationStation can't see."""
+import contextlib
+import errno
 import os
 import re
 import subprocess
@@ -256,19 +258,16 @@ def unpack_unseen(dl, finding):
 
 
 def _move_file(src, dst):
-    """Move without ever replacing dst: a hard link fails when dst exists.
-    (Filesystems without hard links: rename, after checking dst again.)"""
-    import errno
-    try:
-        os.link(src, dst)
-    except OSError as e:
-        if isinstance(e, FileExistsError) or e.errno == errno.EXDEV:
-            raise
-        if os.path.lexists(dst):
-            raise FileExistsError(errno.EEXIST, "exists", dst) from None
+    """Move without ever replacing dst: by a hard link or a rename that refuses to replace
+    (core.publish_new). (A drive that does neither: rename, after checking dst again.)"""
+    done = _core.publish_new(src, dst)
+    if done is False or (done is None and os.path.lexists(dst)):
+        raise FileExistsError(errno.EEXIST, "exists", dst)
+    if done is None:
         os.rename(src, dst)
         return
-    os.unlink(src)
+    with contextlib.suppress(FileNotFoundError):      # (given its name by the rename: nothing left under the old one)
+        os.unlink(src)
 
 
 def move_unseen(finding, dest, library=None, es=None):
@@ -371,7 +370,9 @@ def delete_unseen(finding, library=None, files=None, pins=None):
     """Delete a file ES can't see with what unseen_files() says goes with it. files, pins: what
     its confirm named, and as it was then (library.pin_files): never a file it didn't name, nor
     one changed since. Saves and states live elsewhere and stay. Our install record forgets those
-    files (and goes once none are left), and their gamelist entries go. Returns (paths, bytes freed)."""
+    files (and goes once none are left), and their gamelist entries go. Returns (paths, bytes freed).
+    A file that won't go, or the app's own patch beside one, doesn't stop the rest:
+    es.DeleteIncomplete after, with what went (paths), what that freed (freed) and what didn't (failed)."""
     src, system = os.path.normpath(finding["path"]), finding["system"]
     sysdir = os.path.join(_core.ROMS_ROOT, system)
     if os.path.islink(src) or not os.path.isfile(src) or not _core._inside(src, sysdir):
@@ -389,24 +390,29 @@ def delete_unseen(finding, library=None, files=None, pins=None):
         paths = [p for p in paths if p not in kept]
     if src not in paths:                      # (the file itself was swapped while the question was up)
         raise _core.RommError(_i18n.tr("%s isn't there any more") % os.path.basename(src))
-    freed, stuck = 0, []
+    freed, stuck, gone = 0, [], []
     for p in paths:
         try:
             size = os.path.getsize(p)
             os.remove(p)
         except FileNotFoundError:
+            gone.append(p)
             continue
-        except OSError as e:
-            raise _core.RommError(_i18n.tr("Couldn't delete %(file)s (%(why)s)") % {"file": os.path.basename(p), "why": e.strerror or e}) from None
+        except OSError as e:                  # one that won't go doesn't stop the rest, nor what follows for those that went
+            stuck.append((p, e))
+            continue
+        gone.append(p)
         freed += size
+    paths = gone
     if library is not None:
         freed += library.take_patches(paths, failed=stuck)      # a patch the app put beside one of them goes with it
     for d in sorted({os.path.dirname(p) for p in paths}, key=len, reverse=True):
         while _core._inside(d, sysdir) and os.path.isdir(d) and not os.listdir(d):
             os.rmdir(d)
             d = os.path.dirname(d)
-    _core.log("UNSEEN deleted %s (%s)" % (paths, _core.human_size(freed)))
-    _core.append_gamelist({"system": system, "remove": paths, "keep_media": True})    # first: they're gone either way
+    _core.log("UNSEEN deleted %s (%s)%s" % (paths, _core.human_size(freed), " FAILED %r" % stuck if stuck else ""))
+    if paths:
+        _core.append_gamelist({"system": system, "remove": paths, "keep_media": True})    # first: they're gone either way
     if library is not None and _recorded(library, paths):
         gone = set(paths)
 
@@ -423,7 +429,10 @@ def delete_unseen(finding, library=None, files=None, pins=None):
             library.update(forget)
         finally:
             library.rescan(system)
-    if stuck:                                 # the app's patch that wouldn't go: still noted as its own, and said
-        raise _core.RommError(_i18n.tr("Couldn't delete %(file)s (%(why)s)")
-                              % {"file": os.path.basename(stuck[0][0]), "why": stuck[0][1].strerror or stuck[0][1]})
+    if stuck:
+        # a file, or the app's patch beside one, that wouldn't go (the patch: still noted as its
+        # own): said, with what did go and what that freed
+        raise _es.DeleteIncomplete(_i18n.tr("Couldn't delete %(file)s (%(why)s)")
+                                   % {"file": os.path.basename(stuck[0][0]), "why": stuck[0][1].strerror or stuck[0][1]},
+                                   list(paths), freed, stuck)
     return paths, freed

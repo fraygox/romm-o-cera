@@ -139,6 +139,9 @@ class UnseenScreen(ListScreen):
                             freed += rommlib.delete_unseen(it, app.library, *(plan or {}).get(it["path"], (None, None)))[1]
                         done += 1
                     except Exception as e:              # a damaged archive is noted, the rest go on
+                        if isinstance(e, rommlib.DeleteIncomplete):     # what went of it counts, and what didn't is said
+                            freed += e.freed or 0
+                            done += not os.path.lexists(it["path"])
                         why = str(e) if isinstance(e, rommlib.RommError) else _("can't be read (%s)") % (
                             e.strerror if isinstance(e, OSError) and e.strerror else e.__class__.__name__)
                         failed.append((os.path.basename(it["path"]), why))
