@@ -536,3 +536,14 @@ def test_the_question_names_the_files_a_sheet_takes_with_it(ui, rb):
     m3u = _m3u("n64/Vellum.m3u", ["Tallow.cue"])
     scr.ask_delete({"system": "n64", "path": m3u, "size": 11, "kind": "other"})
     assert ui.modal.body.startswith("Deletes Vellum.m3u (") and "it names" not in ui.modal.body
+
+
+def test_a_track_of_a_sheet_in_another_folder_stays_and_the_app_says_why(ui, rb):
+    """A file a sheet elsewhere names is that game's: Delete refuses with the reason, not "isn't there"."""
+    track = _w("n64/Tallow.bin", b"\0" * 2352)
+    _w("n64/sub/Tallow.cue", 'FILE "../Tallow.bin" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n')
+    f = {"system": "n64", "path": track, "size": 2352, "kind": "other"}
+    assert rommlib.unseen_files(f, ui.library) == []
+    with pytest.raises(rommlib.RommError, match="part of another game"):
+        rommlib.delete_unseen(f, ui.library)
+    assert os.path.exists(track)

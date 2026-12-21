@@ -1217,6 +1217,14 @@ msgstr ""
 msgid "Games here: {here:,} · found in RomM: {found:,} · already complete: {complete:,}. Only what's missing is added: info, and art where there's no file yet; art already on the box is never replaced. Saved when you leave RomM-o-Cera."
 msgstr ""
 
+#: rbui/modals.py rbui/screens/game.py
+msgid "Its DLC files go from %s."
+msgstr ""
+
+#: rbui/modals.py rbui/screens/game.py
+msgid "Its update and DLC files go from %s."
+msgstr ""
+
 #: rbui/modals.py
 msgid "Keep"
 msgstr ""
@@ -4649,10 +4657,6 @@ msgid "Included"
 msgstr ""
 
 #: rbui/screens/game.py
-msgid "Its DLC files go from %s."
-msgstr ""
-
-#: rbui/screens/game.py
 msgid "Its DLC files go from %s; the game stays."
 msgstr ""
 
@@ -4662,10 +4666,6 @@ msgstr ""
 
 #: rbui/screens/game.py
 msgid "Its soundtrack leaves the menu music"
-msgstr ""
-
-#: rbui/screens/game.py
-msgid "Its update and DLC files go from %s."
 msgstr ""
 
 #: rbui/screens/game.py
@@ -11623,6 +11623,10 @@ msgstr ""
 
 #: romm/unseen.py
 msgid "%(system)s doesn't list %(ext)s — ES can't see it"
+msgstr ""
+
+#: romm/unseen.py
+msgid "%s is part of another game here, so it stays"
 msgstr ""
 
 #: romm/unseen.py

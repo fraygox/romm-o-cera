@@ -5,7 +5,7 @@ import subprocess
 import zipfile
 
 from . import (core as _core, config as _config, discs as _discs, es as _es, ps3 as _ps3, pkg as _pkg, convert as _convert,
-               leftovers as _leftovers, downloader as _downloader, library as _library, i18n as _i18n)
+               downloader as _downloader, library as _library, i18n as _i18n)
 
 
 # ------------------------------------------------- games ES can't see
@@ -371,6 +371,8 @@ def delete_unseen(finding, library=None, files=None, pins=None):
     if os.path.islink(src) or not os.path.isfile(src) or not _core._inside(src, sysdir):
         raise _core.RommError(_i18n.tr("%s isn't there any more") % os.path.basename(src))
     paths = unseen_files(finding, library)
+    if src not in paths:                      # a track of a sheet in another folder, or a file of one of the app's games
+        raise _core.RommError(_i18n.tr("%s is part of another game here, so it stays") % os.path.basename(src))
     if files is not None:
         named = {os.path.normpath(f) for f in files}
         paths = [p for p in paths if p in named]

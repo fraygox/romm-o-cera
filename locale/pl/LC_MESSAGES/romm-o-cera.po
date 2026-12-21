@@ -1259,6 +1259,14 @@ msgstr "Gry tutaj: %(here)d · znalezione w RomM: %(found)d. Wszystkie mają ju�
 msgid "Games here: {here:,} · found in RomM: {found:,} · already complete: {complete:,}. Only what's missing is added: info, and art where there's no file yet; art already on the box is never replaced. Saved when you leave RomM-o-Cera."
 msgstr "Gry tutaj: {here:,} · znalezione w RomM: {found:,} · już kompletne: {complete:,}. Dodawane jest tylko to, czego brakuje: informacje i grafiki tam, gdzie nie ma jeszcze pliku; grafiki już na urządzeniu nigdy nie są zastępowane. Zapis po wyjściu z RomM-o-Cera."
 
+#: rbui/modals.py rbui/screens/game.py
+msgid "Its DLC files go from %s."
+msgstr "Pliki jej DLC znikną z: %s."
+
+#: rbui/modals.py rbui/screens/game.py
+msgid "Its update and DLC files go from %s."
+msgstr "Pliki jej aktualizacji i DLC znikną z: %s."
+
 #: rbui/modals.py
 msgid "Keep"
 msgstr "Zachowaj"
@@ -4813,10 +4821,6 @@ msgid "Included"
 msgstr "Wliczone"
 
 #: rbui/screens/game.py
-msgid "Its DLC files go from %s."
-msgstr "Pliki jej DLC znikną z: %s."
-
-#: rbui/screens/game.py
 msgid "Its DLC files go from %s; the game stays."
 msgstr "Pliki jej DLC znikną z: %s; gra zostaje."
 
@@ -4827,10 +4831,6 @@ msgstr "Jej soundtrack dołącza do muzyki w menu"
 #: rbui/screens/game.py
 msgid "Its soundtrack leaves the menu music"
 msgstr "Jej soundtrack znika z muzyki w menu"
-
-#: rbui/screens/game.py
-msgid "Its update and DLC files go from %s."
-msgstr "Pliki jej aktualizacji i DLC znikną z: %s."
 
 #: rbui/screens/game.py
 msgid "Its update and DLC files go from %s; the game stays."
@@ -11881,6 +11881,10 @@ msgstr "%(system)s nie wymienia %(ext)s — ES nie może go tu wyświetlić"
 #: romm/unseen.py
 msgid "%(system)s doesn't list %(ext)s — ES can't see it"
 msgstr "%(system)s nie wymienia %(ext)s — ES go nie widzi"
+
+#: romm/unseen.py
+msgid "%s is part of another game here, so it stays"
+msgstr "%s jest częścią innej gry w tym miejscu, więc zostaje"
 
 #: romm/unseen.py
 msgid "%s isn't a plain file; not moving it"

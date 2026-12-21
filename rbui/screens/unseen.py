@@ -208,6 +208,8 @@ class UnseenScreen(ListScreen):
         app = self.app
         name = os.path.basename(it["path"])
         files = rommlib.unseen_files(it, app.library)      # exactly what goes: named here, and pinned as it is now
+        if os.path.normpath(it["path"]) not in files:        # (delete_unseen says why: another game's)
+            return self.delete(it)
         pins = rommlib.pin_files(files)
         n = max(0, len(files) - 1)
         body = (_n("Deletes {name} ({size}) with {n:,} file it names from roms/{system}/. Saves and states stay. "

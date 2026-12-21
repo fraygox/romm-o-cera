@@ -1179,6 +1179,14 @@ msgstr "本机游戏：%(here)d · RomM 里找到：%(found)d。它们都已有 
 msgid "Games here: {here:,} · found in RomM: {found:,} · already complete: {complete:,}. Only what's missing is added: info, and art where there's no file yet; art already on the box is never replaced. Saved when you leave RomM-o-Cera."
 msgstr "本机游戏：{here:,} · RomM 里找到：{found:,} · 已齐全：{complete:,}。只补充缺少的内容：信息，以及尚无文件的图片；本机已有的图片绝不会被替换。退出 RomM-o-Cera 时保存。"
 
+#: rbui/modals.py rbui/screens/game.py
+msgid "Its DLC files go from %s."
+msgstr "它的 DLC 文件会从 %s 删除。"
+
+#: rbui/modals.py rbui/screens/game.py
+msgid "Its update and DLC files go from %s."
+msgstr "它的更新和 DLC 文件会从 %s 删除。"
+
 #: rbui/modals.py
 msgid "Keep"
 msgstr "保留"
@@ -4489,10 +4497,6 @@ msgid "Included"
 msgstr "已包含"
 
 #: rbui/screens/game.py
-msgid "Its DLC files go from %s."
-msgstr "它的 DLC 文件会从 %s 删除。"
-
-#: rbui/screens/game.py
 msgid "Its DLC files go from %s; the game stays."
 msgstr "它的 DLC 文件会从 %s 删除；游戏本体保留。"
 
@@ -4503,10 +4507,6 @@ msgstr "它的原声会加入菜单音乐"
 #: rbui/screens/game.py
 msgid "Its soundtrack leaves the menu music"
 msgstr "它的原声会从菜单音乐中移除"
-
-#: rbui/screens/game.py
-msgid "Its update and DLC files go from %s."
-msgstr "它的更新和 DLC 文件会从 %s 删除。"
 
 #: rbui/screens/game.py
 msgid "Its update and DLC files go from %s; the game stays."
@@ -11375,6 +11375,10 @@ msgstr "%(system)s 没有列出 %(ext)s — ES 无法在这里列出它"
 #: romm/unseen.py
 msgid "%(system)s doesn't list %(ext)s — ES can't see it"
 msgstr "%(system)s 没有列出 %(ext)s — ES 看不到它"
+
+#: romm/unseen.py
+msgid "%s is part of another game here, so it stays"
+msgstr "%s 是这里另一个游戏的一部分，因此保留"
 
 #: romm/unseen.py
 msgid "%s isn't a plain file; not moving it"

@@ -1219,6 +1219,14 @@ msgstr "Jogos aqui: %(here)d · encontrados no RomM: %(found)d. Todos já têm t
 msgid "Games here: {here:,} · found in RomM: {found:,} · already complete: {complete:,}. Only what's missing is added: info, and art where there's no file yet; art already on the box is never replaced. Saved when you leave RomM-o-Cera."
 msgstr "Jogos aqui: {here:,} · encontrados no RomM: {found:,} · já completos: {complete:,}. Só o que falta é adicionado: info e capas onde ainda não há arquivo; capas que já estão no aparelho nunca são substituídas. Salvo quando você sair do RomM-o-Cera."
 
+#: rbui/modals.py rbui/screens/game.py
+msgid "Its DLC files go from %s."
+msgstr "Os arquivos de DLC dele serão removidos de %s."
+
+#: rbui/modals.py rbui/screens/game.py
+msgid "Its update and DLC files go from %s."
+msgstr "Os arquivos de atualização e DLC dele serão removidos de %s."
+
 #: rbui/modals.py
 msgid "Keep"
 msgstr "Manter"
@@ -4651,10 +4659,6 @@ msgid "Included"
 msgstr "Incluído"
 
 #: rbui/screens/game.py
-msgid "Its DLC files go from %s."
-msgstr "Os arquivos de DLC dele serão removidos de %s."
-
-#: rbui/screens/game.py
 msgid "Its DLC files go from %s; the game stays."
 msgstr "Os arquivos de DLC dele serão removidos de %s; o jogo fica."
 
@@ -4665,10 +4669,6 @@ msgstr "A trilha sonora dele entra na música do menu"
 #: rbui/screens/game.py
 msgid "Its soundtrack leaves the menu music"
 msgstr "A trilha sonora dele sai da música do menu"
-
-#: rbui/screens/game.py
-msgid "Its update and DLC files go from %s."
-msgstr "Os arquivos de atualização e DLC dele serão removidos de %s."
 
 #: rbui/screens/game.py
 msgid "Its update and DLC files go from %s; the game stays."
@@ -11628,6 +11628,10 @@ msgstr "%(system)s não lista %(ext)s — o ES não consegue listá-lo aqui"
 #: romm/unseen.py
 msgid "%(system)s doesn't list %(ext)s — ES can't see it"
 msgstr "%(system)s não lista %(ext)s — o ES não o vê"
+
+#: romm/unseen.py
+msgid "%s is part of another game here, so it stays"
+msgstr "%s faz parte de outro jogo daqui, por isso fica"
 
 #: romm/unseen.py
 msgid "%s isn't a plain file; not moving it"

@@ -1179,6 +1179,14 @@ msgstr "ここ: %(here)d本 · RomMで見つかった: %(found)d本。すべてR
 msgid "Games here: {here:,} · found in RomM: {found:,} · already complete: {complete:,}. Only what's missing is added: info, and art where there's no file yet; art already on the box is never replaced. Saved when you leave RomM-o-Cera."
 msgstr "ここ: {here:,}本 · RomMで見つかった: {found:,}本 · 揃っている: {complete:,}本。足りないものだけを追加します（情報と、ファイルがないアート）。本体にあるアートは置き換えません。RomM-o-Ceraを閉じるときに保存されます。"
 
+#: rbui/modals.py rbui/screens/game.py
+msgid "Its DLC files go from %s."
+msgstr "DLCのファイルは%sから削除されます。"
+
+#: rbui/modals.py rbui/screens/game.py
+msgid "Its update and DLC files go from %s."
+msgstr "アップデートとDLCのファイルは%sから削除されます。"
+
 #: rbui/modals.py
 msgid "Keep"
 msgstr "残す"
@@ -4489,10 +4497,6 @@ msgid "Included"
 msgstr "含まれる"
 
 #: rbui/screens/game.py
-msgid "Its DLC files go from %s."
-msgstr "DLCのファイルは%sから削除されます。"
-
-#: rbui/screens/game.py
 msgid "Its DLC files go from %s; the game stays."
 msgstr "DLCのファイルは%sから削除されます。ゲームは残ります。"
 
@@ -4503,10 +4507,6 @@ msgstr "サウンドトラックがメニューBGMに加わります"
 #: rbui/screens/game.py
 msgid "Its soundtrack leaves the menu music"
 msgstr "サウンドトラックがメニューBGMから外れます"
-
-#: rbui/screens/game.py
-msgid "Its update and DLC files go from %s."
-msgstr "アップデートとDLCのファイルは%sから削除されます。"
 
 #: rbui/screens/game.py
 msgid "Its update and DLC files go from %s; the game stays."
@@ -11375,6 +11375,10 @@ msgstr "%(system)sは%(ext)sに非対応 — ESはここでは表示できませ
 #: romm/unseen.py
 msgid "%(system)s doesn't list %(ext)s — ES can't see it"
 msgstr "%(system)sは%(ext)sに非対応 — ESが認識できません"
+
+#: romm/unseen.py
+msgid "%s is part of another game here, so it stays"
+msgstr "%s はここにある別のゲームの一部のため、残します"
 
 #: romm/unseen.py
 msgid "%s isn't a plain file; not moving it"

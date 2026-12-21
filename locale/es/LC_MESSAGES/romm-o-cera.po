@@ -1219,6 +1219,14 @@ msgstr "Juegos aquí: %(here)d · encontrados en RomM: %(found)d. Todos tienen y
 msgid "Games here: {here:,} · found in RomM: {found:,} · already complete: {complete:,}. Only what's missing is added: info, and art where there's no file yet; art already on the box is never replaced. Saved when you leave RomM-o-Cera."
 msgstr "Juegos aquí: {here:,} · encontrados en RomM: {found:,} · ya completos: {complete:,}. Solo se añade lo que falta: datos y, donde aún no hay archivo, imágenes; las imágenes que ya están en el dispositivo nunca se reemplazan. Se guarda al salir de RomM-o-Cera."
 
+#: rbui/modals.py rbui/screens/game.py
+msgid "Its DLC files go from %s."
+msgstr "Sus archivos de DLC se quitan de %s."
+
+#: rbui/modals.py rbui/screens/game.py
+msgid "Its update and DLC files go from %s."
+msgstr "Sus archivos de actualización y DLC se quitan de %s."
+
 #: rbui/modals.py
 msgid "Keep"
 msgstr "Conservar"
@@ -4651,10 +4659,6 @@ msgid "Included"
 msgstr "Incluido"
 
 #: rbui/screens/game.py
-msgid "Its DLC files go from %s."
-msgstr "Sus archivos de DLC se quitan de %s."
-
-#: rbui/screens/game.py
 msgid "Its DLC files go from %s; the game stays."
 msgstr "Sus archivos de DLC se quitan de %s; el juego se queda."
 
@@ -4665,10 +4669,6 @@ msgstr "Su banda sonora se une a la música de menú"
 #: rbui/screens/game.py
 msgid "Its soundtrack leaves the menu music"
 msgstr "Su banda sonora se quita de la música de menú"
-
-#: rbui/screens/game.py
-msgid "Its update and DLC files go from %s."
-msgstr "Sus archivos de actualización y DLC se quitan de %s."
 
 #: rbui/screens/game.py
 msgid "Its update and DLC files go from %s; the game stays."
@@ -11628,6 +11628,10 @@ msgstr "%(system)s no lista %(ext)s — ES no puede listarlo aquí"
 #: romm/unseen.py
 msgid "%(system)s doesn't list %(ext)s — ES can't see it"
 msgstr "%(system)s no lista %(ext)s — ES no lo ve"
+
+#: romm/unseen.py
+msgid "%s is part of another game here, so it stays"
+msgstr "%s forma parte de otro juego de aquí, así que se queda"
 
 #: romm/unseen.py
 msgid "%s isn't a plain file; not moving it"

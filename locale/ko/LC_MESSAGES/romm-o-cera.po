@@ -1179,6 +1179,14 @@ msgstr "여기 게임: %(here)d개 · RomM에서 찾음: %(found)d개. 모두 Ro
 msgid "Games here: {here:,} · found in RomM: {found:,} · already complete: {complete:,}. Only what's missing is added: info, and art where there's no file yet; art already on the box is never replaced. Saved when you leave RomM-o-Cera."
 msgstr "여기 게임: {here:,}개 · RomM에서 찾음: {found:,}개 · 이미 완료: {complete:,}개. 빠진 것만 추가됩니다: 정보, 그리고 파일이 아직 없는 아트워크. 기기에 있는 아트워크는 바꾸지 않습니다. RomM-o-Cera를 나갈 때 저장됩니다."
 
+#: rbui/modals.py rbui/screens/game.py
+msgid "Its DLC files go from %s."
+msgstr "DLC 파일이 %s에서 삭제됩니다."
+
+#: rbui/modals.py rbui/screens/game.py
+msgid "Its update and DLC files go from %s."
+msgstr "업데이트와 DLC 파일이 %s에서 삭제됩니다."
+
 #: rbui/modals.py
 msgid "Keep"
 msgstr "유지"
@@ -4489,10 +4497,6 @@ msgid "Included"
 msgstr "포함됨"
 
 #: rbui/screens/game.py
-msgid "Its DLC files go from %s."
-msgstr "DLC 파일이 %s에서 삭제됩니다."
-
-#: rbui/screens/game.py
 msgid "Its DLC files go from %s; the game stays."
 msgstr "DLC 파일이 %s에서 삭제되며 게임은 남습니다."
 
@@ -4503,10 +4507,6 @@ msgstr "사운드트랙이 메뉴 음악에 추가됩니다"
 #: rbui/screens/game.py
 msgid "Its soundtrack leaves the menu music"
 msgstr "사운드트랙이 메뉴 음악에서 빠집니다"
-
-#: rbui/screens/game.py
-msgid "Its update and DLC files go from %s."
-msgstr "업데이트와 DLC 파일이 %s에서 삭제됩니다."
 
 #: rbui/screens/game.py
 msgid "Its update and DLC files go from %s; the game stays."
@@ -11375,6 +11375,10 @@ msgstr "%(system)s 시스템은 %(ext)s 파일을 표시하지 않음 - ES가 �
 #: romm/unseen.py
 msgid "%(system)s doesn't list %(ext)s — ES can't see it"
 msgstr "%(system)s 시스템은 %(ext)s 파일을 표시하지 않음 - ES가 인식하지 못함"
+
+#: romm/unseen.py
+msgid "%s is part of another game here, so it stays"
+msgstr "%s은(는) 여기 있는 다른 게임의 일부이므로 그대로 둡니다"
 
 #: romm/unseen.py
 msgid "%s isn't a plain file; not moving it"
