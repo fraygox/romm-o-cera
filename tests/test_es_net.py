@@ -8,6 +8,7 @@ import time
 import pytest
 
 import rommlib
+from romm import es
 
 PACE = 0.2
 LINE = "00:00:12.345 [ERROR] [wayland] error in client communication (pid %d)\n"
@@ -107,6 +108,48 @@ def test_a_dropped_es_window_before_the_launch_restarts_es_then_the_game_starts(
     box.proc.wait()
     assert _until(lambda: box.launched == [game])
     assert "ES NET" in _applog()
+
+
+def test_a_window_dropped_before_the_waiter_is_up_counts(box):
+    assert rommlib.watch_es_when_closed()
+    _say(box, box.proc.pid)                          # at once: its Python is still starting
+    assert _until(lambda: _restarts(box) == ["--restart"])
+
+
+def test_what_es_is_doing_itself_is_waited_for(box):
+    box.busy = True                                  # a scrape, a Batocera update: they die with ES
+    assert rommlib.watch_es_when_closed()
+    _say(box, box.proc.pid)
+    assert _until(lambda: "restarted once that ends" in _applog())
+    time.sleep(5 * PACE)
+    assert _restarts(box) == []
+    box.busy = False
+    assert _until(lambda: _restarts(box) == ["--restart"])
+
+
+def test_es_busy_for_good_is_left_alone(box, monkeypatch):
+    monkeypatch.setattr(es, "_LAUNCHER", es._LAUNCHER.replace("BUSY = 1800 ", "BUSY = 3 "))
+    box.busy = True
+    assert rommlib.watch_es_when_closed()
+    _say(box, box.proc.pid)
+    assert _until(lambda: "still busy: left alone" in _applog())
+    time.sleep(3 * PACE)
+    assert _restarts(box) == []
+
+
+def test_a_restart_longer_than_the_settling_time_keeps_the_launch(box, monkeypatch):
+    short = es._LAUNCHER.replace("SETTLE_BY = 90 ", "SETTLE_BY = 2 ")
+    assert short != es._LAUNCHER
+    monkeypatch.setattr(es, "_LAUNCHER", short)
+    assert rommlib.launch_when_closed(APP)
+    time.sleep(2 * PACE)
+    _say(box, box.proc.pid)
+    assert _until(lambda: _restarts(box) == ["--restart"])
+    time.sleep(2.5)                                  # ES takes its time to come back
+    assert box.launched == []
+    box.proc.kill()
+    box.proc.wait()
+    assert _until(lambda: box.launched == [APP])
 
 
 def test_a_plain_exit_is_watched_too(box):

@@ -149,7 +149,10 @@ Turning something off here doesn't remove what EmulationStation already has.
     EmulationStation's window was dropped and no game is running, the helper
     restarts EmulationStation (`batocera-es-swissknife --restart`) and then
     starts what was to start (the game for Play now, the app after such an
-    update). It writes what it did to
+    update). Downloads carry on through such a restart: they run apart from
+    EmulationStation. If EmulationStation itself is scraping, installing
+    content or updating Batocera, the helper waits for that to end first, up
+    to half an hour, and then leaves it alone. It writes what it did to
     `romm-browser.log` (lines starting `ES NET`). On a box without that log
     (Batocera 43.1) the helper isn't started.
 - **Go back to the previous version** (only after an update or a `deploy.sh`) swaps the
