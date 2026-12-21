@@ -536,3 +536,44 @@ def test_romm_s_pick_a_row_stood_for_goes_when_the_row_is_dropped_far_from_the_c
     scr.sel = 590
     scr.forget_far()
     assert scr.items[3] is None and scr.items[590] is not None and scr.stands == {1590: {"id": 2}}
+
+
+def test_a_page_asked_before_a_download_landed_and_answering_after_shows_the_copy_that_s_here(app, rb, monkeypatch):
+    """The list looked at the box when the download landed, but the page wasn't in yet: its rows
+    are looked at again when it comes, not left as RomM's picks for the box as it was."""
+    late, now, sig = [], app.bg, [(0, 0, 0)]
+    monkeypatch.setattr(app, "bg", lambda fn, done=None, err=None: late.append((fn, done)))
+    scr = rb.GameListScreen(app, "GBC", platform=_gbc(app))
+    monkeypatch.setattr(scr, "queue_sig", lambda: sig[0])
+    app.push(scr)
+    scr.ensure(0)
+    fn, done = late.pop(0)
+    answer = fn()                                             # (RomM answered for the box as it was)
+    _put("gbc", "Adipiscing Alley (Japan)")
+    sig[0] = (1, 0, 1)                                        # a download landed…
+    scr.check_box_changed()                                   # …and the list looked: no row is loaded yet
+    done(answer)                                              # the page, asked before it
+    while late:
+        fn, done = late.pop(0)
+        done(fn())
+    assert [r["fs_name_no_ext"] for r in scr.items[:2]] == ["Adipiscing Alley (Japan)", PICKS[1]]
+    monkeypatch.setattr(app, "bg", now)
+
+
+def test_searchs_top_matches_asked_before_a_download_landed_are_looked_for_again(app, rb, monkeypatch):
+    s = rb.SearchScreen(app)
+    app.push(s)
+    s.kb.type_text("adipiscing alley")
+    late, now = [], app.bg
+    monkeypatch.setattr(app, "bg", lambda fn, done=None, err=None: late.append((fn, done)))
+    s.pending_at = 1
+    s.live_preview()
+    fn, done = late.pop(0)
+    answer = fn()
+    _put("gbc", "Adipiscing Alley (Japan)")
+    app.downloader.jobs.append(rommlib.Job({"id": 1, "name": "x"}, "gbc"))       # (the queue changed meanwhile)
+    done(answer)
+    monkeypatch.setattr(app, "bg", now)
+    assert s.pending_at
+    s.live_preview()
+    assert [r["fs_name_no_ext"] for r in s.preview] == ["Adipiscing Alley (Japan)"]

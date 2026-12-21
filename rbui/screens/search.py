@@ -184,6 +184,7 @@ class SearchScreen(KeyboardScreen):
             col = (self.collection["param"], self.collection["id"]) if self.collection else None
 
             self.preview_gen = gen = getattr(self, "preview_gen", 0) + 1    # an earlier look still out is not taken
+            box = games.queue_sig(app)
 
             def failed(e, q=q):
                 if q == self.query.strip() and gen == self.preview_gen:
@@ -197,6 +198,8 @@ class SearchScreen(KeyboardScreen):
                     self.preview_total = page.get("total")
                     if self.pick is not None:
                         self.pick = min(self.pick, self.shown_n() - 1) if self.preview else None
+                    if box != games.queue_sig(app):       # the box's games changed while it was asked: looked for again
+                        self.pending_at = time.time()
 
             def call():
                 one = bool(app.cfg.get("one_per_game", True)) and not col      # as the list of results is asked

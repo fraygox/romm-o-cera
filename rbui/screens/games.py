@@ -75,6 +75,12 @@ def search_keeps(query, keeps=None):
     return found
 
 
+def queue_sig(app):
+    """What changes when a download lands or a game goes: the queue's length and what runs."""
+    d = app.downloader
+    return len(d.jobs), d.active_count(), sum(1 for j in d.jobs if j.state == rommlib.Job.DONE)
+
+
 def here_first(app, page, keeps=None, picks=None):
     """A page of entries (one a game: Api.GROUPED), each as the copy on this box when RomM's pick isn't here
     and another version is (its whole record, asked from RomM: a worker thread). So the tick, {A} and the
@@ -305,9 +311,7 @@ class GameListScreen(GameBrowse, ListScreen):
         self.counts_sig = self.queue_sig()
 
     def queue_sig(self):
-        """What changes when a download lands or a game goes: the queue's length and what runs."""
-        d = self.app.downloader
-        return len(d.jobs), d.active_count(), sum(1 for j in d.jobs if j.state == rommlib.Job.DONE)
+        return queue_sig(self.app)
 
     # -- On this box for a paged list (see the class)
     def scan_sig(self):
@@ -610,7 +614,7 @@ class GameListScreen(GameBrowse, ListScreen):
         if self.failed.get(offset, (0, 0))[0] > time.time():
             return                                 # failed a moment ago: back off
         self.pending.add(offset)
-        app, gen = self.app, self.gen
+        app, gen, box = self.app, self.gen, self.queue_sig()
         first = self.total is None
         want_ci = first and self.order_by == "name" and not self.search
         limit = 250 if self.search and offset == 0 else self.PAGE
@@ -633,6 +637,10 @@ class GameListScreen(GameBrowse, ListScreen):
                     self.items[offset + k] = rom
             self.forget_far()
             self.refresh_menu()
+            if box != self.queue_sig():
+                # the box's games changed while the page was asked for: the look that followed
+                # (fresh_entries) found these rows not loaded yet, and they may show the box as it was
+                self.fresh_entries()
             if want_ci and page.get("char_index"):
                 merged = {}
                 for ch, off in page["char_index"].items():
