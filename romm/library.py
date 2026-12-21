@@ -564,11 +564,35 @@ def own_patch(rec):
         return None
 
 
+# the name a patch is written under before it gets its game's name (romm/patches.py _staged)
+STAGED_PATCH = re.compile(r"\.romm-patch-\d+-[0-9a-f]{12}\.tmp")
+
+
+def take_staged_patch(rec):
+    """Remove what a patch change cut short left staged beside a record's game: the file its
+    patch note names as "staged", a name of the app's making that the record held before the
+    file was made (as a new file: romm/patches.py), in the folder of the patch itself. Nothing
+    else: a file no record names isn't known to be the app's, whatever it's called."""
+    note = rec.get("patch") if isinstance(rec, dict) else None
+    p, dest = (note.get("staged"), note.get("path")) if isinstance(note, dict) else (None, None)
+    if not isinstance(p, str) or not isinstance(dest, str) or not STAGED_PATCH.fullmatch(os.path.basename(p)) \
+            or os.path.dirname(p) != os.path.dirname(dest) \
+            or not _core._inside(p, os.path.join(_core.ROMS_ROOT, str(rec.get("system") or "\0"))):
+        return
+    try:
+        if stat.S_ISREG(os.lstat(p).st_mode):
+            os.remove(p)
+            _core.log("patch: %s, left staged, cleared" % p)
+    except OSError:
+        pass
+
+
 def _take_own_patch(rec, failed=None):
     """Delete the patch the app put beside a record's game (own_patch: only while it's still the
     file it wrote; the owner's own, or one they changed, stays), then the folders inside
     roms/<system> that leaves empty. Bytes freed (0: none, not the app's now, or it won't go:
     then (its path, the error) joins failed, and it stays the app's by its note)."""
+    take_staged_patch(rec)
     patch = own_patch(rec)
     sysdir = os.path.join(_core.ROMS_ROOT, str(rec.get("system") or "")) if patch else ""
     if not patch or not rec.get("system") or not _core._inside(patch, sysdir):
@@ -1518,6 +1542,8 @@ class Library:
                     _take_own_patch(was, failed)
                 if own_patch(was):
                     rec["patch"] = was["patch"]
+                else:
+                    take_staged_patch(was)
             for oid, other in list(inst.peek()):
                 # the patch of a game whose file went without its record (a delete cut short), where
                 # this game's file is now: never played with another game's patch. It goes first,

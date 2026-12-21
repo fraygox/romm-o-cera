@@ -1,5 +1,7 @@
 """Paths, platform constants, errors and the small helpers every part uses."""
 import contextlib
+import ctypes
+import errno
 import functools
 import hashlib
 import json
@@ -317,6 +319,57 @@ def sync_file(path):
         os.fsync(fd)
     finally:
         os.close(fd)
+
+
+# what a drive that keeps no hard links answers os.link with
+_NO_LINKS = (errno.EPERM, errno.ENOTSUP, errno.EOPNOTSUPP, errno.ENOSYS, errno.EMLINK, errno.EXDEV)
+try:
+    _renameat2 = ctypes.CDLL(None, use_errno=True).renameat2      # (Linux: rename, refusing to replace)
+except (OSError, AttributeError):
+    _renameat2 = None
+
+
+def new_file(path, data):
+    """data written whole (and durable) as path, a file this call makes: FileExistsError when
+    something has the name (never written over, a link never followed), and nothing is left of
+    a write that failed."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o644)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.remove(path)
+        raise
+
+
+def publish_new(tmp, dest):
+    """Give the finished file tmp the name dest, only if nothing has it (never over a file),
+    and whole or not at all: a file in the owner's folders is never written under its real
+    name, where a stop midway would leave part of it to pass for the real thing. True (by a
+    hard link: tmp is still there too; or by a rename that refuses to replace: tmp is dest
+    now); False when something was in the way; None when this drive can do neither (the
+    caller declines: nothing is written straight to dest). The file stays the one it was."""
+    try:
+        os.link(tmp, dest)
+        return True
+    except FileExistsError:
+        return False
+    except OSError as e:
+        if e.errno not in _NO_LINKS:
+            raise
+    if _renameat2 is None:
+        return None
+    if _renameat2(-100, os.fsencode(tmp), -100, os.fsencode(dest), 1) == 0:      # AT_FDCWD, RENAME_NOREPLACE
+        return True
+    err = ctypes.get_errno()
+    if err == errno.EEXIST:
+        return False
+    if err in (errno.EINVAL, errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP):
+        return None
+    raise OSError(err, os.strerror(err), dest)
 
 
 def _atomic_write(path, write, errors="strict", mode=None, sync=True):

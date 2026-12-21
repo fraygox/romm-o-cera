@@ -35,8 +35,8 @@ the bytes match the size and checksum RomM lists. Anything else: nothing is writ
 says why. The file is noted in the game's record (`save`); deleting the game leaves it, as it
 leaves every save.
 """
+import contextlib
 import datetime
-import errno
 import hashlib
 import os
 import re
@@ -241,44 +241,19 @@ def pick_save(saves, system, rom_id):
 
 def _write_new(dest, data):
     """data as dest, only if nothing is there (never over a file: a save that appeared meanwhile
-    wins). True when written whole; False when something was in the way."""
+    wins), and never part of it: written whole under a name of the app's making that no
+    emulator reads, then given its name in one step (core.publish_new). True when it's there;
+    False when something was in the way; None when this drive can't give a finished file a
+    name that way (nothing is written: a save cut short under the emulator's own name would
+    pass for the player's progress at the next look)."""
     os.makedirs(os.path.dirname(dest), exist_ok=True)
-    tmp = os.path.join(os.path.dirname(dest), ".romm-save-%d-%d.tmp" % (os.getpid(), time.monotonic_ns()))
+    tmp = os.path.join(os.path.dirname(dest), ".romm-save-%d-%s.tmp" % (os.getpid(), os.urandom(6).hex()))
+    _core.new_file(tmp, data)                   # (a new file, or FileExistsError: only its own is cleared below)
     try:
-        with open(tmp, "wb") as f:
-            f.write(data)
-            f.flush()
-            os.fsync(f.fileno())
-        try:
-            os.link(tmp, dest)                  # whole or not at all, and it fails on a file that's there
-            return True
-        except FileExistsError:
-            return False
-        except OSError as e:
-            if e.errno not in (errno.EPERM, errno.ENOTSUP, errno.EOPNOTSUPP, errno.ENOSYS, errno.EMLINK, errno.EXDEV):
-                raise
+        return _core.publish_new(tmp, dest)
     finally:
-        try:
+        with contextlib.suppress(OSError):
             os.remove(tmp)
-        except OSError:
-            pass
-    # a drive without hard links (exFAT): made only if it isn't there, and taken away again if cut short
-    try:
-        fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
-    except FileExistsError:
-        return False
-    try:
-        with os.fdopen(fd, "wb") as f:
-            f.write(data)
-            f.flush()
-            os.fsync(f.fileno())
-    except BaseException:
-        try:
-            os.remove(dest)
-        except OSError:
-            pass
-        raise
-    return True
 
 
 def romm_saves(rec):
@@ -347,7 +322,11 @@ def bring_save(api, library, rom, system, results=None):
         return None, BAD_SAVE
     dest = os.path.join(_core.SAVES_ROOT, system, os.path.splitext(os.path.basename(game))[0] + SAVE_EXTS.get(system, SAVE_EXT))
     there = _in_the_way(system, game, files)          # (a game started meanwhile makes its own)
-    if there or not _write_new(dest, data):
+    done = False if there else _write_new(dest, data)
+    if done is None:
+        _core.log("save %s: this drive can't put a whole file under a new name in one step, nothing written" % name)
+        return None, NOT_BROUGHT
+    if not done:
         _core.log("save %s: %s appeared meanwhile, nothing written" % (name, there or dest))
         return None, SAVE_HERE
     note = {"path": dest, "sig": _library.file_sig(dest), "romm_save": save["id"],

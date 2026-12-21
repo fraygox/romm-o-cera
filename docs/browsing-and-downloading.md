@@ -445,7 +445,11 @@ second copy of the game.
   under another file name replaces it), and EmulationStation never lists it.
   A patch you put beside the game
   yourself is never replaced or removed: while one is there, the app puts none
-  and says so.
+  and says so. Like a save, the patch is written whole under a name of the
+  app's own (a hidden `.romm-patch-….tmp` beside the game, for a moment) and
+  gets the game's name in one step; a drive that has no such step gets no
+  patch. Of such hidden files the app only ever removes the one it noted as
+  its own.
 - With an `.ips` and a `.bps` beside the same game, RetroArch applies only
   the `.ips`. That is why the app keeps to one patch file a game.
 - Putting a patch on needs RomM to be reachable (the file is fetched then),
@@ -811,6 +815,10 @@ It is careful on purpose:
 - When the box plays the system with another emulator or core than Batocera's
   default (set in EmulationStation for the system, a folder or the game), or
   keeps RetroArch's saves somewhere else, nothing is fetched.
+- The save is written whole under a name of the app's own first, and gets the
+  emulator's name in one step, so a power cut never leaves part of a save
+  where the emulator looks. A drive that has no such step (it keeps neither
+  hard links nor a rename that refuses to replace a file) gets no save.
 - Save states, and the other systems, are left alone.
 
 If RomM can't be reached or has no save, the game is ready all the same; the

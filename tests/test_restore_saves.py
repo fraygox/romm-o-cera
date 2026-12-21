@@ -205,18 +205,77 @@ def test_several_game_files_or_a_playlist_get_nothing(box):
     assert box.asked() == 0
 
 
+def _no_links(monkeypatch):
+    def no_links(a, b):
+        raise OSError(errno.EPERM, "no hard links here")
+    monkeypatch.setattr(rommlib.os, "link", no_links)
+
+
 def test_writing_never_replaces_a_file_even_without_hard_links(isolated, monkeypatch):
     dest = str(isolated / "saves" / "gba" / "Game.srm")
     assert rommlib._write_new(dest, b"first") is True
     assert rommlib._write_new(dest, b"second") is False and open(dest, "rb").read() == b"first"
-
-    def no_links(a, b):
-        raise OSError(errno.EPERM, "no hard links here")
-    monkeypatch.setattr(rommlib.os, "link", no_links)
+    _no_links(monkeypatch)
+    if rommlib._core._renameat2 is None:
+        pytest.skip("no renameat2 here")
     assert rommlib._write_new(dest, b"third") is False and open(dest, "rb").read() == b"first"
     other = str(isolated / "saves" / "gba" / "Other.srm")
     assert rommlib._write_new(other, b"fourth") is True and open(other, "rb").read() == b"fourth"
     assert sorted(os.listdir(os.path.dirname(dest))) == ["Game.srm", "Other.srm"]
+
+
+def test_a_save_is_never_written_under_its_real_name_bit_by_bit(isolated, monkeypatch):
+    """However the drive names a finished file (a hard link, a rename that refuses to replace),
+    the emulator's own file name is never opened for writing: stopped midway, part of a save
+    there would pass for the player's progress. A drive that can do neither gets no save."""
+    dest = str(isolated / "saves" / "gba" / "Game.srm")
+    opened = []
+    real = os.open
+    monkeypatch.setattr(os, "open", lambda p, *a, **k: (opened.append(os.fspath(p)), real(p, *a, **k))[1])
+    assert rommlib._write_new(dest, b"first") is True and dest not in opened
+    os.remove(dest)
+    _no_links(monkeypatch)
+    if rommlib._core._renameat2 is not None:
+        assert rommlib._write_new(dest, b"second") is True and dest not in opened
+        assert open(dest, "rb").read() == b"second"
+        os.remove(dest)
+    monkeypatch.setattr(rommlib._core, "_renameat2", None)
+    assert rommlib._write_new(dest, b"third") is None and dest not in opened
+    assert os.listdir(os.path.dirname(dest)) == []
+
+
+def test_a_rename_the_drive_refuses_declines_too(isolated, monkeypatch):
+    dest = str(isolated / "saves" / "gba" / "Game.srm")
+    _no_links(monkeypatch)
+
+    class Refuses:
+        def __call__(self, *a):
+            rommlib._core.ctypes.set_errno(errno.EINVAL)
+            return -1
+    monkeypatch.setattr(rommlib._core, "_renameat2", Refuses())
+    assert rommlib._write_new(dest, b"x") is None and os.listdir(os.path.dirname(dest)) == []
+
+
+def test_a_drive_that_can_t_name_a_whole_file_in_one_step_gets_no_save(box, monkeypatch):
+    box.add()
+    _no_links(monkeypatch)
+    monkeypatch.setattr(rommlib._core, "_renameat2", None)
+    game = box.game()
+    assert rommlib.bring_save(box.api, box.lib, box.cart, "gba", [game]) == (None, rommlib.NOT_BROUGHT)
+    assert not os.path.exists(box.srm) and os.listdir(os.path.dirname(box.srm)) == []
+    assert box.restore() is None
+
+
+def test_a_file_under_the_name_a_save_is_staged_as_is_never_written_over(isolated, monkeypatch):
+    dest = str(isolated / "saves" / "gba" / "Game.srm")
+    os.makedirs(os.path.dirname(dest))
+    theirs = os.path.join(os.path.dirname(dest), ".romm-save-1-000000000000.tmp")
+    open(theirs, "wb").write(b"the owner's")
+    monkeypatch.setattr(rommlib.os, "getpid", lambda: 1)
+    monkeypatch.setattr(rommlib.os, "urandom", lambda n: bytes(n))
+    with pytest.raises(FileExistsError):
+        rommlib._write_new(dest, b"save")
+    assert open(theirs, "rb").read() == b"the owner's" and not os.path.exists(dest)
 
 
 def test_every_listed_system_names_its_core(isolated):
