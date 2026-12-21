@@ -7,7 +7,7 @@ import time
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v
 from rbui import theme
-from rbui.draw import rom_title
+from rbui.draw import rom_name, rom_title
 from rbui.screens.base import ListScreen
 from rbui.screens.gamebrowse import BOX_FILTERS, GameBrowse
 from rbui.screens.games import GameListScreen, SearchScreen
@@ -357,7 +357,7 @@ class ListSearchScreen(SearchScreen):
 
     def matches(self, q):
         words = [w for w in q.lower().split() if w]
-        return [r for r in self.pool if all(w in rom_title(r).lower() for w in words)]
+        return [r for r in self.pool if all(w in rom_name(r).lower() for w in words)]
 
     def live_preview(self):
         if self.pending_at and time.time() >= self.pending_at:

@@ -822,15 +822,23 @@ def smooth_scale(img, size):
         return pygame.transform.scale(img, size)
 
 
-def rom_title(rom):
+def rom_name(rom):
     """The rom's name, plus what tells it from RomM's other versions of it
     (rommlib.version_label), and its disc number when RomM gives every disc
-    of a game the same name ("Lorem Odyssey" ×3)."""
-    name = literal(rommlib.game_title(rom))          # RomM's words: a "{A}" in a name is not the A button
+    of a game the same name ("Lorem Odyssey" ×3). The words themselves: what a search
+    matches, a list is sorted or jumped by, a log says. To draw it: rom_title()."""
+    name = rommlib.game_title(rom)
     d = rommlib.disc_info(rom.get("fs_name_no_ext") or "")
     if d and not rommlib.disc_info(name):
         return _("%(game)s (Disc %(disc)d)") % {"game": name, "disc": d[1]}
     return name
+
+
+def rom_title(rom):
+    """rom_name() as it's drawn (text(), marquee(), a toast, a dialog's title): RomM's words, so a
+    "{A}" in a name is not the A button (literal(), whose mark is only for the drawing: never
+    compared, searched, sorted or written anywhere)."""
+    return literal(rom_name(rom))
 
 
 GLYPH_RE = re.compile(r"\{(%s)\}" % "|".join(re.escape(t) for t in TOKENS))

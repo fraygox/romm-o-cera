@@ -5,7 +5,7 @@ import time
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import theme
-from rbui.draw import _wide, measure, rom_title
+from rbui.draw import _wide, measure, rom_name, rom_title
 from rbui.screens.base import letter_of, ListScreen
 from rbui.screens.gamebrowse import BOX_FILTERS, GameBrowse
 from rbui.screens.compare import compare_entry
@@ -553,7 +553,7 @@ class GameListScreen(GameBrowse, ListScreen):
             return got[1]
         out, seen = [], set()
         for i, r in enumerate(self.items):
-            lab = letter_of(rom_title(r)) if r is not None else None
+            lab = letter_of(rom_name(r)) if r is not None else None
             if lab is None:
                 out = []
                 break

@@ -158,3 +158,14 @@ def test_collections_doors_open_now_playing_and_the_status_chooser(rb, app):
     assert isinstance(app.stack[-1], rb.MyListScreen) and app.stack[-1].name == "retired"
     scr.open(doors["backlog"])
     assert isinstance(app.stack[-1], rb.BacklogScreen)
+
+
+def test_a_name_with_a_button_s_name_in_braces_is_found_by_typing_it(rb, app):
+    """What marks a name as text for the drawing ({A} is not the A button) is only for the drawing: the
+    words a search matches, and the letter a list jumps by, are the name as RomM has it."""
+    rom = {"id": 901, "name": "{A} Lorem", "fs_name": "{A} Lorem.gba", "fs_name_no_ext": "{A} Lorem"}
+    other = {"id": 902, "name": "Ipsum", "fs_name": "Ipsum.gba", "fs_name_no_ext": "Ipsum"}
+    assert rb.draw.rom_name(rom) == "{A} Lorem" and rb.draw.rom_title(rom) != "{A} Lorem"
+    assert rb.draw.LITERAL not in rb.draw.rom_name(rom) and not rb.draw.GLYPH_RE.search(rb.draw.rom_title(rom))
+    found = rb.ListSearchScreen(app, "Finished", [rom, other])
+    assert found.matches("{a}") == [rom] and found.matches("{a} lor") == [rom] and found.matches("ipsum") == [other]
