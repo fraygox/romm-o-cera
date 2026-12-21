@@ -23,20 +23,25 @@ if [ ! -d "$DEST" ]; then
     done
 fi
 trap 'rm -rf "$TMP"' EXIT
-HTTPS="--proto =https --proto-redir =https"      # GitHub only over HTTPS, through its redirects too
+TESTING=""
 if [ -n "${ROMM_O_CERA_BASE:-}" ]; then          # testing: install from another place
     BASE="$ROMM_O_CERA_BASE"
-    HTTPS=""
+    TESTING=1
 elif [ "$VERSION" = latest ]; then
     BASE="https://github.com/$REPO/releases/latest/download"
 else
     BASE="https://github.com/$REPO/releases/download/$VERSION"
 fi
 echo "Downloading $BASE/romm-o-cera.zip"
-# shellcheck disable=SC2086  # (HTTPS is flags, or nothing)
-curl $HTTPS -fsSL "$BASE/romm-o-cera.zip" -o "$TMP/romm-o-cera.zip"
-# shellcheck disable=SC2086
-curl $HTTPS -fsSL "$BASE/SHA256SUMS" -o "$TMP/SHA256SUMS"
+fetch() {                                        # GitHub only over HTTPS, through its redirects too
+    if [ -n "$TESTING" ]; then
+        curl -fsSL "$BASE/$1" -o "$TMP/$1"       # NOSONAR (a test's own server on this machine)
+    else
+        curl --proto '=https' --proto-redir '=https' -fsSL "$BASE/$1" -o "$TMP/$1"
+    fi
+}
+fetch romm-o-cera.zip
+fetch SHA256SUMS
 # the release's checksum list must vouch for the zip (same check as the in-app updater)
 (cd "$TMP" && grep " \*\?romm-o-cera.zip$" SHA256SUMS | sha256sum -c -) >/dev/null \
     || { echo "checksum mismatch: not installing"; exit 1; }

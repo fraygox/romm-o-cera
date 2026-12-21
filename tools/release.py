@@ -131,14 +131,14 @@ def unreleased():
     """The CHANGELOG's "## Unreleased" section (notes no commit subject carries,
     e.g. upgrade advice): its body, or "". The next stable release takes it."""
     text = open(CHANGELOG, encoding="utf-8").read() if os.path.exists(CHANGELOG) else ""
-    m = re.search(r"^## Unreleased[^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    m = re.search(r"^## Unreleased[^\n]*\n(.*?)(?=(?:^## )|\Z)", text, re.M | re.S)
     return m.group(1).strip() if m else ""
 
 
 def changelog_section(tag):
     """(summary, body) of a version's CHANGELOG.md section."""
     text = open(CHANGELOG, encoding="utf-8").read()
-    m = re.search(r"^## %s\b[^\n]*\n(.*?)(?=^## |\Z)" % re.escape(tag), text, re.M | re.S)
+    m = re.search(r"^## %s\b[^\n]*\n(.*?)(?=(?:^## )|\Z)" % re.escape(tag), text, re.M | re.S)
     if not m:
         sys.exit("CHANGELOG.md has no section for %s" % tag)
     body = m.group(1).strip()
@@ -342,7 +342,7 @@ def add_changelog(tag, today, summary, notes):
     if re.search(r"^## %s\b" % re.escape(tag), text, re.M):
         sys.exit("CHANGELOG.md already has %s" % tag)
     extra = unreleased()                         # folded into this release, then removed
-    text = re.sub(r"^## Unreleased[^\n]*\n.*?(?=^## |\Z)", "", text, count=1, flags=re.M | re.S)
+    text = re.sub(r"^## Unreleased[^\n]*\n.*?(?=(?:^## )|\Z)", "", text, count=1, flags=re.M | re.S)
     section = "## %s (%s)\n\n%s\n\n%s\n\n" % (tag, today, summary,
                                               (notes.strip() + ("\n\n" + extra if extra else "")).strip())
     i = text.find("\n## ")

@@ -27,21 +27,21 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 ENVF="${ROMM_O_CERA_ENV:-$HERE/.env}"
-envget() { [ -f "$ENVF" ] && sed -n "s/^$1=//p" "$ENVF" | head -1 || true; }
+envget() { [[ -f "$ENVF" ]] && sed -n "s/^$1=//p" "$ENVF" | head -1 || true; }
 HOST=${1:-$(envget ROMM_BATOCERA_HOST)}
-[ -n "$HOST" ] || { echo "usage: ./deploy.sh <batocera-host>" >&2; exit 1; }
+[[ -n "$HOST" ]] || { echo "usage: ./deploy.sh <batocera-host>" >&2; exit 1; }
 URL=${ROMM_URL:-$(envget ROMM_BATOCERA_URL)}
 TOKEN=${ROMM_TOKEN:-${ROMM_BROWSER_TOKEN:-$(envget ROMM_BATOCERA_TOKEN)}}
 VERIFY=${ROMM_VERIFY_TLS:-}
 SSH_OPTS=(-o ConnectTimeout=5)
 KEYF=${SSH_KEY:-$(envget ROMM_BATOCERA_SSH_KEY)}
 KEYF=${KEYF/#\~/$HOME}
-[ -n "$KEYF" ] && SSH_OPTS+=(-i "$KEYF")
+[[ -n "$KEYF" ]] && SSH_OPTS+=(-i "$KEYF")
 TARGET="${SSH_USER:-root}@$HOST"
 APPDIR=${ROMM_O_CERA_DEST:-/userdata/roms/pygame/rommbrowser}     # (overrides: for tests)
 DATA=${ROMM_O_CERA_DATA:-/userdata/system/romm-browser}
 # never swap files under someone playing (or using the app): ES says what runs
-if [ -z "${FORCE:-}" ]; then
+if [[ -z "${FORCE:-}" ]]; then
     RUNNING=$(ssh "${SSH_OPTS[@]}" "$TARGET" "curl -s -m 3 localhost:1234/runningGame" || true)
     case "$RUNNING" in
         ""|*"NO GAME RUNNING"*) ;;
@@ -56,7 +56,7 @@ trap 'rm -rf "$TMP"' EXIT
 . "$HERE/tools/app-files.sh"
 copy_app_files "$HERE" "$TMP/rommbrowser"
 BUILD_ID=$(cd "$HERE" && git rev-parse --short HEAD 2>/dev/null || true)
-if [ -n "$BUILD_ID" ]; then
+if [[ -n "$BUILD_ID" ]]; then
     (cd "$HERE" && git diff --quiet -- . 2>/dev/null) || BUILD_ID="$BUILD_ID-dirty"
     sed -i.orig "s/^BUILD = \"\"/BUILD = \"$BUILD_ID\"/" "$TMP/rommbrowser/rommlib.py"
     rm -f "$TMP/rommbrowser/rommlib.py.orig"

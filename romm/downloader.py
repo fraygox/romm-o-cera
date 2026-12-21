@@ -3308,7 +3308,7 @@ class Downloader:
         self._extract(path, target, j, lands=lands, keep_existing=new_owner, keep_lands=bool(owner),
                       resumed=resumed)
         # the files are in place: whatever goes wrong now leaves a game that plays
-        out = [target] if boxed else [os.path.join(sysdir, list(top)[0])]
+        out = [target] if boxed else [os.path.join(sysdir, next(iter(top)))]
         try:
             os.remove(path)
         except FileNotFoundError:
