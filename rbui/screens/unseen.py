@@ -218,8 +218,9 @@ class UnseenScreen(ListScreen):
                    "This can't be undone.", n) if n else
                 _("Deletes {name} ({size}) from roms/{system}/. Saves and states stay. This can't be undone.")).format(
             name=name, size=human_size(it["size"]), n=n, system=it["system"])
-        if n:
-            body = deletes_sentence([os.path.basename(f) for f in files], 8) + body
+        if n:                                                # every file it names, one a line: the text scrolls
+            src = os.path.normpath(it["path"])
+            body = "\n".join([body] + sorted(os.path.basename(f) for f in files if f != src))
         app.modal = Confirm(app, _("Delete %s?") % name, body, _("Delete"), lambda: self.delete(it, files, pins), danger=True)
 
     def delete(self, it, files=None, pins=None):

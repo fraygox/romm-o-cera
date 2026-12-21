@@ -532,7 +532,16 @@ def test_the_question_names_the_files_a_sheet_takes_with_it(ui, rb):
     scr = rb.UnseenScreen(ui)
     f = {"system": "n64", "path": cue, "size": os.path.getsize(cue), "kind": "other"}
     scr.ask_delete(f)
-    assert ui.modal.body.startswith("Deletes Tallow.cue, Tallow.bin. ") and "with 1 file it names" in ui.modal.body
+    assert ui.modal.body.startswith("Deletes Tallow.cue (") and "with 1 file it names" in ui.modal.body
+    assert ui.modal.body.split("\n")[1:] == ["Tallow.bin"]
+    tracks = ["Fennel (Track %02d).bin" % i for i in range(1, 13)]           # every one of them, however many
+    _w("n64/Fennel.cue", "".join('FILE "%s" BINARY\n  TRACK %02d MODE1/2352\n    INDEX 01 00:00:00\n' % (t, i)
+                                 for i, t in enumerate(tracks, 1)))
+    for t in tracks:
+        _w("n64/" + t, "x" * 64)
+    big = os.path.join(rommlib.ROMS_ROOT, "n64", "Fennel.cue")
+    scr.ask_delete({"system": "n64", "path": big, "size": os.path.getsize(big), "kind": "other"})
+    assert ui.modal.body.split("\n")[1:] == tracks and "with 12 files it names" in ui.modal.body
     m3u = _m3u("n64/Vellum.m3u", ["Tallow.cue"])
     scr.ask_delete({"system": "n64", "path": m3u, "size": 11, "kind": "other"})
     assert ui.modal.body.startswith("Deletes Vellum.m3u (") and "it names" not in ui.modal.body
