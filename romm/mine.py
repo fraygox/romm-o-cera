@@ -1,9 +1,11 @@
 """Your side of RomM, read-only: statuses and lists, notes, RetroAchievements
 progress, screenshots. Plain functions over RomM's records (no requests)."""
 import calendar
+import json
+import os
 import re
 
-from . import i18n as _i18n
+from . import core as _core, i18n as _i18n
 
 
 # RomM 5.4's own status words (RomUserStatus) and its web UI's names for them
@@ -187,3 +189,95 @@ def collection_cover_paths(coll):
     """A collection's cover paths (path_covers_small: RomM's own 2x2 of its games' covers,
     up to four used), as server paths Api.fetch_collection_cover takes."""
     return server_paths(coll.get("path_covers_small"))[:4]
+
+
+# ------------------------------------------------------------------ walkthroughs (RomM 5.5)
+
+WALKTHROUGH_EXTS = (".txt", ".md")        # what the app can show: text (a GameFAQs guide RomM fetched is .txt)
+WALKTHROUGH_MAX = 4 << 20                 # bytes of one: the longest text guides are a couple of MB
+WALKTHROUGH_COLS = 80                     # the width text guides are written to
+
+
+def walkthroughs(detail):
+    """A game's walkthroughs the app can show, from its detail record: RomM's files of the
+    walkthrough category that are text, by name: [{"id", "name" (without the extension),
+    "file_name", "size"}]. A PDF or a picture is left to RomM's own page."""
+    out = []
+    for f in detail.get("files") or []:
+        if not isinstance(f, dict) or str(f.get("category")).lower() != "walkthrough" or type(f.get("id")) is not int:
+            continue
+        name = str(f.get("file_name") or "")
+        size = f.get("file_size_bytes")
+        if name.lower().endswith(WALKTHROUGH_EXTS) and f.get("missing_from_fs") is not True \
+                and (type(size) is not int or size <= WALKTHROUGH_MAX):
+            out.append({"id": f["id"], "name": name.rsplit(".", 1)[0], "file_name": name, "size": size if type(size) is int else 0})
+    return sorted(out, key=lambda w: w["name"].lower())
+
+
+def walkthrough_lines(raw, cols=WALKTHROUGH_COLS):
+    """A text guide as the lines to show: decoded (UTF-8, else Latin-1: old guides), tabs spread
+    to 8, what can't be drawn dropped, a line longer than cols cut at a space into several (the
+    following ones as far in as it began), the empty lines at both ends gone and never more
+    than two in a row. Columns stay as written: guides draw their tables and maps with them."""
+    if isinstance(raw, bytes):
+        try:
+            raw = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            raw = raw.decode("latin-1")
+    out, blank = [], 0
+    for ln in raw.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        ln = "".join(ch for ch in ln.expandtabs(8) if ch >= " " and ch != "\x7f").rstrip()
+        if not ln:
+            blank += 1
+            if blank <= 2 and out:
+                out.append("")
+            continue
+        blank = 0
+        pad = ln[:len(ln) - len(ln.lstrip())]
+        pad = pad if len(pad) < cols // 2 else ""
+        while len(ln) > cols:
+            cut = ln.rfind(" ", len(pad) + 1, cols + 1)
+            cut = cut if cut > len(pad) else cols
+            out.append(ln[:cut].rstrip())
+            ln = pad + ln[cut:].lstrip()
+        out.append(ln)
+    while out and not out[-1]:
+        out.pop()
+    return out
+
+
+def reader_path():
+    return os.path.join(_core.DATA_DIR, "reader.json")        # where each text was left: {key: line}
+
+
+READER_KEEP = 100             # texts whose place is remembered
+
+
+def reader_place(key):
+    """The line a text was left at (0: never opened, or not remembered any more)."""
+    try:
+        with open(reader_path()) as f:
+            got = json.load(f)
+        v = got.get(key) if isinstance(got, dict) else None
+        return v if type(v) is int and v > 0 else 0
+    except (OSError, ValueError):
+        return 0
+
+
+def reader_leave(key, line):
+    """Remember the line a text is left at (the newest READER_KEEP of them). A full disk: not remembered."""
+    try:
+        with open(reader_path()) as f:
+            got = json.load(f)
+        got = got if isinstance(got, dict) else {}
+    except (OSError, ValueError):
+        got = {}
+    got.pop(key, None)
+    got[key] = int(line)
+    keep = dict(list(got.items())[-READER_KEEP:])
+    try:
+        os.makedirs(_core.DATA_DIR, exist_ok=True)
+        _core.atomic_write_json(reader_path(), keep)
+    except OSError as e:
+        _core.log("reader: %r" % e)
+

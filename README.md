@@ -228,6 +228,8 @@ provides no games.
 
 GPL-3.0-or-later — see [LICENSE](LICENSE). The bundled Rubik font is © The
 Rubik Project Authors, under the SIL Open Font License
-([fonts/OFL-Rubik.txt](fonts/OFL-Rubik.txt)). Game names in the demo library are
+([fonts/OFL-Rubik.txt](fonts/OFL-Rubik.txt)); the fixed-width DejaVu Sans Mono that
+walkthroughs are shown in is under the Bitstream Vera licence
+([fonts/LICENSE-DejaVu.txt](fonts/LICENSE-DejaVu.txt)). Game names in the demo library are
 freely distributed homebrew / open-source titles credited to their authors
 (descriptions written for the mock) or invented placeholders.

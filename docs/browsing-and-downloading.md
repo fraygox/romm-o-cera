@@ -361,7 +361,8 @@ something in it:
 The other buttons:
 
 - **X** opens the game's Actions: More like this, **View screenshots** (when
-  it has any), Game night (from the list it came from), **Achievements**, **Play soundtrack** and
+  it has any), Game night (from the list it came from), **Read walkthrough** (when RomM has a
+  text guide for it: see [Walkthroughs](#walkthroughs)), **Achievements**, **Play soundtrack** and
   **Add soundtrack to menu music** (when RomM has its soundtrack: see
   [Music](music.md#from-a-games-page)), and for a game on the box Delete and
   Download again (for one put here another way, the confirm says it wasn't
@@ -379,6 +380,29 @@ The other buttons:
 - **Left/right** go to the previous or next game of the list; **B** goes back.
 
 While picking several games, A still picks.
+
+### Walkthroughs
+
+RomM 5.5 can keep walkthroughs with a game: a text guide it fetched from
+GameFAQs, or a file you uploaded. When a game has one that is text (`.txt`
+or `.md`), its Actions get **Read walkthrough**, which opens it in the app.
+Of several, you pick one by name. A PDF or a picture isn't offered: read
+those in RomM.
+
+The guide is shown as it was written, in a fixed-width font sized so its 80
+columns fit the screen, because guides draw their tables and maps with
+characters. A longer line is folded at a space. You move through it
+yourself:
+
+- **Up/down** scroll three lines; **left/right** turn a page; **LB/RB** move
+  ten pages. Held, each repeats. A tap on the left or right third of the
+  text turns a page.
+- The page you're on and how many there are is beside the guide's name.
+- **B** goes back to the game. The place you left a guide at is remembered
+  (for the last 100 guides), so opening it again carries on there.
+
+Nothing is saved to the box: the text is fetched from RomM each time, so it
+needs RomM to be reachable. Guides larger than 4 MB aren't offered.
 
 ### Screenshots full screen
 

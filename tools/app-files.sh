@@ -12,7 +12,7 @@ copy_app_files() {
     cp "$1"/rbui/*.py "$2/rbui/" || return 1
     cp "$1"/rbui/screens/*.py "$2/rbui/screens/" || return 1
     cp "$1"/rbui/widgets/*.py "$2/rbui/widgets/" || return 1
-    cp "$1"/fonts/*.ttf "$1"/fonts/OFL-Rubik.txt "$2/fonts/" || return 1
+    cp "$1"/fonts/*.ttf "$1"/fonts/OFL-Rubik.txt "$1"/fonts/LICENSE-DejaVu.txt "$2/fonts/" || return 1
     for mo in "$1"/locale/*/LC_MESSAGES/romm-o-cera.mo; do      # the translations (tools/i18n.py compiles them)
         [ -f "$mo" ] || continue
         lang=$(basename "$(dirname "$(dirname "$mo")")")

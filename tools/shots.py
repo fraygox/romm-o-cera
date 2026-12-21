@@ -606,6 +606,21 @@ def game_achievements(menu=False, sel=0):
     app._after = after
 
 
+def game_walkthrough(top=0, menu=False):
+    """The featured game's walkthrough (an invented text guide in the mock) in the reader, from
+    line top; menu: the page's Actions, Read walkthrough among them."""
+    game_page()
+
+    def after():
+        page = app.stack[-1]
+        if menu:
+            return app.dispatch("x")
+        w = rommlib.walkthroughs(page.record())[0]
+        app.push(rb.ReaderScreen(app, w["name"], app.api.walkthrough(w), source=page))
+        app.stack[-1].top = app.stack[-1].clamp(top)
+    app._after = after
+
+
 GAME_JOB = []                            # the game page's download states: the job a scene put in the queue
 
 
@@ -1676,6 +1691,9 @@ SCENES = [
     ("game-page-actions", lambda: (game_page(here=True), setattr(app, "_after", lambda: app.dispatch("x")))),
     ("game-achievements-actions", lambda: game_achievements(menu=True)),
     ("game-achievements", lambda: game_achievements(sel=1)),
+    ("game-walkthrough", lambda: game_walkthrough()),
+    ("game-walkthrough-map", lambda: game_walkthrough(top=62)),
+    ("game-walkthrough-actions", lambda: game_walkthrough(menu=True)),
     ("game-achievements-unearned", lambda: game_achievements(sel=7)),
     ("game-page-shots", lambda: game_page_tab("shots")),
     ("shot-viewer", lambda: shot_viewer("Gravity Wave")),

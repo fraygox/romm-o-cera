@@ -273,6 +273,57 @@ def add_special(roms):
 SWITCH_GAME = ("Ipsum Islands", "0100A1B2C3D40000")
 
 
+def mock_guide(game):
+    """An invented text guide for an invented game, written as the old 79-column ones are: a
+    boxed title, a contents list, chapters of prose, a table and a map drawn with characters."""
+    rule = "=" * 79
+    out = [rule, ("%s - Walkthrough" % game).center(79), "Version 1.2, by lorem_ipsum".center(79), rule, "",
+           "  CONTENTS", "  --------", ""]
+    chapters = ["Getting started", "The Quiet Marsh", "Dolor Caverns", "The Clockwork Keep", "Amet Summit",
+                "Side quests", "Items and shops", "Bosses", "Secrets", "Credits"]
+    out += ["    %2d. %s %s [%02d]" % (i, c, "." * (52 - len(c)), i) for i, c in enumerate(chapters, 1)] + [""]
+    prose = ("Lorem ipsum dolor sit amet, consectetur adipiscing elit. Head east from the gate and talk to the "
+             "ferryman twice; the second time he hands over the Brass Key. Sed do eiusmod tempor incididunt ut "
+             "labore et dolore magna aliqua, so stock up on Tonics before the bridge.")
+    for i, c in enumerate(chapters, 1):
+        out += [rule, " [%02d] %s" % (i, c.upper()), rule, ""]
+        words, line = prose.split(), "  "
+        for _ in range(3):
+            for w in words:
+                if len(line) + len(w) + 1 > 78:
+                    out.append(line.rstrip())
+                    line = "  "
+                line += w + " "
+            out += [line.rstrip(), ""]
+            line = "  "
+        if i in (2, 3, 4):
+            out += ["      +-------+-------+-------+", "      |  A1   |  A2 * |  A3   |      * = chest",
+                    "      +---  --+--  ---+-------+      S = save point", "      |  B1 S    B2   |  B3 ! |      ! = boss door",
+                    "      +-------+-------+--  ---+", ""]
+        if i == 7:
+            out += ["  Item            Price   Sold at          Effect", "  --------------  ------  ---------------  ---------------------------"]
+            out += ["  %-14s  %5d G  %-15s  %s" % (n, p, s, e) for n, p, s, e in (
+                ("Tonic", 30, "Every shop", "Restores 40 HP"), ("Ether", 120, "Marsh, Keep", "Restores 20 MP"),
+                ("Brass Key", 0, "(ferryman)", "Opens the east gate"), ("Lantern", 250, "Caverns", "Lights dark rooms"),
+                ("Feather", 500, "Summit", "Returns to the last save point"))] + [""]
+        out += ["  %2d.%d  %s" % (i, k, "Step %d: lorem ipsum dolor sit amet, then go %s." % (k, d))
+                for k, d in enumerate(("north", "east", "down the stairs", "back to town", "through the gate"), 1)] + [""]
+    return ("\r\n".join(out) + "\r\n").encode()
+
+
+def add_walkthrough(roms):
+    """A text walkthrough on the featured game (without the real assets: the first Lorem Odyssey),
+    as RomM lists one it fetched: a file of the game's in the "walkthrough" category (the game's
+    own record is otherwise left as it is). The guide's words are invented."""
+    r = next((r for r in roms if r["name"] == FEATURED), None) or next(r for r in roms if r["name"] == "Lorem Odyssey")
+    data = mock_guide(r["name"])
+    r["files"].append({"id": r["id"] * 10 + 7, "rom_id": r["id"], "file_name": "Walkthrough by lorem_ipsum.txt",
+                       "file_size_bytes": len(data), "category": "walkthrough",
+                       "full_path": "%s/walkthrough/Walkthrough by lorem_ipsum.txt" % r["full_path"].rsplit(".", 1)[0],
+                       "md5_hash": hashlib.md5(data).hexdigest(), "_data": data})
+    return r
+
+
 def add_switch(roms):
     rid = max(r["id"] for r in roms) + 1
     name, tid = SWITCH_GAME
@@ -1554,6 +1605,7 @@ def main():
     Handler.roms = build_library()
     add_special(Handler.roms)
     add_switch(Handler.roms)
+    add_walkthrough(Handler.roms)
     add_user_data(Handler.roms)
     if a.fat:
         fatten(Handler.roms)

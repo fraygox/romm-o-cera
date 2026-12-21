@@ -609,6 +609,22 @@ class Api:
         finally:
             r.close()
 
+    def walkthrough(self, w):
+        """The lines of one of a game's walkthroughs (mine.walkthroughs' record), fetched whole
+        (WALKTHROUGH_MAX at most) and made ready to show (mine.walkthrough_lines). RommError
+        when RomM can't give it."""
+        path = "/api/roms/%d/files/content/%s" % (w["id"], _core.url_part(w["file_name"]))
+        try:
+            r = self.s.get(self.base + path, timeout=20, stream=True)
+        except requests.exceptions.SSLError as e:
+            raise _core.TlsRejected(_i18n.tr("TLS certificate rejected — set verify_tls in Settings"), _core.tls_why(e)) from None
+        except requests.RequestException as e:
+            raise _unreachable(e) from None
+        if r.status_code != 200:
+            _net.discard(r)
+            raise _http_error(_i18n.tr("RomM error HTTP %(status)d on %(path)s") % {"status": r.status_code, "path": path}, r.status_code)
+        return _mine.walkthrough_lines(_read_capped(r, _mine.WALKTHROUGH_MAX))
+
     def fetch_asset(self, path, key, cap=None):
         """A RomM asset (a server path: cover, screenshot...) in the cover
         cache as <key>.img, fetched once and pruned with the covers (least

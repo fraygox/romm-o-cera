@@ -20,6 +20,7 @@ from rbui.screens.about import draw_qr
 from rbui.screens.base import ListScreen, Screen
 from rbui.screens.jukebox import album_order, TracksScreen
 from rbui.screens.music import minutes, plural_tracks
+from rbui.screens.reader import ReaderScreen
 from rbui.screens.versions import also, open_versions, versions_entry
 from rbui.screens.viewer import ScreenshotViewer
 from rbui.widgets.chips import stars
@@ -653,6 +654,19 @@ class GameScreen(Screen):
             return []
         return rommlib.ra_achievements(self.me, rec)
 
+    def read_walkthrough(self, guides):
+        """Open the game's walkthrough in the reader; of several, the one picked."""
+        app, api = self.app, self.app.api
+
+        def read(w):
+            app.modal = None
+            app.push(ReaderScreen(app, w["name"], key="walkthrough:%s:%d" % (api.base, w["id"]),
+                                  load=lambda: api.walkthrough(w), source=self))
+        if len(guides) == 1:
+            return read(guides[0])
+        app.modal = ActionMenu(app, _("Read walkthrough"),
+                               [(w["name"], human_size(w["size"]) if w["size"] else "", lambda w=w: read(w)) for w in guides])
+
     def show_achievements(self, items):
         self.app.push(AchievementsScreen(self.app, items, self.rom))
 
@@ -857,6 +871,13 @@ class GameScreen(Screen):
         night = getattr(self.source, "game_night", None)
         if night:
             entries.append((_("Game night"), _("Roll a game from the list this one is in"), night))
+        guides = rommlib.walkthroughs(self.record())
+        if guides:
+            # i18n: a game's Actions: its walkthrough (a text guide kept in RomM), read here in the app
+            entries.append((_("Read walkthrough"),
+                            guides[0]["name"] if len(guides) == 1 else
+                            _n("{n:,} walkthrough in RomM", "{n:,} walkthroughs in RomM", len(guides)).format(n=len(guides)),
+                            lambda: self.read_walkthrough(guides)))
         ach = self.achievements(self.record())
         if ach:
             got = sum(1 for a in ach if a["earned"] is not None)

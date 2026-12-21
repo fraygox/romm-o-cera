@@ -9,6 +9,7 @@
   compare      Compare with RomM, inside a platform or a collection
   game         a game's own page and its RetroAchievements
   viewer       a game's screenshots full screen
+  reader       a long text scrolled by hand: a game's walkthrough from RomM
   gamenight    Game night: a random game for tonight's players
   backlog      your RomM lists (Backlog, Now playing, one per status) and downloading all of one
   downloads    the download queue

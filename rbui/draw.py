@@ -77,6 +77,8 @@ class Fonts:
             FALLBACK[f] = [font(p, size) for p in chain]
             FONT_PT[f] = pt
             return f
+        mono = bundled("DejaVuSansMono.ttf") or find_font("DejaVuSansMono.ttf") or reg
+        self.mono_at = lambda pt: mk(mono, pt / theme.TEXT_SCALE)   # fixed-width, at a size of its own: the reader fits it to its columns
         self.h1 = mk(bold, 36)
         self.h2 = mk(bold, 25)
         self.h3 = mk(med, 20)
