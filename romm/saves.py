@@ -341,7 +341,7 @@ def bring_save(api, library, rom, system, results=None):
     data = api.save_content(save["id"], SAVE_LIMITS.get(system, SAVE_MAX))
     md5 = str(save.get("content_hash") or "").strip().lower()
     # (a save RomM lists no checksum for, or something that isn't one, can't be told from another's bytes: not written)
-    if len(data) != save["file_size_bytes"] or not re.fullmatch(r"[0-9a-f]{32}", md5) or hashlib.md5(data).hexdigest() != md5 \
+    if len(data) != save["file_size_bytes"] or not re.fullmatch(r"[0-9a-f]{32}", md5) or hashlib.md5(data, usedforsecurity=False).hexdigest() != md5 \
             or (system == "psx" and data[:2] != b"MC"):
         _core.log("save %s: what RomM sent isn't the save it lists (%d bytes), nothing written" % (name, len(data)))
         return None, BAD_SAVE

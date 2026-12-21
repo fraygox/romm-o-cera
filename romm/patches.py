@@ -244,7 +244,7 @@ def _apply(api, library, rom, system, patch):
     # what RomM sent is the patch it lists: its checksum (one RomM lists none for can't be told, so
     # it isn't put on), its size when listed, and the format's first bytes
     md5 = str(patch.get("md5") or "")
-    if not _PATCH_MD5.fullmatch(md5) or hashlib.md5(data).hexdigest() != md5 or not data.startswith(_PATCH_MAGIC[ext]) \
+    if not _PATCH_MD5.fullmatch(md5) or hashlib.md5(data, usedforsecurity=False).hexdigest() != md5 or not data.startswith(_PATCH_MAGIC[ext]) \
             or (patch.get("size") and len(data) != patch["size"]):
         _core.log("patches: %s isn't the patch RomM lists (%d bytes)" % (patch["file_name"], len(data)))
         return None, PATCH_BAD
