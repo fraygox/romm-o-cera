@@ -407,6 +407,7 @@ class GameListScreen(GameBrowse, ListScreen):
         the copy that's here now (here_first), as the list would be opened. Only the rows whose copy
         changed are asked from RomM, in one request; the list isn't read again."""
         self.reps_sig = self.queue_sig()
+        self.reps_gen = fresh = getattr(self, "reps_gen", 0) + 1      # an earlier look still out answers for an older box: not taken
         if not self.folded() or self.dense:           # (On this box lists files; Not here reads RomM's pages again)
             return
         app, gen, keeps, tests, want = self.app, self.gen, self.swap_keeps(), {}, []
@@ -435,7 +436,7 @@ class GameListScreen(GameBrowse, ListScreen):
 
         def done(res):
             new, picks = res
-            if gen != self.gen:
+            if gen != self.gen or fresh != self.reps_gen:
                 return
             for (i, r, base), rom in zip(want, new):
                 if i < len(self.items) and self.items[i] is r and rom is not r:

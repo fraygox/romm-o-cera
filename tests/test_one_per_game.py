@@ -438,3 +438,46 @@ def test_searchs_top_matches_follow_the_box_when_you_come_back_to_them(app, rb):
     s.enter()                                                 # back to Search
     s.live_preview()
     assert [r["fs_name_no_ext"] for r in s.preview] == ["Adipiscing Alley (Japan)"]
+
+
+# ---------------------------------------------------------------- looks at the box that overlap
+def test_a_look_at_the_box_that_answers_late_never_undoes_a_newer_one(app, rb, monkeypatch):
+    scr = rb.GameListScreen(app, "GBC", platform=_gbc(app))
+    app.push(scr)
+    assert _stems(scr, 2) == PICKS[:2]
+    late = []
+    now = app.bg
+    monkeypatch.setattr(app, "bg", lambda fn, done=None, err=None: late.append((fn, done)))
+    _put("gbc", "Adipiscing Alley (Japan)")                   # another version lands: RomM is asked for it…
+    scr.fresh_entries()
+    assert len(late) == 1 and scr.items[0]["fs_name_no_ext"] == PICKS[0]
+    fn, done = late[0]
+    answer = fn()                                             # (RomM answered for the box as it was)
+    _put("gbc", "Adipiscing Alley (USA)")                     # …and RomM's pick lands before the answer is in
+    scr.fresh_entries()
+    assert len(late) == 1                                     # (the pick is here: nothing to ask)
+    done(answer)                                              # the older answer
+    assert scr.items[0]["fs_name_no_ext"] == PICKS[0] and scr.stands == {}
+    monkeypatch.setattr(app, "bg", now)
+
+
+def test_searchs_top_matches_take_the_newest_look_not_the_last_to_answer(app, rb, monkeypatch):
+    s = rb.SearchScreen(app)
+    app.push(s)
+    s.kb.type_text("adipiscing alley")
+    s.pending_at = 1
+    s.live_preview()
+    late = []
+    now = app.bg
+    monkeypatch.setattr(app, "bg", lambda fn, done=None, err=None: late.append((fn, done)))
+    s.enter()
+    s.live_preview()                                          # asked again; no answer yet
+    first = late[0][0]()
+    _put("gbc", "Adipiscing Alley (Japan)")
+    s.enter()                                                 # back from the match's page: asked again
+    s.live_preview()
+    late[1][1](late[1][0]())
+    assert [r["fs_name_no_ext"] for r in s.preview] == ["Adipiscing Alley (Japan)"]
+    late[0][1](first)                                         # the first look answers last
+    assert [r["fs_name_no_ext"] for r in s.preview] == ["Adipiscing Alley (Japan)"]
+    monkeypatch.setattr(app, "bg", now)

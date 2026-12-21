@@ -183,12 +183,14 @@ class SearchScreen(KeyboardScreen):
             pids = [self.platform["id"]] if self.platform else [p["id"] for p in app.platforms]
             col = (self.collection["param"], self.collection["id"]) if self.collection else None
 
+            self.preview_gen = gen = getattr(self, "preview_gen", 0) + 1    # an earlier look still out is not taken
+
             def failed(e, q=q):
-                if q == self.query.strip():
+                if q == self.query.strip() and gen == self.preview_gen:
                     self.preview, self.preview_total, self.preview_error = [], None, str(e)
 
             def done(page, q=q):
-                if q == self.query.strip():
+                if q == self.query.strip() and gen == self.preview_gen:
                     self.preview_error = None
                     self.preview_q = q
                     self.preview = page.get("items", [])
