@@ -366,7 +366,7 @@ def manage_plan(app, rom):
     paths = lib.paths_for(rom, system) if system else []
     name = rom_title(rom)
     group = lib.group_for(rom["id"]) if system else None
-    plan = {"kind": "ours", "system": system, "paths": paths, "group": group, "title": name}
+    plan = {"kind": "ours", "system": system, "paths": paths, "group": group, "title": name, "patch": []}
     if group:
         allp = []
         for rid in group["rom_ids"]:
@@ -382,6 +382,12 @@ def manage_plan(app, rom):
         plan.update(kind="theirs", files=theirs, size=sum(rommlib.path_size(p) for p in theirs))
     else:
         plan["size"] = sum(rommlib.path_size(p) for p in paths) + (lib.install_bytes(rom, system) if paths else 0)
+        if paths:
+            # the app's own patch beside the game goes with it: a file more, and its bytes unless
+            # it's in the game's own folder, counted there already
+            plan["patch"] = rommlib.patch_files(lib.snapshot().get(str(rom["id"])))
+            plan["size"] += sum(rommlib.path_size(p) for p in plan["patch"]
+                                if not any(p.startswith(os.path.normpath(q) + os.sep) for q in paths))
     plan["play"] = app.play_entry(rom, system, plan["title"])
     return plan
 
@@ -454,7 +460,7 @@ class ManageMenu(ActionMenu):
             ])
             return
         media = []                                # art and video stay: never deleted with a game
-        size = plan["size"]
+        size, patch = plan["size"], list(plan.get("patch") or ())
 
         def extras_note():                        # its update and DLC go with it: the confirm says so, and from where
             try:
@@ -466,14 +472,15 @@ class ManageMenu(ActionMenu):
             return " " + said % app.extras_where(system)
 
         def delete():
-            files = ", ".join(os.path.basename(p) for p in paths[:3]) + ("…" if len(paths) > 3 else "")
+            going = paths + patch
+            files = ", ".join(os.path.basename(p) for p in going[:3]) + ("…" if len(going) > 3 else "")
             ask(lambda: extras_note() + playlists_note(system, paths), lambda notes: setattr(app, "modal", Confirm(
                 app, _("Delete %s?") % name,
                 _("Removes %(files)s from roms/%(folder)s%(media)s (%(size)s). Saves and states are kept.")
                 % {"files": files, "folder": system, "media": media_note(media), "size": human_size(size)}
                 + notes,
                 _("Delete"), lambda: app.uninstall(rom, system, then), danger=True)))
-        nf = len(paths) + len(media)
+        nf = len(paths) + len(media) + len(patch)
         super().__init__(app, name, [
             plan["play"],
             danger_row(_("Delete from this box"), _n("Frees %(size)s (%(n)d file). Saves are kept; download it again any time",

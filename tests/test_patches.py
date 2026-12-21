@@ -1307,3 +1307,26 @@ def test_the_game_page_asks_the_box_again_once_the_game_was_deleted_and_download
     box.lib.uninstall(rom, "nes")
     box.put(rom)
     assert page.patch_on() is None
+
+
+@pytest.mark.parametrize("folder", [False, True])
+def test_the_delete_row_and_its_question_count_the_app_s_patch(rb, app, box, folder):
+    """It said "Frees 16 KB (1 file)" with a patch on, and two files went."""
+    rom = _game(_file(51, "Bug Fix.ips"))
+    game = _folder_game(box, rom)[0] if folder else box.put(rom)
+    page = _patch_page(rb, app, box, rom)
+    plan = rb.manage_plan(app, rom)
+    assert plan["size"] == len(b"cart") and plan["patch"] == []
+    assert "(1 file)" in next(e for e in rb.ManageMenu(app, rom, plan=plan).entries if e and e[0] == "Delete from this box")[1]
+    patch = _applied(box, rom)[0]
+    plan = rb.manage_plan(app, rom)
+    assert plan["size"] == len(b"cart") + len(IPS) and plan["patch"] == [patch]       # (in a game's folder: counted once)
+    _draw(app, page)
+    page.action("x")
+    row = next(e for e in app.modal.entries if e and e[0] == "Delete from this box")
+    assert row[1].startswith("Frees %s (2 files)" % rommlib.human_size(len(b"cart") + len(IPS)))
+    row[2]()
+    assert isinstance(app.modal, rb.Confirm) and os.path.basename(patch) in app.modal.body and os.path.basename(game) in app.modal.body
+    app.modal.on_ok()
+    nes = os.path.join(rommlib.ROMS_ROOT, "nes")
+    assert not os.path.isdir(nes) or os.listdir(nes) == []

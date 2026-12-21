@@ -647,7 +647,8 @@ PATCH_SCENE = []                         # game_patches' stand-in for the box's 
 
 def game_patches(show="page"):
     """The featured game on the box, with the two patches the mock RomM keeps for it (invented).
-    show: "actions": its Actions before any is on, Patches among them; "ask": the question before
+    show: "actions": its Actions before any is on, Patches among them ("actions-on": with one
+    on, which the delete row counts); "ask": the question before
     one goes on ("ask-save": when the game has a save here); "page": About once one is on; "menu":
     the Patches menu then, with the way back."""
     rom = app.api.user_list("playing")["items"][0]
@@ -662,13 +663,13 @@ def game_patches(show="page"):
     game_page(here=True)
     page = app.stack[-1]
     patches = rommlib.romm_patches(app.api.rom(rom["id"]))
-    if show in ("page", "menu"):
+    if show in ("page", "menu", "actions-on"):
         rommlib.apply_patch(app.api, app.library, rom, system, patches[1])
     if show == "ask-save":
         mk(os.path.relpath(save, R), 8192)
 
     def after():
-        if show == "actions":
+        if show in ("actions", "actions-on"):
             app.dispatch("x")
         elif show in ("ask", "ask-save"):
             page.ask_patch(patches[1])
@@ -1782,6 +1783,7 @@ SCENES = [
     ("game-patches-ask-save", lambda: game_patches("ask-save")),
     ("game-patches-on", lambda: game_patches("page")),
     ("game-patches-menu", lambda: game_patches("menu")),
+    ("game-patches-actions-on", lambda: game_patches("actions-on")),
     ("game-achievements-unearned", lambda: game_achievements(sel=7)),
     ("game-page-shots", lambda: game_page_tab("shots")),
     ("shot-viewer", lambda: shot_viewer("Gravity Wave")),
