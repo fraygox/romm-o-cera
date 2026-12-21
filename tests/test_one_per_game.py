@@ -425,3 +425,16 @@ def test_one_result_standing_for_more_is_still_marked_in_the_list_looks(app, rb)
     finally:
         gg.game_row = real
     assert said and set(said) == {"+4"}
+
+
+def test_searchs_top_matches_follow_the_box_when_you_come_back_to_them(app, rb):
+    s = rb.SearchScreen(app)
+    app.push(s)
+    s.kb.type_text("adipiscing alley")
+    s.pending_at = 1
+    s.live_preview()
+    assert [r["fs_name_no_ext"] for r in s.preview] == ["Adipiscing Alley (USA)"]
+    _put("gbc", "Adipiscing Alley (Japan)")                   # downloaded from the match's page
+    s.enter()                                                 # back to Search
+    s.live_preview()
+    assert [r["fs_name_no_ext"] for r in s.preview] == ["Adipiscing Alley (Japan)"]

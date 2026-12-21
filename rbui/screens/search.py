@@ -48,6 +48,12 @@ class SearchScreen(KeyboardScreen):
         self.pick = None                  # the focused Top match; None: the keyboard has focus
         self.match_n = MATCH_MAX          # how many matches fit (larger text: fewer), as last drawn
 
+    def enter(self):
+        # back from a match's page: a version downloaded or deleted there changes which copy
+        # stands for its game, so the matches are looked for again
+        if self.preview:
+            self.pending_at = time.time()
+
     @property
     def query(self):
         return self.kb.value
