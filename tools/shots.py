@@ -2012,7 +2012,6 @@ def step(app_):
         return []
     state["calm"] = 0
     try:
-        top = app.modal if app.modal is not None and hasattr(app.modal, "hints") else app.stack[-1]
         for tok, _ in app.stack[-1].hints():
             if tok not in rb.TOKENS:
                 bad_tokens.add((name, tok))

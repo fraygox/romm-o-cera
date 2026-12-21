@@ -641,7 +641,7 @@ def _break_at(s, k):
         if j < m.end():
             j = m.start()
             break
-    for _ in range(3):
+    for _i in range(3):
         if 0 < j < len(s) and s[j] in _NO_START:
             j -= 1
     return j if j >= max(1, k // 2) else k

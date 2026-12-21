@@ -773,7 +773,7 @@ class BulkDownload:
             scroll_text(c, f.body, _("Every game here is on this box or already queued."), (x, y, w, 2 * T(26)),
                         theme.DIM, line_h=T(26), slot=("bulk-empty", id(self)))
             return self._buttons(c, r, [(_("OK"), "", None)], back=False)
-        sp, n = self.space, len(self.items)
+        sp = self.space
         scroll_text(c, f.body, self.what, (x, y, w, T(26)), theme.DIM, line_h=T(26), slot=("bulk-what", id(self)))
         y += T(26) + 14
         if self.rows:

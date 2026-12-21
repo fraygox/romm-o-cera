@@ -11,7 +11,6 @@ import stat
 import subprocess
 import threading
 import time
-import urllib.parse
 import zipfile
 import zlib
 
@@ -3253,7 +3252,6 @@ class Downloader:
         delete it once its files are in place. Returns (what it became: [its folder] or [its one top
         entry], the folder it unpacked into). inner: an archive that came out of the download's archive
         (_unpack_inner): its move markers join the job's."""
-        system = j.system
         bad = next((m for m in members if archive_member_outside(m)), None)
         if bad is not None:
             raise _core.RommError(outside_message(bad))

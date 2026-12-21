@@ -11,7 +11,6 @@ import stat
 import threading
 import time
 import unicodedata
-import urllib.parse
 import xml.etree.ElementTree as ET
 
 from . import (core as _core, config as _config, discs as _discs, es as _es, convert as _convert, extras as _extras, pkg as _pkg, azahar as _azahar,

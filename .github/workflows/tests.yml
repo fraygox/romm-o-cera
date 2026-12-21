@@ -19,5 +19,6 @@ jobs:
         with:
           python-version: "3.12"
       - run: sudo apt-get install -y -qq zip unzip libzstd1 >/dev/null
-      - run: pip install -q -r tests/requirements.txt pytest-xdist
+      - run: pip install -q -r tests/requirements.txt pytest-xdist ruff==0.17.8
+      - run: ruff check .          # ruff.toml: undefined names, unused imports and variables, a name defined twice
       - run: python -m pytest -q -p no:cacheprovider -n 4 --dist worksteal

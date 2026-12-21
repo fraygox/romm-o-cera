@@ -1,0 +1,15 @@
+# Lint: `ruff check .` (also a step of the tests workflow). Only rules that find mistakes:
+# undefined names, unused imports and variables, a name defined twice, syntax errors.
+exclude = ["build", "local"]
+
+[lint]
+select = ["F", "E9"]
+
+[lint.per-file-ignores]
+"rommlib.py" = ["F401"]        # the facade: it imports what callers and tests reach through it
+"tests/*" = ["F811"]           # a fixture imported from another test file, then named as a parameter
+# converter modules: a change to one puts its format cases back on the test boxes, so these
+# three leftovers (an import made twice, a variable never read) go with the next change there
+"romm/discs.py" = ["F401", "F811"]
+"romm/tools.py" = ["F401", "F811"]
+"romm/ps3.py" = ["F841"]

@@ -168,6 +168,10 @@ ROMM_CONTRACT_URL=https://romm.example.com ROMM_CONTRACT_TOKEN=rmm_… \
 python tests/contract/disposable.py --tag 5.5.2   # same, against a throwaway RomM (needs docker)
 ```
 
+`ruff check .` lints with the few rules in `ruff.toml` (undefined names, unused
+imports and variables, a name defined twice); the tests workflow runs it before
+the suite. `pipx run ruff check .` needs no install.
+
 The suite runs in parallel with the optional `pytest-xdist`
 (`python -m pytest tests -n 6 --dist worksteal`, about 70 s; `-n 12`, about
 45 s; the `rb-test:local` image has it); without it the tests run one after

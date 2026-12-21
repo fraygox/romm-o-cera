@@ -12,7 +12,7 @@ import zipfile
 import pytest
 
 import rommlib
-from test_audit_fixes import Api, _put
+from test_audit_fixes import Api
 
 
 def _w(p, data=b""):

@@ -6,7 +6,6 @@ import os
 import stat
 import sys
 import time
-import xml.etree.ElementTree as ET
 import zipfile
 
 import pytest

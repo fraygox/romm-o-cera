@@ -3,8 +3,6 @@ check, a quick check doesn't wipe out a full one, and B stops the work."""
 import errno
 import shutil
 import os
-import subprocess
-import sys
 import threading
 import time
 import zipfile
@@ -964,7 +962,7 @@ def test_every_full_check_only_text_is_known_as_one(isolated, no_es, monkeypatch
     data[data.index(b"x" * 100)] = ord("y")
     open(z, "wb").write(bytes(data))
     _put("gba", "Sum Cart (USA).gba", b"s" * 10)
-    root = _ps3_folder()
+    _ps3_folder()
     from test_audit_outputs import Api as OneApi, _zip_rec
     gba = Api([(1, "Crc Zip (USA).zip", [_rec("Crc Zip (USA).zip", len(data), archive_members=[
         {"name": "Game.gba", "size": 100, "crc_hash": "%08x" % zlib.crc32(b"x" * 100)}])]),

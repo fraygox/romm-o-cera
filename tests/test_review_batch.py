@@ -5,7 +5,6 @@ startup survives a full disk, and firmware downloads reach the disk whole."""
 import errno
 import json
 import os
-import threading
 
 import pytest
 

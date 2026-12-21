@@ -702,7 +702,6 @@ def test_metadata_entry_goes_through_es_api(isolated, fake_es):
     rom = os.path.join(sysdir, "A (World).zip")
     open(rom, "w").close()
     _gl(sysdir, "<gameList><game><path>./Other.zip</path><name>Other</name></game></gameList>")
-    gl_before = open(os.path.join(sysdir, "gamelist.xml")).read()
     left = rb_finalize.process([{"system": "gba", "paths": [rom], "name": "A", "desc": "Hello",
                                  "releasedate": 946684800000, "genres": ["Puzzle"], "players": "1",
                                  "rating": 80, "developer": "Dev", "publisher": "Pub", "cover": None}],
@@ -785,7 +784,7 @@ def test_hide_and_remove(isolated, fake_es):
 def test_entries_es_cannot_take_yet_are_kept(isolated, fake_es, monkeypatch):
     """A system ES doesn't list (no games yet, or a reload that didn't pick
     the file up): the entry is kept for the next run, not dropped."""
-    es = fake_es({"gba": {".zip"}})
+    fake_es({"gba": {".zip"}})
     monkeypatch.setattr(rb_finalize, "wait_listed", lambda *a, **k: False)
     sysdir = os.path.join(rommlib.ROMS_ROOT, "nes")
     os.makedirs(sysdir)

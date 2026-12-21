@@ -440,7 +440,6 @@ class DownloadsScreen(ListScreen):
         super().tap_row(i)
 
     def action(self, a):
-        app = self.app
         jobs = self.view()
         self.follow(jobs)
         if a in ("l1", "r1"):

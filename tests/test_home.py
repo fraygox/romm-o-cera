@@ -370,7 +370,6 @@ def test_the_last_card_opens_every_collection(home, rb):
 
 
 def test_a_collections_here_count_comes_from_the_box_then_its_games(home, rb, monkeypatch):
-    app = home.app
     home.colls[0]["rom_ids"] = [1, 2, 3, 4, 5]
     home.here_ids = {"1", "2"}
     it = home.colls[0]

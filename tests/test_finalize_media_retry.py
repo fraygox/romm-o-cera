@@ -2,7 +2,6 @@
 held for MEDIA_TRY_GAP (only media ES refused to store waits that long), tries are still
 spent once per gap so a RomM offline for an evening doesn't use them up, entries an older
 version held are fetched on the next run, and each run says why games are kept."""
-import os
 
 import pytest
 

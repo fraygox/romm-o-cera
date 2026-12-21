@@ -90,7 +90,7 @@ class SettingsScreen(Screen):
     def _measure_cache(self):
         def size():
             tot = 0
-            for dp, _, fns in os.walk(rommlib.COVER_CACHE):
+            for dp, _dns, fns in os.walk(rommlib.COVER_CACHE):
                 for f in fns:
                     try:
                         tot += os.path.getsize(os.path.join(dp, f))

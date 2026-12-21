@@ -288,7 +288,6 @@ def test_a_failed_playlist_rewrite_leaves_the_old_playlist(isolated, monkeypatch
     """fix_m3us (CHD renames, Check games' replace) rewrote .m3u files in
     place: a full disk or a kill mid-write left an empty playlist."""
     import builtins
-    import rb_chd
     sysdir = os.path.join(rommlib.ROMS_ROOT, "psx")
     os.makedirs(sysdir)
     m3u = os.path.join(sysdir, "Saga.m3u")

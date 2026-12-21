@@ -427,7 +427,7 @@ def test_a_renamed_games_carried_art_never_writes_over_a_file_at_the_new_name(is
     chd = os.path.join(sysdir, "Lorem (USA).chd")
     open(chd, "wb").write(b"MComprHD")
     __import__("shutil").rmtree(folder)
-    left = rb_finalize.process([{"system": "pcenginecd", "rename": {folder: chd}}], None,
+    rb_finalize.process([{"system": "pcenginecd", "rename": {folder: chd}}], None,
                                {"pcenginecd": {".cue", ".chd"}}, rb_finalize.EsApi(es.url),
                                dict(rommlib.DEFAULT_CONFIG))
     assert open(mine, "rb").read() == b"\x89PNG\r\n\x1a\n" + b"the owner's own, unlinked"

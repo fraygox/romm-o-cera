@@ -3,7 +3,6 @@ settings (game image, videos and their size, extra art, region/language/
 series, manuals), on downloads and with Fill in game info; media RomM offers
 that never arrives (a video over the size limit, a file that 404s) is noted,
 so Fill in game info stops listing the game as incomplete for it."""
-import json
 import os
 
 import rommlib

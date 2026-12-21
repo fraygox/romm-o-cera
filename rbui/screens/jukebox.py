@@ -1146,7 +1146,7 @@ class TracksScreen(ListScreen):
         note = (_("%(n)d of %(total)d, shuffled") if pl.shuffle else _("%(n)d of %(total)d")) % {"n": pl.at + 1, "total": len(pl.order)}
         text(c, f.small, note, (p.x + p.w, p.y), theme.DIM, "topright")
         p.space(T(30))
-        ar = self.cover(c, t, (p.x, p.y, 132, 176))
+        self.cover(c, t, (p.x, p.y, 132, 176))
         tx = p.x + 132 + 18
         tw = p.x + p.w - tx
         lines = min(2, len(wrap(f.h2, track_title(t), tw)))

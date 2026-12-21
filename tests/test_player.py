@@ -775,7 +775,7 @@ def test_another_server_stops_the_player_and_a_new_sync_stops_the_one_running(ap
     assert app.player.state == "stopped" and app.player.queue == [] and not app.player.out.busy
     scr.draw(app.canvas)
     # a track still on its way from the old server when the new one is set is never played
-    rows = scr.listed()
+    scr.listed()
     at_once = app.bg
     held = later(app, monkeypatch)
     scr.action("x")

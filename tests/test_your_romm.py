@@ -352,7 +352,7 @@ def test_played_here_joins_es_by_path(isolated, fake_es):
     a = _touch(os.path.join(sysdir, "A (USA).chd"))
     folder = os.path.join(sysdir, "F (USA)")
     _touch(os.path.join(folder, "F (USA).cue"))
-    d1, d2 = _touch(os.path.join(sysdir, "S (Disc 1).chd")), _touch(os.path.join(sysdir, "S (Disc 2).chd"))
+    d1, _d2 = _touch(os.path.join(sysdir, "S (Disc 1).chd")), _touch(os.path.join(sysdir, "S (Disc 2).chd"))
     m3u = os.path.join(sysdir, "S.m3u")
     open(m3u, "w").write("S (Disc 1).chd\nS (Disc 2).chd\n")
     lib.mark({"id": 1, "fs_name": "A (USA).zip"}, "psx", [a])

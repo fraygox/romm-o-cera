@@ -102,7 +102,6 @@ def _downloader(api, exts=X360):
 
 
 def _rom(files, extra=()):
-    every = list(files.items()) + list(extra)
     return {"id": 5, "name": "Lorem Arcade", "fs_name": "Lorem Arcade", "full_path": "xbox360/Lorem Arcade",
             "has_multiple_files": True, "fs_size_bytes": sum(len(b) for b in files.values()),
             "files": [{"id": 50 + i, "file_name": n.rsplit("/", 1)[-1], "full_path": "xbox360/Lorem Arcade/" + n,

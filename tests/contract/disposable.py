@@ -20,7 +20,6 @@ tests/Dockerfile when it isn't there), joined to the throwaway network.
 """
 import argparse
 import importlib.util
-import json
 import os
 import secrets
 import shutil

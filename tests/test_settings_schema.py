@@ -328,7 +328,7 @@ LOADS = [
      {"keep_free": int(2.5 * (1 << 30)), "cache_limit": 0, "chd_threads": 1, "sfx": 0.0, "speed": 2.0}),
     ({"es_video_mb": "25", "es_image": "boxart"}, {"video_max": 25 << 20, "es_image": "boxart"}),
     ({"es_video_mb": "lots", "es_image": "huge", "es_extra_art": 0, "es_tags": None}, {}),
-    ({"es_video_mb": 0, "es_video_mb": -3}, {"video_max": 0}),
+    ({"es_video_mb": -3}, {"video_max": 0}),
 ]
 
 

@@ -192,7 +192,6 @@ def stage_release(info, staging=None):
     """Download, verify and unpack a release into staging; returns the staged
     app folder. Raises UpdateError and leaves nothing behind on any problem."""
     import hashlib
-    import io
     staging = staging or APP_STAGING
     sums = _gh_get(info["sums"]).text
     want = None
