@@ -500,6 +500,44 @@ def _stuck(monkeypatch):
     return lambda: monkeypatch.setattr(os, "remove", real)
 
 
+def test_a_game_downloaded_again_under_another_name_keeps_the_old_patch_noted_until_it_goes(box, monkeypatch):
+    """The patch named after the file the game no longer has goes before its note does: one that
+    won't go is still the app's (said by mark, taken with the game or at the next patch change)."""
+    rom = _game(_file(51, "Bug Fix.ips"), _file(52, "Hard Mode.bps", sub="hack", data=BPS))
+    box.put(rom)
+    dest = _applied(box, rom)[0]
+    free = _stuck(monkeypatch)
+    new = os.path.join(os.path.dirname(dest), "Lorem Kart (World) (Rev 1).zip")
+    open(new, "wb").write(b"cart 2")
+    failed = box.lib.mark(rom, "nes", [new])
+    assert [p for p, _e in failed] == [dest] and os.path.exists(dest)
+    rec = rommlib.Library().snapshot()["5"]
+    assert rommlib.own_patch(rec) == dest and rec["paths"] == [new]
+    assert rommlib.patch_state(box.lib, rom, "nes")["on"] is None            # not beside the game as it's named now
+    free()
+    assert box.lib.mark(rom, "nes", [new]) == []                             # the next time it's written, it goes
+    assert not os.path.exists(dest) and "patch" not in box.lib.snapshot()["5"]
+
+
+def test_a_patch_left_where_another_game_s_file_now_is_keeps_its_note_until_it_goes(box, monkeypatch):
+    """A game whose file went without its record left the app's patch; another game lands under
+    that name. The patch goes first and its note only then: one that won't go stays that
+    record's, never the owner's."""
+    rom = _game(_file(51, "Bug Fix.ips"))
+    game = box.put(rom)
+    dest = _applied(box, rom)[0]
+    os.unlink(game)
+    box.lib.update(lambda inst: inst["5"].update(paths=[], files={}))        # (a delete cut short: the record of no file)
+    free = _stuck(monkeypatch)
+    other = {"id": 6, "name": "Ipsum Kart", "fs_name": os.path.basename(game)}
+    open(game, "wb").write(b"another cart")
+    failed = box.lib.mark(other, "nes", [game])
+    assert [p for p, _e in failed] == [dest] and rommlib.own_patch(rommlib.Library().snapshot()["5"]) == dest
+    free()
+    assert box.lib.mark(other, "nes", [game]) == []
+    assert not os.path.exists(dest) and "patch" not in box.lib.snapshot().get("5", {})
+
+
 def test_a_delete_whose_patch_won_t_go_says_so_and_the_patch_stays_the_app_s(box, monkeypatch):
     rom = _game(_file(51, "Bug Fix.ips"))
     game = box.put(rom)
@@ -512,7 +550,10 @@ def test_a_delete_whose_patch_won_t_go_says_so_and_the_patch_stays_the_app_s(box
     assert rommlib.own_patch(rec) == dest and rec["paths"] == []           # still noted: never the owner's
     assert not rommlib.Library().is_installed(rom, "nes") and not rommlib.Library().downloaded(rom)
     # still stuck: asked again, it's tried again and still noted
-    assert box.lib.uninstall(rom, "nes") == ([], 0) and rommlib.own_patch(box.lib.snapshot()["5"]) == dest
+    with pytest.raises(rommlib.UninstallIncomplete) as e:
+        box.lib.uninstall(rom, "nes")
+    assert GAME + ".ips" in str(e.value) and (e.value.paths, e.value.freed) == ([], 0)
+    assert rommlib.own_patch(box.lib.snapshot()["5"]) == dest
     # the game downloaded again: the patch is its own, on, and can be taken off
     box.put(rom)
     assert rommlib.patch_state(box.lib, rom, "nes")["on"] == "Bug Fix"
@@ -530,8 +571,9 @@ def test_a_delete_asked_again_finishes_with_the_patch_that_was_left(box, monkeyp
     with pytest.raises(rommlib.UninstallIncomplete):
         box.lib.uninstall(rom, "nes")
     free()
-    assert box.lib.uninstall(rom, "nes") == ([], 0)
+    assert box.lib.uninstall(rom, "nes") == ([], len(IPS))            # what the patch took is counted as freed
     assert not os.path.exists(dest) and "5" not in box.lib.snapshot()
+    assert box.lib.uninstall(rom, "nes") == ([], 0)
 
 
 def test_a_record_dropped_any_way_stays_while_its_patch_won_t_go(box, monkeypatch):

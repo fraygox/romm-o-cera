@@ -1470,7 +1470,9 @@ class Library:
     def mark(self, rom, system, paths, group=None, meta=None, files=None):
         """files: what this download wrote (each file unpacked or fetched): only those are ever
         deleted or replaced later, and only while they're as it wrote them (file_sig). None:
-        the paths themselves (a file, or a folder taken as a whole)."""
+        the paths themselves (a file, or a folder taken as a whole). Returns what of an earlier
+        patch of the app's (one named after a file the game no longer has, or left where this
+        game's file is now) couldn't be removed: [(path, error)], each still noted as the app's."""
         rec = {"system": system, "paths": list(paths), "name": game_title(rom) or None,
                "fs_name": rom.get("fs_name"), "when": time.strftime("%Y-%m-%d %H:%M:%S")}
         sigs = {}
@@ -1505,30 +1507,35 @@ class Library:
             was = inst.get(str(rom["id"]))
             if isinstance(was, dict) and was.get("save"):
                 rec["save"] = was["save"]          # the save that came from RomM with it (romm/saves.py) stays noted
-            del stale[:]
+            del failed[:]
             beside = {os.path.splitext(os.path.normpath(p))[0] for p in list(rec["files"]) + rec["paths"]}
-            if own_patch(was):
+            if isinstance(was, dict) and "patch" in was:
                 # the patch the app put beside it (romm/patches.py) stays its own while it's beside
-                # the game as it's named now; one named after a file this record no longer holds goes
-                if os.path.splitext(own_patch(was))[0] in beside:
+                # the game as it's named now. One named after a file this record no longer holds goes,
+                # before its note does: one that won't go stays noted here, the app's to take away
+                # with the game or at its next patch change, and never passes for the owner's
+                if own_patch(was) and os.path.splitext(own_patch(was))[0] not in beside:
+                    _take_own_patch(was, failed)
+                if own_patch(was):
                     rec["patch"] = was["patch"]
-                else:
-                    stale.append(dict(was))
             for oid, other in list(inst.peek()):
                 # the patch of a game whose file went without its record (a delete cut short), where
-                # this game's file is now: never played with another game's patch
+                # this game's file is now: never played with another game's patch. It goes first,
+                # and its note only once it has (else it's still that record's to take away)
                 if oid != str(rom["id"]) and isinstance(other, dict) and "patch" in other \
                         and os.path.splitext(own_patch(other) or "")[0] in beside and owned_files(other) == set():
-                    stale.append(dict(other))
-                    del inst[oid]["patch"]
+                    _take_own_patch(other, failed)
+                    if not own_patch(other):
+                        del inst[oid]["patch"]
             inst[str(rom["id"])] = rec
-        stale = []
+        failed = []
         try:
             self.update(put)
-            for old in stale:
-                _take_own_patch(old)
         finally:
             self.rescan(system)
+        if failed:
+            _core.log("MARK %s: an earlier patch of the app's couldn't be removed: %r" % (rom.get("name") or rom.get("id"), failed))
+        return failed
 
     def group_for(self, rom_id):
         with self.lock:
@@ -1748,13 +1755,17 @@ class Library:
             paths += [q for q in _es.m3u_paths(m) if os.path.normpath(q) in theirs and q not in paths
                       and os.path.lexists(q) and _core._inside(q, sysdir)]
         if not paths:
+            freed, failed = 0, []
             if own_patch(rec):
                 # a delete cut short left only the patch the app put beside it: it goes now, and
-                # the record with it (update(): or both stay, to be tried again)
+                # the record with it; one that still won't go stays noted, and that's said
+                freed = self.take_patches(rid=str(rom["id"]), failed=failed)
+                if failed:
+                    raise UninstallIncomplete(_incomplete_msg(rom.get("name"), failed), [], 0, failed)
                 self.update(lambda inst: inst.pop(str(rom["id"]), None))
             if self.paths_for(rom, system):
                 raise NotDownloadedHere(_i18n.trv(NOT_OURS) % (rom.get("name") or rom.get("fs_name")))
-            return [], 0
+            return [], freed
         self._refuse_busy(paths)
         owned = self.owned(near=paths)           # (all that bears on these paths: the same, inside, holding)
         if paths:
