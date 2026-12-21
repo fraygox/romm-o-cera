@@ -26,6 +26,7 @@ class ReaderScreen(Screen):
         self.title, self.key, self.source = title, key, source
         self.lines, self.error, self.top = lines, None, 0
         self.placed = lines is not None
+        self.kept = None            # the line last saved as its place (remember)
         if lines is not None:
             self.top = self.clamp(rommlib.reader_place(key) if key else 0)
         elif load:
@@ -93,8 +94,12 @@ class ReaderScreen(Screen):
             self.app.pop()
 
     def leave(self):
-        if self.key and self.placed and self.lines:
+        self.remember()
+
+    def remember(self):
+        if self.key and self.placed and self.lines and self.top != self.kept:
             rommlib.reader_leave(self.key, self.top)
+            self.kept = self.top
 
     # ---- drawing
     def draw(self, c):

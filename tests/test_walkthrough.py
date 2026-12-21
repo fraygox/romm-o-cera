@@ -149,3 +149,24 @@ def test_a_guide_of_one_very_long_line_is_ready_at_once():
     assert len(got) > 50000 and all(len(ln) <= 80 for ln in got[:100])
     assert time.perf_counter() - t < 4                                         # (it took 9 s and more)
 
+
+def _reading(rb, app, lines):
+    app.api.walkthrough = lambda w: list(lines)
+    page = _page(rb, app, _rom(files=[_file(31, "Guide.txt")]))
+    page.read_walkthrough(rommlib.walkthroughs(page.record()))
+    return page, app.stack[-1]
+
+
+def test_the_place_is_remembered_when_the_app_quits_or_goes_home_with_the_reader_open(rb, app, isolated):
+    page, scr = _reading(rb, app, ["line %d" % i for i in range(500)])
+    _draw(app, scr)
+    scr.action("right")
+    scr.action("down")
+    top = scr.top
+    assert top > 0 and rommlib.reader_place(scr.key) == 0
+    app.on_exit()                                                             # Quit, the reader still open
+    assert rommlib.reader_place(scr.key) == top
+    scr.action("down")
+    app.dispatch("start")                                                     # Home, from inside the reader
+    assert app.stack[-1] is not scr and rommlib.reader_place(scr.key) == top + 3
+

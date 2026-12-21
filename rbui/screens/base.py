@@ -47,6 +47,10 @@ class Screen:
     def leave(self):
         """Back from this screen (app.pop), once the one under it is shown again."""
 
+    def remember(self):
+        """Save what the screen remembers for next time (a text's place). Called whichever way
+        it goes: Back (its leave() calls it), Home from anywhere, the app quitting."""
+
     def crumbs(self):
         return []
 

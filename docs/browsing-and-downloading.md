@@ -402,7 +402,8 @@ yourself:
   text turns a page.
 - The page you're on and how many there are is beside the guide's name.
 - **B** goes back to the game. The place you left a guide at is remembered
-  (for the last 100 guides), so opening it again carries on there.
+  (for the last 100 guides), so opening it again carries on there, also
+  when you went Home or quit the app with the guide open.
 
 Nothing is saved to the box: the text is fetched from RomM each time, so it
 needs RomM to be reachable. Guides larger than 4 MB aren't offered.

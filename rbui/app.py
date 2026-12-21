@@ -2037,6 +2037,8 @@ class App:
             self.push(DownloadsScreen(self))
             return
         if a == "start" and len(self.stack) > 1 and not getattr(self.stack[-1], "own_start", False):
+            for s in self.stack[1:]:
+                s.remember()                       # (a text's place: Home is a way out of it too)
             del self.stack[1:]
             self.make_custom_theme()               # Custom's unsaved colours aren't kept either
             apply_theme(self.theme_key())          # a theme being previewed (Settings, Theme) isn't kept
@@ -2197,6 +2199,11 @@ class App:
             self.toast_as("done", _("Ready: %s") % j.label, theme.GREEN)
 
     def on_exit(self):
+        for s in self.stack:
+            try:
+                s.remember()                      # what a screen remembers (a text's place), as Back saves it
+            except Exception as e:                # noqa: BLE001  (never in the way of quitting)
+                rommlib.log("exit: %s not kept: %r" % (s.__class__.__name__, e))
         rommlib.stop_running_checks()             # a Check games tool (chdman, dolphin-tool…) must not outlive the app
         self.music_stop.set()                     # a menu-music sync ends after the track it's on; the next start goes on
         self.player.stop()
