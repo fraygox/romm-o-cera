@@ -705,6 +705,9 @@ class GameListScreen(GameBrowse, ListScreen):
         hi = (self.sel + self.KEEP_ROWS) // self.PAGE * self.PAGE + self.PAGE
         for start in range(0, len(self.items), self.PAGE):
             if (start + self.PAGE <= lo or start >= hi) and self.items[start] is not None:
+                for r in self.items[start:start + self.PAGE]:
+                    if r is not None:
+                        self.stands.pop(r["id"], None)     # RomM's pick it stood for goes with the row (asked again with it)
                 self.items[start:start + self.PAGE] = [None] * len(self.items[start:start + self.PAGE])
 
     def ensure(self, i):

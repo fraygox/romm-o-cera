@@ -525,3 +525,14 @@ def test_searchs_top_matches_take_the_newest_look_not_the_last_to_answer(app, rb
     late[0][1](first)                                         # the first look answers last
     assert [r["fs_name_no_ext"] for r in s.preview] == ["Adipiscing Alley (Japan)"]
     monkeypatch.setattr(app, "bg", now)
+
+
+def test_romm_s_pick_a_row_stood_for_goes_when_the_row_is_dropped_far_from_the_cursor(app, rb, monkeypatch):
+    scr = rb.GameListScreen(app, "GBC", platform=_gbc(app))
+    app.push(scr)
+    monkeypatch.setattr(rb.GameListScreen, "KEEP_ROWS", 60)
+    scr.items = [{"id": 1000 + i, "name": "g%d" % i} for i in range(600)]
+    scr.stands = {1003: {"id": 1}, 1590: {"id": 2}}
+    scr.sel = 590
+    scr.forget_far()
+    assert scr.items[3] is None and scr.items[590] is not None and scr.stands == {1590: {"id": 2}}
