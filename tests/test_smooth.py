@@ -116,6 +116,35 @@ def test_a_frame_doesnt_wait_for_a_record_being_written(app, isolated):
     go.set()
 
 
+@pytest.mark.parametrize("screen", ["home", "settings", "downloads", "box", "platforms"])
+def test_a_screen_drawn_again_never_touches_the_disk(app, isolated, monkeypatch, screen):
+    """(Each frame of Settings once looked at a hundred files.)"""
+    import builtins
+    from rbui.screens import box, downloads, home, platforms, settings
+    app.live, app.loaded, me = True, True, threading.main_thread()
+    monkeypatch.setattr(app, "bg", lambda *a, **k: None)
+    monkeypatch.setattr(app.looker.__class__, "KEEP", 0.0)         # (asked for again with every frame: behind it)
+    app.push({"home": home.HomeScreen, "settings": settings.SettingsScreen, "downloads": downloads.DownloadsScreen,
+              "box": box.OnThisBoxScreen, "platforms": platforms.PlatformScreen}[screen](app))
+    if screen == "settings":
+        app.stack[-1].action("ok")
+    app.draw()
+    seen = []
+
+    def watched(real, name):
+        def f(*a, **k):
+            if threading.current_thread() is me:
+                seen.append((name, a[:1]))
+            return real(*a, **k)
+        return f
+    with monkeypatch.context() as m:
+        for name in ("stat", "lstat", "listdir", "scandir", "statvfs", "fsync"):
+            m.setattr(os, name, watched(getattr(os, name), name))
+        m.setattr(builtins, "open", watched(open, "open"))
+        app.draw()
+    assert not seen
+
+
 def test_home_shows_the_free_space_as_it_is_and_counts_the_box_only_when_it_changed(app, isolated, monkeypatch):
     from rbui.screens import home
     app.live, free, counted = True, [100 << 30], []
