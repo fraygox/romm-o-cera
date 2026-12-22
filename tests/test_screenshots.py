@@ -349,6 +349,22 @@ def test_off_and_on_again_during_a_look_starts_anew(b, monkeypatch):
     assert b.look(now=NOW + 500) == ("ok", 0) and len(b.held()) == 1
 
 
+def test_one_that_cant_be_read_now_waits(b, monkeypatch):
+    """Neither as it's matched to its game nor as it's sent does a read that fails lose it."""
+    b.look()
+    b.play(0, NOW + 100, NOW + 200)
+    b.shot(NOW + 150, "0001.png")
+    shots = rommlib._OWNER["shots_round"]
+    real = shots._shot_called
+    monkeypatch.setattr(shots, "_shot_called", lambda *a: None)
+    assert b.look() == ("down", 0)
+    w, = rommlib.shots_state_load()["waiting"]
+    assert "called" not in w and w["tries"] == 1 and not b.held()
+    monkeypatch.setattr(shots, "_shot_called", real)
+    assert b.look() == ("down", 0)                                # (not before its wait is over)
+    assert b.look(now=NOW + 2 * 24 * 3600) == ("ok", 1) and len(b.held()) == 1
+
+
 def test_a_retry_keeps_its_name_in_another_time_zone(b, monkeypatch):
     b.look()
     b.play(0, NOW + 100, NOW + 200)
@@ -368,6 +384,22 @@ def test_a_retry_keeps_its_name_in_another_time_zone(b, monkeypatch):
     finally:
         monkeypatch.undo()
         time.tzset()
+
+
+def test_a_name_made_late_is_kept_before_its_sent(b, monkeypatch):
+    b.look()
+    b.play(0, NOW + 100, NOW + 200)
+    b.shot(NOW + 150, "0001.png")
+    mock(b.url, mode=503)
+    b.look()
+    mock(b.url, mode="ok")
+    state = rommlib.shots_state_load()
+    del state["waiting"][0]["called"]
+    rommlib.shots_state_save(state)
+    on_disk = []
+    monkeypatch.setattr(b.api, "screenshot_send", lambda rid, called, f: on_disk.append(
+        rommlib.shots_state_load()["waiting"][0].get("called") == called))
+    assert b.look() == ("ok", 1) and on_disk == [True]
 
 
 @pytest.mark.parametrize("there", [True, False])

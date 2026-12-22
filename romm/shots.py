@@ -42,7 +42,7 @@ def shots_state_load():
     (play_token_key) RomM takes no screenshots from, "told": the one the player was told that of,
     "refused": [a token RomM didn't take (401), until when it isn't tried], "games": {rom id:
     {"playcount", "gametime", "when": its download's, "upto": the end of its last play}} as last seen,
-    "waiting": [{"name", "called": its name in RomM (none: noted by v0.23.0, which sent it as "name"), "sig": [size, mtime ns], "games": [[rom id, file name]] it can go to, "tries":
+    "waiting": [{"name", "called": its name in RomM (none yet: noted by v0.23.0, which sent it as "name", or it couldn't be read then), "sig": [size, mtime ns], "games": [[rom id, file name]] it can go to, "tries":
     uploads that failed, "wait": not tried again before}] matched to a game and still to be sent}."""
     try:
         with open(shots_state_path()) as f:
@@ -197,11 +197,9 @@ def _shots_match(state, library):
         for at, name, sig in there:
             if end - grew <= at < end + 1 and name not in have:       # (ES's times are whole seconds)
                 called = _shot_called(name, sig)
-                if called is None:
-                    continue
                 have.add(name)
-                state["waiting"].append({"name": name, "called": called, "sig": sig, "tries": 0,
-                                         "games": [[r, rec.get("fs_name")] for r, rec in owners[rid]]})
+                state["waiting"].append(dict({"called": called} if called else {}, name=name, sig=sig, tries=0,
+                                             games=[[r, rec.get("fs_name")] for r, rec in owners[rid]]))
 
 
 def shots_round(cfg, api, library, now=None):
@@ -268,6 +266,13 @@ def _shots_send(state, api, key, now):
                 return rid
         return None
 
+    def again(w):
+        """It wasn't sent, maybe for its own sake: behind the others, SHOT_TRIES times at most."""
+        state["waiting"].remove(w)
+        w["tries"] = w.get("tries", 0) + 1
+        if w["tries"] < SHOT_TRIES:
+            state["waiting"].append(w)
+
     for w in list(state["waiting"]):
         name, sending = w["name"], False
         if now < (w.get("wait") or 0):
@@ -287,13 +292,16 @@ def _shots_send(state, api, key, now):
                 state["waiting"].remove(w)
                 continue
             if not isinstance(w.get("called"), str):
-                if w.get("tries") and _shot_there(api, rid, w):
+                if _shot_there(api, rid, w):
                     state["waiting"].remove(w)
                     continue
-                w["called"] = _shot_called(name, w["sig"])
-                if w["called"] is None:
-                    state["waiting"].remove(w)
+                called = _shot_called(name, w["sig"])
+                if called is None:                       # can't be read right now
+                    again(w)
+                    w["wait"], late = now + SHOTS_AGAIN, True
                     continue
+                w["called"] = called
+                shots_state_save(state)                  # (so a next try, whatever ends this one, has the same name)
             with open(os.path.join(SHOTS_DIR, name), "rb") as f:
                 if _es.es_running_game() != "":          # (asking RomM for the game took a moment)
                     return "playing", sent
@@ -301,7 +309,8 @@ def _shots_send(state, api, key, now):
                 api.screenshot_send(rid, w["called"], f)
         except OSError as e:
             _core.log("screenshots: %s: %r" % (name, e))
-            state["waiting"].remove(w)
+            again(w)
+            w["wait"], late = now + SHOTS_AGAIN, True
             continue
         except _core.RommError as e:
             st = getattr(e, "status", None)
@@ -317,12 +326,9 @@ def _shots_send(state, api, key, now):
                 continue
             away = st in (None, 429, 502, 503, 504)
             if sending and st != 429:        # it may be this one alone (a proxy's limit): behind the others, then rarely
-                state["waiting"].remove(w)
-                w["tries"] = w.get("tries", 0) + 1
-                if w["tries"] < SHOT_TRIES:
-                    state["waiting"].append(w)
-                    if w["tries"] > 2 or not away:
-                        w["wait"] = now + SHOTS_AGAIN
+                again(w)
+                if w["tries"] > 2 or not away:
+                    w["wait"] = now + SHOTS_AGAIN
             if away:
                 return "down", sent          # RomM is away: no use asking for the next
             late = True
