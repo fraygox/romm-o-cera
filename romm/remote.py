@@ -610,10 +610,14 @@ def kept_listing(api, records):
 
 def kept_waiting(api):
     """Has RomM a game, added to a collection kept on this box, that a round (kept_round) hasn't
-    looked at yet? For the watcher, while the app is closed: two list requests at most."""
+    looked at yet? For the watcher, while the app is closed: two list requests at most. True too
+    while a delete of games that left one, cut short, is still to be settled (kept_round does): until
+    then one put back wouldn't be seen as new."""
     mine = {k: r for k, r in _tracked.tracked_load().items() if r.get("server") == api.base}
     if not mine:
         return False
+    if _tracked.tracked_unsettled(mine, api.base):
+        return True
     new, _gone = _tracked.tracked_plan(mine, kept_listing(api, mine), api.base)
     return any(new.values())
 

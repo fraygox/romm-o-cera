@@ -516,6 +516,22 @@ def test_a_collection_the_app_stopped_keeping_meanwhile_is_not_brought_back_by_t
     d.close()
 
 
+def test_a_delete_cut_short_is_settled_with_the_app_closed(kept):
+    """The app ended after the files went and before that was noted: put back in RomM meanwhile, the game
+    isn't new to a look at the list alone, so the watcher starts the round that settles it."""
+    cfg, rom, col, add = kept
+    add()
+    api, d, go = _round(cfg)
+
+    def cut(records):
+        rec = records["collection_id:%d" % col["id"]]
+        rec["seen"], rec["leaving"] = sorted(set(rec["seen"]) | {rom["id"]}), [rom["id"]]
+    rommlib.tracked_update(cut)
+    assert rommlib.kept_waiting(api)
+    assert go() == [(col["name"], 1)] and [j.rom["id"] for j in d.jobs] == [rom["id"]] and not rommlib.kept_waiting(api)
+    d.close()
+
+
 def test_a_kept_collection_s_game_already_here_is_not_downloaded_again(kept, monkeypatch):
     cfg, rom, col, add = kept
     add()
