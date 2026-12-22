@@ -9,7 +9,6 @@ one that isn't; X: Actions.
 GameBrowse is a mix-in for a ListScreen: the screen keeps its rows (listed(): a list, None for a
 row whose page is still loading) and says what the tab row and the hero need through the hooks
 under "the screen's"."""
-import os
 import time
 
 import pygame
@@ -331,17 +330,8 @@ class GameBrowse(gamesort.Sorted):
         return rom, d is None and rom.get("has_notes") is True
 
     def free_here(self):
-        """Bytes free in the roms folder, read at most every few seconds."""
-        at, free = self.__dict__.get("_free", (0.0, None))
-        now = time.time()
-        if now - at > 5:
-            try:
-                st = os.statvfs(rommlib.ROMS_ROOT)
-                free = st.f_bavail * st.f_frsize
-            except OSError:
-                free = None
-            self.__dict__["_free"] = (now, free)
-        return free
+        """Bytes free in the roms folder (None: it can't be read)."""
+        return self.app.disk_free()
 
     def game_state(self, rom):
         """The hero's state line for a game: where it stands (a failed download says why)."""

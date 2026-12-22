@@ -137,7 +137,7 @@ def test_a_folder_with_no_games_es_lists_says_why_not_just_no_games_found(isolat
     monkeypatch.setattr(space, "scroll_text", lambda c, f, s, *a, **k: seen.append(s))
     monkeypatch.setattr(space, "text", lambda *a, **k: None)
     scr = FreeUpScreen.__new__(FreeUpScreen)
-    scr.app, scr.systems, scr.items, scr.busy, scr.load_error = types.SimpleNamespace(), ["mame_backup"], [], False, None
+    scr.app, scr.systems, scr.items, scr.busy, scr.load_error = types.SimpleNamespace(free_space=lambda: 0), ["mame_backup"], [], False, None
     scr.f = types.SimpleNamespace(h3=None, body=None)
     scr.draw(pygame.Surface((10, 10)))
     assert seen and "roms/mame_backup" in seen[0] and "\\\\BATOCERA\\share\\roms\\mame_backup" in seen[0]

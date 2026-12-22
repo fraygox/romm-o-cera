@@ -4,9 +4,7 @@ across (a mosaic of its covers, the name, "26 of 1,240 here": RomM's games of it
 the rule its list ticks them, from the app's index, romm/onbox.py). A opens its games, Y searches
 them, X Actions: Game night, or pick several platforms to download whole (A picks, X downloads
 them, Y picks all or none, B stops picking; the hero then sums up the picks)."""
-import time
 
-import rommlib
 from rommlib import human_size, tr as _, trn as _n
 from rbui import pads, theme
 from rbui.theme import W
@@ -70,7 +68,6 @@ class PlatformScreen(Screen):
         self.picking, self.picks = False, set()
         self.art = PlatformArt(app)
         self.rects = {}
-        self._free = (0.0, None)
         app.onbox_soon()            # the cards' counts: the app's index of what's here (romm/onbox.py), looked at again
 
     def crumbs(self):
@@ -158,10 +155,7 @@ class PlatformScreen(Screen):
         return [("A", _("Open")), ("X", pads.ACTIONS), ("Y", _("Search")), ("B", _("Back"))]
 
     def free(self):
-        now = time.time()
-        if now - self._free[0] > 1.0:                  # a statvfs a second, not a frame (a share can be slow)
-            self._free = (now, rommlib.free_bytes())
-        return self._free[1]
+        return self.app.free_space()
 
     # ---------------------------------------------------------------- drawing
 

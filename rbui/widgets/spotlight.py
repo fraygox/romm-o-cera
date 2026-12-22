@@ -302,7 +302,7 @@ def game_mark(app, rom, status=None, free=None):
     if j is not None and j.state == rommlib.Job.PAUSED:
         return "paused", _("Paused at %d%%") % (100 * j.done_bytes / j.total_bytes) if j.total_bytes else _("Paused"), None
     size = app.rom_bytes(rom)
-    free = rommlib.free_bytes() if free is None else free
+    free = app.free_space() if free is None else free
     if not free:
         return "absent", _("Not on this box: {size} to download").format(size=human_size(size)), None
     if size and size > free:

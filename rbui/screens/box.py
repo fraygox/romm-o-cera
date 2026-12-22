@@ -254,7 +254,6 @@ class OnThisBoxScreen(Screen):
 
     def verdict(self, key):
         """The line a section's state comes to: (text, colour or None)."""
-        app = self.app
         if key == "games":
             if self.games is None:
                 return _("Measuring…"), None
@@ -262,7 +261,7 @@ class OnThisBoxScreen(Screen):
                 return _("None yet"), None
             return _("%s in all") % human_size(sum(g["size"] for g in self.games)), None
         if key == "space":
-            total, free, keep = disk_space(app.cfg)
+            total, free, keep = self.disk()
             if not total:
                 return _("Can't read the drive"), theme.AMBER
             if free < keep:
@@ -326,12 +325,17 @@ class OnThisBoxScreen(Screen):
             return _("Nothing waiting"), None
         return _("Art, videos, descriptions from RomM"), None
 
+    def disk(self):
+        """disk_space(): (total, free, kept free) of the drive the games are on; while drawing, as last known."""
+        app = self.app
+        return app.look(("disk", app.cfg["keep_free_gb"]), lambda: disk_space(app.cfg))
+
     def glance(self, key):
         """A section's short count, and its colour when it needs you."""
         if key == "games":
             return ("" if self.games is None else games_count(len(self.games))), None
         if key == "space":
-            total, free, keep = disk_space(self.app.cfg)
+            total, free, keep = self.disk()
             return (_("%s free") % human_size(free) if total else ""), (theme.AMBER if total and free < keep else None)
         if key == "compress":
             ok = [c for c in (self.compress or []) if c["enabled"]]
@@ -369,7 +373,7 @@ class OnThisBoxScreen(Screen):
                                                                                "what": self.verdict("check")[0]}
         for key in ("bios", "conv", "space"):
             line, col = self.verdict(key)
-            if col in (theme.ACCENT_HI, theme.RED, theme.AMBER) and (key != "space" or disk_space(self.app.cfg)[0]):
+            if col in (theme.ACCENT_HI, theme.RED, theme.AMBER) and (key != "space" or self.disk()[0]):
                 return "needs", line
         if any(r["kind"] == "running" for r in self.convs):
             return "busy", _("Compressing in the background")
@@ -424,7 +428,7 @@ class OnThisBoxScreen(Screen):
 
     def draw_hero(self, c, hero):
         f = self.f
-        total, free, keep = disk_space(self.app.cfg)
+        total, free, keep = self.disk()
         if not total:
             return hero_words(c, f, hero, _("Can't read the drive"), "roms/", size="compact",
                               body=_("The games folder's drive didn't answer. Check that it's plugged in, then come "

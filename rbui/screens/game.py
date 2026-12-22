@@ -486,12 +486,8 @@ class GameScreen(Screen):
         return self.app.rom_status(self.rom)
 
     def free(self):
-        """Bytes free for downloads here, read at most every few seconds (drawn every frame)."""
-        got = self.__dict__.get("_free")
-        now = time.time()
-        if got is None or now - got[0] > 3:
-            got = self.__dict__["_free"] = (now, rommlib.free_bytes())
-        return got[1]
+        """Bytes free for downloads here."""
+        return self.app.free_space()
 
     def box_facts(self):
         """The box's copy and its plays here, asked off the UI thread whenever the game is found on
@@ -501,7 +497,7 @@ class GameScreen(Screen):
         app, rom = self.app, self.rom
         system = app.system_for(rom)
         here = self.status()[0] == "installed"
-        want = (rom["id"], here, (app.library.stamp(), app.backups) if here else None)
+        want = (rom["id"], here, (app.records_stamp(), app.backups) if here else None)
         if want != self.box_for:
             was = self.box_for
             if was is None or want[:2] != was[:2]:

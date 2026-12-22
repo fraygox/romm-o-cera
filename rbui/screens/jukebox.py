@@ -662,7 +662,7 @@ class JukeboxScreen(AlbumFocus, Screen):
                 p.prose(self.index_error or _("Reading RomM's jukebox for the first time. It's kept after that, and read "
                                               "again only when RomM's soundtracks change."))
         elif key == "menu":
-            st = rommlib.music_status()
+            st = self.app.music_kept()
             p.title(_("Menu music"), sub=_("In EmulationStation's menus"))
             if st["tracks"]:
                 p.pair(_("In the menus"), "%s · %s" % (plural_tracks(st["tracks"]), human_size(st["bytes"])))

@@ -1035,7 +1035,7 @@ class DownloadsScreen(ListScreen):
         if w:
             state = ("busy", work_label(w), w["n"] / w["total"] if w["total"] else None)
         else:
-            room = max(0, rommlib.free_bytes() - rommlib.keep_free_bytes(self.app.cfg))
+            room = max(0, self.app.free_space() - rommlib.keep_free_bytes(self.app.cfg))
             state = ("absent", _("%s free for downloads") % human_size(room), None)
         hero_words(c, self.f, hero, _("Nothing downloading"), _("Games you download from RomM line up here"),
                    body=_("They keep going while you play, and wait when the drive is short of room."),

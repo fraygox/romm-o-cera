@@ -239,7 +239,7 @@ class FreeUpScreen(ListScreen):
             return
         if self.draw_load_error(c):
             return
-        free = rommlib.free_bytes()
+        free = self.app.free_space()
         picked = self.picked()
         n, size = len(picked), sum(g["size"] for g in picked)
         head = _n("%(n)s game · %(free)s free", "%(n)s games · %(free)s free", len(self.items)) % {"n": "{:,}".format(len(self.items)),

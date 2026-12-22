@@ -729,7 +729,7 @@ class HomeScreen(Screen):
             jobs = app.downloader.board().active
             return [(j.name, _v(j.state)) for j in jobs] or [(_("Nothing downloading right now"), "")]
         if key == "music":
-            st = rommlib.music_status()
+            st = self.app.music_kept()
             return [(_("Menu music"), _("On") if app.cfg["menu_music"] else _("Off")),
                     (_("In the menus"), plural_tracks(st["tracks"]) + (" · " + human_size(st["bytes"]) if st["tracks"] else "")),
                     (_("In RomM"), plural_tracks(app.music_total or 0))]

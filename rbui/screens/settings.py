@@ -99,11 +99,10 @@ class SettingsScreen(Screen):
             return tot
         self.app.bg(size, lambda n: setattr(self, "cache_bytes", n))
 
-    frame_items = None             # items() of the frame being drawn: made once, however often it's asked for
-
     def items(self):
-        if self.frame_items is not None:
-            return self.frame_items
+        return self.app.once(("settings", id(self)), self._items)
+
+    def _items(self):
         cfg = self.app.cfg
         tok = cfg["token"] or ""
         masked = (tok[:4] + "…" + tok[-4:]) if len(tok) > 10 else (_("Set") if tok else _("Not set"))
@@ -120,7 +119,7 @@ class SettingsScreen(Screen):
                 pr = getattr(self.app, spec.setting + "_progress", None)
                 return {"label": _("Downloading %d%%") % (pr * 100) if pr is not None else _("Downloading…"),
                         "help": _v(self.TOOL_TEXT[key]["fetching"])}
-            return rommlib.tool_state(spec, cfg, key)
+            return self.app.look(("tool", key, cfg[key]), lambda: rommlib.tool_state(spec, cfg, key))
         rvz, zar, wux, wua, ps4 = (tool_row(k) for k in ("rvz", "zar", "wux", "wua", "ps4_pkg"))
         sec = SettingsScreen.section
 
@@ -226,7 +225,7 @@ class SettingsScreen(Screen):
             ("docs", N_("Documentation"), _("QR code"), _("Open it on your phone")),
             ("bios", N_("BIOS files"), _("Open"), _("What each system needs, and what RomM has")),
             ("credits", N_("Credits and licenses"), _("Open"), _("The software RomM-o-Cera uses or downloads")),
-            ("resetcfg", N_("Reset settings"), _("Can't be read") if rommlib.config_unreadable() else _("Reset"),
+            ("resetcfg", N_("Reset settings"), _("Can't be read") if self.app.look("config", rommlib.config_unreadable) else _("Reset"),
              _("Start over from the defaults; the old file is kept")),
             sec(N_("Updates")),
             table("channel"),
@@ -352,7 +351,7 @@ class SettingsScreen(Screen):
 
     def _available(self, st):
         need = self.NEEDS.get(st.row)
-        return need is None or need[0]()
+        return need is None or self.app.look(("needs", st.row), need[0])
 
     def _value(self, st):
         """A generic row's value text."""
@@ -383,6 +382,9 @@ class SettingsScreen(Screen):
 
     def sections(self):
         """[(header index, title, [row indexes])] of items()."""
+        return self.app.once(("sections", id(self)), self._sections)
+
+    def _sections(self):
         out = []
         for i, it in enumerate(self.items()):
             if it[0] == "§":
@@ -442,8 +444,8 @@ class SettingsScreen(Screen):
         self.action(a)
 
     def action(self, a):
-        idx = self.selectable()
-        sec = self.current()
+        with self.app.framed():                    # (its rows, made once for all that asks)
+            idx, sec = self.selectable(), self.current()
         if a in ("up", "down"):
             self.tapped = None
             self.sel = idx[(idx.index(self.sel) + (1 if a == "down" else -1)) % len(idx)]
@@ -855,11 +857,7 @@ class SettingsScreen(Screen):
         return _("%(on)d of %(total)d on") % {"on": states.count("on"), "total": len(states)}
 
     def draw(self, c):
-        self.frame_items = self.items()
-        try:
-            self.draw_rows(c, self.frame_items)
-        finally:
-            self.frame_items = None
+        self.draw_rows(c, self.items())
 
     def rows_top(self, hub):
         """The first row's top: under the app bar on the hub, under the tab row in a section."""

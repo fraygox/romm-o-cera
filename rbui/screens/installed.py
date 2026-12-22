@@ -234,11 +234,8 @@ class InstalledScreen(ListScreen):
             message(c, self.f, _v(self.LOAD_ERROR_HEAD), color=theme.RED, body=_(
                 "%s. Go back and open it again to try once more.") % self.load_error.rstrip("."))
             return
-        try:
-            st = os.statvfs(rommlib.ROMS_ROOT)
-            free = human_size(st.f_bavail * st.f_frsize)
-        except OSError:
-            free = "?"
+        free = self.app.disk_free()
+        free = "?" if free is None else human_size(free)
         if not self.items:
             message(c, self.f, _("No games from RomM here. %s free.") % free,
                     body=_("Nothing installed by RomM-o-Cera yet. Games copied over another way "

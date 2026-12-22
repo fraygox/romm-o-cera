@@ -1,4 +1,5 @@
 """The App (screen stack, modal, toasts, the main loop, background work) and the cover loader."""
+import contextlib
 import os
 import threading
 import time
@@ -13,6 +14,7 @@ from rbui.draw import (as_rgba, button_glyph, circle, COVER_DECODES, COVER_ENTRI
                        glyph_width, hline, marquee, measure, play_mark, rich_width, rom_title, rrect, shot_fit, surface_bytes, text)
 from rbui.pads import FACE, style_from_names, theme_for, TOKEN_ACTION, TOKEN_BACK
 from rbui.sfx import Sfx, SOUND_FOR
+from rbui.look import Looker
 from rbui.perf import Perf
 from rbui.player import Player, track_title
 from rbui.input import Input
@@ -246,6 +248,9 @@ class App:
         self.also = {}               # rom_id -> (its detail record or None, its other versions' names): versions.also
         self.cover_retry = {}        # rom_id -> (monotonic time to ask again, failures): RomM was busy
         self.cover_loader = CoverLoader(self)
+        self.frame = None            # while a frame is drawn: what it has worked out already (once, look)
+        self.live = False            # the main loop runs for a player: what's drawn from the disk is remembered (look)
+        self.looker = Looker()
         self.perf = Perf(self)       # the frame counter and the profiler
         self.running = True
         self.due = 0.0               # when the next frame may be shown (hold)
@@ -497,7 +502,7 @@ class App:
             [f.get("file_name") or "" for f in detail.get("files") or []])
         if pkg:
             conv = rommlib.CONVERTER["ps4pkg"]
-            if conv.switched_on(self.cfg, system):
+            if self.look(("ps4pkg", system), lambda: conv.switched_on(self.cfg, system)):
                 parts.append(_("then unpacked into a game folder in the background, update and DLC included") if extra
                              else _("then unpacked into a game folder in the background"))
             else:
@@ -510,7 +515,7 @@ class App:
             parts.append(_("then compressed to %s in the background") % _v(lay["convert"]))
         # the parts are a list (", "), then where it goes and the space left, each its own sentence
         out = ", ".join(parts)
-        after, keep = self.free_after_queue(), rommlib.keep_free_bytes(self.cfg)
+        after, keep = self.look("after queue", self.free_after_queue, self.downloader.board().key), rommlib.keep_free_bytes(self.cfg)
         if after is None:
             return out + ". " + _("Saves to roms/%s.") % system
         after -= lands
@@ -551,7 +556,8 @@ class App:
         d = self.detail(rom)
         if not (d and system):
             return None
-        return rommlib.disc_layout(d, system, self.cfg, self.downloader._accepts)
+        return self.look(("layout", rom["id"], system, id(d)),
+                         lambda: rommlib.disc_layout(d, system, self.cfg, self.downloader._accepts))
 
     def cover(self, rom):
         large = theme.K > 1.5
@@ -993,6 +999,7 @@ class App:
 
     def onbox_note(self, rom, system):
         """The app just put this game on the box or took it away: the index follows at once."""
+        self.library.changes += 1                       # (and what's drawn: a file no record tells of, too)
         try:
             self.onbox.note(system, rom["id"], self.library.is_installed(rom, system),
                             self.library.recorded(rom["id"]), rom.get("platform_id"))
@@ -1506,11 +1513,34 @@ class App:
         if j and j.active:
             return "active", j
         system = self.system_for(rom)
-        if system and self.library.is_installed(rom, system):
+        if system and self.is_here(rom, system):
             return "installed", j if j and j.state == rommlib.Job.DONE else None
         if j and j.state == rommlib.Job.FAILED:
             return "failed", j
         return "remote", None
+
+    def free_space(self):
+        """Bytes free for downloads here; while drawing, as last known (look)."""
+        return self.look("free", rommlib.free_bytes)
+
+    def disk_free(self):
+        """Bytes free in the roms folder, None when it can't be read; while drawing, as last known (look)."""
+        return self.look("disk free", lambda: rommlib.free_bytes(default=None))
+
+    def records_stamp(self):
+        """library.stamp(): what changes when the app's records do; while drawing, as last known (look)."""
+        lib = self.library
+        return self.look("stamp", lib.stamp, (id(lib), lib.changes))
+
+    def music_kept(self):
+        """rommlib.music_status(): the menu music on this box; while drawing, as last known (look)."""
+        return self.look("music", rommlib.music_status)
+
+    def is_here(self, rom, system):
+        """library.is_installed(rom, system); while drawing, as last known (look)."""
+        lib = self.library
+        return self.look(("here", system, rom["id"], rom.get("fs_name"), rom.get("fs_name_no_ext")),
+                         lambda: lib.is_installed(rom, system), (id(lib), lib.changes), lambda: lib.likely(rom, system))
 
     def set_title(self, rom):
         return rommlib.set_title(rom)
@@ -1957,6 +1987,7 @@ class App:
         if not self.headless:                     # What's new, once after an update; offline: next time
             cfg = dict(self.cfg)
             self.bg(lambda: notes_at_start(cfg), self._notes_found, lambda e: None)
+        self.live = self.live or scripted is None
         rest = Rest(on=scripted is None and not self.headless)
         last = time.perf_counter()
         while self.running:
@@ -2166,6 +2197,10 @@ class App:
     def nav_state(self):
         """What a move/page could change: focus, scroll, keyboard cursor,
         menu row, screen/dialog identity."""
+        with self.framed():
+            return self._nav_state()
+
+    def _nav_state(self):
         out = [len(self.stack), id(self.modal), id(self.stack[-1]), self.stack[-1].nav_key()]
         for o in (self.stack[-1], self.modal):
             if o is not None:
@@ -2358,7 +2393,37 @@ class App:
         self.downloader.wait_moves(rommlib.MOVE_WAIT, tick)
 
     # ---- drawing
+    def once(self, key, fn):
+        """fn(), worked out once a frame however often what's drawn asks for it; outside of drawing: now."""
+        if self.frame is None:
+            return fn()
+        if key not in self.frame:
+            self.frame[key] = fn()
+        return self.frame[key]
+
+    def look(self, key, fn, stamp=None, first=None, keep=None):
+        """fn(), an answer from the disk. While drawing: the last one, asked for again in the background
+        (rbui/look.py: stamp, first, keep). Anywhere else, so for whatever is acted on: as it is now."""
+        if self.frame is None:
+            return fn()
+        if not self.live:                       # (a test, a screenshot: the truth, once a frame)
+            return self.once(key, fn)
+        return self.looker.get(key, fn, stamp, first, keep)
+
+    @contextlib.contextmanager
+    def framed(self):
+        """What's inside sees one frame: once() and look() remember."""
+        was, self.frame = self.frame, {} if self.frame is None else self.frame
+        try:
+            yield
+        finally:
+            self.frame = was
+
     def draw(self):
+        with self.framed():
+            self._draw()
+
+    def _draw(self):
         draw.NOW = self.t                       # the scrolling texts' clock
         c = self.begin()
         self.targets, self.tapped = [], False

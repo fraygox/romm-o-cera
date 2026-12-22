@@ -1191,6 +1191,7 @@ class Library:
         self._bad = None         # ... when last found unreadable: not read again until it changes
         self._bak_sig = False    # installed.json.bak's when read in installed.json's place (False: never)
         self._fps = None         # {id: _fp(record)} as written, while self.installed is installed.json's (else None)
+        self.changes = 0         # goes up as this process changes the records (what's drawn from them looks again)
         self._reload()
 
     # installed.json is shared with rb_chd.py / rb_dl.py (other processes):
@@ -1321,6 +1322,7 @@ class Library:
                         after[k] = sets[k] = dict(left, paths=[], files={})
                         dels.remove(k)
                 self.installed = after
+                self.changes += 1
                 try:
                     self._save(state, sets, dels)
                 except BaseException:
@@ -1391,7 +1393,8 @@ class Library:
     def _scan(self, system):
         """The lowercased names and stems of the game files in roms/<system>, listed
         again whenever the folder changes (a download, a copy over the network, a
-        delete from ES), one stat per call. Call under self.lock."""
+        delete from ES), one stat per call. Not under self.lock: a big folder on a slow card
+        takes a while, and two that list it at once only do it twice."""
         d = os.path.join(_core.ROMS_ROOT, system)
         now = time.time()
         try:
@@ -1586,10 +1589,17 @@ class Library:
     def is_installed(self, rom, system):
         with self.lock:
             self._reload()
-            if _record_live(self.installed.get(str(rom["id"]))):
-                return True
-            stems = self._scan(system)
-        return _named_in(rom, stems)
+            rec = self.installed.get(str(rom["id"]))
+        return _record_live(rec) or _named_in(rom, self._scan(system))
+
+    def likely(self, rom, system):
+        """is_installed from what's in memory, for a row that comes into view while a list is scrolled:
+        never waits for the lock (a record being written to a slow card holds it) nor lists a folder.
+        None when nothing is known of the folder yet."""
+        ent = self._stems.get(system)
+        if ent is None:
+            return None
+        return _named_in(rom, ent[2]) or _record_live(self.installed.get(str(rom["id"])))
 
     def recorded(self, rom_id):
         """The app's install record of this game has a file that's still there."""
@@ -1602,7 +1612,8 @@ class Library:
         (installed.json and the folder looked at once, not once a game)."""
         with self.lock:
             self._reload()
-            installed, stems = self.installed, self._scan(system)
+            installed = self.installed
+        stems = self._scan(system)
 
         def here(rom):
             return _record_live(installed.get(str(rom["id"]))) or _named_in(rom, stems)

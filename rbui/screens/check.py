@@ -238,7 +238,7 @@ class AuditScreen(ListScreen):
         changed (a download or delete finished: Library.stamp), or SHOWN_FOR has passed (a file
         put in its place by hand changes no record). What a download again replaces never goes by
         this: replaced() asks ours() afresh."""
-        key, now = (f["path"], self.app.library.stamp()), time.time()
+        key, now = (f["path"], self.app.records_stamp()), time.time()
         got = self.__dict__.get("_shown")
         if got is None or got[0] != key or not 0 <= now - got[1] < self.SHOWN_FOR:
             try:
