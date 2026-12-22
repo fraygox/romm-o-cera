@@ -190,7 +190,7 @@ def test_the_box_state_comes_from_romms_game_ids_then_the_games_themselves(app, 
     scr.enter()
     assert scr.state(it)["here"] == 1 and scr.foot(it)[1] == "1 of 3 here"
     roms = [_rom(1), _rom(2, 500), _rom(3, 700)]
-    monkeypatch.setattr(app.library, "here_test", lambda system: lambda rom: rom["id"] in (1, 2))
+    monkeypatch.setattr(app.library, "here_test", lambda system, wait=True: lambda rom: rom["id"] in (1, 2))
     scr.box[("collection_id", it["id"])]["roms"] = roms
     scr.enter()                                                          # back from a list: measured again
     st = scr.state(it)
@@ -220,7 +220,7 @@ def test_opening_a_collection_lists_all_of_it_with_the_box_pills(app, rb, monkey
     k, it = scr.current()
     roms = [_rom(1), _rom(2, 500), _rom(3, 700)]
     monkeypatch.setattr(app.library, "is_installed", lambda rom, system: rom["id"] == 1)
-    monkeypatch.setattr(app.library, "here_test", lambda system: lambda rom: rom["id"] == 1)
+    monkeypatch.setattr(app.library, "here_test", lambda system, wait=True: lambda rom: rom["id"] == 1)
     scr.box.setdefault(("collection_id", it["id"]), {})["roms"] = roms
     gl = scr.list_of(it)
     assert isinstance(gl, rb.GameListScreen) and gl.whole and gl.pills and gl.static is roms

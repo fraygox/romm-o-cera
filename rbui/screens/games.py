@@ -96,7 +96,7 @@ def here_first(app, page, keeps=None, picks=None):
         if not system:
             continue
         if system not in tests:
-            tests[system] = app.library.here_test(system)
+            tests[system] = app.library.here_test(system, wait=False)
         ids = rommlib.copies_here(r, tests[system])
         if ids:
             swap[k] = ids if keeps else ids[:1]
@@ -443,7 +443,7 @@ class GameListScreen(GameBrowse, ListScreen):
             if not system:
                 continue
             if system not in tests:
-                tests[system] = app.library.here_test(system)
+                tests[system] = app.library.here_test(system, wait=False)
             ids = rommlib.copies_here(base, tests[system]) if keeps is not False else []
             if not ids:
                 if base is not r:                      # RomM's pick is here now, or nothing of it is: its pick again
@@ -648,7 +648,8 @@ class GameListScreen(GameBrowse, ListScreen):
             self.server_total = page.get("total", 0)
             self.server_off = off + len(got)
             self.exhausted = not got or self.server_off >= self.server_total
-            self.items.extend(r for r in got if not self.installed(r))
+            test, system = app.here_now(), app.system_for
+            self.items.extend(r for r in got if not (system(r) and test(r, system(r))))
             self.total = len(self.items)
             self.refresh_menu()
             if self.all_total != self.server_total:

@@ -550,12 +550,9 @@ class GameBrowse(gamesort.Sorted):
         system = self.app.system_for(rom)
         if not system or self.app.rom_status(rom)[0] in ("installed", "active"):
             return None
-        cache = self.__dict__.setdefault("_variants", {})
-        if rom["id"] not in cache:
-            if len(cache) > 300:
-                cache.clear()
-            cache[rom["id"]] = self.app.library.variants(rom, system)
-        var = cache[rom["id"]]
+        lib = self.app.library
+        var = self.app.look(("variants", system, rom["id"]), lambda: lib.variants(rom, system), (id(lib), lib.changes),
+                            lambda: lib.variants_known(rom, system))
         if not var:
             return None
         return _("Already here"), (_("{name} +{n} more").format(name=var[0], n=len(var) - 1) if len(var) > 1

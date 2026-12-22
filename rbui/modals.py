@@ -788,7 +788,7 @@ class BulkDownload:
 
     def _list(self):
         out, labels, before = [], [], 0
-        self.here = self.app.here_now()               # (a whole library's games: the box looked at once; plan() looks again)
+        self.here = self.app.here_now(wait=True)               # (a whole library's games: the box looked at once; plan() looks again)
         for sc in self.scopes:
             label, kw = sc[0], sc[1]
             base = before
@@ -852,7 +852,7 @@ class BulkDownload:
         (again, after Free up space) now."""
         app, d = self.app, self.app.downloader
         busy = {j.rom["id"] for j in list(d.jobs) if j.active}
-        pick, labels, here = [], [], app.here_now()
+        pick, labels, here = [], [], app.here_now(wait=True)
         for r, label in zip(self.roms, self.labels):
             sy = app.system_for(r)
             if sy and r["id"] not in busy and not here(r, sy):

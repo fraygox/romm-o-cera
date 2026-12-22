@@ -1552,14 +1552,14 @@ class App:
         return self.look(("here", system, rom["id"], rom.get("fs_name"), rom.get("fs_name_no_ext")),
                          lambda: lib.is_installed(rom, system), (id(lib), lib.changes), lambda: lib.likely(rom, system))
 
-    def here_now(self):
+    def here_now(self, wait=False):
         """library.is_installed for many games in a row: here(rom, system), each folder and the app's
-        records looked at once (Library.here_test)."""
+        records looked at once (Library.here_test). wait: True for what's acted on, not only counted."""
         tests = {}
 
         def here(rom, system):
             if system not in tests:
-                tests[system] = self.library.here_test(system)
+                tests[system] = self.library.here_test(system, wait)
             return tests[system](rom)
         return here
 
@@ -2272,8 +2272,6 @@ class App:
                 self._ready_n = getattr(self, "_ready_n", 0) + 1          # told together, below
             else:
                 self.toast_ready(j)
-            for scr in self.stack:
-                scr.__dict__.pop("_variants", None)
             self.onbox_note(j.rom, j.system)
             if j.chd_queued and not self.headless:
                 self.spawn_helper("rb_chd.py")   # flock'd: no-op if already running
@@ -2328,8 +2326,7 @@ class App:
         def done(n):
             self._install_busy = False
             if n:                               # what starts a game changed: its page looks again
-                for scr in self.stack:
-                    scr.__dict__.pop("_variants", None)
+                self.library.changes += 1
         self.bg(self.downloader.install_pending, done, lambda e: done(0))
         return True
 

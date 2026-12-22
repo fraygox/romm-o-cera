@@ -26,6 +26,11 @@ def backlog_plan(app, roms, fit):
     wait_ids = {r["id"] for r, _ in fit["wait"]}
     todo = [r for r in roms if r["id"] in fit_ids or r["id"] in wait_ids]
     size = lambda r: r.get("fs_size_bytes") or 0          # noqa: E731
+    test = app.here_now()
+
+    def on_box(r):                                         # (as rom_status says it, many at once)
+        system, j = app.system_for(r), app.downloader.job_for(r["id"])
+        return bool(system) and not (j and j.active) and test(r, system)
     per = {}
     for r in todo:
         pl = app.platform_by_id.get(r.get("platform_id")) or {}
@@ -35,7 +40,7 @@ def backlog_plan(app, roms, fit):
     return {"fit": fit_ids, "wait": wait_ids, "todo": todo, "free": fit["free"],
             "fit_bytes": sum(size(r) for r in todo if r["id"] in fit_ids),
             "wait_bytes": sum(size(r) for r in todo if r["id"] in wait_ids),
-            "here": sum(1 for r in roms if app.rom_status(r)[0] == "installed"),
+            "here": sum(1 for r in roms if on_box(r)),
             "platforms": sorted(((k, n, b) for k, (n, b) in per.items()), key=lambda x: (-x[2], x[0]))}
 
 

@@ -312,13 +312,10 @@ class InstalledScreen(ListScreen):
             p.lead(literal(rom["summary"]))
 
     def variants(self, rom, system):
-        """Other versions of this game on the box (cached per rom)."""
-        cache = self.__dict__.setdefault("_variants", {})
-        if rom["id"] not in cache:
-            if len(cache) > 300:
-                cache.clear()
-            cache[rom["id"]] = self.app.library.variants(rom, system)
-        return cache[rom["id"]]
+        """Other versions of this game on the box."""
+        lib = self.app.library
+        return self.app.look(("variants", system, rom["id"]), lambda: lib.variants(rom, system), (id(lib), lib.changes),
+                             lambda: lib.variants_known(rom, system))
 
     def draw_local(self, c, side, it, note):
         """The side column from what's on the box, while RomM's record isn't here."""
