@@ -265,6 +265,14 @@ def test_switched_on_again_during_a_look_a_new_one_follows_it(b, rb, monkeypatch
     assert len(looks) == 3
 
 
+def test_switched_off_while_romm_is_asked_for_the_game_sends_no_save(b, monkeypatch):
+    b.look()
+    b.play(ONE)
+    real = b.api.rom
+    monkeypatch.setattr(b.api, "rom", lambda rid: rommlib.backup_forget() or real(rid))
+    assert b.look() == ("off", 0) and b.sent() == 0
+
+
 def test_a_game_started_while_romm_is_asked_holds_the_save_back(b, monkeypatch):
     b.look()
     b.play(ONE)
