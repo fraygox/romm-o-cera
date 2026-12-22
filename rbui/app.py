@@ -169,6 +169,7 @@ class App:
         self.use_screen(screen)
         self.scaled_covers = {}      # (rbui/widgets/tiles.py, with the two below)
         self.copies_due = set()      # big copies of covers being made in the background
+        self.copy_took = 1.0         # seconds a big copy took lately (till one was made: too long for a frame)
         self.tile_sizes = {}         # (kind, copy's key) -> (how it's made, when it was last drawn)
         self.details, self.detail_busy = {}, False     # RomM's full record per rom id (files, archive members)
         self.cfg = rommlib.load_config()

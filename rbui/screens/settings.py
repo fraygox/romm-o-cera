@@ -119,7 +119,7 @@ class SettingsScreen(Screen):
                 pr = getattr(self.app, spec.setting + "_progress", None)
                 return {"label": _("Downloading %d%%") % (pr * 100) if pr is not None else _("Downloading…"),
                         "help": _v(self.TOOL_TEXT[key]["fetching"])}
-            return self.app.look(("tool", key, cfg[key]), lambda: rommlib.tool_state(spec, cfg, key))
+            return self.app.look(("tool", key, cfg[key], rommlib.language()), lambda: rommlib.tool_state(spec, cfg, key))
         rvz, zar, wux, wua, ps4 = (tool_row(k) for k in ("rvz", "zar", "wux", "wua", "ps4_pkg"))
         sec = SettingsScreen.section
 

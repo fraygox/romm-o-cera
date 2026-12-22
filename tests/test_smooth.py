@@ -116,6 +116,37 @@ def test_a_frame_doesnt_wait_for_a_record_being_written(app, isolated):
     go.set()
 
 
+def test_home_shows_the_free_space_as_it_is_and_counts_the_box_only_when_it_changed(app, isolated, monkeypatch):
+    from rbui.screens import home
+    app.live, free, counted = True, [100 << 30], []
+    monkeypatch.setattr(rommlib, "free_bytes", lambda *a, **k: free[0])
+    monkeypatch.setattr(app.looker.__class__, "KEEP", 0.01)
+    real = home.box_game_count
+    monkeypatch.setattr(home, "box_game_count", lambda snap: counted.append(1) or real(snap))
+    app.push(home.HomeScreen(app))
+    scr = app.stack[-1]
+    app.draw()
+    assert scr.free == 100 << 30
+    free[0] = 20 << 30
+    assert until(lambda: app.draw() or scr.free == 20 << 30)
+    n = len(counted)
+    for _ in range(5):
+        scr._box_at = None
+        app.draw()
+        time.sleep(0.02)
+    assert len(counted) == n
+    p = os.path.join(rommlib.ROMS_ROOT, "nes", "A.nes")
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    open(p, "w").close()
+    app.library.mark({"id": 5, "name": "A", "fs_name": "A.nes"}, "nes", [p])
+
+    def shown():
+        scr._box_at = None
+        app.draw()
+        return scr.on_box == 1
+    assert until(shown)
+
+
 # ---- the queue
 
 def test_a_queue_saved_aside_is_on_disk_when_it_has_to_be(isolated, monkeypatch):

@@ -596,12 +596,17 @@ def test_a_big_copy_is_made_on_the_loader_and_only_kept_for_the_theme_it_was_mad
     settle()
     assert ask().get_size() == (40, 20) and len(made) == 1                     # asked for once, however often drawn
     app.scaled_covers.clear()
+    app.copy_took = 1.0
     assert ask() is None
     monkeypatch.setattr(rb.theme, "BG", (1, 2, 3))
     settle()
     assert not app.scaled_covers[7][1] and not app.copies_due                  # its colours are another theme's
     app.live = False
     assert ask() is not None
+    app.live = True
+    app.scaled_covers.clear()
+    app.copy_took = 0.001                                                      # a quick box: at once
+    assert ask() is not None and app.copy_took < tiles.QUICK
 
 
 def test_a_cover_comes_in_with_the_sizes_its_kind_is_drawn_at(rb, app, fonts):

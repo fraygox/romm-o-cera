@@ -37,6 +37,19 @@ def premade(app, rid, img):
             if kind == _group(rid) and now - at < SIZE_LATELY}
 
 
+QUICK = 0.008               # seconds a big copy may take between two frames
+
+
+def _timed(app, make, img):
+    """make(img), noting how long this box takes over a big copy (the quickest of late counts: the others
+    waited for a busy processor)."""
+    t = time.perf_counter()
+    out = make(img)
+    took = time.perf_counter() - t
+    app.copy_took = took if took < app.copy_took else app.copy_took * 0.8 + took * 0.2
+    return out
+
+
 def _made_later(app, rid, img, key, make, ent):
     """Have a big copy made on the loader's threads; None till it's in."""
     want, colours = ("copy", rid, key), (tuple(theme.BG), theme.K)
@@ -57,14 +70,15 @@ def _made_later(app, rid, img, key, make, ent):
     def failed():
         over()
         ent[1][key] = False                 # (never asked for again and again)
-    app.cover_loader.want(want, lambda: make(img), done, failed, over, lambda: want in app.copies_due)
+    app.cover_loader.want(want, lambda: _timed(app, make, img), done, failed, over, lambda: want in app.copies_due)
     return None
 
 
 def art_variant(app, rid, img, key, make, later=False):
     """cover_variant for any image of app.art's store (img: what it returned for rid, None while
     it loads): the copies stay under rid, so they leave memory with it. later: one as large as a
-    hero takes tens of milliseconds on a small box, so it's made in the background, None till then."""
+    hero takes tens of milliseconds on a small box, so it's made in the background there, None till
+    then; where one takes less than QUICK it's drawn at once."""
     if not img:
         return None
     ent = app.scaled_covers.pop(rid, None)        # re-inserted last: the most recently drawn
@@ -77,9 +91,9 @@ def art_variant(app, rid, img, key, make, later=False):
     if not later:
         app.tile_sizes[(_group(rid), key)] = make, time.monotonic()
     if out is None:
-        if later and app.live:
+        if later and app.live and app.copy_took > QUICK:
             return _made_later(app, rid, img, key, make, ent)
-        out = make(img)
+        out = _timed(app, make, img) if later else make(img)
         out = ent[1][key] = out if out is img else solid(out)
         _trim(app, rid)
     return out

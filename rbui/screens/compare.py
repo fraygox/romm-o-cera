@@ -153,7 +153,7 @@ class CompareScreen(ListScreen):
         self._need = None
         self._added = {}                    # path -> mtime, for the selected rows only
         self._watch = []                    # rows to compare again once downloaded (see watch_for)
-        self._polls = 0
+        self._poll_at = 0.0          # when the downloads are looked at next (time.monotonic)
         self.sel = self.scroll = 0
         self.start()
 
@@ -308,7 +308,7 @@ class CompareScreen(ListScreen):
         app.toast(_("Asking RomM for %s…") % display_name(it))
         app.bg(lambda: asked([x["rom"]["id"] for x in want]), got, lambda e: app.toast(str(e), theme.RED))
 
-    WATCH_EVERY = 30                        # frames between looks at the downloads
+    WATCH_EVERY = 0.5                       # seconds between looks at the downloads
     START_WITHIN = 120                      # seconds a download has to start once its dialog is gone
 
     def watch_for(self, it, want, modal):
@@ -332,13 +332,12 @@ class CompareScreen(ListScreen):
         """Compare a row again once the downloads "Get the newer one" started are done (or gone from
         the list after they started). A watch ends when a download fails or is stopped, or when none
         was seen to start within START_WITHIN seconds of the dialogs closing (the row is compared
-        again once then). Looks every WATCH_EVERY frames."""
-        if not self._watch:
+        again once then). Looks every WATCH_EVERY seconds."""
+        now = time.monotonic()
+        if not self._watch or now < self._poll_at:
             return
-        self._polls += 1
-        if self._polls % self.WATCH_EVERY:
-            return
-        app, d, J, now = self.app, self.app.downloader, rommlib.Job, time.monotonic()
+        self._poll_at = now + self.WATCH_EVERY
+        app, d, J = self.app, self.app.downloader, rommlib.Job
         for w in list(self._watch):
             if app.modal is not None:
                 continue                                       # still asking (or another dialog is up)
