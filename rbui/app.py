@@ -207,6 +207,7 @@ class App:
         self.listener = None          # (conn_gen, rommlib.Push): the listener for games sent from RomM, when that's on
         self.play_busy = False        # a look at what was played here (play_sync_now) is under way
         self.backup_unscoped = False  # RomM doesn't let this token write saves (Back up my saves to RomM)
+        self.backups = 0              # goes up as saves are sent: a game's page looks again
         self.scope_said = None        # the conn_gen a token that may not send saves or screenshots was last told of in
         self.shots_unscoped = False   # RomM doesn't let this token send screenshots (Send my screenshots to RomM)
         self.play_unscoped = False    # RomM doesn't let this token write game data: Settings says to pair again
@@ -1073,17 +1074,21 @@ class App:
         for a token RomM won't take saves from, said once, and what everything (asked for) did."""
         if self.headless:
             return
-        cfg, api, gen = dict(self.cfg), self.api, self.conn_gen
+        cfg, api, gen, at = dict(self.cfg), self.api, self.conn_gen, time.time()
 
         def look():
             what, n = rommlib.backup_round(cfg, api, self.library, everything)
             tell = what == "unscoped" and rommlib.backup_tell(rommlib.config_value(cfg, "token"))
-            return what, n, tell, rommlib.backup_waiting(self.library) if everything and what == "ok" else 0
+            return what, n, tell, rommlib.backup_waiting(self.library) if everything and what == "ok" else 0, \
+                rommlib.backup_sent_since(at) if n else ()
 
         def done(res):
-            what, n, tell, left = res
+            what, n, tell, left, games = res
             if gen != self.conn_gen:
                 return
+            for rid in games:                    # (its page says how many saves RomM holds, and when: asked again)
+                self.details.pop(rid, None)
+            self.backups += bool(games)
             if what not in ("playing", "busy"):
                 self.backup_unscoped = what == "unscoped"
             if (tell and self.scope_said != gen) or (everything and what == "unscoped"):

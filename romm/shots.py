@@ -8,9 +8,12 @@ A game played more than once between two looks has no such times, and a screensh
 the box, as one of ES's menus or of a game the app didn't download does: never a guess.
 
 Only screenshots taken since the setting was first seen on, only the files in SHOTS_DIR itself, and
-only read. RomM stores one under its file name, private to the player: sent twice it is still one."""
+only read. RomM stores one under its file name, private to the player, and writes over one of the same
+name without a word: shot_name() gives each picture a name of its own, the same at every try."""
+import hashlib
 import json
 import os
+import re
 import stat
 import time
 
@@ -20,6 +23,9 @@ SHOTS_DIR = os.path.join(_core.USERDATA, "screenshots")
 SHOT_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 SHOT_MAX = 64 << 20                # a bigger file isn't a screenshot
 SHOTS_AGAIN = 3600                 # s before one RomM failed on, or a token it refused, is tried again
+# Batocera's own (its screenshot button; "all": every display). Anything else in the folder is an emulator's
+# (RetroArch's "<game>-261222-050203", an achievement's, a plain number, which comes again on another box)
+SHOT_NAMED = re.compile(r"screenshot(-all)?-\d{4}\.\d\d\.\d\d-\d\dh\d\d\.\d\d")
 SHOT_TRIES = 12                    # uploads of one that failed before it's left on the box
 
 
@@ -32,7 +38,7 @@ def shots_lock_path():
 
 
 def shots_state_load():
-    """{"since": screenshots from before this are left alone (None: no look yet), "unscoped": the token
+    """{"id": made anew when the setting goes on (shots_kept), "since": screenshots from before this are left alone (None: no look yet), "unscoped": the token
     (play_token_key) RomM takes no screenshots from, "told": the one the player was told that of,
     "refused": [a token RomM didn't take (401), until when it isn't tried], "games": {rom id:
     {"playcount", "gametime", "when": its download's, "upto": the end of its last play}} as last seen,
@@ -48,7 +54,7 @@ def shots_state_load():
 
     def word(k):
         return got[k] if isinstance(got.get(k), str) else None
-    return {"since": since if isinstance(since, (int, float)) else None,
+    return {"id": word("id"), "since": since if isinstance(since, (int, float)) else None,
             "unscoped": word("unscoped"), "told": word("told"),
             "refused": refused if isinstance(refused, list) and len(refused) == 2 and isinstance(refused[1], (int, float)) else None,
             "games": {k: dict({n: _plays._play_num(v.get(n)) for n in ("playcount", "gametime", "upto")}, when=str(v.get("when") or ""))
@@ -61,6 +67,11 @@ def shots_state_load():
 def shots_state_save(state):
     os.makedirs(_core.DATA_DIR, exist_ok=True)
     _core.atomic_write_json(shots_state_path(), state)
+
+
+def _shots_kept(state):
+    """The state on disk is still this look's: not forgotten since (the setting off, and maybe on again)."""
+    return shots_state_load()["id"] == state["id"]
 
 
 def shots_forget():
@@ -96,6 +107,22 @@ def _shot_sig(name):
     except OSError:
         return None
     return [st.st_size, st.st_mtime_ns] if stat.S_ISREG(st.st_mode) and 0 < st.st_size <= SHOT_MAX else None
+
+
+def shot_name(name, sig, f):
+    """What a screenshot (f: it, open) is called in RomM: Batocera's own name, or for a file named any other
+    way the same made from when it was taken, then what the picture itself comes to. So another picture never
+    has the name (of another box, an emulator that counts, one the player uploaded), and one sent again after
+    a lost answer is the same screenshot still, which a random name wouldn't be."""
+    stem, ext = os.path.splitext(name)
+    if not SHOT_NAMED.fullmatch(stem):
+        stem = time.strftime("screenshot-%Y.%m.%d-%Hh%M.%S", time.localtime(sig[1] / 1e9))
+    digest = hashlib.sha256()
+    f.seek(0)
+    for part in iter(lambda: f.read(1 << 20), b""):
+        digest.update(part)
+    f.seek(0)
+    return "%s-%s%s" % (stem, digest.hexdigest()[:16], ext.lower())
 
 
 def _shots_since(since):
@@ -181,6 +208,7 @@ def shots_round(cfg, api, library, now=None):
         state = shots_state_load()
         if state["since"] is None:
             state["since"] = now
+        state["id"] = state["id"] or os.urandom(8).hex()
         _shots_match(state, library)
         try:
             shots_state_save(state)
@@ -191,6 +219,8 @@ def shots_round(cfg, api, library, now=None):
         if not _config.config_value(_config.load_config(), "send_screenshots"):
             shots_forget()                   # switched off while this look was under way
             return "off", sent
+        if not _shots_kept(state):
+            return "off", sent               # off and on again meanwhile: what this look knew is from before
         try:
             shots_state_save(state)
         except OSError as e:                 # (they're sent once more: RomM still has each once)
@@ -224,6 +254,8 @@ def _shots_send(state, api, key, now):
             continue
         if not _config.config_value(_config.load_config(), "send_screenshots"):
             return "off", sent               # switched off meanwhile
+        if _es.es_running_game() != "":
+            return "playing", sent
         if _shot_sig(name) != w["sig"]:      # deleted, or another picture by now
             state["waiting"].remove(w)
             continue
@@ -234,8 +266,11 @@ def _shots_send(state, api, key, now):
                 state["waiting"].remove(w)
                 continue
             with open(os.path.join(SHOTS_DIR, name), "rb") as f:
+                called = shot_name(name, w["sig"], f)
+                if _es.es_running_game() != "":          # (asking RomM for the game took a moment)
+                    return "playing", sent
                 sending = True
-                api.screenshot_send(rid, name, f)
+                api.screenshot_send(rid, called, f)
         except OSError as e:
             _core.log("screenshots: %s: %r" % (name, e))
             state["waiting"].remove(w)
@@ -267,6 +302,4 @@ def _shots_send(state, api, key, now):
         state["waiting"].remove(w)
         sent += 1
         _core.log("screenshots: %s sent to RomM" % name)
-        if _es.es_running_game() != "":
-            return "playing", sent
     return ("down" if late else "ok"), sent

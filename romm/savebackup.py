@@ -58,7 +58,7 @@ def backup_state_load():
     def word(k):
         return got[k] if isinstance(got.get(k), str) else None
     return {"box": box if isinstance(box, str) and re.fullmatch(r"[0-9a-f]{6}", box) else os.urandom(3).hex(),
-            "server": word("server"), "unscoped": word("unscoped"), "told": word("told"),
+            "id": word("id"), "server": word("server"), "unscoped": word("unscoped"), "told": word("told"),
             "refused": refused if isinstance(refused, list) and len(refused) == 2 and isinstance(refused[1], (int, float)) else None,
             "looked": got.get("looked") is True,
             "saves": {k: v for k, v in (seen if isinstance(seen, dict) else {}).items() if isinstance(v, dict)}}
@@ -67,6 +67,11 @@ def backup_state_load():
 def backup_state_save(state):
     os.makedirs(_core.DATA_DIR, exist_ok=True)
     _core.atomic_write_json(backup_state_path(), state)
+
+
+def _backup_kept(state):
+    """The state on disk is still this look's: not forgotten since (the setting off, and maybe on again)."""
+    return backup_state_load()["id"] == state["id"]
 
 
 def backup_forget():
@@ -100,6 +105,12 @@ def backed_up(rom_id):
     """When this box last sent RomM this game's save (seconds), or None. Reads a file: off the UI thread."""
     at = [v.get("sent") for v in backup_state_load()["saves"].values() if v.get("rid") == rom_id]
     return max([t for t in at if isinstance(t, (int, float)) and t > 0], default=None)
+
+
+def backup_sent_since(at):
+    """The games whose save was sent from then on. Reads a file: off the UI thread."""
+    return {v.get("rid") for v in backup_state_load()["saves"].values()
+            if isinstance(v.get("sent"), (int, float)) and v["sent"] >= at and v.get("rid") is not None}
 
 
 def _blank_save(system, data):
@@ -241,11 +252,20 @@ def _backup_look(api, library, key, everything, now):
         return "unscoped", 0
     if state["refused"] and state["refused"][0] == key and now < state["refused"][1] and not everything:
         return "down", 0
+    if not state["id"]:                  # a first look: known by it from here on (_backup_kept)
+        state["id"] = os.urandom(8).hex()
+        try:
+            backup_state_save(state)
+        except OSError as e:
+            _core.log("backup: nothing sent: %r" % e)
+            return "down", 0
 
     def end(what):
         if not _config.config_value(_config.load_config(), "backup_saves"):
             backup_forget()              # switched off while this look was under way
             return "off", sent
+        if not _backup_kept(state):
+            return "off", sent           # off and on again meanwhile: what this look knew is from before
         try:
             backup_state_save(state)
         except OSError as e:
@@ -282,7 +302,7 @@ def _backup_look(api, library, key, everything, now):
             slots = _slots_there(api)
             if not slots:
                 return end("down" if slots is None else "old")
-        if not _config.config_value(_config.load_config(), "backup_saves"):
+        if not _config.config_value(_config.load_config(), "backup_saves") or not _backup_kept(state):
             return end("off")            # switched off meanwhile
         try:
             backup_state_save(state)     # a disk too full to note what was sent would have it sent again and again
@@ -295,6 +315,8 @@ def _backup_look(api, library, key, everything, now):
                 _core.log("backup %s: RomM no longer has its game" % name)
                 seen[path] = dict(fresh, no=True)
                 continue
+            if _es.es_running_game() != "":              # (asking RomM for the game took a moment)
+                return end("playing")
             api.save_send(rid, _saves.SAVE_SYSTEMS[system][2][0], "Batocera %s" % state["box"], _backup_name(path), data, md5)
         except _core.RommError as e:
             st = getattr(e, "status", None)

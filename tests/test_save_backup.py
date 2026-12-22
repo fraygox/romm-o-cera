@@ -236,6 +236,53 @@ def test_pairing_again_is_asked_once_for_saves_and_screenshots(b, rb, monkeypatc
     assert len(said) == 1 and "pair again" in said[0] and app.backup_unscoped and app.shots_unscoped
 
 
+def test_off_and_on_again_during_a_look_starts_anew(b, monkeypatch):
+    b.look()
+    b.play(ONE)
+    real = b.api.save_send
+
+    def send(*a):
+        rommlib.backup_forget()                               # off, and on again before the look is done
+        return real(*a)
+    monkeypatch.setattr(b.api, "save_send", send)
+    assert b.look() == ("off", 1) and not rommlib.backup_state_load()["looked"]
+
+
+def test_a_game_started_while_romm_is_asked_holds_the_save_back(b, monkeypatch):
+    b.look()
+    b.play(ONE)
+    real, now = b.api.rom, [""]
+    monkeypatch.setattr(rommlib, "es_running_game", lambda **kw: now[0])
+    monkeypatch.setattr(b.api, "rom", lambda rid: now.__setitem__(0, "Game") or real(rid))
+    assert b.look() == ("playing", 0) and b.sent() == 0
+    now[0] = ""
+    monkeypatch.setattr(b.api, "rom", real)
+    assert b.look() == ("ok", 1)
+
+
+def test_an_answer_without_a_save_doesnt_count(b, monkeypatch):
+    b.look()
+    b.play(ONE)
+    monkeypatch.setattr(b.api, "send", lambda *a, **k: {})
+    assert b.look()[1] == 0 and not rommlib.backed_up(b.cart["id"])
+
+
+def test_a_backup_has_the_games_page_look_again(b, rb, monkeypatch):
+    import pygame
+    pygame.init()
+    b.look()
+    rommlib.save_config(dict(b.cfg), force=True)
+    app = rb.App(None, headless=True)
+    app.headless, app.api, app.library = False, b.api, b.lib
+    monkeypatch.setattr(app, "bg", lambda fn, done=None, err=None: done(fn()))
+    app.details.update({b.cart["id"]: {"user_saves": []}, 1: {}})
+    app.backup_now()
+    assert app.backups == 0 and len(app.details) == 2
+    b.play(ONE)
+    app.backup_now()
+    assert app.backups == 1 and list(app.details) == [1]
+
+
 def test_a_full_disk_sends_nothing(b, monkeypatch):
     b.look()
     b.play(ONE)

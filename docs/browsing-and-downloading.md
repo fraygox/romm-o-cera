@@ -933,6 +933,11 @@ you share it in RomM.
 - Batocera names a screenshot by its time, not its game, so the app compares
   that time with when EmulationStation says each game was played. One taken
   in a menu, or in a game the app didn't download, isn't sent.
+- In RomM each is named by when it was taken and a code made from the picture
+  (`screenshot-2026.12.22-05h02.03-57cda64cead0869c.png`), whatever the box or
+  the emulator called it. RomM writes over a screenshot of the same name, so
+  this keeps one box's pictures, or an emulator's that just counts them, from
+  replacing others.
 - When a game was played more than once since the app last looked, the times
   of each play aren't known, and its screenshots from then stay on the box.
   With **Receive games with the app closed** on, the box looks a few minutes

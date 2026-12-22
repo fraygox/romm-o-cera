@@ -782,13 +782,13 @@ class Api:
         RommError .status 403: the token may not (assets.write)."""
         got = self.send("POST", "/api/saves", timeout=60, files={"saveFile": (name, data, "application/octet-stream")},
                         params={"rom_id": rom_id, "emulator": emulator, "core": emulator, "slot": slot})
-        if not isinstance(got, dict) or got.get("content_hash") not in (None, md5):
+        if not isinstance(got, dict) or not got.get("id") or got.get("content_hash") not in (None, md5):
             raise _core.RommError(_i18n.trv(NOT_ROMM))       # not what was sent: not taken as backed up
         return got
 
     def screenshot_send(self, rom_id, name, f):
         """Add a screenshot (an open file) to the player's own of a game; one of the same name is
-        written over. RommError .status 403: the token may not (assets.write)."""
+        written over (shots.shot_name: never another picture's). RommError .status 403: the token may not (assets.write)."""
         got = self.send("POST", "/api/screenshots", timeout=120, params={"rom_id": rom_id},
                         files={"screenshotFile": (name, f, "application/octet-stream")})
         if not isinstance(got, dict) or not got.get("id"):

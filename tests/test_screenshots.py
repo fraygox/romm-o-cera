@@ -1,4 +1,5 @@
 """Screenshots taken on the box go to the game they show in RomM (romm/shots.py)."""
+import hashlib
 import os
 import time
 
@@ -24,18 +25,21 @@ def b(box, monkeypatch, tmp_path):  # noqa: F811
     folder.mkdir()
     monkeypatch.setattr(rommlib, "SHOTS_DIR", str(folder))
     monkeypatch.setattr(rommlib, "es_running_game", lambda **kw: "")
-    box.folder = folder
+    box.folder, box.called = folder, {}           # called: the name a picture has in RomM -> its name here
 
-    def shot(at, name=None, data=b"\x89PNG picture"):
-        p = folder / (name or "screenshot-%d.png" % at)
+    def shot(at, name=None, data=None):
+        taken = time.strftime("screenshot-%Y.%m.%d-%Hh%M.%S", time.localtime(at))
+        p = folder / (name or taken + ".png")
+        data = b"\x89PNG " + p.name.encode() if data is None else data
         p.write_bytes(data)
         os.utime(p, (at, at))
+        box.called["%s-%s%s" % (taken, hashlib.sha256(data).hexdigest()[:16], p.suffix.lower())] = p.name
         return p.name
     box.shot = shot
     earlier = box.play
     box.play = lambda i, start, end: earlier(i, end - start, time.strftime("%Y%m%dT%H%M%S", time.localtime(end)))
     box.look = lambda cfg=None, now=NOW: rommlib.shots_round(cfg or box.cfg, box.api, box.lib, now=now)
-    box.held = lambda: [(s["rom_id"], s["file_name"]) for s in mock(box.url)]
+    box.held = lambda: [(s["rom_id"], box.called.get(s["file_name"], s["file_name"])) for s in mock(box.url)]
     return box
 
 
@@ -222,8 +226,8 @@ def test_one_that_always_fails_doesnt_hold_up_the_others(b, monkeypatch):
     real, tried = b.api.screenshot_send, []
 
     def send(rid, name, f):
-        tried.append(name)
-        if name == "a.png":
+        tried.append(b.called[name])
+        if b.called[name] == "a.png":
             raise rommlib.RommError("connection reset")
         return real(rid, name, f)
     monkeypatch.setattr(b.api, "screenshot_send", send)
@@ -272,3 +276,74 @@ def test_the_helper_sends_them_after_plays_and_saves(b, monkeypatch):
         monkeypatch.setattr(rommlib, name, lambda *a, n=name: seen.append(n) or ("ok", 0))
     rb_watch.Plays(threaded=False).maybe(b.cfg)
     assert seen == ["play_sync_round", "backup_round", "shots_round"]
+
+
+def test_what_a_picture_is_called_in_romm(b):
+    """Batocera's own name is kept, any other becomes the time it was taken; then what the picture comes to."""
+    at = time.mktime((2026, 12, 22, 5, 2, 3, 0, 0, -1))
+
+    def called(name, data=b"one"):
+        p = b.folder / name
+        p.write_bytes(data)
+        with open(p, "rb") as f:
+            got = rommlib.shot_name(name, [len(data), int(at * 1e9)], f)
+            assert f.read() == data                               # still to be sent whole
+        return got
+    one = hashlib.sha256(b"one").hexdigest()[:16]
+    taken = "screenshot-2026.12.22-05h02.03-%s" % one
+    assert called("screenshot-2026.12.22-05h02.03.png") == taken + ".png"
+    assert called("screenshot-all-2026.12.22-05h02.03.png") == "screenshot-all-2026.12.22-05h02.03-%s.png" % one
+    for other in ("Lorem Quest (World)-261222-050203.png", "Lorem Quest - Beat it (1234).png", "0001.png", "Gäme: (1) [!].PNG",
+                  "screenshot-2026.12.22-05h02.03 (copy).png", "x" * 240 + ".png"):
+        assert called(other) == taken + ".png", other
+    assert called("0001.jpg") == taken + ".jpg"
+    assert called("0001.png", b"two") != called("0001.png", b"one")
+
+
+def test_two_pictures_of_one_name_are_two_in_romm_and_one_sent_twice_is_one(b, monkeypatch):
+    b.look()
+    b.play(0, NOW + 100, NOW + 200)
+    b.shot(NOW + 150, "0001.png", b"one box")
+    real = b.api.screenshot_send
+
+    def lost(*a):
+        real(*a)
+        raise rommlib.RommError("connection reset")               # RomM has it, its answer was lost
+    monkeypatch.setattr(b.api, "screenshot_send", lost)
+    assert b.look() == ("down", 0)
+    monkeypatch.setattr(b.api, "screenshot_send", real)
+    assert b.look() == ("ok", 1) and len(mock(b.url)) == 1
+    b.play(0, NOW + 300, NOW + 400)
+    os.remove(b.folder / "0001.png")
+    b.shot(NOW + 350, "0001.png", b"the next one")                # an emulator that counts from 1 again
+    assert b.look() == ("ok", 1) and len({x["file_name"] for x in mock(b.url)}) == 2
+
+
+def test_a_game_started_while_romm_is_asked_holds_it_back(b, monkeypatch):
+    b.look()
+    b.play(0, NOW + 100, NOW + 200)
+    b.shot(NOW + 150)
+    real, now = b.api.rom, [""]
+    monkeypatch.setattr(rommlib, "es_running_game", lambda **kw: now[0])
+    monkeypatch.setattr(b.api, "rom", lambda rid: now.__setitem__(0, "Game") or real(rid))
+    assert b.look() == ("playing", 0) and not b.held()
+    monkeypatch.setattr(b.api, "rom", real)
+    now[0] = ""
+    assert b.look() == ("ok", 1)
+
+
+def test_off_and_on_again_during_a_look_starts_anew(b, monkeypatch):
+    b.look()
+    b.play(0, NOW + 100, NOW + 200)
+    b.shot(NOW + 150)
+    real = b.api.screenshot_send
+
+    def send(*a):
+        rommlib.shots_forget()                                    # off, and on again before the look is done
+        return real(*a)
+    monkeypatch.setattr(b.api, "screenshot_send", send)
+    assert b.look() == ("off", 1) and not os.path.exists(rommlib.shots_state_path())
+    monkeypatch.setattr(b.api, "screenshot_send", real)
+    b.play(0, NOW + 300, NOW + 400)
+    b.shot(NOW + 350)
+    assert b.look(now=NOW + 500) == ("ok", 0) and len(b.held()) == 1
