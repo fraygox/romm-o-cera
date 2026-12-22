@@ -1,6 +1,8 @@
 """Music: RomM's soundtracks on shelves you can regroup (JukeboxScreen), one shelf as a wall
 (AlbumWallScreen), search (MusicSearchScreen), and a list of tracks with what's playing beside it
 (TracksScreen). The playing itself is rbui/player.py."""
+import hashlib
+
 import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
@@ -55,7 +57,9 @@ def ost_art(app, rom_id, url):
     """(key, image) of the cover RomM gives for a game's soundtrack, in app.art's store; the image
     is None while it loads or when there's none."""
     key = ("ost", rom_id)
-    return key, app.art(key, lambda: app.api.fetch_asset(url, "ost-%s" % rom_id), cover_fit)
+    # (named by the server and the path too, as Api.fetch_cover names a cover)
+    tag = hashlib.sha1((app.api.base + str(url)).encode("utf-8", "replace")).hexdigest()[:12]
+    return key, app.art(key, lambda: app.api.fetch_asset(url, "ost-%s-%s" % (rom_id, tag)), cover_fit)
 
 
 def album_art(c, app, rom_id, url, rect, name="", fit=True, left=False):

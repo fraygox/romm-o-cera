@@ -672,7 +672,7 @@ class Api:
         paths = _mine.screenshot_paths(rom)
         if not 0 <= i < len(paths):
             return None
-        tag = hashlib.sha1(paths[i].encode("utf-8", "replace")).hexdigest()[:12]   # a new shot: a new file
+        tag = hashlib.sha1((self.base + paths[i]).encode("utf-8", "replace")).hexdigest()[:12]   # (as a cover's)
         return self.fetch_asset(paths[i], "%d-shot-%s" % (rom["id"], tag))
 
     def fetch_collection_cover(self, coll, i):
@@ -681,7 +681,7 @@ class Api:
         paths = _mine.collection_cover_paths(coll)
         if not 0 <= i < len(paths):
             return None
-        return self.fetch_asset(paths[i], "coll-%s" % hashlib.sha1(paths[i].encode("utf-8", "replace")).hexdigest()[:16])
+        return self.fetch_asset(paths[i], "coll-%s" % hashlib.sha1((self.base + paths[i]).encode("utf-8", "replace")).hexdigest()[:16])
 
     # ---- the jukebox (RomM 5.3+): soundtrack tracks, their facets, favourites and playlists
     def music_all(self, what, cancel=None, **filters):
