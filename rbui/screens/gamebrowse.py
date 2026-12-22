@@ -15,6 +15,7 @@ import pygame
 import rommlib
 from rommlib import tr as _, trv as _v, N_
 from rbui import draw, pads, theme
+from rbui.ahead import beside
 from rbui.theme import T, W
 from rbui.draw import measure, rom_title
 from rbui.screens.game import GameScreen
@@ -501,6 +502,14 @@ class GameBrowse(gamesort.Sorted):
                                  note, app=app, on_tap=self.tap_tab,
                                  x1=max(M + 200, right))
 
+    def look_ahead(self, rom):
+        """The artwork a next press shows is fetched once the focus rests (rbui/ahead.py)."""
+        app, rows, vis = self.app, self.listed(), self.visible()
+        per = gg.PER if self.look == "covers" else 1
+        end = rows[min(len(rows) - 1, vis[-1] + max(2 * per, len(vis)))] if rows and len(vis) else None    # (pages still come in)
+        app.ahead.want((id(self), rom["id"], self.sel, len(rows), vis, end is None),
+                       lambda: app.art_ahead(beside(rows, self.sel, vis, per, True)))
+
     def draw_strip(self, c, hero, rom):
         """The Compact look's hero: the focused game's title and its state line (or the list's name
         and how much of it is here), its art at the right; the rest is on its page."""
@@ -508,6 +517,7 @@ class GameBrowse(gamesort.Sorted):
         score = None
         if rom is not None:
             game_art(c, app, rom, hero, None, 0)
+            self.look_ahead(rom)
             title, state, score = rom_title(rom), self.game_state(rom), game_score(app, rom)
         else:
             ht = self.here_total()
@@ -538,6 +548,7 @@ class GameBrowse(gamesort.Sorted):
         shots = len(paths) if known else None
         shown = self.__dict__.get("_shown_shot", {}).get(rom["id"], 0)
         game_art(c, app, rom, hero, shots, shown)
+        self.look_ahead(rom)
         shot_strip(c, app, rom, shots or 0, shown, hero, on_tap=lambda i: self.tap_shot(rom, i))
         lead = game_lead(rec, None, self.game_why(rom))
         if lead is None:

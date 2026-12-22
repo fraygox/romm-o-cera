@@ -15,6 +15,7 @@ from rbui.draw import (as_rgba, button_glyph, circle, COVER_DECODES, COVER_ENTRI
                        glyph_width, hline, marquee, measure, play_mark, rich_width, rom_title, rrect, shot_fit, surface_bytes, text)
 from rbui.pads import FACE, style_from_names, theme_for, TOKEN_ACTION, TOKEN_BACK
 from rbui.sfx import Sfx, SOUND_FOR
+from rbui.ahead import Ahead
 from rbui.aside import Asides
 from rbui.convs import Conversions
 from rbui.look import Looker
@@ -252,6 +253,7 @@ class App:
         self.cover_retry = {}        # rom_id -> (monotonic time to ask again, failures): RomM was busy
         self.cover_loader = CoverLoader(self)
         self.painter = CoverLoader(self, workers=1)      # makes the big copies (tiles.art_variant)
+        self.ahead = Ahead(self)     # fetches the artwork of the games next to the focus (rbui/ahead.py)
         self.frame = None            # while a frame is drawn: what it has worked out already (once, look)
         self.live = False            # the main loop runs for a player: what's drawn from the disk is remembered (look)
         self.looker = Looker()
@@ -629,6 +631,17 @@ class App:
         own key: the Surface, or None while it loads (or when there's none: art_missing)."""
         return self.art(("shot", rom["id"], i), lambda: self.api.fetch_screenshot(rom, i), shot_fit)
 
+    def art_ahead(self, roms):
+        """[(key, fetch)] for Ahead: roms [(rom, big)]: big, the picture a hero draws of it (its first
+        screenshot, else its cover), else its cover."""
+        api, large, out = self.api, theme.K > 1.5, {}
+        for rom, big in roms:
+            if big and rommlib.screenshot_paths(rom):
+                out.setdefault(("shot", rom["id"], 0), lambda rom=rom: api.fetch_screenshot(rom, 0))
+            elif rom.get("path_cover_small") or rom.get("path_cover_large"):
+                out.setdefault(rom["id"], lambda rom=rom: api.fetch_cover(rom, large=large))
+        return list(out.items())
+
     def collection_cover(self, coll, i):
         """The i-th cover of a collection's record (Api.fetch_collection_cover) in the covers'
         store, under ("coll", param, id, i): the Surface, or None while it loads (or none)."""
@@ -664,6 +677,7 @@ class App:
             return self.cover_req.get(rid) is req
 
         def load():
+            self.ahead.join(rid)
             for _try in (1, 2):
                 path = fetch()
                 if not path:
@@ -750,6 +764,7 @@ class App:
         self.cover_retry.clear()
         self.scaled_covers.clear()
         self.art_shown = None
+        self.ahead.forget()
 
     def log_pads(self):
         """What controllers are connected and how they're read, for a report about buttons."""

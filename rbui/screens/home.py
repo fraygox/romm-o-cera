@@ -21,6 +21,7 @@ from rbui.screens.settings import SettingsScreen
 from rbui.screens.box import OnThisBoxScreen
 from rbui.screens.box_data import box_game_count
 from rbui.screens.music import plural_tracks
+from rbui.ahead import beside
 from rbui.widgets import gamesort
 from rbui.widgets.hero import game_verb, time_ago
 from rbui.widgets.spotlight import (a_verb, card_keeps_kind, hero_frame, shelf_message, art_rect, card_rects, collection_art, door_card, fact_table, game_art,
@@ -793,12 +794,23 @@ class HomeScreen(Screen):
         tabs = [(k, _v(label), "") for k, label in self.TABS]
         self.tab_rects = tab_row(c, self.f, ty, tabs, tab, self.tab_note(tab), app=self.app, on_tap=self.tap_tab)
         self.draw_shelf(c, tab, sy, kind is not None and key != "rail")
+        if kind == "game" and key == tab:
+            self.look_ahead(tab, it)
         counts = self.place_counts()
         places = [(_v(label), counts.get(k, "")) for k, label, _about in self.RAIL]
         self.rail_rects = even_places_row(c, self.f, places, py, focus=self.rail_i if key == "rail" else None,
                                           app=self.app, on_tap=self.tap_rail)
         if key != "rail" and self.rail_rects:     # Down reaches the places: a small cue beside them while it's up
             draw.chevron(c, theme.DIM, (M // 2, self.rail_rects[0].centery), "down", span=12, depth=6)
+
+    def look_ahead(self, tab, rom):
+        """The big pictures of the games next to the focus are fetched once it rests (rbui/ahead.py)."""
+        app, slots, sel = self.app, self.slots(tab)[0], self.cols.get(tab, 0)
+
+        def games():
+            got = [self.slot_item(tab, s) for s in slots]
+            return app.art_ahead(beside([w[0] if k == "game" else None for k, w in got], sel, ()))
+        app.ahead.want((id(self), tab, sel, len(slots), rom["id"]), games)
 
     def draw_shelf(self, c, tab, y, focused):
         app = self.app

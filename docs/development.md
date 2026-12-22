@@ -595,6 +595,15 @@ The rules (`tests/test_ui_package.py` checks them):
 - A button's action never waits for a write: `app.save_config()` and the queue
   (`Downloader.save_aside`) are written by threads of their own. This process reads the
   new settings at once; `rommlib.config_settle()` before starting a helper process.
+  Any other small write goes through `app.aside(fn, done, err)` (`rbui/aside.py`): one
+  after another in the order asked, each on disk before the app closes. A background look
+  at what such a write changed calls `app.asides.settle()` first.
+- What the conversion worker publishes is read by `app.convs` (`rbui/convs.py`), once a
+  second and only what changed: a screen draws `app.convs.now()` and calls
+  `app.convs.again()` when it changed the queue.
+- `app.ahead` (`rbui/ahead.py`) fetches the artwork a next press shows into the cover
+  cache: one at a time, once the focus rests, and only while nothing on screen waits for
+  a picture. A screen says what's next to its focus with `app.ahead.want(sig, make)`.
 - What moves by itself says so with `draw.moving()` (`scroll_text` and `marquee` do): the
   main loop (`App.Rest`) draws a screen that doesn't 8 times a second. Nothing counts
   frames: use the clock.
