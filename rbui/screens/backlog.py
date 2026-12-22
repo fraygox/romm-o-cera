@@ -174,7 +174,8 @@ class MyListScreen(GameBrowse, ListScreen):
         if got and got[0] == key:
             return got[1]
         app = self.app
-        ids = {r["id"] for r in self.items if app.system_for(r) and app.library.is_installed(r, app.system_for(r))}
+        test = app.here_now()
+        ids = {r["id"] for r in self.items if app.system_for(r) and test(r, app.system_for(r))}
         self.__dict__["_here"] = (key, ids)
         return ids
 

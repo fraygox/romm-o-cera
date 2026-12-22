@@ -1186,7 +1186,7 @@ class Library:
     def __init__(self):
         self.lock = threading.RLock()
         self.installed = {}
-        self._stems = {}         # system -> (its folder's signature, recheck at or None, names)
+        self._stems = {}         # system -> (its folder's signature, recheck at or None, game names and stems, all names)
         self._sig = None         # installed.json's signature when last read
         self._bad = None         # ... when last found unreadable: not read again until it changes
         self._bak_sig = False    # installed.json.bak's when read in installed.json's place (False: never)
@@ -1248,6 +1248,16 @@ class Library:
         with self.lock:
             self._reload()
             return dict(self.installed)
+
+    def glimpse(self):
+        """snapshot() for a screen's counts: never waits while a record is being written (to a slow
+        card: with the lock held); what's in memory then."""
+        if self.lock.acquire(blocking=False):
+            try:
+                self._reload()
+            finally:
+                self.lock.release()
+        return dict(self.installed)
 
     def stamp(self):
         """What changes whenever the records do (a download, delete or conversion recorded, by
@@ -1405,11 +1415,12 @@ class Library:
         ent = self._stems.get(system)
         if ent and ent[0] == sig and (ent[1] is None or now < ent[1]):
             return ent[2]
-        stems = set()
+        stems, names = set(), set()
         try:
             with os.scandir(d) as it:
                 for e in it:
                     n = e.name
+                    names.add(n)
                     if is_game_name(n, system) and (not _is_dir(e) or named_game(e.path, system)):
                         stems.add(_core.name_key(_core.stem_of(n)))
                         stems.add(_core.name_key(n))
@@ -1422,7 +1433,7 @@ class Library:
         recheck = None
         if st is not None and 0 <= now - st.st_mtime < self.STEMS_SETTLE:
             recheck = now + self.STEMS_SETTLE
-        self._stems[system] = (sig, recheck, stems)
+        self._stems[system] = (sig, recheck, stems, names)
         return stems
 
     def owned(self, near=None):
@@ -1613,10 +1624,16 @@ class Library:
         with self.lock:
             self._reload()
             installed = self.installed
-        stems = self._scan(system)
+        stems, folder = self._scan(system), os.path.join(_core.ROMS_ROOT, system)
+        names = self._stems[system][3]                 # (all that's in it, just listed: no look at each game's file)
+
+        def there(p):
+            d, n = os.path.split(p)
+            return n in names if d == folder and n else os.path.exists(p)
 
         def here(rom):
-            return _record_live(installed.get(str(rom["id"]))) or _named_in(rom, stems)
+            rec = installed.get(str(rom["id"]))
+            return bool(rec) and any(there(p) for p in rec.get("paths") or []) or _named_in(rom, stems)
         return here
 
     def mark(self, rom, system, paths, group=None, meta=None, files=None):

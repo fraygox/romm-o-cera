@@ -863,6 +863,7 @@ class Downloader:
         self.cfg = cfg
         self.persist = persist
         self.qlock = threading.Lock()
+        self._aside_lock = threading.Lock()     # held while a save asked for by the UI thread is written (save_aside)
         self.cv = threading.Condition()
         self.hold = False             # "Pause all": the worker starts nothing new
         self.rate_limit = 0           # bytes/s, 0 = unlimited (rb_dl.py sets it while a game runs)
@@ -1312,6 +1313,42 @@ class Downloader:
     def save_queue(self):
         if not self.persist or getattr(self, "_deferred", 0):
             return
+        if self._aside is not None and threading.current_thread() is threading.main_thread():
+            self._aside.set()         # (save_aside)
+            return
+        self._save_now()
+
+    _aside = None                     # save_aside: set when the queue is to be saved
+
+    def save_aside(self, on=True):
+        """on: a save the UI thread asks for (a game queued, moved or paused with a button) is written by
+        a thread of its own, within moments, so a slow card never holds up the screen. Off: that one is
+        written, if it's still to be, and from then on each save is on disk when save_queue returns."""
+        if on:
+            if self._aside is None:
+                self._aside = threading.Event()
+                threading.Thread(target=self._save_asides, args=(self._aside,), name="save-queue", daemon=True).start()
+            return
+        ev = self._aside
+        if ev is not None:
+            self._aside = None
+            with self._aside_lock:            # (one under way ends first: nothing writes the queue behind the caller)
+                due = ev.is_set()
+                ev.stopped = True
+            ev.set()                          # its thread ends
+            if due:
+                self._save_now()
+
+    def _save_asides(self, ev):
+        while True:
+            ev.wait()
+            with self._aside_lock:
+                if getattr(ev, "stopped", False):
+                    return
+                ev.clear()                    # (before the save: what's changed during it is saved again)
+                self._save_now()
+
+    def _save_now(self):
         try:
             self._save_queue()        # (which notes that it went through, under its lock)
         except OSError as e:          # e.g. disk full: never take the worker down
@@ -1327,9 +1364,13 @@ class Downloader:
             return True               # (nothing of this queue is kept: there's none to fall behind)
         if getattr(self, "_deferred", 0):
             return False              # (saved when one_save ends)
-        if self.unsaved:
-            self.save_queue()
-        return not self.unsaved
+        ev = self._aside
+        with self._aside_lock:                # (one being written for the UI thread: wait for how it went)
+            if self.unsaved or (ev is not None and ev.is_set()):
+                if ev is not None:
+                    ev.clear()
+                self._save_now()
+            return not self.unsaved
 
     def _save_queue(self):
         """Write the queue as it stands, and note whether that went through (unsaved), both under the one
@@ -1430,6 +1471,7 @@ class Downloader:
         """Leave the saved queue as one whole file with no log beside it, as releases before the
         log read it (one gone back to after an update reads only download-queue.json): when this
         process is done with the queue (close, an update, exit; a save after it is folded at exit)."""
+        self.save_aside(False)
         last = getattr(self, "_disk", None)
         if not self.persist or last is None or last.get("path") != _core.QUEUE_PATH or not last["log"]:
             return

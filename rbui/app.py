@@ -709,16 +709,26 @@ class App:
         if theme.set_text_size(rommlib.text_size(self.cfg)):
             self.fonts.remake()
 
-    def apply_config(self, reconnect=False):
-        """Called by Settings after a change: persist, re-wire live objects."""
-        try:
-            rommlib.save_config(self.cfg)
-        except rommlib.ConfigUnreadable:
-            self.toast(_("config.json can't be read: this change is not saved (Settings, Reset settings)"), theme.AMBER)
-        except OSError as e:                     # a full disk: the file stays as it was
-            rommlib.log("config: not saved: %r" % e)
+    def save_config(self):
+        """Keep the settings as they are now in config.json: written in the background while the app is
+        used (rommlib.save_config_aside), said when it can't be."""
+        def failed(e):
+            if isinstance(e, rommlib.ConfigUnreadable):
+                self.toast(_("config.json can't be read: this change is not saved (Settings, Reset settings)"), theme.AMBER)
+                return
+            rommlib.log("config: not saved: %r" % e)     # a full disk: the file stays as it was
             self.toast(_("Settings couldn't be saved (%s): this change lasts until the app closes")
                        % (_("the disk is full") if getattr(e, "errno", None) == 28 else e.strerror or e), theme.AMBER)
+        if self.live:
+            return rommlib.save_config_aside(self.cfg, lambda e: self.post(lambda: failed(e)))
+        try:
+            rommlib.save_config(self.cfg)
+        except (rommlib.ConfigUnreadable, OSError) as e:
+            failed(e)
+
+    def apply_config(self, reconnect=False):
+        """Called by Settings after a change: persist, re-wire live objects."""
+        self.save_config()
         self.input.set_swap(self.cfg["swap_ab"])
         self.make_custom_theme()
         apply_theme(self.theme_key())
@@ -986,7 +996,7 @@ class App:
         settled = set(known.values()) - waiting         # the folders every platform of which is known
         out = {str(i) for i in self.onbox.all_ids()}
         try:
-            snap = self.library.snapshot()
+            snap = self.library.glimpse()
         except Exception:                               # noqa: BLE001 — a count, never an error
             snap = {}
         out.update(str(k) for k, rec in snap.items() if not isinstance(rec, dict) or rec.get("system") not in settled)
@@ -1060,7 +1070,7 @@ class App:
         def done(why):
             if why and asked and rommlib.remote_background(cfg):
                 self.toast(_("Receive games with the app closed: %s") % why, theme.AMBER)
-        self.bg(lambda: rommlib.remote_service_sync(cfg, rommlib.APP_DIR), done, lambda e: done(str(e)))
+        self.bg(lambda: (rommlib.config_settle(), rommlib.remote_service_sync(cfg, rommlib.APP_DIR))[1], done, lambda e: done(str(e)))
 
     # ---- what was played on this box, told to RomM (romm/plays.py; Tell RomM what I play)
     def play_sync_now(self):
@@ -1542,6 +1552,17 @@ class App:
         return self.look(("here", system, rom["id"], rom.get("fs_name"), rom.get("fs_name_no_ext")),
                          lambda: lib.is_installed(rom, system), (id(lib), lib.changes), lambda: lib.likely(rom, system))
 
+    def here_now(self):
+        """library.is_installed for many games in a row: here(rom, system), each folder and the app's
+        records looked at once (Library.here_test)."""
+        tests = {}
+
+        def here(rom, system):
+            if system not in tests:
+                tests[system] = self.library.here_test(system)
+            return tests[system](rom)
+        return here
+
     def set_title(self, rom):
         return rommlib.set_title(rom)
 
@@ -1721,6 +1742,7 @@ class App:
             self.spawn_helper("rb_chd.py")
 
     def spawn_helper(self, script):
+        rommlib.config_settle()                   # (it reads config.json as it starts)
         rommlib.spawn_detached(script, "/usr/bin/python3" if os.path.exists("/usr/bin/python3") else None)
 
     # ---- navigation
@@ -1988,6 +2010,8 @@ class App:
             cfg = dict(self.cfg)
             self.bg(lambda: notes_at_start(cfg), self._notes_found, lambda e: None)
         self.live = self.live or scripted is None
+        if self.live:
+            self.downloader.save_aside()
         rest = Rest(on=scripted is None and not self.headless)
         last = time.perf_counter()
         while self.running:
@@ -2345,6 +2369,8 @@ class App:
             self.toast_as("done", _("Ready: %s") % j.label, theme.GREEN)
 
     def on_exit(self):
+        rommlib.config_settle()                   # what was being written in the background is on disk before anything
+        self.downloader.save_aside(False)         # else happens: the helpers started below, a restart
         for s in self.stack:
             try:
                 s.remember()                      # what a screen remembers (a text's place), as Back saves it

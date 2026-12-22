@@ -177,7 +177,7 @@ class GameBrowse(gamesort.Sorted):
         if look not in LOOKS or look == self.look:
             return
         self.app.cfg["game_look"] = look
-        rommlib.save_config(self.app.cfg)
+        self.app.save_config()
         self.scroll = 0
         self.visible()
 

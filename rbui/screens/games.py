@@ -304,7 +304,8 @@ class GameListScreen(GameBrowse, ListScreen):
 
     def count_held(self):
         """A held list's tab counts, against what's on the box now."""
-        here = sum(1 for r in self.static if self.party_ok(r) and self.installed(r))
+        test, system = self.app.here_now(), self.app.system_for
+        here = sum(1 for r in self.static if self.party_ok(r) and system(r) and test(r, system(r)))
         n = sum(1 for r in self.static if self.party_ok(r))
         self.counts = {"all": n, "here": here, "away": n - here}
         self.counts_sig = self.queue_sig()
@@ -797,7 +798,8 @@ class GameListScreen(GameBrowse, ListScreen):
         e = []
         cur = getattr(self, "menu_rom", None) if game else None
         if self.pills:                              # a whole collection: what isn't here yet, first
-            away = [r for r in self.static if not self.installed(r)]
+            test, system = self.app.here_now(), self.app.system_for
+            away = [r for r in self.static if not (system(r) and test(r, system(r)))]
             e.append((_("Download the rest"), _n("{n:,} game · {size}", "{n:,} games · {size}", len(away)).format(
                 n=len(away), size=human_size(sum(r.get("fs_size_bytes") or 0 for r in away)))
                 if away else _("Every game is on this box already"), self._download_rest if away else None))

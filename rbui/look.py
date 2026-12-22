@@ -36,13 +36,14 @@ class Looker:
                 self.known[key] = [fn(), now, stamp, False]
                 return self.known[key][0]
             got = self.known[key] = [guess, 0.0, stamp, False]
+        known = got[0]
         if not got[3] and (now - got[1] >= (self.KEEP if keep is None else keep) or got[2] != stamp):
             got[1], got[2], got[3] = now, stamp, True
             self.todo.put((got, fn))
             if self.thread is None:
                 self.thread = threading.Thread(target=self._run, name="look", daemon=True)
                 self.thread.start()
-        return got[0]
+        return known
 
     def _run(self):
         while True:
