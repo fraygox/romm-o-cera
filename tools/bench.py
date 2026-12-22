@@ -87,6 +87,7 @@ if args.finish and isinstance(screen, gpu.GpuScreen):
         screen.renderer.present()
     screen.present = finished
 app = App(screen, headless=True)
+app.live = True                     # (what is drawn from the disk is remembered, as for a player)
 app.cfg["max_fps"] = args.limit
 if args.rest:
     app_module.Rest = lambda on, made=app_module.Rest: made()

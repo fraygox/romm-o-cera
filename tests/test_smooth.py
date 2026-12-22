@@ -264,3 +264,50 @@ def test_many_games_are_looked_for_in_one_listing_as_each_would_be(isolated, mon
     lib.mark(roms[4], "psx", [os.path.join(folder, "Dir Game", "In a folder.cue")])
     here = lib.here_test("psx")
     assert [here(r) for r in roms] == [lib.is_installed(r, "psx") for r in roms] == [True, False, True, False, True]
+
+
+# ---- big answers, read a record at a time
+
+class _Answer:
+    def __init__(self, text):
+        self.content = text.encode() if isinstance(text, str) else text
+
+    def json(self):
+        return json.loads(self.content)
+
+
+BIG = [{"id": i, "name": "Lorem é \\u00e9 \" ] } ,", "files": [{"n": 1.5e3}, [], {}], "none": None} for i in range(3000)]
+
+
+@pytest.mark.parametrize("what", [BIG, {"items": BIG, "total": 3000, "char_index": {"A": 0}, "empty": [], "x": "y" * 9, "n": -1.5},
+                                  {"a": 1, "items": BIG}, [[], {}, *BIG], {"text": "z" * 300_000}])
+@pytest.mark.parametrize("kw", [{}, {"indent": 1}, {"separators": (",", ":")}, {"ensure_ascii": False}])
+def test_a_big_answer_reads_as_json_does(what, kw, monkeypatch):
+    api = rommlib._OWNER["Api"]
+    r = _Answer(" " + json.dumps(what, **kw) + "\n")
+    assert len(r.content) >= api.BIG_ANSWER and api.parsed(r) == what == api._by_record(r.content.decode())
+
+
+@pytest.mark.parametrize("bad", ["", "{", "[", "[1,]", "[1 2]", "{\"a\":1,}", "{\"a\" 1}", "{1:2}", "[1] 2", "{\"a\":[1,]}", "{\"a\":[1}",
+                                 "nope", "[1", "{\"a\":1 \"b\":2}", "<html>"])
+def test_a_big_answer_that_isnt_json_is_refused_as_json_does(bad, monkeypatch):
+    api = rommlib._OWNER["Api"]
+    monkeypatch.setattr(api, "BIG_ANSWER", 0)
+    with pytest.raises(ValueError):
+        json.loads(bad)
+    with pytest.raises(ValueError):
+        api.parsed(_Answer(bad))
+
+
+def test_the_collector_and_the_threads_are_set_once_the_app_is_up():
+    import gc
+    import sys
+    from rbui import startup
+    was = sys.getswitchinterval(), gc.get_threshold()
+    try:
+        startup.smooth_frames()
+        assert sys.getswitchinterval() == pytest.approx(startup.SWITCH) and gc.get_freeze_count() > 1000 and gc.isenabled()
+    finally:
+        sys.setswitchinterval(was[0])
+        gc.set_threshold(*was[1])
+        gc.unfreeze()
