@@ -335,7 +335,7 @@ def test_a_game_started_while_romm_is_asked_holds_it_back(b, monkeypatch):
 def test_off_and_on_again_during_a_look_starts_anew(b, monkeypatch):
     b.look()
     b.play(0, NOW + 100, NOW + 200)
-    b.shot(NOW + 150)
+    b.shot(NOW + 150), b.shot(NOW + 160), b.shot(NOW + 170)       # (the ones still waiting stay here)
     real = b.api.screenshot_send
 
     def send(*a):

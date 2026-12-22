@@ -252,8 +252,8 @@ def _shots_send(state, api, key, now):
         if now < (w.get("wait") or 0):
             late = True
             continue
-        if not _config.config_value(_config.load_config(), "send_screenshots"):
-            return "off", sent               # switched off meanwhile
+        if not _config.config_value(_config.load_config(), "send_screenshots") or not _shots_kept(state):
+            return "off", sent               # switched off meanwhile (and maybe on again)
         if _es.es_running_game() != "":
             return "playing", sent
         if _shot_sig(name) != w["sig"]:      # deleted, or another picture by now
