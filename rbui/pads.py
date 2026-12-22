@@ -1,7 +1,7 @@
 """Controller styles: which glyph and label each hint token shows for the pad in hand
 (or the keyboard). PAD_STYLE and INPUT_MODE change at run time: read them through this
 module (pads.INPUT_MODE)."""
-from rommlib import tr as _, trc as _c
+from rommlib import language_gen as _language_gen, tr as _, trc as _c
 from rbui import theme
 from rbui.theme import BTN_COL, light_theme, mix
 
@@ -52,6 +52,7 @@ def __getattr__(name):
 
 def _named(label):
     """A button's or key's label as the player's language calls it (letters and symbols as they are)."""
+    # (the table is made as it's asked for a word new to _FACES, not for every glyph drawn)
     return {"Menu": _c("controller button", "Menu"), "View": _c("controller button", "View"),
             "Options": _c("controller button", "Options"), "Create": _c("controller button", "Create"),
             "Enter": _c("keyboard key", "Enter"), "Esc": _c("keyboard key", "Esc"),
@@ -94,12 +95,22 @@ def theme_for(name, auto, button_style, names):
     return fam + ("_oled" if name.endswith("_oled") else "") if fam else name
 
 
+_FACES = {}      # (token, all that changes how it looks) -> pad_face()
+
+
 def pad_face(token):
     """(kind, text_or_shape, colour) for a hint token in the active style; on a light
     theme the controller's colours a touch deeper, so they hold up on white without going muddy
     (their letter then takes the dark ink: draw.glyph_ink)."""
-    kind, label, col = _pad_face(token)
-    return kind, label, (mix(col, (0, 0, 0), 0.12) if light_theme() and col != theme.DIM else col)
+    key = (token, PAD_STYLE["style"], PAD_STYLE["ok"], PAD_STYLE["back"], INPUT_MODE["kb"], INPUT_MODE.get("text"),
+           theme.DIM, theme.BG, _language_gen())
+    face = _FACES.get(key)
+    if face is None:
+        if len(_FACES) >= 256:
+            _FACES.clear()
+        kind, label, col = _pad_face(token)
+        face = _FACES[key] = kind, label, (mix(col, (0, 0, 0), 0.12) if light_theme() and col != theme.DIM else col)
+    return face
 
 
 def _pad_face(token):

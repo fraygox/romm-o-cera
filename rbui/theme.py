@@ -47,7 +47,7 @@ def T(v):
 
 
 def S(v):
-    return int(round(v * K))
+    return round(v * K)
 
 
 def SR(r):
@@ -57,7 +57,7 @@ def SR(r):
 
 def LR(r):
     """physical rect -> logical rect (what layout code reasons in)"""
-    return pygame.Rect(int(r.x / K), int(r.y / K), int(round(r.width / K)), int(round(r.height / K)))
+    return pygame.Rect(int(r.x / K), int(r.y / K), round(r.width / K), round(r.height / K))
 
 # palette (RomM-ish violet on near-black)
 # Design tokens (2026-10-10 sweep): deep indigo "ink" instead of neutral black
@@ -337,8 +337,21 @@ def mix(a, b, t):
     return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
 
 
+_LUMINANCE = {}       # colour -> its luminance (every glyph and tile asks which ink reads on it)
+
+
 def luminance(c):
     """Relative luminance (WCAG), 0 black .. 1 white."""
+    c = tuple(c[:3])
+    out = _LUMINANCE.get(c)
+    if out is None:
+        if len(_LUMINANCE) >= 1024:       # (Custom's sliders: a new palette each step)
+            _LUMINANCE.clear()
+        out = _LUMINANCE[c] = _luminance(c)
+    return out
+
+
+def _luminance(c):
     def ch(v):
         v /= 255
         return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
@@ -349,9 +362,18 @@ def light_theme():
     return luminance(BG) > 0.5
 
 
+_INKS = {}             # (fill, TEXT, BG) -> ink_on(fill)
+
+
 def ink_on(fill):
     """TEXT or BG, whichever reads better on fill (a letter on an accent tile)."""
-    return TEXT if contrast(TEXT, fill) >= contrast(BG, fill) else BG
+    key = (tuple(fill), TEXT, BG)
+    ink = _INKS.get(key)
+    if ink is None:
+        if len(_INKS) >= 256:
+            _INKS.clear()
+        ink = _INKS[key] = TEXT if contrast(TEXT, fill) >= contrast(BG, fill) else BG
+    return ink
 
 
 def contrast(a, b):
