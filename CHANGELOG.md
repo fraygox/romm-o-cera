@@ -3,6 +3,25 @@
 Every stable release. Nightly builds: the commits on main since the last one.
 Releases up to v0.8.0: [GitHub Releases](https://github.com/fraygox/romm-o-cera/releases).
 
+## v0.23.0 (2026-12-21)
+
+Your saves and screenshots go to RomM, and every list sorts
+
+### What moved
+- **Your saves are backed up to RomM.** After you play a game the app downloaded, its save goes to your RomM as a new version, in a slot of this box's own. Nothing in RomM is replaced, and the save on the box is only read. Settings › Downloads › **Back up my saves to RomM** turns it off.
+- **Your screenshots go to RomM.** A screenshot you take while playing a game the app downloaded lands on that game in RomM, where only you see it unless you share it. Settings › Downloads › **Send my screenshots to RomM** turns it off.
+- **Pair again once for both.** They need a permission a box paired before this version doesn't have. The app says so once: pair again by scanning a code, under Settings › RomM server. Until then nothing is sent, and what waits is sent afterwards.
+- **Every list of games can be sorted by any field RomM sorts by**, both ways: name, platform, release date, rating, time to beat, last played, size, date added or updated, and file name. It is under **X** › View › **Sort by** and **Order**.
+
+### Features
+- **feat:** Save backup covers the systems and emulators **Bring my save from RomM** does (NES, SNES, Game Boy, Game Boy Color, Game Boy Advance, Mega Drive, PlayStation and Nintendo DS, with Batocera's default emulator), so what is backed up can come back to this box or another one. **Back up all saves now** also sends the saves from before this version. It needs RomM 5.1 or newer. Save states aren't sent.
+- **feat:** Screenshots are matched to a game by when it was played, so one taken in a menu, or in a game the app didn't download, stays on the box. With **Receive games with the app closed** on, saves and screenshots are sent a few minutes after you stop playing; otherwise the next time the app opens. Nothing is sent while a game is being played.
+- **feat:** Sorting works in platforms, Recently added, search results, collections, More like this, Recommended for you, and your Backlog, Now Playing and status lists. The rows show what the list is sorted by, such as the year or the time to beat. Games RomM has no value for go last, the letter jump works from Z to A too, and downloading a whole list queues it in the order shown.
+- **feat:** When you take games out of a collection kept on this box, the collection says how many of them are still here, and **X** › **Delete … games that left it** removes them after you confirm. It names each game, keeps the saves, and never offers a game another kept collection still holds. Leave it alone and the games stay.
+
+### Fixes
+- **fix:** Menus stay clear of the button bar at the larger text sizes.
+
 ## v0.22.1 (2026-12-21)
 
 Updates restart the app in place, and a black screen left as the app closes is repaired
