@@ -8,7 +8,6 @@ series, company and game mode, and your RomM lists, in the same screen language.
 collection lists its games against the box (GameListScreen)."""
 import os
 import re
-import time
 
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
@@ -297,7 +296,6 @@ class CollectionScreen(Screen):
         self._tabs = (None, [])         # (what the tabs were made from, the tabs)
         self._rail = {}                 # tab key -> (its items' id, [(index, label)])
         self._major = {}                # tab key -> (its items' id, whether they mix kinds)
-        self._free = (0.0, None)        # (when, free bytes after the queue): asked once a second
         self.rects = {}                 # index -> rect of the cells drawn (taps, tests)
         self.tab_rects = {}
         self.focus_since = (None, 0.0)  # (what has the focus, since when)
@@ -571,10 +569,10 @@ class CollectionScreen(Screen):
         """here, the size of the rest and how many platforms, from a collection's games, each
         checked on the box."""
         app = self.app
-        here = rest = 0
+        here, rest, test = 0, 0, app.here_now()
         for r in st["roms"]:
             system = app.system_for(r)
-            if system and app.library.is_installed(r, system):
+            if system and test(r, system):
                 here += 1
             else:
                 rest += r.get("fs_size_bytes") or 0
@@ -624,11 +622,8 @@ class CollectionScreen(Screen):
         app.bg(lambda: app.api.roms_all(limit=250, cap=GameListScreen.HOLD_MAX, collection=key), done, failed)
 
     def free(self):
-        """Free space once the queue has landed (None unknown), asked at most once a second."""
-        now = time.time()
-        if now - self._free[0] > 1.0:
-            self._free = (now, self.app.free_after_queue())
-        return self._free[1]
+        """Free space once the queue has landed (None unknown)."""
+        return self.app.look("after queue", self.app.free_after_queue, self.app.downloader.board().key)
 
     def look(self):
         v = self.app.cfg.get("collections_look")

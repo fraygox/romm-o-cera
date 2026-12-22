@@ -1,6 +1,7 @@
 """Start-up chores: markers, registering with ES, memory budgets, malloc tuning."""
 import atexit
 import fcntl
+import gc
 import os
 import sys
 import threading
@@ -115,6 +116,20 @@ def tame_malloc():
             time.sleep(30)
             malloc_trim(0)
     threading.Thread(target=trim, daemon=True, name="malloc-trim").start()
+
+
+SWITCH = 0.001                 # s a thread runs on when another wants its turn (Python's own: 5 ms)
+
+
+def smooth_frames():
+    """The thread that draws gets Python back within a millisecond from one that reads a listing or a
+    cover, instead of five, several times a frame. And what's there once the app has started (its
+    modules: tens of thousands of objects, there for good) is left out of the garbage collector's
+    rounds, which stop everything while they last; those come less often, too: next to nothing the app
+    makes needs them. Called once, before the main loop."""
+    sys.setswitchinterval(SWITCH)
+    gc.freeze()
+    gc.set_threshold(5000, 10, 50)
 
 
 # After an update (or going back) the app starts again as the version now in its folder. It does

@@ -383,6 +383,7 @@ HISTORY_KEEP = 50                   # finished downloads Activity still lists af
 
 
 _SAVED_VER = itertools.count(1)
+_LAST_VER = [0]                     # the newest of them: any job of any queue changed since? (Downloader.board)
 _ANY = object()                     # (Downloader.enqueue's seen: a plain ask, whatever the game's downloads are)
 
 
@@ -405,11 +406,13 @@ class Job:
         if k == "message":
             object.__setattr__(self, "unpack_wait", False)
         if k in Job.SAVED:
-            object.__setattr__(self, "saved_ver", next(_SAVED_VER))
+            self.touch()
 
     def touch(self):
-        """Something SAVED was changed in place (the archive listing put in j.rom)."""
-        object.__setattr__(self, "saved_ver", next(_SAVED_VER))
+        """Something SAVED was changed (said here when it was in place: the archive listing put in j.rom)."""
+        ver = next(_SAVED_VER)
+        object.__setattr__(self, "saved_ver", ver)
+        _LAST_VER[0] = ver              # (after the change itself: a board made meanwhile is made again)
 
     def __init__(self, rom, system, group=None):
         self.rom = rom
@@ -812,6 +815,34 @@ class _Jobs(list):
     del _n, _counted
 
 
+class Board:
+    """The queue sorted by what its jobs are doing (Downloader.board): lists in the queue's order."""
+    __slots__ = ("key", "active", "paused", "pending", "finished", "failed", "done", "going")
+
+    def __init__(self, key, jobs):
+        self.key = key
+        self.active, self.paused, self.pending, self.finished, self.failed, self.going = [], [], [], [], [], []
+        self.done = 0                       # (a count: a big run's are thousands)
+        for j in jobs:
+            st = j.state
+            if st == Job.QUEUED:
+                self.active.append(j)
+                self.pending.append(j)
+            elif st == Job.PAUSED:
+                self.paused.append(j)
+                self.pending.append(j)
+            elif st in Job.FINISHED:
+                self.finished.append(j)
+                if st == Job.FAILED:
+                    self.failed.append(j)
+                elif st == Job.DONE:
+                    self.done += 1
+            else:                           # downloading, checked or unpacked right now
+                self.active.append(j)
+                self.pending.append(j)
+                self.going.append(j)
+
+
 class Downloader:
     """One worker thread; downloads are sequential (one at a time saturates a
     typical link). The queue is the ordered list self.jobs: the worker takes
@@ -832,6 +863,7 @@ class Downloader:
         self.cfg = cfg
         self.persist = persist
         self.qlock = threading.Lock()
+        self._aside_lock = threading.Lock()     # held while a save asked for by the UI thread is written (save_aside)
         self.cv = threading.Condition()
         self.hold = False             # "Pause all": the worker starts nothing new
         self.rate_limit = 0           # bytes/s, 0 = unlimited (rb_dl.py sets it while a game runs)
@@ -1281,6 +1313,47 @@ class Downloader:
     def save_queue(self):
         if not self.persist or getattr(self, "_deferred", 0):
             return
+        ev = self._aside
+        if ev is not None and threading.current_thread() is threading.main_thread():
+            ev.set()                  # (save_aside)
+            return
+        self._save_now()
+
+    _aside = None                     # save_aside: set when the queue is to be saved
+
+    def save_aside(self, on=True):
+        """on: a save the UI thread asks for (a game queued, moved or paused with a button) is written by
+        a thread of its own, within moments, so a slow card never holds up the screen. Off: that one is
+        written, if it's still to be, and from then on each save is on disk when save_queue returns."""
+        if on:
+            if self._aside is None:
+                self._aside = threading.Event()
+                threading.Thread(target=self._save_asides, args=(self._aside,), name="save-queue", daemon=True).start()
+            return
+        ev = self._aside
+        if ev is not None:
+            self._aside = None
+            with self._aside_lock:            # (one under way ends first: nothing writes the queue behind the caller)
+                due = ev.is_set()
+                ev.stopped = True
+            ev.set()                          # its thread ends
+            if due:
+                self._save_now()
+
+    def _save_asides(self, ev):
+        while True:
+            ev.wait()
+            with self._aside_lock:
+                if getattr(ev, "stopped", False):
+                    return
+                ev.clear()                    # (before the save: what's changed during it is saved again)
+                try:
+                    self._save_now()
+                except Exception as e:        # noqa: BLE001 — this thread goes on: the next save may go through
+                    self.unsaved = True
+                    _core.log("queue save failed: %r" % e)
+
+    def _save_now(self):
         try:
             self._save_queue()        # (which notes that it went through, under its lock)
         except OSError as e:          # e.g. disk full: never take the worker down
@@ -1296,9 +1369,13 @@ class Downloader:
             return True               # (nothing of this queue is kept: there's none to fall behind)
         if getattr(self, "_deferred", 0):
             return False              # (saved when one_save ends)
-        if self.unsaved:
-            self.save_queue()
-        return not self.unsaved
+        ev = self._aside
+        with self._aside_lock:                # (one being written for the UI thread: wait for how it went)
+            if self.unsaved or (ev is not None and ev.is_set()):
+                if ev is not None:
+                    ev.clear()
+                self._save_now()
+            return not self.unsaved
 
     def _save_queue(self):
         """Write the queue as it stands, and note whether that went through (unsaved), both under the one
@@ -1399,6 +1476,7 @@ class Downloader:
         """Leave the saved queue as one whole file with no log beside it, as releases before the
         log read it (one gone back to after an update reads only download-queue.json): when this
         process is done with the queue (close, an update, exit; a save after it is folded at exit)."""
+        self.save_aside(False)
         last = getattr(self, "_disk", None)
         if not self.persist or last is None or last.get("path") != _core.QUEUE_PATH or not last["log"]:
             return
@@ -1544,7 +1622,7 @@ class Downloader:
         self.save_queue()
 
     def pending_count(self):
-        return sum(1 for j in self.jobs if j.active or j.state == Job.PAUSED)
+        return len(self.board().pending)
 
     def moving_jobs(self):
         """Jobs whose unpacked files are being moved into place right now."""
@@ -1586,8 +1664,18 @@ class Downloader:
             idx = self._idx = (jobs, ver, by_id)
         return idx[2].get(rom_id)
 
+    def board(self):
+        """The queue as a Board, made again only after a job came, went or changed what it's doing:
+        the screens ask several times a frame, and a big queue is thousands of jobs. Read-only."""
+        jobs = self._jobs
+        key = (id(jobs), jobs.ver, _LAST_VER[0])        # (read before the jobs: a change meanwhile makes it stale)
+        got = getattr(self, "_board", None)
+        if got is None or got.key != key:
+            got = self._board = Board(key, list(jobs))
+        return got
+
     def active_count(self):
-        return sum(1 for j in self.jobs if j.active)
+        return len(self.board().active)
 
     # -- worker -------------------------------------------------------------
     def _next(self):

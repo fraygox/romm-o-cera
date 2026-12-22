@@ -584,6 +584,20 @@ The rules (`tests/test_ui_package.py` checks them):
   made anew each frame is sent to the GPU each time. A Surface that was drawn isn't
   changed afterwards. `tools/shots.py --gpu` draws every scene both ways and fails
   on a difference; the suite runs it for one controller style.
+- Drawing never waits for the disk (a slow card, a sleeping drive, a share that's gone).
+  What's drawn from it goes through `app.look(key, fn)` (`rbui/look.py`): while drawing,
+  `fn()`'s last answer, asked for again in the background once it's a second old or its
+  `stamp` changed; anywhere else `fn()` itself, so what a button acts on is always the
+  truth. The key holds all the answer depends on. An answer is read as it's drawn, never
+  kept on the screen. `app.once(key, fn)` is for what's only worked out: once a frame.
+  `app.rom_status`, `app.free_space`, `app.here_now` (many games at once) and
+  `downloader.board()` (the queue sorted by state) are made this way already.
+- A button's action never waits for a write: `app.save_config()` and the queue
+  (`Downloader.save_aside`) are written by threads of their own. This process reads the
+  new settings at once; `rommlib.config_settle()` before starting a helper process.
+- What moves by itself says so with `draw.moving()` (`scroll_text` and `marquee` do): the
+  main loop (`App.Rest`) draws a screen that doesn't 8 times a second. Nothing counts
+  frames: use the clock.
 - Text that may not fit its box is never cut with a line cap: prose goes
   through `scroll_text(c, font, text, rect, colour, key=…)`, which scrolls it
   up by itself when it's taller than `rect` (a pause at the top, a calm glide,

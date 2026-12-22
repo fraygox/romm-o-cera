@@ -1186,11 +1186,14 @@ class Library:
     def __init__(self):
         self.lock = threading.RLock()
         self.installed = {}
-        self._stems = {}         # system -> (its folder's signature, recheck at or None, names)
+        self._stems = {}         # system -> (its folder's signature, recheck at or None, its games' names and stems,
+                                 # {every name in it: is it a folder}, [by_title's answer, once asked for])
+        self._rescans = {}       # system -> how often its folder was said to have changed (rescan)
         self._sig = None         # installed.json's signature when last read
         self._bad = None         # ... when last found unreadable: not read again until it changes
         self._bak_sig = False    # installed.json.bak's when read in installed.json's place (False: never)
         self._fps = None         # {id: _fp(record)} as written, while self.installed is installed.json's (else None)
+        self.changes = 0         # goes up as this process changes the records (what's drawn from them looks again)
         self._reload()
 
     # installed.json is shared with rb_chd.py / rb_dl.py (other processes):
@@ -1247,6 +1250,16 @@ class Library:
         with self.lock:
             self._reload()
             return dict(self.installed)
+
+    def glimpse(self):
+        """snapshot() for a screen's counts: never waits while a record is being written (to a slow
+        card: with the lock held); what's in memory then."""
+        if self.lock.acquire(blocking=False):
+            try:
+                self._reload()
+            finally:
+                self.lock.release()
+        return dict(self.installed)
 
     def stamp(self):
         """What changes whenever the records do (a download, delete or conversion recorded, by
@@ -1321,6 +1334,7 @@ class Library:
                         after[k] = sets[k] = dict(left, paths=[], files={})
                         dels.remove(k)
                 self.installed = after
+                self.changes += 1
                 try:
                     self._save(state, sets, dels)
                 except BaseException:
@@ -1389,9 +1403,14 @@ class Library:
                 return True
 
     def _scan(self, system):
-        """The lowercased names and stems of the game files in roms/<system>, listed
+        """The lowercased names and stems of the game files in roms/<system> (_listing)."""
+        return self._listing(system)[2]
+
+    def _listing(self, system):
+        """What's in roms/<system> (_stems says what this holds): the lowercased names and stems of the game files in roms/<system>, listed
         again whenever the folder changes (a download, a copy over the network, a
-        delete from ES), one stat per call. Call under self.lock."""
+        delete from ES), one stat per call. Not under self.lock: a big folder on a slow card
+        takes a while, and two that list it at once only do it twice."""
         d = os.path.join(_core.ROMS_ROOT, system)
         now = time.time()
         try:
@@ -1401,17 +1420,18 @@ class Library:
             st = sig = None
         ent = self._stems.get(system)
         if ent and ent[0] == sig and (ent[1] is None or now < ent[1]):
-            return ent[2]
-        stems = set()
+            return ent
+        stems, names, titles, whole, asked = set(), {}, [], True, self._rescans.get(system, 0)
         try:
             with os.scandir(d) as it:
                 for e in it:
                     n = e.name
-                    if is_game_name(n, system) and (not _is_dir(e) or named_game(e.path, system)):
+                    names[n] = folder = _is_dir(e)
+                    if is_game_name(n, system) and (not folder or named_game(e.path, system)):
                         stems.add(_core.name_key(_core.stem_of(n)))
                         stems.add(_core.name_key(n))
         except OSError:
-            pass
+            whole = st is None                   # (no such folder; else a card or a share that failed halfway)
         # changed within the last moment: another change in the same timestamp tick
         # wouldn't show in the signature, so list it once more after it settles. A
         # folder dated in the future (a box with no clock battery, before NTP) isn't
@@ -1419,8 +1439,11 @@ class Library:
         recheck = None
         if st is not None and 0 <= now - st.st_mtime < self.STEMS_SETTLE:
             recheck = now + self.STEMS_SETTLE
-        self._stems[system] = (sig, recheck, stems)
-        return stems
+        ent = (sig, recheck, stems, names, titles)
+        if not whole or self._rescans.get(system, 0) != asked:      # (or it changed while it was listed: rescan)
+            ent = (None, 0.0) + ent[2:]          # good for now, and listed again at the next look
+        self._stems[system] = ent
+        return ent
 
     def owned(self, near=None):
         """Every path the app wrote and that's still as it wrote it, normalised: a record's
@@ -1586,10 +1609,17 @@ class Library:
     def is_installed(self, rom, system):
         with self.lock:
             self._reload()
-            if _record_live(self.installed.get(str(rom["id"]))):
-                return True
-            stems = self._scan(system)
-        return _named_in(rom, stems)
+            rec = self.installed.get(str(rom["id"]))
+        return _record_live(rec) or _named_in(rom, self._scan(system))
+
+    def likely(self, rom, system):
+        """is_installed from what's in memory, for a row that comes into view while a list is scrolled:
+        never waits for the lock (a record being written to a slow card holds it) nor lists a folder.
+        None when nothing is known of the folder yet."""
+        ent = self._stems.get(system)
+        if ent is None:
+            return None
+        return _named_in(rom, ent[2]) or _record_live(self.installed.get(str(rom["id"])))
 
     def recorded(self, rom_id):
         """The app's install record of this game has a file that's still there."""
@@ -1597,15 +1627,21 @@ class Library:
             self._reload()
             return _record_live(self.installed.get(str(rom_id)))
 
-    def here_test(self, system):
+    def here_test(self, system, wait=True):
         """is_installed for many games of one system: here(rom) against the box as it is now
-        (installed.json and the folder looked at once, not once a game)."""
-        with self.lock:
-            self._reload()
-            installed, stems = self.installed, self._scan(system)
+        (installed.json and the folder looked at once, not once a game). wait: False for a screen's
+        counts, which don't wait for a record that's being written (glimpse)."""
+        installed = self.snapshot() if wait else self.glimpse()
+        listing, folder = self._listing(system), os.path.join(_core.ROMS_ROOT, system)
+        stems, names = listing[2], listing[3]          # (all that's in it, just listed: no look at each game's file but the missing)
+
+        def there(p):
+            d, n = os.path.split(p)
+            return (d == folder and n in names) or os.path.exists(p)
 
         def here(rom):
-            return _record_live(installed.get(str(rom["id"]))) or _named_in(rom, stems)
+            rec = installed.get(str(rom["id"]))
+            return bool(rec) and any(there(p) for p in rec.get("paths") or []) or _named_in(rom, stems)
         return here
 
     def mark(self, rom, system, paths, group=None, meta=None, files=None):
@@ -1685,28 +1721,40 @@ class Library:
             rec = self.installed.get(str(rom_id)) or {}
             return rec.get("group")
 
+    def _by_title(self, system):
+        """{title, its tags removed: [(stem without its track tag, name, disc_info)]} of the game files
+        in roms/<system>, made once per listing of the folder (_scan)."""
+        names, made = self._listing(system)[3:5]
+        if not made:
+            out = {}
+            for n in sorted(names):
+                if is_game_name(n, system) and not n.lower().endswith(".m3u"):
+                    stem = n if names[n] else _core.stem_of(n)
+                    low = _LIB_TRACK_TAG.sub("", stem).lower()
+                    out.setdefault(strip_tags(low), []).append((low, n, disc_info(stem)))
+            made.append(out)
+        return made[0]
+
+    def variants_known(self, rom, system):
+        """variants() without a look at the folder: [] when it hasn't been asked for since it changed."""
+        ent = self._stems.get(system)
+        return self._variants(rom, ent[4][0]) if ent is not None and ent[4] else []
+
     def variants(self, rom, system):
         """Other versions of this game on the box (different region/revision),
         by filename: same title once every (...)/[...] tag is removed, but not
         the rom itself nor another disc of the same set. One name per game (a
         cue/bin set is its .cue), only game files (no saves, images or notes)."""
+        return self._variants(rom, self._by_title(system))
+
+    @staticmethod
+    def _variants(rom, by_title):
         mine = (rom.get("fs_name_no_ext") or "").lower()
-        title = strip_tags(mine)
         dset = disc_info(rom.get("fs_name_no_ext") or "")
-        sysdir = os.path.join(_core.ROMS_ROOT, system)
-        try:
-            names = sorted(os.listdir(sysdir))
-        except OSError:
-            return []
         games = {}                                     # one per game: its track-less stem -> name
-        for n in names:
-            if not is_game_name(n, system) or n.lower().endswith(".m3u"):
+        for low, n, other in by_title.get(strip_tags(mine), ()):
+            if low == mine:
                 continue
-            stem = n if os.path.isdir(os.path.join(sysdir, n)) else _core.stem_of(n)
-            low = _LIB_TRACK_TAG.sub("", stem).lower()
-            if low == mine or strip_tags(low) != title:
-                continue
-            other = disc_info(stem)
             if dset and other and other[0].lower() == dset[0].lower():
                 continue                               # another disc of the same set
             if low not in games or _name_rank(n) < _name_rank(games[low]):
@@ -1784,8 +1832,11 @@ class Library:
         self.update(fix)
 
     def rescan(self, system):
-        with self.lock:
-            self._stems.pop(system, None)
+        """roms/<system> changed: its next look lists it again (what was known is drawn till then)."""
+        self._rescans[system] = self._rescans.get(system, 0) + 1
+        ent = self._stems.get(system)
+        if ent is not None:
+            self._stems[system] = (None, 0.0) + ent[2:]
 
     def paths_for(self, rom, system):
         """Files/folders that make up this rom on the box: our own install

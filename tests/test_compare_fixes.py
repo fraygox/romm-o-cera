@@ -166,12 +166,13 @@ def _job(rid, state):
 
 def _screen():
     s = screen.CompareScreen.__new__(screen.CompareScreen)
-    s.app, s._watch, s._polls, s.result = _App(), [], 0, None
+    s.app, s._watch, s._poll_at, s.result = _App(), [], 0.0, None
     return s
 
 
 def _poll(s, n=1):
-    for _ in range(n * s.WATCH_EVERY):
+    for _ in range(n):
+        s._poll_at = 0.0
         s.poll_downloads()
 
 
@@ -228,17 +229,21 @@ def test_a_failed_download_ends_the_watch_and_a_start_that_never_comes_expires(m
     assert not s2._watch
 
 
-def test_the_watch_looks_only_every_few_frames():
-    s = _screen()
+def test_the_watch_looks_only_twice_a_second_whatever_the_frame_rate(monkeypatch):
+    s, clock = _screen(), [100.0]
+    monkeypatch.setattr(screen.time, "monotonic", lambda: clock[0])
     _watch(s, [1])
     s.app.modal = None
     calls = []
     s.app.downloader.job_for = lambda rid: calls.append(rid)
-    for _ in range(s.WATCH_EVERY - 1):
-        s.poll_downloads()
-    assert not calls
     s.poll_downloads()
-    assert calls
+    assert len(calls) == 1
+    clock[0] += 0.4
+    s.poll_downloads()
+    assert len(calls) == 1
+    clock[0] += 0.2                                  # (8 frames a second while the app rests, 120 or more when not)
+    s.poll_downloads()
+    assert len(calls) == 2
 
 
 def test_local_games_carry_no_unused_mtime(isolated):

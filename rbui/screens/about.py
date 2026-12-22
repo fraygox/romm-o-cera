@@ -83,7 +83,21 @@ def draw_qr(c, matrix, rect):
     px = max(1, min(r.width, r.height) // n)
     box = pygame.Rect(0, 0, px * n, px * n)
     box.center = r.center
-    rect_px(c, (255, 255, 255), box, radius=px)
+    key = (id(matrix), px)
+    if key not in _QR_DRAWN:
+        while len(_QR_DRAWN) >= 4:
+            del _QR_DRAWN[next(iter(_QR_DRAWN))]
+        _QR_DRAWN[key] = matrix, _qr_image(matrix, box.width, px)       # (the matrix: its id stays its own)
+    c.blit(_QR_DRAWN[key][1], box.topleft)
+    return box
+
+
+_QR_DRAWN = {}      # (a matrix's id, pixels a module) -> (the matrix, its picture): hundreds of squares, drawn once
+
+
+def _qr_image(matrix, side, px):
+    img = pygame.Surface((side, side), pygame.SRCALPHA)
+    rect_px(img, (255, 255, 255), img.get_rect(), radius=px)
     for y, row in enumerate(matrix):
         x = 0
         while x < len(row):                     # one rect per run of dark modules
@@ -93,8 +107,8 @@ def draw_qr(c, matrix, rect):
             x0 = x
             while x < len(row) and row[x]:
                 x += 1
-            c.fill((0, 0, 0), (box.left + (x0 + 4) * px, box.top + (y + 4) * px, (x - x0) * px, px))
-    return box
+            img.fill((0, 0, 0), ((x0 + 4) * px, (y + 4) * px, (x - x0) * px, px))
+    return img
 
 
 class DocsScreen(Screen):

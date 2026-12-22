@@ -131,6 +131,7 @@ def test_a_failed_load_shows_the_error_not_the_empty_sentence(rb, app, monkeypat
 
 def test_the_tabs_filter_a_list_by_what_is_on_this_box(rb, app, monkeypatch):
     monkeypatch.setattr(app.library, "is_installed", lambda rom, system: rom["id"] == 6)
+    monkeypatch.setattr(app.library, "here_test", lambda system, wait=True: lambda rom: rom["id"] == 6)
     scr = rb.MyListScreen(app, "finished")
     app.push(scr)
     _draw(app, scr)

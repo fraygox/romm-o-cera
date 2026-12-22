@@ -9,7 +9,6 @@ one that isn't; X: Actions.
 GameBrowse is a mix-in for a ListScreen: the screen keeps its rows (listed(): a list, None for a
 row whose page is still loading) and says what the tab row and the hero need through the hooks
 under "the screen's"."""
-import os
 import time
 
 import pygame
@@ -178,7 +177,7 @@ class GameBrowse(gamesort.Sorted):
         if look not in LOOKS or look == self.look:
             return
         self.app.cfg["game_look"] = look
-        rommlib.save_config(self.app.cfg)
+        self.app.save_config()
         self.scroll = 0
         self.visible()
 
@@ -331,17 +330,8 @@ class GameBrowse(gamesort.Sorted):
         return rom, d is None and rom.get("has_notes") is True
 
     def free_here(self):
-        """Bytes free in the roms folder, read at most every few seconds."""
-        at, free = self.__dict__.get("_free", (0.0, None))
-        now = time.time()
-        if now - at > 5:
-            try:
-                st = os.statvfs(rommlib.ROMS_ROOT)
-                free = st.f_bavail * st.f_frsize
-            except OSError:
-                free = None
-            self.__dict__["_free"] = (now, free)
-        return free
+        """Bytes free in the roms folder (None: it can't be read)."""
+        return self.app.disk_free()
 
     def game_state(self, rom):
         """The hero's state line for a game: where it stands (a failed download says why)."""
@@ -560,12 +550,9 @@ class GameBrowse(gamesort.Sorted):
         system = self.app.system_for(rom)
         if not system or self.app.rom_status(rom)[0] in ("installed", "active"):
             return None
-        cache = self.__dict__.setdefault("_variants", {})
-        if rom["id"] not in cache:
-            if len(cache) > 300:
-                cache.clear()
-            cache[rom["id"]] = self.app.library.variants(rom, system)
-        var = cache[rom["id"]]
+        lib = self.app.library
+        var = self.app.look(("variants", system, rom["id"]), lambda: lib.variants(rom, system), (id(lib), lib.changes),
+                            lambda: lib.variants_known(rom, system))
         if not var:
             return None
         return _("Already here"), (_("{name} +{n} more").format(name=var[0], n=len(var) - 1) if len(var) > 1

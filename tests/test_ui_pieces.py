@@ -719,33 +719,52 @@ def test_a_compress_candidates_folder_keeps_its_dots(rb):
     assert cand_title({"name": None, "root": "/r/psx/Lorem.cue", "files": ["/r/psx/Lorem.cue"]}) == "Lorem"
 
 
-def test_a_still_screen_rests_and_anything_new_wakes_it(rb, monkeypatch):
-    """The main loop slows down only after a second of identical frames with nothing coming in;
-    a frame that differs (a scrolling title, a progress bar) or any input is back to full rate."""
-    import pygame
+def test_a_still_screen_rests_and_what_moves_or_comes_in_wakes_it(rb, monkeypatch):
+    """The main loop slows down once nothing has come in for a moment and nothing drawn moves by
+    itself; a scrolling title about to move is drawn in time, and input is back to full rate."""
+    import math
     from rbui.app import Rest
     clock = [100.0]
     monkeypatch.setattr(rb.app.time, "monotonic", lambda: clock[0])
-    a, b = pygame.Surface((64, 36)), pygame.Surface((64, 36))
-    b.fill((9, 9, 9))
     rest = Rest()
 
-    def frames(surface, n, busy=False):
-        for _ in range(n):
-            clock[0] += 0.26
-            rest.frame(surface, busy)
+    def frame(busy=False, motion=math.inf, after=0.1, rate=60):
+        clock[0] += after
+        rest.frame(busy, motion, rate)
         return rest.resting
-    assert not frames(a, 4)                 # the first look, then three alike: not yet a second's worth
-    assert frames(a, 1)                     # still for a second: rests
-    assert not frames(b, 1)                 # the picture changed by itself: awake
-    assert frames(b, 5)
-    assert not frames(b, 1, busy=True)      # input: awake at once
-    assert frames(b, 5)
+    assert not frame(busy=True) and not frame() and not frame(after=0.3)       # not over a held button's first repeat
+    assert frame(after=0.2) and rest.still and rest.wait == 1 / Rest.FPS
+    assert frame(motion=0.05) and not rest.still and rest.wait == 0.05         # a title starts to slide in 50 ms
+    assert not frame(motion=0.0) and not frame(motion=0.01)                    # it moves with every frame
+    assert frame(motion=0.02) and not frame(motion=0.02, rate=30)              # (never faster than the screen's own rate)
+    assert not frame(busy=True) and not rest.still
     off = Rest(on=False)                    # a scripted or headless run never rests
-    for _ in range(10):
-        clock[0] += 0.26
-        off.frame(a, False)
+    off.frame(False, math.inf)
     assert not off.resting
+
+
+def test_what_moves_says_when_it_moves_next(rb, monkeypatch):
+    import math
+    import pygame
+    pygame.init()
+    monkeypatch.setattr(rb.theme, "K", 1.0)
+    f, c, draw = rb.Fonts(), pygame.Surface((300, 200)), rb.draw
+    monkeypatch.setitem(draw.FONTS, "f", f)
+
+    def motion(t, s, prose=False):
+        draw.MOTION[0] = math.inf
+        if prose:
+            draw.scroll_text(c, f.body, s, (0, 0, 200, 60), slot="p", t=t)
+        else:
+            draw.marquee(c, f.body, s, (0, 0), maxw=100, slot="m", t=t)
+        return draw.MOTION[0]
+    assert motion(1.0, "short") == math.inf and motion(1.0, "short", True) == math.inf
+    long = "Lorem ipsum dolor sit amet consectetur adipiscing elit " * 3
+    assert motion(1.0, long) == pytest.approx(draw.MARQUEE_WAIT) and motion(1.4, long) == pytest.approx(1.1)
+    for k in range(4, 7):
+        motion(k * 0.4, long)
+    assert motion(2.4 + 0.2, long) == pytest.approx(0.5 / draw.MARQUEE_SPEED)
+    assert motion(1.0, long, True) == pytest.approx(draw.SCROLL_WAIT)
 
 
 def test_a_date_reads_the_same_on_every_screen(rb):

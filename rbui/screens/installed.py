@@ -234,11 +234,8 @@ class InstalledScreen(ListScreen):
             message(c, self.f, _v(self.LOAD_ERROR_HEAD), color=theme.RED, body=_(
                 "%s. Go back and open it again to try once more.") % self.load_error.rstrip("."))
             return
-        try:
-            st = os.statvfs(rommlib.ROMS_ROOT)
-            free = human_size(st.f_bavail * st.f_frsize)
-        except OSError:
-            free = "?"
+        free = self.app.disk_free()
+        free = "?" if free is None else human_size(free)
         if not self.items:
             message(c, self.f, _("No games from RomM here. %s free.") % free,
                     body=_("Nothing installed by RomM-o-Cera yet. Games copied over another way "
@@ -315,13 +312,10 @@ class InstalledScreen(ListScreen):
             p.lead(literal(rom["summary"]))
 
     def variants(self, rom, system):
-        """Other versions of this game on the box (cached per rom)."""
-        cache = self.__dict__.setdefault("_variants", {})
-        if rom["id"] not in cache:
-            if len(cache) > 300:
-                cache.clear()
-            cache[rom["id"]] = self.app.library.variants(rom, system)
-        return cache[rom["id"]]
+        """Other versions of this game on the box."""
+        lib = self.app.library
+        return self.app.look(("variants", system, rom["id"]), lambda: lib.variants(rom, system), (id(lib), lib.changes),
+                             lambda: lib.variants_known(rom, system))
 
     def draw_local(self, c, side, it, note):
         """The side column from what's on the box, while RomM's record isn't here."""

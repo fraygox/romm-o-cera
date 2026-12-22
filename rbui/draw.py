@@ -19,6 +19,10 @@ from rbui.theme import LR, mix, S, SR
 from rbui.pads import pad_face, TOKENS
 
 
+# (asked of every text drawn: a look through the facade each time was a tenth of a frame)
+FIT_CHECK, AUDIT_MARK, _language = rommlib.FIT_CHECK, rommlib.AUDIT, rommlib.language
+
+
 FONT_DIRS = ["/usr/share/fonts/dejavu", "/usr/share/fonts/dejavu-sans-fonts",
              "/usr/share/fonts/truetype/dejavu", os.path.join(APP_DIR, "fonts")]
 
@@ -125,13 +129,20 @@ def polygon(surf, color, pts, width=0):
     _points(surf, "polygon", color, pts, width, lambda s, at: pygame.draw.polygon(s, color, at, width))
 
 
+_VEIL = [None, None]        # ((width, colour), a strip of it): a dialog's veil is drawn every frame
+
+
 def veil(surf, rgba):
     """A see-through colour over the whole canvas (what's under a dialog)."""
     fit_layer()
     if isinstance(surf, pygame.Surface):
-        img = pygame.Surface(surf.get_size(), pygame.SRCALPHA)
-        img.fill(rgba)
-        surf.blit(img, (0, 0))
+        (w, h), step = surf.get_size(), 64
+        if _VEIL[0] != (w, tuple(rgba)):
+            strip = pygame.Surface((w, step), pygame.SRCALPHA)
+            strip.fill(rgba)
+            _VEIL[:] = (w, tuple(rgba)), strip
+        for y in range(0, h, step):
+            surf.blit(_VEIL[1], (0, y))
     else:
         surf.veil(rgba)
 
@@ -257,10 +268,10 @@ def audit(s):
     """In the audit language: note a string about to be drawn that didn't come from tr(), and
     take the mark off one that did. Returns the string to draw. A string that's (part of) one
     whose mark was taken off already (a wrapped line of it, its "…" cut) isn't noted."""
-    if rommlib.language() != "xx" or not isinstance(s, str):
+    if _language() != "xx" or not isinstance(s, str):
         return s
-    if rommlib.AUDIT in s:
-        s = s.replace(rommlib.AUDIT, "")
+    if AUDIT_MARK in s:
+        s = s.replace(AUDIT_MARK, "")
         AUDIT_OK.add(" ".join(s.split()))
         return s
     if sum(ch.isalpha() for ch in s) >= 2:
@@ -292,7 +303,7 @@ def fit_frame():
 
 def fit_layer():
     """What's drawn from here on is over what came before (a dialog's veil, a toast)."""
-    if rommlib.FIT_CHECK["on"]:
+    if FIT_CHECK["on"]:
         FIT["layer"] += 1
 
 
@@ -313,12 +324,12 @@ def _caller():
 
 def fit_note(kind, s, font=None, room=None, need=None, rect=None):
     """Note app text that didn't fit: kind "cut" / "wide" / "dropped"; room and need in logical px."""
-    if not rommlib.FIT_CHECK["on"]:
+    if not FIT_CHECK["on"]:
         return
     if kind == "cut" and FIT["slides"]:
         kind = "slides"             # an unfocused row's line: it slides when the row is focused
     where, via = _caller()
-    FIT["notes"].append({"kind": kind, "text": s.replace(rommlib.AUDIT, ""), "room": room, "need": need,
+    FIT["notes"].append({"kind": kind, "text": s.replace(AUDIT_MARK, ""), "room": room, "need": need,
                          "size": font.get_height() if font else None, "where": where, "via": via,
                          "rect": tuple(rect) if rect is not None else None})
 
@@ -448,7 +459,7 @@ def _fit(font, s, width, tail="", least=0):
     lo, hi = min(least, len(cut) - 1), len(cut) - 1
     while lo < hi:
         mid = (lo + hi + 1) // 2
-        if measure(font, s[:cut[mid]] + tail) <= width:
+        if _width(font, s[:cut[mid]] + tail) / theme.K <= width:     # (not kept: these halves are measured once)
             lo = mid
         else:
             hi = mid - 1
@@ -459,8 +470,8 @@ def _runs(font, s):
     """Split s into (font, chunk) runs: each character in the first font of
     font + FALLBACK[font] that has it; a combining mark stays with its letter's
     font when that font has it. s is made drawable() first and cut to MAX_DRAWN."""
-    if rommlib.AUDIT in s:
-        s = s.replace(rommlib.AUDIT, "")
+    if AUDIT_MARK in s:
+        s = s.replace(AUDIT_MARK, "")
     s = drawable(s)
     if LITERAL in s:
         s = s.replace(LITERAL, "")
@@ -549,9 +560,33 @@ def fit_line(surf, s, pos, color, maxw, fonts, anchor="topleft", bg=None, slot=N
     return marquee(surf, fonts[-1], s, (x, y), color, maxw=maxw, anchor=mid, bg=bg, slot=slot or ("fit-line", s))
 
 
+_WIDTHS = {}            # (font, text) -> its width (physical px): a screen asks for the same few hundred every frame
+_CUTS = {}              # (font, text, width, K) -> the text as text() draws it in that width
+_WRAPPED = {}           # (font, text, width, max_lines, whole_words, K) -> wrap()'s lines
+KEPT = 4096             # of each, at most: then it starts over (a screen fills it again in one frame)
+KEPT_LEN = 1000         # a longer text isn't kept: it's measured once as it's wrapped, not every frame
+
+
+def _keep(cache, key, value):
+    if len(cache) >= KEPT:
+        cache.clear()
+    cache[key] = value
+    return value
+
+
+def _width(font, s):
+    return sum(f.size(chunk)[0] for f, chunk in _runs(font, s))
+
+
 def measure(font, s):
     """width in logical units"""
-    return sum(f.size(chunk)[0] for f, chunk in _runs(font, s)) / theme.K
+    key = (font, s)
+    w = _WIDTHS.get(key)
+    if w is None:
+        w = _width(font, s)
+        if len(s) <= KEPT_LEN:
+            _keep(_WIDTHS, key, w)
+    return w / theme.K
 
 
 # Memory: rendered text and decoded covers are kept in RAM by size, not by
@@ -609,8 +644,8 @@ FONTS = {}            # the app's Fonts, so text() can draw {TOKEN} glyphs anywh
 def text(surf, font, s, pos, color=None, anchor="topleft", maxw=None):
     s = audit(s)
     mine = False
-    if rommlib.FIT_CHECK["on"] and s and rommlib.AUDIT in s:
-        mine, s = True, s.replace(rommlib.AUDIT, "")
+    if FIT_CHECK["on"] and s and AUDIT_MARK in s:
+        mine, s = True, s.replace(AUDIT_MARK, "")
     color = theme.TEXT if color is None else color
     s = s or ""
     if "{" in s and FONTS.get("f") and GLYPH_RE.search(s):
@@ -623,17 +658,23 @@ def text(surf, font, s, pos, color=None, anchor="topleft", maxw=None):
         top = {"center": pos[1] - lh / 2, "midleft": pos[1] - lh / 2, "midright": pos[1] - lh / 2,
                "bottomleft": pos[1] - lh, "bottomright": pos[1] - lh, "midbottom": pos[1] - lh}.get(anchor, pos[1])
         if mine:
-            s = rommlib.AUDIT + s
+            s = AUDIT_MARK + s
         return rich_text(surf, f, font, s, (x, top), color, maxw=maxw)
-    s = drawable(s)
-    if maxw is not None and measure(font, s) > maxw:
-        if mine or FIT["mine"]:
-            fit_note("cut", s, font, maxw, measure(font, s))
-        s = _fit(font, s, maxw, "…").rstrip() + "…"
+    key = (font, s, maxw, theme.K)
+    cut = None if FIT_CHECK["on"] else _CUTS.get(key)
+    if cut is None:
+        cut = drawable(s)
+        if maxw is not None and measure(font, cut) > maxw:
+            if mine or FIT["mine"]:
+                fit_note("cut", cut, font, maxw, measure(font, cut))
+            cut = _fit(font, cut, maxw, "…").rstrip() + "…"
+        if len(s) <= KEPT_LEN:
+            _keep(_CUTS, key, cut)
+    s = cut
     img = render_cached(font, s, color)
     r = img.get_rect(**{anchor: (S(pos[0]), S(pos[1]))})
     surf.blit(img, r)
-    if rommlib.FIT_CHECK["on"]:
+    if FIT_CHECK["on"]:
         _fit_drawn(surf, img, r, s, mine)
     return LR(r)
 
@@ -679,7 +720,17 @@ def wrap(font, s, width, max_lines=None, whole_words=False):
     whole_words kept whole and cut with "…" (a name in a narrow box reads better short than
     broken mid-word). max_lines: the last line ends in "…"."""
     s = audit(s)
-    mine = bool(rommlib.FIT_CHECK["on"] and s and rommlib.AUDIT in s)
+    if FIT_CHECK["on"] or not s or len(s) > KEPT_LEN:      # (the fit check notes what it cuts, each time)
+        return _wrap(font, s, width, max_lines, whole_words)
+    key = (font, s, width, max_lines, whole_words, theme.K)
+    lines = _WRAPPED.get(key)
+    if lines is None:
+        lines = _keep(_WRAPPED, key, _wrap(font, s, width, max_lines, whole_words))
+    return list(lines)
+
+
+def _wrap(font, s, width, max_lines, whole_words):
+    mine = bool(FIT_CHECK["on"] and s and AUDIT_MARK in s)
     lines = []
     for para in (s or "").replace("\r\n", "\n").replace("\r", "\n").split("\n"):
         cur = ""
@@ -783,6 +834,20 @@ def as_rgba(img):
     if img.get_bitsize() in (24, 32):
         return img
     out = pygame.Surface(img.get_size(), pygame.SRCALPHA, 32)
+    out.blit(img, (0, 0))
+    return out
+
+
+def solid(img):
+    """img as it's drawn fastest, for one that's drawn every frame: four bytes a pixel and, when it's
+    opaque all over, no alpha (three to four times quicker on a canvas drawn on the CPU)."""
+    if img.get_flags() & pygame.SRCALPHA:
+        w, h = img.get_size()
+        if pygame.mask.from_surface(img, 254).count() < w * h:
+            return img                      # (see-through somewhere)
+    elif img.get_bitsize() == 32:
+        return img
+    out = pygame.Surface(img.get_size(), 0, 32)
     out.blit(img, (0, 0))
     return out
 
@@ -892,9 +957,9 @@ def rich_text(surf, fonts, font, s, pos, color=None, anchor="topleft", maxw=None
     prose and hints always match. Supports topleft/midleft anchors; maxw
     shortens the text (never a glyph) with "…"."""
     s = audit(s)
-    mine = bool(rommlib.FIT_CHECK["on"] and s and rommlib.AUDIT in s)
+    mine = bool(FIT_CHECK["on"] and s and AUDIT_MARK in s)
     if mine:
-        s = s.replace(rommlib.AUDIT, "")
+        s = s.replace(AUDIT_MARK, "")
     color = theme.TEXT if color is None else color
     if maxw and rich_width(fonts, font, s) > maxw:
         if mine or FIT["mine"]:
@@ -1084,6 +1149,27 @@ def scroll_offset(elapsed, overflow, speed=SCROLL_SPEED, wait=SCROLL_WAIT):
     return min(float(overflow), (t - wait) * speed)
 
 
+MOTION = [math.inf]         # seconds till what this frame drew moves by itself (inf: it doesn't)
+
+
+def moving(after=0.0):
+    """What's being drawn moves by itself, `after` seconds from now: the main loop (App.Rest) slows
+    down on a screen that doesn't. For whatever is animated: a number or a bar that follows a
+    download needs none of it, it's drawn several times a second all the same."""
+    if after < MOTION[0]:
+        MOTION[0] = max(0.0, after)
+
+
+def scrolled(elapsed, overflow, speed=SCROLL_SPEED, wait=SCROLL_WAIT):
+    """scroll_offset() for what's drawn now: it says when it moves on (moving)."""
+    if overflow > 0:
+        run = overflow / float(speed)
+        t = elapsed % (wait + run + wait)
+        # under way: two frames for each pixel it moves by (on a small screen that's far from every frame)
+        moving(wait - t if t < wait else 0.5 / (speed * theme.K) if t < wait + run else wait + run + wait - t)
+    return scroll_offset(elapsed, overflow, speed, wait)
+
+
 def scroll_elapsed(slot, sig, t=None):
     """Seconds since what `slot` shows last changed (its signature) or came back on screen.
     A slot not drawn for half a second starts over: a dialog opened again starts at the top."""
@@ -1158,7 +1244,7 @@ def scroll_box(surf, rect, total, paint, sig, slot=None, bg=None, t=None, edge=1
     bg = theme.PANEL if bg is None else bg
     rect = pygame.Rect(rect)
     over = max(0.0, total - rect.height)
-    off = scroll_offset(scroll_elapsed(slot or ("v",) + tuple(rect), sig, t), over) if over > 0.5 else 0.0
+    off = scrolled(scroll_elapsed(slot or ("v",) + tuple(rect), sig, t), over) if over > 0.5 else 0.0
     prect = SR(rect)
     old = _clip_to(surf, prect)
     paint(rect.top - off)
@@ -1286,7 +1372,7 @@ def marquee(surf, font, s, pos, color=None, maxw=None, focused=True, anchor="top
     rich = bool(FONTS.get("f") and "{" in s and GLYPH_RE.search(s))
     w = rich_width(FONTS["f"], font, s) if rich else measure(font, s) if maxw else 0
     if not focused or not maxw or w <= maxw:
-        if not rommlib.FIT_CHECK["on"]:
+        if not FIT_CHECK["on"]:
             return text(surf, font, s, pos, color, anchor, maxw=maxw)
         FIT["slides"] = bool(maxw and w > maxw)          # (the fit check: cut now, slides when focused)
         try:
@@ -1298,8 +1384,8 @@ def marquee(surf, font, s, pos, color=None, maxw=None, focused=True, anchor="top
     top = pos[1] - lh / 2 if anchor == "midleft" else pos[1]
     box = pygame.Rect(int(pos[0]), int(top), int(maxw), int(lh + 1.999))
     over = w - maxw
-    off = scroll_offset(scroll_elapsed(slot or ("h", box.left, box.top, box.width), (s, key), t),
-                        over, MARQUEE_SPEED, MARQUEE_WAIT)
+    off = scrolled(scroll_elapsed(slot or ("h", box.left, box.top, box.width), (s, key), t),
+                   over, MARQUEE_SPEED, MARQUEE_WAIT)
     prect = SR(box)
     old = _clip_to(surf, prect)
     text(surf, font, s, (pos[0] - off, pos[1]), color, anchor)

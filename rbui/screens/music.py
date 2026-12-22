@@ -235,7 +235,7 @@ class MusicScreen(ListScreen):
 
     def switch_all(self, on):
         app = self.app
-        st = rommlib.music_status()
+        st = self.app.music_kept()
 
         def apply():
             app.cfg["menu_music"] = on
@@ -284,7 +284,7 @@ class MusicScreen(ListScreen):
     def summary(self):
         """The master row's sub-line and the sync's line: (what's in the menus, colour), (what the sync is doing or did, colour)."""
         app, m = self.app, self.app.music
-        st = rommlib.music_status()
+        st = self.app.music_kept()
         res = m["result"] or {}
         cap = app.cfg["menu_music_cap_gb"]
         if not app.cfg["menu_music"] and not st["tracks"]:
@@ -391,7 +391,7 @@ class MusicScreen(ListScreen):
         app, f = self.app, self.f
         key, label, ok = row[0], row[1], row[4]
         x0, x1 = SIDE_X, W - M
-        st, cap = rommlib.music_status(), rommlib.music_cap_bytes(app.cfg)
+        st, cap = self.app.music_kept(), rommlib.music_cap_bytes(app.cfg)
         bar = bool(st["tracks"]) and cap < 1 << 60
         stats = self.stats or {}
         romm = (_("RomM has %(tracks)s, %(time)s of music") % {"tracks": plural_tracks(stats.get("total_tracks") or 0),
@@ -754,7 +754,7 @@ class MixScreen(Screen):
             line = _("Counting what fits…")
         else:
             n, secs = self.count
-            size = secs * rommlib.music_status()["rate"]
+            size = secs * self.app.music_kept()["rate"]
             line = _n("{n:,} track fits · {time} · about {size}", "{n:,} tracks fit · {time} · about {size}", n).format(
                 n=n, time=minutes(secs), size=human_size(size)) if n else _("Nothing in RomM fits this yet")
         fit_line(c, line, (M, ROWS_Y), theme.TEXT, x1 - M, (f.h3, f.body), bg=theme.BG, slot="mix-count")

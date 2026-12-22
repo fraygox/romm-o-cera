@@ -2,7 +2,7 @@
 import time
 
 import pygame
-from rbui import theme
+from rbui import draw, theme
 from rbui.theme import (apply_theme, CUSTOM_MODES, custom_from, custom_palette, hue_name, palette_of, set_custom, SR, T,
                         THEME_DESC, THEME_GROUPS, theme_base, theme_oled, THEMES)
 from rbui.draw import (card, chevron, circle, fit_line, installed_mark, leading, measure, polyline, rrect, scroll_text,
@@ -328,6 +328,8 @@ class ThemePickerScreen(Screen):
             self.scroll_f += (target - self.scroll_f) * min(1.0, dt * 14)
             if abs(target - self.scroll_f) < 0.5:
                 self.scroll_f = float(target)
+            else:
+                draw.moving()
         self.scroll = target
 
     def draw(self, c):

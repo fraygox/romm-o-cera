@@ -1,6 +1,9 @@
 """config.json: the Settings table, defaults, load/save, and the helpers built on it."""
+import atexit
+import copy
 import json
 import os
+import threading
 import time
 import urllib.parse
 from dataclasses import dataclass
@@ -630,7 +633,13 @@ def display_url(url, mask="***@"):
 
 def _read_config_file():
     """config.json's object, or None when there's none (or it can't be opened).
-    Raises ValueError when it isn't a readable JSON object."""
+    Raises ValueError when it isn't a readable JSON object. One being written
+    (save_config_aside) is there already, for all in this process."""
+    want = _aside["want"]
+    return copy.deepcopy(want[0]) if want is not None else _config_on_disk()
+
+
+def _config_on_disk():
     try:
         with open(_core.CONFIG_PATH) as f:
             data = json.load(f)
@@ -702,7 +711,7 @@ def load_config():
 def config_unreadable():
     """True when config.json exists but isn't a readable JSON object."""
     try:
-        _read_config_file()
+        _config_on_disk()
     except ValueError:
         return True
     return False
@@ -719,6 +728,69 @@ def save_config(cfg, force=False):
     """Persist the user-editable keys (atomic, 0600: it holds the token).
     Refuses (ConfigUnreadable) to write over a config.json that can't be read,
     unless force (reset_config)."""
+    with _aside_lock:
+        with _aside_state:
+            _aside["want"] = None                # (older than this one)
+        _write_config(cfg, force)
+
+
+# A change in Settings is written by a thread of its own: the write is made sure to be on the card
+# (fsync), which takes a slow one half a second with the screen standing still. Until it's written,
+# this process reads what it will be (_read_config_file); a helper process is started after config_settle().
+_aside = {"want": None, "busy": False}
+_aside_lock = threading.Lock()                   # one write at a time
+_aside_state = threading.Lock()                  # _aside's own
+
+
+def save_config_aside(cfg, failed):
+    """save_config(cfg) in the background; one asked for while another is written goes after it, only
+    the newest. failed(e), from the thread that wrote it: it couldn't be saved (ConfigUnreadable, OSError)."""
+    keep = copy.deepcopy({k: cfg[k] for k in DEFAULT_CONFIG if k in cfg})
+    with _aside_state:
+        _aside["want"] = (keep, failed)
+        if _aside["busy"]:
+            return
+        _aside["busy"] = True
+    try:
+        threading.Thread(target=_write_asides, name="save-config", daemon=True).start()
+    except RuntimeError:                         # (a box out of threads: here and now, then)
+        with _aside_state:
+            _aside["busy"] = False
+        config_settle()
+
+
+def _write_asides():
+    while True:
+        config_settle()
+        with _aside_state:
+            if _aside["want"] is None:
+                _aside["busy"] = False
+                return
+
+
+def config_settle():
+    """What save_config_aside was given is on disk when this returns (or couldn't be put there): written
+    here when no thread has got to it yet, so it waits for none. At exit too, however the app ends."""
+    while True:
+        with _aside_lock:
+            want, err = _aside["want"], None
+            if want is None:
+                return
+            try:
+                _write_config(want[0])
+            except Exception as e:               # noqa: BLE001 — said, and never tried for ever
+                err = e
+            with _aside_state:
+                if _aside["want"] is want:       # (else a newer one came in: that one next)
+                    _aside["want"] = None
+        if err is not None:
+            want[1](err)
+
+
+atexit.register(config_settle)
+
+
+def _write_config(cfg, force=False):
     if not force and config_unreadable():
         _core._keep_unreadable(_core.CONFIG_PATH)
         raise _core.ConfigUnreadable("config.json can't be read; not saving over it")
@@ -727,7 +799,7 @@ def save_config(cfg, force=False):
     env = _from_env()
     if env:                    # ROMM_URL / ROMM_TOKEN values never land in the file: it keeps its own
         try:
-            before = _read_config_file() or {}
+            before = _config_on_disk() or {}
         except ValueError:
             before = {}
         for key, v in env.items():

@@ -1,8 +1,9 @@
 """The App (screen stack, modal, toasts, the main loop, background work) and the cover loader."""
+import contextlib
+import math
 import os
 import threading
 import time
-import zlib
 
 import pygame
 import rommlib
@@ -13,6 +14,7 @@ from rbui.draw import (as_rgba, button_glyph, circle, COVER_DECODES, COVER_ENTRI
                        glyph_width, hline, marquee, measure, play_mark, rich_width, rom_title, rrect, shot_fit, surface_bytes, text)
 from rbui.pads import FACE, style_from_names, theme_for, TOKEN_ACTION, TOKEN_BACK
 from rbui.sfx import Sfx, SOUND_FOR
+from rbui.look import Looker
 from rbui.perf import Perf
 from rbui.player import Player, track_title
 from rbui.input import Input
@@ -25,6 +27,7 @@ from rbui.screens.whatsnew import notes_at_start, WhatsNewScreen
 from rbui.screens.welcome import WelcomeScreen, welcome_due, welcome_on_rejected
 from rbui.modals import ActionMenu, BulkDownload, Confirm
 from rbui.widgets.gamegrid import short_platform
+from rbui.widgets.tiles import premade, trim_copies
 from rbui.startup import gpu_works, open_display, read_marker, write_marker
 
 
@@ -41,8 +44,9 @@ class CoverLoader:
     WORKERS, STALE = 12, 1.5
     instances = []              # every loader made (tests settle them between tests)
 
-    def __init__(self, app):
+    def __init__(self, app, workers=None):
         CoverLoader.instances.append(self)
+        self.workers = workers      # (None: WORKERS)
         self.app = app
         self.cv = threading.Condition()
         self.todo = []              # (rid, load, done, failed, dropped), newest last
@@ -54,7 +58,7 @@ class CoverLoader:
         cover was evicted or the covers reset): it's then skipped silently."""
         with self.cv:
             self.todo.append((rid, load, done, failed, dropped, wanted))
-            if self.threads < min(self.WORKERS, self.busy + len(self.todo)):
+            if self.threads < min(self.WORKERS if self.workers is None else self.workers, self.busy + len(self.todo)):
                 self.threads += 1
                 threading.Thread(target=self._work, daemon=True).start()
             self.cv.notify()
@@ -131,39 +135,31 @@ def kept_note(paths):
 
 
 class Rest:
-    """When the main loop may slow down: nothing came in (input, a background result) and the
-    frames drawn have been the same for a second. The frame itself is the judge, so anything
-    that moves (a scrolling title, a progress bar, a toast, a cursor) keeps the full rate
-    without having to say so; a still screen costs FPS frames a second instead of 60."""
-    FPS = 8                 # frames a second while resting (input still wakes it at once)
-    SAMPLE, STILL = 0.25, 4   # a frame is looked at this often at the full rate; this many alike in a row rest
+    """When the main loop may slow down: nothing came in (input, a background result) for a moment
+    and nothing drawn moves by itself (draw.moving: a sliding title, a scrolling text). A screen
+    whose numbers or bar follow a download is still in that sense: it's drawn FPS times a second
+    instead of 60 or 120, which leaves a small box's processor to the download. The next press, or
+    a background result, is back to the full rate at once; what's about to move, in time for it."""
+    FPS = 8                 # frames a second while resting
+    AFTER = 0.5             # seconds since the last thing that came in before it rests (over a held button's first repeat)
 
     def __init__(self, on=True):
         self.on, self.resting = on, False
-        self.seen, self.alike, self.next = None, 0, 0.0
+        self.still = False      # resting at FPS: nothing on the screen moves
+        self.wait = 0.0         # resting: seconds till the next frame is due
+        self.until = 0.0
 
-    def frame(self, canvas, busy):
-        """After a frame is drawn. busy: something came in for it."""
+    def frame(self, busy, motion, rate=60):
+        """After a frame is drawn. busy: something came in for it; motion: seconds till what it shows
+        moves on by itself (draw.MOTION); rate: the frames a second it's drawn at otherwise."""
         if not self.on:
             return
         now = time.monotonic()
         if busy:
-            self.resting, self.alike, self.seen = False, 0, None
-            self.next = now + self.SAMPLE
-            return
-        if not self.resting and now < self.next:
-            return
-        self.next = now + self.SAMPLE
-        try:
-            mark = canvas.mark() if hasattr(canvas, "mark") else zlib.adler32(canvas.get_buffer())
-        except Exception:               # a surface that can't be read: never rest
-            self.on = self.resting = False
-            return
-        if mark == self.seen:
-            self.alike += 1
-            self.resting = self.alike >= self.STILL
-        else:
-            self.seen, self.alike, self.resting = mark, 0, False
+            self.until = now + self.AFTER
+        self.wait = min(1.0 / self.FPS, motion)
+        self.resting = now >= self.until and self.wait > 1.0 / (rate or 60)
+        self.still = self.resting and motion >= 1.0 / self.FPS
 
 
 class App:
@@ -172,7 +168,12 @@ class App:
 
     def __init__(self, screen, headless=False):
         self.use_screen(screen)
-        self.scaled_covers = {}
+        self.scaled_covers = {}      # (rbui/widgets/tiles.py, with the two below)
+        self.copies_due = set()      # big copies of covers being made in the background
+        self.copies_failed = {}      # ones that couldn't be -> when they're tried again
+        self.copy_took = {}          # kind of big copy -> seconds one took lately
+        self.art_shown = None        # (game, copy's key, Surface): the big copy last drawn, up till the game's next is in
+        self.tile_sizes = {}         # (kind, copy's key) -> (how it's made, when it was last drawn)
         self.details, self.detail_busy = {}, False     # RomM's full record per rom id (files, archive members)
         self.cfg = rommlib.load_config()
         theme.set_text_size(rommlib.text_size(self.cfg))
@@ -246,6 +247,10 @@ class App:
         self.also = {}               # rom_id -> (its detail record or None, its other versions' names): versions.also
         self.cover_retry = {}        # rom_id -> (monotonic time to ask again, failures): RomM was busy
         self.cover_loader = CoverLoader(self)
+        self.painter = CoverLoader(self, workers=1)      # makes the big copies (tiles.art_variant)
+        self.frame = None            # while a frame is drawn: what it has worked out already (once, look)
+        self.live = False            # the main loop runs for a player: what's drawn from the disk is remembered (look)
+        self.looker = Looker()
         self.perf = Perf(self)       # the frame counter and the profiler
         self.running = True
         self.due = 0.0               # when the next frame may be shown (hold)
@@ -497,7 +502,7 @@ class App:
             [f.get("file_name") or "" for f in detail.get("files") or []])
         if pkg:
             conv = rommlib.CONVERTER["ps4pkg"]
-            if conv.switched_on(self.cfg, system):
+            if self.look(("ps4pkg", system), lambda: conv.switched_on(self.cfg, system)):
                 parts.append(_("then unpacked into a game folder in the background, update and DLC included") if extra
                              else _("then unpacked into a game folder in the background"))
             else:
@@ -510,7 +515,7 @@ class App:
             parts.append(_("then compressed to %s in the background") % _v(lay["convert"]))
         # the parts are a list (", "), then where it goes and the space left, each its own sentence
         out = ", ".join(parts)
-        after, keep = self.free_after_queue(), rommlib.keep_free_bytes(self.cfg)
+        after, keep = self.look("after queue", self.free_after_queue, self.downloader.board().key), rommlib.keep_free_bytes(self.cfg)
         if after is None:
             return out + ". " + _("Saves to roms/%s.") % system
         after -= lands
@@ -551,7 +556,8 @@ class App:
         d = self.detail(rom)
         if not (d and system):
             return None
-        return rommlib.disc_layout(d, system, self.cfg, self.downloader._accepts)
+        return self.look(("layout", rom["id"], system, id(d)),
+                         lambda: rommlib.disc_layout(d, system, self.cfg, self.downloader._accepts))
 
     def cover(self, rom):
         large = theme.K > 1.5
@@ -591,6 +597,8 @@ class App:
         self.cover_order.append(rid)
         self.trim_covers()
 
+        sizes = {}                          # its copies in the sizes tiles are drawn at now, made with it
+
         def current():
             return self.cover_req.get(rid) is req
 
@@ -601,7 +609,10 @@ class App:
                     return None
                 try:
                     with COVER_DECODES:
-                        return fit(as_rgba(pygame.image.load(path)))
+                        img = fit(as_rgba(pygame.image.load(path)))
+                        if self.live:
+                            sizes.update(premade(self, rid, img))
+                        return img
                 except (pygame.error, OSError):
                     # trimmed from the cache between finding and reading it
                     # (or unreadable): drop it and fetch once more
@@ -615,6 +626,9 @@ class App:
             if current():
                 del self.cover_req[rid]
                 self.covers[rid] = img
+                if sizes and img is not None:
+                    self.scaled_covers[rid] = [img, sizes]
+                    trim_copies(self, rid)
                 self.cover_bytes += surface_bytes(img)
                 self.cover_retry.pop(rid, None)
                 self.trim_covers(keep=rid)
@@ -674,6 +688,7 @@ class App:
         self.cover_req.clear()
         self.cover_retry.clear()
         self.scaled_covers.clear()
+        self.art_shown = None
 
     def log_pads(self):
         """What controllers are connected and how they're read, for a report about buttons."""
@@ -703,16 +718,26 @@ class App:
         if theme.set_text_size(rommlib.text_size(self.cfg)):
             self.fonts.remake()
 
-    def apply_config(self, reconnect=False):
-        """Called by Settings after a change: persist, re-wire live objects."""
+    def save_config(self):
+        """Keep the settings as they are now in config.json: written in the background while the app is
+        used (rommlib.save_config_aside), said when it can't be."""
+        def failed(e):
+            if isinstance(e, rommlib.ConfigUnreadable):
+                self.toast(_("config.json can't be read: this change is not saved (Settings, Reset settings)"), theme.AMBER)
+                return
+            rommlib.log("config: not saved: %r" % (e,))     # a full disk: the file stays as it was
+            self.toast(_("Settings couldn't be saved (%s): this change lasts until the app closes")
+                       % (_("the disk is full") if getattr(e, "errno", None) == 28 else getattr(e, "strerror", None) or e), theme.AMBER)
+        if self.live:
+            return rommlib.save_config_aside(self.cfg, lambda e: self.post(lambda: failed(e)))
         try:
             rommlib.save_config(self.cfg)
-        except rommlib.ConfigUnreadable:
-            self.toast(_("config.json can't be read: this change is not saved (Settings, Reset settings)"), theme.AMBER)
-        except OSError as e:                     # a full disk: the file stays as it was
-            rommlib.log("config: not saved: %r" % e)
-            self.toast(_("Settings couldn't be saved (%s): this change lasts until the app closes")
-                       % (_("the disk is full") if getattr(e, "errno", None) == 28 else e.strerror or e), theme.AMBER)
+        except (rommlib.ConfigUnreadable, OSError) as e:
+            failed(e)
+
+    def apply_config(self, reconnect=False):
+        """Called by Settings after a change: persist, re-wire live objects."""
+        self.save_config()
         self.input.set_swap(self.cfg["swap_ab"])
         self.make_custom_theme()
         apply_theme(self.theme_key())
@@ -980,7 +1005,7 @@ class App:
         settled = set(known.values()) - waiting         # the folders every platform of which is known
         out = {str(i) for i in self.onbox.all_ids()}
         try:
-            snap = self.library.snapshot()
+            snap = self.library.glimpse()
         except Exception:                               # noqa: BLE001 — a count, never an error
             snap = {}
         out.update(str(k) for k, rec in snap.items() if not isinstance(rec, dict) or rec.get("system") not in settled)
@@ -993,6 +1018,7 @@ class App:
 
     def onbox_note(self, rom, system):
         """The app just put this game on the box or took it away: the index follows at once."""
+        self.library.changes += 1                       # (and what's drawn: a file no record tells of, too)
         try:
             self.onbox.note(system, rom["id"], self.library.is_installed(rom, system),
                             self.library.recorded(rom["id"]), rom.get("platform_id"))
@@ -1053,7 +1079,7 @@ class App:
         def done(why):
             if why and asked and rommlib.remote_background(cfg):
                 self.toast(_("Receive games with the app closed: %s") % why, theme.AMBER)
-        self.bg(lambda: rommlib.remote_service_sync(cfg, rommlib.APP_DIR), done, lambda e: done(str(e)))
+        self.bg(lambda: (rommlib.config_settle(), rommlib.remote_service_sync(cfg, rommlib.APP_DIR))[1], done, lambda e: done(str(e)))
 
     # ---- what was played on this box, told to RomM (romm/plays.py; Tell RomM what I play)
     def play_sync_now(self):
@@ -1506,11 +1532,45 @@ class App:
         if j and j.active:
             return "active", j
         system = self.system_for(rom)
-        if system and self.library.is_installed(rom, system):
+        if system and self.is_here(rom, system):
             return "installed", j if j and j.state == rommlib.Job.DONE else None
         if j and j.state == rommlib.Job.FAILED:
             return "failed", j
         return "remote", None
+
+    def free_space(self):
+        """Bytes free for downloads here; while drawing, as last known (look)."""
+        return self.look("free", rommlib.free_bytes)
+
+    def disk_free(self):
+        """Bytes free in the roms folder, None when it can't be read; while drawing, as last known (look)."""
+        return self.look("disk free", lambda: rommlib.free_bytes(default=None))
+
+    def records_stamp(self):
+        """library.stamp(): what changes when the app's records do; while drawing, as last known (look)."""
+        lib = self.library
+        return self.look("stamp", lib.stamp, (id(lib), lib.changes))
+
+    def music_kept(self):
+        """rommlib.music_status(): the menu music on this box; while drawing, as last known (look)."""
+        return self.look("music", rommlib.music_status)
+
+    def is_here(self, rom, system):
+        """library.is_installed(rom, system); while drawing, as last known (look)."""
+        lib = self.library
+        return self.look(("here", system, rom["id"], rom.get("fs_name"), rom.get("fs_name_no_ext")),
+                         lambda: lib.is_installed(rom, system), (id(lib), lib.changes), lambda: lib.likely(rom, system))
+
+    def here_now(self, wait=False):
+        """library.is_installed for many games in a row: here(rom, system), each folder and the app's
+        records looked at once (Library.here_test). wait: True for what's acted on, not only counted."""
+        tests = {}
+
+        def here(rom, system):
+            if system not in tests:
+                tests[system] = self.library.here_test(system, wait)
+            return tests[system](rom)
+        return here
 
     def set_title(self, rom):
         return rommlib.set_title(rom)
@@ -1691,6 +1751,7 @@ class App:
             self.spawn_helper("rb_chd.py")
 
     def spawn_helper(self, script):
+        rommlib.config_settle()                   # (it reads config.json as it starts)
         rommlib.spawn_detached(script, "/usr/bin/python3" if os.path.exists("/usr/bin/python3") else None)
 
     # ---- navigation
@@ -1957,13 +2018,16 @@ class App:
         if not self.headless:                     # What's new, once after an update; offline: next time
             cfg = dict(self.cfg)
             self.bg(lambda: notes_at_start(cfg), self._notes_found, lambda e: None)
+        self.live = self.live or scripted is None
+        if self.live:
+            self.downloader.save_aside()
         rest = Rest(on=scripted is None and not self.headless)
         last = time.perf_counter()
         while self.running:
             early = []
             if rest.resting and not self.ptr_later:
-                # nothing on screen is changing: a few frames a second, and at once on any input
-                ev = pygame.event.wait(1000 // rest.FPS)
+                # nothing on screen moves till then: a few frames a second, and at once on any input
+                ev = pygame.event.wait(max(1, int(1000 * rest.wait)))
                 early = [] if ev.type == pygame.NOEVENT else [ev]
                 dt = clock.tick() / 1000.0
             else:
@@ -2007,8 +2071,8 @@ class App:
             try:
                 self.draw()
                 drawn = time.perf_counter()
-                was = rest.resting
-                rest.frame(self.canvas, bool(events or actions or fns) or self.perf.busy)
+                was, still = rest.resting, rest.still
+                rest.frame(bool(events or actions or fns) or self.perf.busy, draw.MOTION[0], self.rate())
                 if self.screen is not None:
                     self.perf.overlay(self.canvas)
                     if not was:
@@ -2019,7 +2083,7 @@ class App:
                 continue
             shown = time.perf_counter()
             self.perf.frame(shown - last, drawing - began, drawn - drawing, shown - drawn,
-                            len(getattr(self.canvas, "ops", ())), was)
+                            len(getattr(self.canvas, "ops", ())), still)
             last = shown
         self.on_exit()
 
@@ -2166,6 +2230,10 @@ class App:
     def nav_state(self):
         """What a move/page could change: focus, scroll, keyboard cursor,
         menu row, screen/dialog identity."""
+        with self.framed():
+            return self._nav_state()
+
+    def _nav_state(self):
         out = [len(self.stack), id(self.modal), id(self.stack[-1]), self.stack[-1].nav_key()]
         for o in (self.stack[-1], self.modal):
             if o is not None:
@@ -2184,17 +2252,15 @@ class App:
     READY_EVERY = 8.0           # seconds: during a big run, finished games are announced together this often
 
     def tick_downloads(self):
-        J = rommlib.Job                              # once: every frame looks at every job
-        waiting, going, ready, failed = 0, False, [], []
-        for j in self.downloader.jobs:
-            st = j.state
-            if j.active or st == J.PAUSED:
-                waiting += 1
-                going = going or j.active
-            elif (st == J.DONE or st == J.FAILED) and not getattr(j, "_announced", False) \
-                    and not getattr(j, "restored", False):  # (restored: an earlier session's, from the saved history)
-                j._announced = True
-                (ready if st == J.DONE else failed).append(j)
+        J, board = rommlib.Job, self.downloader.board()
+        waiting, going, ready, failed = len(board.pending), bool(board.active), [], []
+        if board is not getattr(self, "_ticked", None):     # (every frame: only a changed queue is gone through)
+            self._ticked = board
+            for j in board.finished:
+                if j.state in (J.DONE, J.FAILED) and not getattr(j, "_announced", False) \
+                        and not getattr(j, "restored", False):  # (restored: an earlier session's, from the saved history)
+                    j._announced = True
+                    (ready if j.state == J.DONE else failed).append(j)
         # what this run has finished, for Activity's bar: a finished download leaves the queue, its
         # bytes stay counted till nothing is left to download (Clear finished doesn't set it back)
         self.run_done = 0 if not waiting else getattr(self, "run_done", 0) + \
@@ -2215,8 +2281,6 @@ class App:
                 self._ready_n = getattr(self, "_ready_n", 0) + 1          # told together, below
             else:
                 self.toast_ready(j)
-            for scr in self.stack:
-                scr.__dict__.pop("_variants", None)
             self.onbox_note(j.rom, j.system)
             if j.chd_queued and not self.headless:
                 self.spawn_helper("rb_chd.py")   # flock'd: no-op if already running
@@ -2271,8 +2335,7 @@ class App:
         def done(n):
             self._install_busy = False
             if n:                               # what starts a game changed: its page looks again
-                for scr in self.stack:
-                    scr.__dict__.pop("_variants", None)
+                self.library.changes += 1
         self.bg(self.downloader.install_pending, done, lambda e: done(0))
         return True
 
@@ -2312,6 +2375,8 @@ class App:
             self.toast_as("done", _("Ready: %s") % j.label, theme.GREEN)
 
     def on_exit(self):
+        rommlib.config_settle()                   # what was being written in the background is on disk before anything
+        self.downloader.save_aside(False)         # else happens: the helpers started below, a restart
         for s in self.stack:
             try:
                 s.remember()                      # what a screen remembers (a text's place), as Back saves it
@@ -2360,8 +2425,38 @@ class App:
         self.downloader.wait_moves(rommlib.MOVE_WAIT, tick)
 
     # ---- drawing
+    def once(self, key, fn):
+        """fn(), worked out once a frame however often what's drawn asks for it; outside of drawing: now."""
+        if self.frame is None:
+            return fn()
+        if key not in self.frame:
+            self.frame[key] = fn()
+        return self.frame[key]
+
+    def look(self, key, fn, stamp=None, first=None, keep=None):
+        """fn(), an answer from the disk. While drawing: the last one, asked for again in the background
+        (rbui/look.py: stamp, first, keep). Anywhere else, so for whatever is acted on: as it is now."""
+        if self.frame is None:
+            return fn()
+        if not self.live:                       # (a test, a screenshot: the truth, once a frame)
+            return self.once(key, fn)
+        return self.looker.get(key, fn, stamp, first, keep)
+
+    @contextlib.contextmanager
+    def framed(self):
+        """What's inside sees one frame: once() and look() remember."""
+        was, self.frame = self.frame, {} if self.frame is None else self.frame
+        try:
+            yield
+        finally:
+            self.frame = was
+
     def draw(self):
-        draw.NOW = self.t                       # the scrolling texts' clock
+        with self.framed():
+            self._draw()
+
+    def _draw(self):
+        draw.NOW, draw.MOTION[0] = self.t, math.inf      # the scrolling texts' clock; what moves says so
         c = self.begin()
         self.targets, self.tapped = [], False
         if self.big_picture and self.big_picture[0] not in self.stack:
@@ -2400,7 +2495,7 @@ class App:
             rx, gap = r.left - (24 if n else 0), 24
         if n:
             busy = rommlib.Job.DOWNLOADING
-            j = next((j for j in self.downloader.jobs if j.state == busy), None)
+            j = next((j for j in self.downloader.board().going if j.state == busy), None)
             label = _("{n:,} in queue, {speed}/s").format(n=n, speed=human_size(j.speed)) if j and j.speed and not j.stalled() else \
                 _("{:,} in queue").format(n)
             r = text(c, self.fonts.small, label, (rx, 33), theme.BLUE, "midright")

@@ -750,6 +750,7 @@ class BulkDownload:
         """roms: the games already in hand (labels: each one's platform, for the table), else
         scopes [(label, roms_all arguments[, games expected])] to list from RomM first."""
         self.app, self.title, self.whole, self.after, self.what = app, title, whole, after, what
+        self.here = app.library.is_installed
         self.sets, self.half = sets and not whole, {}     # sets: a list of entries (one a game), see _rest_of_sets
         self.cancel = threading.Event()
         self.state, self.error, self.sel, self.unknown, self.never, self.drive = "listing", None, 0, False, False, 0
@@ -773,7 +774,7 @@ class BulkDownload:
         sy = app.system_for(r)
         if not sy or rommlib.gone(r):
             return False
-        if not app.library.is_installed(r, sy):
+        if not self.here(r, sy):
             return True
         if not rommlib.disc_info(r.get("fs_name_no_ext") or ""):
             return False
@@ -787,6 +788,7 @@ class BulkDownload:
 
     def _list(self):
         out, labels, before = [], [], 0
+        self.here = self.app.here_now(wait=True)               # (a whole library's games: the box looked at once; plan() looks again)
         for sc in self.scopes:
             label, kw = sc[0], sc[1]
             base = before
@@ -850,10 +852,10 @@ class BulkDownload:
         (again, after Free up space) now."""
         app, d = self.app, self.app.downloader
         busy = {j.rom["id"] for j in list(d.jobs) if j.active}
-        pick, labels = [], []
+        pick, labels, here = [], [], app.here_now(wait=True)
         for r, label in zip(self.roms, self.labels):
             sy = app.system_for(r)
-            if sy and r["id"] not in busy and not app.library.is_installed(r, sy):
+            if sy and r["id"] not in busy and not here(r, sy):
                 pick.append((r, sy))
                 labels.append(label)
         self.items = pick

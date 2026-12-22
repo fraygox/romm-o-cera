@@ -1,5 +1,4 @@
 """Home and the platform list."""
-import os
 import time
 
 import pygame
@@ -277,16 +276,9 @@ class HomeScreen(Screen):
         return rom, d is None and rom.get("has_notes") is True
 
     def enter(self):
-        try:
-            st = os.statvfs(rommlib.ROMS_ROOT)
-            self.free = st.f_bavail * st.f_frsize
-        except OSError:
-            self.free = None
-        try:
-            snap = self.app.library.snapshot()
-            self._box_n, self.on_box = len(snap), box_game_count(snap)
-        except Exception:                          # noqa: BLE001 — a glance, never an error
-            self._box_n, self.on_box = 0, 0
+        with self.app.framed():                    # (as drawn: what's known at once, looked at again behind it)
+            self.free = self.app.disk_free()
+            self._box_n, self.on_box = self.box_count()
         self._box_ver, self.here_ids = self.app.onbox.version, self.app.here_ids()
         self.app.onbox_soon()
         self.opened = rommlib.recent_collections(self.app.cfg.get("url") or "")
@@ -694,10 +686,10 @@ class HomeScreen(Screen):
 
                 def got(roms):
                     st["roms"] = roms or []
-                    here = rest = 0
+                    here, rest, test = 0, 0, app.here_now()
                     for r in st["roms"]:
                         system = app.system_for(r)
-                        if system and app.library.is_installed(r, system):
+                        if system and test(r, system):
                             here += 1
                         else:
                             rest += r.get("fs_size_bytes") or 0
@@ -726,10 +718,10 @@ class HomeScreen(Screen):
             return [(cl["full"], "{:,}".format(cl["count"])) for cl in self.colls] or \
                 [(_("No collections in RomM yet"), "")]
         if key == "downloads":
-            jobs = [j for j in app.downloader.jobs if j.active]
+            jobs = app.downloader.board().active
             return [(j.name, _v(j.state)) for j in jobs] or [(_("Nothing downloading right now"), "")]
         if key == "music":
-            st = rommlib.music_status()
+            st = self.app.music_kept()
             return [(_("Menu music"), _("On") if app.cfg["menu_music"] else _("Off")),
                     (_("In the menus"), plural_tracks(st["tracks"]) + (" · " + human_size(st["bytes"]) if st["tracks"] else "")),
                     (_("In RomM"), plural_tracks(app.music_total or 0))]
@@ -760,6 +752,20 @@ class HomeScreen(Screen):
         sy = ty + T(TAB_STEP)
         return hero, ty, sy, sy + TILE[1] + SHELF_GAP + PLACES_AIR
 
+    def box_count(self):
+        """(installed.json's records, the games On this box lists for them): each one's files are
+        looked for, so on a big box in the background (App.look), and again once the records or what's
+        known to be on the box changed, else once a minute."""
+        app, lib = self.app, self.app.library
+
+        def ask():
+            try:
+                snap = lib.snapshot()
+                return len(snap), box_game_count(snap)
+            except Exception:                      # noqa: BLE001 — a glance, never an error
+                return 0, 0
+        return app.look("box count", ask, (id(lib), lib.changes, app.records_stamp(), app.onbox.version), keep=60)
+
     def count_box(self):
         """How many games this app put on the box (On this box's count) and which of RomM's are
         here (the collections' here counts: App.here_ids), looked at again every few seconds and
@@ -768,18 +774,16 @@ class HomeScreen(Screen):
         if ver == self._box_ver and self._box_at is not None and time.time() - self._box_at < 2:
             return
         self._box_at = time.time()
-        try:
-            snap = self.app.library.snapshot()
-        except Exception:                          # noqa: BLE001 — a glance, never an error
-            return
-        if len(snap) != self._box_n or ver != self._box_ver:   # (On this box's own count: sets as one, gone files none)
-            self._box_n, self.on_box = len(snap), box_game_count(snap)
+        n, games = self.box_count()                # (On this box's own count: sets as one, gone files none)
+        if n != self._box_n or games != self.on_box or ver != self._box_ver:
+            self._box_n, self.on_box = n, games
             self._box_ver, self.here_ids = ver, self.app.here_ids()
             self.coll_box = {k: v for k, v in self.coll_box.items() if "roms" in v}
 
     def draw(self, c):
         self.load()
         self.count_box()
+        self.free = self.app.disk_free()
         self.set_rail()                            # (RomM's jukebox total arrives after Home opens)
         hero, ty, sy, py = self.layout()
         key, kind, it = self.focused()

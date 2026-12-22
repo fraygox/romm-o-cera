@@ -27,7 +27,7 @@ import pygame  # noqa: E402
 import rommlib  # noqa: E402
 from rbui import APP_NAME  # noqa: E402
 from rbui.app import App  # noqa: E402
-from rbui.startup import fit_memory_budgets, open_display, register_self, restart_in_place, tame_malloc  # noqa: E402
+from rbui.startup import fit_memory_budgets, open_display, register_self, restart_in_place, smooth_frames, tame_malloc  # noqa: E402
 
 
 # --------------------------------------------------------------------- main
@@ -67,6 +67,7 @@ def run():
     rommlib.log("start v%s" % rommlib.VERSION_LABEL)
     register_self()
     app = App(screen)
+    smooth_frames()
     try:
         app.run()
     except Exception as e:

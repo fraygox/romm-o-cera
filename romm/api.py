@@ -1,5 +1,6 @@
 """The RomM API client, and pairing a box with a code."""
 import hashlib
+import json
 import os
 import queue
 import random
@@ -18,6 +19,74 @@ NOT_ROMM = _i18n.N_("Not a RomM API response — check the URL (auth proxy in fr
 # what Api.down says (English: shown through trv())
 OFFLINE = _i18n.N_("Offline")
 TOKEN_REJECTED = _i18n.N_("Token rejected")
+
+
+_JSON_WS = re.compile(r"[ \t\n\r]*").match
+_DECODER = json.JSONDecoder()
+BIG_ANSWER = 200_000        # bytes of JSON from which it's read a record at a time (parsed)
+
+
+def parsed(r):
+    """r.json(). A page of games is megabytes, and Python's parser lets no other thread run until it's
+    through it: the screen stood still for each page of a long listing on a small box. So a big answer is
+    read a record at a time, with the others running in between."""
+    if len(getattr(r, "content", None) or b"") < BIG_ANSWER:
+        return r.json()
+    try:
+        return _by_record(r.content.decode("utf-8"))
+    except (ValueError, IndexError):            # (not JSON, or not as it's read here: as requests reads it, or refuses it)
+        return r.json()
+
+
+def _shared_names(o, names):
+    """o with its keys the very strings in names: the parser shares them within one call only, and a page's
+    records, each read by its own, would hold every key once a record (three times the memory)."""
+    return {names.setdefault(k, k): _shared_names(v, names) if type(v) is dict else v for k, v in o.items()}
+
+
+def _by_record(s):
+    """json.loads(s) for a list, or an object of which some values are lists, each of their items on its own."""
+    names = {}
+
+    def listed(i):
+        out, i = [], _JSON_WS(s, i + 1).end()
+        while s[i] != "]":
+            v, i = _DECODER.raw_decode(s, i)
+            out.append(_shared_names(v, names) if type(v) is dict else v)
+            i = _JSON_WS(s, i).end()
+            if s[i] == ",":
+                i = _JSON_WS(s, i + 1).end()
+                if s[i] == "]":
+                    raise ValueError("a comma before ]")
+            elif s[i] != "]":
+                raise ValueError("no comma")
+        return out, i + 1
+
+    i = _JSON_WS(s, 0).end()
+    if s[i] == "[":
+        out, i = listed(i)
+    elif s[i] == "{":
+        out, i = {}, _JSON_WS(s, i + 1).end()
+        while s[i] != "}":
+            k, i = _DECODER.raw_decode(s, i)
+            i = _JSON_WS(s, i).end()
+            if not isinstance(k, str) or s[i] != ":":
+                raise ValueError("no key")
+            i = _JSON_WS(s, i + 1).end()
+            out[k], i = listed(i) if s[i] == "[" else _DECODER.raw_decode(s, i)
+            i = _JSON_WS(s, i).end()
+            if s[i] == ",":
+                i = _JSON_WS(s, i + 1).end()
+                if s[i] == "}":
+                    raise ValueError("a comma before }")
+            elif s[i] != "}":
+                raise ValueError("no comma")
+        i += 1
+    else:
+        raise ValueError("no list or object")
+    if _JSON_WS(s, i).end() != len(s):
+        raise ValueError("more after it")
+    return out
 
 
 def _moved_to(base, r):
@@ -96,7 +165,7 @@ class Api:
             raise _http_error(_i18n.tr("RomM error HTTP %(status)d on %(path)s") % {"status": r.status_code, "path": path}, r.status_code)
         self.down = None
         try:
-            return r.json()
+            return parsed(r)
         except ValueError:
             raise _core.RommError(_i18n.trv(NOT_ROMM))
 

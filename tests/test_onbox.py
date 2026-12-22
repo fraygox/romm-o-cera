@@ -491,8 +491,10 @@ def test_an_index_change_never_checks_loaded_collections_game_by_game(app, rb, m
     assert scr.state(it)["here"] == 2 and scr.state(other)["here"] == 1
     app.push(scr)
     checked = []
-    real = app.library.is_installed
+    real, batch = app.library.is_installed, app.here_now
     monkeypatch.setattr(app.library, "is_installed", lambda rom, system: checked.append(rom["id"]) or real(rom, system))
+    monkeypatch.setattr(app, "here_now", lambda: (
+        lambda here: lambda rom, system: checked.append(rom["id"]) or here(rom, system))(batch()))
     app.onbox_tick(now=0.0)
     app.onbox_tick(now=10.0)                                    # the index changes under the screen
     app.draw()

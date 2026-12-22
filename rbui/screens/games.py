@@ -79,7 +79,7 @@ def search_keeps(query, keeps=None):
 def queue_sig(app):
     """What changes when a download lands or a game goes: the queue's length and what runs."""
     d = app.downloader
-    return len(d.jobs), d.active_count(), sum(1 for j in d.jobs if j.state == rommlib.Job.DONE)
+    return len(d.jobs), d.active_count(), d.board().done
 
 
 def here_first(app, page, keeps=None, picks=None):
@@ -96,7 +96,7 @@ def here_first(app, page, keeps=None, picks=None):
         if not system:
             continue
         if system not in tests:
-            tests[system] = app.library.here_test(system)
+            tests[system] = app.library.here_test(system, wait=False)
         ids = rommlib.copies_here(r, tests[system])
         if ids:
             swap[k] = ids if keeps else ids[:1]
@@ -304,7 +304,8 @@ class GameListScreen(GameBrowse, ListScreen):
 
     def count_held(self):
         """A held list's tab counts, against what's on the box now."""
-        here = sum(1 for r in self.static if self.party_ok(r) and self.installed(r))
+        test, system = self.app.here_now(), self.app.system_for
+        here = sum(1 for r in self.static if self.party_ok(r) and system(r) and test(r, system(r)))
         n = sum(1 for r in self.static if self.party_ok(r))
         self.counts = {"all": n, "here": here, "away": n - here}
         self.counts_sig = self.queue_sig()
@@ -442,7 +443,7 @@ class GameListScreen(GameBrowse, ListScreen):
             if not system:
                 continue
             if system not in tests:
-                tests[system] = app.library.here_test(system)
+                tests[system] = app.library.here_test(system, wait=False)
             ids = rommlib.copies_here(base, tests[system]) if keeps is not False else []
             if not ids:
                 if base is not r:                      # RomM's pick is here now, or nothing of it is: its pick again
@@ -647,7 +648,8 @@ class GameListScreen(GameBrowse, ListScreen):
             self.server_total = page.get("total", 0)
             self.server_off = off + len(got)
             self.exhausted = not got or self.server_off >= self.server_total
-            self.items.extend(r for r in got if not self.installed(r))
+            test, system = app.here_now(), app.system_for
+            self.items.extend(r for r in got if not (system(r) and test(r, system(r))))
             self.total = len(self.items)
             self.refresh_menu()
             if self.all_total != self.server_total:
@@ -797,7 +799,8 @@ class GameListScreen(GameBrowse, ListScreen):
         e = []
         cur = getattr(self, "menu_rom", None) if game else None
         if self.pills:                              # a whole collection: what isn't here yet, first
-            away = [r for r in self.static if not self.installed(r)]
+            test, system = self.app.here_now(), self.app.system_for
+            away = [r for r in self.static if not (system(r) and test(r, system(r)))]
             e.append((_("Download the rest"), _n("{n:,} game · {size}", "{n:,} games · {size}", len(away)).format(
                 n=len(away), size=human_size(sum(r.get("fs_size_bytes") or 0 for r in away)))
                 if away else _("Every game is on this box already"), self._download_rest if away else None))

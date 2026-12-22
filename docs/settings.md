@@ -241,7 +241,8 @@ default), 120, 60 or 30. Fewer use less power and leave more of the processor to
 downloads and conversions. It takes effect at once. Movement is evenest when your
 screen's rate is a multiple of the limit, such as 60 on a 120 Hz screen. Whatever
 the limit, the app slows down to about 8 frames a second when nothing on the screen
-has moved for a second, and is back at the full rate with the next button press.
+moves (a download's numbers still count up), and is back at the full rate with the
+next button press.
 
 **Frame counter** shows in the corner how fast the app draws: Frames is the
 number of frames a second, Details adds how long one takes, what the time goes

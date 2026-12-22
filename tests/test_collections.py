@@ -186,11 +186,11 @@ def test_a_failed_type_says_so_and_the_others_still_load(app, rb):
 def test_the_box_state_comes_from_romms_game_ids_then_the_games_themselves(app, rb, monkeypatch):
     scr = _screen(app, rb)
     k, it = scr.current()
-    monkeypatch.setattr(app.library, "snapshot", lambda: {"1": {}, "9": {}})
+    monkeypatch.setattr(app.library, "glimpse", lambda: {"1": {}, "9": {}})
     scr.enter()
     assert scr.state(it)["here"] == 1 and scr.foot(it)[1] == "1 of 3 here"
     roms = [_rom(1), _rom(2, 500), _rom(3, 700)]
-    monkeypatch.setattr(app.library, "is_installed", lambda rom, system: rom["id"] in (1, 2))
+    monkeypatch.setattr(app.library, "here_test", lambda system, wait=True: lambda rom: rom["id"] in (1, 2))
     scr.box[("collection_id", it["id"])]["roms"] = roms
     scr.enter()                                                          # back from a list: measured again
     st = scr.state(it)
@@ -220,6 +220,7 @@ def test_opening_a_collection_lists_all_of_it_with_the_box_pills(app, rb, monkey
     k, it = scr.current()
     roms = [_rom(1), _rom(2, 500), _rom(3, 700)]
     monkeypatch.setattr(app.library, "is_installed", lambda rom, system: rom["id"] == 1)
+    monkeypatch.setattr(app.library, "here_test", lambda system, wait=True: lambda rom: rom["id"] == 1)
     scr.box.setdefault(("collection_id", it["id"]), {})["roms"] = roms
     gl = scr.list_of(it)
     assert isinstance(gl, rb.GameListScreen) and gl.whole and gl.pills and gl.static is roms
@@ -273,7 +274,7 @@ def test_the_menu_has_the_rest_to_download(app, rb, monkeypatch):
     labels = [e[0] for e in app.modal.entries if e]
     assert labels == ["Open", "Compare with RomM", "Game night", "Download the rest", "Keep on this box", "View"]
     assert app.modal.entries[3][1] == "3 games" and app.modal.entries[3][2]
-    monkeypatch.setattr(app.library, "snapshot", lambda: {"1": {}, "2": {}, "3": {}})
+    monkeypatch.setattr(app.library, "glimpse", lambda: {"1": {}, "2": {}, "3": {}})
     scr.enter()
     scr.menu(it)
     assert app.modal.entries[3][1:] == ("Every game is on this box already", None)
