@@ -15,6 +15,7 @@ import json
 import os
 import re
 import stat
+import threading
 import time
 
 from . import core as _core, config as _config, es as _es, plays as _plays, savebackup as _savebackup
@@ -69,19 +70,32 @@ def shots_state_save(state):
     _core.atomic_write_json(shots_state_path(), state)
 
 
+_shots_state_lock = threading.Lock()        # what's forgotten isn't written back by a look under way (_shots_keep)
+
+
 def _shots_kept(state):
     """The state on disk is still this look's: not forgotten since (the setting off, and maybe on again)."""
     return shots_state_load()["id"] == state["id"]
 
 
+def _shots_keep(state):
+    """Save a look's state, unless what it knew was forgotten since (_shots_kept): False, and nothing written."""
+    with _shots_state_lock:
+        if not _shots_kept(state):
+            return False
+        shots_state_save(state)
+        return True
+
+
 def shots_forget():
     """The setting is off: what was seen is forgotten, so turning it on again sends nothing from before."""
-    try:
-        os.remove(shots_state_path())
-    except FileNotFoundError:
-        pass
-    except OSError as e:
-        _core.log("screenshots: %r" % e)
+    with _shots_state_lock:
+        try:
+            os.remove(shots_state_path())
+        except FileNotFoundError:
+            pass
+        except OSError as e:
+            _core.log("screenshots: %r" % e)
 
 
 def shots_tell(token):
@@ -227,10 +241,13 @@ def shots_round(cfg, api, library, now=None):
         state = shots_state_load()
         if state["since"] is None:
             state["since"] = now
-        state["id"] = state["id"] or os.urandom(8).hex()
+        was, state["id"] = state["id"], state["id"] or os.urandom(8).hex()
         _shots_match(state, library)
         try:
-            shots_state_save(state)
+            if was is None:
+                shots_state_save(state)
+            elif not _shots_keep(state):
+                return "off", 0              # off and on again while the pictures were matched
         except OSError as e:
             _core.log("screenshots: nothing sent: %r" % e)
             return "down", 0
@@ -238,10 +255,9 @@ def shots_round(cfg, api, library, now=None):
         if not _config.config_value(_config.load_config(), "send_screenshots"):
             shots_forget()                   # switched off while this look was under way
             return "off", sent
-        if not _shots_kept(state):
-            return "off", sent               # off and on again meanwhile: what this look knew is from before
         try:
-            shots_state_save(state)
+            if not _shots_keep(state):
+                return "off", sent           # off and on again meanwhile: what this look knew is from before
         except OSError as e:                 # (they're sent once more: RomM still has each once)
             _core.log("screenshots: %r" % e)
         return what, sent
@@ -301,7 +317,8 @@ def _shots_send(state, api, key, now):
                     w["wait"], late = now + SHOTS_AGAIN, True
                     continue
                 w["called"] = called
-                shots_state_save(state)                  # (so a next try, whatever ends this one, has the same name)
+                if not _shots_keep(state):               # (kept, so a next try, whatever ends this one, has the same name)
+                    return "off", sent
             with open(os.path.join(SHOTS_DIR, name), "rb") as f:
                 if _es.es_running_game() != "":          # (asking RomM for the game took a moment)
                     return "playing", sent
