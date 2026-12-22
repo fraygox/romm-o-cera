@@ -577,3 +577,57 @@ def test_smart_collections_that_cant_be_listed_offer_nothing(app, rb, left, monk
         scr.find_left()
     scr.load()
     assert scr.left == {}
+
+
+def test_one_put_back_while_the_question_is_up_stays(app, rb, left):
+    scr, it, (a, b), paths = left
+    scr.delete_left(it)
+    ok, app.modal = app.modal.on_ok, None
+    mock(app.url, id=it["id"], add=[a["id"]])
+    ok()
+    assert os.path.exists(paths[0]) and not os.path.exists(paths[1])
+    assert a["id"] in app.kept(it)["seen"] and b["id"] not in app.kept(it)["seen"]
+
+
+def test_every_one_put_back_or_romm_down_deletes_nothing(app, rb, left, monkeypatch):
+    scr, it, (a, b), paths = left
+    scr.delete_left(it)
+    ok, app.modal = app.modal.on_ok, None
+
+    def down():
+        raise rommlib.RommError("RomM is down")
+    real = app.api.collections
+    monkeypatch.setattr(app.api, "collections", down)
+    ok()
+    assert "RomM is down" in app.said and all(os.path.exists(p) for p in paths) and not app.work
+    monkeypatch.setattr(app.api, "collections", real)
+    mock(app.url, id=it["id"], add=[a["id"], b["id"]])
+    ok()
+    assert app.said[-1] == "No game here has left %s any more" % it["full"] and all(os.path.exists(p) for p in paths)
+    assert not any(s.startswith("Deleted 0") for s in app.said)
+
+
+def test_the_app_ending_mid_delete_still_downloads_it_when_put_back(app, rb, left, monkeypatch):
+    scr, it, (a, b), paths = left
+    scr.delete_left(it)
+    ok, app.modal = app.modal.on_ok, None
+    monkeypatch.setattr(app, "bg", lambda fn, done=None, err=None: fn())       # what comes after is lost
+    ok()
+    assert not any(os.path.exists(p) for p in paths)
+    assert not {a["id"], b["id"]} & set(rommlib.tracked_load()[rommlib.tracked_key(it["param"], it["id"])]["seen"])
+
+
+def test_a_full_disk_doesnt_stop_the_delete_and_its_noted_after(app, rb, left, monkeypatch):
+    scr, it, (a, b), paths = left
+    scr.delete_left(it)
+    ok, app.modal = app.modal.on_ok, None
+    real, full = rommlib._tracked.tracked_save, [2]
+
+    def save(records):
+        if full[0]:
+            full[0] -= 1
+            raise OSError(28, "No space left on device")
+        real(records)
+    monkeypatch.setattr(rommlib._tracked, "tracked_save", save)
+    ok()
+    assert not any(os.path.exists(p) for p in paths) and not {a["id"], b["id"]} & set(app.kept(it)["seen"])

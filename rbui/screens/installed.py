@@ -22,20 +22,25 @@ from rbui.widgets.spotlight import game_mark, M, state_line
 from rbui.draw import literal, rom_title
 
 
-def ask_delete_installed(app, items, then, lead="", shown=3):
+def ask_delete_installed(app, items, then, lead="", shown=3, still=None, going=None, stays=None):
     """Asks, then deletes several games the app downloaded (installed_games' rows), their saves kept.
     then(True) once it ran (whatever couldn't go is said), then(False) when it couldn't. lead: a
-    sentence before the question's own; shown: how many games it names."""
+    sentence before the question's own; shown: how many games it names. still(items): once it's answered,
+    those of them that may still go (raising: none does); going(row): just before one goes; stays(row): it
+    didn't after all. All three in the background."""
     lib = app.library
     size = sum(i["size"] for i in items)
 
     def run():
-        freed, gone, why = 0, 0, []
+        freed, gone, why, todo = 0, 0, [], items
         try:
-            for n, it in enumerate(items, 1):  # one that can't go (being compressed, a busy file) doesn't stop the rest
+            todo = still(items) if still else items
+            for n, it in enumerate(todo, 1):  # one that can't go (being compressed, a busy file) doesn't stop the rest
                 if not work_step(app, n):    # the app is closing: stop between two
                     break
                 try:
+                    if going:
+                        going(it)
                     if it.get("group"):
                         freed += lib.uninstall_group(it["group"], it["system"])[1]
                     else:
@@ -46,17 +51,19 @@ def ask_delete_installed(app, items, then, lead="", shown=3):
                     went, note = delete_outcome(it["name"], e)
                     gone += went
                     why.append(note)
+                    if stays and not went:
+                        stays(it)
         finally:
             work_end(app)                    # the top bar and Activity stop saying it, however it ended
-        return freed, gone, why
+        return freed, gone, why, todo
 
     def done(res):
-        freed, gone, why = res
+        freed, gone, why, todo = res
         if why:
-            app.toast(deleted_some(gone, len(items), freed, why), theme.AMBER)
-        else:
+            app.toast(deleted_some(gone, len(todo), freed, why), theme.AMBER)
+        elif todo:
             app.toast(_n("Deleted %(n)s game — %(size)s freed. Saves are kept.", "Deleted %(n)s games — %(size)s freed. Saves are kept.",
-                         len(items)) % {"n": "{:,}".format(len(items)), "size": human_size(freed)}, theme.GREEN)
+                         len(todo)) % {"n": "{:,}".format(len(todo)), "size": human_size(freed)}, theme.GREEN)
         app.space_freed()
         then(True)
 

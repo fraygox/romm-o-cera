@@ -1085,7 +1085,8 @@ class GameListScreen(GameBrowse, ListScreen):
                                  or rom.get("platform_slug") or "")
         else:
             col = ", ".join(rom.get("regions") or [])
-        col = self.sorted_col(rom, col, beside=self.platform is None)
+        # (a copy here standing for its entry: RomM placed the entry by its own pick, and that's the value said)
+        col = self.sorted_col(self.stands.get(rom["id"], rom) if self.folded() else rom, col, beside=self.platform is None)
         return ("%s %s" % (col, self.row_mark(rom))).strip()
 
     def draw(self, c):

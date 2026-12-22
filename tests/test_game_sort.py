@@ -216,3 +216,12 @@ def test_a_tall_menu_stays_clear_of_the_button_bar(rb, app):
         modals.rrect = real
     menu = next(b for b in boxes if b.width == m.WIDTH)
     assert menu.top >= 8 and menu.bottom <= modals.HINTS_TOP - 8
+
+
+def test_an_entry_shown_as_the_copy_here_says_the_value_it_was_placed_by(rb, app):
+    """One entry a game: RomM orders the list by its own pick, so the column says that one's date."""
+    scr = rb.GameListScreen(app, "NES", platform=app.platforms[0])
+    scr.set_order(rb.gamesort.start("released"))
+    copy = dict(B, id=9, metadatum={"first_release_date": 1500000000000})
+    scr.stands[9] = A
+    assert scr.folded() and scr.row_col(copy) == "1995" and scr.row_col(C) == "1992"
