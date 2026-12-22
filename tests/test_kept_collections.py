@@ -549,3 +549,31 @@ def test_a_look_that_ends_late_doesnt_bring_an_old_answer_back(app, rb, left, mo
     ran.pop()[1]({})
     old[1]({rommlib.tracked_key(it["param"], it["id"]): [{"id": 1, "size": 1}]})
     assert scr.left_rows(it) == []
+
+
+def test_a_playlist_naming_a_disc_that_stays_is_never_offered(app, rb, left):
+    """Deleting a playlist deletes the discs it names that the app downloaded: another game's among them."""
+    scr, it, (a, b), paths = left
+    key = rommlib.tracked_key(it["param"], it["id"])
+    m3u = os.path.join(os.path.dirname(paths[0]), a["fs_name_no_ext"] + ".m3u")
+    with open(m3u, "w") as f:
+        f.write(os.path.basename(paths[1]) + "\n")
+    app.library.mark(a, "gba", [m3u])
+    assert {r["id"] for r in scr.find_left()[key]} == {b["id"]}      # its own file alone: not the playlist's two
+    os.remove(m3u)
+    app.library.mark(a, "gba", [paths[0]])
+    assert {r["id"] for r in scr.find_left()[key]} == {a["id"], b["id"]}
+
+
+def test_smart_collections_that_cant_be_listed_offer_nothing(app, rb, left, monkeypatch):
+    """What a kept smart collection holds isn't known then: its game may be the same file here."""
+    scr, it, _roms, _paths = left
+    app.keep_collection(find(scr, lambda x: x["param"] == "smart_collection_id"))
+
+    def down():
+        raise rommlib.RommError("RomM is down")
+    monkeypatch.setattr(app.api, "smart_collections", down)
+    with pytest.raises(rommlib.RommError):
+        scr.find_left()
+    scr.load()
+    assert scr.left == {}

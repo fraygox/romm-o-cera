@@ -367,10 +367,7 @@ class CollectionScreen(Screen):
             return {}
         listing = {"collection_id": api.collections()}
         if any(r["param"] == "smart_collection_id" for r in records.values()):
-            try:
-                listing["smart_collection_id"] = api.smart_collections()
-            except rommlib.RommError as e:
-                rommlib.log("kept collections: %s" % e)          # (those offer nothing, and hold what they held)
+            listing["smart_collection_id"] = api.smart_collections()     # (failing: nothing is offered, what they hold isn't known)
         rows = {k: installed_games(app.library, set(ids))
                 for k, ids in rommlib.tracked_left(records, listing, api.base).items() if ids and only in (None, k)}
         ids = [i for got in rows.values() for it in got for i in self.discs(it)]
@@ -405,6 +402,8 @@ class CollectionScreen(Screen):
         """An installed game's file is another downloaded game's too, or one that stays goes by its name."""
         mine = {str(i) for i in self.discs(it)}
         paths = {os.path.normpath(p) for i in mine for p in (recs.get(i) or {}).get("paths") or []}
+        for p in [p for p in paths if p.lower().endswith(".m3u") and os.path.isfile(p)]:
+            paths.update(rommlib.m3u_paths(p))           # (a delete takes the discs its playlist names)
         if any(os.path.normpath(p) in paths for i, r in recs.items() if i not in mine for p in r.get("paths") or []):
             return True
         names = [os.path.basename(p) for p in paths] + [(recs.get(i) or {}).get("fs_name") for i in mine]
