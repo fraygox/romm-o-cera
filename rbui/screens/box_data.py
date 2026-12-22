@@ -117,28 +117,38 @@ def pending_roms(app):
 UPDATE_WAITS = (rommlib.Job.DOWNLOADING, rommlib.Job.VERIFYING, rommlib.Job.EXTRACTING)
 
 
-def conversion_rows():
+def sources_size(srcs):
+    """What a conversion's sources take on the box (a cue/gdi: the sheet and every track it names)."""
+    size = 0
+    for x in srcs:
+        for f in [x] + (rommlib.sheet_sources(x) if x.lower().endswith((".cue", ".gdi")) else []):
+            try:
+                size += os.path.getsize(f)
+            except OSError:
+                pass
+    return size
+
+
+def conversion_rows(state=None, size=None):
     """Conversions: the one running, the queue, then recent results (newest
-    first), from what the worker (rb_chd.py) publishes: rommlib.conversions_state()."""
-    state = rommlib.conversions_state()
+    first), from what the worker (rb_chd.py) publishes: state, rommlib.conversions_state() now without it.
+    size(name, measure): a task's sources_size as remembered (rbui/convs.py), else measured now. Disk
+    reads: a screen takes these from app.convs."""
+    state = rommlib.conversions_state() if state is None else state
     cur = state["current"]
-    rows = []
+    rows, tools = [], {}
     for n, t in state["queue"]:
         if t is None:
             continue
-        srcs = t.get("sources") or []
-        size = 0
-        for x in srcs:                               # a cue/gdi: the sheet and every track it names
-            parts = [x] + (rommlib.sheet_sources(x) if x.lower().endswith((".cue", ".gdi")) else [])
-            for f in parts:
-                try:
-                    size += os.path.getsize(f)
-                except OSError:
-                    pass
+        srcs, mode = t.get("sources") or [], t.get("mode")
+        if mode not in tools:
+            tools[mode] = rommlib.waits_for_tool(t)
         rows.append({"kind": "running" if n == cur.get("task") else "queued", "name": n, "task": t,
-                     "tool": rommlib.waits_for_tool(t),          # "wiiu-tools": waiting for it, not failed
+                     "tool": tools[mode],          # "wiiu-tools": waiting for it, not failed
                      "title": os.path.splitext(os.path.basename(srcs[0]))[0] if srcs else n,
-                     "discs": len(srcs), "size": size, "cur": cur if n == cur.get("task") else None})
+                     "discs": len(srcs),
+                     "size": size(n, lambda srcs=srcs: sources_size(srcs)) if size else sources_size(srcs),
+                     "cur": cur if n == cur.get("task") else None})
     rows.sort(key=lambda r: r["kind"] != "running")
     # a "waiting" result is where its task stood then: shown on its queued row while it's
     # still queued, and gone from the results once the task has a later one (done, failed)

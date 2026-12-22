@@ -10,7 +10,7 @@ from rbui import draw, pads, theme
 from rbui.theme import T, W
 from rbui.draw import fit_line, glyph_width, measure, rich_width, scrollbar, text
 from rbui.screens.base import ListScreen
-from rbui.screens.box_data import (RESULT_LABELS, conversion_left, conversion_rows, conversion_status, games_count, short_reason,
+from rbui.screens.box_data import (RESULT_LABELS, conversion_left, conversion_status, games_count, short_reason,
                                    room_note, work_label, result_line, time_left)
 from rbui.screens.compress import CompressScreen
 from rbui.screens.installed import ConversionsScreen
@@ -121,9 +121,10 @@ class DownloadsScreen(ListScreen):
         self.time_est = None                 # (secs, when): the last time for all of it
         self.time_w = 0                      # the time's room, kept while it's said
         self.compressible = None             # what Compress could make smaller (its door's line), once looked
+        self.opened = time.time()
+        app.convs.again()
         self.refresh()
-        if not self.view() and self.converting():
-            self.focus = "panel"
+        self.show_converting(self.view())
 
     def enter(self):
         cfg = dict(self.app.cfg)
@@ -151,14 +152,34 @@ class DownloadsScreen(ListScreen):
             self._view = board, board.pending + board.finished[::-1]
         return self._view[1]
 
+    def show_converting(self, jobs):
+        """Nothing downloads and something converts (by a look since this opened): that tab first."""
+        if not jobs and self.focus == "list" and not self.chose_tab and self.seen.at >= self.opened and self.converting():
+            self.focus = "panel"
+
+    def glance(self, key, fn, guess, stamp=None, acted=True):
+        """fn(), an answer from the disk: while drawing, the last one, asked for again in the background
+        (guess till there's one). What's acted on (acted) is asked as it is now."""
+        if not self.app.live or (acted and self.app.frame is None):
+            return fn()
+        return self.app.looker.get(("activity", key), lambda: (fn(),), stamp, lambda: (guess,))[0]
+
     def refresh(self):
-        """What the conversion worker publishes and the space forecast: disk reads, once a second."""
-        d = self.app.downloader
-        self.convs, self.held, self.conv_at = conversion_rows(), rommlib.conversions_held(), time.time()
-        self._chd_st, self._packed, self.conv_state = {}, {}, rommlib.conversions_state()
-        self._fc = rommlib.queue_forecast(d.jobs, rommlib.free_bytes(), rommlib.keep_free_bytes(self.app.cfg),
-                                          rommlib.chd_enabled(self.app.cfg), self.app.cfg)
+        """What the conversion worker publishes and the space forecast, once a second (app.convs, glance)."""
+        app, d = self.app, self.app.downloader
+        self.seen, self.conv_at = app.convs.now(), time.time()
+        self.convs, self.held, self.conv_state = self.seen.rows, self.seen.held, self.seen.state
+        self._chd_st, self._packed = {}, {}
+        cfg = dict(app.cfg)
+        self._fc = self.glance("forecast", lambda: rommlib.queue_forecast(
+            list(d.jobs), rommlib.free_bytes(), rommlib.keep_free_bytes(cfg), rommlib.chd_enabled(cfg), cfg),
+            None, d.board().key, acted=False)
         self._run = self.run_counts(d.jobs)
+
+    def changed(self, _done=None):
+        """Something in the conversion queue was changed here: read again."""
+        self.app.convs.again()
+        self.refresh()
 
     RUN_SHOWN = 20                # a queue this long says how far along it is, and what's left by platform
 
@@ -203,38 +224,50 @@ class DownloadsScreen(ListScreen):
         return items[self.psel]
 
     def toggle_hold(self):
-        app = self.app
-        if self.held:
-            rommlib.hold_conversions(False)
-            app.spawn_helper("rb_chd.py")             # flock'd: no-op while one runs
-            app.toast(_("Compressing resumed"), theme.GREEN)
-        else:
-            rommlib.hold_conversions(True)
+        app, on = self.app, not self.held
+
+        def done(_held):
+            app.convs.held()
+            if not on:
+                app.spawn_helper("rb_chd.py")         # flock'd: no-op while one runs
+            self.refresh()
+
+        def failed(e):
+            app.convs.held()
+            app.toast(_("Couldn't save that: %s") % e, theme.RED)
+        app.convs.hold(on)
+        app.aside(lambda: rommlib.hold_conversions(on), done, failed)
+        if on:
             app.toast(_("Compressing paused — it carries on where it stopped"), theme.AMBER)
+        else:
+            app.toast(_("Compressing resumed"), theme.GREEN)
         self.refresh()
 
     def ask_stop(self, r):
         app = self.app
 
         def stop():
-            rommlib.stop_conversion(r["name"])
+            app.aside(lambda: rommlib.stop_conversion(r["name"]), self.changed,
+                      lambda e: app.toast(_("Couldn't save that: %s") % e, theme.RED))
             app.toast(_("Stopping %s — the original stays as it is") % self.conv_title(r))
-            self.refresh()
         app.modal = Confirm(app, _("Stop compressing?"), _("%s: what's compressed so far is dropped; the original "
                                                            "stays as it is. Conversions can queue it again.")
                             % self.conv_title(r), _("Stop"), stop, danger=True)
 
     def queue_first(self, r):
-        if not rommlib.queue_task_first(r["name"]):
+        self.app.aside(lambda: rommlib.queue_task_first(r["name"]), self.moved, lambda e: self.moved(False))
+
+    def moved(self, ok, said=None):
+        if not ok:
             self.app.toast(_("It's converting now, or done already"), theme.AMBER)
-        self.refresh()
+        elif said:
+            self.app.toast(said)
+        self.changed()
 
     def take_out(self, r):
-        if rommlib.drop_queue_task(r["name"]):
-            self.app.toast(_("Taken out of the queue — the original stays as it is"))
-        else:
-            self.app.toast(_("It's converting now, or done already"), theme.AMBER)
-        self.refresh()
+        self.app.aside(lambda: rommlib.drop_queue_task(r["name"]),
+                       lambda ok: self.moved(ok, _("Taken out of the queue — the original stays as it is")),
+                       lambda e: self.moved(False))
 
     def compress(self):
         self.app.push(CompressScreen(self.app))
@@ -513,6 +546,9 @@ class DownloadsScreen(ListScreen):
     def still_here(self, j, now=None):
         """A finished download's game is still on the box (it may have been deleted since):
         asked of the library at most every few seconds per job, as rows draw every frame."""
+        return self.glance(("here", id(j), j.rom.get("id")), lambda: self._still_here(j, now), True)
+
+    def _still_here(self, j, now=None):
         now = time.time() if now is None else now
         cache = self.__dict__.setdefault("_here", {})
         t, here = cache.get(id(j), (0.0, True))
@@ -610,6 +646,14 @@ class DownloadsScreen(ListScreen):
 
     def chd_state(self, j):
         """A finished download's conversion: queued, compressing, done or None (cached per refresh)."""
+        task = getattr(j, "chd_task", None)
+        if not task:
+            return None
+        guess = "compressing" if self.conv_state["current"].get("task") == task else \
+            "queued" if any(n == task for n, _t in self.conv_state["queue"]) else None
+        return self.glance(("chd", id(j), task), lambda: self._chd_state(j), guess)
+
+    def _chd_state(self, j):
         cache = self.__dict__.setdefault("_chd_st", {})
         if id(j) not in cache:
             task = getattr(j, "chd_task", None)
@@ -624,6 +668,9 @@ class DownloadsScreen(ListScreen):
         running (cached per refresh, as chd_state)."""
         if j.system not in ("ps4", "ps3", "wiiu", "3ds", "psvita", "xbox360") or self.chd_state(j) in ("queued", "compressing"):
             return None
+        return self.glance(("packed", id(j), j.rom.get("id")), lambda: self._not_unpacked(j), None)
+
+    def _not_unpacked(self, j):
         cache = self.__dict__.setdefault("_packed", {})
         if id(j) not in cache:
             # asked again only when it can have changed (a Wii U or Xbox 360 check walks the whole folder):
@@ -836,13 +883,12 @@ class DownloadsScreen(ListScreen):
 
     def draw(self, c):
         now = time.time()
-        if now - self.conv_at > 1.0:
+        if now - self.conv_at > 1.0 or (self.app.live and self.app.convs.now() is not self.seen):
             self.refresh()
         jobs = self._drawing = self.view()
         try:
             self.follow(jobs)
-            if not jobs and self.focus == "list" and not self.chose_tab and self.converting():
-                self.focus = "panel"
+            self.show_converting(jobs)
             hero, ty, top = self.layout()
             o = self.outlook_now(now)
             if self.focus == "list":                # (first: its rows are the first tap targets)

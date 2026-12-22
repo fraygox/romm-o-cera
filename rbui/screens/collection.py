@@ -446,6 +446,7 @@ class CollectionScreen(Screen):
                 """Noted before its files go: however this ends, the next look settles it by the box."""
                 ids = self.discs(r)
                 tried.update(ids)
+                app.asides.settle()                     # (a collection kept just now is in the file)
                 try:
                     rommlib.tracked_update(lambda records: rommlib.tracked_leaving(records, ids, app.api.base))
                 except OSError as e:                    # (a full disk stops no delete: settled at its end all the same)

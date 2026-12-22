@@ -304,7 +304,7 @@ class JukeboxScreen(AlbumFocus, Screen):
         self.cols = {}                             # row key -> the focused thing along it
         self.off = 0                               # pixels scrolled
         self.view = min(getattr(app, "music_view", 0), len(VIEWS) - 1)
-        self.sources = rommlib.load_music_sources()
+        self.sources = app.music_sources()
         self.stats = self.playlists = self.favourites = self.games = None
         self.lists_why = ""
         self.index, self.index_asked, self.index_error = None, False, ""
@@ -313,7 +313,7 @@ class JukeboxScreen(AlbumFocus, Screen):
 
     def enter(self):
         app = self.app
-        self.sources = rommlib.load_music_sources()
+        self.sources = app.music_sources()
         try:
             self.here = {int(k) for k in app.library.snapshot()}
         except Exception:                                # noqa: BLE001 — a shelf, never an error

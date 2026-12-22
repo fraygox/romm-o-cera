@@ -10,7 +10,7 @@ from rbui.theme import mix, T, W
 from rbui.draw import card, fit_line, hatch, leading, measure, meter, rrect, text
 from rbui.widgets.layout import section_label
 from rbui.screens.base import Screen
-from rbui.screens.box_data import (bios_pill, bios_rows, conversion_rows, conversion_status, disk_space,
+from rbui.screens.box_data import (bios_pill, bios_rows, conversion_status, disk_space,
                                    games_count, installed_games, pending_roms, RESULT_LABELS, short_reason, space_bar,
                                    space_parts, storage_by_system)
 from rbui.screens.compress import (cant_convert_rows, compress_by_system, compress_scan, CantConvertScreen,
@@ -49,7 +49,8 @@ class OnThisBoxScreen(Screen):
         super().__init__(app)
         self.sel = 0                        # the tab, as an index of TABS (ITEMS: the same order)
         self.games = self.storage = self.leftovers = self.bios = self.counts = None
-        self.audit, self.convs, self.conv_at = None, [], 0
+        self.audit = {}                     # the last finished check; None: never checked, {}: not read yet
+        self.convs, self.conv_at = [], 0
         self.compress = None
         self.cant = []                      # systems with disc images no converter takes
         self.row = {}                       # tab -> the focused row's index
@@ -72,8 +73,8 @@ class OnThisBoxScreen(Screen):
                lambda e: setattr(self, "leftovers", []))
         app.bg(lambda: bios_rows(app), lambda v: setattr(self, "bios", v), lambda e: setattr(self, "bios", []))
         app.bg(rommlib.es_counts, lambda v: setattr(self, "counts", v), lambda e: setattr(self, "counts", {}))
-        self.audit = rommlib.load_audit()
-        self.convs, self.conv_at = conversion_rows(), time.time()
+        app.last_check(lambda a: setattr(self, "audit", a))
+        self.convs, self.conv_at = app.convs.now().rows, time.time()
 
     def crumbs(self):
         return [_("On this box")]
@@ -104,11 +105,11 @@ class OnThisBoxScreen(Screen):
         if tab == "check":
             a = self.audit
             if not a:
-                return [("checknow", None)]
+                return [("checknow", None)] if a is None else None
             return [("finding", f) for f in AuditScreen.order(a["findings"])] + [("unseen", DOOR)] + \
                 ([("notes", None)] if self.check_notes() else [])
         if tab == "conv":
-            return [("conv", r) for r in self.convs]
+            return [("conv", r) for r in self.convs] if self.app.convs.known else None
         return [("infoall", None)] + [("infosys", s) for s in self.info_systems()]
 
     def check_notes(self):
@@ -289,7 +290,7 @@ class OnThisBoxScreen(Screen):
         if key == "check":
             a = self.audit
             if not a:
-                return _("Not checked yet"), None
+                return _("Not checked yet") if a is None else "", None
             when = day(a.get("time"))
             dmg, unread, dif = check_counts(a["findings"])
             if not a["findings"]:       # a quick check can't vouch for checksums: it says only what it saw
@@ -418,8 +419,8 @@ class OnThisBoxScreen(Screen):
     # ---------------------------------------------------------------- drawing
 
     def draw(self, c):
-        if time.time() - self.conv_at > 1.0:
-            self.convs, self.conv_at = conversion_rows(), time.time()
+        if self.app.live or time.time() - self.conv_at > 1.0:
+            self.convs, self.conv_at = self.app.convs.now().rows, time.time()
         hero, ty = hero_frame("compact")                # one tab row y for every compact hero
         self.draw_hero(c, hero)
         tabs = [(k, _v(lab), self.counts_for(k)) for k, lab in self.TABS]

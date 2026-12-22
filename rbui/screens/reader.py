@@ -30,12 +30,16 @@ class ReaderScreen(Screen):
         if lines is not None:
             self.top = self.clamp(rommlib.reader_place(key) if key else 0)
         elif load:
-            app.bg(load, self.loaded, self.failed)
+            def read():
+                got = load()
+                app.asides.settle()             # (where it was left a moment ago is on disk)
+                return got, rommlib.reader_place(key) if key else 0
+            app.bg(read, lambda got: self.loaded(*got), self.failed)
 
     # ---- the text
-    def loaded(self, lines):
+    def loaded(self, lines, place=0):
         self.lines = list(lines)
-        self.top = self.clamp(rommlib.reader_place(self.key) if self.key else 0)
+        self.top = self.clamp(place)
         self.placed = True
 
     def failed(self, e):
@@ -98,8 +102,9 @@ class ReaderScreen(Screen):
 
     def remember(self):
         if self.key and self.placed and self.lines and self.top != self.kept:
-            rommlib.reader_leave(self.key, self.top)
-            self.kept = self.top
+            key, top = self.key, self.top
+            self.app.aside(lambda: rommlib.reader_leave(key, top))
+            self.kept = top
 
     # ---- drawing
     def draw(self, c):

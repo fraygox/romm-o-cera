@@ -40,10 +40,18 @@ class Looker:
         if not got[3] and (now - got[1] >= (self.KEEP if keep is None else keep) or got[2] != stamp):
             got[1], got[2], got[3] = now, stamp, True
             self.todo.put((got, fn))
-            if self.thread is None:
-                self.thread = threading.Thread(target=self._run, name="look", daemon=True)
-                self.thread.start()
+            self._start()
         return known
+
+    def later(self, fn):
+        """fn() in the background, in turn with the looks: it keeps its answer itself."""
+        self.todo.put(([None, 0.0, None, True], fn))
+        self._start()
+
+    def _start(self):
+        if self.thread is None:
+            self.thread = threading.Thread(target=self._run, name="look", daemon=True)
+            self.thread.start()
 
     def _run(self):
         while True:

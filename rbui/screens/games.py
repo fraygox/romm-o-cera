@@ -326,9 +326,10 @@ class GameListScreen(GameBrowse, ListScreen):
             return [self.platform.get("_system")]
         return [p.get("_system") for p in self.app.platforms]
 
-    def any_game_here(self):
-        """A quick look: does any folder of the list's systems hold a game at all?"""
-        for system in dict.fromkeys(filter(None, self.scan_systems())):
+    @staticmethod
+    def any_game_here(systems):
+        """A quick look: does any of these systems' folders hold a game at all?"""
+        for system in dict.fromkeys(filter(None, systems)):
             try:
                 if any(rommlib.is_game_name(n, system) for n in os.listdir(os.path.join(rommlib.ROMS_ROOT, system))):
                     return True
@@ -339,7 +340,7 @@ class GameListScreen(GameBrowse, ListScreen):
     def want_scan(self, asked=False, again=False):
         """List what of this list is on the box (see the class); asked: the tab was chosen (a big
         list across many platforms is listed only then); again: the box changed since."""
-        sc, sig = self.scan, self.scan_sig()
+        app, sc, sig = self.app, self.scan, self.scan_sig()
         if self.static is not None or (self.all_total is None and not asked):
             return
         if sc["state"] == "busy":
@@ -351,12 +352,13 @@ class GameListScreen(GameBrowse, ListScreen):
         if big and not asked and self.box_filter != "here":
             sc.update(sig=sig, state="skip", items=[])
             return
-        if not self.any_game_here():
+        systems = list(self.scan_systems())
+        if not app.live and not self.any_game_here(systems):      # (a player's box: looked at below, off the UI thread)
             sc.update(sig=sig, state="done", items=[], redo=False)
             self._scanned()
             return
         sc.update(sig=sig, state="busy", redo=False)
-        app, lib = self.app, self.app.library
+        lib = app.library
         query = lambda off, n: self._query(off, n, group=False, order=self.own_order)     # noqa: E731  (the files here: every copy)
 
         def keep(r):
@@ -377,7 +379,8 @@ class GameListScreen(GameBrowse, ListScreen):
                 sc.update(state="failed", error=str(e) or e.__class__.__name__, redo=False)
                 if self.box_filter == "here":
                     self.show_scan()
-        app.bg(lambda: app.api.roms_all(limit=250, query=query, keep=keep, fields=self.KEEP), done, failed)
+        app.bg(lambda: app.api.roms_all(limit=250, query=query, keep=keep, fields=self.KEEP)
+               if self.any_game_here(systems) else [], done, failed)
 
     def _scanned(self):
         self.scan["at"] = self.queue_sig()

@@ -562,22 +562,19 @@ class GameScreen(Screen):
 
     def in_menu_music(self):
         if self.menu_music is None:
-            self.menu_music = self.rom["id"] in rommlib.load_music_sources()["games"]
+            self.menu_music = self.rom["id"] in self.app.music_sources()["games"]
         return self.menu_music
 
     def toggle_menu_music(self):
         """Add this game's soundtrack to the menu music, or take it out again."""
         app, rid = self.app, self.rom["id"]
-        sel = rommlib.load_music_sources()
+        sel = app.music_sources()
         add = rid not in sel["games"]
         if add:
             sel["games"].append(rid)
         else:
             sel["games"].remove(rid)
-        try:
-            rommlib.save_music_sources(sel)
-        except OSError as e:
-            app.toast(_("That couldn't be saved (%s)") % (e.strerror or e), theme.RED)
+        if not app.save_music_sources(sel):
             return
         self.menu_music = add
         if not add:

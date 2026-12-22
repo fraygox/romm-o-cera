@@ -1,5 +1,6 @@
 """The App (screen stack, modal, toasts, the main loop, background work) and the cover loader."""
 import contextlib
+import copy
 import math
 import os
 import threading
@@ -14,12 +15,14 @@ from rbui.draw import (as_rgba, button_glyph, circle, COVER_DECODES, COVER_ENTRI
                        glyph_width, hline, marquee, measure, play_mark, rich_width, rom_title, rrect, shot_fit, surface_bytes, text)
 from rbui.pads import FACE, style_from_names, theme_for, TOKEN_ACTION, TOKEN_BACK
 from rbui.sfx import Sfx, SOUND_FOR
+from rbui.aside import Asides
+from rbui.convs import Conversions
 from rbui.look import Looker
 from rbui.perf import Perf
 from rbui.player import Player, track_title
 from rbui.input import Input
 from rbui.screens.base import ListScreen
-from rbui.screens.box_data import work_label, work_note
+from rbui.screens.box_data import conversion_rows, work_label, work_note
 from rbui.screens.home import HomeScreen
 from rbui.screens.downloads import DownloadsScreen, RateMeter
 from rbui.screens.jukebox import JukeboxScreen, TracksScreen
@@ -205,6 +208,7 @@ class App:
         self.track_gen = None         # the conn_gen track_at was set for
         self.track_unsaved = []       # changes to what's kept that couldn't be saved: saved with the next (track_save)
         self.track_retry = 0.0        # when those are tried again by themselves (time.monotonic)
+        self.track_lock = threading.Lock()       # held while they're written
         self.listener = None          # (conn_gen, rommlib.Push): the listener for games sent from RomM, when that's on
         self.play_busy = False        # a look at what was played here (play_sync_now) is under way
         self.backup_unscoped = False  # RomM doesn't let this token write saves (Back up my saves to RomM)
@@ -251,6 +255,10 @@ class App:
         self.frame = None            # while a frame is drawn: what it has worked out already (once, look)
         self.live = False            # the main loop runs for a player: what's drawn from the disk is remembered (look)
         self.looker = Looker()
+        self.asides = Asides(self.post)          # small writes a button asks for, one after another (aside)
+        self.convs = Conversions(self, lambda *a: conversion_rows(*a))   # what the conversion worker publishes
+        self.audit_known = None                  # (rommlib.load_audit() as last read,), see last_check
+        self.music_sel = None                    # the menu music's choice as made here (music_sources)
         self.perf = Perf(self)       # the frame counter and the profiler
         self.running = True
         self.due = 0.0               # when the next frame may be shown (hold)
@@ -350,6 +358,57 @@ class App:
         with self.lock:
             self.events_from_threads.append(fn)
 
+    def aside(self, fn, done=None, err=None):
+        """A small write a button asks for, off the UI thread and in the order asked (rbui/aside.py): fn(), then
+        done(its answer) or err(what it raised), here. In a test or a screenshot: here and now."""
+        if self.live:
+            return self.asides.do(fn, done, err)
+        try:
+            got = fn()
+        except OSError as e:
+            if err is None:
+                raise
+            return err(e)
+        if done:
+            done(got)
+
+    def off(self, fn, done, err=None):
+        """bg() for a read what's shown waits for only a moment. In a test or a screenshot: here and now."""
+        if self.live:
+            return self.bg(fn, done, err)
+        done(fn())
+
+    def last_check(self, got):
+        """got(the last finished check, rommlib.load_audit()): as last read at once, if it was, then as it is
+        now (it looks at the file of every finding)."""
+        if self.live and self.audit_known:
+            got(self.audit_known[0])
+
+        def read(a):
+            self.audit_known = (a,)
+            got(a)
+        self.off(rommlib.load_audit, read, lambda e: None)
+
+    def music_sources(self):
+        """rommlib.load_music_sources(), a copy to change: with what was chosen here since, on disk yet or not."""
+        if not self.live:
+            return rommlib.load_music_sources()
+        if self.music_sel is None:
+            self.music_sel = rommlib.load_music_sources()
+        return copy.deepcopy(self.music_sel)
+
+    def save_music_sources(self, sel):
+        """Keep the menu music's choice. False when it couldn't be saved (said); one that turns out so
+        later is said then, and read again as it is."""
+        ok, keep = [True], copy.deepcopy(sel)
+
+        def failed(e):
+            ok[0], self.music_sel = False, None
+            self.toast(_("That couldn't be saved (%s)") % (getattr(e, "strerror", None) or e), theme.RED)
+        self.music_sel = keep
+        self.aside(lambda: rommlib.save_music_sources(keep), None, failed)
+        return ok[0]
+
     def toast_as(self, sound, msg, color=None, tap=None):
         """toast() with its sound: "done" (a download is ready) or "queued" (something was queued),
         never told by its text (that's translated). A red one sounds "deny" all the same."""
@@ -415,7 +474,9 @@ class App:
                 api, was = self.api, self.api.down
                 try:
                     tracks = int(api.music_stats().get("total_tracks") or 0)
+                    self.asides.settle()                 # (a choice just made is in the file it reads)
                     if tracks and rommlib.music_sources_for(api):
+                        self.post(lambda: setattr(self, "music_sel", None))
                         self.post(lambda: self.toast(_("Menu music's playlists and single games were another RomM's: "
                                                        "they're switched off here"), theme.AMBER))
                 except (rommlib.RommError, OSError, TypeError, ValueError):
@@ -842,7 +903,7 @@ class App:
 
         def change(records):
             if on:
-                records[key] = rec
+                records[key] = dict(rec)
             else:
                 records.pop(key, None)
         self.track_save(change, lambda e: self.toast(_("Couldn't save that: %s") % e, theme.RED))
@@ -853,26 +914,37 @@ class App:
         A change that couldn't be saved is kept and saved with the next one, in order, and tried by
         itself every so often (track_tick) and as the app exits: each save says only its own change, so
         a collection the player stopped keeping while the disk was full would stay kept in the file, and
-        a background downloader would go on fetching what's added to it."""
+        a background downloader would go on fetching what's added to it. Written off the UI thread (aside):
+        till it is, it counts as one that couldn't be."""
         change(self.tracked)                    # (here whether or not it can be saved, as ever)
-        todo = self.track_unsaved + [change]
+        self.track_unsaved.append(change)
+        self.track_retry = time.monotonic() + rommlib.REMOTE_EVERY
+        self.aside(self._track_write, self._track_written, failed)
 
-        def all_(records):
-            for one in todo:
-                one(records)
-        try:
+    def _track_write(self):
+        """Put the changes not saved yet in the file, in order. The records it holds then; None: nothing to do."""
+        with self.track_lock:
+            todo = list(self.track_unsaved)     # (one made meanwhile goes on the end: written after)
+            if not todo:
+                return None
+
+            def all_(records):
+                for one in todo:
+                    one(records)
             records = rommlib.tracked_update(all_)
-        except OSError as e:
-            self.track_unsaved, self.track_retry = todo, time.monotonic() + rommlib.REMOTE_EVERY
-            failed(e)
-            return
-        self.track_unsaved = []
-        self.track_adopt(records)
+            del self.track_unsaved[:len(todo)]
+            return records
+
+    def _track_written(self, records):
+        if records is not None and not self.track_unsaved:      # (a later change isn't in them yet: its write says)
+            self.track_adopt(records)
 
     def track_unsaved_save(self):
-        """Try again the changes to what's kept that couldn't be saved. True when none is left."""
-        if self.track_unsaved:
-            self.track_save(lambda records: None, lambda e: rommlib.log("kept collections: still not saved: %s" % e))
+        """Put the changes to what's kept that aren't on disk there, here and now. True when none is left."""
+        try:
+            self._track_written(self._track_write())
+        except OSError as e:
+            rommlib.log("kept collections: still not saved: %s" % e)
         return not self.track_unsaved
 
     def track_adopt(self, records):
@@ -895,7 +967,9 @@ class App:
         network and the queueing run off the UI thread."""
         now = time.monotonic() if now is None else now
         if self.track_unsaved and now >= self.track_retry:
-            self.track_unsaved_save()
+            self.track_retry = now + rommlib.REMOTE_EVERY
+            self.aside(self._track_write, self._track_written,
+                       lambda e: rommlib.log("kept collections: still not saved: %s" % e))
         if not self.tracked or self.status != "Online":
             return
         gen, api = self.conn_gen, self.api
@@ -1105,7 +1179,11 @@ class App:
             rommlib.log("plays: %s" % e)
             self.backup_now()
             self.shots_now()
-        self.bg(lambda: rommlib.play_sync_round(cfg, api, self.library), done, failed)
+
+        def look():
+            self.asides.settle()                  # (as in backup_now)
+            return rommlib.play_sync_round(cfg, api, self.library)
+        self.bg(look, done, failed)
 
     def backup_now(self, everything=False, again=True):
         """Send RomM the saves that changed here (romm/savebackup.py), off the UI thread. Quiet, but
@@ -1117,6 +1195,7 @@ class App:
         cfg, api, gen, games = dict(self.cfg), self.api, self.conn_gen, set()
 
         def look():
+            self.asides.settle()                  # (switched off just before: that's forgotten first)
             what, n = rommlib.backup_round(cfg, api, self.library, everything, taken=games)
             tell = what == "unscoped" and rommlib.backup_tell(rommlib.config_value(cfg, "token"))
             return what, n, tell, rommlib.backup_waiting(self.library) if everything and what == "ok" else 0
@@ -1160,6 +1239,7 @@ class App:
         cfg, api, gen = dict(self.cfg), self.api, self.conn_gen
 
         def look():
+            self.asides.settle()                  # (as in backup_now)
             what, _n_sent = rommlib.shots_round(cfg, api, self.library)
             return what, what == "unscoped" and rommlib.shots_tell(rommlib.config_value(cfg, "token"))
 
@@ -1948,7 +2028,7 @@ class App:
         stop = threading.Event()
         m.update(busy=True, done=0, total=0, again=False, stop=stop)
         cancel = _Either(self.music_stop, stop)
-        cfg, sel, api, library = dict(self.cfg), rommlib.load_music_sources(), self.api, self.library
+        cfg, sel, api, library = dict(self.cfg), self.music_sources(), self.api, self.library
 
         def finished(res):
             m.update(busy=False, result=res if isinstance(res, dict) else {})
@@ -2021,6 +2101,7 @@ class App:
         self.live = self.live or scripted is None
         if self.live:
             self.downloader.save_aside()
+            self.convs.now()                      # (read by the time Activity or On this box opens)
         rest = Rest(on=scripted is None and not self.headless)
         last = time.perf_counter()
         while self.running:
@@ -2358,10 +2439,16 @@ class App:
     def toast_ready(self, j):
         """A finished download: "Ready", and when it can start now, where Play
         now is (tapping the toast plays it)."""
+        cfg = dict(self.cfg)
+
+        def packed():                           # (it may walk the game's folder)
+            return None if getattr(j, "chd_task", None) else \
+                rommlib.not_unpacked(j.system, self.library.paths_for(j.rom, j.system), cfg)
+        self.off(packed, lambda why: self._toast_ready(j, why), lambda e: self._toast_ready(j, None))
+
+    def _toast_ready(self, j, packed):
         title = (j.group.get("title") or j.label) if j.group else j.label
         play = self.play_entry(j.rom, j.system, title)[2]
-        packed = None if getattr(j, "chd_task", None) else \
-            rommlib.not_unpacked(j.system, self.library.paths_for(j.rom, j.system), self.cfg)
         if packed:
             self.toast(_("Downloaded: %(game)s · %(why)s") % {"game": j.label, "why": packed}, theme.AMBER)
         elif getattr(j, "chd_task", None) and rommlib.needed_to_play(getattr(j, "chd_mode", None)):
@@ -2383,6 +2470,7 @@ class App:
             except Exception as e:                # noqa: BLE001  (never in the way of quitting)
                 rommlib.log("exit: %s not kept: %r" % (s.__class__.__name__, e))
         rommlib.stop_running_checks()             # a Check games tool (chdman, dolphin-tool…) must not outlive the app
+        self.asides.settle()                      # (what the screens just remembered, too)
         self.track_unsaved_save()                 # (a collection no longer kept: on disk before a background downloader reads it)
         self.music_stop.set()                     # a menu-music sync ends after the track it's on; the next start goes on
         self.player.stop()

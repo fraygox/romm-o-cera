@@ -163,6 +163,7 @@ class AuditScreen(ListScreen):
         self.cancel = threading.Event()
         self.finished = AuditScreen.running = threading.Event()
         self.where = ""
+        self.earlier = False               # an earlier check's result is on disk
         self.findings = None
         self.stats = None
         self.sel = self.scroll = 0
@@ -178,7 +179,19 @@ class AuditScreen(ListScreen):
 
         def run():
             try:
-                return rommlib.audit(app.api, by_sys, deep=deep, progress=progress, cancel=self.cancel)
+                f, stats = rommlib.audit(app.api, by_sys, deep=deep, progress=progress, cancel=self.cancel)
+                f = self.order(f)
+                self.earlier = os.path.exists(rommlib.audit_path())
+                if self.cancel.is_set():
+                    return f, stats
+                # some systems, or no games folder (a drive not mounted?): keep the last; no games at all clears it
+                if systems is None and by_sys and not (stats or {}).get("no_games_folder"):
+                    try:
+                        rommlib.save_audit(f, stats, deep)
+                        app.audit_known = (rommlib.load_audit(),)
+                    except OSError as e:
+                        rommlib.log("audit save: %s" % e)
+                return f, stats
             finally:
                 self.finished.set()                      # stopped for real: a new check may start
 
@@ -186,15 +199,9 @@ class AuditScreen(ListScreen):
             f, self.stats = res
             self.findings = self.order(f)
             if self.cancel.is_set():
-                app.toast(_("Check stopped; the last result is kept") if os.path.exists(rommlib.audit_path())
+                app.toast(_("Check stopped; the last result is kept") if self.earlier
                           else _("Check stopped; nothing was saved"))
                 return
-            # some systems, or no games folder (a drive not mounted?): keep the last; no games at all clears it
-            if systems is None and by_sys and not (self.stats or {}).get("no_games_folder"):
-                try:
-                    rommlib.save_audit(self.findings, self.stats, deep)
-                except OSError as e:
-                    rommlib.log("audit save: %s" % e)
             st = app.stack
             if len(st) > 1 and st[-1] is self and isinstance(st[-2], CheckScreen):
                 app.toast(*check_result(self.stats, self.findings, deep))
@@ -238,15 +245,13 @@ class AuditScreen(ListScreen):
         changed (a download or delete finished: Library.stamp), or SHOWN_FOR has passed (a file
         put in its place by hand changes no record). What a download again replaces never goes by
         this: replaced() asks ours() afresh."""
-        key, now = (f["path"], self.app.records_stamp()), time.time()
-        got = self.__dict__.get("_shown")
-        if got is None or got[0] != key or not 0 <= now - got[1] < self.SHOWN_FOR:
+        def read():
             try:
                 here = human_size(os.path.getsize(f["path"]))
             except OSError:
                 here = ""
-            got = self._shown = (key, now, self.ours(f), here)
-        return got[2], got[3]
+            return self.ours(f), here
+        return self.app.look(("finding", f["path"]), read, self.app.records_stamp(), keep=self.SHOWN_FOR)
 
     def redownloadable(self):
         """What "Download all damaged again" takes: not a file the box
@@ -530,19 +535,13 @@ class CheckScreen(AuditScreen):
         self.cancel = threading.Event()
         self.queued = QueuedAgain()
         self.sel = self.scroll = 0
-        self.last = None
+        self.last = {}                     # the last finished check; None: never checked, {}: not read yet
         self.findings, self.stats = [], {}
         self.unseen = None                 # files ES can't see (counted in the background)
         self.unseen_err = None             # why that count failed
 
     def enter(self):
-        before = self.last
-        self.last = rommlib.load_audit()
-        if (before or {}).get("time") != (self.last or {}).get("time"):
-            self.queued.forget_finished()      # a check since: a game broken again can be downloaded again
-        self.findings = self.order(self.last["findings"]) if self.last else []
-        self.stats = (self.last or {}).get("stats") or {}
-        self.clamp()
+        self.app.last_check(self.checked)
         es = self.app.downloader.es
         self.unseen_err = None
 
@@ -550,8 +549,17 @@ class CheckScreen(AuditScreen):
             self.unseen, self.unseen_err = None, e
         self.app.bg(lambda: len(rommlib.find_unseen(es)), lambda n: setattr(self, "unseen", n), failed)
 
+    def checked(self, last):
+        """The last finished check, as read (App.last_check)."""
+        before, self.last = self.last, last
+        if (before or {}).get("time") != (last or {}).get("time"):
+            self.queued.forget_finished()      # a check since: a game broken again can be downloaded again
+        self.findings = self.order(last["findings"]) if last else []
+        self.stats = (last or {}).get("stats") or {}
+        self.clamp()
+
     def listed(self):
-        return ([] if self.last else [CHECK]) + list(self.findings) + [DOOR] + ([NOTES] if self.notes() else [])
+        return ([CHECK] if self.last is None else []) + list(self.findings) + [DOOR] + ([NOTES] if self.notes() else [])
 
     def notes(self):
         """The last check's lines on what it couldn't verify or match ([] for none)."""
@@ -642,7 +650,7 @@ class CheckScreen(AuditScreen):
         items = self.listed()
         a = self.last
         st = self.stats
-        rows = ([] if a else [(_("Check now"), _("A quick check takes a few minutes"), "")]) + \
+        rows = ([] if a is not None else [(_("Check now"), _("A quick check takes a few minutes"), "")]) + \
             [(self.name(f), f["problem"].split(" · ")[0], self.app.system_name(f["system"]))
              for f in self.findings] + \
             [(_("Games ES can't see"), _("Archives a system doesn't take, games in the wrong folder"), "")] + \
@@ -650,7 +658,7 @@ class CheckScreen(AuditScreen):
         lst, pan = split()
         self.BUBBLE_AT = bubble_at(lst)
         if not a:
-            list_head(c, self.f, lst, _("Not checked yet"))
+            list_head(c, self.f, lst, _("Not checked yet") if a is None else "")
         else:
             k = st.get("checked", 0)
             note = (_n("Full check, %(date)s · %(n)s checked", "Full check, %(date)s · %(n)s checked", k) if a.get("deep") else

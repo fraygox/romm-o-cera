@@ -341,9 +341,9 @@ class SettingsScreen(Screen):
         "remote_install": lambda screen, app: app.remote_changed(),
         "remote_background": lambda screen, app: app.remote_background_changed(),
         # off: what was seen is forgotten now, so turning it on again sends nothing from before
-        "play_sync": lambda screen, app: app.play_sync_now() if app.cfg["play_sync"] else rommlib.play_forget(),
-        "backup_saves": lambda screen, app: app.backup_now() if app.cfg["backup_saves"] else rommlib.backup_forget(),
-        "send_screenshots": lambda screen, app: app.shots_now() if app.cfg["send_screenshots"] else rommlib.shots_forget(),
+        "play_sync": lambda screen, app: app.play_sync_now() if app.cfg["play_sync"] else app.aside(rommlib.play_forget),
+        "backup_saves": lambda screen, app: app.backup_now() if app.cfg["backup_saves"] else app.aside(rommlib.backup_forget),
+        "send_screenshots": lambda screen, app: app.shots_now() if app.cfg["send_screenshots"] else app.aside(rommlib.shots_forget),
         "language": lambda screen, app: rommlib.set_language(app.cfg["language"]),
         "text_size": lambda screen, app: app.apply_text_size(),
         "gpu": lambda screen, app: gpu_works(),      # on again after it failed: try it again

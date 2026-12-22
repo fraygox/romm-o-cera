@@ -76,7 +76,7 @@ class MusicScreen(ListScreen):
     def __init__(self, app):
         super().__init__(app)
         self.sel = self.scroll = 0
-        self.sources = rommlib.load_music_sources()
+        self.sources = app.music_sources()
         self.stats = None            # RomM's totals; {} when they couldn't be read
         self.playlists = None        # RomM's playlists; [] with lists_why set when this token may not read them
         self.lists_why = ""
@@ -88,7 +88,7 @@ class MusicScreen(ListScreen):
 
     def enter(self):
         app = self.app
-        self.sources = rommlib.load_music_sources()
+        self.sources = app.music_sources()
         try:
             self.here = {int(k) for k in app.library.snapshot()}
         except Exception:                                # noqa: BLE001 — a count, never an error
@@ -268,10 +268,7 @@ class MusicScreen(ListScreen):
             for m in s["mixes"]:
                 if m["name"] == arg:
                     m["on"] = on
-        try:
-            rommlib.save_music_sources(s)
-        except OSError as e:
-            self.app.toast(_("That couldn't be saved (%s)") % (e.strerror or e), theme.RED)
+        if not self.app.save_music_sources(s):
             return
         self.clamp()
         if self.app.cfg["menu_music"]:
@@ -736,10 +733,7 @@ class MixScreen(Screen):
 
     def store(self, said):
         app = self.app
-        try:
-            rommlib.save_music_sources(self.music.sources)
-        except OSError as e:
-            app.toast(_("That couldn't be saved (%s)") % (e.strerror or e), theme.RED)
+        if not app.save_music_sources(self.music.sources):
             return
         app.pop()
         app.toast(said, theme.GREEN)

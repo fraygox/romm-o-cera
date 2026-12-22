@@ -11,7 +11,7 @@ from rbui.screens.game import GameScreen
 from rbui.screens.game import layout_facts
 from rbui.screens.games import GameListScreen
 from rbui.screens.versions import also, also_line
-from rbui.screens.box_data import (RESULT_LABELS, conversion_rows, conversion_status, focus_wanted, installed_games,
+from rbui.screens.box_data import (RESULT_LABELS, conversion_status, focus_wanted, installed_games,
                                    work_begin, work_end, work_step,
                                    reason, result_line, room_note)
 from rbui.modals import ActionMenu, again_row, Confirm, danger_row, manage_plan, ManageMenu, playlists_note, what_goes
@@ -371,9 +371,16 @@ class ConversionsScreen(ListScreen):
         self.refresh()
 
     def refresh(self):
-        rows = conversion_rows()
-        self.rows, self.at = rows, time.time()
-        self.clamp()
+        rows = self.app.convs.now().rows
+        if rows is not self.rows:
+            self.rows = rows
+            self.clamp()
+        self.at = time.time()
+
+    def changed(self, _done=None):
+        """Something in the queue was changed here: read again."""
+        self.app.convs.again()
+        self.refresh()
 
     def listed(self):
         return self.rows
@@ -400,11 +407,7 @@ class ConversionsScreen(ListScreen):
             app.spawn_helper("rb_chd.py")
             app.toast(_("Conversions start now if nothing is playing and there's room"))
         elif a == "y":
-            try:
-                os.remove(rommlib.chd_results_path())
-            except OSError:
-                pass
-            self.refresh()
+            app.aside(lambda: os.remove(rommlib.chd_results_path()), self.changed, self.changed)
         else:
             super().action(a)
 
@@ -412,37 +415,41 @@ class ConversionsScreen(ListScreen):
         app = self.app
         e = []
         if r["kind"] == "queued":
-            def gone():
-                app.toast(_("It's converting now, or done already"), theme.AMBER)
-                self.refresh()
+            def done(ok, said=None):
+                if not ok:
+                    app.toast(_("It's converting now, or done already"), theme.AMBER)
+                elif said:
+                    app.toast(said)
+                self.changed()
 
             def first():
-                if not rommlib.queue_task_first(r["name"]):
-                    return gone()
-                self.refresh()
+                app.aside(lambda: rommlib.queue_task_first(r["name"]), done, lambda e: done(False))
 
             def drop():
-                if not rommlib.drop_queue_task(r["name"]):
-                    return gone()
-                app.toast(_("Removed from the queue — the original stays as it is"))
-                self.refresh()
+                app.aside(lambda: rommlib.drop_queue_task(r["name"]),
+                          lambda ok: done(ok, _("Removed from the queue — the original stays as it is")), lambda e: done(False))
             e += [(_("Convert next"), "", first), (_("Remove from the queue"), _("The original is kept as it is"), drop)]
         elif r["kind"] == "running":
             e.append((_("Converting now"), _("It pauses by itself while a game runs"), None))
         elif r["kind"] in ("failed", "waiting", "stopped") and r.get("task"):
             def retry():
-                rommlib.publish_queue_task(r["task"], "%d-retry.json" % int(time.time() * 1000))
-                app.spawn_helper("rb_chd.py")
-                app.toast_as("queued", _("Queued again: %s") % r["title"], theme.GREEN)
-                self.refresh()
+                def queued(_task):
+                    app.spawn_helper("rb_chd.py")
+                    app.toast_as("queued", _("Queued again: %s") % r["title"], theme.GREEN)
+                    self.changed()
+                name = "%d-retry.json" % int(time.time() * 1000)
+                app.aside(lambda: rommlib.publish_queue_task(r["task"], name), queued,
+                          lambda e: app.toast(_("Couldn't save that: %s") % e, theme.RED))
             e.append((_("Try again"), r.get("message") or "", retry))
         else:
             e.append((r["title"], r.get("message") or "", None))
         app.modal = ActionMenu(app, r["title"], e)
 
     def draw(self, c):
-        if time.time() - self.at > 1.0:
+        if self.app.live or time.time() - self.at > 1.0:
             self.refresh()
+        if not self.app.convs.known:
+            return
         if not self.rows:
             message(c, self.f, _("Nothing to convert"),
                     body=_("Disc games are compressed here in the background after they download."))
