@@ -237,6 +237,7 @@ class ScreenshotViewer(Screen):
         self.strip_alpha = a
         if a <= 0:
             return
+        draw.moving(HINTS_FOR - (self.now() - self.seen))      # (then they fade)
         key = (n, total, theme.K, theme.TEXT_SCALE, tuple(theme.BG), tuple(theme.TEXT), rommlib.language(),
                pads.PAD_STYLE["style"], pads.INPUT_MODE["kb"])
         if self.strip is None or self.strip[0] != key:

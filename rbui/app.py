@@ -1,9 +1,9 @@
 """The App (screen stack, modal, toasts, the main loop, background work) and the cover loader."""
 import contextlib
+import math
 import os
 import threading
 import time
-import zlib
 
 import pygame
 import rommlib
@@ -133,39 +133,31 @@ def kept_note(paths):
 
 
 class Rest:
-    """When the main loop may slow down: nothing came in (input, a background result) and the
-    frames drawn have been the same for a second. The frame itself is the judge, so anything
-    that moves (a scrolling title, a progress bar, a toast, a cursor) keeps the full rate
-    without having to say so; a still screen costs FPS frames a second instead of 60."""
-    FPS = 8                 # frames a second while resting (input still wakes it at once)
-    SAMPLE, STILL = 0.25, 4   # a frame is looked at this often at the full rate; this many alike in a row rest
+    """When the main loop may slow down: nothing came in (input, a background result) for a moment
+    and nothing drawn moves by itself (draw.moving: a sliding title, a scrolling text). A screen
+    whose numbers or bar follow a download is still in that sense: it's drawn FPS times a second
+    instead of 60 or 120, which leaves a small box's processor to the download. The next press, or
+    a background result, is back to the full rate at once; what's about to move, in time for it."""
+    FPS = 8                 # frames a second while resting
+    AFTER = 0.5             # seconds since the last thing that came in before it rests (over a held button's first repeat)
 
     def __init__(self, on=True):
         self.on, self.resting = on, False
-        self.seen, self.alike, self.next = None, 0, 0.0
+        self.still = False      # resting at FPS: nothing on the screen moves
+        self.wait = 0.0         # resting: seconds till the next frame is due
+        self.until = 0.0
 
-    def frame(self, canvas, busy):
-        """After a frame is drawn. busy: something came in for it."""
+    def frame(self, busy, motion, rate=60):
+        """After a frame is drawn. busy: something came in for it; motion: seconds till what it shows
+        moves on by itself (draw.MOTION); rate: the frames a second it's drawn at otherwise."""
         if not self.on:
             return
         now = time.monotonic()
         if busy:
-            self.resting, self.alike, self.seen = False, 0, None
-            self.next = now + self.SAMPLE
-            return
-        if not self.resting and now < self.next:
-            return
-        self.next = now + self.SAMPLE
-        try:
-            mark = canvas.mark() if hasattr(canvas, "mark") else zlib.adler32(canvas.get_buffer())
-        except Exception:               # a surface that can't be read: never rest
-            self.on = self.resting = False
-            return
-        if mark == self.seen:
-            self.alike += 1
-            self.resting = self.alike >= self.STILL
-        else:
-            self.seen, self.alike, self.resting = mark, 0, False
+            self.until = now + self.AFTER
+        self.wait = min(1.0 / self.FPS, motion)
+        self.resting = now >= self.until and self.wait > 1.0 / (rate or 60)
+        self.still = self.resting and motion >= 1.0 / self.FPS
 
 
 class App:
@@ -2017,8 +2009,8 @@ class App:
         while self.running:
             early = []
             if rest.resting and not self.ptr_later:
-                # nothing on screen is changing: a few frames a second, and at once on any input
-                ev = pygame.event.wait(1000 // rest.FPS)
+                # nothing on screen moves till then: a few frames a second, and at once on any input
+                ev = pygame.event.wait(max(1, int(1000 * rest.wait)))
                 early = [] if ev.type == pygame.NOEVENT else [ev]
                 dt = clock.tick() / 1000.0
             else:
@@ -2062,8 +2054,8 @@ class App:
             try:
                 self.draw()
                 drawn = time.perf_counter()
-                was = rest.resting
-                rest.frame(self.canvas, bool(events or actions or fns) or self.perf.busy)
+                was, still = rest.resting, rest.still
+                rest.frame(bool(events or actions or fns) or self.perf.busy, draw.MOTION[0], self.rate())
                 if self.screen is not None:
                     self.perf.overlay(self.canvas)
                     if not was:
@@ -2074,7 +2066,7 @@ class App:
                 continue
             shown = time.perf_counter()
             self.perf.frame(shown - last, drawing - began, drawn - drawing, shown - drawn,
-                            len(getattr(self.canvas, "ops", ())), was)
+                            len(getattr(self.canvas, "ops", ())), still)
             last = shown
         self.on_exit()
 
@@ -2447,7 +2439,7 @@ class App:
             self._draw()
 
     def _draw(self):
-        draw.NOW = self.t                       # the scrolling texts' clock
+        draw.NOW, draw.MOTION[0] = self.t, math.inf      # the scrolling texts' clock; what moves says so
         c = self.begin()
         self.targets, self.tapped = [], False
         if self.big_picture and self.big_picture[0] not in self.stack:

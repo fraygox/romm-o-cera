@@ -1128,6 +1128,27 @@ def scroll_offset(elapsed, overflow, speed=SCROLL_SPEED, wait=SCROLL_WAIT):
     return min(float(overflow), (t - wait) * speed)
 
 
+MOTION = [math.inf]         # seconds till what this frame drew moves by itself (inf: it doesn't)
+
+
+def moving(after=0.0):
+    """What's being drawn moves by itself, `after` seconds from now: the main loop (App.Rest) slows
+    down on a screen that doesn't. For whatever is animated: a number or a bar that follows a
+    download needs none of it, it's drawn several times a second all the same."""
+    if after < MOTION[0]:
+        MOTION[0] = max(0.0, after)
+
+
+def scrolled(elapsed, overflow, speed=SCROLL_SPEED, wait=SCROLL_WAIT):
+    """scroll_offset() for what's drawn now: it says when it moves on (moving)."""
+    if overflow > 0:
+        run = overflow / float(speed)
+        t = elapsed % (wait + run + wait)
+        # under way: two frames for each pixel it moves by (on a small screen that's far from every frame)
+        moving(wait - t if t < wait else 0.5 / (speed * theme.K) if t < wait + run else wait + run + wait - t)
+    return scroll_offset(elapsed, overflow, speed, wait)
+
+
 def scroll_elapsed(slot, sig, t=None):
     """Seconds since what `slot` shows last changed (its signature) or came back on screen.
     A slot not drawn for half a second starts over: a dialog opened again starts at the top."""
@@ -1202,7 +1223,7 @@ def scroll_box(surf, rect, total, paint, sig, slot=None, bg=None, t=None, edge=1
     bg = theme.PANEL if bg is None else bg
     rect = pygame.Rect(rect)
     over = max(0.0, total - rect.height)
-    off = scroll_offset(scroll_elapsed(slot or ("v",) + tuple(rect), sig, t), over) if over > 0.5 else 0.0
+    off = scrolled(scroll_elapsed(slot or ("v",) + tuple(rect), sig, t), over) if over > 0.5 else 0.0
     prect = SR(rect)
     old = _clip_to(surf, prect)
     paint(rect.top - off)
@@ -1342,8 +1363,8 @@ def marquee(surf, font, s, pos, color=None, maxw=None, focused=True, anchor="top
     top = pos[1] - lh / 2 if anchor == "midleft" else pos[1]
     box = pygame.Rect(int(pos[0]), int(top), int(maxw), int(lh + 1.999))
     over = w - maxw
-    off = scroll_offset(scroll_elapsed(slot or ("h", box.left, box.top, box.width), (s, key), t),
-                        over, MARQUEE_SPEED, MARQUEE_WAIT)
+    off = scrolled(scroll_elapsed(slot or ("h", box.left, box.top, box.width), (s, key), t),
+                   over, MARQUEE_SPEED, MARQUEE_WAIT)
     prect = SR(box)
     old = _clip_to(surf, prect)
     text(surf, font, s, (pos[0] - off, pos[1]), color, anchor)
