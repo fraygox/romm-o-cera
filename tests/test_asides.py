@@ -134,7 +134,8 @@ def test_the_menu_musics_choice_is_known_at_once_and_a_failed_save_is_said(app, 
     monkeypatch.setattr(app, "toast", lambda m, *a, **k: said.append(m))
     sel = app.music_sources()
     sel["games"].append(9)
-    assert app.save_music_sources(sel) and app.music_sources()["games"] == [9]
+    app.save_music_sources(sel)
+    assert app.music_sources()["games"] == [9]
     sel["games"].append(10)                                     # (the screen's own copy, changed in place)
     assert app.music_sources()["games"] == [9]
     slow.set()
@@ -264,9 +265,130 @@ def test_taking_a_task_out_never_waits_for_the_card(app, rb, monkeypatch):
     scr.menu(scr.rows[1])
     app.modal.entries[1][2]()                                   # Remove from the queue
     assert os.path.exists(os.path.join(rommlib.CHD_QUEUE_DIR, names[1])) and not said
+    assert [r["name"] for r in scr.rows][:2] == [names[0], names[2]]       # gone from the list at once
     hold.set()
     assert settled(app, lambda: said) and "Removed" in said[0]
     assert until(lambda: app.draw() or [r["name"] for r in scr.rows][:2] == [names[0], names[2]])
+
+
+def test_several_taken_out_or_moved_in_a_row_on_a_slow_card_all_go(app, rb, monkeypatch):
+    """The row pressed is gone (or first) at the next press, though nothing is on disk yet, and no reading undoes it."""
+    app.live, said = True, []
+    monkeypatch.setattr(app, "toast", lambda m, *a, **k: said.append(m))
+    names = _convs(queued=5)
+    app.push(rb.DownloadsScreen(app))
+    scr = app.stack[-1]
+    assert until(lambda: app.draw() or len(scr.queued()) == 5)
+    hold = threading.Event()
+    app.aside(lambda: hold.wait(5))
+    app.looker.later(lambda: hold.wait(5))                      # (and another look is stuck on a sleeping drive)
+    for _ in range(3):
+        scr.take_out(scr.queued()[0])
+        app.draw()
+    scr.queue_first(scr.queued()[1])
+    for _ in range(20):
+        app.convs.asked = -1e9                                  # (read again and again meanwhile)
+        app.draw()
+        assert [r["name"] for r in scr.queued()] == [names[5], names[4]] and scr.running()
+        time.sleep(0.005)
+    hold.set()
+    assert settled(app, lambda: len(said) == 3) and all("Taken out" in m for m in said)
+    assert until(lambda: app.draw() or [r["name"] for r in scr.queued()] == ["0000000000000-" + names[5], names[4]])
+    assert not app.convs.moves
+
+
+def test_a_look_stuck_on_a_sleeping_drive_never_stops_the_conversions(app, rb):
+    app.live, hold = True, threading.Event()
+    app.looker.later(lambda: hold.wait(5))
+    _convs(queued=2)
+    app.push(rb.ConversionsScreen(app))
+    assert until(lambda: app.draw() or len(app.stack[-1].rows) == 4, 2)
+    hold.set()
+
+
+def test_one_that_was_gone_already_is_said_and_shown_as_it_is(app, rb, monkeypatch):
+    app.live, said = True, []
+    monkeypatch.setattr(app, "toast", lambda m, *a, **k: said.append(m))
+    names = _convs(queued=2)
+    app.push(rb.DownloadsScreen(app))
+    scr = app.stack[-1]
+    assert until(lambda: app.draw() or len(scr.queued()) == 2)
+    monkeypatch.setattr(rommlib, "drop_queue_task", lambda n: False)        # (the worker began it)
+    scr.take_out(scr.queued()[0])
+    assert settled(app, lambda: said) and "converting now" in said[0]
+    assert until(lambda: app.draw() or [r["name"] for r in scr.queued()] == names[1:])
+
+
+def test_a_task_just_taken_out_can_be_compressed_again_at_once(app, rb, monkeypatch):
+    import rb_chd_plan
+    app.live, saw = True, []
+    monkeypatch.setattr(rb_chd_plan, "candidates", lambda *a, **k: saw.append(len(os.listdir(rommlib.CHD_QUEUE_DIR))) or [])
+    names = _convs(queued=1)
+    hold = threading.Event()
+    for push in (lambda: rb.DownloadsScreen(app), lambda: rb.CompressScreen(app), lambda: rb.OnThisBoxScreen(app)):
+        hold.clear()
+        _convs(queued=1)
+        app.aside(lambda: hold.wait(5))
+        app.convs.drop(names[1], lambda ok: None)
+        app.push(push())
+        time.sleep(0.03)
+        hold.set()
+        assert until(lambda: saw) and saw == [1], push         # (the running one is left)
+        app.asides.settle()
+        del saw[:]
+
+
+# ---- a full disk, a check read again
+
+@pytest.fixture
+def full(app, monkeypatch):
+    def write(*a, **k):
+        raise OSError(28, "No space left on device")
+    said = []
+    app.live = True
+    monkeypatch.setattr(app, "toast", lambda m, *a, **k: said.append(m))
+    monkeypatch.setattr(app, "sync_music", lambda: said.append("SYNC"))
+    monkeypatch.setattr(rommlib._music._core, "atomic_write_json", write)
+    return said
+
+
+def test_a_mix_that_couldnt_be_saved_stays_open_and_isnt_listed(app, rb, full):
+    app.stack[:] = [rb.HomeScreen(app)]
+    music = rb.MusicScreen(app)
+    app.push(music)
+    mix = rb.MixScreen(app, music)
+    app.push(mix)
+    mix.name = "Calm"
+    mix.save()
+    mix.save()                                                  # (pressed twice)
+    assert settled(app, lambda: len(full) == 2)
+    assert all("couldn't be saved" in m for m in full) and app.stack[-1] is mix and mix.name == "Calm"
+    assert music.sources["mixes"] == [] == app.music_sources()["mixes"]
+
+
+def test_a_games_soundtrack_that_couldnt_be_saved_isnt_said_to_be(app, rb, full):
+    scr = rb.GameScreen(app, {"id": 4, "name": "G", "fs_name": "G.nes", "platform_id": 1})
+    assert not scr.in_menu_music()
+    scr.toggle_menu_music()
+    assert settled(app, lambda: full) and len(full) == 1 and "couldn't be saved" in full[0] and not scr.in_menu_music()
+
+
+def test_the_focused_finding_keeps_the_focus_when_the_check_is_read_again(app, rb, monkeypatch):
+    """The screen opens with the check as last read; a game mended since drops out of it a moment later."""
+    app.live = True
+    found = [{"path": "/r/%s.zip" % n, "system": "nes", "severity": "damaged", "problem": "cut", "rom": {"id": i, "name": n}}
+             for i, n in enumerate("ABC")]
+    now = {"time": 1, "deep": False, "stats": {"checked": 3}, "findings": found[1:]}
+    app.audit_known = (dict(now, findings=found),)
+    monkeypatch.setattr(rommlib, "load_audit", lambda: now)
+    scr = rb.CheckScreen(app)
+    app.push(scr)
+    scr.sel = 1
+    assert scr.current()["path"] == "/r/B.zip"
+    assert settled(app, lambda: len(scr.findings) == 2) and scr.current()["path"] == "/r/B.zip"
+    now = dict(now, findings=found[2:])                         # the focused one itself is gone: the one in its place
+    scr.enter()
+    assert settled(app, lambda: len(scr.findings) == 1) and scr.sel == 0
 
 
 # ---- nothing drawn touches the disk, not even what's looked at every so often

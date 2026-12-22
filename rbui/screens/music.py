@@ -1,4 +1,5 @@
 """Music: which of RomM's soundtracks EmulationStation plays as its menu music."""
+import copy
 import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
@@ -268,13 +269,14 @@ class MusicScreen(ListScreen):
             for m in s["mixes"]:
                 if m["name"] == arg:
                     m["on"] = on
-        if not self.app.save_music_sources(s):
-            return
+
+        def saved():
+            if self.app.cfg["menu_music"]:
+                self.app.sync_music()
+            elif on:
+                self.app.toast(_("Saved. Menu music is off: switch it on to hear it"))
         self.clamp()
-        if self.app.cfg["menu_music"]:
-            self.app.sync_music()
-        elif on:
-            self.app.toast(_("Saved. Menu music is off: switch it on to hear it"))
+        self.app.save_music_sources(s, saved)
 
     # ---------------------------------------------------------------- drawing
 
@@ -719,26 +721,29 @@ class MixScreen(Screen):
             app.toast(_("Another mix is called \"%s\": give this one a name of its own") % name, theme.AMBER)
             return
         mix = rommlib.music_mix({"name": name, "on": self.on, "filters": self.filters})
-        mixes = self.music.sources["mixes"]
+        sel = copy.deepcopy(self.music.sources)      # (the screen's own only once it's saved)
+        mixes = sel["mixes"]
         at = next((i for i, m in enumerate(mixes) if m["name"] == self.was), None)
         if at is None:
             mixes.append(mix)
         else:
             mixes[at] = mix
-        self.store(_("Saved \"%s\"") % name)
+        self.store(sel, _("Saved \"%s\"") % name)
 
     def delete(self):
-        self.music.sources["mixes"] = self.others()
-        self.store(_("Deleted \"%s\"") % self.was)
+        self.store(dict(self.music.sources, mixes=self.others()), _("Deleted \"%s\"") % self.was)
 
-    def store(self, said):
+    def store(self, sel, said):
+        """Saved, the editor closes; on a full disk it stays, with what was picked in it."""
         app = self.app
-        if not app.save_music_sources(self.music.sources):
-            return
-        app.pop()
-        app.toast(said, theme.GREEN)
-        if app.cfg["menu_music"]:
-            app.sync_music()
+
+        def saved():
+            if app.stack[-1] is self:            # (Back may have left it meanwhile)
+                app.pop()
+            app.toast(said, theme.GREEN)
+            if app.cfg["menu_music"]:
+                app.sync_music()
+        app.save_music_sources(sel, saved)
 
     def draw(self, c):
         app, f = self.app, self.f

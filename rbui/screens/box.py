@@ -61,6 +61,7 @@ class OnThisBoxScreen(Screen):
         app = self.app
 
         def scanned():
+            app.asides.settle()              # (a task just taken out of the queue is out)
             skipped = []
             return compress_scan(skipped), cant_convert_rows(skipped)
         app.bg(scanned, lambda v: (setattr(self, "compress", v[0]), setattr(self, "cant", v[1])),

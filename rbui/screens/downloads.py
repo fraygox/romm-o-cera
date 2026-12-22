@@ -132,7 +132,11 @@ class DownloadsScreen(ListScreen):
         def scan():                              # (with the app's settings: compress_scan would read config.json,
             import rb_chd_plan                   # which sets the language again, from a worker thread)
             return rb_chd_plan.candidates(cfg=cfg)
-        self.app.bg(scan, lambda v: setattr(self, "compressible", v), lambda e: setattr(self, "compressible", []))
+
+        def settled():
+            self.app.asides.settle()             # (a task just taken out of the queue is out)
+            return scan()
+        self.app.bg(settled, lambda v: setattr(self, "compressible", v), lambda e: setattr(self, "compressible", []))
 
     def crumbs(self):
         return [_("Activity")]
@@ -255,7 +259,8 @@ class DownloadsScreen(ListScreen):
                             % self.conv_title(r), _("Stop"), stop, danger=True)
 
     def queue_first(self, r):
-        self.app.aside(lambda: rommlib.queue_task_first(r["name"]), self.moved, lambda e: self.moved(False))
+        self.app.convs.first(r["name"], self.moved)
+        self.refresh()
 
     def moved(self, ok, said=None):
         if not ok:
@@ -265,9 +270,8 @@ class DownloadsScreen(ListScreen):
         self.changed()
 
     def take_out(self, r):
-        self.app.aside(lambda: rommlib.drop_queue_task(r["name"]),
-                       lambda ok: self.moved(ok, _("Taken out of the queue — the original stays as it is")),
-                       lambda e: self.moved(False))
+        self.app.convs.drop(r["name"], lambda ok: self.moved(ok, _("Taken out of the queue — the original stays as it is")))
+        self.refresh()
 
     def compress(self):
         self.app.push(CompressScreen(self.app))

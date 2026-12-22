@@ -261,6 +261,7 @@ class CompressScreen(ListScreen):
         failed = self.load_failed("cands")
 
         def scan():
+            self.app.asides.settle()         # (a task just taken out of the queue is out)
             skipped = []
             cands = compress_scan(skipped)
             return cands, skipped, conversion_ratios(), skipped_sizes(skipped)
@@ -446,7 +447,7 @@ class CompressSystemScreen(ListScreen):
     def enter(self):
         import rb_chd_plan
         self.load_error = None
-        self.app.bg(lambda: (rb_chd_plan.candidates([self.system]), conversion_ratios()), lambda r: self._loaded(*r),
+        self.app.bg(lambda: (self.app.asides.settle(), rb_chd_plan.candidates([self.system]), conversion_ratios())[1:], lambda r: self._loaded(*r),
                     self.load_failed("cands"))
 
     ratios = {}

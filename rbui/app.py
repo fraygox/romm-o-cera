@@ -1,4 +1,5 @@
 """The App (screen stack, modal, toasts, the main loop, background work) and the cover loader."""
+import atexit
 import contextlib
 import copy
 import math
@@ -399,17 +400,20 @@ class App:
             self.music_sel = rommlib.load_music_sources()
         return copy.deepcopy(self.music_sel)
 
-    def save_music_sources(self, sel):
-        """Keep the menu music's choice. False when it couldn't be saved (said); one that turns out so
-        later is said then, and read again as it is."""
-        ok, keep = [True], copy.deepcopy(sel)
+    def save_music_sources(self, sel, done=None):
+        """Keep the menu music's choice; done() once it's on disk. One that couldn't be saved is said, and
+        the screens open show the choice as it is there."""
+        keep = copy.deepcopy(sel)
 
         def failed(e):
-            ok[0], self.music_sel = False, None
+            if self.music_sel is keep:                      # (else chosen again since: that one's save says)
+                self.music_sel = None
+            for scr in self.stack:
+                if isinstance(getattr(scr, "sources", None), dict):
+                    scr.sources = self.music_sources()
             self.toast(_("That couldn't be saved (%s)") % (getattr(e, "strerror", None) or e), theme.RED)
         self.music_sel = keep
-        self.aside(lambda: rommlib.save_music_sources(keep), None, failed)
-        return ok[0]
+        self.aside(lambda: rommlib.save_music_sources(keep), lambda _saved: done and done(), failed)
 
     def toast_as(self, sound, msg, color=None, tap=None):
         """toast() with its sound: "done" (a download is ready) or "queued" (something was queued),
@@ -2116,6 +2120,7 @@ class App:
         self.live = self.live or scripted is None
         if self.live:
             self.downloader.save_aside()
+            atexit.register(self.asides.settle)   # (however the app ends)
             self.convs.now()                      # (read by the time Activity or On this box opens)
         rest = Rest(on=scripted is None and not self.headless)
         last = time.perf_counter()

@@ -574,16 +574,18 @@ class GameScreen(Screen):
             sel["games"].append(rid)
         else:
             sel["games"].remove(rid)
-        if not app.save_music_sources(sel):
-            return
-        self.menu_music = add
-        if not add:
-            app.toast(_("Its soundtrack leaves the menu music"))
-        elif app.cfg["menu_music"]:
-            app.toast(_("Its soundtrack joins the menu music"), theme.GREEN)
-        else:
-            app.toast(_("Saved. Menu music is off: switch it on under Music on Home"))
-        app.sync_music()
+
+        def saved():
+            if self.rom["id"] == rid:            # (left/right may have moved the page on)
+                self.menu_music = add
+            if not add:
+                app.toast(_("Its soundtrack leaves the menu music"))
+            elif app.cfg["menu_music"]:
+                app.toast(_("Its soundtrack joins the menu music"), theme.GREEN)
+            else:
+                app.toast(_("Saved. Menu music is off: switch it on under Music on Home"))
+            app.sync_music()
+        app.save_music_sources(sel, saved)
 
     def extras(self, rec):
         """(RomM's update and DLC files for it, True when they're all on the box); None for a

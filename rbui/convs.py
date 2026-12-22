@@ -3,9 +3,11 @@ Conversions): each asks again every second, and a big queue is a file for every 
 them off the UI thread and only what changed since; a screen draws what was read last."""
 import json
 import os
+import threading
 import time
 
 import rommlib
+from rbui.look import Looker
 
 SIZES_KEPT = 60             # seconds a waiting task's size on disk is drawn before it's looked at again
 
@@ -80,6 +82,9 @@ class Conversions:
         self.seen, self.read_once = Seen(), False
         self.asked, self.busy = -1e9, False
         self.changed = 0                            # what's read since before the last change here is read again
+        self.lock = threading.Lock()                # held while seen is replaced
+        self.looker = Looker()                      # a thread of its own: another look may be stuck on a sleeping drive
+        self.moves = []                             # changes to the queue not on disk yet: rows -> rows, drawn already
         self.holding, self.holds = None, 0          # Pause or Resume just pressed: said so till it's on disk (how many aren't)
 
     @property
@@ -99,7 +104,7 @@ class Conversions:
         now = time.monotonic()
         if not self.busy and now - self.asked >= self.KEEP:
             self.busy, self.asked = True, now
-            self.app.looker.later(self._look)
+            self.looker.later(self._look)
         return self.seen
 
     def _look(self):
@@ -107,16 +112,49 @@ class Conversions:
             while True:
                 n = self.changed
                 got = self.read()
-                if n == self.changed:
-                    self.seen, self.read_once = got, True
-                    return
+                with self.lock:
+                    if n == self.changed:
+                        for move in self.moves:
+                            got.rows = move(got.rows)
+                        self.seen, self.read_once = got, True
+                        return
         finally:
             self.busy = False
 
     def again(self):
         """Something was changed here (a task taken out, compressing paused): read again at once."""
-        self.changed += 1
+        with self.lock:
+            self.changed += 1
         self.asked = -1e9
+
+    def _move(self, move, write, done):
+        """Change the queue: drawn so at once (move: rows -> rows), written in a moment (write() -> False:
+        it wasn't there any more), then done(whether it went), with the queue read again."""
+        def over(ok):
+            with self.lock:
+                self.moves.remove(move)
+            self.again()
+            done(ok)
+        with self.lock:
+            self.moves.append(move)
+            s = self.seen
+            self.seen = Seen(move(s.rows), s.held, s.state, s.at)
+        self.again()
+        self.app.aside(write, over, lambda e: over(False))
+
+    def drop(self, name, done):
+        """Take a waiting task out of the queue."""
+        self._move(lambda rows: [r for r in rows if r["kind"] != "queued" or r["name"] != name],
+                   lambda: rommlib.drop_queue_task(name), done)
+
+    def first(self, name, done):
+        """Have a waiting task converted next."""
+        def move(rows):
+            it = [r for r in rows if r["kind"] == "queued" and r["name"] == name]
+            rest = [r for r in rows if r not in it]
+            at = next((i for i, r in enumerate(rest) if r["kind"] != "running"), len(rest))
+            return rest[:at] + it + rest[at:]
+        self._move(move, lambda: rommlib.queue_task_first(name), done)
 
     def hold(self, on):
         """Pause (on) or resume compressing: drawn so at once, on disk in a moment."""

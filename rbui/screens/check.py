@@ -551,11 +551,14 @@ class CheckScreen(AuditScreen):
 
     def checked(self, last):
         """The last finished check, as read (App.last_check)."""
+        on = self.pick_key(self.current()) if self.last else None
         before, self.last = self.last, last
         if (before or {}).get("time") != (last or {}).get("time"):
             self.queued.forget_finished()      # a check since: a game broken again can be downloaded again
         self.findings = self.order(last["findings"]) if last else []
         self.stats = (last or {}).get("stats") or {}
+        if on is not None:                     # read again: the same game keeps the focus
+            self.sel = next((i for i, f in enumerate(self.listed()) if self.pick_key(f) == on), self.sel)
         self.clamp()
 
     def listed(self):

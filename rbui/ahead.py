@@ -67,12 +67,13 @@ class Ahead:
             with self.cv:
                 while not self.todo:
                     self.cv.wait()
-                had = self.had
+                had, todo = self.had, self.todo
                 key, fetch = self.todo.pop(0)
                 self.now = key
             try:
                 if self.app.cover_loader.pending():         # the screen waits for one: that first
-                    self._yield()
+                    if not self._yield(todo):
+                        continue
                 if key not in self.app.covers:
                     fetch()
                 had[key] = True
@@ -82,14 +83,15 @@ class Ahead:
             except Exception as e:                          # noqa: BLE001 — asked for again when it's drawn
                 rommlib.log_once("ahead " + e.__class__.__name__, "artwork ahead: %s" % e.__class__.__name__)
                 with self.cv:
-                    self.todo, self.until = [], time.monotonic() + AWAY
+                    if had is self.had:                     # (else another server's by now)
+                        self.todo, self.until = [], time.monotonic() + AWAY
             finally:
                 with self.cv:
                     self.now = None
                     self.cv.notify_all()
 
-    def _yield(self):
-        """Wait till the screen has its pictures (or it takes too long to be worth it)."""
+    def _yield(self, todo):
+        """Wait till the screen has its pictures. False: the focus moved on, or it takes too long to be worth it."""
         with self.cv:
             key, self.now = self.now, None                  # (nobody waits for this one meanwhile)
             self.cv.notify_all()
@@ -97,7 +99,13 @@ class Ahead:
         while self.app.cover_loader.pending() and time.monotonic() < end:
             time.sleep(0.02)
         with self.cv:
+            if self.todo is not todo:
+                return False
+            if self.app.cover_loader.pending():
+                self.todo = []
+                return False
             self.now = key
+            return True
 
 
 def beside(rows, sel, visible, per=1, tiles=False):

@@ -90,6 +90,43 @@ def test_when_romm_is_away_it_stops_for_a_while(app, quick):
     assert frames(app, "b", lambda: [(i, bad) for i in range(5)], lambda: n[0] == 2)
 
 
+def test_another_servers_failure_never_stops_this_one(app, quick):
+    app.live, go, got = True, threading.Event(), []
+
+    def bad():
+        go.wait(5)
+        raise rommlib.CoverError("cover: ConnectTimeout")
+    assert frames(app, "a", lambda: [(1, bad)], lambda: app.ahead.now == 1)
+    app.ahead.forget()                                      # reconnected, to another
+    app.ahead.want("b", lambda: [(i, lambda i=i: got.append(i)) for i in range(3)])
+    assert until(lambda: app.ahead.want("b", None) or app.ahead.todo)
+    go.set()
+    assert until(lambda: got == [0, 1, 2]) and app.ahead.until == 0.0
+
+
+def test_one_the_focus_left_is_never_fetched_after_all(app, quick, monkeypatch):
+    app.live, got, waiting = True, [], [0]
+    monkeypatch.setattr(app.cover_loader, "pending", lambda: waiting[0])
+    first = lambda: (got.append("a0"), waiting.__setitem__(0, 1))      # noqa: E731  (the screen wants one by the second)
+    assert frames(app, "a", lambda: [("a0", first), ("a1", lambda: got.append("a1"))], lambda: got == ["a0"])
+    app.ahead.want("b", lambda: [("b0", lambda: got.append("b0"))])
+    waiting[0] = 0
+    assert frames(app, "b", None, lambda: "b0" in got) and got == ["a0", "b0"]
+
+
+def test_a_picture_kept_from_one_romm_is_never_shown_for_anothers(isolated, monkeypatch):
+    """Two servers with the same ids and paths: each picture is kept under its server's name."""
+    names = []
+    rom = {"id": 3, "merged_screenshots": ["/assets/romm/resources/roms/1/3/screenshots/0.jpg"]}
+    coll = {"id": 1, "path_covers_small": ["/assets/romm/resources/c.png"]}
+    for base in ("http://127.0.0.1:1", "http://127.0.0.1:2"):
+        api = rommlib.Api(base, "t")
+        monkeypatch.setattr(api, "fetch_asset", lambda path, key, cap=None: names.append(key))
+        api.fetch_screenshot(rom, 0)
+        api.fetch_collection_cover(coll, 0)
+    assert len(names) == len(set(names)) == 4
+
+
 def test_the_games_next_to_the_focus():
     rows = [{"id": i} for i in range(100)]
     ids = lambda got: [(r["id"], big) for r, big in got]    # noqa: E731

@@ -423,11 +423,12 @@ class ConversionsScreen(ListScreen):
                 self.changed()
 
             def first():
-                app.aside(lambda: rommlib.queue_task_first(r["name"]), done, lambda e: done(False))
+                app.convs.first(r["name"], done)
+                self.refresh()
 
             def drop():
-                app.aside(lambda: rommlib.drop_queue_task(r["name"]),
-                          lambda ok: done(ok, _("Removed from the queue — the original stays as it is")), lambda e: done(False))
+                app.convs.drop(r["name"], lambda ok: done(ok, _("Removed from the queue — the original stays as it is")))
+                self.refresh()
             e += [(_("Convert next"), "", first), (_("Remove from the queue"), _("The original is kept as it is"), drop)]
         elif r["kind"] == "running":
             e.append((_("Converting now"), _("It pauses by itself while a game runs"), None))
