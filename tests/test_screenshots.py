@@ -365,6 +365,23 @@ def test_one_that_cant_be_read_now_waits(b, monkeypatch):
     assert b.look(now=NOW + 2 * 24 * 3600) == ("ok", 1) and len(b.held()) == 1
 
 
+def test_off_and_on_again_as_a_late_name_is_kept_sends_nothing_more(b, monkeypatch):
+    """The setting off and on while RomM is asked for an unnamed one's game: the look's list isn't written back."""
+    b.look()
+    b.play(0, NOW + 100, NOW + 200)
+    b.shot(NOW + 150, "0001.png"), b.shot(NOW + 160, "0002.png")
+    mock(b.url, mode=503)
+    b.look()
+    mock(b.url, mode="ok")
+    state = rommlib.shots_state_load()
+    for w in state["waiting"]:
+        del w["called"]
+    rommlib.shots_state_save(state)
+    real = b.api.rom
+    monkeypatch.setattr(b.api, "rom", lambda rid: rommlib.shots_forget() or real(rid))
+    assert b.look() == ("off", 0) and not b.held() and not os.path.exists(rommlib.shots_state_path())
+
+
 def test_a_retry_keeps_its_name_in_another_time_zone(b, monkeypatch):
     b.look()
     b.play(0, NOW + 100, NOW + 200)

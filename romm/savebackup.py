@@ -23,6 +23,7 @@ import hashlib
 import json
 import os
 import re
+import threading
 import time
 
 from . import core as _core, config as _config, es as _es, library as _library, plays as _plays, saves as _saves
@@ -74,15 +75,28 @@ def _backup_kept(state):
     return backup_state_load()["id"] == state["id"]
 
 
+_backup_state_lock = threading.Lock()       # what's forgotten isn't written back by a look under way (_backup_keep)
+
+
+def _backup_keep(state):
+    """Save a look's state, unless what it knew was forgotten since (_backup_kept): False, and nothing written."""
+    with _backup_state_lock:
+        if not _backup_kept(state):
+            return False
+        backup_state_save(state)
+        return True
+
+
 def backup_forget():
     """The setting is off: what was seen is forgotten, so turning it on again sends nothing from
     before. The slot's name stays: this box's versions go on in one place."""
-    if not os.path.exists(backup_state_path()):
-        return
-    try:
-        backup_state_save({"box": backup_state_load()["box"]})
-    except OSError as e:
-        _core.log("backup: %r" % e)
+    with _backup_state_lock:
+        if not os.path.exists(backup_state_path()):
+            return
+        try:
+            backup_state_save({"box": backup_state_load()["box"]})
+        except OSError as e:
+            _core.log("backup: %r" % e)
 
 
 def backup_tell(token):
@@ -260,10 +274,9 @@ def _backup_look(api, library, key, everything, now, taken):
         if not _config.config_value(_config.load_config(), "backup_saves"):
             backup_forget()              # switched off while this look was under way
             return "off", sent
-        if not _backup_kept(state):
-            return "off", sent           # off and on again meanwhile: what this look knew is from before
         try:
-            backup_state_save(state)
+            if not _backup_keep(state):
+                return "off", sent       # off and on again meanwhile: what this look knew is from before
         except OSError as e:
             _core.log("backup: %r" % e)
             return "down", sent
@@ -298,10 +311,12 @@ def _backup_look(api, library, key, everything, now, taken):
             slots = _slots_there(api)
             if not slots:
                 return end("down" if slots is None else "old")
-        if not _config.config_value(_config.load_config(), "backup_saves") or not _backup_kept(state):
+        if not _config.config_value(_config.load_config(), "backup_saves"):
             return end("off")            # switched off meanwhile
         try:
-            backup_state_save(state)     # a disk too full to note what was sent would have it sent again and again
+            if not _backup_keep(state):
+                return "off", sent       # (and on again)
+            # (saved before each send: a disk too full to note what was sent would have it sent again and again)
         except OSError as e:
             _core.log("backup: nothing sent: %r" % e)
             return "down", sent
