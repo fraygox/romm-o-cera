@@ -816,6 +816,10 @@ msgid "RomM doesn't let this box back up saves yet: pair again in Settings"
 msgstr "RomM lässt dieses Gerät noch keine Spielstände sichern: in den Einstellungen neu koppeln"
 
 #: rbui/app.py
+msgid "RomM doesn't let this box send screenshots yet: pair again in Settings"
+msgstr "RomM lässt dieses Gerät noch keine Screenshots senden: in den Einstellungen neu koppeln"
+
+#: rbui/app.py
 msgid "RomM no longer knows this box: pair it again by scanning a code"
 msgstr "RomM kennt dieses Gerät nicht mehr: Kopple es neu per Code-Scan"
 
@@ -9646,6 +9650,10 @@ msgid "After you play, as a new version"
 msgstr "Nach dem Spielen, als neue Version"
 
 #: romm/config.py
+msgid "After you play, to the game's page there"
+msgstr "Nach dem Spielen, auf die Seite des Spiels dort"
+
+#: romm/config.py
 msgid "Any time"
 msgstr "Jederzeit"
 
@@ -10071,6 +10079,14 @@ msgstr "RomMs Wertung von 100, hinter dem Namen des Spiels"
 #: romm/config.py
 msgid "Rows, compact rows or covers"
 msgstr "Zeilen, kompakte Zeilen oder Cover"
+
+#: romm/config.py
+msgid "Screenshots you take while playing a game this app downloaded go to that game in your RomM, where only you see them unless you share them. The ones here stay. It needs a token that may write them: pairing by scanning a code gives one."
+msgstr "Screenshots, die du in einem mit dieser App geladenen Spiel machst, kommen zu diesem Spiel in deinem RomM. Dort siehst nur du sie, solange du sie nicht teilst. Die auf diesem Gerät bleiben. Nötig ist ein Token, der sie schreiben darf: Koppeln per Code-Scan liefert einen."
+
+#: romm/config.py
+msgid "Send my screenshots to RomM"
+msgstr "Meine Screenshots an RomM senden"
 
 #: romm/config.py rbui/screens/settings.py rbui/screens/welcome.py
 msgid "Server address"

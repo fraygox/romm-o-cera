@@ -207,6 +207,7 @@ class App:
         self.listener = None          # (conn_gen, rommlib.Push): the listener for games sent from RomM, when that's on
         self.play_busy = False        # a look at what was played here (play_sync_now) is under way
         self.backup_unscoped = False  # RomM doesn't let this token write saves (Back up my saves to RomM)
+        self.shots_unscoped = False   # RomM doesn't let this token send screenshots (Send my screenshots to RomM)
         self.play_unscoped = False    # RomM doesn't let this token write game data: Settings says to pair again
         self.recs = None              # Recommended for you: [(rom, why, seed name)], [] when RomM has none (Home asks once)
         self.conn_gen = 0             # bumped on every reconnect: per-server data from before it is dropped
@@ -1057,11 +1058,13 @@ class App:
             if gen == self.conn_gen and res[0] != "playing":
                 self.play_unscoped = res[0] == "unscoped"
             self.backup_now()
+            self.shots_now()
 
         def failed(e):
             self.play_busy = False
             rommlib.log("plays: %s" % e)
             self.backup_now()
+            self.shots_now()
         self.bg(lambda: rommlib.play_sync_round(cfg, api, self.library), done, failed)
 
     def backup_now(self, everything=False):
@@ -1099,6 +1102,28 @@ class App:
                     theme.GREEN if what == "ok" else theme.AMBER)
         self.bg(look, done,
                 lambda e: rommlib.log("backup: %s" % e))
+
+    def shots_now(self):
+        """Send RomM the screenshots taken in what was played here (romm/shots.py), off the UI thread.
+        Quiet, but for a token RomM won't take them from: said once, and not on top of the same
+        said of the saves."""
+        if self.headless:
+            return
+        cfg, api, gen = dict(self.cfg), self.api, self.conn_gen
+
+        def look():
+            what, _n_sent = rommlib.shots_round(cfg, api, self.library)
+            return what, what == "unscoped" and rommlib.shots_tell(rommlib.config_value(cfg, "token"))
+
+        def done(res):
+            what, tell = res
+            if gen != self.conn_gen:
+                return
+            if what not in ("playing", "busy"):
+                self.shots_unscoped = what == "unscoped"
+            if tell and not self.backup_unscoped:
+                self.toast(_("RomM doesn't let this box send screenshots yet: pair again in Settings"), theme.AMBER)
+        self.bg(look, done, lambda e: rommlib.log("screenshots: %s" % e))
 
     def push_sync(self, want):
         """Listen to RomM for games sent to this box (Hear from RomM at once) while want, on the

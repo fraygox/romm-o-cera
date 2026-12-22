@@ -889,6 +889,30 @@ The game's page says when: **Saves** among About's facts reads "3 in RomM ·
 backed up 3 Oct 2026". **Back up my saves to RomM** under Settings → Downloads
 turns it off.
 
+### Your screenshots, sent to RomM
+
+A screenshot you take while playing a game the app downloaded goes to that
+game in your RomM, among your own screenshots. Only you see it there, unless
+you share it in RomM.
+
+- The screenshots are the pictures in the box's `screenshots` folder. They
+  are only read, and stay where they are.
+- Batocera names a screenshot by its time, not its game, so the app compares
+  that time with when EmulationStation says each game was played. One taken
+  in a menu, or in a game the app didn't download, isn't sent.
+- When a game was played more than once since the app last looked, the times
+  of each play aren't known, and its screenshots from then stay on the box.
+  With **Receive games with the app closed** on, the box looks a few minutes
+  after each game, so this is rare. Without it, it looks when the app opens.
+- Only screenshots taken after this was turned on are sent, never while a
+  game is being played, and what couldn't be sent goes the next time. One that
+  RomM refuses, or keeps failing on, or whose game RomM no longer has, stays
+  on the box only.
+- It needs a token with the `assets.write` scope, the same one backing up
+  saves does. Screenshots taken before the box is paired again wait for it.
+
+**Send my screenshots to RomM** under Settings → Downloads turns it off.
+
 ### Switch updates and DLC
 
 RomM keeps a Switch game's update and DLC in `update/` and `dlc/` folders

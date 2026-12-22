@@ -298,6 +298,13 @@ SETTINGS = (
             help=_i18n.N_("After you play a game this app downloaded, its save goes to your RomM as a new version; nothing "
                           "there is replaced. For the systems Bring my save from RomM covers. Save states aren't sent. It "
                           "needs a token that may write saves: pairing by scanning a code gives one.")),
+    Setting("send_screenshots", True,   # screenshots taken in a game go to the user's RomM (romm/shots.py)
+            row="sendshots", label=_i18n.N_("Send my screenshots to RomM"),
+            sub=_i18n.N_("After you play, to the game's page there"),
+            kind="onoff", effects=("send_screenshots",),
+            help=_i18n.N_("Screenshots you take while playing a game this app downloaded go to that game in your RomM, "
+                          "where only you see them unless you share them. The ones here stay. It needs a token that may "
+                          "write them: pairing by scanning a code gives one.")),
     # Settings → Metadata: what EmulationStation gets for a game (library.gamelist_entry)
     Setting("es_image", "screenshot",   # ES's big picture (<image>): the screenshot, or the box art
             row="esimage", label=_i18n.N_("Game image in ES"), sub=_i18n.N_("The big picture: screenshot or box art"),

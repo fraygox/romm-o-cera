@@ -120,7 +120,8 @@ scopes, and copy the token (`rmm_…`). The app reads your library from RomM and
 changes it. Add `roms.user.write` and it also tells RomM what you played on the box
 (RomM 5.5 or newer; Settings → RomM server → Tell RomM what I play turns that off).
 Add `assets.write` and the saves you make on the box are backed up to RomM as new
-versions (Settings → Downloads → Back up my saves to RomM turns that off).
+versions, and the screenshots you take in a game go to its page there (each has a
+switch under Settings → Downloads).
 
 ```
 me.read  roms.read  platforms.read  assets.read  collections.read  firmware.read  roms.user.read

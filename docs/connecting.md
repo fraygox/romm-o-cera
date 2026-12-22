@@ -189,9 +189,10 @@ for.
 
 ## What the box tells RomM
 
-Besides the installs above, the box sends RomM two more things: what you
-played on it, and [the saves you made](browsing-and-downloading.md#your-saves-backed-up-to-romm)
-(Settings → Downloads → Back up my saves to RomM turns that off). For what you
+Besides the installs above, the box sends RomM three more things: what you
+played on it, [the saves you made](browsing-and-downloading.md#your-saves-backed-up-to-romm)
+and [the screenshots you took](browsing-and-downloading.md#your-screenshots-sent-to-romm)
+(the last two have a switch under Settings → Downloads). For what you
 played, **Settings → RomM server → Tell RomM what I play** (on by
 default) turns it off.
 

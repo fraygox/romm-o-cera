@@ -786,6 +786,15 @@ class Api:
             raise _core.RommError(_i18n.trv(NOT_ROMM))       # not what was sent: not taken as backed up
         return got
 
+    def screenshot_send(self, rom_id, name, f):
+        """Add a screenshot (an open file) to the player's own of a game; one of the same name is
+        written over. RommError .status 403: the token may not (assets.write)."""
+        got = self.send("POST", "/api/screenshots", timeout=120, params={"rom_id": rom_id},
+                        files={"screenshotFile": (name, f, "application/octet-stream")})
+        if not isinstance(got, dict) or not got.get("id"):
+            raise _core.RommError(_i18n.trv(NOT_ROMM))
+        return got
+
     def save_content(self, save_id, cap):
         """A save's bytes as RomM stores them (never converted: no `core`), at most cap."""
         path = "/api/saves/%d/content" % save_id

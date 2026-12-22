@@ -1024,6 +1024,7 @@ class Handler(BaseHTTPRequestHandler):
     # pairing: like RomM 5.x, a code works once (then 404). ABCD2345 is
     # there from the start; POST /mock/pair-code mints more (tests).
     saves, saves_mode, saves_asked, saves_sent = [], "ok", 0, 0      # the user's saves (POST /mock/saves), how the routes answer, calls made
+    shots, shots_mode = [], "ok"   # the user's screenshots (POST /api/screenshots), how the route answers (POST /mock/shots)
     pair_codes = {"ABCD2345"}
     pair_seen = []                 # Authorization header (or None) per exchange call
 
@@ -1031,6 +1032,23 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.urlparse(self.path).path
         n = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(n) if n else b""
+        if path == "/mock/shots":                # tests: {"reset"}, {"mode": "ok" | an HTTP status}; what was sent
+            b = json.loads(raw or b"{}")
+            if b.get("reset"):
+                del Handler.shots[:]
+                Handler.shots_mode = "ok"
+            Handler.shots_mode = b.get("mode", Handler.shots_mode)
+            return self._json(Handler.shots)
+        if path == "/api/screenshots":           # a screenshot from the box: one per game and name
+            if Handler.shots_mode != "ok":
+                return self._json({"detail": "no"}, Handler.shots_mode)
+            rid = int(urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)["rom_id"][0])
+            part = re.match(rb'--[^\r]+\r\n.*?name="screenshotFile"; filename="([^"]*)".*?\r\n\r\n(.*)\r\n--[^\r]+--\r\n$', raw, re.S)
+            shot = {"id": len(Handler.shots) + 1, "rom_id": rid, "file_name": part.group(1).decode("utf-8"),
+                    "file_size_bytes": len(part.group(2)), "is_gallery": True, "is_public": False}
+            if not any((s["rom_id"], s["file_name"]) == (rid, shot["file_name"]) for s in Handler.shots):
+                Handler.shots.append(shot)
+            return self._json(shot)
         if path == "/api/saves":                 # a save made on the box (RomM 5.1+: a version in a slot)
             q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).items()}
             Handler.saves_sent += 1

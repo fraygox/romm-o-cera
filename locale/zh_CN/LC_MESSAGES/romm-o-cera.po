@@ -796,6 +796,10 @@ msgid "RomM doesn't let this box back up saves yet: pair again in Settings"
 msgstr "RomM 还不允许本机备份存档：请在设置中重新配对"
 
 #: rbui/app.py
+msgid "RomM doesn't let this box send screenshots yet: pair again in Settings"
+msgstr "RomM 还不允许本机发送截图：请在设置中重新配对"
+
+#: rbui/app.py
 msgid "RomM no longer knows this box: pair it again by scanning a code"
 msgstr "RomM 已不认识本机：请重新扫码配对"
 
@@ -9392,6 +9396,10 @@ msgid "After you play, as a new version"
 msgstr "玩过之后，作为新版本"
 
 #: romm/config.py
+msgid "After you play, to the game's page there"
+msgstr "玩过之后，发到那里的游戏页面"
+
+#: romm/config.py
 msgid "Any time"
 msgstr "任何时间"
 
@@ -9817,6 +9825,14 @@ msgstr "在游戏名称后显示 RomM 的评分（满分 100）"
 #: romm/config.py
 msgid "Rows, compact rows or covers"
 msgstr "行、紧凑行或封面"
+
+#: romm/config.py
+msgid "Screenshots you take while playing a game this app downloaded go to that game in your RomM, where only you see them unless you share them. The ones here stay. It needs a token that may write them: pairing by scanning a code gives one."
+msgstr "玩本应用下载的游戏时截取的图片，会存入你的 RomM 中对应的游戏。除非你分享，否则只有你能看到。本机上的截图会保留。需要可写入截图的令牌：扫码配对即可获得。"
+
+#: romm/config.py
+msgid "Send my screenshots to RomM"
+msgstr "将我的截图发送到 RomM"
 
 #: romm/config.py rbui/screens/settings.py rbui/screens/welcome.py
 msgid "Server address"

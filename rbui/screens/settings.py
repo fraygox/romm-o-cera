@@ -169,6 +169,8 @@ class SettingsScreen(Screen):
             row("backupsaves", self._value(SETTING_ROW["backupsaves"]),
                 _("Pair again by scanning a code to turn this on") if cfg["backup_saves"] and self.app.backup_unscoped else None),
             ("backupall", N_("Back up all saves now"), "", _("Also the ones from before this was on")),
+            row("sendshots", self._value(SETTING_ROW["sendshots"]),
+                _("Pair again by scanning a code to turn this on") if cfg["send_screenshots"] and self.app.shots_unscoped else None),
             sec(N_("Metadata")),
             table("esimage"),
             table("esvideo"),
@@ -342,6 +344,7 @@ class SettingsScreen(Screen):
         # off: what was seen is forgotten now, so turning it on again sends nothing from before
         "play_sync": lambda screen, app: app.play_sync_now() if app.cfg["play_sync"] else rommlib.play_forget(),
         "backup_saves": lambda screen, app: app.backup_now() if app.cfg["backup_saves"] else rommlib.backup_forget(),
+        "send_screenshots": lambda screen, app: app.shots_now() if app.cfg["send_screenshots"] else rommlib.shots_forget(),
         "language": lambda screen, app: rommlib.set_language(app.cfg["language"]),
         "text_size": lambda screen, app: app.apply_text_size(),
         "gpu": lambda screen, app: gpu_works(),      # on again after it failed: try it again

@@ -94,7 +94,8 @@ class Plays:
     only when a gamelist changed since the last look that got through (a few stat calls to know)
     and not more often than every PLAY_SYNC_GAP seconds, so waiting costs next to nothing.
     The saves made on the box go to RomM the same way (rommlib.backup_round), after the plays:
-    RomM takes no play from before a save it was sent. threaded=False: in the caller's thread (tests)."""
+    RomM takes no play from before a save it was sent. Then the screenshots taken meanwhile
+    (rommlib.shots_round). threaded=False: in the caller's thread (tests)."""
 
     def __init__(self, threaded=True):
         self.threaded, self.sig, self.at, self.thread = threaded, None, 0.0, None
@@ -105,14 +106,15 @@ class Plays:
         now = time.monotonic()
         if now < self.at:
             return
-        plays, saves = (cfg.get(k, rommlib.DEFAULT_CONFIG[k]) for k in ("play_sync", "backup_saves"))
-        if not plays and not saves:
+        plays, saves, shots = (cfg.get(k, rommlib.DEFAULT_CONFIG[k]) for k in ("play_sync", "backup_saves", "send_screenshots"))
+        if not plays and not saves and not shots:
             if self.sig is not False:
                 rommlib.play_forget()
                 rommlib.backup_forget()
+                rommlib.shots_forget()
                 self.sig = False
             return
-        sig = (plays, saves, rommlib.gamelists_signature())      # (a setting switched is a look too)
+        sig = (plays, saves, shots, rommlib.gamelists_signature())      # (a setting switched is a look too)
         if sig == self.sig:
             return
         self.at = now + rommlib.PLAY_SYNC_GAP
@@ -121,7 +123,8 @@ class Plays:
             try:
                 api, lib, said = rommlib.Api.from_config(cfg), rommlib.Library(), set()
                 for on, look, forget in ((plays, rommlib.play_sync_round, rommlib.play_forget),
-                                         (saves, rommlib.backup_round, rommlib.backup_forget)):
+                                         (saves, rommlib.backup_round, rommlib.backup_forget),
+                                         (shots, rommlib.shots_round, rommlib.shots_forget)):
                     if on:
                         said.add(look(cfg, api, lib)[0])
                     else:

@@ -796,6 +796,10 @@ msgid "RomM doesn't let this box back up saves yet: pair again in Settings"
 msgstr "RomMはまだこの本体にセーブのバックアップを許可していません。設定で再ペアリングしてください"
 
 #: rbui/app.py
+msgid "RomM doesn't let this box send screenshots yet: pair again in Settings"
+msgstr "RomMはまだこの本体にスクリーンショットの送信を許可していません。設定で再ペアリングしてください"
+
+#: rbui/app.py
 msgid "RomM no longer knows this box: pair it again by scanning a code"
 msgstr "RomMがこの本体を認識しなくなりました。コードをスキャンして、もう一度ペアリングしてください"
 
@@ -9392,6 +9396,10 @@ msgid "After you play, as a new version"
 msgstr "プレイ後、新しいバージョンとして"
 
 #: romm/config.py
+msgid "After you play, to the game's page there"
+msgstr "プレイ後、RomMのゲームページへ"
+
+#: romm/config.py
 msgid "Any time"
 msgstr "いつでも"
 
@@ -9817,6 +9825,14 @@ msgstr "RomM のスコア（100 点満点）をゲーム名の後ろに表示"
 #: romm/config.py
 msgid "Rows, compact rows or covers"
 msgstr "行、コンパクト行、カバー"
+
+#: romm/config.py
+msgid "Screenshots you take while playing a game this app downloaded go to that game in your RomM, where only you see them unless you share them. The ones here stay. It needs a token that may write them: pairing by scanning a code gives one."
+msgstr "このアプリでダウンロードしたゲームのプレイ中に撮ったスクリーンショットが、RomMのそのゲームに送られます。共有しない限り、見られるのは自分だけです。本体のものは残ります。書き込めるトークンが必要で、コードをスキャンしてペアリングすると取得できます。"
+
+#: romm/config.py
+msgid "Send my screenshots to RomM"
+msgstr "スクリーンショットをRomMに送る"
 
 #: romm/config.py rbui/screens/settings.py rbui/screens/welcome.py
 msgid "Server address"

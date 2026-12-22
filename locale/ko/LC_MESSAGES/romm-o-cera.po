@@ -796,6 +796,10 @@ msgid "RomM doesn't let this box back up saves yet: pair again in Settings"
 msgstr "RomM이 아직 이 기기의 세이브 백업을 허용하지 않습니다. 설정에서 다시 페어링하세요"
 
 #: rbui/app.py
+msgid "RomM doesn't let this box send screenshots yet: pair again in Settings"
+msgstr "RomM이 아직 이 기기의 스크린샷 전송을 허용하지 않습니다. 설정에서 다시 페어링하세요"
+
+#: rbui/app.py
 msgid "RomM no longer knows this box: pair it again by scanning a code"
 msgstr "RomM이 이 기기를 더 이상 인식하지 못합니다: 코드를 스캔해 다시 페어링하세요"
 
@@ -9392,6 +9396,10 @@ msgid "After you play, as a new version"
 msgstr "플레이 후 새 버전으로"
 
 #: romm/config.py
+msgid "After you play, to the game's page there"
+msgstr "플레이 후 RomM의 게임 페이지로"
+
+#: romm/config.py
 msgid "Any time"
 msgstr "항상"
 
@@ -9817,6 +9825,14 @@ msgstr "게임 이름 뒤에 RomM 점수(100점 만점) 표시"
 #: romm/config.py
 msgid "Rows, compact rows or covers"
 msgstr "줄, 간략한 줄 또는 커버"
+
+#: romm/config.py
+msgid "Screenshots you take while playing a game this app downloaded go to that game in your RomM, where only you see them unless you share them. The ones here stay. It needs a token that may write them: pairing by scanning a code gives one."
+msgstr "이 앱으로 내려받은 게임을 플레이하며 찍은 스크린샷이 RomM의 해당 게임에 저장됩니다. 공유하지 않는 한 나만 볼 수 있습니다. 기기에 있는 것은 그대로 남습니다. 스크린샷을 쓸 수 있는 토큰이 필요하며, 코드를 스캔해 페어링하면 받을 수 있습니다."
+
+#: romm/config.py
+msgid "Send my screenshots to RomM"
+msgstr "내 스크린샷을 RomM으로 보내기"
 
 #: romm/config.py rbui/screens/settings.py rbui/screens/welcome.py
 msgid "Server address"

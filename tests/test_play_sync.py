@@ -219,7 +219,7 @@ def test_the_helper_looks_only_when_a_gamelist_changed(box, monkeypatch):
     clock[0] += rommlib.PLAY_SYNC_GAP + 1
     p.maybe(box.cfg)
     assert seen == [1, 1]                                           # nothing changed: nothing asked
-    p.maybe(dict(box.cfg, play_sync=False))
+    p.maybe(dict(box.cfg, play_sync=False, backup_saves=False, send_screenshots=False))
     clock[0] += rommlib.PLAY_SYNC_GAP + 1
     p.maybe(box.cfg)
     assert seen == [1, 1, 1]                                        # on again: a look

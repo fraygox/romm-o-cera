@@ -3165,6 +3165,69 @@
    ],
    "wake": 0
   },
+  "bare/defaults/sendshots/left": {
+   "bg": 0,
+   "cfg": {
+    "send_screenshots": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/sendshots/ok": {
+   "bg": 0,
+   "cfg": {
+    "send_screenshots": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
+  "bare/defaults/sendshots/right": {
+   "bg": 0,
+   "cfg": {
+    "send_screenshots": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": null,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [
+    [
+     "config.json can't be read: this change is not saved (Settings, Reset settings)",
+     "AMBER"
+    ]
+   ],
+   "wake": 0
+  },
   "bare/defaults/sounds/left": {
    "bg": 0,
    "cfg": {
@@ -6982,6 +7045,54 @@
    "toasts": [],
    "wake": 0
   },
+  "full/changed/sendshots/left": {
+   "bg": 0,
+   "cfg": {
+    "send_screenshots": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/sendshots/ok": {
+   "bg": 0,
+   "cfg": {
+    "send_screenshots": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/changed/sendshots/right": {
+   "bg": 0,
+   "cfg": {
+    "send_screenshots": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/changed/sounds/left": {
    "bg": 0,
    "cfg": {
@@ -10627,6 +10738,54 @@
    "toasts": [],
    "wake": 0
   },
+  "full/defaults/sendshots/left": {
+   "bg": 0,
+   "cfg": {
+    "send_screenshots": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/sendshots/ok": {
+   "bg": 0,
+   "cfg": {
+    "send_screenshots": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/defaults/sendshots/right": {
+   "bg": 0,
+   "cfg": {
+    "send_screenshots": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "full/defaults/sounds/left": {
    "bg": 0,
    "cfg": {
@@ -14118,6 +14277,51 @@
     "Confirm",
     "Download dolphin-tool?"
    ],
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/sendshots/left": {
+   "bg": 0,
+   "cfg": {
+    "send_screenshots": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/sendshots/ok": {
+   "bg": 0,
+   "cfg": {
+    "send_screenshots": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "full/odd/sendshots/right": {
+   "bg": 0,
+   "cfg": {
+    "send_screenshots": false
+   },
+   "gone": [],
+   "modal": null,
    "prune": [],
    "pushed": [],
    "reconnect": false,
@@ -17712,6 +17916,54 @@
      "None"
     ]
    ],
+   "wake": 0
+  },
+  "tools/changed/sendshots/left": {
+   "bg": 0,
+   "cfg": {
+    "send_screenshots": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/sendshots/ok": {
+   "bg": 0,
+   "cfg": {
+    "send_screenshots": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/changed/sendshots/right": {
+   "bg": 0,
+   "cfg": {
+    "send_screenshots": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
    "wake": 0
   },
   "tools/changed/sounds/left": {
@@ -21395,6 +21647,54 @@
    ],
    "wake": 0
   },
+  "tools/defaults/sendshots/left": {
+   "bg": 0,
+   "cfg": {
+    "send_screenshots": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/sendshots/ok": {
+   "bg": 0,
+   "cfg": {
+    "send_screenshots": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
+  "tools/defaults/sendshots/right": {
+   "bg": 0,
+   "cfg": {
+    "send_screenshots": false
+   },
+   "gone": [],
+   "modal": null,
+   "prune": [],
+   "pushed": [],
+   "reconnect": false,
+   "saved": "cfg",
+   "sfx": [],
+   "sfx_level": [],
+   "toasts": [],
+   "wake": 0
+  },
   "tools/defaults/sounds/left": {
    "bg": 0,
    "cfg": {
@@ -22587,6 +22887,7 @@
   "restoresaves": "A downloaded game with no save on this box gets your newest save for it from RomM, where RomM's save is the very file this box's emulator reads. A save or save state already here is never replaced. A game's Actions can bring one later.",
   "rollback": "Swaps the previous version back in and restarts the app. The current one is kept, so this can be undone too.",
   "rvz": "Turns GameCube, Wii and Triforce images into RVZ, usually 30-60% smaller and lossless; the original is deleted once the copy is verified. Downloads dolphin-tool (about 8 MB) once.",
+  "sendshots": "Screenshots you take while playing a game this app downloaded go to that game in your RomM, where only you see them unless you share them. The ones here stay. It needs a token that may write them: pairing by scanning a code gives one.",
   "sounds": "The clicks as you move around and press buttons: On, Quiet or Off. Popup sounds, below, has the chimes.",
   "soundstyle": "The set of sounds the app makes: the clicks as you browse and the chimes of a popup. Classic is how it always sounded. Each step plays the new style. Browsing sounds and Popup sounds, below, set how loud they are.",
   "speed": "Caps background downloads while a game runs, so online play and streaming stay smooth.",
@@ -23299,6 +23600,20 @@
     "Back"
    ]
   ],
+  "sendshots": [
+   [
+    "A",
+    "Change"
+   ],
+   [
+    "LEFT RIGHT",
+    "Choose"
+   ],
+   [
+    "B",
+    "Back"
+   ]
+  ],
   "sounds": [
    [
     "A",
@@ -23785,6 +24100,12 @@
     "Back up all saves now",
     "",
     "Also the ones from before this was on"
+   ],
+   [
+    "sendshots",
+    "Send my screenshots to RomM",
+    "On",
+    "After you play, to the game's page there"
    ],
    [
     "§",
@@ -24299,6 +24620,12 @@
     "Also the ones from before this was on"
    ],
    [
+    "sendshots",
+    "Send my screenshots to RomM",
+    "On",
+    "After you play, to the game's page there"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -24809,6 +25136,12 @@
     "Back up all saves now",
     "",
     "Also the ones from before this was on"
+   ],
+   [
+    "sendshots",
+    "Send my screenshots to RomM",
+    "On",
+    "After you play, to the game's page there"
    ],
    [
     "§",
@@ -25323,6 +25656,12 @@
     "Also the ones from before this was on"
    ],
    [
+    "sendshots",
+    "Send my screenshots to RomM",
+    "On",
+    "After you play, to the game's page there"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -25827,6 +26166,12 @@
     "Back up all saves now",
     "",
     "Also the ones from before this was on"
+   ],
+   [
+    "sendshots",
+    "Send my screenshots to RomM",
+    "On",
+    "After you play, to the game's page there"
    ],
    [
     "§",
@@ -26335,6 +26680,12 @@
     "Also the ones from before this was on"
    ],
    [
+    "sendshots",
+    "Send my screenshots to RomM",
+    "On",
+    "After you play, to the game's page there"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -26841,6 +27192,12 @@
     "Also the ones from before this was on"
    ],
    [
+    "sendshots",
+    "Send my screenshots to RomM",
+    "On",
+    "After you play, to the game's page there"
+   ],
+   [
     "§",
     "Metadata",
     "",
@@ -27345,6 +27702,12 @@
     "Back up all saves now",
     "",
     "Also the ones from before this was on"
+   ],
+   [
+    "sendshots",
+    "Send my screenshots to RomM",
+    "On",
+    "After you play, to the game's page there"
    ],
    [
     "§",

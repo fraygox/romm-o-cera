@@ -253,5 +253,5 @@ def test_the_helper_tells_the_plays_before_the_saves(b, monkeypatch):
     monkeypatch.setattr(rommlib, "backup_round", lambda *a: seen.append("saves") or ("ok", 0))
     rb_watch.Plays(threaded=False).maybe(b.cfg)
     assert seen == ["plays", "saves"]
-    rb_watch.Plays(threaded=False).maybe(dict(b.cfg, play_sync=False, backup_saves=False))
+    rb_watch.Plays(threaded=False).maybe(dict(b.cfg, play_sync=False, backup_saves=False, send_screenshots=False))
     assert seen == ["plays", "saves"]

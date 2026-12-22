@@ -138,6 +138,28 @@ def play_session(rom_id, lastplayed, grew, now=None):
     return {"rom_id": int(rom_id), "start_time": _iso(end - grew), "end_time": _iso(end), "duration_ms": int(grew) * 1000}
 
 
+def played_numbers(library):
+    """ES's numbers for every game the app put on the box: (rom id, {"playcount", "gametime"}, ES's
+    lastplayed), with None for the numbers of a game that isn't on the box right now, that ES doesn't
+    list (yet), or when ES can't be asked. ES is asked anew, once per system."""
+    stats, claimed, snap = {}, set(), library.snapshot()
+    for rid in sorted(snap, key=lambda r: (not r.isdigit(), int(r) if r.isdigit() else 0)):
+        rec = snap[rid]
+        system = rec.get("system") if isinstance(rec, dict) else None
+        if not (isinstance(system, str) and system and rid.isdigit()):
+            continue
+        if system not in stats:
+            stats[system] = _compare.play_stats(system, max_age=0)
+        # (claimed: a disc set's playlist is on each disc's record; its play is the first disc's)
+        got = _compare.play_records(library, {"id": int(rid), "fs_name": rec.get("fs_name")}, system,
+                                    stats[system], claimed)
+        if got is None or not got[1] or not got[0]:
+            yield rid, None, ""
+            continue
+        yield (rid, {"playcount": sum(r["playcount"] for r in got[0]), "gametime": sum(r["gametime"] for r in got[0])},
+               max(r["lastplayed"] for r in got[0]))
+
+
 def play_sync_round(cfg, api, library, now=None):
     """One look: tell RomM what was played since the last one. Off the UI thread; never raises
     for RomM or ES being away. Returns (what, sessions sent): what is
@@ -211,23 +233,12 @@ def play_sync_round(cfg, api, library, now=None):
                 old.update({rid: cur for rid, _, cur in waiting})
                 break
             sent += take(waiting[i:i + PLAY_BATCH], res, old)
-        seen, grown, stats, claimed = {}, [], {}, set()
-        snap = library.snapshot()
-        for rid in sorted(snap, key=lambda r: (not r.isdigit(), int(r) if r.isdigit() else 0)):
-            rec = snap[rid]
-            system = rec.get("system") if isinstance(rec, dict) else None
-            if not (isinstance(system, str) and system and rid.isdigit()):
-                continue
-            if system not in stats:
-                stats[system] = _compare.play_stats(system, max_age=0)
-            # (claimed: a disc set's playlist is on each disc's record; its play is the first disc's)
-            got = _compare.play_records(library, {"id": int(rid), "fs_name": rec.get("fs_name")}, system,
-                                        stats[system], claimed)
-            if got is None or not got[1] or not got[0]:
+        seen, grown = {}, []
+        for rid, cur, lp in played_numbers(library):
+            if cur is None:
                 if rid in old:           # not on the box right now, ES can't say, or doesn't list it yet
                     seen[rid] = old[rid]
                 continue
-            cur = {"playcount": sum(r["playcount"] for r in got[0]), "gametime": sum(r["gametime"] for r in got[0])}
             was = old.get(rid)
             if was is not None and cur["gametime"] < was["gametime"]:
                 # less than before: ES started the game over (downloaded again), or it lists a
@@ -242,7 +253,6 @@ def play_sync_round(cfg, api, library, now=None):
             elif was is not None:
                 was = {"playcount": was["playcount"], "gametime": was["gametime"]}
             if was is not None and cur["gametime"] > was["gametime"]:
-                lp = max(r["lastplayed"] for r in got[0])
                 grown.append((rid, play_session(rid, lp, cur["gametime"] - was["gametime"], now), cur))
                 seen[rid] = was          # until RomM has it
             else:

@@ -1631,6 +1631,7 @@ SCENES = [
     ("settings-restoresaves", lambda: app.push(settings_at("restoresaves"))),
     ("settings-backupsaves", lambda: (setattr(app, "backup_unscoped", False), app.push(settings_at("backupsaves")))),
     ("settings-backupsaves-unscoped", lambda: (setattr(app, "backup_unscoped", True), app.push(settings_at("backupsaves")))),
+    ("settings-sendshots", lambda: (setattr(app, "shots_unscoped", False), app.push(settings_at("sendshots")))),
     ("settings-backupall", lambda: app.push(settings_at("backupall"))),
     ("settings-metadata", lambda: app.push(settings_at("esvideo"))),
     ("settings-hub-metadata", lambda: app.push(settings_at("§", 3))),
