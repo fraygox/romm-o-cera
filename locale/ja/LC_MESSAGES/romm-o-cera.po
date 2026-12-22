@@ -1289,7 +1289,8 @@ msgstr "ゲームのみ"
 msgid "Pick games on this box to delete; back here after"
 msgstr "削除する本体のゲームを選択。終わるとここに戻ります"
 
-#: rbui/modals.py rbui/screens/jukebox.py rbui/screens/music.py
+#. the order RomM keeps its platforms in (the one they were added in), and that order backwards
+#: rbui/modals.py rbui/screens/jukebox.py rbui/screens/music.py rbui/widgets/gamesort.py
 msgid "Platform"
 msgstr "プラットフォーム"
 
@@ -2226,7 +2227,7 @@ msgstr "RomMのアート、動画、説明文"
 msgid "BIOS"
 msgstr "BIOS"
 
-#: rbui/screens/box.py rbui/screens/installed.py rbui/screens/space.py
+#: rbui/screens/box.py rbui/screens/installed.py rbui/screens/space.py rbui/widgets/gamesort.py
 msgid "Biggest first"
 msgstr "大きい順"
 
@@ -3058,7 +3059,7 @@ msgstr[0] "%dプラットフォーム"
 msgid "%s is no longer kept on this box"
 msgstr "%sはもう本体に保持されません"
 
-#: rbui/screens/collection.py rbui/screens/games.py rbui/screens/platforms.py
+#: rbui/screens/collection.py rbui/screens/platforms.py rbui/widgets/gamesort.py
 msgid "A to Z"
 msgstr "A〜Z"
 
@@ -3548,7 +3549,8 @@ msgstr "この%sは完全ではありません。途中で切れたか破損し�
 msgid "This copy isn't the size of RomM's file: it may have been cut short or changed since it was downloaded."
 msgstr "このコピーはRomMのファイルとサイズが違います。ダウンロード後に途中で切れたか、変更された可能性があります。"
 
-#: rbui/screens/compare.py
+#. when RomM last changed what it knows about the game
+#: rbui/screens/compare.py rbui/widgets/gamesort.py
 msgid "Updated in RomM"
 msgstr "RomMで更新"
 
@@ -4671,7 +4673,7 @@ msgstr "プレイ中"
 msgid "Previous / next game"
 msgstr "前 / 次のゲーム"
 
-#: rbui/screens/game.py
+#: rbui/screens/game.py rbui/widgets/gamesort.py
 msgid "Rating"
 msgstr "評価"
 
@@ -4750,7 +4752,7 @@ msgstr "パッチを使って作ったセーブは、このゲームのセーブ
 msgid "Screenshots"
 msgstr "スクリーンショット"
 
-#: rbui/screens/game.py rbui/screens/installed.py rbui/screens/space.py
+#: rbui/screens/game.py rbui/screens/installed.py rbui/screens/space.py rbui/widgets/gamesort.py
 msgid "Size"
 msgstr "サイズ"
 
@@ -5219,10 +5221,6 @@ msgid "BIOS installed: %s"
 msgstr "インストール済みBIOS: %s"
 
 #: rbui/screens/games.py
-msgid "Best rated first"
-msgstr "評価の高い順"
-
-#: rbui/screens/games.py
 msgid "Counting games…"
 msgstr "ゲームを数えています…"
 
@@ -5279,10 +5277,6 @@ msgstr "ゲームはroms/%sに入ります"
 msgid "Japan"
 msgstr "日本"
 
-#: rbui/screens/games.py rbui/screens/home.py rbui/screens/installed.py
-msgid "Newest first"
-msgstr "新しい順"
-
 #: rbui/screens/games.py rbui/screens/search.py
 msgid "No game in RomM has “%s” in its name."
 msgstr "名前に「%s」を含むゲームはRomMにありません。"
@@ -5315,10 +5309,6 @@ msgstr "RomMに%sに似たゲームはありません"
 #: rbui/screens/games.py rbui/screens/platforms.py
 msgid "Search %s"
 msgstr "%sを検索"
-
-#: rbui/screens/games.py rbui/screens/installed.py rbui/screens/space.py
-msgid "Sort"
-msgstr "並べ替え"
 
 #: rbui/screens/games.py
 msgid "This list"
@@ -5462,6 +5452,10 @@ msgstr "ミュージック"
 #: rbui/screens/home.py
 msgid "New in RomM"
 msgstr "RomMの新着"
+
+#: rbui/screens/home.py rbui/screens/installed.py rbui/widgets/gamesort.py
+msgid "Newest first"
+msgstr "新しい順"
 
 #: rbui/screens/home.py rbui/screens/platforms.py
 msgid "No RomM platform maps to a Batocera system"
@@ -5736,7 +5730,7 @@ msgstr "プレイ中でなく空きがあれば開始します。元ファイル
 msgid "Looking it up in RomM…"
 msgstr "RomMで調べています…"
 
-#: rbui/screens/installed.py rbui/screens/music.py rbui/screens/space.py
+#: rbui/screens/installed.py rbui/screens/music.py rbui/screens/space.py rbui/widgets/gamesort.py
 msgid "Name"
 msgstr "名前"
 
@@ -5783,6 +5777,10 @@ msgstr "RomMにこのゲームがなくなったか、接続できません。�
 #: rbui/screens/installed.py
 msgid "Size now"
 msgstr "現在のサイズ"
+
+#: rbui/screens/installed.py rbui/screens/space.py
+msgid "Sort"
+msgstr "並べ替え"
 
 #: rbui/screens/installed.py
 msgid "Start now"
@@ -6129,7 +6127,7 @@ msgid "%d game in RomM has one"
 msgid_plural "%d games in RomM have one"
 msgstr[0] "RomMのゲーム%d本にあります"
 
-#: rbui/screens/music.py rbui/widgets/hero.py
+#: rbui/screens/music.py rbui/widgets/gamesort.py rbui/widgets/hero.py
 msgid "%d min"
 msgstr "%d分"
 
@@ -7574,7 +7572,7 @@ msgstr "容量が空きます。変換後のゲームは残り、これまでど
 msgid "It frees the space; the original stays."
 msgstr "容量が空きます。元ファイルは残ります。"
 
-#: rbui/screens/space.py
+#: rbui/screens/space.py rbui/widgets/gamesort.py
 msgid "Last played"
 msgstr "最終プレイ"
 
@@ -8737,9 +8735,97 @@ msgstr "マイテーマ"
 msgid "Compact"
 msgstr "コンパクト"
 
-#: rbui/widgets/hero.py
+#: rbui/widgets/gamesort.py rbui/widgets/hero.py
 msgid "%(hours)d h %(minutes)d min"
 msgstr "%(hours)d時間%(minutes)d分"
+
+#: rbui/widgets/gamesort.py
+msgid "%d h"
+msgstr "%d時間"
+
+#. when RomM first had the game
+#: rbui/widgets/gamesort.py
+msgid "Added to RomM"
+msgstr "RomMに追加した日"
+
+#. the order the list came in
+#: rbui/widgets/gamesort.py
+msgid "As listed"
+msgstr "リストの順"
+
+#. search results in the order they fit what was typed
+#: rbui/widgets/gamesort.py
+msgid "Best match"
+msgstr "一致度の高い順"
+
+#: rbui/widgets/gamesort.py
+msgid "File name"
+msgstr "ファイル名"
+
+#: rbui/widgets/gamesort.py
+msgid "Highest first"
+msgstr "高い順"
+
+#: rbui/widgets/gamesort.py
+msgid "In use"
+msgstr "使用中"
+
+#: rbui/widgets/gamesort.py
+msgid "Longest ago first"
+msgstr "プレイが古い順"
+
+#: rbui/widgets/gamesort.py
+msgid "Longest first"
+msgstr "長い順"
+
+#: rbui/widgets/gamesort.py
+msgid "Lowest first"
+msgstr "低い順"
+
+#: rbui/widgets/gamesort.py
+msgid "Most recent first"
+msgstr "プレイが新しい順"
+
+#: rbui/widgets/gamesort.py
+msgid "Oldest first"
+msgstr "古い順"
+
+#: rbui/widgets/gamesort.py
+msgid "Order"
+msgstr "順序"
+
+#: rbui/widgets/gamesort.py
+msgid "Release date"
+msgstr "発売日"
+
+#: rbui/widgets/gamesort.py
+msgid "Reversed"
+msgstr "逆順"
+
+#: rbui/widgets/gamesort.py
+msgid "RomM's order"
+msgstr "RomMの順"
+
+#: rbui/widgets/gamesort.py
+msgid "Shortest first"
+msgstr "短い順"
+
+#: rbui/widgets/gamesort.py
+msgid "Smallest first"
+msgstr "小さい順"
+
+#: rbui/widgets/gamesort.py
+msgid "Sort by"
+msgstr "並べ替えの基準"
+
+#. how long a game's main story takes to finish (from HowLongToBeat)
+#: rbui/widgets/gamesort.py
+msgid "Time to beat"
+msgstr "クリア時間"
+
+#: rbui/widgets/gamesort.py
+msgid "Z to A"
+msgstr "Z〜A"
 
 #: rbui/widgets/hero.py
 msgid "%d day ago"

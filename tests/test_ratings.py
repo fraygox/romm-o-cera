@@ -223,61 +223,6 @@ def test_the_app_asks_romm_for_its_source_order_once_it_connects(rb, isolated, m
 
 # ------------------------------------------------------------------ sorting a list by it
 
-def _controls(scr):
-    return {e[0]: e[3] for e in scr.list_controls() if len(e) > 3}
-
-
-def test_a_platforms_list_sorts_a_to_z_newest_or_best_rated(rb, app):
-    asked = []
-
-    def get(path, params=None, **k):
-        asked.append(dict(params or {}))
-        return {"items": [dict(r) for r in ROMS], "total": len(ROMS), "char_index": {"l": 0}}
-    app.api.get = get
-    scr = rb.GameListScreen(app, "NES", platform=app.platforms[0])
-    assert _controls(scr)["Sort"] == "A to Z" and scr.starts == [(0, "L")]
-    scr._cycle_sort()
-    assert _controls(scr)["Sort"] == "Newest first"
-    scr._cycle_sort()
-    assert scr.order_by == "rating" and _controls(scr)["Sort"] == "Best rated first"
-    q = asked[-1]
-    assert (q["order_by"], q["order_dir"], q["platform_ids"]) == ("average_rating", "desc", [1])
-    assert q["with_char_index"] == "false" and scr.starts == [] and scr.rail_starts() == []   # no letters to jump to
-    assert scr.filter_note() == "Best rated first"
-    name_sig = rb.GameListScreen(app, "NES", platform=app.platforms[0]).scan_sig()
-    assert scr.scan_sig() != name_sig                    # On this box is listed again, in this order
-    scr.box_filter = "away"                              # Not here reads RomM's pages in the same order
-    scr.reset()
-    assert asked[-1]["order_by"] == "average_rating" and asked[-1]["order_dir"] == "desc"
-    scr._cycle_sort()
-    assert scr.order_by == "name" and asked[-1]["order_by"] == "name"
-    scr._cycle_sort(-1)                                  # and back the other way
-    assert scr.order_by == "rating"
-    scr._cycle_sort(-1)
-    assert scr.order_by == "id_desc"
-
-
-def test_best_rated_isnt_offered_with_game_ratings_off(rb, app):
-    app.api.get = lambda path, params=None, **k: {"items": [], "total": 0}
-    app.cfg["ratings"] = False
-    scr = rb.GameListScreen(app, "NES", platform=app.platforms[0])
-    seen = []
-    for _i in range(4):
-        scr._cycle_sort()
-        seen.append(scr.order_by)
-    assert seen == ["id_desc", "name", "id_desc", "name"]
-    scr._cycle_sort(-1)
-    assert scr.order_by == "id_desc"
-
-
-def test_lists_that_arent_romms_pages_dont_offer_a_sort(rb, app):
-    app.api.get = lambda path, params=None, **k: {"items": [], "total": 0}
-    assert "Sort" not in _controls(rb.GameListScreen(app, "More", static=[dict(r) for r in ROMS]))
-    assert "Sort" not in _controls(rb.GameListScreen(app, "Lorem", search="lorem"))
-    col = {"id": 3, "param": "collection_id", "name": "Lorem"}
-    assert "Sort" not in _controls(rb.GameListScreen(app, "Lorem", collection=col))
-
-
 def test_the_mock_sorts_by_rating_as_romm_does(mock_url):
     api = rommlib.Api(mock_url, "demo")
     pid = max(api.platforms(), key=lambda p: p["rom_count"])["id"]

@@ -1331,7 +1331,8 @@ msgstr "Le jeu seul"
 msgid "Pick games on this box to delete; back here after"
 msgstr "Choisissez les jeux de cet appareil à supprimer ; retour ici ensuite"
 
-#: rbui/modals.py rbui/screens/jukebox.py rbui/screens/music.py
+#. the order RomM keeps its platforms in (the one they were added in), and that order backwards
+#: rbui/modals.py rbui/screens/jukebox.py rbui/screens/music.py rbui/widgets/gamesort.py
 msgid "Platform"
 msgstr "Plateforme"
 
@@ -2303,7 +2304,7 @@ msgstr "Images, vidéos, descriptions de RomM"
 msgid "BIOS"
 msgstr "BIOS"
 
-#: rbui/screens/box.py rbui/screens/installed.py rbui/screens/space.py
+#: rbui/screens/box.py rbui/screens/installed.py rbui/screens/space.py rbui/widgets/gamesort.py
 msgid "Biggest first"
 msgstr "Plus gros d'abord"
 
@@ -3175,7 +3176,7 @@ msgstr[1] "%d plateformes"
 msgid "%s is no longer kept on this box"
 msgstr "%s n'est plus conservé sur cet appareil"
 
-#: rbui/screens/collection.py rbui/screens/games.py rbui/screens/platforms.py
+#: rbui/screens/collection.py rbui/screens/platforms.py rbui/widgets/gamesort.py
 msgid "A to Z"
 msgstr "A à Z"
 
@@ -3671,7 +3672,8 @@ msgstr "Ce %s n'est pas complet : il a peut-être été tronqué ou endommagé, 
 msgid "This copy isn't the size of RomM's file: it may have been cut short or changed since it was downloaded."
 msgstr "Cette copie n'a pas la taille du fichier de RomM : elle a peut-être été tronquée ou modifiée depuis son téléchargement."
 
-#: rbui/screens/compare.py
+#. when RomM last changed what it knows about the game
+#: rbui/screens/compare.py rbui/widgets/gamesort.py
 msgid "Updated in RomM"
 msgstr "Mis à jour dans RomM"
 
@@ -4835,7 +4837,7 @@ msgstr "En cours"
 msgid "Previous / next game"
 msgstr "Jeu précédent / suivant"
 
-#: rbui/screens/game.py
+#: rbui/screens/game.py rbui/widgets/gamesort.py
 msgid "Rating"
 msgstr "Note"
 
@@ -4914,7 +4916,7 @@ msgstr "Les sauvegardes faites avec le patch restent celles de ce jeu : elles pe
 msgid "Screenshots"
 msgstr "Captures d'écran"
 
-#: rbui/screens/game.py rbui/screens/installed.py rbui/screens/space.py
+#: rbui/screens/game.py rbui/screens/installed.py rbui/screens/space.py rbui/widgets/gamesort.py
 msgid "Size"
 msgstr "Taille"
 
@@ -5400,10 +5402,6 @@ msgid "BIOS installed: %s"
 msgstr "BIOS installés : %s"
 
 #: rbui/screens/games.py
-msgid "Best rated first"
-msgstr "Mieux notés d'abord"
-
-#: rbui/screens/games.py
 msgid "Counting games…"
 msgstr "Comptage des jeux…"
 
@@ -5461,10 +5459,6 @@ msgstr "Ses jeux vont dans roms/%s"
 msgid "Japan"
 msgstr "Japon"
 
-#: rbui/screens/games.py rbui/screens/home.py rbui/screens/installed.py
-msgid "Newest first"
-msgstr "Plus récents d'abord"
-
 #: rbui/screens/games.py rbui/screens/search.py
 msgid "No game in RomM has “%s” in its name."
 msgstr "Aucun jeu dans RomM n'a « %s » dans son nom."
@@ -5498,10 +5492,6 @@ msgstr "RomM n'a aucun jeu similaire à %s"
 #: rbui/screens/games.py rbui/screens/platforms.py
 msgid "Search %s"
 msgstr "Rechercher dans %s"
-
-#: rbui/screens/games.py rbui/screens/installed.py rbui/screens/space.py
-msgid "Sort"
-msgstr "Trier"
 
 #: rbui/screens/games.py
 msgid "This list"
@@ -5648,6 +5638,10 @@ msgstr "Musique"
 #: rbui/screens/home.py
 msgid "New in RomM"
 msgstr "Nouveautés de RomM"
+
+#: rbui/screens/home.py rbui/screens/installed.py rbui/widgets/gamesort.py
+msgid "Newest first"
+msgstr "Plus récents d'abord"
 
 #: rbui/screens/home.py rbui/screens/platforms.py
 msgid "No RomM platform maps to a Batocera system"
@@ -5933,7 +5927,7 @@ msgstr "Il démarre quand aucun jeu n'est lancé et qu'il y a de la place. L'ori
 msgid "Looking it up in RomM…"
 msgstr "Recherche dans RomM…"
 
-#: rbui/screens/installed.py rbui/screens/music.py rbui/screens/space.py
+#: rbui/screens/installed.py rbui/screens/music.py rbui/screens/space.py rbui/widgets/gamesort.py
 msgid "Name"
 msgstr "Nom"
 
@@ -5980,6 +5974,10 @@ msgstr "RomM n'a plus ce jeu, ou est injoignable : seul Supprimer fonctionne."
 #: rbui/screens/installed.py
 msgid "Size now"
 msgstr "Taille actuelle"
+
+#: rbui/screens/installed.py rbui/screens/space.py
+msgid "Sort"
+msgstr "Trier"
 
 #: rbui/screens/installed.py
 msgid "Start now"
@@ -6331,7 +6329,7 @@ msgid_plural "%d games in RomM have one"
 msgstr[0] "%d jeu dans RomM en a une"
 msgstr[1] "%d jeux dans RomM en ont une"
 
-#: rbui/screens/music.py rbui/widgets/hero.py
+#: rbui/screens/music.py rbui/widgets/gamesort.py rbui/widgets/hero.py
 msgid "%d min"
 msgstr "%d min"
 
@@ -7800,7 +7798,7 @@ msgstr "Cela libère de l'espace ; le jeu converti reste et se lance comme avant
 msgid "It frees the space; the original stays."
 msgstr "Cela libère de l'espace ; l'original reste."
 
-#: rbui/screens/space.py
+#: rbui/screens/space.py rbui/widgets/gamesort.py
 msgid "Last played"
 msgstr "Dernière partie"
 
@@ -8978,9 +8976,97 @@ msgstr "Les vôtres"
 msgid "Compact"
 msgstr "Compact"
 
-#: rbui/widgets/hero.py
+#: rbui/widgets/gamesort.py rbui/widgets/hero.py
 msgid "%(hours)d h %(minutes)d min"
 msgstr "%(hours)d h %(minutes)d min"
+
+#: rbui/widgets/gamesort.py
+msgid "%d h"
+msgstr "%d h"
+
+#. when RomM first had the game
+#: rbui/widgets/gamesort.py
+msgid "Added to RomM"
+msgstr "Ajouté à RomM"
+
+#. the order the list came in
+#: rbui/widgets/gamesort.py
+msgid "As listed"
+msgstr "Ordre de la liste"
+
+#. search results in the order they fit what was typed
+#: rbui/widgets/gamesort.py
+msgid "Best match"
+msgstr "Meilleure correspondance"
+
+#: rbui/widgets/gamesort.py
+msgid "File name"
+msgstr "Nom du fichier"
+
+#: rbui/widgets/gamesort.py
+msgid "Highest first"
+msgstr "Plus hautes d'abord"
+
+#: rbui/widgets/gamesort.py
+msgid "In use"
+msgstr "Actif"
+
+#: rbui/widgets/gamesort.py
+msgid "Longest ago first"
+msgstr "Plus lointains d'abord"
+
+#: rbui/widgets/gamesort.py
+msgid "Longest first"
+msgstr "Plus longs d'abord"
+
+#: rbui/widgets/gamesort.py
+msgid "Lowest first"
+msgstr "Plus basses d'abord"
+
+#: rbui/widgets/gamesort.py
+msgid "Most recent first"
+msgstr "Plus récents d'abord"
+
+#: rbui/widgets/gamesort.py
+msgid "Oldest first"
+msgstr "Plus anciens d'abord"
+
+#: rbui/widgets/gamesort.py
+msgid "Order"
+msgstr "Ordre"
+
+#: rbui/widgets/gamesort.py
+msgid "Release date"
+msgstr "Date de sortie"
+
+#: rbui/widgets/gamesort.py
+msgid "Reversed"
+msgstr "Inversé"
+
+#: rbui/widgets/gamesort.py
+msgid "RomM's order"
+msgstr "Ordre de RomM"
+
+#: rbui/widgets/gamesort.py
+msgid "Shortest first"
+msgstr "Plus courts d'abord"
+
+#: rbui/widgets/gamesort.py
+msgid "Smallest first"
+msgstr "Plus petits d'abord"
+
+#: rbui/widgets/gamesort.py
+msgid "Sort by"
+msgstr "Trier par"
+
+#. how long a game's main story takes to finish (from HowLongToBeat)
+#: rbui/widgets/gamesort.py
+msgid "Time to beat"
+msgstr "Durée de jeu"
+
+#: rbui/widgets/gamesort.py
+msgid "Z to A"
+msgstr "Z à A"
 
 #: rbui/widgets/hero.py
 msgid "%d day ago"

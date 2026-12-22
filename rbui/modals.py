@@ -23,6 +23,8 @@ class ActionMenu:
       kind "action" (default): A runs fn and closes the menu;
       kind "switch": value True/False drawn as a switch, A/◀▶ flip it in place;
       kind "choice": value drawn as ‹ value ›, A/▶ next, ◀ previous, in place;
+      kind "pick": a choice with a chooser of its own: value drawn in line with the choices', A/▶
+        close the menu and run fn, which opens it;
       kind "danger": an action that deletes or replaces what's on the box (danger_row): its name
         in RED, after a divider of its own;
       kind "last": an ordinary action that goes last before that divider (again_row: Download again).
@@ -137,6 +139,10 @@ class ActionMenu:
                     break
         elif a in ("l1", "r1"):
             self.show_tab(self.tab() + (1 if a == "r1" else -1))
+        elif e and e[2] and self.kind(e) == "pick" and a in ("ok", "left", "right"):
+            if a != "left":
+                self.app.modal = None
+                e[2]()
         elif e and e[2] and self.kind(e) not in self.ACTS and a in ("ok", "left", "right"):
             fn = e[2]
             if self.kind(e) == "choice":
@@ -271,9 +277,9 @@ class ActionMenu:
         vr = text(c, f.body, shown, (row.right - 40, row.centery), (theme.TEXT if on else theme.DIM) if fn else
                   theme.FAINT, "midright")
         if on:
-            for side, x0 in (("left", vr.left - 15), ("right", row.right - 25)):
+            for side, x0 in (("left", vr.left - 15), ("right", row.right - 25))[1 if kind == "pick" else 0:]:
                 chevron(c, theme.ACCENT_HI, (x0, row.centery), side)
-        if fn and kind != "switch":                     # ‹ and the value's left half step back
+        if fn and kind == "choice":                     # ‹ and the value's left half step back
             bx = min(vr.left - 28, vr.centerx - 60)
             self.app.hit((bx, row.top, vr.centerx - bx, row.height), lambda i=i: self.tap(i, "left"))
         vw = (row.right - vr.left) + 24

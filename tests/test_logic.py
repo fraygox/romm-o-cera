@@ -1118,12 +1118,10 @@ def test_sweep_ui_sort_infodialog_clamp_and_status(isolated, rb, monkeypatch):
     pygame.init()
     app = rb.App(None, headless=True)
     # Sort row exists now (was an AttributeError)
-    gl = rb.GameListScreen(app, "Recently added", order_by="id_desc")
+    gl = rb.GameListScreen(app, "Recently added", order=rb.gamesort.start("added"))
     app.push(gl)
-    gl._cycle_sort()
-    assert gl.order_by == "rating"
-    gl._cycle_sort()
-    assert gl.order_by == "name"
+    gl.set_order(rb.gamesort.start("rating"))
+    assert gl.order == ("rating", True) and "Sort by" in [e[0] for e in gl.list_controls()]
     # arrows under the Fill-in-info dialog (was KeyError in nav_state)
     dlg = rb.InfoDialog.__new__(rb.InfoDialog)
     rb.Confirm.__init__(dlg, app, "t", "b", "OK", lambda: None)

@@ -1289,7 +1289,8 @@ msgstr "게임만"
 msgid "Pick games on this box to delete; back here after"
 msgstr "이 기기에서 삭제할 게임 고르기 (끝나면 여기로 돌아옴)"
 
-#: rbui/modals.py rbui/screens/jukebox.py rbui/screens/music.py
+#. the order RomM keeps its platforms in (the one they were added in), and that order backwards
+#: rbui/modals.py rbui/screens/jukebox.py rbui/screens/music.py rbui/widgets/gamesort.py
 msgid "Platform"
 msgstr "플랫폼"
 
@@ -2226,7 +2227,7 @@ msgstr "RomM의 아트워크, 영상, 설명"
 msgid "BIOS"
 msgstr "BIOS"
 
-#: rbui/screens/box.py rbui/screens/installed.py rbui/screens/space.py
+#: rbui/screens/box.py rbui/screens/installed.py rbui/screens/space.py rbui/widgets/gamesort.py
 msgid "Biggest first"
 msgstr "큰 순"
 
@@ -3058,7 +3059,7 @@ msgstr[0] "플랫폼 %d개"
 msgid "%s is no longer kept on this box"
 msgstr "더 이상 이 기기에 유지하지 않음: %s"
 
-#: rbui/screens/collection.py rbui/screens/games.py rbui/screens/platforms.py
+#: rbui/screens/collection.py rbui/screens/platforms.py rbui/widgets/gamesort.py
 msgid "A to Z"
 msgstr "이름순"
 
@@ -3548,7 +3549,8 @@ msgstr "이 %s 파일은 완전하지 않습니다: 중간에 끊기거나 손�
 msgid "This copy isn't the size of RomM's file: it may have been cut short or changed since it was downloaded."
 msgstr "이 사본은 RomM 파일의 크기와 다릅니다: 중간에 끊기거나 다운로드 후 바뀌었을 수 있습니다."
 
-#: rbui/screens/compare.py
+#. when RomM last changed what it knows about the game
+#: rbui/screens/compare.py rbui/widgets/gamesort.py
 msgid "Updated in RomM"
 msgstr "RomM에서 업데이트됨"
 
@@ -4671,7 +4673,7 @@ msgstr "플레이 중"
 msgid "Previous / next game"
 msgstr "이전 / 다음 게임"
 
-#: rbui/screens/game.py
+#: rbui/screens/game.py rbui/widgets/gamesort.py
 msgid "Rating"
 msgstr "평점"
 
@@ -4750,7 +4752,7 @@ msgstr "패치로 만든 세이브는 이 게임의 세이브로 남습니다. �
 msgid "Screenshots"
 msgstr "스크린샷"
 
-#: rbui/screens/game.py rbui/screens/installed.py rbui/screens/space.py
+#: rbui/screens/game.py rbui/screens/installed.py rbui/screens/space.py rbui/widgets/gamesort.py
 msgid "Size"
 msgstr "크기"
 
@@ -5219,10 +5221,6 @@ msgid "BIOS installed: %s"
 msgstr "설치된 BIOS: %s"
 
 #: rbui/screens/games.py
-msgid "Best rated first"
-msgstr "평점순"
-
-#: rbui/screens/games.py
 msgid "Counting games…"
 msgstr "게임 수 세는 중…"
 
@@ -5279,10 +5277,6 @@ msgstr "이 게임들은 roms/%s로 갑니다"
 msgid "Japan"
 msgstr "일본"
 
-#: rbui/screens/games.py rbui/screens/home.py rbui/screens/installed.py
-msgid "Newest first"
-msgstr "최신순"
-
 #: rbui/screens/games.py rbui/screens/search.py
 msgid "No game in RomM has “%s” in its name."
 msgstr "RomM에 이름에 “%s”이(가) 들어간 게임이 없습니다."
@@ -5315,10 +5309,6 @@ msgstr "RomM에 비슷한 게임이 없습니다: %s"
 #: rbui/screens/games.py rbui/screens/platforms.py
 msgid "Search %s"
 msgstr "%s 검색"
-
-#: rbui/screens/games.py rbui/screens/installed.py rbui/screens/space.py
-msgid "Sort"
-msgstr "정렬"
 
 #: rbui/screens/games.py
 msgid "This list"
@@ -5462,6 +5452,10 @@ msgstr "음악"
 #: rbui/screens/home.py
 msgid "New in RomM"
 msgstr "RomM 신규"
+
+#: rbui/screens/home.py rbui/screens/installed.py rbui/widgets/gamesort.py
+msgid "Newest first"
+msgstr "최신순"
 
 #: rbui/screens/home.py rbui/screens/platforms.py
 msgid "No RomM platform maps to a Batocera system"
@@ -5736,7 +5730,7 @@ msgstr "플레이 중이 아니고 공간이 있으면 시작됩니다. 원본�
 msgid "Looking it up in RomM…"
 msgstr "RomM에서 찾는 중…"
 
-#: rbui/screens/installed.py rbui/screens/music.py rbui/screens/space.py
+#: rbui/screens/installed.py rbui/screens/music.py rbui/screens/space.py rbui/widgets/gamesort.py
 msgid "Name"
 msgstr "이름"
 
@@ -5783,6 +5777,10 @@ msgstr "RomM에 이 게임이 더 이상 없거나 연결할 수 없습니다: �
 #: rbui/screens/installed.py
 msgid "Size now"
 msgstr "현재 크기"
+
+#: rbui/screens/installed.py rbui/screens/space.py
+msgid "Sort"
+msgstr "정렬"
 
 #: rbui/screens/installed.py
 msgid "Start now"
@@ -6129,7 +6127,7 @@ msgid "%d game in RomM has one"
 msgid_plural "%d games in RomM have one"
 msgstr[0] "RomM에 사운드트랙이 있는 게임 %d개"
 
-#: rbui/screens/music.py rbui/widgets/hero.py
+#: rbui/screens/music.py rbui/widgets/gamesort.py rbui/widgets/hero.py
 msgid "%d min"
 msgstr "%d분"
 
@@ -7574,7 +7572,7 @@ msgstr "공간이 확보됩니다. 변환된 게임은 남아 그대로 플레�
 msgid "It frees the space; the original stays."
 msgstr "공간이 확보됩니다. 원본은 남습니다."
 
-#: rbui/screens/space.py
+#: rbui/screens/space.py rbui/widgets/gamesort.py
 msgid "Last played"
 msgstr "마지막 플레이"
 
@@ -8737,9 +8735,97 @@ msgstr "내 테마"
 msgid "Compact"
 msgstr "간략히"
 
-#: rbui/widgets/hero.py
+#: rbui/widgets/gamesort.py rbui/widgets/hero.py
 msgid "%(hours)d h %(minutes)d min"
 msgstr "%(hours)d시간 %(minutes)d분"
+
+#: rbui/widgets/gamesort.py
+msgid "%d h"
+msgstr "%d시간"
+
+#. when RomM first had the game
+#: rbui/widgets/gamesort.py
+msgid "Added to RomM"
+msgstr "RomM에 추가된 날짜"
+
+#. the order the list came in
+#: rbui/widgets/gamesort.py
+msgid "As listed"
+msgstr "목록 순서"
+
+#. search results in the order they fit what was typed
+#: rbui/widgets/gamesort.py
+msgid "Best match"
+msgstr "일치도순"
+
+#: rbui/widgets/gamesort.py
+msgid "File name"
+msgstr "파일 이름"
+
+#: rbui/widgets/gamesort.py
+msgid "Highest first"
+msgstr "높은 순"
+
+#: rbui/widgets/gamesort.py
+msgid "In use"
+msgstr "사용 중"
+
+#: rbui/widgets/gamesort.py
+msgid "Longest ago first"
+msgstr "오래전에 플레이한 순"
+
+#: rbui/widgets/gamesort.py
+msgid "Longest first"
+msgstr "긴 순"
+
+#: rbui/widgets/gamesort.py
+msgid "Lowest first"
+msgstr "낮은 순"
+
+#: rbui/widgets/gamesort.py
+msgid "Most recent first"
+msgstr "최근에 플레이한 순"
+
+#: rbui/widgets/gamesort.py
+msgid "Oldest first"
+msgstr "오래된 순"
+
+#: rbui/widgets/gamesort.py
+msgid "Order"
+msgstr "순서"
+
+#: rbui/widgets/gamesort.py
+msgid "Release date"
+msgstr "출시일"
+
+#: rbui/widgets/gamesort.py
+msgid "Reversed"
+msgstr "역순"
+
+#: rbui/widgets/gamesort.py
+msgid "RomM's order"
+msgstr "RomM 순서"
+
+#: rbui/widgets/gamesort.py
+msgid "Shortest first"
+msgstr "짧은 순"
+
+#: rbui/widgets/gamesort.py
+msgid "Smallest first"
+msgstr "작은 순"
+
+#: rbui/widgets/gamesort.py
+msgid "Sort by"
+msgstr "정렬 기준"
+
+#. how long a game's main story takes to finish (from HowLongToBeat)
+#: rbui/widgets/gamesort.py
+msgid "Time to beat"
+msgstr "클리어 시간"
+
+#: rbui/widgets/gamesort.py
+msgid "Z to A"
+msgstr "이름 역순"
 
 #: rbui/widgets/hero.py
 msgid "%d day ago"

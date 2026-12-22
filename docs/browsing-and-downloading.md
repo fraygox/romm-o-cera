@@ -567,10 +567,8 @@ and the menu stays open; the actions close it.
 - **Filters**: pick a region (USA + World,
   Europe + World, Japan), hide prototypes/demos/hacks, show only
   checksum-verified dumps.
-- **Sort**, in a platform's list and Recently added: A to Z, Newest first or
-  Best rated first (by RomM's rating, highest first, games without one at the
-  end; not offered with Settings › Game ratings off). The letter jump works
-  only A to Z.
+- **Sort by** and **Order**: put the list in another order, by any field RomM
+  sorts by (see [Sorting a list](#sorting-a-list)).
 - **Players** (the party filter): only games for 2+, 3+ or 4+ players, going
   by the player counts in RomM's game info (games without one are left out).
   The tab row says it while it's on ("2+ players"), next to the region. Like the other filters it applies to that list until you
@@ -591,6 +589,35 @@ and the menu stays open; the actions close it.
 
 **Download a whole collection** straight from Collections: X on a collection,
 then Download the rest. Inside a collection the same entry is in its Actions menu.
+
+### Sorting a list
+
+**X › View › Sort by** opens the fields, and **Order** under it turns the one
+in use around (A to Z or Z to A, newest or oldest first...). It works in every
+list of games: a platform's, Recently added, search results, a collection,
+More like this, Recommended for you, and your Backlog, Now Playing and status
+lists.
+
+| Sort by | Goes by |
+|---|---|
+| Name | the title, without "The" and the like, as RomM files it |
+| Platform | RomM's own order of its platforms (in lists of more than one) |
+| Release date | when the game came out |
+| Rating | RomM's average rating (not offered with Settings › Game ratings off) |
+| Time to beat | the main story's length, from HowLongToBeat, when RomM has it |
+| Last played | when you last played it, as RomM knows it |
+| Size | the size of the game's files in RomM |
+| Added to RomM, Updated in RomM | when RomM first had it, or last changed its record |
+| File name | the file's name in RomM |
+
+Games RomM has no value for go last, whichever way the list runs. In the List
+and Compact looks the rows show what you sorted by (the year, the date, the
+time to beat). Search results start at **Best match**, and lists such as More
+like this at **As listed**: pick those to go back. The letter jump (**L2/R2**)
+works by Name and File name, both ways. Downloading a whole list queues it in
+the order shown.
+
+The order applies to that list until you leave it, as the filters do.
 
 ### Downloading many games
 

@@ -15,6 +15,7 @@ from rbui.screens.gamenight import GameNightScreen, Scope
 from rbui.screens.versions import also, versions_entry
 from rbui.modals import ActionMenu, DownloadConfirm, InfoDialog, manage_plan, ManageMenu, menu_tab
 from rbui.widgets.hero import game_verb
+from rbui.widgets import gamesort
 from rbui.widgets.gamegrid import short_platform
 
 
@@ -156,17 +157,14 @@ class GameListScreen(GameBrowse, ListScreen):
     SCAN_AUTO = 5000        # a list across many platforms this size or less is checked against the box at once
     PICKS, PICK_ALL, PICK_WHAT = True, False, "games"
     JUMP, JUMP_OFF = N_("A–Z"), N_("A–Z jump works in full lists sorted by name")
-    KEEP = rommlib.BULK_FIELDS + ("rom_user", "platform_display_name", "has_notes", "sibling_roms")   # a game found on this box
-    # the orders a list RomM pages can be in: (order_by here, its name, RomM's order_by and order_dir; None: as
-    # Api.roms() asks). RomM puts games without a rating last either way. "rating" only with Game ratings on.
-    SORTS = (("name", N_("A to Z"), None), ("id_desc", N_("Newest first"), ("id", "desc")),
-             ("rating", N_("Best rated first"), ("average_rating", "desc")))
+    KEEP = rommlib.BULK_FIELDS + gamesort.KEEP + ("platform_display_name", "has_notes", "sibling_roms")   # a game found on this box
 
     def __init__(self, app, title, platform=None, collection=None, search=None,
-                 order_by="name", static=None, why=None, crumb=N_("More like this"), group=None, whole=False):
+                 order=None, static=None, why=None, crumb=N_("More like this"), group=None, whole=False):
         """collection with whole: every game of it is fetched (up to HOLD_MAX) and held here;
         without: paged from RomM as a platform's list is. group: the collection's shelf, for the
-        crumbs."""
+        crumbs. order: the one it opens in (gamesort.Order), when it isn't by name, a search's best
+        match first or a fixed list's own."""
         super().__init__(app)
         self.static = static          # a fixed list (e.g. "More like this"): no paging/filters
         self.why = why or {}          # rom id -> why it's listed (Recommended for you), the hero's lead
@@ -180,7 +178,8 @@ class GameListScreen(GameBrowse, ListScreen):
         if collection and collection.get("id") is not None:      # Home's Collections tab: opened lately first
             rommlib.note_collection_opened(collection.get("param"), collection["id"], app.cfg.get("url") or "")
         self.search = search
-        self.order_by = order_by
+        self.order = self.own_order = order or gamesort.start(
+            "best" if search else "listed" if static is not None and not collection else "name")
         self.region_i = 0
         self.players = 0              # the party filter: only games for this many players or more (0: any)
         self.box_filter = "all"       # the tabs: "all", "here" (on this box), "away" (not here)
@@ -292,7 +291,7 @@ class GameListScreen(GameBrowse, ListScreen):
             return                    # the whole collection is on its way: nothing to page
         if self.static is not None:
             self.count_held()
-            self.items = [r for r in self.static if self.party_ok(r) and self.box_ok(r)]
+            self.items = self.arranged([r for r in self.static if self.party_ok(r) and self.box_ok(r)])
             self.total = self.server_total = len(self.items)
             self.exhausted = True
             return
@@ -315,8 +314,9 @@ class GameListScreen(GameBrowse, ListScreen):
 
     # -- On this box for a paged list (see the class)
     def scan_sig(self):
-        """The list's filters as RomM is asked them: a change asks the box again."""
-        return (self.search, (self.platform or {}).get("id"), (self.collection or {}).get("id"), self.order_by,
+        """The list's filters as RomM is asked them: a change asks the box again. (Not its order: what's
+        here is listed once, in the list's own, and put in another by show_scan.)"""
+        return (self.search, (self.platform or {}).get("id"), (self.collection or {}).get("id"),
                 tuple(self.regions or ()), self.only_verified, self.hide_junk, self.players)
 
     def scan_systems(self):
@@ -356,7 +356,7 @@ class GameListScreen(GameBrowse, ListScreen):
             return
         sc.update(sig=sig, state="busy", redo=False)
         app, lib = self.app, self.app.library
-        query = lambda off, n: self._query(off, n, group=False)       # noqa: E731  (the files here: every copy)
+        query = lambda off, n: self._query(off, n, group=False, order=self.own_order)     # noqa: E731  (the files here: every copy)
 
         def keep(r):
             system = app.system_for(r)
@@ -394,7 +394,7 @@ class GameListScreen(GameBrowse, ListScreen):
         sc = self.scan
         self.exhausted = True
         if sc["state"] == "done" and sc["sig"] == self.scan_sig():
-            self.items = [r for r in sc["items"] if self.installed(r)]
+            self.items = self.arranged([r for r in sc["items"] if self.installed(r)])
             self.total = self.server_total = len(self.items)
             self.load_error = None
         elif sc["state"] == "failed":
@@ -514,46 +514,30 @@ class GameListScreen(GameBrowse, ListScreen):
     def _pids(self):
         if self.platform:
             return [self.platform["id"]]
-        if self.search or self.order_by != "name":
-            return [p["id"] for p in self.app.platforms]
-        return None
+        if self.collection and not self.search:
+            return None
+        return [p["id"] for p in self.app.platforms]
 
-    def _query(self, offset, limit, char_index=False, players=None, group=None):
+    def _query(self, offset, limit, char_index=False, players=None, group=None, order=None):
         """One page from RomM with this list's filters (blocking); players: another party
-        filter than the list's own (Game night's). group False: every copy, whatever the list shows."""
+        filter than the list's own (Game night's). group False: every copy, whatever the list shows;
+        order: another than the list is in."""
         if self.one if group is None else group:
-            return here_first(self.app, self._ask(offset, limit, char_index, players, True),
+            return here_first(self.app, self._ask(offset, limit, char_index, players, True, order),
                               self.swap_keeps(players), self.stands)
-        return self._ask(offset, limit, char_index, players, False)
+        return self._ask(offset, limit, char_index, players, False, order)
 
-    def _ask(self, offset, limit, char_index, players, group):
+    def _ask(self, offset, limit, char_index, players, group, order=None):
         app, pids = self.app, self._pids()
         players = self.players if players is None else players
         counts = rommlib.party_values(app.player_counts, players) if players else None
         if players and not counts:
             return {"items": [], "total": 0}           # no game in the library is for that many players
-        order = {k: o for k, _lab, o in self.SORTS}.get(self.order_by)
-        if order:
-            p = {"offset": offset, "limit": limit, "with_char_index": "false",
-                 "with_filter_values": "false", "with_rom_id_index": "false",
-                 "order_by": order[0], "order_dir": order[1], "platform_ids": pids}
-            if self.regions:
-                p["regions"], p["regions_logic"] = self.regions, "any"
-            if self.only_verified:
-                p["verified"] = "true"
-            if self.hide_junk and app.junk:
-                p["tags"], p["tags_logic"] = app.junk, "none"
-            if counts:
-                p["player_counts"], p["player_counts_logic"] = counts, "any"
-            if group:
-                p.update(app.api.GROUPED)
-            return app.api.get("/api/roms", p)
         return app.api.roms(platform_ids=pids, search=self.search, offset=offset, limit=limit,
-                            order_by=self.order_by, char_index=char_index, regions=self.regions,
-                            verified=self.only_verified,
+                            char_index=char_index, regions=self.regions, verified=self.only_verified,
                             exclude_tags=app.junk if self.hide_junk else None, player_counts=counts,
                             collection=(self.collection["param"], self.collection["id"])
-                            if self.collection else None, group=group)
+                            if self.collection else None, group=group, **gamesort.asked(order or self.order))
 
     def party_ok(self, rom):
         """A game the party filter keeps (a fixed list filters here; RomM filters the rest)."""
@@ -571,26 +555,7 @@ class GameListScreen(GameBrowse, ListScreen):
             return []
         if self.static is None and self.box_filter != "here":
             return self.starts
-        if self.order_by != "name" or self.search:
-            return []
-        key = (id(self.items), len(self.items))
-        got = self.__dict__.get("_local_starts")
-        if got and got[0] == key:
-            return got[1]
-        out, seen = [], set()
-        for i, r in enumerate(self.items):
-            lab = letter_of(rom_name(r)) if r is not None else None
-            if lab is None:
-                out = []
-                break
-            if not out or out[-1][1] != lab:
-                if lab in seen:                         # not in name order: no jumps
-                    out = []
-                    break
-                seen.add(lab)
-                out.append((i, lab))
-        self.__dict__["_local_starts"] = (key, out)
-        return out
+        return self.own_starts(self.items)
 
     def pick_key(self, rom):
         return rom["id"]
@@ -616,8 +581,9 @@ class GameListScreen(GameBrowse, ListScreen):
         self.pending.add(offset)
         app, gen, box = self.app, self.gen, self.queue_sig()
         first = self.total is None
-        want_ci = first and self.order_by == "name" and not self.search
-        limit = 250 if self.search and offset == 0 else self.PAGE
+        want_ci = first and self.order.field in gamesort.LEXICAL
+        best = self.order.field == "best" and offset == 0       # (a search's first page is ranked again here)
+        limit = 250 if best else self.PAGE
 
         def done(page):
             if gen != self.gen:
@@ -630,7 +596,7 @@ class GameListScreen(GameBrowse, ListScreen):
                 self.items = (self.items + [None] * total)[:total]
                 self.total = total
             got = page.get("items", [])
-            if self.search and offset == 0:
+            if best:
                 got = rank_search(self.search, got)
             for k, rom in enumerate(got):
                 if offset + k < total:
@@ -876,9 +842,7 @@ class GameListScreen(GameBrowse, ListScreen):
         return e
 
     def list_controls(self):
-        e = [self.look_control()]
-        if self.static is None and not self.search and not self.collection:
-            e.append((_("Sort"), "", self._cycle_sort, self.sort_label(), "choice"))
+        e = [self.look_control()] + self.sort_controls()
         if self.static is None:
             e.append((_("Region"), "", self._cycle_region, _v(self.REGION_CHOICES[self.region_i][1]), "choice"))
         e.append((_("Show"), "", lambda d=1: self.cycle_box_filter(d), _v(dict(BOX_FILTERS)[self.box_filter]),
@@ -933,14 +897,10 @@ class GameListScreen(GameBrowse, ListScreen):
         self.only_verified = not self.only_verified
         self.reset()
 
-    def sort_label(self):
-        return _v(next((lab for k, lab, _o in self.SORTS if k == self.order_by), self.SORTS[0][1]))
+    def many_platforms(self):
+        return self.platform is None
 
-    def _cycle_sort(self, step=1):
-        """The next (or previous) order; Best rated first only while Settings' Game ratings is on."""
-        keys = [k for k, _lab, _o in self.SORTS if k != "rating" or self.app.cfg.get("ratings", True)]
-        at = keys.index(self.order_by) if self.order_by in keys else -1 if step > 0 else 0
-        self.order_by = keys[(at + step) % len(keys)]
+    def reorder(self):
         self.reset()
 
     def player_label(self):
@@ -990,7 +950,7 @@ class GameListScreen(GameBrowse, ListScreen):
 
     def _download_rest(self):
         """A whole collection: what isn't on the box yet, whatever the tab shows."""
-        self._queue_many([r for r in self.static if not self.installed(r)],
+        self._queue_many(self.arranged([r for r in self.static if not self.installed(r)]),
                          _("Download %s?") % (self.collection.get("full") or self.title))
 
     def _download_all(self):
@@ -1084,14 +1044,12 @@ class GameListScreen(GameBrowse, ListScreen):
     def total_known(self):
         return self.all_total if self.static is None else self.counts.get("all")
 
-    def filter_note(self):
+    def filter_note(self, short=False):
         flt = [lab for on, lab in ((self.regions, _v(self.REGION_CHOICES[self.region_i][1])),
                                    (self.players, _("%d+ players") % self.players),
                                    (self.picks, _n("{:,} picked", "{:,} picked", len(self.picks)).format(len(self.picks))))
                if on]
-        if self.order_by != "name" and not self.search:
-            flt.insert(0, self.sort_label())
-        return ", ".join(flt)
+        return ", ".join(filter(None, [self.sort_note(short)] + flt))
 
     def search_label(self):
         if self.platform:
@@ -1127,6 +1085,7 @@ class GameListScreen(GameBrowse, ListScreen):
                                  or rom.get("platform_slug") or "")
         else:
             col = ", ".join(rom.get("regions") or [])
+        col = self.sorted_col(rom, col, beside=self.platform is None)
         return ("%s %s" % (col, self.row_mark(rom))).strip()
 
     def draw(self, c):

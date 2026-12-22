@@ -142,6 +142,27 @@ def test_best_rated_first_order_puts_unrated_last(api, busiest):
     assert rated == sorted(rated, reverse=True)
 
 
+def test_every_sort_the_app_offers(api, busiest):
+    """Every field a list can be sorted by (rbui/widgets/gamesort.py), both ways: RomM's order is the values'
+    the records carry, a game without one last whichever way, and every game listed once."""
+    pytest.importorskip("pygame")
+    from rbui.widgets import gamesort as gs
+    pid = busiest["id"]
+    every = {r["id"] for r in api.roms_all(platform_ids=[pid], limit=250)}
+    for key in gs.FIELDS:
+        for desc in (False, True):
+            got = api.roms_all(platform_ids=[pid], limit=250, **gs.asked(gs.Order(key, desc)))
+            assert len(got) == len(every) and {r["id"] for r in got} == every, (key, desc)
+            if key in gs.LEXICAL:                    # (the database's collation, not Python's: the letters only)
+                got = [r for r in got if gs.lexical(r, key)[:1].isalpha()]
+                vals = [gs.lexical(r, key)[0] for r in got]
+            else:
+                vals = [gs.value(r, key) for r in got]
+            known = [v for v in vals if v is not None]
+            assert vals == known + [None] * (len(vals) - len(known)), (key, desc)
+            assert known == sorted(known, reverse=desc), (key, desc)
+
+
 def test_search(api, busiest):
     sample = api.roms(platform_ids=[busiest["id"]], limit=1)["items"][0]
     word = max((w for w in sample["name"].split() if w.isalnum()), key=len, default=None)

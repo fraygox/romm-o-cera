@@ -334,7 +334,7 @@ def test_new_in_romm_opens_as_recently_added_once(home, rb):
     m.sel = next(i for i, e in enumerate(m.entries) if e and e[0] == "See the whole shelf")
     app.dispatch("ok")
     gl = app.stack[-1]
-    assert isinstance(gl, rb.GameListScreen) and gl.title == "Recently added" and gl.order_by == "id_desc"
+    assert isinstance(gl, rb.GameListScreen) and gl.title == "Recently added" and gl.order == rb.gamesort.Order("added", True)
     assert home.slots("new")[0][-1] == ("all", 40)                # See all: every game in RomM
 
 

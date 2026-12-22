@@ -1397,14 +1397,14 @@ def device_pair(error=None):
 
 
 def game_list_at(system="nes", look="list", tab=0, sel=2, here=(1, 4), busy=6, failed=None, search=None,
-                 rows=None, fail_load=False, sort=None, my=None, menu=False, order=None, menu_tab=0):
+                 rows=None, fail_load=False, sort=None, my=None, menu=False, order=None, menu_tab=0, fields=False):
     """A list of games in the Spotlight language: a platform's (system), its rows here (here: indexes of
     the first games by name put on the box, busy: one downloading at 42 %, failed: one whose download
     failed), in a look ("list" / "covers"), on a tab (0 All, 1 On this box, 2 Not here), sel focused;
     search: results for that query instead; rows: a fixed list of these games; fail_load: RomM can't
-    be reached; sort: "id_desc" (Recently added); my: one of your RomM lists (Backlog's screen);
-    menu: X Actions open, menu_tab tabs on from the one it opens at; order: the platform's list in
-    that order ("rating": Best rated first)."""
+    be reached; sort: "added" (Recently added); my: one of your RomM lists (Backlog's screen);
+    menu: X Actions open, menu_tab tabs on from the one it opens at; order: the list in
+    that order (a field of gamesort.FIELDS, or an Order); fields: Sort by open."""
     app.cfg["game_look"] = look
     plat = show_platform(system)
     sy = plat["_system"]
@@ -1437,19 +1437,18 @@ def game_list_at(system="nes", look="list", tab=0, sel=2, here=(1, 4), busy=6, f
     elif search:
         scr = rb.GameListScreen(app, T("Search"), search=search)
     elif sort:
-        scr = rb.GameListScreen(app, T("Recently added"), order_by=sort)
+        scr = rb.GameListScreen(app, T("Recently added"), order=rb.gamesort.start(sort))
     else:
         scr = show_list(plat)
-        if order:
-            scr.order_by = order
-            scr.reset()
+    if order:
+        scr.set_order(order if isinstance(order, tuple) else rb.gamesort.start(order))
     app.push(scr)
 
     def after():
         if tab:
             scr.set_box_filter(tab)
         app._after = lambda: (setattr(scr, "sel", min(sel, max(0, len(scr.listed()) - 1))),
-                              menu and scr.action("x"),
+                              menu and scr.action("x"), fields and scr.sort_controls()[0][2](),
                               menu_tab and setattr(app, "_after", lambda: [app.dispatch("r1") for _i in range(menu_tab)]))
     app._after = after
 
@@ -1950,8 +1949,14 @@ SCENES += [
     ("games-search", lambda: game_list_at(search="amber", sel=0)),
     ("games-search-one", lambda: game_list_at(search="adipiscing alley", sel=0)),     # one entry, still marked "+4"
     ("games-search-none", lambda: game_list_at(search="zzq")),
-    ("games-recent", lambda: game_list_at(sort="id_desc", sel=0, look="covers")),
+    ("games-recent", lambda: game_list_at(sort="added", sel=0, look="covers")),
     ("games-rated", lambda: game_list_at(order="rating", sel=0, here=(), busy=None)),
+    ("games-by-date", lambda: game_list_at(order="released", sel=0, here=(), busy=None)),
+    ("games-by-played", lambda: game_list_at(search="a", order="played", sel=0, here=(), busy=None)),
+    ("games-by-length", lambda: game_list_at(my="backlog", order="length", sel=0, here=(), busy=None)),
+    ("games-by-name-back", lambda: game_list_at(order=rb.gamesort.Order("name", True), sel=0, here=(), busy=None)),
+    ("games-sorted-view", lambda: game_list_at(order="size", sel=0, menu=True, menu_tab=2)),
+    ("games-sort-by", lambda: game_list_at(order="released", sel=0, here=(), busy=None, fields=True)),
     ("games-fixed", lambda: game_list_at(rows=(0, 1, 2, 3, 4, 5, 6, 7, 8))),
     # one entry per game (the mock's region copies, on Game Boy Color): RomM's pick of each, "+N" for the rest;
     # -here: the Japan copy is on the box, so the entry is that one; -menu: X leads to the other versions

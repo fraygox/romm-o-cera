@@ -22,6 +22,7 @@ from rbui.screens.settings import SettingsScreen
 from rbui.screens.box import OnThisBoxScreen
 from rbui.screens.box_data import box_game_count
 from rbui.screens.music import plural_tracks
+from rbui.widgets import gamesort
 from rbui.widgets.hero import game_verb, time_ago
 from rbui.widgets.spotlight import (a_verb, card_keeps_kind, hero_frame, shelf_message, art_rect, card_rects, collection_art, door_card, fact_table, game_art,
                                     game_facts, game_lead, game_mark, game_meta, game_score, here_sentence,
@@ -535,7 +536,7 @@ class HomeScreen(Screen):
         if key == "recommended":
             return self.open_recs()
         if key == "new":
-            return app.push(GameListScreen(app, _("Recently added"), order_by="id_desc"))
+            return app.push(GameListScreen(app, _("Recently added"), order=gamesort.start("added")))
         if key == "backlog":
             return app.push(BacklogScreen(app))
         if key == "collections":

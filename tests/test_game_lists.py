@@ -130,7 +130,7 @@ def test_the_lists_menu_is_three_tabs_and_opens_at_the_game_or_at_the_picks(rb, 
     tabs = [[e[0] for e in m.entries[a:b] if e] for _l, _t, a, b in m.tabs]
     assert tabs == [["Download", "Open the game page", "More like this"],
                     ["Game night", "Download every game in this list", "Pick several games"],
-                    ["View", "Show", "Players"]]
+                    ["View", "Sort by", "Show", "Players"]]
     # (list_actions() is still every row that closes the menu, the game's among the list's)
     assert [e[0] for e in scr.list_actions()] == tabs[0] + tabs[1][:2]
     assert m.entries[m.sel][0] == "Download"

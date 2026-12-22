@@ -469,6 +469,11 @@ def one_per_game(items):
 # Your RomM side, like 5.4's rom_user: homebrew you're playing, finished, backlogged...;
 # everything else RomM's stand-in (id -1).
 USER_ID = 1
+# RomM's other sort fields, and the value each goes by
+ORDERS = {"platform_id": lambda r: r["platform_id"], "fs_size_bytes": lambda r: r["fs_size_bytes"],
+          "fs_name": lambda r: r["fs_name"].lower(), "updated_at": lambda r: r["updated_at"],
+          "first_release_date": lambda r: r["metadatum"].get("first_release_date"),
+          "hltb_main_story": lambda r: (r.get("hltb_metadata") or {}).get("main_story")}
 BLANK_USER = {"id": -1, "user_id": -1, "rom_id": -1, "created_at": "2026-01-01T00:00:00Z",
               "updated_at": "2026-01-01T00:00:00Z", "last_played": None, "is_main_sibling": False,
               "backlogged": False, "now_playing": False, "hidden": False, "rating": 0, "difficulty": 0,
@@ -513,6 +518,9 @@ def add_user_data(roms):
         picks[r["id"]] = dict(backlogged=True)
     shots = {g["slug"]: len(g["shots"]) for g in load_real()}
     for r in roms:
+        # when RomM first had it (by id, a day for every 40), and how long it takes to finish (a third unknown)
+        r["created_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(1767225600 + r["id"] // 40 * 86400 + r["id"] % 40))
+        r["hltb_metadata"] = {"main_story": 1800 + r["id"] * 7919 % 180000} if r["id"] % 3 else None
         fields = picks.get(r["id"])
         r["rom_user"] = dict(BLANK_USER, id=r["id"], user_id=USER_ID, rom_id=r["id"], **fields) \
             if fields else dict(BLANK_USER)
@@ -1591,7 +1599,7 @@ class Handler(BaseHTTPRequestHandler):
                 items = one_per_game(items)
             order = (q.get("order_by") or ["name"])[0]
             rev = (q.get("order_dir") or ["asc"])[0] == "desc"
-            if order == "id":                          # the homebrew first, then the filler
+            if order in ("id", "created_at"):         # the homebrew first, then the filler
                 items = sorted([r for r in items if is_real(r)], key=lambda r: r["id"], reverse=rev) + \
                     sorted([r for r in items if not is_real(r)], key=lambda r: r["id"], reverse=rev)
             elif order == "name":                      # one A to Z, as RomM sorts (the letter rail follows it)
@@ -1606,6 +1614,11 @@ class Handler(BaseHTTPRequestHandler):
                 lp = {r["id"]: (r.get("rom_user") or BLANK_USER)["last_played"] for r in items}
                 items = sorted([r for r in items if lp[r["id"]]], key=lambda r: lp[r["id"]], reverse=rev) + \
                     [r for r in items if not lp[r["id"]]]
+            elif order in ORDERS:                    # no value last either way; ties by id, the same way
+                val = {r["id"]: ORDERS[order](r) for r in items}
+                items = sorted([r for r in items if val[r["id"]] is not None],
+                               key=lambda r: (val[r["id"]], r["id"]), reverse=rev) + \
+                    sorted([r for r in items if val[r["id"]] is None], key=lambda r: r["id"], reverse=rev)
             else:
                 items = sorted(items, key=lambda r: r["name"].lower(), reverse=rev)
             off = int((q.get("offset") or [0])[0])
@@ -1615,10 +1628,10 @@ class Handler(BaseHTTPRequestHandler):
             out = {"items": page, "total": len(items), "offset": off, "limit": lim}
             if (q.get("with_filter_values") or ["false"])[0] == "true":
                 out["filter_values"] = self.filter_values()   # RomM 5.4 and older; 5.5 dropped it from the listing
-            if (q.get("with_char_index") or ["false"])[0] == "true" and order != "id":
+            if (q.get("with_char_index") or ["false"])[0] == "true" and order in ("name", "fs_name"):
                 ci = {}
                 for i, r in enumerate(items):          # like RomM: first char -> first offset
-                    ci.setdefault(r["name"][:1].lower(), i)
+                    ci.setdefault(r[order][:1].lower(), i)
                 out["char_index"] = ci
             return self._json(out)
         m = re.match(r"^/api/roms/(\d+)/similar$", path)

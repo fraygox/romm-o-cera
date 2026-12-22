@@ -201,22 +201,22 @@ class Api:
         return self.get("/api/collections/virtual", {"type": vtype})
 
     def roms(self, platform_ids=None, search=None, collection=None,
-             offset=0, limit=60, order_by="name", char_index=False, regions=None,
+             offset=0, limit=60, order_by=None, char_index=False, regions=None,
              verified=None, exclude_tags=None, player_counts=None, statuses=None, order_dir="asc", group=False):
         """collection: (param, id) with param one of collection_id,
         smart_collection_id, virtual_collection_id. player_counts: RomM's own
         player count values to keep (party_values() picks them). statuses:
         your RomM statuses to keep, any of them (USER_LISTS names them). group:
-        one entry for RomM's versions of a game (GROUPED has what RomM does)."""
+        one entry for RomM's versions of a game (GROUPED has what RomM does).
+        order_by None: by name, a search by relevance."""
         params = {"offset": offset, "limit": limit,
                   "with_char_index": "true" if char_index else "false",
                   "with_filter_values": "false", "with_rom_id_index": "false",
-                  "order_by": order_by, "order_dir": order_dir}
+                  "order_by": order_by or ("" if search else "name"), "order_dir": order_dir}
         if platform_ids:
             params["platform_ids"] = list(platform_ids)
         if search:
             params["search_term"] = search
-            params["order_by"] = ""   # relevance order
         if collection:
             params[collection[0]] = collection[1]
         if regions:

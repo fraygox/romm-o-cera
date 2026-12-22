@@ -13,6 +13,7 @@ from rbui.screens.gamebrowse import BOX_FILTERS, GameBrowse
 from rbui.screens.games import GameListScreen, SearchScreen
 from rbui.screens.space import FreeUpScreen
 from rbui.modals import ActionMenu
+from rbui.widgets import gamesort
 from rbui.widgets.gamegrid import short_platform
 from rbui.widgets.hero import meta_line, press_verb
 
@@ -58,13 +59,15 @@ class MyListScreen(GameBrowse, ListScreen):
     PAGE = 100
     # every game on the list, each kept to what a download and these rows need (a whole
     # record is ~14 KB: 5,000 of them would be 70 MB; this, about 4 KB each)
-    KEEP = rommlib.BULK_FIELDS + ("rom_user",)
+    KEEP = rommlib.BULK_FIELDS + gamesort.KEEP
 
     def __init__(self, app, name):
         super().__init__(app)
         self.name = name
         self.gen = 0
         self.box_filter = "all"
+        field, desc = rommlib.USER_LISTS[name][1:]
+        self.order = self.own_order = gamesort.Order({"last_played": "played"}.get(field, field), desc == "desc")
         self.load()
 
     def title(self):
@@ -132,7 +135,7 @@ class MyListScreen(GameBrowse, ListScreen):
 
     def queue_sig(self):
         d = self.app.downloader
-        return (len(d.jobs), d.active_count())
+        return (len(d.jobs), d.active_count(), self.order)       # (downloading all of it goes in the order shown)
 
     def box_sig(self):
         """What changes the tabs' answers: a download landing or a game going."""
@@ -143,8 +146,8 @@ class MyListScreen(GameBrowse, ListScreen):
         """What fits, worked out again (the queue or the space changed): exact sizes from
         backlog_fit_listed, against the space left once the queue has landed."""
         app, gen = self.app, self.gen
-        self.plan_sig = self.queue_sig()
-        roms = list(self.items)
+        self.plan_sig = sig = self.queue_sig()
+        roms = list(self.in_order())
         items = [(r, app.system_for(r)) for r in roms]
 
         def on_box(r, system):
@@ -153,7 +156,7 @@ class MyListScreen(GameBrowse, ListScreen):
         free = app.free_after_queue()
 
         def done(fit):
-            if gen == self.gen and fit is not None:
+            if gen == self.gen and sig == self.plan_sig and fit is not None:
                 self.plan = backlog_plan(app, roms, fit)
 
         def err(e):
@@ -173,8 +176,24 @@ class MyListScreen(GameBrowse, ListScreen):
         self.__dict__["_here"] = (key, ids)
         return ids
 
+    def in_order(self):
+        """The list's games in the order chosen (RomM's until then), all tabs together."""
+        if self.order == self.own_order:
+            return self.items
+        got, key = self.__dict__.get("_ordered"), (len(self.items), self.order)
+        if not got or got[0] is not self.items or got[1] != key:
+            got = self.__dict__["_ordered"] = (self.items, key, self.arranged(self.items))
+        return got[2]
+
+    def reorder(self):
+        self.sel = self.scroll = 0
+        self.__dict__.pop("_view", None)
+
+    def rail_starts(self):
+        return [] if self.loading else self.own_starts(self.listed())
+
     def listed(self):
-        items = self.items or []
+        items = self.in_order()
         if self.box_filter == "all":
             return items
         here = self.here_ids()
@@ -248,9 +267,8 @@ class MyListScreen(GameBrowse, ListScreen):
             e.append((_("Open the game page"), _("Facts, screenshots and your RomM notes"), lambda: self.open_page(rom)))
         e.append((_("Free up space"), _("Pick games on this box to delete"), lambda: app.push(FreeUpScreen(app))))
         e.append((_("Reload from RomM"), "", self.load))
-        return e + [None, self.look_control(),
-                    (_("Show"), "", lambda d=1: self.cycle_box_filter(d), _v(dict(BOX_FILTERS)[self.box_filter]),
-                     "choice")]
+        return e + [None, self.look_control()] + self.sort_controls() + [
+            (_("Show"), "", lambda d=1: self.cycle_box_filter(d), _v(dict(BOX_FILTERS)[self.box_filter]), "choice")]
 
     def hints(self):
         return self.browse_hints()
@@ -272,7 +290,7 @@ class MyListScreen(GameBrowse, ListScreen):
 
     def open_search(self):
         """Y: find a game in this list by its name."""
-        self.app.push(ListSearchScreen(self.app, self.title(), list(self.items or [])))
+        self.app.push(ListSearchScreen(self.app, self.title(), list(self.in_order())))
 
     # -- what the hero and the tab row say (GameBrowse's hooks)
     def browse_title(self):
@@ -302,7 +320,8 @@ class MyListScreen(GameBrowse, ListScreen):
 
     def row_col(self, rom):
         p = self.app.platform_by_id.get(rom.get("platform_id")) or {}
-        return short_platform(p.get("display_name") or p.get("name") or rom.get("platform_display_name") or "")
+        col = short_platform(p.get("display_name") or p.get("name") or rom.get("platform_display_name") or "")
+        return self.sorted_col(rom, col, beside=True)
 
     def extra_exception(self, rom):
         if not self.app.system_for(rom):

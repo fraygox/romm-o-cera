@@ -834,7 +834,7 @@ def tab_row(c, f, y, tabs, active, note="", door=None, app=None, on_tap=None, x0
             door_on=False, min_gap=0):
     """The tab row at y: the L glyph, the tabs (h3; DIM, the active one TEXT with an ACCENT
     underline under its name and count), a count in small 8 after a name, the R glyph; at the
-    right a small DIM note about the active tab, and door (label, count): a way to another
+    right a small DIM note about the active tab (a tuple: the first that fits), and door (label, count): a way to another
     set after a LINE rule, never one of the tabs. tabs: [(key, label, count str or "")]. With
     larger text or long labels the row steps down a font, then drops the note. on_tap(key)
     with app (the door's key: "door"). door_on: the door has the focus (the focus box, its words
@@ -887,9 +887,11 @@ def tab_row(c, f, y, tabs, active, note="", door=None, app=None, on_tap=None, x0
         right = dx - 40
     if note:
         room = right - (x + 24)
-        nf = next((nf for nf in (small, f.tiny) if measure(nf, note) <= room), None)
-        if nf is not None:
-            text(c, nf, note, (right, y + hh - nf.get_height() / theme.K - 1), theme.DIM, "topright")
+        fits = next(((nf, s) for s in ((note,) if isinstance(note, str) else note) for nf in (small, f.tiny)
+                     if measure(nf, s) <= room), None)
+        if fits is not None:
+            nf, said = fits
+            text(c, nf, said, (right, y + hh - nf.get_height() / theme.K - 1), theme.DIM, "topright")
     return out
 
 

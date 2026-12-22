@@ -19,8 +19,8 @@ from rbui import draw, pads, theme
 from rbui.theme import T, W
 from rbui.draw import measure, rom_title
 from rbui.screens.game import GameScreen
-from rbui.widgets import gamegrid as gg
-from rbui.screens.base import letter_jump
+from rbui.widgets import gamegrid as gg, gamesort
+from rbui.screens.base import letter_jump, letter_of
 from rbui.widgets.spotlight import (a_verb, game_art, game_lead, game_mark, game_meta, game_score, scored_line, here_sentence, hero_frame,
                                     hero_rect, hero_words, M, set_mark, shelf_message, shot_strip, state_line,
                                     TAB_UNDER_HERO, tab_row, tab_row_need, TEXT_W)
@@ -59,7 +59,7 @@ def tile_geometry(grid):
     return tw, th, gap, rows
 
 
-class GameBrowse:
+class GameBrowse(gamesort.Sorted):
     """The mix-in (see the module). The screen keeps box_filter ("all", "here", "away")."""
     DETAIL_WAIT = 0.25              # seconds a game keeps the focus before its whole record is asked
     JUMP = N_("A–Z")
@@ -84,9 +84,9 @@ class GameBrowse:
         """How many games the whole list holds (the count while what's here isn't known), or None."""
         return None
 
-    def filter_note(self):
-        """The list's own filters in words (a small note after the tabs), or ""."""
-        return ""
+    def filter_note(self, short=False):
+        """The list's order and own filters in words (a small note after the tabs), or "". short: for less room."""
+        return self.sort_note(short)
 
     def search_label(self):
         return _("Search")
@@ -103,6 +103,29 @@ class GameBrowse:
     def rail_starts(self):
         """[(index, letter)] where each letter starts, when the list is in name order; else []."""
         return []
+
+    def own_starts(self, rows):
+        """rail_starts() of games held here, from their own names (a list of names in no order: [])."""
+        field = self.order.field
+        if field not in gamesort.LEXICAL + ("listed",):
+            return []
+        got = self.__dict__.get("_local_starts")
+        if got and got[0] is rows and got[1] == (len(rows), field):
+            return got[2]
+        out, seen = [], set()
+        for i, r in enumerate(rows):
+            lab = letter_of(gamesort.lexical(r, field)) if r is not None else None
+            if lab is None:
+                out = []
+                break
+            if not out or out[-1][1] != lab:
+                if lab in seen:                         # not in name order: no jumps
+                    out = []
+                    break
+                seen.add(lab)
+                out.append((i, lab))
+        self.__dict__["_local_starts"] = (rows, (len(rows), field), out)
+        return out
 
     def list_failed(self):
         """Why the list couldn't load, or None."""
@@ -482,7 +505,8 @@ class GameBrowse:
             if words and measure(f.small, words) <= least:
                 hh, sh = f.h3.get_height() / theme.K, f.small.get_height() / theme.K
                 right = draw.text(c, f.small, words, (right, ty + hh - sh - 1), theme.DIM, "topright").left - 24
-        self.tab_rects = tab_row(c, f, ty, tabs, self.box_filter, self.filter_note(), app=app, on_tap=self.tap_tab,
+        self.tab_rects = tab_row(c, f, ty, tabs, self.box_filter,
+                                 tuple(filter(None, (self.filter_note(), self.filter_note(short=True)))), app=app, on_tap=self.tap_tab,
                                  x1=max(M + 200, right))
 
     def draw_strip(self, c, hero, rom):
