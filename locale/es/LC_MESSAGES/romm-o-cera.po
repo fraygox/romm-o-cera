@@ -3217,6 +3217,12 @@ msgstr "Portadas"
 msgid "Covers, cards or a list, for every collection"
 msgstr "Portadas, tarjetas o lista, en todas las colecciones"
 
+#: rbui/screens/collection.py
+msgid "Delete {:,} game that left it"
+msgid_plural "Delete {:,} games that left it"
+msgstr[0] "Borrar {:,} juego que salió de ella"
+msgstr[1] "Borrar {:,} juegos que salieron de ella"
+
 #: rbui/screens/collection.py rbui/screens/games.py
 msgid "Download %s?"
 msgstr "¿Descargar %s?"
@@ -3268,6 +3274,10 @@ msgstr "Favoritos primero, luego de la A a la Z"
 #: rbui/screens/collection.py
 msgid "Franchise"
 msgstr "Franquicia"
+
+#: rbui/screens/collection.py rbui/screens/installed.py
+msgid "Frees %s, after you confirm"
+msgstr "Libera %s, tras confirmar"
 
 #: rbui/screens/collection.py
 msgid "Game mode"
@@ -3336,6 +3346,14 @@ msgstr "Crea algunas en RomM y aparecerán aquí, agrupadas por nombre."
 #: rbui/screens/collection.py
 msgid "No collections"
 msgstr "Sin colecciones"
+
+#: rbui/screens/collection.py
+msgid "No game here has left %s any more"
+msgstr "Ya no hay aquí ningún juego que haya salido de %s"
+
+#: rbui/screens/collection.py
+msgid "No longer in %s in RomM."
+msgstr "En RomM ya no están en %s."
 
 #: rbui/screens/collection.py rbui/screens/home.py
 msgid "Not loaded"
@@ -3461,6 +3479,12 @@ msgstr "Tus juegos según el estado que les diste en RomM: %s."
 #: rbui/screens/collection.py rbui/screens/jukebox.py
 msgid "Your lists"
 msgstr "Tus listas"
+
+#: rbui/screens/collection.py
+msgid "{:,} game that left it is still here"
+msgid_plural "{:,} games that left it are still here"
+msgstr[0] "{:,} juego que salió de ella sigue aquí"
+msgstr[1] "{:,} juegos que salieron de ella siguen aquí"
 
 #: rbui/screens/collection.py
 msgid "{:,} games, skipping any already on this box"
@@ -5902,10 +5926,6 @@ msgstr "Terminado"
 #: rbui/screens/installed.py
 msgid "Frees %s"
 msgstr "Libera %s"
-
-#: rbui/screens/installed.py
-msgid "Frees %s, after you confirm"
-msgstr "Libera %s, tras confirmar"
 
 #: rbui/screens/installed.py
 msgid "It pauses by itself while a game runs"

@@ -3100,6 +3100,11 @@ msgstr "커버"
 msgid "Covers, cards or a list, for every collection"
 msgstr "모든 컬렉션을 커버, 카드, 목록으로"
 
+#: rbui/screens/collection.py
+msgid "Delete {:,} game that left it"
+msgid_plural "Delete {:,} games that left it"
+msgstr[0] "빠진 게임 {:,}개 삭제"
+
 #: rbui/screens/collection.py rbui/screens/games.py
 msgid "Download %s?"
 msgstr "%s: 다운로드하시겠습니까?"
@@ -3151,6 +3156,10 @@ msgstr "즐겨찾기 먼저, 그다음 가나다순"
 #: rbui/screens/collection.py
 msgid "Franchise"
 msgstr "프랜차이즈"
+
+#: rbui/screens/collection.py rbui/screens/installed.py
+msgid "Frees %s, after you confirm"
+msgstr "확인하면 %s 확보"
 
 #: rbui/screens/collection.py
 msgid "Game mode"
@@ -3219,6 +3228,14 @@ msgstr "RomM에서 만들면 이름별로 묶여 여기에 나타납니다."
 #: rbui/screens/collection.py
 msgid "No collections"
 msgstr "컬렉션 없음"
+
+#: rbui/screens/collection.py
+msgid "No game here has left %s any more"
+msgstr "%s에서 빠진 게임이 이제 여기에 없습니다"
+
+#: rbui/screens/collection.py
+msgid "No longer in %s in RomM."
+msgstr "RomM에서 더 이상 %s에 없습니다."
 
 #: rbui/screens/collection.py rbui/screens/home.py
 msgid "Not loaded"
@@ -3343,6 +3360,11 @@ msgstr "RomM에서 지정한 상태별 내 게임: %s."
 #: rbui/screens/collection.py rbui/screens/jukebox.py
 msgid "Your lists"
 msgstr "내 목록"
+
+#: rbui/screens/collection.py
+msgid "{:,} game that left it is still here"
+msgid_plural "{:,} games that left it are still here"
+msgstr[0] "빠진 게임 {:,}개가 아직 있습니다"
 
 #: rbui/screens/collection.py
 msgid "{:,} games, skipping any already on this box"
@@ -5705,10 +5727,6 @@ msgstr "완료"
 #: rbui/screens/installed.py
 msgid "Frees %s"
 msgstr "%s 확보"
-
-#: rbui/screens/installed.py
-msgid "Frees %s, after you confirm"
-msgstr "확인하면 %s 확보"
 
 #: rbui/screens/installed.py
 msgid "It pauses by itself while a game runs"

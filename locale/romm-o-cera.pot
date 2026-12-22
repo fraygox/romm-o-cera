@@ -3215,6 +3215,12 @@ msgstr ""
 msgid "Covers, cards or a list, for every collection"
 msgstr ""
 
+#: rbui/screens/collection.py
+msgid "Delete {:,} game that left it"
+msgid_plural "Delete {:,} games that left it"
+msgstr[0] ""
+msgstr[1] ""
+
 #: rbui/screens/collection.py rbui/screens/games.py
 msgid "Download %s?"
 msgstr ""
@@ -3265,6 +3271,10 @@ msgstr ""
 
 #: rbui/screens/collection.py
 msgid "Franchise"
+msgstr ""
+
+#: rbui/screens/collection.py rbui/screens/installed.py
+msgid "Frees %s, after you confirm"
 msgstr ""
 
 #: rbui/screens/collection.py
@@ -3333,6 +3343,14 @@ msgstr ""
 
 #: rbui/screens/collection.py
 msgid "No collections"
+msgstr ""
+
+#: rbui/screens/collection.py
+msgid "No game here has left %s any more"
+msgstr ""
+
+#: rbui/screens/collection.py
+msgid "No longer in %s in RomM."
 msgstr ""
 
 #: rbui/screens/collection.py rbui/screens/home.py
@@ -3459,6 +3477,12 @@ msgstr ""
 #: rbui/screens/collection.py rbui/screens/jukebox.py
 msgid "Your lists"
 msgstr ""
+
+#: rbui/screens/collection.py
+msgid "{:,} game that left it is still here"
+msgid_plural "{:,} games that left it are still here"
+msgstr[0] ""
+msgstr[1] ""
 
 #: rbui/screens/collection.py
 msgid "{:,} games, skipping any already on this box"
@@ -5897,10 +5921,6 @@ msgstr ""
 
 #: rbui/screens/installed.py
 msgid "Frees %s"
-msgstr ""
-
-#: rbui/screens/installed.py
-msgid "Frees %s, after you confirm"
 msgstr ""
 
 #: rbui/screens/installed.py

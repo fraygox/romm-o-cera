@@ -3334,6 +3334,13 @@ msgstr "Обложки"
 msgid "Covers, cards or a list, for every collection"
 msgstr "Обложки, карточки или список для всех коллекций"
 
+#: rbui/screens/collection.py
+msgid "Delete {:,} game that left it"
+msgid_plural "Delete {:,} games that left it"
+msgstr[0] "Удалить {:,} игру, убранную из неё"
+msgstr[1] "Удалить {:,} игры, убранные из неё"
+msgstr[2] "Удалить {:,} игр, убранных из неё"
+
 #: rbui/screens/collection.py rbui/screens/games.py
 msgid "Download %s?"
 msgstr "Скачать «%s»?"
@@ -3386,6 +3393,10 @@ msgstr "Сначала избранное, затем от А до Я"
 msgid "Franchise"
 msgstr "Франшиза"
 
+#: rbui/screens/collection.py rbui/screens/installed.py
+msgid "Frees %s, after you confirm"
+msgstr "Освободит %s после подтверждения"
+
 #: rbui/screens/collection.py
 msgid "Game mode"
 msgstr "Режим игры"
@@ -3424,7 +3435,7 @@ msgstr "Хранится на приставке"
 
 #: rbui/screens/collection.py
 msgid "Kept on this box: new games download by themselves"
-msgstr "Хранится на приставке: новые игры скачиваются сами"
+msgstr "Хранится: новые игры скачиваются сами"
 
 #: rbui/screens/collection.py rbui/screens/settings.py rbui/widgets/gamegrid.py
 msgid "List"
@@ -3453,6 +3464,14 @@ msgstr "Создайте их в RomM, и они появятся здесь, с
 #: rbui/screens/collection.py
 msgid "No collections"
 msgstr "Нет коллекций"
+
+#: rbui/screens/collection.py
+msgid "No game here has left %s any more"
+msgstr "Здесь больше нет игр, убранных из %s"
+
+#: rbui/screens/collection.py
+msgid "No longer in %s in RomM."
+msgstr "В RomM больше не в %s."
 
 #: rbui/screens/collection.py rbui/screens/home.py
 msgid "Not loaded"
@@ -3579,6 +3598,13 @@ msgstr "Ваши игры по статусу, который вы задали 
 #: rbui/screens/collection.py rbui/screens/jukebox.py
 msgid "Your lists"
 msgstr "Ваши списки"
+
+#: rbui/screens/collection.py
+msgid "{:,} game that left it is still here"
+msgid_plural "{:,} games that left it are still here"
+msgstr[0] "{:,} убранная из неё игра ещё здесь"
+msgstr[1] "{:,} убранные из неё игры ещё здесь"
+msgstr[2] "{:,} убранных из неё игр ещё здесь"
 
 #: rbui/screens/collection.py
 msgid "{:,} games, skipping any already on this box"
@@ -6099,10 +6125,6 @@ msgstr "Завершено"
 #: rbui/screens/installed.py
 msgid "Frees %s"
 msgstr "Освободит %s"
-
-#: rbui/screens/installed.py
-msgid "Frees %s, after you confirm"
-msgstr "Освободит %s после подтверждения"
 
 #: rbui/screens/installed.py
 msgid "It pauses by itself while a game runs"

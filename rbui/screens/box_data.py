@@ -32,11 +32,13 @@ def box_game_count(snap):
     return n
 
 
-def installed_games(lib):
+def installed_games(lib, only=None):
     """Games RomM-o-Cera installed that are still on the box, biggest first.
-    A multi-disc set is one row."""
+    A multi-disc set is one row. only: just those of these game ids (a set: when every disc is among them)."""
     out, sets = [], {}
     for rid, rec in lib.snapshot().items():
+        if only is not None and not {int(i) for i in (rec.get("group") or {}).get("rom_ids") or [rid]} | {int(rid)} <= only:
+            continue
         paths = [p for p in rec.get("paths", []) if os.path.exists(p)]
         if not paths:
             continue

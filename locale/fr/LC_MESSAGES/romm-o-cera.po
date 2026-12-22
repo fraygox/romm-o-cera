@@ -3217,6 +3217,12 @@ msgstr "Jaquettes"
 msgid "Covers, cards or a list, for every collection"
 msgstr "Jaquettes, cartes ou liste, pour chaque collection"
 
+#: rbui/screens/collection.py
+msgid "Delete {:,} game that left it"
+msgid_plural "Delete {:,} games that left it"
+msgstr[0] "Supprimer {:,} jeu qui l'a quittée"
+msgstr[1] "Supprimer {:,} jeux qui l'ont quittée"
+
 #: rbui/screens/collection.py rbui/screens/games.py
 msgid "Download %s?"
 msgstr "Télécharger %s ?"
@@ -3268,6 +3274,10 @@ msgstr "Favoris d'abord, puis de A à Z"
 #: rbui/screens/collection.py
 msgid "Franchise"
 msgstr "Franchise"
+
+#: rbui/screens/collection.py rbui/screens/installed.py
+msgid "Frees %s, after you confirm"
+msgstr "Libère %s, après confirmation"
 
 #: rbui/screens/collection.py
 msgid "Game mode"
@@ -3336,6 +3346,14 @@ msgstr "Créez-en dans RomM et elles apparaîtront ici, regroupées par nom."
 #: rbui/screens/collection.py
 msgid "No collections"
 msgstr "Aucune collection"
+
+#: rbui/screens/collection.py
+msgid "No game here has left %s any more"
+msgstr "Plus aucun jeu ici n'a quitté %s"
+
+#: rbui/screens/collection.py
+msgid "No longer in %s in RomM."
+msgstr "Plus dans %s dans RomM."
 
 #: rbui/screens/collection.py rbui/screens/home.py
 msgid "Not loaded"
@@ -3461,6 +3479,12 @@ msgstr "Vos jeux selon le statut donné dans RomM : %s."
 #: rbui/screens/collection.py rbui/screens/jukebox.py
 msgid "Your lists"
 msgstr "Vos listes"
+
+#: rbui/screens/collection.py
+msgid "{:,} game that left it is still here"
+msgid_plural "{:,} games that left it are still here"
+msgstr[0] "{:,} jeu qui l'a quittée est encore là"
+msgstr[1] "{:,} jeux qui l'ont quittée sont encore là"
 
 #: rbui/screens/collection.py
 msgid "{:,} games, skipping any already on this box"
@@ -5902,10 +5926,6 @@ msgstr "Terminé"
 #: rbui/screens/installed.py
 msgid "Frees %s"
 msgstr "Libère %s"
-
-#: rbui/screens/installed.py
-msgid "Frees %s, after you confirm"
-msgstr "Libère %s, après confirmation"
 
 #: rbui/screens/installed.py
 msgid "It pauses by itself while a game runs"

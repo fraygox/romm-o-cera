@@ -245,8 +245,14 @@ groupings on the RomM's lists tab.
   is open.
 - A game is fetched once, when it first appears in the collection. Delete it
   on the box, or cancel its download, and it stays away.
-- Nothing is ever deleted: a game taken out of the collection in RomM stays
-  on the box.
+- Nothing is ever deleted by itself: a game taken out of the collection in
+  RomM stays on the box. The collection then says how many that left it are
+  still here, and **X** › **Delete … games that left it** removes them after
+  you confirm, naming each one; saves stay. Leave it alone and they stay.
+  It offers only games RomM-o-Cera downloaded that RomM still has, never one
+  another kept collection holds, nor a file that is also a game still kept
+  (the same game under two platforms in RomM). A game deleted this way and put
+  back in the collection later downloads again.
 - Kept collections carry a small arrow mark on their mosaic and are gathered
   on a **Kept** tab after All (they stay on their own tab too). **X** › **Stop keeping it on this box** ends it; the games stay.
 - A kept collection deleted in RomM stops being kept, and the app says so.

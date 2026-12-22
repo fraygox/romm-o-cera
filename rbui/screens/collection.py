@@ -6,6 +6,7 @@ X Actions switches it), with a letter rail (L2 R2). Browse by RomM, at the tab r
 past the last tab, or up from the grid), opens RomM's own collections by genre, franchise,
 series, company and game mode, and your RomM lists, in the same screen language. Opening a
 collection lists its games against the box (GameListScreen)."""
+import os
 import re
 import time
 
@@ -14,10 +15,12 @@ from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import draw, pads, theme
 from rbui.theme import W
 from rbui.draw import glyph_width, measure, scrollbar
-from rbui.modals import ActionMenu
+from rbui.modals import ActionMenu, danger_row
 from rbui.screens.base import letter_of, Screen
 from rbui.screens.compare import compare_entry
+from rbui.screens.box_data import installed_games
 from rbui.screens.games import GameListScreen, SearchScreen
+from rbui.screens.installed import ask_delete_installed
 from rbui.screens.backlog import BacklogScreen, MyListScreen, status_chooser
 from rbui.screens.gamenight import GameNightScreen, Scope
 from rbui.widgets.grid import (cells, door_tile, FAV, follow, foot_words, frame, layout, letter_rail, LOOKS, move,
@@ -275,6 +278,7 @@ class CollectionScreen(Screen):
     """Your collections (no vtype): the kinds as tabs, the Browse by RomM door at the tab row's
     right. With vtype: Browse by RomM, RomM's own groupings as tabs (Genre, Franchise, Series,
     Company, Game mode; vtype's shown first) and Your lists (Backlog, Now playing, Your status)."""
+    PLAN_PILL = True                # (looking up what left a kept collection, before its question: said in a pill)
 
     def __init__(self, app, vtype=None, vlabel=None):
         super().__init__(app)
@@ -287,6 +291,7 @@ class CollectionScreen(Screen):
         self.art = CollectionArt(app)
         self.box = {}                   # (param, id) -> {"here": n, "roms": its games or None, "rest": bytes}
         self.here_ids = set()           # ids of RomM's games on the box (App.here_ids)
+        self.left = {}                  # a kept collection's tracked_key -> installed_games of those that left it in RomM
         self.box_ver = None             # the index's version they were read at
         self._busy = None               # the collection whose games are being fetched
         self._tabs = (None, [])         # (what the tabs were made from, the tabs)
@@ -303,7 +308,7 @@ class CollectionScreen(Screen):
 
     def load(self):
         app = self.app
-        self.kinds, self.load_error = None, None
+        self.kinds, self.load_error, self.left = None, None, {}
         self.snapshot()
         app.onbox_soon()
         if self.vtype:
@@ -347,6 +352,106 @@ class CollectionScreen(Screen):
         self.kinds = group_collections(*res, kept=self.app.kept)
         if not self.tabs()[0]["items"] and self.tab is None:
             self.tab = "browse"     # nothing of yours: RomM's own
+        self.look_left()
+
+    # -- the games that left a kept collection in RomM and are still here (nothing goes by itself)
+
+    def find_left(self, only=None):
+        """{tracked_key: [installed_games rows]} of the kept collections (only: just that one's), as RomM and
+        the box are now (blocking; RommError when RomM can't be asked). Only games the app downloaded, that
+        RomM still has under the name they came by (one gone from RomM couldn't be had again), and whose
+        file isn't what a game still in a kept collection has here (stays_as)."""
+        app, api = self.app, self.app.api
+        records = {k: dict(r) for k, r in app.tracked.items() if r.get("server") == api.base}
+        if not records:
+            return {}
+        listing = {"collection_id": api.collections()}
+        if any(r["param"] == "smart_collection_id" for r in records.values()):
+            try:
+                listing["smart_collection_id"] = api.smart_collections()
+            except rommlib.RommError as e:
+                rommlib.log("kept collections: %s" % e)          # (those offer nothing, and hold what they held)
+        rows = {k: installed_games(app.library, set(ids))
+                for k, ids in rommlib.tracked_left(records, listing, api.base).items() if ids and only in (None, k)}
+        ids = [i for got in rows.values() for it in got for i in self.discs(it)]
+        roms = api.roms_by_id(ids, files=False) if ids else {}
+        recs = app.library.snapshot()
+
+        def same(i, system):
+            rom = roms.get(i)
+            return rom is not None and not rommlib.gone(rom) and app.system_for(rom) == system and \
+                (recs.get(str(i)) or {}).get("fs_name") == rom.get("fs_name")
+        rows = {k: [it for it in got if all(same(i, it["system"]) for i in self.discs(it))] for k, got in rows.items()}
+        if any(rows.values()):
+            here = [(r["param"], r["id"]) for r in records.values()
+                    if any(c.get("id") == r["id"] for c in listing.get(r["param"]) or [])]
+            stays = self.stays_as(here, {it["system"] for got in rows.values() for it in got})
+            rows = {k: [it for it in got if not self.shares(it, recs, stays)] for k, got in rows.items()}
+        return rows
+
+    def stays_as(self, colls, systems):
+        """{system: the file names, as Library.is_installed looks for them, of the games in these collections}.
+        Two games in RomM can be one file here (the same one under famicom and nes, which share a folder):
+        while one of them is kept, the other's leaving takes nothing."""
+        app, out = self.app, {s: set() for s in systems}
+        pids = [p["id"] for p in app.platforms if p.get("_system") in systems]
+        for coll in colls:
+            for r in app.api.roms_all(limit=250, collection=coll, platform_ids=pids,
+                                      fields=("platform_id", "fs_name", "fs_name_no_ext")):
+                out.get(app.system_for(r), set()).update(rommlib.name_key(r.get(f)) for f in ("fs_name", "fs_name_no_ext"))
+        return out
+
+    def shares(self, it, recs, stays):
+        """An installed game's file is another downloaded game's too, or one that stays goes by its name."""
+        mine = {str(i) for i in self.discs(it)}
+        paths = {os.path.normpath(p) for i in mine for p in (recs.get(i) or {}).get("paths") or []}
+        if any(os.path.normpath(p) in paths for i, r in recs.items() if i not in mine for p in r.get("paths") or []):
+            return True
+        names = [os.path.basename(p) for p in paths] + [(recs.get(i) or {}).get("fs_name") for i in mine]
+        return bool(stays[it["system"]] & {rommlib.name_key(x) for n in names if n for x in (n, rommlib.stem_of(n))})
+
+    @staticmethod
+    def discs(it):
+        return [int(i) for i in (it.get("group") or {}).get("rom_ids") or [it["id"]]]
+
+    def look_left(self):
+        if self.vtype or not self.app.tracked:
+            return
+        gen, self.left_ask = self.gen, object()
+        ask = self.left_ask
+
+        def found(left):
+            if gen == self.gen and ask is self.left_ask:       # (a look begun before a delete may end after the next one)
+                self.left = left
+        self.app.bg(self.find_left, found, lambda e: rommlib.log("kept collections: %s" % e))
+
+    def left_rows(self, it):
+        """What the last look found of a collection, while it's kept."""
+        return self.left.get(rommlib.tracked_key(it.get("param"), it["id"])) or [] if self.app.kept(it) else []
+
+    def delete_left(self, it):
+        """Asks to delete them, looked up again first: RomM or the box may have changed since."""
+        app, key = self.app, rommlib.tracked_key(it["param"], it["id"])
+
+        def ask(left):
+            rows = self.left[key] = left.get(key) or []
+            if not rows:
+                app.toast(_("No game here has left %s any more") % it["full"])
+                return
+
+            def done(ok):
+                gone = {i for r in rows for i in self.discs(r) if not app.library.recorded(i)}
+
+                def forget(records):
+                    for rec in records.values():
+                        if rec.get("server") == app.api.base:
+                            rommlib.tracked_forget(rec, gone)
+                if gone:                                # (put back in RomM, they download again)
+                    app.track_save(forget, lambda e: rommlib.log("kept collections: %s" % e))
+                app.onbox_soon()
+                self.look_left()
+            ask_delete_installed(app, rows, done, lead=_("No longer in %s in RomM.") % it["full"] + " ", shown=len(rows))
+        self.plan(lambda: self.find_left(key), ask, key=lambda: self.nav_key())
 
     def _loaded_virtual(self, cols, vtype=None):
         vt = vtype or self.vtype
@@ -390,6 +495,7 @@ class CollectionScreen(Screen):
             return
         self.recount(measure=True)
         self.app.onbox_soon()
+        self.look_left()
 
     def tabs(self):
         """[{key, label, items}]: the tabs (items None: still loading)."""
@@ -564,7 +670,7 @@ class CollectionScreen(Screen):
         return h + [("B", _("Back"))]
 
     def action(self, a):
-        if self.kinds is None or self.load_error:
+        if self.kinds is None or self.load_error or self.planning:
             return super().action(a)
         keys = [t["key"] for t in self.tabs()]
         cur = keys.index(self.current_tab()["key"])
@@ -715,8 +821,12 @@ class CollectionScreen(Screen):
             else:
                 e.append((_("Keep on this box"), _("Games added to it in RomM download by themselves"),
                           lambda: self.keep(it, True)))
-        e += [None, self.look_entry()]
-        app.modal = ActionMenu(app, it["full"], e, refresh=lambda: e[:-1] + [self.look_entry()])
+        left = self.left_rows(it)
+        go = [danger_row(_n("Delete {:,} game that left it", "Delete {:,} games that left it", len(left)).format(len(left)),
+                         _("Frees %s, after you confirm") % human_size(sum(r["size"] for r in left)),
+                         lambda: self.delete_left(it))] if left else []
+        app.modal = ActionMenu(app, it["full"], e + [None, self.look_entry()] + go,
+                               refresh=lambda: e + [None, self.look_entry()] + go)
 
     def keep(self, it, on):
         """Keep the collection on this box (and offer its games that aren't here yet, as Download
@@ -948,7 +1058,10 @@ class CollectionScreen(Screen):
         collection_art(c, app, self.art.cells(it), hero)
         st = self.state(it)
         n = it["count"]
-        facts = [_("Kept on this box: new games download by themselves")] if app.kept(it) is not None else []
+        left = len(self.left_rows(it))
+        facts = [_n("{:,} game that left it is still here", "{:,} games that left it are still here",
+                    left).format(left) if left else _("Kept on this box: new games download by themselves")] \
+            if app.kept(it) is not None else []
         hero_words(c, self.f, hero, draw.literal(it["name"]), self.hero_meta(it, st), body=draw.literal(it.get("about") or ""),
                    chip=_("Favourite") if it.get("fav") else None, facts=facts, size="compact",
                    state=(set_mark(st["here"], n), here_sentence(st["here"], n, st.get("rest"), self.free()), None))

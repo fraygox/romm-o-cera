@@ -5,7 +5,8 @@ What's kept is, per collection, the ids of the games it held when last looked at
 round compares RomM's list of collections (each comes with its game ids) with that: an id not
 seen before is a game added in RomM, and is queued unless it's here. A game is only ever queued
 by this the round it first shows up, so one deleted on the box, or whose download was cancelled,
-stays away. A collection RomM no longer has stops being kept. Regular and smart collections
+stays away. A game taken out of the collection in RomM is never deleted by itself: tracked_left says
+which those are, and the collection's Actions offer to delete the ones still here. A collection RomM no longer has stops being kept. Regular and smart collections
 only: RomM's virtual ones (by genre, by company) aren't kept.
 
 Also here: the collections opened lately on this box (Home's Collections tab lists them first),
@@ -100,6 +101,30 @@ def tracked_seen(rec, ids, now=None):
     """The record after a round that dealt with these newly added ids."""
     rec["seen"] = sorted(set(rec["seen"]) | set(ids))
     rec["checked"] = time.time() if now is None else now
+    return rec
+
+
+def tracked_left(records, listing, server):
+    """{key: ids of the games that were in a kept collection and aren't now}, listing and server as for
+    tracked_plan. Never one another kept collection holds (as RomM lists it now, or as last seen when it
+    doesn't say), and none at all for a collection RomM doesn't have, lists empty or gives no games for:
+    that isn't somebody taking a game out."""
+    now = {}
+    for key, rec in records.items():
+        if rec.get("server") == server:
+            c = next((c for c in listing.get(rec["param"]) or [] if isinstance(c, dict) and c.get("id") == rec["id"]), None)
+            ids = c.get("rom_ids") if c else None
+            now[key] = {i for i in ids if isinstance(i, int)} if isinstance(ids, list) else set()
+    out = {}
+    for key, ids in now.items():
+        held = set().union(*(got or set(records[k]["seen"]) for k, got in now.items() if k != key))
+        out[key] = sorted(set(records[key]["seen"]) - ids - held) if ids else []
+    return out
+
+
+def tracked_forget(rec, ids):
+    """These games left the collection and the box: put back in it in RomM, they're new again."""
+    rec["seen"] = sorted(set(rec["seen"]) - set(ids))
     return rec
 
 

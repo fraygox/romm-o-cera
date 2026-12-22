@@ -3334,6 +3334,13 @@ msgstr "Okładki"
 msgid "Covers, cards or a list, for every collection"
 msgstr "Okładki, karty lub lista, dla każdej kolekcji"
 
+#: rbui/screens/collection.py
+msgid "Delete {:,} game that left it"
+msgid_plural "Delete {:,} games that left it"
+msgstr[0] "Usuń {:,} grę, która z niej wypadła"
+msgstr[1] "Usuń {:,} gry, które z niej wypadły"
+msgstr[2] "Usuń {:,} gier, które z niej wypadły"
+
 #: rbui/screens/collection.py rbui/screens/games.py
 msgid "Download %s?"
 msgstr "Pobrać: %s?"
@@ -3385,6 +3392,10 @@ msgstr "Najpierw ulubione, potem od A do Z"
 #: rbui/screens/collection.py
 msgid "Franchise"
 msgstr "Franczyza"
+
+#: rbui/screens/collection.py rbui/screens/installed.py
+msgid "Frees %s, after you confirm"
+msgstr "Zwalnia %s po potwierdzeniu"
 
 #: rbui/screens/collection.py
 msgid "Game mode"
@@ -3453,6 +3464,14 @@ msgstr "Utwórz je w RomM, a pojawią się tutaj, pogrupowane według nazw."
 #: rbui/screens/collection.py
 msgid "No collections"
 msgstr "Brak kolekcji"
+
+#: rbui/screens/collection.py
+msgid "No game here has left %s any more"
+msgstr "Nie ma tu już gier, które wypadły z %s"
+
+#: rbui/screens/collection.py
+msgid "No longer in %s in RomM."
+msgstr "W RomM już nie w %s."
 
 #: rbui/screens/collection.py rbui/screens/home.py
 msgid "Not loaded"
@@ -3579,6 +3598,13 @@ msgstr "Twoje gry wg statusu nadanego w RomM: %s."
 #: rbui/screens/collection.py rbui/screens/jukebox.py
 msgid "Your lists"
 msgstr "Twoje listy"
+
+#: rbui/screens/collection.py
+msgid "{:,} game that left it is still here"
+msgid_plural "{:,} games that left it are still here"
+msgstr[0] "{:,} gra, która wypadła, nadal tu jest"
+msgstr[1] "{:,} gry, które wypadły, nadal tu są"
+msgstr[2] "{:,} gier, które wypadły, nadal tu jest"
 
 #: rbui/screens/collection.py
 msgid "{:,} games, skipping any already on this box"
@@ -6099,10 +6125,6 @@ msgstr "Zakończono"
 #: rbui/screens/installed.py
 msgid "Frees %s"
 msgstr "Zwalnia %s"
-
-#: rbui/screens/installed.py
-msgid "Frees %s, after you confirm"
-msgstr "Zwalnia %s po potwierdzeniu"
 
 #: rbui/screens/installed.py
 msgid "It pauses by itself while a game runs"

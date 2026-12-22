@@ -3217,6 +3217,12 @@ msgstr "Capas"
 msgid "Covers, cards or a list, for every collection"
 msgstr "Capas, cartões ou lista, para cada coleção"
 
+#: rbui/screens/collection.py
+msgid "Delete {:,} game that left it"
+msgid_plural "Delete {:,} games that left it"
+msgstr[0] "Excluir {:,} jogo que saiu dela"
+msgstr[1] "Excluir {:,} jogos que saíram dela"
+
 #: rbui/screens/collection.py rbui/screens/games.py
 msgid "Download %s?"
 msgstr "Baixar %s?"
@@ -3268,6 +3274,10 @@ msgstr "Favoritos primeiro, depois de A a Z"
 #: rbui/screens/collection.py
 msgid "Franchise"
 msgstr "Franquia"
+
+#: rbui/screens/collection.py rbui/screens/installed.py
+msgid "Frees %s, after you confirm"
+msgstr "Libera %s, depois que você confirmar"
 
 #: rbui/screens/collection.py
 msgid "Game mode"
@@ -3336,6 +3346,14 @@ msgstr "Crie algumas no RomM e elas aparecem aqui, agrupadas pelos nomes."
 #: rbui/screens/collection.py
 msgid "No collections"
 msgstr "Nenhuma coleção"
+
+#: rbui/screens/collection.py
+msgid "No game here has left %s any more"
+msgstr "Nenhum jogo que saiu de %s está mais aqui"
+
+#: rbui/screens/collection.py
+msgid "No longer in %s in RomM."
+msgstr "No RomM, não está mais em %s."
 
 #: rbui/screens/collection.py rbui/screens/home.py
 msgid "Not loaded"
@@ -3461,6 +3479,12 @@ msgstr "Seus jogos pelo status que você deu a eles no RomM: %s."
 #: rbui/screens/collection.py rbui/screens/jukebox.py
 msgid "Your lists"
 msgstr "Suas listas"
+
+#: rbui/screens/collection.py
+msgid "{:,} game that left it is still here"
+msgid_plural "{:,} games that left it are still here"
+msgstr[0] "{:,} jogo que saiu dela ainda está aqui"
+msgstr[1] "{:,} jogos que saíram dela ainda estão aqui"
 
 #: rbui/screens/collection.py
 msgid "{:,} games, skipping any already on this box"
@@ -5902,10 +5926,6 @@ msgstr "Concluído"
 #: rbui/screens/installed.py
 msgid "Frees %s"
 msgstr "Libera %s"
-
-#: rbui/screens/installed.py
-msgid "Frees %s, after you confirm"
-msgstr "Libera %s, depois que você confirmar"
 
 #: rbui/screens/installed.py
 msgid "It pauses by itself while a game runs"

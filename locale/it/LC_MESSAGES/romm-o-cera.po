@@ -3217,6 +3217,12 @@ msgstr "Copertine"
 msgid "Covers, cards or a list, for every collection"
 msgstr "Copertine, schede o lista, per ogni collezione"
 
+#: rbui/screens/collection.py
+msgid "Delete {:,} game that left it"
+msgid_plural "Delete {:,} games that left it"
+msgstr[0] "Elimina {:,} gioco che ne è uscito"
+msgstr[1] "Elimina {:,} giochi che ne sono usciti"
+
 #: rbui/screens/collection.py rbui/screens/games.py
 msgid "Download %s?"
 msgstr "Scaricare %s?"
@@ -3268,6 +3274,10 @@ msgstr "Prima i preferiti, poi dalla A alla Z"
 #: rbui/screens/collection.py
 msgid "Franchise"
 msgstr "Franchise"
+
+#: rbui/screens/collection.py rbui/screens/installed.py
+msgid "Frees %s, after you confirm"
+msgstr "Libera %s, dopo la tua conferma"
 
 #: rbui/screens/collection.py
 msgid "Game mode"
@@ -3336,6 +3346,14 @@ msgstr "Creane in RomM e compaiono qui, raggruppate per nome."
 #: rbui/screens/collection.py
 msgid "No collections"
 msgstr "Nessuna collezione"
+
+#: rbui/screens/collection.py
+msgid "No game here has left %s any more"
+msgstr "Qui non c'è più nessun gioco uscito da %s"
+
+#: rbui/screens/collection.py
+msgid "No longer in %s in RomM."
+msgstr "In RomM non più in %s."
 
 #: rbui/screens/collection.py rbui/screens/home.py
 msgid "Not loaded"
@@ -3461,6 +3479,12 @@ msgstr "I tuoi giochi per lo stato che hai dato loro in RomM: %s."
 #: rbui/screens/collection.py rbui/screens/jukebox.py
 msgid "Your lists"
 msgstr "Le tue liste"
+
+#: rbui/screens/collection.py
+msgid "{:,} game that left it is still here"
+msgid_plural "{:,} games that left it are still here"
+msgstr[0] "{:,} gioco che ne è uscito è ancora qui"
+msgstr[1] "{:,} giochi che ne sono usciti sono ancora qui"
 
 #: rbui/screens/collection.py
 msgid "{:,} games, skipping any already on this box"
@@ -5902,10 +5926,6 @@ msgstr "Terminato"
 #: rbui/screens/installed.py
 msgid "Frees %s"
 msgstr "Libera %s"
-
-#: rbui/screens/installed.py
-msgid "Frees %s, after you confirm"
-msgstr "Libera %s, dopo la tua conferma"
 
 #: rbui/screens/installed.py
 msgid "It pauses by itself while a game runs"

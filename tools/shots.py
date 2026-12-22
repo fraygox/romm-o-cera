@@ -1114,13 +1114,14 @@ def music_mix(pick=False):
 
 
 def collections_at(tab="theme", i=4, look="cards", menu=False, inside=None, kept=(), romm=None, at_door=False,
-                   letter=None):
+                   letter=None, left=0, ask=False):
     """Collections on a tab (its key: "all", "theme", "kept"...) with item i focused, in a look
     (Settings' Collections look); menu: its Actions; inside: its games ("away": the Not here
     pills); kept: the (shelf, item) places in group_collections' shelves of the collections kept
     on this box; at_door: on the last tab, RomM's lists; romm: Browse by RomM open on that tab
     ("genre"... or "lists"), item i focused ("chooser": the Your status door opened); letter:
-    L2/R2 pressed that many times (negative: L2)."""
+    L2/R2 pressed that many times (negative: L2); left: that many games here left it in RomM; ask: their
+    delete's question."""
     collections_box()
     app.tracked.clear()
     app.cfg["collections_look"] = look
@@ -1157,6 +1158,13 @@ def collections_at(tab="theme", i=4, look="cards", menu=False, inside=None, kept
         if it is None:
             return
         scr.fetch_roms(it)                     # at once, not after the focus has rested
+        if left:
+            rows = [{"id": -k, "name": n, "system": "gba", "size": (9 - 4 * k) * MB}
+                    for k, n in enumerate(("Lorem Orchard", "Ipsum Rally")[:left])]
+            scr.find_left = lambda only=None: {rommlib.tracked_key(it["param"], it["id"]): rows}
+            scr.left = scr.find_left()
+        if ask:
+            scr.delete_left(it)
         if menu:
             scr.menu(it)
         elif inside:
@@ -1508,6 +1516,9 @@ SCENES = [
     ("collections-kept", lambda: collections_at("kept", 1, kept=((1, 4), (0, 0), (2, 1)))),
     ("collections-kept-on-its-shelf", lambda: collections_at("theme", 4, kept=((1, 4), (0, 0), (2, 1)))),
     ("collection-menu-kept", lambda: collections_at("kept", 1, menu=True, kept=((1, 4), (0, 0), (2, 1)))),
+    ("collections-kept-left", lambda: collections_at("kept", 1, kept=((1, 4), (0, 0), (2, 1)), left=2)),
+    ("collection-menu-left", lambda: collections_at("kept", 1, menu=True, kept=((1, 4), (0, 0), (2, 1)), left=2)),
+    ("collection-delete-left", lambda: collections_at("kept", 1, kept=((1, 4), (0, 0), (2, 1)), left=2, ask=True)),
     ("collection-games", lambda: collections_at("theme", 4, inside=True)),
     ("collection-games-away", lambda: collections_at("theme", 4, inside="away")),
     ("game-list", lambda: app.push(show_list())),

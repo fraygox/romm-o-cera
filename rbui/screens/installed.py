@@ -22,6 +22,54 @@ from rbui.widgets.spotlight import game_mark, M, state_line
 from rbui.draw import literal, rom_title
 
 
+def ask_delete_installed(app, items, then, lead="", shown=3):
+    """Asks, then deletes several games the app downloaded (installed_games' rows), their saves kept.
+    then(True) once it ran (whatever couldn't go is said), then(False) when it couldn't. lead: a
+    sentence before the question's own; shown: how many games it names."""
+    lib = app.library
+    size = sum(i["size"] for i in items)
+
+    def run():
+        freed, gone, why = 0, 0, []
+        try:
+            for n, it in enumerate(items, 1):  # one that can't go (being compressed, a busy file) doesn't stop the rest
+                if not work_step(app, n):    # the app is closing: stop between two
+                    break
+                try:
+                    if it.get("group"):
+                        freed += lib.uninstall_group(it["group"], it["system"])[1]
+                    else:
+                        freed += lib.uninstall({"id": it["id"], "name": it["name"]}, it["system"])[1]
+                    gone += 1
+                except (rommlib.RommError, OSError) as e:
+                    freed += getattr(e, "freed", 0) or 0
+                    went, note = delete_outcome(it["name"], e)
+                    gone += went
+                    why.append(note)
+        finally:
+            work_end(app)                    # the top bar and Activity stop saying it, however it ended
+        return freed, gone, why
+
+    def done(res):
+        freed, gone, why = res
+        if why:
+            app.toast(deleted_some(gone, len(items), freed, why), theme.AMBER)
+        else:
+            app.toast(_n("Deleted %(n)s game — %(size)s freed. Saves are kept.", "Deleted %(n)s games — %(size)s freed. Saves are kept.",
+                         len(items)) % {"n": "{:,}".format(len(items)), "size": human_size(freed)}, theme.GREEN)
+        app.space_freed()
+        then(True)
+
+    def failed(e):
+        app.toast(str(e), theme.RED)
+        then(False)
+    app.modal = Confirm(app, _n("Delete %s game?", "Delete %s games?", len(items)) % "{:,}".format(len(items)),
+                        lead + _("Deletes %(names)s from this box (%(size)s). Saves and states are kept; download them "
+                                 "again any time.") % {"names": what_goes([it.get("name") for it in items], shown),
+                                                       "size": human_size(size)}, _("Delete %s") % "{:,}".format(len(items)),
+                        lambda: work_begin(app, "Deleting", len(items)) and app.bg(run, done, failed), danger=True)
+
+
 class InstalledScreen(ListScreen):
     """Games RomM-o-Cera installed, biggest first (Y: by name or newest),
     with RomM's cover and details beside them. A: the game's menu, as in a
@@ -109,47 +157,12 @@ class InstalledScreen(ListScreen):
                  _("Frees %s, after you confirm") % human_size(size), lambda: self.ask_delete_many(items))]
 
     def ask_delete_many(self, items):
-        app, lib = self.app, self.app.library
-        size = sum(i["size"] for i in items)
-
-        def run():
-            freed, gone, why = 0, 0, []
-            try:
-                for n, it in enumerate(items, 1):  # one that can't go (being compressed, a busy file) doesn't stop the rest
-                    if not work_step(app, n):    # the app is closing: stop between two
-                        break
-                    try:
-                        if it.get("group"):
-                            freed += lib.uninstall_group(it["group"], it["system"])[1]
-                        else:
-                            freed += lib.uninstall({"id": it["id"], "name": it["name"]}, it["system"])[1]
-                        gone += 1
-                    except (rommlib.RommError, OSError) as e:
-                        freed += getattr(e, "freed", 0) or 0
-                        went, note = delete_outcome(it["name"], e)
-                        gone += went
-                        why.append(note)
-            finally:
-                work_end(app)                    # the top bar and Activity stop saying it, however it ended
-            return freed, gone, why
-
-        def done(res):
-            freed, gone, why = res
-            self.picks.clear()
-            self.picking = False
-            if why:
-                app.toast(deleted_some(gone, len(items), freed, why), theme.AMBER)
-            else:
-                app.toast(_n("Deleted %(n)s game — %(size)s freed. Saves are kept.", "Deleted %(n)s games — %(size)s freed. Saves are kept.",
-                             len(items)) % {"n": "{:,}".format(len(items)), "size": human_size(freed)}, theme.GREEN)
-            app.space_freed()
+        def done(ok):
+            if ok:
+                self.picks.clear()
+                self.picking = False
             self.load()
-        app.modal = Confirm(app, _n("Delete %s game?", "Delete %s games?", len(items)) % "{:,}".format(len(items)),
-                            _("Deletes %(names)s from this box (%(size)s). Saves and states are kept; download them "
-                              "again any time.") % {"names": what_goes([it.get("name") for it in items]),
-                                                    "size": human_size(size)}, _("Delete %s") % "{:,}".format(len(items)),
-                            lambda: work_begin(app, "Deleting", len(items)) and
-                            app.bg(run, done, lambda e: (app.toast(str(e), theme.RED), self.load())), danger=True)
+        ask_delete_installed(self.app, items, done)
 
     def ask_delete(self, it):
         app = self.app

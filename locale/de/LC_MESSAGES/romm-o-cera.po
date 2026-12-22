@@ -3217,6 +3217,12 @@ msgstr "Cover"
 msgid "Covers, cards or a list, for every collection"
 msgstr "Cover, Karten oder Liste für jede Sammlung"
 
+#: rbui/screens/collection.py
+msgid "Delete {:,} game that left it"
+msgid_plural "Delete {:,} games that left it"
+msgstr[0] "{:,} entferntes Spiel löschen"
+msgstr[1] "{:,} entfernte Spiele löschen"
+
 #: rbui/screens/collection.py rbui/screens/games.py
 msgid "Download %s?"
 msgstr "%s herunterladen?"
@@ -3268,6 +3274,10 @@ msgstr "Favoriten zuerst, dann A bis Z"
 #: rbui/screens/collection.py
 msgid "Franchise"
 msgstr "Franchise"
+
+#: rbui/screens/collection.py rbui/screens/installed.py
+msgid "Frees %s, after you confirm"
+msgstr "Gibt %s frei, nach deiner Bestätigung"
 
 #: rbui/screens/collection.py
 msgid "Game mode"
@@ -3336,6 +3346,14 @@ msgstr "Lege in RomM welche an, dann erscheinen sie hier, nach Namen gruppiert."
 #: rbui/screens/collection.py
 msgid "No collections"
 msgstr "Keine Sammlungen"
+
+#: rbui/screens/collection.py
+msgid "No game here has left %s any more"
+msgstr "Hier ist kein Spiel mehr, das aus %s entfernt wurde"
+
+#: rbui/screens/collection.py
+msgid "No longer in %s in RomM."
+msgstr "In RomM nicht mehr in %s."
 
 #: rbui/screens/collection.py rbui/screens/home.py
 msgid "Not loaded"
@@ -3461,6 +3479,12 @@ msgstr "Deine Spiele nach dem Status, den du ihnen in RomM gegeben hast: %s."
 #: rbui/screens/collection.py rbui/screens/jukebox.py
 msgid "Your lists"
 msgstr "Deine Listen"
+
+#: rbui/screens/collection.py
+msgid "{:,} game that left it is still here"
+msgid_plural "{:,} games that left it are still here"
+msgstr[0] "{:,} daraus entferntes Spiel ist noch hier"
+msgstr[1] "{:,} daraus entfernte Spiele sind noch hier"
 
 #: rbui/screens/collection.py
 msgid "{:,} games, skipping any already on this box"
@@ -5902,10 +5926,6 @@ msgstr "Beendet"
 #: rbui/screens/installed.py
 msgid "Frees %s"
 msgstr "Gibt %s frei"
-
-#: rbui/screens/installed.py
-msgid "Frees %s, after you confirm"
-msgstr "Gibt %s frei, nach deiner Bestätigung"
 
 #: rbui/screens/installed.py
 msgid "It pauses by itself while a game runs"

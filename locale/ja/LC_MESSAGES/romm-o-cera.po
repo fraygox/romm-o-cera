@@ -3100,6 +3100,11 @@ msgstr "カバー"
 msgid "Covers, cards or a list, for every collection"
 msgstr "すべてのコレクションをカバー、カード、リストで表示"
 
+#: rbui/screens/collection.py
+msgid "Delete {:,} game that left it"
+msgid_plural "Delete {:,} games that left it"
+msgstr[0] "外れたゲーム{:,}本を削除"
+
 #: rbui/screens/collection.py rbui/screens/games.py
 msgid "Download %s?"
 msgstr "%sをダウンロードしますか？"
@@ -3151,6 +3156,10 @@ msgstr "お気に入りが先、そのあとA→Z"
 #: rbui/screens/collection.py
 msgid "Franchise"
 msgstr "フランチャイズ"
+
+#: rbui/screens/collection.py rbui/screens/installed.py
+msgid "Frees %s, after you confirm"
+msgstr "確認後に%s空きます"
 
 #: rbui/screens/collection.py
 msgid "Game mode"
@@ -3219,6 +3228,14 @@ msgstr "RomMで作成すると、名前ごとにまとめてここに表示さ�
 #: rbui/screens/collection.py
 msgid "No collections"
 msgstr "コレクションなし"
+
+#: rbui/screens/collection.py
+msgid "No game here has left %s any more"
+msgstr "%sから外れたゲームはもう本体にありません"
+
+#: rbui/screens/collection.py
+msgid "No longer in %s in RomM."
+msgstr "RomMではもう%sに入っていません。"
 
 #: rbui/screens/collection.py rbui/screens/home.py
 msgid "Not loaded"
@@ -3343,6 +3360,11 @@ msgstr "RomMで付けたステータス別のゲーム: %s。"
 #: rbui/screens/collection.py rbui/screens/jukebox.py
 msgid "Your lists"
 msgstr "マイリスト"
+
+#: rbui/screens/collection.py
+msgid "{:,} game that left it is still here"
+msgid_plural "{:,} games that left it are still here"
+msgstr[0] "外れたゲーム{:,}本がまだ本体にあります"
 
 #: rbui/screens/collection.py
 msgid "{:,} games, skipping any already on this box"
@@ -5705,10 +5727,6 @@ msgstr "終了"
 #: rbui/screens/installed.py
 msgid "Frees %s"
 msgstr "%s空きます"
-
-#: rbui/screens/installed.py
-msgid "Frees %s, after you confirm"
-msgstr "確認後に%s空きます"
 
 #: rbui/screens/installed.py
 msgid "It pauses by itself while a game runs"

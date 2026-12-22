@@ -373,3 +373,179 @@ def test_what_a_background_downloader_noted_is_not_undone_by_the_apps_older_copy
     app.keep_collection(one, False)
     rommlib.tracked_update(lambda recs: key in recs and rommlib.tracked_seen(recs[key], [1]))
     assert rommlib.tracked_load() == {} and app.kept(one) is None
+
+
+# ---------------------------------------------------------------- games that left a kept collection in RomM
+
+def test_which_games_left_a_kept_collection():
+    records = {"collection_id:1": _rec(1, [1, 2, 3, 4]), "collection_id:2": _rec(2, [3, 9]),
+               "smart_collection_id:7": _rec(7, [4, 8], "smart_collection_id"), "collection_id:5": _rec(5, [6]),
+               "collection_id:6": _rec(6, [6]), "collection_id:8": _rec(8, [1], server="http://other")}
+    listing = {"collection_id": [{"id": 1, "rom_ids": [1]}, {"id": 2, "rom_ids": [3]}, {"id": 5, "rom_ids": []},
+                                 {"id": 8, "rom_ids": [2]}],
+               "smart_collection_id": None}
+    assert rommlib.tracked_left(records, listing, SERVER) == {
+        "collection_id:1": [2],              # 3 is in another kept one, 4 in one RomM couldn't list just now
+        "collection_id:2": [9],
+        "smart_collection_id:7": [],         # not listed
+        "collection_id:5": [],               # listed empty
+        "collection_id:6": []}               # gone from RomM
+    assert rommlib.tracked_forget(_rec(1, [1, 2, 3]), [2, 9])["seen"] == [1, 3]
+
+
+def on_box(app, rom, group=None):
+    """rom on the box as the app downloads it."""
+    d = os.path.join(rommlib.ROMS_ROOT, "gba")
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, rom["fs_name_no_ext"] + ".gba")
+    with open(p, "wb") as f:
+        f.write(b"x" * 1000)
+    app.library.mark(rom, "gba", [p], group=group)
+    return p
+
+
+@pytest.fixture
+def left(app, rb):
+    """(screen, collection, two games kept with it and here, their files), both taken out of it in RomM."""
+    scr = collections(app, rb)
+    it = find(scr, lambda it: it["param"] == "collection_id" and 3 <= it["count"] <= 30)
+    roms = outside(app, it, 2)
+    mock(app.url, id=it["id"], add=[r["id"] for r in roms])
+    scr.load()
+    it = find(scr, lambda x: x["id"] == it["id"] and x["param"] == "collection_id")
+    scr.keep(it, True)
+    app.modal = None
+    paths = [on_box(app, r) for r in roms]
+    mock(app.url, id=it["id"], remove=[r["id"] for r in roms])
+    scr.load()
+    scr.tab = "kept"
+    return scr, scr.current()[1], roms, paths
+
+
+def row(app, scr, it):
+    scr.menu(it)
+    e = next((e for e in app.modal.entries if e and "left it" in e[0]), None)
+    app.modal = None
+    return e
+
+
+def test_games_that_left_are_offered_named_and_deleted_and_download_again_when_put_back(app, rb, left):
+    scr, it, roms, paths = left
+    ids = {r["id"] for r in roms}
+    assert {r["id"] for r in scr.left_rows(it)} == ids
+    round_(app)
+    assert all(os.path.exists(p) for p in paths)                      # nothing goes by itself
+    e = row(app, scr, it)
+    assert e[0] == "Delete 2 games that left it" and e[4] == "danger"
+    e[2]()
+    ask = app.modal
+    assert isinstance(ask, rb.Confirm) and all(r["name"] in ask.body for r in roms) and it["full"] in ask.body
+    assert all(os.path.exists(p) for p in paths)
+    app.modal = None
+    ask.on_ok()
+    assert not any(os.path.exists(p) for p in paths)
+    assert row(app, scr, it) is None and not ids & set(app.kept(it)["seen"])
+    round_(app)
+    assert not app.downloader.jobs
+    app.downloader.hold = True
+    mock(app.url, id=it["id"], add=[roms[0]["id"]])
+    round_(app)
+    assert [j.rom["id"] for j in app.downloader.jobs] == [roms[0]["id"]]
+
+
+def test_what_isnt_offered(app, rb, left, monkeypatch):
+    scr, it, (a, b), paths = left
+    key = rommlib.tracked_key(it["param"], it["id"])
+    found = lambda: {r["id"] for r in scr.find_left()[key]}          # noqa: E731
+    assert found() == {a["id"], b["id"]}
+    other = find(scr, lambda x: x["param"] == "collection_id" and x["id"] != it["id"])
+    app.keep_collection(other)                                       # in another kept collection
+    mock(app.url, id=other["id"], add=[a["id"]])
+    assert found() == {b["id"]}
+    app.keep_collection(other, False)                                # in one that isn't kept: offered
+    assert found() == {a["id"], b["id"]}
+    real = app.api.roms_by_id
+    monkeypatch.setattr(app.api, "roms_by_id", lambda ids, **k: {i: r for i, r in real(ids, **k).items() if i != a["id"]})
+    assert found() == {b["id"]}                                      # no longer in RomM: couldn't be had again
+    monkeypatch.setattr(app.api, "roms_by_id", lambda ids, **k: {
+        i: dict(r, fs_name="other.zip") if i == a["id"] else r for i, r in real(ids, **k).items()})
+    assert found() == {b["id"]}                                      # another game under that id (another library)
+    monkeypatch.setattr(app.api, "roms_by_id", real)
+    app.library.update(lambda inst: inst.pop(str(a["id"])))          # not downloaded by the app
+    assert found() == {b["id"]} and os.path.exists(paths[0])
+    app.keep_collection(it, False)
+    assert scr.left_rows(it) == [] and row(app, scr, it) is None     # no longer kept
+
+
+def test_a_disc_set_is_offered_only_when_every_disc_left(app, rb, left):
+    scr, it, (a, b), _paths = left
+    key = rommlib.tracked_key(it["param"], it["id"])
+    for ids, n in (([a["id"], b["id"]], 1), ([a["id"], b["id"], it["rom_ids"][0]], 0)):
+        for r in (a, b):
+            on_box(app, r, group={"id": "g", "base": "Lorem", "title": "Lorem", "rom_ids": ids})
+        assert len(scr.find_left()[key]) == n
+
+
+def test_it_is_looked_up_again_before_asking_and_romm_down_offers_nothing(app, rb, left, monkeypatch):
+    scr, it, (a, b), paths = left
+    e = row(app, scr, it)
+    mock(app.url, id=it["id"], add=[a["id"], b["id"]])               # put back meanwhile
+    e[2]()
+    assert app.modal is None and app.said[-1] == "No game here has left %s any more" % it["full"]
+    mock(app.url, id=it["id"], remove=[a["id"], b["id"]])
+    scr.look_left()
+    e = row(app, scr, it)
+
+    def down():
+        raise rommlib.RommError("RomM is down")
+    monkeypatch.setattr(app.api, "collections", down)
+    e[2]()
+    assert app.modal is None and app.said[-1] == "RomM is down" and all(os.path.exists(p) for p in paths)
+
+
+def test_a_game_that_couldnt_go_is_still_offered(app, rb, left, monkeypatch):
+    scr, it, (a, b), _paths = left
+    real = app.library.uninstall
+
+    def busy(rom, system):
+        if rom["id"] == a["id"]:
+            raise rommlib.RommError("busy")
+        return real(rom, system)
+    monkeypatch.setattr(app.library, "uninstall", busy)
+    scr.delete_left(it)
+    app.modal.on_ok()
+    assert {r["id"] for r in scr.left_rows(it)} == {a["id"]}
+    assert a["id"] in app.kept(it)["seen"] and b["id"] not in app.kept(it)["seen"]
+
+
+def test_a_file_a_game_still_kept_has_too_is_never_offered(app, rb, left, monkeypatch):
+    """Two games in RomM can be one file on the box (the same one under famicom and nes): the one that left
+    takes nothing while the other is still in a kept collection, or has an install record of its own."""
+    scr, it, (a, b), _paths = left
+    key = rommlib.tracked_key(it["param"], it["id"])
+    found = lambda: {r["id"] for r in scr.find_left()[key]}          # noqa: E731
+    twin = dict(a, id=it["rom_ids"][0], fs_name=a["fs_name_no_ext"].upper() + ".7z")
+    real, asked = app.api.roms_all, []
+
+    def roms_all(**k):
+        asked.append(k["collection"])
+        return real(**k) + [twin]
+    monkeypatch.setattr(app.api, "roms_all", roms_all)
+    assert app.library.is_installed(twin, "gba") and found() == {b["id"]}
+    assert asked == [(it["param"], it["id"])]                        # only the kept ones are listed
+    monkeypatch.setattr(app.api, "roms_all", real)
+    assert found() == {a["id"], b["id"]}
+    on_box(app, dict(twin, fs_name="x.zip"))                         # downloaded under its own id too: the same path
+    assert found() == {b["id"]}
+
+
+def test_a_look_that_ends_late_doesnt_bring_an_old_answer_back(app, rb, left, monkeypatch):
+    scr, it, _roms, _paths = left
+    ran = []
+    monkeypatch.setattr(app, "bg", lambda fn, done=None, err=None: ran.append((fn, done)))
+    scr.look_left()
+    old = ran.pop()
+    scr.look_left()
+    ran.pop()[1]({})
+    old[1]({rommlib.tracked_key(it["param"], it["id"]): [{"id": 1, "size": 1}]})
+    assert scr.left_rows(it) == []

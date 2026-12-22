@@ -3100,6 +3100,11 @@ msgstr "封面"
 msgid "Covers, cards or a list, for every collection"
 msgstr "每个合集用封面、卡片或列表显示"
 
+#: rbui/screens/collection.py
+msgid "Delete {:,} game that left it"
+msgid_plural "Delete {:,} games that left it"
+msgstr[0] "删除 {:,} 个已移出的游戏"
+
 #: rbui/screens/collection.py rbui/screens/games.py
 msgid "Download %s?"
 msgstr "下载 %s？"
@@ -3151,6 +3156,10 @@ msgstr "收藏优先，然后按 A 到 Z"
 #: rbui/screens/collection.py
 msgid "Franchise"
 msgstr "品牌"
+
+#: rbui/screens/collection.py rbui/screens/installed.py
+msgid "Frees %s, after you confirm"
+msgstr "确认后释放 %s"
 
 #: rbui/screens/collection.py
 msgid "Game mode"
@@ -3219,6 +3228,14 @@ msgstr "在 RomM 里创建一些，它们就会按名称分组显示在这里。
 #: rbui/screens/collection.py
 msgid "No collections"
 msgstr "没有合集"
+
+#: rbui/screens/collection.py
+msgid "No game here has left %s any more"
+msgstr "本机已没有从 %s 移出的游戏"
+
+#: rbui/screens/collection.py
+msgid "No longer in %s in RomM."
+msgstr "在 RomM 里已不在 %s 中。"
 
 #: rbui/screens/collection.py rbui/screens/home.py
 msgid "Not loaded"
@@ -3343,6 +3360,11 @@ msgstr "按你在 RomM 里设定的状态分组：%s。"
 #: rbui/screens/collection.py rbui/screens/jukebox.py
 msgid "Your lists"
 msgstr "你的列表"
+
+#: rbui/screens/collection.py
+msgid "{:,} game that left it is still here"
+msgid_plural "{:,} games that left it are still here"
+msgstr[0] "{:,} 个已移出的游戏仍在本机"
 
 #: rbui/screens/collection.py
 msgid "{:,} games, skipping any already on this box"
@@ -5705,10 +5727,6 @@ msgstr "已完成"
 #: rbui/screens/installed.py
 msgid "Frees %s"
 msgstr "释放 %s"
-
-#: rbui/screens/installed.py
-msgid "Frees %s, after you confirm"
-msgstr "确认后释放 %s"
 
 #: rbui/screens/installed.py
 msgid "It pauses by itself while a game runs"
