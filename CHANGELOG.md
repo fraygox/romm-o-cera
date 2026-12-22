@@ -3,6 +3,18 @@
 Every stable release. Nightly builds: the commits on main since the last one.
 Releases up to v0.8.0: [GitHub Releases](https://github.com/fraygox/romm-o-cera/releases).
 
+## v0.23.1 (2026-12-22)
+
+A screenshot sent to RomM never replaces another one there.
+
+### Fixes
+- **fix:** A screenshot sent to RomM never replaces another one there. RomM writes over a screenshot of the same name without saying so, and some emulators only number theirs, so each now goes under a name made from when it was taken and what the picture holds. Screenshots already sent keep their names. One that can't be read for a moment is sent later instead of never.
+- **fix:** Deleting games that left a kept collection asks RomM once more after you confirm: a game put back into the collection meanwhile stays. One deleted this way downloads again when you put it back, even if the app closed midway, and with the app closed too.
+- **fix:** Saves and screenshots check that no game is running right before each one is sent, not only between them.
+- **fix:** Turning Back up my saves or Send my screenshots off and on again while they are being sent starts anew, so nothing from while it was off is sent.
+- **fix:** A game's page shows its new backup date as soon as the save is sent, and a save counts as backed up only once RomM confirms it.
+- **fix:** With One entry per game on, a list sorted by date or time to beat shows the value it was sorted by when the copy on this box is another version.
+
 ## v0.23.0 (2026-12-21)
 
 Your saves and screenshots go to RomM, and every list sorts
