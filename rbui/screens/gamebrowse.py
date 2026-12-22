@@ -493,12 +493,14 @@ class GameBrowse(gamesort.Sorted):
         tabs = [(k, _v(lab), "") for k, lab in BOX_FILTERS]
         full = right - M - tab_row_need(f, tabs) - 24          # beside the tabs at their full size
         least = right - M - tab_row_need(f, tabs, smallest=True) - 24
+        note = tuple(filter(None, (self.filter_note(), self.filter_note(short=True))))
+        noted = 24 + measure(f.tiny, note[0]) if note else 0    # (the bar makes way for the note: the count says the same)
         ht = self.here_total()
         if ht is not None and ht[1] > 0:
             words_w = gg.count_width(f, *ht) - 16 - gg.COUNT_METER
             if words_w <= least:                               # (no room even beside the smallest tabs: the hero says it)
                 right = gg.count_meter(c, f, ty, ht[0], ht[1], right,
-                                       meter_on=gg.count_width(f, *ht) <= full) - 24
+                                       meter_on=gg.count_width(f, *ht) + noted <= full) - 24
         else:
             n = self.total_known()
             words = rommlib.trn("{:,} game", "{:,} games", n).format(n) if n else ""
@@ -506,7 +508,7 @@ class GameBrowse(gamesort.Sorted):
                 hh, sh = f.h3.get_height() / theme.K, f.small.get_height() / theme.K
                 right = draw.text(c, f.small, words, (right, ty + hh - sh - 1), theme.DIM, "topright").left - 24
         self.tab_rects = tab_row(c, f, ty, tabs, self.box_filter,
-                                 tuple(filter(None, (self.filter_note(), self.filter_note(short=True)))), app=app, on_tap=self.tap_tab,
+                                 note, app=app, on_tap=self.tap_tab,
                                  x1=max(M + 200, right))
 
     def draw_strip(self, c, hero, rom):

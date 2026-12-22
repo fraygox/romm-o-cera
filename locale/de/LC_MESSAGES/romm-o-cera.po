@@ -9013,7 +9013,7 @@ msgstr "Aktiv"
 
 #: rbui/widgets/gamesort.py
 msgid "Longest ago first"
-msgstr "Am längsten her zuerst"
+msgstr "Älteste zuerst"
 
 #: rbui/widgets/gamesort.py
 msgid "Longest first"
@@ -9025,7 +9025,7 @@ msgstr "Niedrigste zuerst"
 
 #: rbui/widgets/gamesort.py
 msgid "Most recent first"
-msgstr "Zuletzt gespielte zuerst"
+msgstr "Neueste zuerst"
 
 #: rbui/widgets/gamesort.py
 msgid "Oldest first"

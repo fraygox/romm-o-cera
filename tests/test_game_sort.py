@@ -200,3 +200,19 @@ def test_the_mock_sorts_by_every_field_as_romm_does(mock_url, rb):
             vals = [gs.value(r, key) for r in api.roms_all(platform_ids=[pid], limit=250, **gs.asked(gs.Order(key, desc)))]
             known = [v for v in vals if v is not None]
             assert vals == known + [None] * (len(vals) - len(known)) and known == sorted(known, reverse=desc), key
+
+
+def test_a_tall_menu_stays_clear_of_the_button_bar(rb, app):
+    import pygame
+    from rbui import modals
+    app.push(rb.GameListScreen(app, "NES", platform=app.platforms[0]))
+    m = rb.ActionMenu(app, "Lorem", [("Row %d" % i, "", lambda: None) for i in range(30)])
+    app.modal = m
+    boxes = []
+    real, modals.rrect = modals.rrect, lambda c, col, r, *a, **k: (boxes.append(pygame.Rect(r)), real(c, col, r, *a, **k))[1]
+    try:
+        app.draw()
+    finally:
+        modals.rrect = real
+    menu = next(b for b in boxes if b.width == m.WIDTH)
+    assert menu.top >= 8 and menu.bottom <= modals.HINTS_TOP - 8

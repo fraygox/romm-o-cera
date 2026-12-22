@@ -17,6 +17,9 @@ from rbui.widgets.spotlight import tab_row, tab_row_height
 
 # ------------------------------------------------------------------ modals
 
+HINTS_TOP = 674                                   # the button bar's rule
+
+
 class ActionMenu:
     """Modal menu. entries: list of rows, None = divider. A row is
     (label, sub, fn or None=disabled[, value[, kind]]):
@@ -39,6 +42,7 @@ class ActionMenu:
     open_on: the label of the tab to open at (the first, when it isn't there)."""
     ROW, ROW_SUB, CTRL, GAP = 46, 56, 46, 14      # (a row and the 6 under it: the List look's rows)
     WIDTH = 680
+    TALLEST = HINTS_TOP - 16                      # the dialog, 8 from the top and from the button bar
     ACTS = ("action", "danger", "last")           # the kinds A runs and closes on
     TAB_GAP = 14                                  # from the tab row's underline to the first row
 
@@ -100,7 +104,7 @@ class ActionMenu:
         """Whether rows show whole as one list, nothing scrolled (no fonts yet: taken to)."""
         if getattr(self.app, "fonts", None) is None:
             return True
-        return self.rows_top(False) + sum(self._height(e) for e in rows) + 24 <= H - 40
+        return self.rows_top(False) + sum(self._height(e) for e in rows) + 24 <= self.TALLEST
 
     def tab(self):
         """The index of the tab the focused row is in (0 without tabs)."""
@@ -214,8 +218,9 @@ class ActionMenu:
         # (every tab in one frame: as tall as its longest, so the tab row stays put between them)
         tallest = max([sum(self._height(e) for e in self.entries[a:b]) for _l, _t, a, b in self.tabs] or [body])
         top = self.rows_top(self.tabs)           # the rows' top: under the title (and the tabs)
-        r = pygame.Rect(0, 0, self.WIDTH, min(top + 6 + tallest + 18, H - 40))    # a long menu scrolls
+        r = pygame.Rect(0, 0, self.WIDTH, min(top + 6 + tallest + 18, self.TALLEST))    # a long menu scrolls
         r.center = (W // 2, H // 2)
+        r.bottom = min(r.bottom, HINTS_TOP - 8)    # (clear of the button bar, which a modal still shows)
         self.app.hit(r, None)                    # taps on the dialog itself don't close it
         # the menu's ground is the recess, so its rows are the PANEL cards a list's rows are
         rrect(c, theme.BG2, r, 18)
