@@ -328,6 +328,8 @@ def _backup_look(api, library, key, everything, now, taken):
                 continue
             if _es.es_running_game() != "":              # (asking RomM for the game took a moment)
                 return end("playing")
+            if not _backup_kept(state):                  # (or switched off meanwhile, and maybe on again)
+                return end("off")
             api.save_send(rid, _saves.SAVE_SYSTEMS[system][2][0], "Batocera %s" % state["box"], _backup_name(path), data, md5)
         except _core.RommError as e:
             st = getattr(e, "status", None)

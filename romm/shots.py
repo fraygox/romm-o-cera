@@ -322,6 +322,8 @@ def _shots_send(state, api, key, now):
             with open(os.path.join(SHOTS_DIR, name), "rb") as f:
                 if _es.es_running_game() != "":          # (asking RomM for the game took a moment)
                     return "playing", sent
+                if not _shots_kept(state):               # (or switched off meanwhile, and maybe on again)
+                    return "off", sent
                 sending = True
                 api.screenshot_send(rid, w["called"], f)
         except OSError as e:
