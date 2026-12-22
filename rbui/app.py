@@ -2184,17 +2184,15 @@ class App:
     READY_EVERY = 8.0           # seconds: during a big run, finished games are announced together this often
 
     def tick_downloads(self):
-        J = rommlib.Job                              # once: every frame looks at every job
-        waiting, going, ready, failed = 0, False, [], []
-        for j in self.downloader.jobs:
-            st = j.state
-            if j.active or st == J.PAUSED:
-                waiting += 1
-                going = going or j.active
-            elif (st == J.DONE or st == J.FAILED) and not getattr(j, "_announced", False) \
-                    and not getattr(j, "restored", False):  # (restored: an earlier session's, from the saved history)
-                j._announced = True
-                (ready if st == J.DONE else failed).append(j)
+        J, board = rommlib.Job, self.downloader.board()
+        waiting, going, ready, failed = len(board.pending), bool(board.active), [], []
+        if board is not getattr(self, "_ticked", None):     # (every frame: only a changed queue is gone through)
+            self._ticked = board
+            for j in board.finished:
+                if j.state in (J.DONE, J.FAILED) and not getattr(j, "_announced", False) \
+                        and not getattr(j, "restored", False):  # (restored: an earlier session's, from the saved history)
+                    j._announced = True
+                    (ready if j.state == J.DONE else failed).append(j)
         # what this run has finished, for Activity's bar: a finished download leaves the queue, its
         # bytes stay counted till nothing is left to download (Clear finished doesn't set it back)
         self.run_done = 0 if not waiting else getattr(self, "run_done", 0) + \
@@ -2400,7 +2398,7 @@ class App:
             rx, gap = r.left - (24 if n else 0), 24
         if n:
             busy = rommlib.Job.DOWNLOADING
-            j = next((j for j in self.downloader.jobs if j.state == busy), None)
+            j = next((j for j in self.downloader.board().going if j.state == busy), None)
             label = _("{n:,} in queue, {speed}/s").format(n=n, speed=human_size(j.speed)) if j and j.speed and not j.stalled() else \
                 _("{:,} in queue").format(n)
             r = text(c, self.fonts.small, label, (rx, 33), theme.BLUE, "midright")

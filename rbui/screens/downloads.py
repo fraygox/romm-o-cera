@@ -52,6 +52,7 @@ class RateMeter:
     between two small files, nor jump with each one's burst. Kept on the app, which measures
     every frame (App.tick_downloads): Activity has the pace as soon as it opens."""
 
+    EVERY = 0.2               # seconds between two looks at the jobs at least
     GAP = 5.0                 # seconds between two looks past which the clock jumped (or the app stood still)
 
     def __init__(self):
@@ -62,8 +63,8 @@ class RateMeter:
         """Bytes a second over the window, or None until it has RATE_MIN seconds of downloading.
         going: something downloads (not paused, nor all of it on hold). Counts only what came
         over the network (Job.got): a resumed .part or a file already here isn't speed."""
-        if self.last and self.last[1] == going and 0 <= now - self.last[0] < 0.05:
-            return self.last[2]                    # asked again this frame: no second look at every job
+        if self.last and self.last[1] == going and 0 <= now - self.last[0] < self.EVERY:
+            return self.last[2]                    # asked again so soon: no second look at every job
         if not going or (self.marks and not 0 <= now - self.marks[-1][0] < self.GAP):
             self.seen, self.total, self.marks = {}, 0, []    # stopped, or the clock jumped: afresh
             if not going:
@@ -142,15 +143,13 @@ class DownloadsScreen(ListScreen):
         drawing = getattr(self, "_drawing", None)       # the list this frame is drawing: one look at the queue a frame
         return drawing if drawing is not None else self.view()
 
+    _view = None                    # (the Board it's of, view()'s list)
+
     def view(self):
-        d = self.app.downloader
-        jobs = list(d.jobs)
-        paused = rommlib.Job.PAUSED
-        pend = [j for j in jobs if j.active or j.state == paused]
-        if len(pend) == len(jobs):
-            return pend
-        waiting = set(map(id, pend))           # a set: a list's "in" made this quadratic (4,000 jobs: ¼ s a frame)
-        return pend + [j for j in reversed(jobs) if id(j) not in waiting]
+        board = self.app.downloader.board()        # (the same one until the queue changes: so is this list)
+        if self._view is None or self._view[0] is not board:
+            self._view = board, board.pending + board.finished[::-1]
+        return self._view[1]
 
     def refresh(self):
         """What the conversion worker publishes and the space forecast: disk reads, once a second."""
@@ -289,8 +288,7 @@ class DownloadsScreen(ListScreen):
             return [("A", _("Compress games")), ("X", pads.ACTIONS)] + tabs + [("B", _("Back"))]
         j = self.focused_job()
         h = [("A", self.row_verb(j) if j is not None else _("Manage")), ("X", pads.ACTIONS)]
-        P = rommlib.Job.PAUSED
-        if any(not (j.active or j.state == P) for j in d.jobs):
+        if d.board().finished:
             h.append(("Y", _("Clear finished")))
         own = self.list_hints(*h)
         own = [x for x in own if x[0] not in ("L", "R")]          # LB RB are the tabs here; left/right page
@@ -343,7 +341,7 @@ class DownloadsScreen(ListScreen):
                       _("Every file there read against RomM's checksums again: %s") % ", ".join(names)
                       if len(names) > 1 else _("Every file there read against RomM's checksums again"),
                       lambda: app.push(AuditScreen(app, deep=True, systems=systems))))
-        if any(not (j.active or j.state == J.PAUSED) for j in d.jobs):
+        if d.board().finished:
             e.append((_("Clear finished"), _("Done, failed and cancelled ones leave the list"), self.clear_finished))
         # (Conversions lives here, not on L2 R2: those are the letter jump on every list)
         e.append((_("Conversions"), "", lambda: app.push(ConversionsScreen(app))))
@@ -665,6 +663,15 @@ class DownloadsScreen(ListScreen):
         self.speed_at = now
         return self.speed
 
+    OUTLOOK_EVERY = 0.2          # seconds the outlook drawn is kept while the queue stands as it did
+
+    def outlook_now(self, now):
+        """outlook() for drawing: it adds up every job there is, so in a big queue not every frame."""
+        key, was = (self.app.downloader.board(), self.convs, self.held), self.__dict__.get("_outlook")
+        if was is None or not 0 <= now - was[1] < self.OUTLOOK_EVERY or any(a is not b for a, b in zip(key, was[0])):
+            was = self._outlook = key, now, self.outlook(now)
+        return was[2]
+
     def outlook(self, now=None):
         """The whole picture: {"live", "convs" (counts), "secs" (until everything's done, None
         when a part can't be told), "dl_secs", "frac" (done of all of it)}. Downloads: what's
@@ -673,22 +680,23 @@ class DownloadsScreen(ListScreen):
         ones queued behind it about as long each."""
         J = rommlib.Job
         now = time.time() if now is None else now
-        live = [j for j in self.app.downloader.jobs if j.active or j.state == J.PAUSED]
+        board = self.app.downloader.board()
+        live = board.pending
         fin = getattr(self.app, "run_done", 0) if live else 0      # what this run already finished
         total = fin + sum(max(j.total_bytes or j.rom.get("fs_size_bytes") or 0, j.done_bytes) for j in live)
         done = fin + sum(j.done_bytes for j in live)
-        speed = self.smoothed(sum(j.speed for j in live if j.state == J.DOWNLOADING and not j.stalled(now)), now)
+        speed = self.smoothed(sum(j.speed for j in board.going if j.state == J.DOWNLOADING and not j.stalled(now)), now)
         d = self.app.downloader
         meter = getattr(self.app, "dl_rate", None) or RateMeter()
         self.app.dl_rate = meter
-        pace = meter.rate(d.jobs, not d.hold and any(j.active for j in live), now)
+        pace = meter.rate(d.jobs, not d.hold and bool(board.active), now)
         speed = pace or speed                      # the pace once it's known; the transfer speed till then
         dl = 0.0 if total <= done else (total - done) / speed if speed else None
-        if any(j.state == J.PAUSED or (j.state == J.QUEUED and getattr(j, "short_space", 0)) for j in live):
+        if board.paused or any(getattr(j, "short_space", 0) and j.state == J.QUEUED for j in board.active):
             dl = None            # one is on hold (paused, no room for it): when it all ends can't be told
         # unpacking and checking a file take time nothing here can tell: while more is downloading
         # it hides in that, but once all of it is here there's nothing left to count (#12)
-        after = dl == 0 and any(j.state in (J.EXTRACTING, J.VERIFYING) for j in live)
+        after = dl == 0 and any(j.state in (J.EXTRACTING, J.VERIFYING) for j in board.going)
         run, queue = self.running(), self.queued()
         convs = ([run] if run else []) + queue
         ctotal = sum(r["size"] for r in convs)
@@ -714,14 +722,14 @@ class DownloadsScreen(ListScreen):
                 return d.hold_why, theme.RED
             return _("Downloads are paused: {X} Actions resumes them"), theme.AMBER
         if not o["live"] and not o["convs"]:
-            failed = sum(1 for j in d.jobs if j.state == J.FAILED)
+            failed = len(d.board().failed)
             if failed:
                 return _n("%s download failed", "%s downloads failed", failed) % "{:,}".format(failed), theme.RED
             return (_("All done") if d.jobs else _("Nothing running")), theme.DIM
         if not o["live"] and self.held:
             return _("Compressing is paused"), theme.AMBER
         if o["live"]:
-            states = {j.state for j in d.jobs}
+            states = {j.state for j in d.board().going}
             fc = getattr(self, "_fc", None)          # the whole queue won't fit: said before it stalls on it
             if fc and not fc["fits"] and fc["short"] and not any(
                     getattr(j, "short_space", 0) for j in d.jobs if j.state == J.QUEUED):
@@ -836,7 +844,7 @@ class DownloadsScreen(ListScreen):
             if not jobs and self.focus == "list" and not self.chose_tab and self.converting():
                 self.focus = "panel"
             hero, ty, top = self.layout()
-            o = self.outlook(now)
+            o = self.outlook_now(now)
             if self.focus == "list":                # (first: its rows are the first tap targets)
                 self.draw_list(c, top, jobs)
             else:
@@ -852,8 +860,7 @@ class DownloadsScreen(ListScreen):
         "2 compressing", "3 picked"; a big run says how far along it is first (run_counts)."""
         d = self.app.downloader
         queued = d.active_count()                  # as the header counts them
-        P = rommlib.Job.PAUSED
-        paused = sum(1 for j in d.jobs if j.state == P)
+        paused = len(d.board().paused)
         nc = o["convs"]
         left = o.get("left", 0)
         parts = ([_n("%s in the queue", "%s in the queue", queued) % "{:,}".format(queued)] if queued else []) + \
@@ -878,7 +885,7 @@ class DownloadsScreen(ListScreen):
         now = time.time() if now is None else now
         f = self.f
         y = self.layout()[1] if y is None else y
-        jobs = list(self.app.downloader.jobs) if jobs is None else jobs     # (only its count is read)
+        jobs = self.app.downloader.jobs if jobs is None else jobs     # (only its count is read)
         on = self.focus
         live = self.converting()
         tabs = [("list", _v(self.TABS[0][1]), "{:,}".format(len(jobs)) if jobs else ""),

@@ -79,7 +79,7 @@ def search_keeps(query, keeps=None):
 def queue_sig(app):
     """What changes when a download lands or a game goes: the queue's length and what runs."""
     d = app.downloader
-    return len(d.jobs), d.active_count(), sum(1 for j in d.jobs if j.state == rommlib.Job.DONE)
+    return len(d.jobs), d.active_count(), d.board().done
 
 
 def here_first(app, page, keeps=None, picks=None):

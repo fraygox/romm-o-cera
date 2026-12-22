@@ -383,6 +383,7 @@ HISTORY_KEEP = 50                   # finished downloads Activity still lists af
 
 
 _SAVED_VER = itertools.count(1)
+_LAST_VER = [0]                     # the newest of them: any job of any queue changed since? (Downloader.board)
 _ANY = object()                     # (Downloader.enqueue's seen: a plain ask, whatever the game's downloads are)
 
 
@@ -405,11 +406,13 @@ class Job:
         if k == "message":
             object.__setattr__(self, "unpack_wait", False)
         if k in Job.SAVED:
-            object.__setattr__(self, "saved_ver", next(_SAVED_VER))
+            self.touch()
 
     def touch(self):
-        """Something SAVED was changed in place (the archive listing put in j.rom)."""
-        object.__setattr__(self, "saved_ver", next(_SAVED_VER))
+        """Something SAVED was changed (said here when it was in place: the archive listing put in j.rom)."""
+        ver = next(_SAVED_VER)
+        object.__setattr__(self, "saved_ver", ver)
+        _LAST_VER[0] = ver              # (after the change itself: a board made meanwhile is made again)
 
     def __init__(self, rom, system, group=None):
         self.rom = rom
@@ -810,6 +813,34 @@ class _Jobs(list):
                "__setitem__", "__delitem__", "__iadd__"):
         locals()[_n] = _counted(_n)
     del _n, _counted
+
+
+class Board:
+    """The queue sorted by what its jobs are doing (Downloader.board): lists in the queue's order."""
+    __slots__ = ("key", "active", "paused", "pending", "finished", "failed", "done", "going")
+
+    def __init__(self, key, jobs):
+        self.key = key
+        self.active, self.paused, self.pending, self.finished, self.failed, self.going = [], [], [], [], [], []
+        self.done = 0                       # (a count: a big run's are thousands)
+        for j in jobs:
+            st = j.state
+            if st == Job.QUEUED:
+                self.active.append(j)
+                self.pending.append(j)
+            elif st == Job.PAUSED:
+                self.paused.append(j)
+                self.pending.append(j)
+            elif st in Job.FINISHED:
+                self.finished.append(j)
+                if st == Job.FAILED:
+                    self.failed.append(j)
+                elif st == Job.DONE:
+                    self.done += 1
+            else:                           # downloading, checked or unpacked right now
+                self.active.append(j)
+                self.pending.append(j)
+                self.going.append(j)
 
 
 class Downloader:
@@ -1544,7 +1575,7 @@ class Downloader:
         self.save_queue()
 
     def pending_count(self):
-        return sum(1 for j in self.jobs if j.active or j.state == Job.PAUSED)
+        return len(self.board().pending)
 
     def moving_jobs(self):
         """Jobs whose unpacked files are being moved into place right now."""
@@ -1586,8 +1617,18 @@ class Downloader:
             idx = self._idx = (jobs, ver, by_id)
         return idx[2].get(rom_id)
 
+    def board(self):
+        """The queue as a Board, made again only after a job came, went or changed what it's doing:
+        the screens ask several times a frame, and a big queue is thousands of jobs. Read-only."""
+        jobs = self._jobs
+        key = (id(jobs), jobs.ver, _LAST_VER[0])        # (read before the jobs: a change meanwhile makes it stale)
+        got = getattr(self, "_board", None)
+        if got is None or got.key != key:
+            got = self._board = Board(key, list(jobs))
+        return got
+
     def active_count(self):
-        return sum(1 for j in self.jobs if j.active)
+        return len(self.board().active)
 
     # -- worker -------------------------------------------------------------
     def _next(self):

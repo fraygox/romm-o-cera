@@ -244,6 +244,10 @@ def test_activity_counts_the_queue_as_the_header_does(app, rb, monkeypatch):
         @staticmethod
         def active_count():
             return 2
+
+        @classmethod
+        def board(cls):
+            return rommlib.Board(None, cls.jobs)
     scr = rb.DownloadsScreen(app)
     monkeypatch.setattr(app, "downloader", Downloads)
     drawn = _drawn(rb, monkeypatch)

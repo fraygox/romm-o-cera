@@ -726,7 +726,7 @@ class HomeScreen(Screen):
             return [(cl["full"], "{:,}".format(cl["count"])) for cl in self.colls] or \
                 [(_("No collections in RomM yet"), "")]
         if key == "downloads":
-            jobs = [j for j in app.downloader.jobs if j.active]
+            jobs = app.downloader.board().active
             return [(j.name, _v(j.state)) for j in jobs] or [(_("Nothing downloading right now"), "")]
         if key == "music":
             st = rommlib.music_status()

@@ -140,7 +140,7 @@ class MyListScreen(GameBrowse, ListScreen):
     def box_sig(self):
         """What changes the tabs' answers: a download landing or a game going."""
         d = self.app.downloader
-        return len(d.jobs), d.active_count(), sum(1 for j in d.jobs if j.state == rommlib.Job.DONE)
+        return len(d.jobs), d.active_count(), d.board().done
 
     def replan(self):
         """What fits, worked out again (the queue or the space changed): exact sizes from
