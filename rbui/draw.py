@@ -129,13 +129,20 @@ def polygon(surf, color, pts, width=0):
     _points(surf, "polygon", color, pts, width, lambda s, at: pygame.draw.polygon(s, color, at, width))
 
 
+_VEIL = [None, None]        # ((width, colour), a strip of it): a dialog's veil is drawn every frame
+
+
 def veil(surf, rgba):
     """A see-through colour over the whole canvas (what's under a dialog)."""
     fit_layer()
     if isinstance(surf, pygame.Surface):
-        img = pygame.Surface(surf.get_size(), pygame.SRCALPHA)
-        img.fill(rgba)
-        surf.blit(img, (0, 0))
+        (w, h), step = surf.get_size(), 64
+        if _VEIL[0] != (w, tuple(rgba)):
+            strip = pygame.Surface((w, step), pygame.SRCALPHA)
+            strip.fill(rgba)
+            _VEIL[:] = (w, tuple(rgba)), strip
+        for y in range(0, h, step):
+            surf.blit(_VEIL[1], (0, y))
     else:
         surf.veil(rgba)
 
@@ -827,6 +834,20 @@ def as_rgba(img):
     if img.get_bitsize() in (24, 32):
         return img
     out = pygame.Surface(img.get_size(), pygame.SRCALPHA, 32)
+    out.blit(img, (0, 0))
+    return out
+
+
+def solid(img):
+    """img as it's drawn fastest, for one that's drawn every frame: four bytes a pixel and, when it's
+    opaque all over, no alpha (three to four times quicker on a canvas drawn on the CPU)."""
+    if img.get_flags() & pygame.SRCALPHA:
+        w, h = img.get_size()
+        if pygame.mask.from_surface(img, 254).count() < w * h:
+            return img                      # (see-through somewhere)
+    elif img.get_bitsize() == 32:
+        return img
+    out = pygame.Surface(img.get_size(), 0, 32)
     out.blit(img, (0, 0))
     return out
 

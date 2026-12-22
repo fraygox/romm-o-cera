@@ -7,7 +7,7 @@ they stay under SCALED_SHARE of draw.COVER_BUDGET."""
 import pygame
 from rbui import draw, theme
 from rbui.theme import mix, SR, T
-from rbui.draw import (card, circle, installed_mark, marquee, measure, rrect, scroll_text, smooth_scale, surface_bytes, text,
+from rbui.draw import (card, circle, installed_mark, marquee, measure, rrect, scroll_text, smooth_scale, solid, surface_bytes, text,
                        wrap)
 
 SCALED_SHARE = 0.5          # scaled copies may take this much of draw.COVER_BUDGET
@@ -30,7 +30,8 @@ def art_variant(app, rid, img, key, make):
     app.scaled_covers[rid] = ent
     out = ent[1].get(key)
     if out is None:
-        out = ent[1][key] = make(img)
+        out = make(img)
+        out = ent[1][key] = out if out is img else solid(out)
         _trim(app, rid)
     return out
 
