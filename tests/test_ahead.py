@@ -114,6 +114,36 @@ def test_one_the_focus_left_is_never_fetched_after_all(app, quick, monkeypatch):
     assert frames(app, "b", None, lambda: "b0" in got) and got == ["a0", "b0"]
 
 
+def test_pictures_on_screen_never_leave_memory_and_the_ones_scrolled_away_do(app, monkeypatch):
+    """A 4K wall of covers on a box with little memory takes more than their budget: dropped while they're
+    drawn, they were loaded again and again."""
+    import pygame
+    from rbui import draw
+    app.live, loads = True, []
+    monkeypatch.setattr(draw, "COVER_BUDGET", 3 * 100 * 100 * 4)
+    monkeypatch.setattr(app, "ON_SCREEN", 0.1)
+    img = pygame.Surface((100, 100), pygame.SRCALPHA)
+    path = rommlib.DATA_DIR + "/c.png"
+    pygame.image.save(img, path)
+
+    def drawn(keys):
+        got = [app.art(k, lambda k=k: loads.append(k) or path, lambda im: im) for k in keys]
+        with app.lock:
+            fns, app.events_from_threads = app.events_from_threads, []
+        for fn in fns:
+            fn()
+        return all(got)
+    assert until(lambda: drawn(range(8)))
+    n = len(loads)
+    for _ in range(30):
+        assert drawn(range(8))
+        time.sleep(0.005)
+    assert len(loads) == n == 8
+    time.sleep(0.12)
+    assert until(lambda: drawn(range(20, 22)))                  # scrolled on: back under the budget
+    assert set(app.covers) >= {20, 21} and app.cover_bytes <= draw.COVER_BUDGET
+
+
 def test_a_picture_kept_from_one_romm_is_never_shown_for_anothers(isolated, monkeypatch):
     """Two servers with the same ids and paths: each picture is kept under its server's name."""
     names = []

@@ -742,17 +742,24 @@ class App:
         if self.big_picture and (screen is None or self.big_picture[0] is screen):
             self.big_picture = None
 
+    ON_SCREEN = 0.3             # seconds since a picture was drawn that it counts as on screen (a resting screen draws every 0.125)
+
+    def on_screen(self, key):
+        """A picture of art()'s store is being drawn, or was a moment ago."""
+        return self.live and time.monotonic() - self.cover_loader.seen.get(key, -1e9) < self.ON_SCREEN
+
     def trim_covers(self, keep=None):
         """Least recently drawn covers out of memory past COVER_BUDGET (or
         COVER_ENTRIES; it can run over by the cover just loaded when every
         other one was drawn more recently); a load still on its way for one
         is ignored. They come back from the disk cache when drawn again.
-        The big picture held (hold_picture) counts in the budget."""
+        The big picture held (hold_picture) counts in the budget. What's on screen always stays, over
+        the budget if it must: dropped, it would be loaded again at once, and again."""
         big = surface_bytes(self.big_picture[2]) if self.big_picture else 0
         while self.cover_order and (self.cover_bytes + big > draw.COVER_BUDGET or len(self.cover_order) > COVER_ENTRIES):
             old = self.cover_order[0]
-            if old == keep:
-                break
+            if old == keep or self.on_screen(old):
+                break                              # (in the order drawn: so is every one after it)
             self.cover_order.pop(0)
             self.cover_bytes -= surface_bytes(self.covers.pop(old, None))
             self.cover_req.pop(old, None)

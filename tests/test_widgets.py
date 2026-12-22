@@ -677,6 +677,7 @@ def test_copies_made_with_their_covers_stay_in_the_budget(rb, app, fonts, monkey
     import pygame
     from rbui.widgets import tiles
     app.live = True
+    monkeypatch.setattr(app, "ON_SCREEN", 0)                # (each is scrolled past as the next one comes)
     monkeypatch.setattr(rb.draw, "COVER_BUDGET", 1 << 20)
     p = str(tmp_path / "c.png")
     pygame.image.save(pygame.Surface((192, 256)), p)

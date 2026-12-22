@@ -110,14 +110,14 @@ def art_variant(app, rid, img, key, make, later=False):
 
 
 def trim_copies(app, keep):
-    """The copies drawn longest ago out of memory, past their share of the covers' budget."""
+    """The copies drawn longest ago out of memory, past their share of the covers' budget; never one on screen."""
     def size(ent):
         return sum(surface_bytes(s) for s in ent[1].values() if s is not ent[0])
     total = sum(size(e) for e in app.scaled_covers.values())
     for rid in list(app.scaled_covers):
         if total <= draw.COVER_BUDGET * SCALED_SHARE:
             break
-        if rid != keep:
+        if rid != keep and not app.on_screen(rid):
             total -= size(app.scaled_covers.pop(rid))
 
 
