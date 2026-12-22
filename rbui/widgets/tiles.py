@@ -33,75 +33,86 @@ def premade(app, rid, img):
     """{key: copy} of an image that just came in, in the sizes its kind was drawn at lately: made on the
     loader's thread, so a page of covers isn't scaled between two frames."""
     now = time.monotonic()
-    return {key: solid(make(img)) for (kind, key), (make, at) in list(app.tile_sizes.items())
-            if kind == _group(rid) and now - at < SIZE_LATELY}
+    try:
+        return {key: solid(make(img)) for (kind, key), (make, at) in list(app.tile_sizes.items())
+                if kind == _group(rid) and now - at < SIZE_LATELY}
+    except (pygame.error, MemoryError):     # (no memory for them: the cover itself is fine)
+        return {}
 
 
 QUICK = 0.008               # seconds a big copy may take between two frames
+COPY_RETRY = 15             # seconds before one that couldn't be made (no memory) is tried again
 
 
-def _timed(app, make, img):
-    """make(img), noting how long this box takes over a big copy (the quickest of late counts: the others
-    waited for a busy processor)."""
+def _timed(app, make, img, kind):
+    """make(img), as it's drawn fastest, noting how long a big copy of its kind takes on this box (a
+    blurred cover is far quicker than a screenshot)."""
     t = time.perf_counter()
-    out = make(img)
-    took = time.perf_counter() - t
-    app.copy_took = took if took < app.copy_took else app.copy_took * 0.8 + took * 0.2
+    out = solid(make(img))
+    took, was = time.perf_counter() - t, app.copy_took.get(kind)
+    app.copy_took[kind] = took if was is None else was * 0.6 + took * 0.4
     return out
 
 
 def _made_later(app, rid, img, key, make, ent):
-    """Have a big copy made on the loader's threads; None till it's in."""
+    """Have a big copy made in the background, on a thread of its own (the covers' may all be waiting
+    for a server that doesn't answer)."""
     want, colours = ("copy", rid, key), (tuple(theme.BG), theme.K)
-    app.cover_loader.drawn(want)
-    if want in app.copies_due:
-        return None
-    app.copies_due.add(want)
+    app.painter.drawn(want)
+    if want in app.copies_due or time.monotonic() < app.copies_failed.get(want, 0):
+        return
 
     def over():
         app.copies_due.discard(want)
 
     def done(out):
         over()
+        app.copies_failed.pop(want, None)
         if app.scaled_covers.get(rid) is ent and colours == (tuple(theme.BG), theme.K):
             ent[1][key] = out               # (else its cover went, or the theme changed: asked for again when drawn)
-            _trim(app, rid)
+            trim_copies(app, rid)
 
     def failed():
         over()
-        ent[1][key] = False                 # (never asked for again and again)
-    app.cover_loader.want(want, lambda: _timed(app, make, img), done, failed, over, lambda: want in app.copies_due)
-    return None
+        if len(app.copies_failed) > 200:
+            app.copies_failed.clear()
+        app.copies_failed[want] = time.monotonic() + COPY_RETRY
+    app.copies_due.add(want)
+    app.painter.want(want, lambda: _timed(app, make, img, key[0]), done, failed, over, lambda: want in app.copies_due)
 
 
 def art_variant(app, rid, img, key, make, later=False):
     """cover_variant for any image of app.art's store (img: what it returned for rid, None while
     it loads): the copies stay under rid, so they leave memory with it. later: one as large as a
-    hero takes tens of milliseconds on a small box, so it's made in the background there, None till
-    then; where one takes less than QUICK it's drawn at once."""
+    hero takes tens of milliseconds on a small box, so there it's made in the background; till it's in,
+    the game's picture shown before it (its last screenshot), or None. One its kind takes less than
+    QUICK for is made at once."""
     if not img:
         return None
     ent = app.scaled_covers.pop(rid, None)        # re-inserted last: the most recently drawn
     if not ent or ent[0] is not img:
         ent = [img, {}]
     app.scaled_covers[rid] = ent
-    out = ent[1].get(key)
-    if out is False:
-        return None
+    out, game = ent[1].get(key), rid[1] if _group(rid) == "shot" else rid
     if not later:
         app.tile_sizes[(_group(rid), key)] = make, time.monotonic()
     if out is None:
-        if later and app.live and app.copy_took > QUICK:
-            return _made_later(app, rid, img, key, make, ent)
-        out = _timed(app, make, img) if later else make(img)
-        out = ent[1][key] = out if out is img else solid(out)
-        _trim(app, rid)
+        if later and app.live and app.copy_took.get(key[0], 1.0) > QUICK:
+            _made_later(app, rid, img, key, make, ent)
+            was = app.art_shown
+            return was[2] if was and was[:2] == (game, key) else None
+        out = _timed(app, make, img, key[0]) if later else make(img)
+        out = ent[1][key] = out if later or out is img else solid(out)
+        trim_copies(app, rid)
+    if later:
+        app.art_shown = (game, key, out)
     return out
 
 
-def _trim(app, keep):
+def trim_copies(app, keep):
+    """The copies drawn longest ago out of memory, past their share of the covers' budget."""
     def size(ent):
-        return sum(surface_bytes(s) for s in ent[1].values() if s and s is not ent[0])
+        return sum(surface_bytes(s) for s in ent[1].values() if s is not ent[0])
     total = sum(size(e) for e in app.scaled_covers.values())
     for rid in list(app.scaled_covers):
         if total <= draw.COVER_BUDGET * SCALED_SHARE:
@@ -125,7 +136,9 @@ def crop_to(img, size, upper=False):
 
 
 def fit_in(img, size):
-    """img scaled to fit inside size (physical px), never cropped; itself when it already does."""
+    """img scaled to fit inside size (physical px), never cropped; itself when it already does. (pygame
+    refuses to blit a Surface another thread is scaling: an image drawn by itself like that is never one
+    that also has a copy made `later`.)"""
     iw, ih = img.get_size()
     f = min(size[0] / iw, size[1] / ih)
     out = (max(1, int(iw * f)), max(1, int(ih * f)))

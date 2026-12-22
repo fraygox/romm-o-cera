@@ -596,7 +596,8 @@ def test_a_big_copy_is_made_on_the_loader_and_only_kept_for_the_theme_it_was_mad
     settle()
     assert ask().get_size() == (40, 20) and len(made) == 1                     # asked for once, however often drawn
     app.scaled_covers.clear()
-    app.copy_took = 1.0
+    app.copy_took.clear()
+    app.art_shown = None
     assert ask() is None
     monkeypatch.setattr(rb.theme, "BG", (1, 2, 3))
     settle()
@@ -605,8 +606,8 @@ def test_a_big_copy_is_made_on_the_loader_and_only_kept_for_the_theme_it_was_mad
     assert ask() is not None
     app.live = True
     app.scaled_covers.clear()
-    app.copy_took = 0.001                                                      # a quick box: at once
-    assert ask() is not None and app.copy_took < tiles.QUICK
+    app.copy_took["hero"] = 0.001                                              # a quick box: at once
+    assert ask() is not None and app.copy_took["hero"] < tiles.QUICK
 
 
 def test_a_cover_comes_in_with_the_sizes_its_kind_is_drawn_at(rb, app, fonts):
@@ -618,3 +619,74 @@ def test_a_cover_comes_in_with_the_sizes_its_kind_is_drawn_at(rb, app, fonts):
     got = tiles.premade(app, 2, img)
     assert list(got) == [("crop", (90, 120))] and got[("crop", (90, 120))].get_size() == (90, 120)
     assert list(tiles.premade(app, ("shot", 2, 0), img)) == [("crop", (50, 50))]
+
+
+def _settled(app, ok):
+    import time
+    end = time.monotonic() + 5
+    while not ok() and time.monotonic() < end:
+        while app.events_from_threads:
+            app.events_from_threads.pop(0)()
+        time.sleep(0.005)
+    return ok()
+
+
+def test_a_slow_kind_of_copy_never_goes_by_a_quick_one(rb, app, fonts):
+    """A blurred cover made in a moment says nothing of a screenshot's art; and the last picture stays up
+    while the same game's next is made."""
+    import pygame
+    from rbui.widgets import tiles
+    app.live, a, b = True, pygame.Surface((64, 36)), pygame.Surface((64, 36))
+    app.copy_took.update({"soft": 0.001, "page": 0.1})
+    copies = {id(a): pygame.Surface((9, 9)), id(b): pygame.Surface((8, 8), pygame.SRCALPHA)}
+
+    def ask(game, i, img, kind="page"):
+        return tiles.art_variant(app, ("shot", game, i), img, (kind, 1), lambda im: copies[id(im)].copy(), later=True)
+    assert ask(1, 0, a, "soft") is not None and ask(1, 0, a) is None
+    assert _settled(app, lambda: ask(1, 0, a) is not None)
+    first = ask(1, 0, a)
+    assert ask(1, 1, b) is first and _settled(app, lambda: ask(1, 1, b) is not first)
+    assert ask(2, 0, pygame.Surface((64, 36))) is None                         # another game's is never shown for it
+    copies[id(b)].fill((1, 2, 3, 255))
+    app.scaled_covers.clear()
+    app.art_shown = None
+    assert _settled(app, lambda: (ask(1, 1, b) or a).get_size() == (8, 8))
+    assert not ask(1, 1, b).get_flags() & pygame.SRCALPHA                      # as quick to draw as one made at once
+
+
+def test_a_copy_that_couldnt_be_made_is_tried_again(rb, app, fonts, monkeypatch):
+    import pygame
+    from rbui.widgets import tiles
+    app.live, img, tries = True, pygame.Surface((64, 36)), []
+
+    def make(im):
+        tries.append(1)
+        if len(tries) == 1:
+            raise pygame.error("Out of memory")
+        return pygame.Surface((9, 9))
+
+    def ask():
+        return tiles.art_variant(app, 3, img, ("hero", 1), make, later=True)
+    assert ask() is None and _settled(app, lambda: bool(app.copies_failed))
+    assert ask() is None and not app.copies_due
+    monkeypatch.setattr(app, "copies_failed", {k: 0 for k in app.copies_failed})
+    assert _settled(app, lambda: ask() is not None)
+
+
+def test_copies_made_with_their_covers_stay_in_the_budget(rb, app, fonts, monkeypatch, tmp_path):
+    import pygame
+    from rbui.widgets import tiles
+    app.live = True
+    monkeypatch.setattr(rb.draw, "COVER_BUDGET", 1 << 20)
+    p = str(tmp_path / "c.png")
+    pygame.image.save(pygame.Surface((192, 256)), p)
+    tiles.art_variant(app, "seen", pygame.Surface((192, 256)), ("crop", (150, 200)), lambda im: tiles.crop_to(im, (150, 200)))
+    fit = lambda im: im  # noqa: E731
+    for rid in range(12):
+        app.art(rid, lambda: p, fit)
+        assert _settled(app, lambda rid=rid: app.covers.get(rid) not in (None, "loading"))
+    kept = sum(rb.surface_bytes(s) for e in app.scaled_covers.values() for s in e[1].values())
+    assert 0 < kept <= (1 << 20) * tiles.SCALED_SHARE + 150 * 200 * 4
+    monkeypatch.setattr(tiles, "solid", lambda im: (_ for _ in ()).throw(pygame.error("Out of memory")))
+    app.art("late", lambda: p, fit)
+    assert _settled(app, lambda: app.covers.get("late") not in (None, "loading")) and (tmp_path / "c.png").exists()

@@ -27,7 +27,7 @@ from rbui.screens.whatsnew import notes_at_start, WhatsNewScreen
 from rbui.screens.welcome import WelcomeScreen, welcome_due, welcome_on_rejected
 from rbui.modals import ActionMenu, BulkDownload, Confirm
 from rbui.widgets.gamegrid import short_platform
-from rbui.widgets.tiles import premade
+from rbui.widgets.tiles import premade, trim_copies
 from rbui.startup import gpu_works, open_display, read_marker, write_marker
 
 
@@ -44,8 +44,9 @@ class CoverLoader:
     WORKERS, STALE = 12, 1.5
     instances = []              # every loader made (tests settle them between tests)
 
-    def __init__(self, app):
+    def __init__(self, app, workers=None):
         CoverLoader.instances.append(self)
+        self.workers = workers      # (None: WORKERS)
         self.app = app
         self.cv = threading.Condition()
         self.todo = []              # (rid, load, done, failed, dropped), newest last
@@ -57,7 +58,7 @@ class CoverLoader:
         cover was evicted or the covers reset): it's then skipped silently."""
         with self.cv:
             self.todo.append((rid, load, done, failed, dropped, wanted))
-            if self.threads < min(self.WORKERS, self.busy + len(self.todo)):
+            if self.threads < min(self.WORKERS if self.workers is None else self.workers, self.busy + len(self.todo)):
                 self.threads += 1
                 threading.Thread(target=self._work, daemon=True).start()
             self.cv.notify()
@@ -169,7 +170,9 @@ class App:
         self.use_screen(screen)
         self.scaled_covers = {}      # (rbui/widgets/tiles.py, with the two below)
         self.copies_due = set()      # big copies of covers being made in the background
-        self.copy_took = 1.0         # seconds a big copy took lately (till one was made: too long for a frame)
+        self.copies_failed = {}      # ones that couldn't be -> when they're tried again
+        self.copy_took = {}          # kind of big copy -> seconds one took lately
+        self.art_shown = None        # (game, copy's key, Surface): the big copy last drawn, up till the game's next is in
         self.tile_sizes = {}         # (kind, copy's key) -> (how it's made, when it was last drawn)
         self.details, self.detail_busy = {}, False     # RomM's full record per rom id (files, archive members)
         self.cfg = rommlib.load_config()
@@ -244,6 +247,7 @@ class App:
         self.also = {}               # rom_id -> (its detail record or None, its other versions' names): versions.also
         self.cover_retry = {}        # rom_id -> (monotonic time to ask again, failures): RomM was busy
         self.cover_loader = CoverLoader(self)
+        self.painter = CoverLoader(self, workers=1)      # makes the big copies (tiles.art_variant)
         self.frame = None            # while a frame is drawn: what it has worked out already (once, look)
         self.live = False            # the main loop runs for a player: what's drawn from the disk is remembered (look)
         self.looker = Looker()
@@ -624,6 +628,7 @@ class App:
                 self.covers[rid] = img
                 if sizes and img is not None:
                     self.scaled_covers[rid] = [img, sizes]
+                    trim_copies(self, rid)
                 self.cover_bytes += surface_bytes(img)
                 self.cover_retry.pop(rid, None)
                 self.trim_covers(keep=rid)
@@ -683,6 +688,7 @@ class App:
         self.cover_req.clear()
         self.cover_retry.clear()
         self.scaled_covers.clear()
+        self.art_shown = None
 
     def log_pads(self):
         """What controllers are connected and how they're read, for a report about buttons."""

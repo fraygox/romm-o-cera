@@ -754,8 +754,8 @@ class HomeScreen(Screen):
 
     def box_count(self):
         """(installed.json's records, the games On this box lists for them): each one's files are
-        looked for, so on a big box in the background (App.look), and again only once the records or
-        what's known to be on the box changed."""
+        looked for, so on a big box in the background (App.look), and again once the records or what's
+        known to be on the box changed, else once a minute."""
         app, lib = self.app, self.app.library
 
         def ask():
@@ -764,7 +764,7 @@ class HomeScreen(Screen):
                 return len(snap), box_game_count(snap)
             except Exception:                      # noqa: BLE001 — a glance, never an error
                 return 0, 0
-        return app.look("box count", ask, (id(lib), lib.changes, app.records_stamp(), app.onbox.version), keep=600)
+        return app.look("box count", ask, (id(lib), lib.changes, app.records_stamp(), app.onbox.version), keep=60)
 
     def count_box(self):
         """How many games this app put on the box (On this box's count) and which of RomM's are
