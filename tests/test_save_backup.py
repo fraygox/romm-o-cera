@@ -201,6 +201,41 @@ def test_one_save_romm_fails_on_doesnt_hold_up_the_others(b, monkeypatch):
     assert len(tried) == 3
 
 
+def test_switched_off_while_it_sends_the_rest_stay(b, monkeypatch):
+    other = os.path.join(rommlib.ROMS_ROOT, "gba", "Lorem.gba")
+    open(other, "wb").write(b"x")
+    b.lib.update(lambda inst: inst.__setitem__("1", {"system": "gba", "fs_name": "Lorem.gba", "paths": [other], "files": [other]}))
+    b.look()
+    b.play(ONE)
+    b.play(TWO, os.path.join(rommlib.SAVES_ROOT, "gba", "Lorem.srm"))
+    real, tried = b.api.rom, []
+    monkeypatch.setattr(b.api, "rom", lambda rid: {"fs_name": "Lorem.gba"} if rid == 1 else real(rid))
+
+    def send(rid, *a):
+        tried.append(rid)
+        rommlib.save_config(dict(rommlib.load_config(), backup_saves=False))
+    monkeypatch.setattr(b.api, "save_send", send)
+    assert b.look() == ("off", 1) and len(tried) == 1
+
+
+@pytest.mark.parametrize("first", ["backup_now", "shots_now"])
+def test_pairing_again_is_asked_once_for_saves_and_screenshots(b, rb, monkeypatch, first):
+    import pygame
+    pygame.init()
+    rommlib.save_config(dict(rommlib.load_config(), url=b.url, token="ro"), force=True)
+    app = rb.App(None, headless=True)
+    app.headless, said = False, []
+    monkeypatch.setattr(app, "bg", lambda fn, done=None, err=None: done(fn()))
+    monkeypatch.setattr(app, "toast", lambda m, c=None, **k: said.append(m))
+    monkeypatch.setattr(rommlib, "backup_round", lambda *a, **k: ("unscoped", 0))
+    monkeypatch.setattr(rommlib, "shots_round", lambda *a, **k: ("unscoped", 0))
+    monkeypatch.setattr(rommlib, "backup_tell", lambda token: True)
+    monkeypatch.setattr(rommlib, "shots_tell", lambda token: True)
+    for look in (first, "shots_now" if first == "backup_now" else "backup_now"):
+        getattr(app, look)()
+    assert len(said) == 1 and "pair again" in said[0] and app.backup_unscoped and app.shots_unscoped
+
+
 def test_a_full_disk_sends_nothing(b, monkeypatch):
     b.look()
     b.play(ONE)

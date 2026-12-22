@@ -6,7 +6,7 @@ import unicodedata
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import theme
-from rbui.draw import _wide, measure, rom_name, rom_title
+from rbui.draw import _wide, measure, rom_title
 from rbui.screens.base import letter_of, ListScreen
 from rbui.screens.gamebrowse import BOX_FILTERS, GameBrowse
 from rbui.screens.compare import compare_entry

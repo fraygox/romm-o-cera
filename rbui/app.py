@@ -207,6 +207,7 @@ class App:
         self.listener = None          # (conn_gen, rommlib.Push): the listener for games sent from RomM, when that's on
         self.play_busy = False        # a look at what was played here (play_sync_now) is under way
         self.backup_unscoped = False  # RomM doesn't let this token write saves (Back up my saves to RomM)
+        self.scope_said = None        # the conn_gen a token that may not send saves or screenshots was last told of in
         self.shots_unscoped = False   # RomM doesn't let this token send screenshots (Send my screenshots to RomM)
         self.play_unscoped = False    # RomM doesn't let this token write game data: Settings says to pair again
         self.recs = None              # Recommended for you: [(rom, why, seed name)], [] when RomM has none (Home asks once)
@@ -1085,7 +1086,8 @@ class App:
                 return
             if what not in ("playing", "busy"):
                 self.backup_unscoped = what == "unscoped"
-            if tell or (everything and what == "unscoped"):
+            if (tell and self.scope_said != gen) or (everything and what == "unscoped"):
+                self.scope_said = gen
                 self.toast(_("RomM doesn't let this box back up saves yet: pair again in Settings"), theme.AMBER)
             elif left:
                 self.toast(_n("{n:,} save wasn't taken: RomM doesn't have its game any more, or refused it",
@@ -1121,7 +1123,8 @@ class App:
                 return
             if what not in ("playing", "busy"):
                 self.shots_unscoped = what == "unscoped"
-            if tell and not self.backup_unscoped:
+            if tell and not self.backup_unscoped and self.scope_said != gen:
+                self.scope_said = gen
                 self.toast(_("RomM doesn't let this box send screenshots yet: pair again in Settings"), theme.AMBER)
         self.bg(look, done, lambda e: rommlib.log("screenshots: %s" % e))
 

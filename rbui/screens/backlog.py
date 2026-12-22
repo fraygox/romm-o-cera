@@ -158,6 +158,8 @@ class MyListScreen(GameBrowse, ListScreen):
         def done(fit):
             if gen == self.gen and sig == self.plan_sig and fit is not None:
                 self.plan = backlog_plan(app, roms, fit)
+                if isinstance(app.modal, ActionMenu) and app.modal.refresh == self.menu_entries:
+                    app.modal.reload()              # (its row was waiting for this)
 
         def err(e):
             if gen == self.gen:
@@ -187,6 +189,7 @@ class MyListScreen(GameBrowse, ListScreen):
 
     def reorder(self):
         self.sel = self.scroll = 0
+        self.plan = self.plan_sig = None        # downloading all of it goes in the order shown: worked out again
         self.__dict__.pop("_view", None)
 
     def rail_starts(self):

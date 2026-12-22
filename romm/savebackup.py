@@ -282,6 +282,8 @@ def _backup_look(api, library, key, everything, now):
             slots = _slots_there(api)
             if not slots:
                 return end("down" if slots is None else "old")
+        if not _config.config_value(_config.load_config(), "backup_saves"):
+            return end("off")            # switched off meanwhile
         try:
             backup_state_save(state)     # a disk too full to note what was sent would have it sent again and again
         except OSError as e:
