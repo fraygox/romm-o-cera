@@ -570,3 +570,46 @@ def test_every_modal_owns_the_hint_bar(rb, app, monkeypatch):
     assert shown() == [("A", "Choose"), ("B", "Back")]
     app.modal = rb.Confirm(app, "Delete?", "Gone.", "Delete", lambda: None, danger=True)
     assert shown()[0] == ("A", "Keep")
+
+
+def test_a_big_copy_is_made_on_the_loader_and_only_kept_for_the_theme_it_was_made_in(rb, app, fonts, monkeypatch):
+    import time
+    import pygame
+    from rbui.widgets import tiles
+    app.live, img = True, pygame.Surface((192, 256))
+    made = []
+
+    def make(im):
+        made.append(im)
+        return pygame.Surface((40, 20))
+
+    def ask():
+        return tiles.art_variant(app, 7, img, ("hero", 1), make, later=True)
+
+    def settle():
+        end = time.monotonic() + 5
+        while not app.events_from_threads and time.monotonic() < end:
+            time.sleep(0.005)
+        while app.events_from_threads:
+            app.events_from_threads.pop(0)()
+    assert ask() is None and ask() is None
+    settle()
+    assert ask().get_size() == (40, 20) and len(made) == 1                     # asked for once, however often drawn
+    app.scaled_covers.clear()
+    assert ask() is None
+    monkeypatch.setattr(rb.theme, "BG", (1, 2, 3))
+    settle()
+    assert not app.scaled_covers[7][1] and not app.copies_due                  # its colours are another theme's
+    app.live = False
+    assert ask() is not None
+
+
+def test_a_cover_comes_in_with_the_sizes_its_kind_is_drawn_at(rb, app, fonts):
+    import pygame
+    from rbui.widgets import tiles
+    img = pygame.Surface((192, 256))
+    tiles.art_variant(app, 1, img, ("crop", (90, 120)), lambda im: tiles.crop_to(im, (90, 120)))
+    tiles.art_variant(app, ("shot", 1, 0), img, ("crop", (50, 50)), lambda im: tiles.crop_to(im, (50, 50)))
+    got = tiles.premade(app, 2, img)
+    assert list(got) == [("crop", (90, 120))] and got[("crop", (90, 120))].get_size() == (90, 120)
+    assert list(tiles.premade(app, ("shot", 2, 0), img)) == [("crop", (50, 50))]

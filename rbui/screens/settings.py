@@ -828,6 +828,8 @@ class SettingsScreen(Screen):
 
         def err(e):
             app.updating = False
+            if app.live:
+                app.downloader.save_aside()         # (fold_log ended it)
             msg = str(e) if isinstance(e, (rommlib.UpdateError, rommlib.RommError)) else \
                 _("Update failed (%s)") % e.__class__.__name__
             app.toast(_("%s; downloads are paused (Activity, {X} Actions resumes)") % msg if closing else msg, theme.RED)

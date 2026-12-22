@@ -1188,6 +1188,7 @@ class Library:
         self.installed = {}
         self._stems = {}         # system -> (its folder's signature, recheck at or None, its games' names and stems,
                                  # {every name in it: is it a folder}, [by_title's answer, once asked for])
+        self._rescans = {}       # system -> how often its folder was said to have changed (rescan)
         self._sig = None         # installed.json's signature when last read
         self._bad = None         # ... when last found unreadable: not read again until it changes
         self._bak_sig = False    # installed.json.bak's when read in installed.json's place (False: never)
@@ -1420,7 +1421,7 @@ class Library:
         ent = self._stems.get(system)
         if ent and ent[0] == sig and (ent[1] is None or now < ent[1]):
             return ent
-        stems, names, titles = set(), {}, []
+        stems, names, titles, whole, asked = set(), {}, [], True, self._rescans.get(system, 0)
         try:
             with os.scandir(d) as it:
                 for e in it:
@@ -1430,7 +1431,7 @@ class Library:
                         stems.add(_core.name_key(_core.stem_of(n)))
                         stems.add(_core.name_key(n))
         except OSError:
-            pass
+            whole = st is None                   # (no such folder; else a card or a share that failed halfway)
         # changed within the last moment: another change in the same timestamp tick
         # wouldn't show in the signature, so list it once more after it settles. A
         # folder dated in the future (a box with no clock battery, before NTP) isn't
@@ -1438,7 +1439,10 @@ class Library:
         recheck = None
         if st is not None and 0 <= now - st.st_mtime < self.STEMS_SETTLE:
             recheck = now + self.STEMS_SETTLE
-        ent = self._stems[system] = (sig, recheck, stems, names, titles)
+        ent = (sig, recheck, stems, names, titles)
+        if not whole or self._rescans.get(system, 0) != asked:      # (or it changed while it was listed: rescan)
+            ent = (None, 0.0) + ent[2:]          # good for now, and listed again at the next look
+        self._stems[system] = ent
         return ent
 
     def owned(self, near=None):
@@ -1629,11 +1633,11 @@ class Library:
         counts, which don't wait for a record that's being written (glimpse)."""
         installed = self.snapshot() if wait else self.glimpse()
         listing, folder = self._listing(system), os.path.join(_core.ROMS_ROOT, system)
-        stems, names = listing[2], listing[3]          # (all that's in it, just listed: no look at each game's file)
+        stems, names = listing[2], listing[3]          # (all that's in it, just listed: no look at each game's file but the missing)
 
         def there(p):
             d, n = os.path.split(p)
-            return n in names if d == folder and n else os.path.exists(p)
+            return (d == folder and n in names) or os.path.exists(p)
 
         def here(rom):
             rec = installed.get(str(rom["id"]))
@@ -1829,6 +1833,7 @@ class Library:
 
     def rescan(self, system):
         """roms/<system> changed: its next look lists it again (what was known is drawn till then)."""
+        self._rescans[system] = self._rescans.get(system, 0) + 1
         ent = self._stems.get(system)
         if ent is not None:
             self._stems[system] = (None, 0.0) + ent[2:]

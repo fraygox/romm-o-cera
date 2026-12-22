@@ -163,6 +163,20 @@ def test_a_queue_that_couldnt_be_saved_aside_isnt_said_to_be(isolated, monkeypat
     d.close()
 
 
+def test_the_thread_that_saves_the_queue_outlives_a_save_that_fails(isolated, monkeypatch):
+    api = rommlib.Api("http://127.0.0.1:1", "t")
+    d = rommlib.Downloader(api, rommlib.Library(), dict(rommlib.DEFAULT_CONFIG))
+    d.hold = True
+    d.save_aside()
+    with monkeypatch.context() as m:
+        m.setattr(d, "_save_queue", lambda: 1 / 0)
+        d.enqueue({"id": 1, "name": "a", "fs_name": "a.zip"}, "nes")
+        assert until(lambda: d.unsaved)
+    d.enqueue({"id": 2, "name": "b", "fs_name": "b.zip"}, "nes")
+    assert until(lambda: len(rommlib.Downloader.saved_queue()) == 2)
+    d.close()
+
+
 def test_the_board_follows_every_change_and_is_made_only_then(isolated):
     api, J = rommlib.Api("http://127.0.0.1:1", "t"), rommlib.Job
     d = rommlib.Downloader(api, rommlib.Library(), dict(rommlib.DEFAULT_CONFIG))
@@ -250,7 +264,89 @@ def test_a_setting_that_couldnt_be_saved_aside_is_said(app, monkeypatch):
     assert "the disk is full" in said[0]
 
 
+def test_a_setting_is_saved_when_no_thread_can_write_it(isolated, monkeypatch):
+    config = rommlib._OWNER["save_config"]
+    cfg, said = dict(rommlib.load_config(), sounds="quiet"), []
+
+    def none(self):
+        raise RuntimeError("can't start new thread")
+    with monkeypatch.context() as m:
+        m.setattr(config.threading.Thread, "start", none)
+        rommlib.save_config_aside(cfg, said.append)
+    assert json.load(open(rommlib.CONFIG_PATH))["sounds"] == "quiet" and not said
+    with monkeypatch.context() as m:                              # a write that fails in any way ends, and is said
+        m.setattr(config, "_write_config", lambda *a, **k: 1 / 0)
+        rommlib.save_config_aside(cfg, said.append)
+        rommlib.config_settle()
+        assert until(lambda: said and not config._aside["busy"])
+    rommlib.save_config_aside(dict(cfg, sounds="off"), said.append)
+    rommlib.config_settle()
+    assert json.load(open(rommlib.CONFIG_PATH))["sounds"] == "off" and len(said) == 1
+
+
+def test_a_setting_changed_just_before_a_crash_is_kept(isolated):
+    import subprocess
+    import sys
+    code = """if 1:
+        import os, time, rommlib
+        real = os.fsync
+        os.fsync = lambda fd: time.sleep(0.3) or real(fd)
+        rommlib.save_config_aside(dict(rommlib.load_config(), sounds="quiet"), print)
+        raise SystemError("a crash")"""
+    env = dict(os.environ, ROMM_BROWSER_DATA=rommlib.DATA_DIR, ROMM_BROWSER_ROMS=rommlib.ROMS_ROOT)
+    p = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=60)
+    assert "a crash" in p.stderr and json.load(open(rommlib.CONFIG_PATH))["sounds"] == "quiet"
+
+
 # ---- many games at once
+
+def test_a_folder_read_only_halfway_hides_no_game_and_is_read_again(isolated, monkeypatch):
+    library = rommlib._OWNER["Library"]
+    lib, folder = rommlib.Library(), os.path.join(rommlib.ROMS_ROOT, "nes")
+    os.makedirs(folder)
+    roms = [{"id": i, "fs_name": "RomM %d.zip" % i, "fs_name_no_ext": "RomM %d" % i} for i in range(6)]
+    for r in roms:
+        p = os.path.join(folder, "Here %d.nes" % r["id"])
+        open(p, "w").close()
+        lib.mark(r, "nes", [p])
+    old = time.time() - 3600
+    os.utime(folder, (old, old))
+    real, broken = os.scandir, [True]
+
+    class Halfway:
+        def __init__(self, d):
+            self.it = real(d)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            self.it.close()
+
+        def __iter__(self):
+            for n, e in enumerate(self.it):
+                if n == 2 and broken[0]:
+                    raise OSError(5, "Input/output error")
+                yield e
+    monkeypatch.setattr(library.os, "scandir", Halfway)
+    lib = rommlib.Library()
+    assert all(map(lib.here_test("nes"), roms))                   # what the listing lacks is looked for itself
+    broken[0] = False
+    assert len(lib._listing("nes")[3]) == 6                       # and the folder isn't taken as read
+
+
+def test_a_folder_that_changes_while_its_listed_is_listed_again(isolated, monkeypatch):
+    library, folder = rommlib._OWNER["Library"], os.path.join(rommlib.ROMS_ROOT, "nes")
+    os.makedirs(folder)
+    old = time.time() - 3600
+    os.utime(folder, (old, old))
+    lib, real = rommlib.Library(), os.scandir
+    monkeypatch.setattr(library.os, "scandir", lambda d: lib.rescan("nes") or real(d))
+    assert lib._listing("nes")[:2] == (None, 0.0)
+    monkeypatch.setattr(library.os, "scandir", real)
+    assert lib._listing("nes")[1] is None
+
+
 
 def test_many_games_are_looked_for_in_one_listing_as_each_would_be(isolated, monkeypatch):
     lib, folder = rommlib.Library(), os.path.join(rommlib.ROMS_ROOT, "psx")
@@ -311,3 +407,9 @@ def test_the_collector_and_the_threads_are_set_once_the_app_is_up():
         sys.setswitchinterval(was[0])
         gc.set_threshold(*was[1])
         gc.unfreeze()
+
+
+def test_a_page_read_a_record_at_a_time_holds_each_key_once():
+    api = rommlib._OWNER["Api"]
+    a, b = api._by_record(json.dumps([{"id": 1, "deep": {"lorem": 1}}, {"id": 2, "deep": {"lorem": 2}}]))
+    assert all(x is y for x, y in zip([*a, *a["deep"]], [*b, *b["deep"]]))

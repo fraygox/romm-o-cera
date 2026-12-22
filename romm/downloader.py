@@ -1313,8 +1313,9 @@ class Downloader:
     def save_queue(self):
         if not self.persist or getattr(self, "_deferred", 0):
             return
-        if self._aside is not None and threading.current_thread() is threading.main_thread():
-            self._aside.set()         # (save_aside)
+        ev = self._aside
+        if ev is not None and threading.current_thread() is threading.main_thread():
+            ev.set()                  # (save_aside)
             return
         self._save_now()
 
@@ -1346,7 +1347,11 @@ class Downloader:
                 if getattr(ev, "stopped", False):
                     return
                 ev.clear()                    # (before the save: what's changed during it is saved again)
-                self._save_now()
+                try:
+                    self._save_now()
+                except Exception as e:        # noqa: BLE001 — this thread goes on: the next save may go through
+                    self.unsaved = True
+                    _core.log("queue save failed: %r" % e)
 
     def _save_now(self):
         try:

@@ -4,6 +4,8 @@ placeholder), a horizontal shelf of tiles, and 2x2 mosaics for collections.
 Scaled copies live in app.scaled_covers ({rom id: [the cover, {variant: Surface}]}), so a
 cover leaving memory (App.trim_covers / forget_covers) takes its copies with it; together
 they stay under SCALED_SHARE of draw.COVER_BUDGET."""
+import time
+
 import pygame
 from rbui import draw, theme
 from rbui.theme import mix, SR, T
@@ -19,9 +21,50 @@ def cover_variant(app, rom, key, make):
     return art_variant(app, rom["id"], app.cover(rom), key, make)
 
 
-def art_variant(app, rid, img, key, make):
+SIZE_LATELY = 2.0           # seconds a tile's size counts as on screen (premade)
+
+
+def _group(rid):
+    """What kind of image a key of app.art's store is: "rom" (a cover), "shot", "coll"..."""
+    return rid[0] if isinstance(rid, tuple) else "rom"
+
+
+def premade(app, rid, img):
+    """{key: copy} of an image that just came in, in the sizes its kind was drawn at lately: made on the
+    loader's thread, so a page of covers isn't scaled between two frames."""
+    now = time.monotonic()
+    return {key: solid(make(img)) for (kind, key), (make, at) in list(app.tile_sizes.items())
+            if kind == _group(rid) and now - at < SIZE_LATELY}
+
+
+def _made_later(app, rid, img, key, make, ent):
+    """Have a big copy made on the loader's threads; None till it's in."""
+    want, colours = ("copy", rid, key), (tuple(theme.BG), theme.K)
+    app.cover_loader.drawn(want)
+    if want in app.copies_due:
+        return None
+    app.copies_due.add(want)
+
+    def over():
+        app.copies_due.discard(want)
+
+    def done(out):
+        over()
+        if app.scaled_covers.get(rid) is ent and colours == (tuple(theme.BG), theme.K):
+            ent[1][key] = out               # (else its cover went, or the theme changed: asked for again when drawn)
+            _trim(app, rid)
+
+    def failed():
+        over()
+        ent[1][key] = False                 # (never asked for again and again)
+    app.cover_loader.want(want, lambda: make(img), done, failed, over, lambda: want in app.copies_due)
+    return None
+
+
+def art_variant(app, rid, img, key, make, later=False):
     """cover_variant for any image of app.art's store (img: what it returned for rid, None while
-    it loads): the copies stay under rid, so they leave memory with it."""
+    it loads): the copies stay under rid, so they leave memory with it. later: one as large as a
+    hero takes tens of milliseconds on a small box, so it's made in the background, None till then."""
     if not img:
         return None
     ent = app.scaled_covers.pop(rid, None)        # re-inserted last: the most recently drawn
@@ -29,7 +72,13 @@ def art_variant(app, rid, img, key, make):
         ent = [img, {}]
     app.scaled_covers[rid] = ent
     out = ent[1].get(key)
+    if out is False:
+        return None
+    if not later:
+        app.tile_sizes[(_group(rid), key)] = make, time.monotonic()
     if out is None:
+        if later and app.live:
+            return _made_later(app, rid, img, key, make, ent)
         out = make(img)
         out = ent[1][key] = out if out is img else solid(out)
         _trim(app, rid)
@@ -38,7 +87,7 @@ def art_variant(app, rid, img, key, make):
 
 def _trim(app, keep):
     def size(ent):
-        return sum(surface_bytes(s) for s in ent[1].values() if s is not ent[0])
+        return sum(surface_bytes(s) for s in ent[1].values() if s and s is not ent[0])
     total = sum(size(e) for e in app.scaled_covers.values())
     for rid in list(app.scaled_covers):
         if total <= draw.COVER_BUDGET * SCALED_SHARE:

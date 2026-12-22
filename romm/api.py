@@ -38,13 +38,21 @@ def parsed(r):
         return r.json()
 
 
+def _shared_names(o, names):
+    """o with its keys the very strings in names: the parser shares them within one call only, and a page's
+    records, each read by its own, would hold every key once a record (three times the memory)."""
+    return {names.setdefault(k, k): _shared_names(v, names) if type(v) is dict else v for k, v in o.items()}
+
+
 def _by_record(s):
     """json.loads(s) for a list, or an object of which some values are lists, each of their items on its own."""
+    names = {}
+
     def listed(i):
         out, i = [], _JSON_WS(s, i + 1).end()
         while s[i] != "]":
             v, i = _DECODER.raw_decode(s, i)
-            out.append(v)
+            out.append(_shared_names(v, names) if type(v) is dict else v)
             i = _JSON_WS(s, i).end()
             if s[i] == ",":
                 i = _JSON_WS(s, i + 1).end()

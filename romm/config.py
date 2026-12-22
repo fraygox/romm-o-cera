@@ -1,4 +1,5 @@
 """config.json: the Settings table, defaults, load/save, and the helpers built on it."""
+import atexit
 import copy
 import json
 import os
@@ -743,28 +744,41 @@ _aside_state = threading.Lock()                  # _aside's own
 
 def save_config_aside(cfg, failed):
     """save_config(cfg) in the background; one asked for while another is written goes after it, only
-    the newest. failed(e), from that thread: it couldn't be saved (ConfigUnreadable, OSError)."""
+    the newest. failed(e), from the thread that wrote it: it couldn't be saved (ConfigUnreadable, OSError)."""
     keep = copy.deepcopy({k: cfg[k] for k in DEFAULT_CONFIG if k in cfg})
     with _aside_state:
         _aside["want"] = (keep, failed)
         if _aside["busy"]:
             return
         _aside["busy"] = True
-    threading.Thread(target=_write_asides, name="save-config", daemon=True).start()
+    try:
+        threading.Thread(target=_write_asides, name="save-config", daemon=True).start()
+    except RuntimeError:                         # (a box out of threads: here and now, then)
+        with _aside_state:
+            _aside["busy"] = False
+        config_settle()
 
 
 def _write_asides():
     while True:
+        config_settle()
+        with _aside_state:
+            if _aside["want"] is None:
+                _aside["busy"] = False
+                return
+
+
+def config_settle():
+    """What save_config_aside was given is on disk when this returns (or couldn't be put there): written
+    here when no thread has got to it yet, so it waits for none. At exit too, however the app ends."""
+    while True:
         with _aside_lock:
-            with _aside_state:
-                want = _aside["want"]
-                if want is None:
-                    _aside["busy"] = False
-                    return
-            err = None
+            want, err = _aside["want"], None
+            if want is None:
+                return
             try:
                 _write_config(want[0])
-            except (_core.ConfigUnreadable, OSError) as e:
+            except Exception as e:               # noqa: BLE001 — said, and never tried for ever
                 err = e
             with _aside_state:
                 if _aside["want"] is want:       # (else a newer one came in: that one next)
@@ -773,12 +787,7 @@ def _write_asides():
             want[1](err)
 
 
-def config_settle():
-    """What save_config_aside was given is on disk when this returns (or couldn't be put there)."""
-    while _aside["want"] is not None:
-        with _aside_lock:
-            pass
-        time.sleep(0.002)
+atexit.register(config_settle)
 
 
 def _write_config(cfg, force=False):

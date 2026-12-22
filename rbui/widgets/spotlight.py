@@ -713,7 +713,7 @@ def soft_backdrop(c, app, cell, rect):
         return False
     pr = SR(rect)
     key, img = _cell_img(app, cell)
-    v = art_variant(app, key, img, ("hero-soft", pr.size, tuple(theme.BG)), lambda im: _soft(im, pr.size))
+    v = art_variant(app, key, img, ("hero-soft", pr.size, tuple(theme.BG)), lambda im: _soft(im, pr.size), later=True)
     if v is None:
         return False
     c.blit(v, pr.topleft)
@@ -766,7 +766,9 @@ def game_art(c, app, rom, hero, shots=None, shown=0):
         img = app.screenshot(rom, shown)
         if img is not None:
             pr = SR(ar)
-            v = art_variant(app, key, img, ("hero", pr.size, tuple(theme.BG)), lambda im: _faded(im, pr.size))
+            v = art_variant(app, key, img, ("hero", pr.size, tuple(theme.BG)), lambda im: _faded(im, pr.size), later=True)
+            if v is None:
+                return None                 # being made
             c.blit(v, pr.topleft)
             return "shot"
         if not app.art_missing(key):

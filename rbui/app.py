@@ -27,6 +27,7 @@ from rbui.screens.whatsnew import notes_at_start, WhatsNewScreen
 from rbui.screens.welcome import WelcomeScreen, welcome_due, welcome_on_rejected
 from rbui.modals import ActionMenu, BulkDownload, Confirm
 from rbui.widgets.gamegrid import short_platform
+from rbui.widgets.tiles import premade
 from rbui.startup import gpu_works, open_display, read_marker, write_marker
 
 
@@ -166,7 +167,9 @@ class App:
 
     def __init__(self, screen, headless=False):
         self.use_screen(screen)
-        self.scaled_covers = {}
+        self.scaled_covers = {}      # (rbui/widgets/tiles.py, with the two below)
+        self.copies_due = set()      # big copies of covers being made in the background
+        self.tile_sizes = {}         # (kind, copy's key) -> (how it's made, when it was last drawn)
         self.details, self.detail_busy = {}, False     # RomM's full record per rom id (files, archive members)
         self.cfg = rommlib.load_config()
         theme.set_text_size(rommlib.text_size(self.cfg))
@@ -589,6 +592,8 @@ class App:
         self.cover_order.append(rid)
         self.trim_covers()
 
+        sizes = {}                          # its copies in the sizes tiles are drawn at now, made with it
+
         def current():
             return self.cover_req.get(rid) is req
 
@@ -599,7 +604,10 @@ class App:
                     return None
                 try:
                     with COVER_DECODES:
-                        return fit(as_rgba(pygame.image.load(path)))
+                        img = fit(as_rgba(pygame.image.load(path)))
+                        if self.live:
+                            sizes.update(premade(self, rid, img))
+                        return img
                 except (pygame.error, OSError):
                     # trimmed from the cache between finding and reading it
                     # (or unreadable): drop it and fetch once more
@@ -613,6 +621,8 @@ class App:
             if current():
                 del self.cover_req[rid]
                 self.covers[rid] = img
+                if sizes and img is not None:
+                    self.scaled_covers[rid] = [img, sizes]
                 self.cover_bytes += surface_bytes(img)
                 self.cover_retry.pop(rid, None)
                 self.trim_covers(keep=rid)
@@ -708,9 +718,9 @@ class App:
             if isinstance(e, rommlib.ConfigUnreadable):
                 self.toast(_("config.json can't be read: this change is not saved (Settings, Reset settings)"), theme.AMBER)
                 return
-            rommlib.log("config: not saved: %r" % e)     # a full disk: the file stays as it was
+            rommlib.log("config: not saved: %r" % (e,))     # a full disk: the file stays as it was
             self.toast(_("Settings couldn't be saved (%s): this change lasts until the app closes")
-                       % (_("the disk is full") if getattr(e, "errno", None) == 28 else e.strerror or e), theme.AMBER)
+                       % (_("the disk is full") if getattr(e, "errno", None) == 28 else getattr(e, "strerror", None) or e), theme.AMBER)
         if self.live:
             return rommlib.save_config_aside(self.cfg, lambda e: self.post(lambda: failed(e)))
         try:

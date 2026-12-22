@@ -412,13 +412,15 @@ def page_art(c, app, rom, hero, shots, shown=0):
         img = app.screenshot(rom, shown)
         if img is not None:
             v = art_variant(app, key, img, ("page", pr.size, tuple(theme.BG), veil_top),
-                            lambda im: _page_art(im, pr.size, veil_top))
+                            lambda im: _page_art(im, pr.size, veil_top), later=True)
+            if v is None:
+                return None                 # being made
             c.blit(v, pr.topleft)
             return "shot"
         if not app.art_missing(key):
             return None                     # still loading: the cover would flash first
     v = art_variant(app, rom["id"], app.cover(rom), ("page-soft", pr.size, tuple(theme.BG), veil_top),
-                    lambda im: _page_art(im, pr.size, veil_top, soft=True))
+                    lambda im: _page_art(im, pr.size, veil_top, soft=True), later=True)
     if v is not None:
         c.blit(v, pr.topleft)
     standing_covers(c, app, [rom], hero, 1)
