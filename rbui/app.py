@@ -1081,9 +1081,11 @@ class App:
             self.shots_now()
         self.bg(lambda: rommlib.play_sync_round(cfg, api, self.library), done, failed)
 
-    def backup_now(self, everything=False):
+    def backup_now(self, everything=False, again=True):
         """Send RomM the saves that changed here (romm/savebackup.py), off the UI thread. Quiet, but
-        for a token RomM won't take saves from, said once, and what everything (asked for) did."""
+        for a token RomM won't take saves from, said once, and what everything (asked for) did.
+        again: a look that ends because the setting went off, and is on again by then (whose own look
+        found this one still busy), is followed by a new one."""
         if self.headless:
             return
         cfg, api, gen, games = dict(self.cfg), self.api, self.conn_gen, set()
@@ -1100,6 +1102,8 @@ class App:
             for rid in games:                    # (its page says how many saves RomM holds, and when: asked again)
                 self.details.pop(rid, None)
             self.backups += bool(games)
+            if what == "off" and again and self.cfg["backup_saves"] and api.base and self.cfg["token"]:
+                self.backup_now(again=False)
             if what not in ("playing", "busy"):
                 self.backup_unscoped = what == "unscoped"
             if (tell and self.scope_said != gen) or (everything and what == "unscoped"):
@@ -1121,10 +1125,10 @@ class App:
         self.bg(look, done,
                 lambda e: rommlib.log("backup: %s" % e))
 
-    def shots_now(self):
+    def shots_now(self, again=True):
         """Send RomM the screenshots taken in what was played here (romm/shots.py), off the UI thread.
         Quiet, but for a token RomM won't take them from: said once, and not on top of the same
-        said of the saves."""
+        said of the saves. again: as in backup_now()."""
         if self.headless:
             return
         cfg, api, gen = dict(self.cfg), self.api, self.conn_gen
@@ -1137,6 +1141,8 @@ class App:
             what, tell = res
             if gen != self.conn_gen:
                 return
+            if what == "off" and again and self.cfg["send_screenshots"] and api.base and self.cfg["token"]:
+                self.shots_now(again=False)
             if what not in ("playing", "busy"):
                 self.shots_unscoped = what == "unscoped"
             if tell and not self.backup_unscoped and self.scope_said != gen:

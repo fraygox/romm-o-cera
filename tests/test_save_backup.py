@@ -248,6 +248,23 @@ def test_off_and_on_again_during_a_look_starts_anew(b, monkeypatch):
     assert b.look() == ("off", 1) and not rommlib.backup_state_load()["looked"]
 
 
+@pytest.mark.parametrize("look, on", [("backup", "backup_saves"), ("shots", "send_screenshots")])
+def test_switched_on_again_during_a_look_a_new_one_follows_it(b, rb, monkeypatch, look, on):
+    """The look its switch asks for finds the old one busy: the old one's end starts it."""
+    import pygame
+    pygame.init()
+    rommlib.save_config(dict(rommlib.load_config(), url=b.url, token="t", **{on: True}), force=True)
+    app = rb.App(None, headless=True)
+    app.headless, looks = False, []
+    monkeypatch.setattr(app, "bg", lambda fn, done=None, err=None: done(fn()))
+    monkeypatch.setattr(rommlib, look + "_round", lambda *a, **k: looks.append(1) or ("off", 0))
+    getattr(app, look + "_now")()
+    assert len(looks) == 2                                    # (one more, never round and round)
+    app.cfg[on] = False
+    getattr(app, look + "_now")()
+    assert len(looks) == 3
+
+
 def test_a_game_started_while_romm_is_asked_holds_the_save_back(b, monkeypatch):
     b.look()
     b.play(ONE)
