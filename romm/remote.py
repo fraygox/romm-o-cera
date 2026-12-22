@@ -639,6 +639,11 @@ def kept_round(api, dl, lib, system_for, slug_for, alive=lambda: True, hold=None
     mine = {k: r for k, r in _tracked.tracked_load().items() if r.get("server") == server}
     if not mine:
         return []
+    ids = _tracked.tracked_unsettled(mine, server)
+    if ids:                                               # (the app ended while it was deleting them)
+        gone = {i for i in ids if not lib.recorded(i)}
+        mine = {k: r for k, r in _tracked.tracked_update(lambda recs: _tracked.tracked_settle(recs, ids, gone, server)).items()
+                if r.get("server") == server}
     new, _gone = _tracked.tracked_plan(mine, kept_listing(api, mine), server)
     extras, out = dl.cfg.get("bulk_extras", _config.DEFAULT_CONFIG["bulk_extras"]), []
     for key, ids in new.items():

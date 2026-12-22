@@ -22,12 +22,12 @@ from rbui.widgets.spotlight import game_mark, M, state_line
 from rbui.draw import literal, rom_title
 
 
-def ask_delete_installed(app, items, then, lead="", shown=3, still=None, going=None, stays=None):
+def ask_delete_installed(app, items, then, lead="", shown=3, still=None, going=None):
     """Asks, then deletes several games the app downloaded (installed_games' rows), their saves kept.
     then(True) once it ran (whatever couldn't go is said), then(False) when it couldn't. lead: a
     sentence before the question's own; shown: how many games it names. still(items): once it's answered,
-    those of them that may still go (raising: none does); going(row): just before one goes; stays(row): it
-    didn't after all. All three in the background."""
+    those of them that may still go (raising: none does); going(row): just before one goes. Both in the
+    background."""
     lib = app.library
     size = sum(i["size"] for i in items)
 
@@ -51,8 +51,6 @@ def ask_delete_installed(app, items, then, lead="", shown=3, still=None, going=N
                     went, note = delete_outcome(it["name"], e)
                     gone += went
                     why.append(note)
-                    if stays and not went:
-                        stays(it)
         finally:
             work_end(app)                    # the top bar and Activity stop saying it, however it ended
         return freed, gone, why, todo

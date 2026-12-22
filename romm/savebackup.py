@@ -107,12 +107,6 @@ def backed_up(rom_id):
     return max([t for t in at if isinstance(t, (int, float)) and t > 0], default=None)
 
 
-def backup_sent_since(at):
-    """The games whose save was sent from then on. Reads a file: off the UI thread."""
-    return {v.get("rid") for v in backup_state_load()["saves"].values()
-            if isinstance(v.get("sent"), (int, float)) and v["sent"] >= at and v.get("rid") is not None}
-
-
 def _blank_save(system, data):
     """Nothing in it yet: one byte all through, or a PlayStation card with no block in use. Left out:
     the newest save is the one a restore takes."""
@@ -209,7 +203,7 @@ def _slots_there(api):
     return None if not m else (int(m.group(1)), int(m.group(2))) >= BACKUP_ROMM
 
 
-def backup_round(cfg, api, library, everything=False, now=None):
+def backup_round(cfg, api, library, everything=False, now=None, taken=None):
     """One look: send RomM the saves that changed since the last one. Off the UI thread; never
     raises for RomM or ES being away. Returns (what, saves sent): what is
       "off"        the setting is off (what was seen is forgotten) or no server is set
@@ -219,7 +213,8 @@ def backup_round(cfg, api, library, everything=False, now=None):
                    changes meanwhile is sent then
       "old"        this RomM keeps no versions of saves
       "down"       RomM couldn't be told of all of them: the rest waits for a later look
-      "ok"         done (sent may be 0; a save whose game RomM doesn't have stays here)"""
+      "ok"         done (sent may be 0; a save whose game RomM doesn't have stays here)
+    taken: a set that gets the id of each game RomM took a save of, whatever this look comes to."""
     if not _config.config_value(cfg, "backup_saves"):
         backup_forget()
         return "off", 0
@@ -230,10 +225,11 @@ def backup_round(cfg, api, library, everything=False, now=None):
     with _core.try_lock(backup_lock_path()) as fd:
         if fd is None:
             return "busy", 0
-        return _backup_look(api, library, _plays.play_token_key(token), everything, time.time() if now is None else now)
+        return _backup_look(api, library, _plays.play_token_key(token), everything,
+                            time.time() if now is None else now, set() if taken is None else taken)
 
 
-def _backup_look(api, library, key, everything, now):
+def _backup_look(api, library, key, everything, now, taken):
     if _es.es_running_game() != "":
         return "playing", 0
     state = backup_state_load()
@@ -336,6 +332,7 @@ def _backup_look(api, library, key, everything, now):
             continue
         seen[path] = dict(fresh, rid=rid, sent=now, done=True)
         sent += 1
+        taken.add(rid)
         _core.log("backup %s: sent to RomM (%d bytes)" % (name, len(data)))
         if _es.es_running_game() != "":
             return end("playing")

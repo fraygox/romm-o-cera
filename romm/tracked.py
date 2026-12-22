@@ -128,6 +128,39 @@ def tracked_forget(rec, ids):
     return rec
 
 
+# A delete of games that left a collection is two writes, the files' and this file's, and the app can end
+# between them. So the ids are noted as "leaving" before their files go, and settled by what's on the box
+# after: at the end of the delete, or by the next round of whichever process looks first.
+
+def tracked_leaving(records, ids, server):
+    """Note in every record of server's that has seen them that these games are about to be deleted."""
+    for rec in records.values():
+        mine = set(ids) & set(rec["seen"])
+        if mine and rec.get("server") == server:
+            rec["leaving"] = sorted(mine.union(_leaving(rec)))
+
+
+def _leaving(rec):
+    return {i for i in rec["leaving"] if isinstance(i, int)} if isinstance(rec.get("leaving"), list) else set()
+
+
+def tracked_unsettled(records, server):
+    """The games noted as leaving in server's records (a set of ids; empty when every delete was settled)."""
+    return set().union(*(_leaving(r) for r in records.values() if r.get("server") == server))
+
+
+def tracked_settle(records, ids, gone, server):
+    """The delete of these games is over: the gone ones are forgotten, the rest are as they were."""
+    for rec in records.values():
+        if rec.get("server") == server:
+            tracked_forget(rec, gone)
+            still = _leaving(rec) - set(ids)
+            if still:
+                rec["leaving"] = sorted(still)
+            else:
+                rec.pop("leaving", None)
+
+
 # ------------------------------------------------------------------ opened lately
 
 RECENT_KEEP = 60              # collections remembered as opened, per server

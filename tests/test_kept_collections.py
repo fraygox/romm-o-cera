@@ -611,9 +611,51 @@ def test_the_app_ending_mid_delete_still_downloads_it_when_put_back(app, rb, lef
     scr, it, (a, b), paths = left
     scr.delete_left(it)
     ok, app.modal = app.modal.on_ok, None
-    monkeypatch.setattr(app, "bg", lambda fn, done=None, err=None: fn())       # what comes after is lost
+    real = app.library.uninstall
+
+    def one_then_none(rom, system):
+        if rom["id"] == b["id"]:
+            raise SystemExit                                              # the power goes at the second
+        return real(rom, system)
+    monkeypatch.setattr(app.library, "uninstall", one_then_none)
+    app.work, first = None, sorted([(a["id"], paths[0]), (b["id"], paths[1])], key=lambda x: x[0] == b["id"])
+    with pytest.raises(SystemExit):
+        ok()
+    key = rommlib.tracked_key(it["param"], it["id"])
+    there = {i for i, p in first if os.path.exists(p)}
+    assert b["id"] in there
+    app.tracked, app.work = rommlib.tracked_load(), None                  # started again
+    round_(app)
+    rec = rommlib.tracked_load()[key]
+    assert "leaving" not in rec and {a["id"], b["id"]} & set(rec["seen"]) == there
+    assert {r["id"] for r in scr.find_left()[key]} == there               # what stayed is still offered
+
+
+def test_a_background_look_settles_a_delete_the_app_didnt_finish(app, rb, left):
+    scr, it, (a, b), paths = left
+    key = rommlib.tracked_key(it["param"], it["id"])
+    rommlib.tracked_update(lambda recs: rommlib.tracked_leaving(recs, [a["id"], b["id"]], app.api.base))
+    app.library.uninstall(a, "gba")
+    app.downloader.hold = True
+    assert rommlib.kept_round(app.api, app.downloader, app.library, app.system_for, lambda r: "gba") == []
+    rec = rommlib.tracked_load()[key]
+    assert "leaving" not in rec and a["id"] not in rec["seen"] and b["id"] in rec["seen"]
+
+
+def test_a_delete_noted_nowhere_is_settled_at_its_end(app, rb, left, monkeypatch):
+    """The lock can't even be opened while it runs: what went is still forgotten, once it can."""
+    scr, it, (a, b), paths = left
+    scr.delete_left(it)
+    ok, app.modal = app.modal.on_ok, None
+    real = rommlib._tracked.tracked_update
+
+    def shut(change):
+        raise OSError(30, "Read-only file system")
+    monkeypatch.setattr(rommlib._tracked, "tracked_update", shut)
     ok()
-    assert not any(os.path.exists(p) for p in paths)
+    assert not any(os.path.exists(p) for p in paths) and app.track_unsaved
+    monkeypatch.setattr(rommlib._tracked, "tracked_update", real)
+    assert app.track_unsaved_save()
     assert not {a["id"], b["id"]} & set(rommlib.tracked_load()[rommlib.tracked_key(it["param"], it["id"])]["seen"])
 
 

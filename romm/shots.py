@@ -42,7 +42,7 @@ def shots_state_load():
     (play_token_key) RomM takes no screenshots from, "told": the one the player was told that of,
     "refused": [a token RomM didn't take (401), until when it isn't tried], "games": {rom id:
     {"playcount", "gametime", "when": its download's, "upto": the end of its last play}} as last seen,
-    "waiting": [{"name", "sig": [size, mtime ns], "games": [[rom id, file name]] it can go to, "tries":
+    "waiting": [{"name", "called": its name in RomM (none: noted by v0.23.0, which sent it as "name"), "sig": [size, mtime ns], "games": [[rom id, file name]] it can go to, "tries":
     uploads that failed, "wait": not tried again before}] matched to a game and still to be sent}."""
     try:
         with open(shots_state_path()) as f:
@@ -125,6 +125,24 @@ def shot_name(name, sig, f):
     return "%s-%s%s" % (stem, digest.hexdigest()[:16], ext.lower())
 
 
+def _shot_called(name, sig):
+    """shot_name() of a file in SHOTS_DIR, None when it can't be read. Asked once, as it's put on the list, and
+    kept with it: the box's clock may be in another time zone at the next try."""
+    try:
+        with open(os.path.join(SHOTS_DIR, name), "rb") as f:
+            return shot_name(name, sig, f)
+    except OSError as e:
+        _core.log("screenshots: %s: %r" % (name, e))
+        return None
+
+
+def _shot_there(api, rid, w):
+    """RomM has this one already, sent by v0.23.0 under the file's own name, its answer lost."""
+    mine = api.rom(rid).get("user_screenshots")
+    return any(isinstance(s, dict) and s.get("file_name") == w["name"] and s.get("file_size_bytes") == w["sig"][0]
+               for s in (mine if isinstance(mine, list) else []))
+
+
 def _shots_since(since):
     """[(when it was taken, name, sig)] of the screenshots not older than since."""
     try:
@@ -178,8 +196,11 @@ def _shots_match(state, library):
         there = _shots_since(state["since"]) if there is None else there
         for at, name, sig in there:
             if end - grew <= at < end + 1 and name not in have:       # (ES's times are whole seconds)
+                called = _shot_called(name, sig)
+                if called is None:
+                    continue
                 have.add(name)
-                state["waiting"].append({"name": name, "sig": sig, "tries": 0,
+                state["waiting"].append({"name": name, "called": called, "sig": sig, "tries": 0,
                                          "games": [[r, rec.get("fs_name")] for r, rec in owners[rid]]})
 
 
@@ -265,12 +286,19 @@ def _shots_send(state, api, key, now):
                 _core.log("screenshots: %s: RomM no longer has its game" % name)
                 state["waiting"].remove(w)
                 continue
+            if not isinstance(w.get("called"), str):
+                if w.get("tries") and _shot_there(api, rid, w):
+                    state["waiting"].remove(w)
+                    continue
+                w["called"] = _shot_called(name, w["sig"])
+                if w["called"] is None:
+                    state["waiting"].remove(w)
+                    continue
             with open(os.path.join(SHOTS_DIR, name), "rb") as f:
-                called = shot_name(name, w["sig"], f)
                 if _es.es_running_game() != "":          # (asking RomM for the game took a moment)
                     return "playing", sent
                 sending = True
-                api.screenshot_send(rid, called, f)
+                api.screenshot_send(rid, w["called"], f)
         except OSError as e:
             _core.log("screenshots: %s: %r" % (name, e))
             state["waiting"].remove(w)

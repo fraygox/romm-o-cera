@@ -225,3 +225,12 @@ def test_an_entry_shown_as_the_copy_here_says_the_value_it_was_placed_by(rb, app
     copy = dict(B, id=9, metadatum={"first_release_date": 1500000000000})
     scr.stands[9] = A
     assert scr.folded() and scr.row_col(copy) == "1995" and scr.row_col(C) == "1992"
+
+
+def test_game_night_doesnt_change_what_a_row_stands_for(rb, app, monkeypatch):
+    scr = rb.GameListScreen(app, "NES", platform=app.platforms[0])
+    given = []
+    monkeypatch.setattr(rb.games, "here_first", lambda app, page, keeps, picks: given.append(picks) or page)
+    scr._query(0, 60)
+    scr._query(0, 60, players=0)
+    assert given[0] is scr.stands and given[1] is None

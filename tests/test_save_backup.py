@@ -281,6 +281,17 @@ def test_a_backup_has_the_games_page_look_again(b, rb, monkeypatch):
     b.play(ONE)
     app.backup_now()
     assert app.backups == 1 and list(app.details) == [1]
+    late = []
+    monkeypatch.setattr(app, "bg", lambda fn, done=None, err=None: late.append((fn, done)))
+    app.detail(b.cart)                                        # asked, and a save goes before the answer is in
+    fn, keep = late.pop()
+    monkeypatch.setattr(app, "bg", lambda fn, done=None, err=None: done(fn()))
+    b.play(TWO)
+    real = b.api.save_send
+    monkeypatch.setattr(b.api, "save_send", lambda *a: rommlib.backup_forget() or real(*a))      # (switched off and on, too)
+    app.backup_now()
+    keep(fn())
+    assert app.backups == 2 and b.cart["id"] not in app.details and not app.detail_busy
 
 
 def test_a_full_disk_sends_nothing(b, monkeypatch):

@@ -521,13 +521,15 @@ class App:
         """RomM's full record for rom ({} if it couldn't be fetched), or None
         while it's being fetched. One fetch at a time: scrolling past a list
         fetches only where the selection stops."""
-        rid = rom["id"]
+        rid, backups = rom["id"], self.backups
         if rid in self.details or self.detail_busy:
             return self.details.get(rid)
         self.detail_busy = True
 
         def keep(d):
             self.detail_busy = False
+            if backups != self.backups:
+                return                       # asked before a save went to RomM: asked again when it's drawn next
             if len(self.details) > 400:
                 self.details.clear()
             self.details[rid] = d or {}
@@ -854,6 +856,14 @@ class App:
         for key in self.tracked.keys() & records.keys():
             self.tracked[key] = records[key]
 
+    def track_settle(self, ids):
+        """The delete of these games that left a kept collection is over (or the app ended in the middle of
+        it, last time): the ones gone from the box are new again if they're put back in RomM."""
+        if ids:
+            server, gone = self.api.base, {i for i in ids if not self.library.recorded(i)}
+            self.track_save(lambda records: rommlib.tracked_settle(records, ids, gone, server),
+                            lambda e: rommlib.log("kept collections: %s" % e))
+
     def track_tick(self, now=None):
         """Every TRACK_EVERY seconds while connected: look at the collections kept on this box
         and queue the games added to them in RomM since the last look. One round at a time; the
@@ -869,6 +879,8 @@ class App:
             self.track_gen, self.track_at = gen, now + rommlib.TRACK_FIRST
         if now < self.track_at or (self.track_busy and now - self.track_busy < self.REMOTE_STUCK):
             return
+        if not self.work:                            # (while games are being deleted, they're settled at its end)
+            self.track_settle(rommlib.tracked_unsettled(self.tracked, server))
         mine = {k: dict(r) for k, r in self.tracked.items() if r.get("server") == server}
         if not mine:
             return
@@ -1074,16 +1086,15 @@ class App:
         for a token RomM won't take saves from, said once, and what everything (asked for) did."""
         if self.headless:
             return
-        cfg, api, gen, at = dict(self.cfg), self.api, self.conn_gen, time.time()
+        cfg, api, gen, games = dict(self.cfg), self.api, self.conn_gen, set()
 
         def look():
-            what, n = rommlib.backup_round(cfg, api, self.library, everything)
+            what, n = rommlib.backup_round(cfg, api, self.library, everything, taken=games)
             tell = what == "unscoped" and rommlib.backup_tell(rommlib.config_value(cfg, "token"))
-            return what, n, tell, rommlib.backup_waiting(self.library) if everything and what == "ok" else 0, \
-                rommlib.backup_sent_since(at) if n else ()
+            return what, n, tell, rommlib.backup_waiting(self.library) if everything and what == "ok" else 0
 
         def done(res):
-            what, n, tell, left, games = res
+            what, n, tell, left = res
             if gen != self.conn_gen:
                 return
             for rid in games:                    # (its page says how many saves RomM holds, and when: asked again)
@@ -1098,7 +1109,7 @@ class App:
                 self.toast(_n("{n:,} save wasn't taken: RomM doesn't have its game any more, or refused it",
                               "{n:,} saves weren't taken: RomM doesn't have their games any more, or refused them",
                               left).format(n=left), theme.AMBER)
-            elif everything:
+            elif everything and what != "off":           # (switched off meanwhile: what was asked for was taken back)
                 self.toast({
                     "ok": _n("{n:,} save backed up to RomM", "{n:,} saves backed up to RomM", n).format(n=n) if n else
                           _("Nothing to back up: RomM has this box's saves"),

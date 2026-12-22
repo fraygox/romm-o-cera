@@ -347,3 +347,43 @@ def test_off_and_on_again_during_a_look_starts_anew(b, monkeypatch):
     b.play(0, NOW + 300, NOW + 400)
     b.shot(NOW + 350)
     assert b.look(now=NOW + 500) == ("ok", 0) and len(b.held()) == 1
+
+
+def test_a_retry_keeps_its_name_in_another_time_zone(b, monkeypatch):
+    b.look()
+    b.play(0, NOW + 100, NOW + 200)
+    b.shot(NOW + 150, "0001.png")
+    real = b.api.screenshot_send
+
+    def lost(*a):
+        real(*a)
+        raise rommlib.RommError("connection reset")
+    monkeypatch.setattr(b.api, "screenshot_send", lost)
+    assert b.look() == ("down", 0)
+    monkeypatch.setattr(b.api, "screenshot_send", real)
+    monkeypatch.setenv("TZ", "Asia/Tokyo")
+    time.tzset()
+    try:
+        assert b.look() == ("ok", 1) and len(mock(b.url)) == 1
+    finally:
+        monkeypatch.undo()
+        time.tzset()
+
+
+@pytest.mark.parametrize("there", [True, False])
+def test_one_v0_23_0_was_sending_isnt_sent_twice(b, monkeypatch, there):
+    """It sent a file under its own name: when RomM has that one, it's done; else it goes under its new name."""
+    b.look()
+    b.play(0, NOW + 100, NOW + 200)
+    b.shot(NOW + 150, "0001.png")
+    mock(b.url, mode=503)
+    b.look()
+    mock(b.url, mode="ok")
+    state = rommlib.shots_state_load()
+    del state["waiting"][0]["called"]
+    rommlib.shots_state_save(state)
+    real, size = b.api.rom, os.path.getsize(b.folder / "0001.png")
+    monkeypatch.setattr(b.api, "rom", lambda rid: dict(real(rid), user_screenshots=[
+        {"file_name": "0001.png", "file_size_bytes": size if there else size + 1}]))
+    assert b.look() == ("ok", 0 if there else 1) and not rommlib.shots_state_load()["waiting"]
+    assert b.held() == ([] if there else [(b.ids[0], "0001.png")])

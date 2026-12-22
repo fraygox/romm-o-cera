@@ -442,46 +442,25 @@ class CollectionScreen(Screen):
                 """Asked of RomM once more, now that it's answered: one put back meanwhile stays."""
                 may = {r["id"] for r in self.find_left(key).get(key) or []}
                 return [r for r in items if r["id"] in may]
-            was = {}                                    # a row's id -> {tracked_key: its ids seen there}
-
-            def note(change):
-                try:
-                    rommlib.tracked_update(change)
-                except OSError as e:                    # (a full disk stops no delete: done() tries again)
-                    rommlib.log("kept collections: %s" % e)
-
-            def forget(ids, r=None):
-                def change(records):
-                    mine = {k: ids & set(rec["seen"]) for k, rec in records.items() if rec.get("server") == app.api.base}
-                    for k in mine:
-                        rommlib.tracked_forget(records[k], ids)
-                    if r is not None:
-                        was[r["id"]] = mine
-                return change
+            tried = set()                               # the ids of the ones it got to
 
             def going(r):
-                """Out of what the collections have seen before it goes, not after: put back in RomM it
-                downloads again, however this ends."""
-                note(forget(set(self.discs(r)), r))
-
-            def stays(r):
-                def again(records):
-                    for k, ids in was.get(r["id"], {}).items():
-                        if k in records:
-                            records[k]["seen"] = sorted(set(records[k]["seen"]) | ids)
-                note(again)
+                """Noted before its files go: however this ends, the next look settles it by the box."""
+                ids = self.discs(r)
+                tried.update(ids)
+                try:
+                    rommlib.tracked_update(lambda records: rommlib.tracked_leaving(records, ids, app.api.base))
+                except OSError as e:                    # (a full disk stops no delete: settled at its end all the same)
+                    rommlib.log("kept collections: %s" % e)
 
             def done(ok):
-                app.track_adopt(rommlib.tracked_load())
-                gone = {i for r in rows if r["id"] in was for i in self.discs(r) if not app.library.recorded(i)}
-                if any(gone & set(rec["seen"]) for rec in app.tracked.values()):
-                    app.track_save(forget(gone), lambda e: rommlib.log("kept collections: %s" % e))
-                if ok and not was:
+                app.track_settle(tried)
+                if ok and not tried:
                     app.toast(_("No game here has left %s any more") % it["full"])
                 app.onbox_soon()
                 self.look_left()
             ask_delete_installed(app, rows, done, lead=_("No longer in %s in RomM.") % it["full"] + " ", shown=len(rows),
-                                 still=still, going=going, stays=stays)
+                                 still=still, going=going)
         self.plan(lambda: self.find_left(key), ask, key=lambda: self.nav_key())
 
     def _loaded_virtual(self, cols, vtype=None):

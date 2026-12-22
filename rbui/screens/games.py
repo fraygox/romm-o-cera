@@ -524,7 +524,7 @@ class GameListScreen(GameBrowse, ListScreen):
         order: another than the list is in."""
         if self.one if group is None else group:
             return here_first(self.app, self._ask(offset, limit, char_index, players, True, order),
-                              self.swap_keeps(players), self.stands)
+                              self.swap_keeps(players), self.stands if players is None else None)
         return self._ask(offset, limit, char_index, players, False, order)
 
     def _ask(self, offset, limit, char_index, players, group, order=None):
