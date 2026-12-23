@@ -345,6 +345,40 @@ def test_a_thread_that_cant_start_is_tried_again_at_the_next_look(monkeypatch):
     assert until(lambda: k.known.get("a", [0])[0] == 1 and k.known.get("b", [0])[0] == 2)
 
 
+@pytest.mark.parametrize("which", ["DownloadsScreen", "ConversionsScreen"])
+def test_the_focus_stays_on_its_game_when_another_conversion_is_done(app, rb, which):
+    """The list moved up as the running one finished, and Take out took the game below out."""
+    app.live = True
+    names = _convs(queued=3)
+    app.push(getattr(rb, which)(app))
+    scr, panel = app.stack[-1], which == "DownloadsScreen"
+
+    def rows():
+        return [r["name"] for r in (scr.panel_items()[:-1] if panel else scr.rows) if r["kind"] in ("queued", "running")]
+
+    def on():
+        return scr.panel_item().get("name") if panel else scr.rows[scr.sel]["name"]
+    assert until(lambda: app.draw() or rows() == names)
+    if panel:
+        scr.focus = "panel"
+    for _ in range(2):
+        app.dispatch("down")
+    assert on() == names[2]
+    os.remove(os.path.join(rommlib.CHD_QUEUE_DIR, names[0]))                # the running one is done, the next begins
+    with open(rommlib.chd_current_path(), "w") as f:
+        json.dump({"task": names[1], "since": time.time(), "file": "x", "step": "Converting", "pct": 1.0}, f)
+    app.convs.again()
+    assert until(lambda: app.draw() or rows() == names[1:]) and on() == names[2]
+    app.convs.first(names[3], lambda ok: None)                              # another goes before it
+    assert until(lambda: app.draw() or rows() == [names[1], "0000000000000-" + names[3], names[2]]) and on() == names[2]
+    app.convs.first(names[2], lambda ok: None)                              # and it goes first itself, under a new name
+    pump(app)
+    assert until(lambda: app.draw() or rows()[1] == "0000000000000-" + names[2]) and on() == "0000000000000-" + names[2]
+    os.remove(os.path.join(rommlib.CHD_QUEUE_DIR, "0000000000000-" + names[2]))
+    app.convs.again()
+    assert until(lambda: app.draw() or len(rows()) == 2) and on() == "0000000000000-" + names[3]      # gone: the one in its place
+
+
 def test_a_look_stuck_on_a_sleeping_drive_never_stops_the_conversions(app, rb):
     app.live, hold = True, threading.Event()
     app.looker.later(lambda: hold.wait(5))

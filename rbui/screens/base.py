@@ -164,6 +164,13 @@ class Picks(dict):
     del _name, _counted
 
 
+def follow(was, now, i, key):
+    """The focus of a list whose rows were read again: on the row it was on, wherever that is now (key(row): what makes
+    it the same one; None: never followed), else in the same place."""
+    k = key(was[i]) if 0 <= i < len(was) else None
+    return i if k is None else next((n for n, r in enumerate(now) if key(r) == k), i)
+
+
 class ListScreen(Screen):
     """A list of rows: sel/scroll, up/down a row, L/R a page, the visible
     window (scroll follows sel when drawn) and each row's tap target.

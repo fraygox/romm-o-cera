@@ -144,7 +144,7 @@ class Conversions:
         self.again()
         self.app.aside(write, over, lambda e: over(False))
 
-    def _now(self, name):
+    def name_now(self, name):
         """What the task drawn as name is called in the queue now (Convert next renames it, a moment after it's drawn so)."""
         while name in self.renamed:
             name = self.renamed[name]
@@ -152,19 +152,19 @@ class Conversions:
 
     def drop(self, name, done):
         """Take a waiting task out of the queue."""
-        self._move(lambda rows: [r for r in rows if r["kind"] != "queued" or r["name"] not in (name, self._now(name))],
-                   lambda: rommlib.drop_queue_task(self._now(name)), done)
+        self._move(lambda rows: [r for r in rows if r["kind"] != "queued" or r["name"] not in (name, self.name_now(name))],
+                   lambda: rommlib.drop_queue_task(self.name_now(name)), done)
 
     def first(self, name, done):
         """Have a waiting task converted next."""
         def move(rows):
-            it = [r for r in rows if r["kind"] == "queued" and r["name"] in (name, self._now(name))]
+            it = [r for r in rows if r["kind"] == "queued" and r["name"] in (name, self.name_now(name))]
             rest = [r for r in rows if r not in it]
             at = next((i for i, r in enumerate(rest) if r["kind"] != "running"), len(rest))
             return rest[:at] + it + rest[at:]
 
         def write():
-            was = self._now(name)
+            was = self.name_now(name)
             ok = rommlib.queue_task_first(was)
             if ok:
                 self.renamed[was] = FRONT + was

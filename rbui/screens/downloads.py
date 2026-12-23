@@ -9,7 +9,7 @@ from rommlib import human_size, tr as _, trn as _n, trv as _v, N_
 from rbui import draw, pads, theme
 from rbui.theme import T, W
 from rbui.draw import fit_line, glyph_width, measure, rich_width, scrollbar, text
-from rbui.screens.base import ListScreen
+from rbui.screens.base import follow, ListScreen
 from rbui.screens.box_data import (RESULT_LABELS, conversion_left, conversion_status, games_count, short_reason,
                                    room_note, work_label, result_line, time_left)
 from rbui.screens.compress import CompressScreen
@@ -171,8 +171,11 @@ class DownloadsScreen(ListScreen):
     def refresh(self):
         """What the conversion worker publishes and the space forecast, once a second (app.convs, glance)."""
         app, d = self.app, self.app.downloader
+        was = self.panel_items()
         self.seen, self.conv_at = app.convs.now(), time.time()
         self.convs, self.held, self.conv_state = self.seen.rows, self.seen.held, self.seen.state
+        if len(was) > 1:                     # (one done moves the rest up: what's pressed next is still about the same game)
+            self.psel = follow(was, self.panel_items(), self.psel, lambda r: app.convs.name_now(r.get("name") or r["kind"]))
         self._chd_st, self._packed = {}, {}
         cfg = dict(app.cfg)
         self._fc = self.glance("forecast", lambda: rommlib.queue_forecast(

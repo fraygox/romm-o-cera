@@ -6,7 +6,7 @@ import rommlib
 from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
 from rbui import pads, theme
 from rbui.theme import H, T
-from rbui.screens.base import letter_of, ListScreen
+from rbui.screens.base import follow, letter_of, ListScreen
 from rbui.screens.game import GameScreen
 from rbui.screens.game import layout_facts
 from rbui.screens.games import GameListScreen
@@ -125,11 +125,9 @@ class InstalledScreen(ListScreen):
             self.load()
 
     def _loaded(self, items):
-        rows, k = self.items or [], self.sel - self.base
-        was = self.pick_key(rows[k]) if 0 <= k < len(rows) else None
-        self.items = items
+        was, self.items = self.items or [], items
         self.resort()
-        self.sel = next((i for i, it in enumerate(items) if self.pick_key(it) == was), self.sel)     # the focus stays on its game
+        self.sel = follow(was, items, self.sel, self.pick_key)
         self.clamp(scroll=True)
         focus_wanted(self)
 
@@ -426,8 +424,10 @@ class ConversionsScreen(ListScreen):
         self.refresh()
 
     def refresh(self):
-        rows = self.app.convs.now().rows
+        rows, name_now = self.app.convs.now().rows, self.app.convs.name_now
         if rows is not self.rows:
+            # (a task that's done has a row of its own under the queue: the focus doesn't go there with it)
+            self.sel = follow(self.rows, rows, self.sel, lambda r: (r["kind"] in ("queued", "running"), name_now(r["name"]), r.get("time")))
             self.rows = rows
             self.clamp()
         self.at = time.time()
