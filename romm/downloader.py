@@ -2204,9 +2204,9 @@ class Downloader:
         recorded = False
         # what the user confirmed replacing (Check games, Download again, Compare: their confirm
         # listed it) stays; with nothing named, only the app's own recorded copy is replaced
-        # (a file RomM's own download landed on, same name: replaced by it, after _never_over_theirs
+        # (a file RomM's own download landed on, same name, or one of a folder game's: replaced by it, after _never_over_theirs
         # checked it was still the one confirmed; not "changed since")
-        mine = {os.path.normpath(x) for x in j.made if isinstance(x, str)} | {os.path.normpath(post.get("path") or "")}
+        mine = {os.path.normpath(x) for x in list(j.made) + list(getattr(j, "wrote", None) or []) if isinstance(x, str)} | {os.path.normpath(post.get("path") or "")}
         named = [p for p in j.replace or [] if os.path.lexists(p) and os.path.normpath(p) not in mine]
         j.replace = [p for p in named if self._ours(j, p)] or None
         changed = [p for p in named if p not in (j.replace or [])]

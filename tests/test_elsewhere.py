@@ -1047,3 +1047,16 @@ def test_a_cancel_takes_only_the_partial_files_it_began(isolated):
     assert d._entry(j)["parts"] == [mine]                       # (and after a restart)
     d._drop_parts(j)
     assert os.listdir(f) == ["manual.pdf.part"] and open(theirs, "rb").read() == b"a browser's" and j.parts == []
+
+
+def test_a_file_replaced_in_place_isnt_said_to_have_changed(isolated, fake_es, mock_url):
+    """Seen on a Batocera VM: "Extras.zip changed since you confirmed, so it was kept beside RomM's copy", of the file
+    RomM's own had just taken the place of."""
+    f = R("psx", "Orbit (USA)")
+    old = [_w(os.path.join(f, n), b"old") for n in NEW]
+    d, j = _folder_job(NEW, old)
+    d.es, d._closed = {}, False
+    post = d._process(j)
+    d._post(j, post)
+    assert j.state == rommlib.Job.DONE and not j.warn and "changed since" not in j.message and "kept" not in j.message
+    assert {n: open(os.path.join(f, n), "rb").read() for n in os.listdir(f)} == NEW
