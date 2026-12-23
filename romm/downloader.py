@@ -768,6 +768,9 @@ def zip_crc_bad(path, cancel=None):
     return None
 
 
+NOT_OVER = _i18n.N_("%s is already on the box and wasn't downloaded by RomM-o-Cera; not writing over it. Move or rename it, then try again")
+
+
 def file_hash_ok(path, f, name=None):
     """(ok, algo) — compare a file with a RomM file record's checksums.
     ok is None when RomM's record can't vouch for it (no hash, or an archive
@@ -1861,7 +1864,7 @@ class Downloader:
         """Resumable GET into dest (via dest.part), then checksum against the
         RomM file record. Updates j progress; honours self.rate_limit.
         name: what the file is called in the end, when dest is only where it waits (its ending says how it's checked)."""
-        name = name or dest
+        name, free = name or dest, not os.path.lexists(dest)
         part = dest + ".part"
         have = os.path.getsize(part) if os.path.exists(part) else 0
         page_ok = name.lower().endswith((".htm", ".html"))   # the one game file that may be a web page
@@ -2003,6 +2006,8 @@ class Downloader:
             if not j.pause:
                 os.remove(part)            # cancelled while verifying: don't keep it
             raise Cancelled()
+        if free and os.path.lexists(dest):     # (put there while it downloaded: not the app's to write over)
+            raise _core.RommError(_i18n.trv(NOT_OVER) % os.path.basename(dest))
         os.replace(part, dest)
 
     def _fetch_new(self, j, url_path, dest, size_hint, record=None, **kw):
@@ -2132,7 +2137,7 @@ class Downloader:
             target = self._renamed_folder(j, target)
         lands = self._folder_lands(target, detail, files) if is_folder else []
         self._never_over_theirs(j, target, [dest for _f, dest in lands])
-        self._none_in_the_way(j, lands)
+        self._none_in_the_way(j, target, lands)
         # A RomM rom that is a *folder* (multi-file GDI/cue+bin set, or a folder
         # holding a single file) is pulled file by file, keeping its layout; the
         # whole-rom /content endpoint would hand back a zip or an extensionless
@@ -2145,7 +2150,7 @@ class Downloader:
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
                 at = dest
                 if not self._same_as(f, dest) and os.path.lexists(dest) and os.path.normpath(dest) in replaced:
-                    at = self._waits_at(j, f, dest)      # the copy it replaces stays whole till all of the new one is here
+                    at = self._waits_at(j, f, dest, {d for _f, d in lands})      # the copy it replaces stays whole till all of the new one is here
                     swaps.append((at, dest))
                 if self._same_as(f, at):
                     j.done_bytes += f.get("file_size_bytes") or 0      # (in its own folder)
@@ -2684,7 +2689,7 @@ class Downloader:
             # a playlist alone, never what it names (the new disc and the set's other discs);
             # the set's own playlist stays: fix_m3us points it at the new disc
             playlist = old.lower().endswith(".m3u")
-            files = [os.path.normpath(old)] if playlist else _es.game_files(old)
+            files = [os.path.normpath(old)] if playlist else self._goes_with(j.system, old, pins)
             # (a track the confirm named that something else took the place of since isn't what it named)
             own = [p for p in files if p not in keep and _library.still_pinned(p, pins)]
             if not own:
@@ -2710,6 +2715,17 @@ class Downloader:
             _core.log("REPLACED %s -> %s" % (old, new))
         j.replace = None
         return warn
+
+    def _goes_with(self, system, old, pins):
+        """What of the files old names (a sheet's tracks) goes with it: those the confirm named, and of the others only
+        what a delete of it would take (es.delete_game: the app's own, or never one another game uses)."""
+        files = _es.game_files(old)
+        ours = self.library.owned(near=[old] + files)
+        if self.library.owns(old, ours):
+            takes = {p for p in files if any(p == o or p.startswith(o + os.sep) for o in ours)}
+        else:
+            takes = set(self.library.their_files_at([old], system, ours))
+        return [p for p in files if p in pins or p in takes or p == os.path.normpath(old)]
 
     def _recorded_copy(self, j):
         """A game downloaded again (Check games, a disc of a set) replaces the copy
@@ -3692,22 +3708,28 @@ class Downloader:
         return os.path.exists(path) and os.path.getsize(path) == f.get("file_size_bytes") and \
             file_hash_ok(path, f, f.get("file_name"))[0] is not False
 
-    def _waits_at(self, j, f, dest):
+    def _waits_at(self, j, f, dest, taken):
         """Where RomM's file f waits, beside dest, till it takes the place of what's there: a name of the app's own, and
-        never one a file it didn't make has (dest + ".tmp" may be the owner's)."""
+        never one a file it didn't make has (dest + ".tmp" may be the owner's), nor one of taken (where the game's files go)."""
         made, n = {os.path.normpath(p) for p in j.made if isinstance(p, str)}, 0
         while True:
             at = os.path.join(os.path.dirname(dest), "romm-new-%s%s.tmp" % (f["id"], "-%d" % n if n else ""))
-            if not os.path.lexists(at) or os.path.normpath(at) in made:
+            if at not in taken and (not os.path.lexists(at) or os.path.normpath(at) in made):
                 return at
             n += 1
 
-    def _none_in_the_way(self, j, lands):
+    def _none_in_the_way(self, j, folder, lands):
         """A file of the owner's where one of a folder game's files goes (their save of a name RomM's copy has now, in a
         folder of the app's; one they put in a game file's place): refused before anything is fetched, never written
         over. One that's still as the app wrote it, or that it was told to replace (Check games' damaged ones), or that's
-        RomM's already, is no obstacle."""
+        RomM's already, is no obstacle. Nor does one go through a link in the folder: it would land somewhere else."""
         for f, dest in lands:
+            d = os.path.dirname(dest)
+            while d.startswith(folder + os.sep):
+                if os.path.islink(d):
+                    raise _core.RommError(_i18n.tr("%s on the box is a link the app didn't make; not writing through it. "
+                                                   "Move or remove it, then try again") % os.path.basename(d))
+                d = os.path.dirname(d)
             if os.path.lexists(dest) and not self._ours(j, dest) and not self._same_as(f, dest):
                 self._never_over_theirs(j, dest)
 
@@ -3729,8 +3751,7 @@ class Downloader:
             return
         if os.path.isdir(target) and not os.path.islink(target) and not _library.holds_game(target, j.system):
             return            # empty, or only the owner's notes (kept when the game was compressed): files go beside
-        raise _core.RommError(_i18n.tr("%s is already on the box and wasn't downloaded by RomM-o-Cera; not writing over "
-                                       "it. Move or rename it, then try again") % os.path.basename(os.path.normpath(target)))
+        raise _core.RommError(_i18n.trv(NOT_OVER) % os.path.basename(os.path.normpath(target)))
 
     def _half_done(self, j, folder):
         """folder is a folder game this job was fetching when it stopped (a pause, a dropped

@@ -183,7 +183,8 @@ class AuditScreen(ListScreen):
                     self.saved = True                    # (from here on B only leaves: this result is the last one)
                     try:
                         rommlib.save_audit(f, stats, deep)
-                        app.audit_known = (rommlib.load_audit(),)
+                        last = rommlib.load_audit()
+                        app.post(lambda: app.audit_saved(last)) if app.live else app.audit_saved(last)
                     except OSError as e:
                         self.saved = False
                         rommlib.log("audit save: %s" % e)

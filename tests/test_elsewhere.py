@@ -922,3 +922,84 @@ def test_a_picture_with_one_see_through_colour_keeps_it(rb):
     img = pygame.Surface((4, 4), 0, 24)
     img.set_colorkey((0, 0, 0))
     assert rb.solid(img) is img
+
+
+def _sheet(name, *tracks):
+    return _w(R("psx", name), "".join('FILE "%s" BINARY\n  TRACK %02d MODE1/2352\n    INDEX 01 00:00:00\n' % (t, i)
+                                      for i, t in enumerate(tracks, 1)).encode())
+
+
+def test_a_track_another_game_uses_stays_when_one_of_them_is_replaced(isolated):
+    """PR #24: the confirm leaves such a track out, and what goes once RomM's copy is in was read from the sheet again."""
+    one, two = _sheet("Orbit.cue", "Orbit.bin", "Common.bin"), _sheet("Orbit (Alt).cue", "Orbit (Alt).bin", "Common.bin")
+    for n in ("Orbit.bin", "Orbit (Alt).bin", "Common.bin"):
+        _w(R("psx", n))
+    d = _dl()
+    named = d.library.their_files_at([one], "psx", discs=True)
+    assert sorted(map(os.path.basename, named)) == ["Orbit.bin", "Orbit.cue"]
+    new = _w(R("psx", "Orbit (USA).chd"))
+    j = _job(d, {"id": 7, "name": "Orbit"}, "psx", named)
+    assert d._replace_old(j, [new]) is None
+    assert sorted(os.listdir(R("psx"))) == ["Common.bin", "Orbit (Alt).bin", "Orbit (Alt).cue", "Orbit (USA).chd"] and os.path.exists(two)
+
+
+def test_what_a_confirm_didnt_name_stays_even_when_a_named_track_changed_since(isolated):
+    """PR #24: then what the sheet names was deleted file by file, the track another game uses with it."""
+    one = _sheet("Orbit.cue", "Orbit.bin", "Common.bin")
+    _sheet("Orbit (Alt).cue", "Orbit (Alt).bin", "Common.bin")
+    for n in ("Orbit.bin", "Orbit (Alt).bin", "Common.bin"):
+        _w(R("psx", n))
+    d = _dl()
+    j = _job(d, {"id": 7, "name": "Orbit"}, "psx", d.library.their_files_at([one], "psx", discs=True))
+    os.remove(R("psx", "Orbit.bin"))
+    _w(R("psx", "Orbit.bin"), b"put there since, by hand")
+    d._replace_old(j, [_w(R("psx", "Orbit (USA).chd"))])
+    left = os.listdir(R("psx"))
+    assert "Common.bin" in left and "Orbit.bin" in left and "Orbit.cue" not in left
+
+
+def test_a_folder_game_never_goes_through_a_link_in_its_folder(isolated, tmp_path):
+    """PR #24: the owner's DATA folder on another drive, linked into the game's: a new file for it landed out there."""
+    f, out = R("psx", "Orbit (USA)"), tmp_path / "other drive"
+    out.mkdir()
+    cue = _w(os.path.join(f, "Orbit (USA).cue"), b"old")
+    os.symlink(str(out), os.path.join(f, "DATA"))
+    d, j = _folder_job(dict(NEW, **{"DATA/more.bin": b"more"}), [cue])
+    with pytest.raises(rommlib.RommError, match="DATA on the box is a link the app didn't make"):
+        d._process(j)
+    assert not list(out.iterdir()) and open(cue, "rb").read() == b"old"
+
+
+def test_a_file_put_where_a_new_one_goes_while_it_downloads_stays(isolated):
+    import types
+    f = R("psx", "Orbit (USA)")
+    d, j = _folder_job(NEW)
+    del d._fetch
+    at = os.path.join(f, "Orbit (USA).bin")
+
+    class Reply:
+        status_code, headers = 200, {"Content-Type": "application/octet-stream"}
+
+        def __init__(self, name):
+            self.name = name
+
+        def iter_content(self, n):
+            if self.name == "Orbit (USA).bin":
+                _w(at, b"theirs")
+            yield NEW[self.name]
+
+        def close(self):
+            pass
+    d.api.s = types.SimpleNamespace(get=lambda url, **k: Reply("Orbit (USA).cue" if url.endswith("cue") else "Orbit (USA).bin"))
+    with pytest.raises(rommlib.RommError, match="is already on the box"):
+        d._process(j)
+    assert open(at, "rb").read() == b"theirs"
+
+
+def test_a_waiting_files_name_is_never_one_of_the_games_own(isolated):
+    f = R("psx", "Orbit (USA)")
+    files = {"Orbit (USA).bin": b"new" * 9, "romm-new-1.tmp": b"RomM's own file of that name"}
+    old = _w(os.path.join(f, "Orbit (USA).bin"), b"old")
+    d, j = _folder_job(files, [old])
+    d._process(j)
+    assert {n: open(os.path.join(f, n), "rb").read() for n in os.listdir(f)} == files

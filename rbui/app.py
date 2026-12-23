@@ -398,6 +398,11 @@ class App:
             got(self.audit_known[0])
         self.off(rommlib.load_audit, read, lambda e: None)
 
+    def audit_saved(self, a):
+        """A check just finished and saved, as read back: newer than any read asked for before."""
+        self.audit_asks += 1
+        self.audit_read, self.audit_known = self.audit_asks, (a,)
+
     def music_sources(self):
         """rommlib.load_music_sources(), a copy to change: with what was chosen here since, on disk yet or not."""
         if not self.live:
