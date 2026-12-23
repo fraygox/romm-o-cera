@@ -676,13 +676,13 @@ def test_a_folder_of_its_name_holding_only_the_game_being_replaced_is_no_obstacl
     d = _dl()
     j = _job(d, {"id": 7, "name": "Orbit"}, "psx", [cue, b])
     lands = [os.path.join(f, "Orbit (USA).cue"), os.path.join(f, "Orbit (USA).bin")]
-    d._never_over_theirs(j, f, lands)                                     # (raises when it's refused)
+    goes = [({"id": i, "file_size_bytes": 1}, p) for i, p in enumerate(lands)]
+    d._never_over_theirs(j, f, goes)                                      # (raises when it's refused)
     pic = _w(os.path.join(f, "Orbit (USA).png"))
-    with pytest.raises(rommlib.RommError):
-        d._never_over_theirs(j, f, lands + [pic])                         # the owner's picture is where RomM's would go
+    assert d._way_to(j, f, {"id": 9, "file_size_bytes": 99}, pic, d._whose(j)) == "theirs"       # their picture where RomM's would go: stays
     other = _w(os.path.join(f, "Another.chd"))
     with pytest.raises(rommlib.RommError):
-        d._never_over_theirs(j, f, lands)                                 # another game is in it, too
+        d._never_over_theirs(j, f, goes)                                  # another game is in it, too
     os.remove(other)
     # the new copy in: the old files it has nothing of the name of go, the rest stay
     _w(lands[0], b'FILE "Orbit (USA).bin" BINARY\n')
@@ -764,7 +764,7 @@ def _folder_job(files, replace=(), fail=None):
     d.api, d.save_queue = Api(), lambda *a, **k: None
     by_id = {i: (n, b) for i, (n, b) in enumerate(files.items(), 1)}
 
-    def fetch(j, url, dest, size, record=None, name=None):
+    def fetch(j, url, dest, size, record=None, name=None, part=None):
         n, b = by_id[record["id"]]
         if n == fail:
             raise rommlib.NetError("Download interrupted")
@@ -793,29 +793,27 @@ def test_a_replacement_cut_short_leaves_the_old_game_whole(isolated):
     assert {n: open(os.path.join(f, n), "rb").read() for n in os.listdir(f)} == NEW and j2.made == []
 
 
-def test_the_owners_file_where_a_new_one_goes_is_never_written_over(isolated):
-    """A game taken in (or downloaded) in a folder with the owner's SAVE1.DAT: RomM's copy has a file of that name later."""
+def test_the_owners_file_where_a_new_one_goes_is_never_written_over(isolated, fake_es):
+    """A game taken in (or downloaded) in a folder with the owner's SAVE1.DAT: RomM's copy has a file of that name later.
+    Theirs stays, the rest comes, and the message says which."""
     f = R("psx", "Orbit (USA)")
     cue, save = _w(os.path.join(f, "Orbit (USA).cue"), NEW["Orbit (USA).cue"]), _w(os.path.join(f, "SAVE1.DAT"), b"my save")
     d, j = _folder_job(dict(NEW, **{"SAVE1.DAT": b"RomM's"}))
+    d.es, d._closed = {}, False
     d.library.mark(j.rom, "psx", [f], files=[cue])
-    with pytest.raises(rommlib.RommError, match="SAVE1.DAT is already on the box"):
-        d._process(j)
-    assert open(save, "rb").read() == b"my save" and sorted(os.listdir(f)) == ["Orbit (USA).cue", "SAVE1.DAT"]
-    os.remove(save)
-    b = _w(os.path.join(f, "Orbit (USA).bin"), b"new" * 9)
-    d.library.mark(j.rom, "psx", [f], files=[cue, b])
-    d, j = _folder_job(NEW)
-    d._process(j)                                                         # as the app wrote them: downloaded again as ever
+    d._post(j, d._process(j))
+    assert j.state == rommlib.Job.DONE and "SAVE1.DAT isn't RomM's copy, so it was left as it is" in j.message
+    assert open(save, "rb").read() == b"my save" and os.path.exists(os.path.join(f, "Orbit (USA).bin"))
+    assert os.path.normpath(save) not in rommlib.Library().owned()        # (never the app's: a delete leaves it)
+    b = os.path.join(f, "Orbit (USA).bin")
     os.remove(b)
     _w(b, b"another dump, put there by hand")                             # one of them isn't the app's any more
-    d, j = _folder_job(NEW)
-    with pytest.raises(rommlib.RommError, match="Orbit .USA..bin is already on the box"):
-        d._process(j)
-    assert open(b, "rb").read() == b"another dump, put there by hand"
-    d, j = _folder_job(NEW, [b])                                          # Check games' "download again" named it
-    d._process(j)
-    assert open(b, "rb").read() == NEW["Orbit (USA).bin"]
+    d2, j2 = _folder_job(NEW)
+    d2._process(j2)
+    assert open(b, "rb").read() == b"another dump, put there by hand" and j2.kept == [b] and b not in j2.wrote
+    d3, j3 = _folder_job(NEW, [b])                                        # Check games' "download again" named it
+    d3._process(j3)
+    assert open(b, "rb").read() == NEW["Orbit (USA).bin"] and not j3.kept
 
 
 def test_a_tmp_file_of_the_owners_beside_a_replaced_one_is_left_alone(isolated):
@@ -1016,9 +1014,8 @@ def test_a_file_put_where_a_later_one_goes_while_an_earlier_one_downloads_stays(
         if dest.endswith(".cue"):
             _w(late, b"theirs")
     d._fetch = fetch
-    with pytest.raises(rommlib.RommError, match="Orbit .USA..bin is already on the box"):
-        d._process(j)
-    assert open(late, "rb").read() == b"theirs"
+    d._process(j)
+    assert open(late, "rb").read() == b"theirs" and j.kept == [late]
 
 
 def test_a_cancel_takes_only_the_partial_files_it_began(isolated):

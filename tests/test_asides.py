@@ -294,7 +294,7 @@ def test_several_taken_out_or_moved_in_a_row_on_a_slow_card_all_go(app, rb, monk
     hold.set()
     assert settled(app, lambda: len(said) == 3) and all("Taken out" in m for m in said)
     assert until(lambda: app.draw() or [r["name"] for r in scr.queued()] == ["0000000000000-" + names[5], names[4]])
-    assert not app.convs.moves
+    assert settled(app, lambda: not app.convs.moves)
 
 
 def test_a_task_moved_to_the_front_is_taken_out_under_its_new_name(app, rb, monkeypatch):
@@ -345,8 +345,64 @@ def test_a_thread_that_cant_start_is_tried_again_at_the_next_look(monkeypatch):
     assert until(lambda: k.known.get("a", [0])[0] == 1 and k.known.get("b", [0])[0] == 2)
 
 
+def test_a_task_renamed_while_the_queue_is_read_is_never_missing(app, monkeypatch):
+    """Seen on a slow machine: its old name was listed, then its file had the new one, and it was gone from the list."""
+    app.live = True
+    names = _convs(queued=6)
+    assert until(lambda: len([r for r in app.convs.now().rows if r["kind"] == "queued"]) == 6)
+    last = [e.name for e in os.scandir(rommlib.CHD_QUEUE_DIR) if e.name in names[1:]][-1]       # (looked at after the wait)
+    began, hold, seen, real = threading.Event(), threading.Event(), [], type(app.convs.reader).stamp
+
+    def slow(st):
+        if threading.current_thread().name == "look" and not began.is_set():
+            began.set()
+            hold.set()                                          # (the rename is written now)
+            time.sleep(0.15)
+        return real(st)
+    monkeypatch.setattr(type(app.convs.reader), "stamp", staticmethod(slow))
+    app.aside(lambda: hold.wait(5))
+    app.convs.first(last, lambda ok: None)                      # asked for, not written yet; the queue is read again
+    app.convs.now()
+    assert began.wait(5)
+    end = time.monotonic() + 0.6
+    while time.monotonic() < end:
+        seen.append(len([r for r in app.convs.now().rows if r["kind"] == "queued"]))
+        time.sleep(0.002)
+    assert set(seen) == {6} and app.convs.now().rows[1]["name"] in (last, "0000000000000-" + last)
+
+
+def test_a_task_renamed_while_the_highlight_is_worked_out_keeps_it(app, rb, monkeypatch):
+    """Seen on a slow machine: the new name came in (another thread) between "which game was it on" and "where is it now"."""
+    app.live = True
+    names = _convs(queued=3)
+    app.push(rb.ConversionsScreen(app))
+    scr = app.stack[-1]
+    assert until(lambda: app.draw() or len(scr.rows) >= 4 and [r["name"] for r in scr.rows[:4]] == names)
+    scr.sel = 3
+    hold, wrote, real, now = threading.Event(), threading.Event(), rommlib.queue_task_first, app.convs.name_now
+    app.aside(lambda: hold.wait(5))
+
+    def first(name):
+        ok = real(name)
+        wrote.set()
+        return ok
+
+    def name_now(name):
+        got = now(name)
+        if threading.current_thread() is threading.main_thread() and not hold.is_set():
+            hold.set()                                          # the write is done right after this first look at a name
+            assert wrote.wait(5)
+        return got
+    monkeypatch.setattr(rommlib, "queue_task_first", first)
+    app.convs.first(names[3], lambda ok: None)
+    monkeypatch.setattr(app.convs, "name_now", name_now)
+    app.draw()
+    assert wrote.is_set() and scr.sel == 1 and now(scr.rows[1]["name"]) == "0000000000000-" + names[3]
+
+
 def test_a_tasks_new_name_is_known_by_the_time_its_file_has_it(app, rb, monkeypatch):
-    """Seen on a slow machine: the list read between the two took it for another task, and the highlight left it."""
+    """Seen on a slow machine: the list read between the two took it for another task, and the highlight left it. It's
+    known as soon as it's asked for, and forgotten if the task had gone."""
     app.live, known, real = True, [], rommlib.queue_task_first
     names = _convs(queued=2)
 
@@ -356,6 +412,7 @@ def test_a_tasks_new_name_is_known_by_the_time_its_file_has_it(app, rb, monkeypa
         return ok
     monkeypatch.setattr(rommlib, "queue_task_first", first)
     app.convs.first(names[2], lambda ok: None)
+    assert app.convs.name_now(names[2]) == "0000000000000-" + names[2]
     assert until(lambda: known) and known == ["0000000000000-" + names[2]]
     monkeypatch.setattr(rommlib, "queue_task_first", lambda name: False)         # gone meanwhile: it has no new name
     done = []

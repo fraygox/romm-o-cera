@@ -84,6 +84,9 @@ class Conversions:
         self.asked, self.busy = -1e9, False
         self.changed = 0                            # what's read since before the last change here is read again
         self.lock = threading.Lock()                # held while seen is replaced
+        # held while the queue's folder is read (its names, then each task) or changed here: a task renamed between
+        # the two was in neither, and gone from the list (the highlight off it) till the next look
+        self.disk = threading.Lock()
         self.looker = Looker()                      # a thread of its own: another look may be stuck on a sleeping drive
         self.renamed = {}                           # a task's name -> its name since Convert next moved it to the front
         self.moves = []                             # changes to the queue not on disk yet: rows -> rows, drawn already
@@ -95,7 +98,8 @@ class Conversions:
         return self.read_once or not self.app.live
 
     def read(self):
-        state = self.reader.state()
+        with self.disk:
+            state = self.reader.state()
         held = rommlib.conversions_held() if self.holding is None else self.holding
         return Seen(self.rows_of(state, self.reader.size), held, state, time.time())
 
@@ -139,12 +143,15 @@ class Conversions:
                 self.moves.remove(move)
             self.again()
             done(ok)
+        def write_alone():
+            with self.disk:
+                return write()
         with self.lock:
             self.moves.append(move)
             s = self.seen
             self.seen = Seen(move(s.rows), s.held, s.state, s.at)
         self.again()
-        self.app.aside(write, over, lambda e: over(False))
+        self.app.aside(write_alone, over, lambda e: over(False))
 
     def name_now(self, name):
         """What the task drawn as name is called in the queue now (Convert next renames it, a moment after it's drawn so)."""
@@ -152,30 +159,34 @@ class Conversions:
             name = self.renamed[name]
         return name
 
+    def same(self, a, b):
+        """Two names of one task."""
+        return self.name_now(a) == self.name_now(b)
+
     def drop(self, name, done):
         """Take a waiting task out of the queue."""
-        self._move(lambda rows: [r for r in rows if r["kind"] != "queued" or r["name"] not in (name, self.name_now(name))],
+        self._move(lambda rows: [r for r in rows if r["kind"] != "queued" or not self.same(r["name"], name)],
                    lambda: rommlib.drop_queue_task(self.name_now(name)), done)
 
     def first(self, name, done):
         """Have a waiting task converted next."""
         def move(rows):
-            it = [r for r in rows if r["kind"] == "queued" and r["name"] in (name, self.name_now(name))]
+            it = [r for r in rows if r["kind"] == "queued" and self.same(r["name"], name)]
             rest = [r for r in rows if r not in it]
             at = next((i for i, r in enumerate(rest) if r["kind"] != "running"), len(rest))
             return rest[:at] + it + rest[at:]
 
-        def write():
-            was = self.name_now(name)
-            self.renamed[was] = FRONT + was          # (first: the list may be read the moment the file has its new name)
-            ok = False
-            try:
-                ok = rommlib.queue_task_first(was)
-            finally:
-                if not ok:
+        def over(ok):
+            if not ok:
+                with self.lock:
                     self.renamed.pop(was, None)
-            return ok
-        self._move(move, write, done)
+            done(ok)
+        # (its new name is known from here on, not once it's written: only this thread changes names, so none
+        # changes while the UI looks for a row by its name)
+        with self.lock:
+            was = self.name_now(name)
+            self.renamed[was] = FRONT + was
+        self._move(move, lambda: rommlib.queue_task_first(was), over)
 
     def hold(self, on):
         """Pause (on) or resume compressing: drawn so at once, on disk in a moment."""

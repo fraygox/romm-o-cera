@@ -800,7 +800,10 @@ read in the background; **B** stops it. **Compare again** is in the X menu.
   the app didn't make (your manual or notes, a translation, another release)
   takes the game's files beside what's there, never over one of them, and
   only the files the download wrote are compressed or deleted later as the
-  game's. Archives that would
+  game's. In a game RomM keeps as a folder of files, one of yours where one of
+  RomM's goes (or one the game changed since it was downloaded: its settings, a
+  save) stays as it is; the rest comes, and Activity says which file isn't RomM's
+  copy. Archives that would
   unpack over EmulationStation's files, and 7z/rar archives that contain
   links, are refused. A download refused like this deletes the archive it
   fetched, so none is left in the system's folder.

@@ -162,7 +162,8 @@ def test_a_sheet_naming_another_discs_track_keeps_that_track(isolated):
                 'FILE "Shared.bin" BINARY\n  TRACK 02 AUDIO\n    INDEX 01 00:00:00\n')
     oldbin = _touch(os.path.join(sysdir, "Old (Disc 1).bin"))
     j = rommlib.Job(roms[0], "psx", group)
-    j.replace = [old]
+    j.replace = [old, oldbin]                    # (what its confirm names: never the other disc's track)
+    d._pin(j, j.replace)
     d._replace_old(j, [d1])
     assert not os.path.exists(old) and not os.path.exists(oldbin)
     assert os.path.exists(shared)

@@ -11025,6 +11025,10 @@ msgid "%s is in the way of the archive's folder"
 msgstr "%s steht dem Ordner des Archivs im Weg"
 
 #: romm/downloader.py
+msgid "%s isn't RomM's copy, so it was left as it is"
+msgstr "%s ist nicht RomMs Kopie und wurde deshalb so gelassen"
+
+#: romm/downloader.py
 msgid "%s more room is needed to install it"
 msgstr "Zum Installieren fehlen %s Speicherplatz"
 

@@ -649,6 +649,9 @@ def _copy_unreferenced(cands, refs):
             del offered[k]
 
 
+_WAITING_RE = re.compile(re.escape(_core.WAITING) + r"\d+(-\d+)?\.tmp(\.part)?$")
+
+
 def find_leftovers(pending_roms=(), chd_busy=None):
     """Files and folders interrupted downloads/conversions left behind, and
     copies of games already here converted: [{"path", "kind" (English: an id the UI shows through trv()), "size"}, plus
@@ -680,7 +683,7 @@ def find_leftovers(pending_roms=(), chd_busy=None):
     for rom, system in pending_roms:
         dest = _core.rom_dest(rom, system)
         if dest:
-            keep.add(os.path.normpath(dest))
+            keep.update((os.path.normpath(dest), os.path.normpath(dest) + _library.FOLDER_NAMES.get(system, "")))     # (renamed for ES)
         pending.add((None if rom.get("id") is None else str(rom.get("id")), system))
     recorded = recorded_paths()                  # None: can't tell, so no unfinished move is offered
     mine = app_download_paths()                  # where the app's downloads go: their .part is its own
@@ -760,6 +763,8 @@ def find_leftovers(pending_roms=(), chd_busy=None):
                     kind = _i18n.N_("Unfinished conversion")
                     if busy:
                         continue
+                elif _WAITING_RE.match(fn):              # a folder game's new file that never took its place
+                    kind = _i18n.N_("Partial download")
                 elif low.endswith(".part"):
                     if os.path.normpath(p[:-len(".part")]) not in mine and not path_overlaps(p, mine):
                         continue                         # not one of the app's downloads: someone else's

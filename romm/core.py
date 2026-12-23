@@ -690,6 +690,9 @@ def windows_names(path):
     return bool(got) and (got[0] in _FAT_TYPES or "windows_names" in got[1])
 
 
+WAITING = "romm-new-"       # a new file of a folder game waits under this name till all are in (Downloader._waits_at)
+
+
 def renumbers_files(path):
     """True when the drive path is on gives a file another inode number over time (seen on
     Batocera 44: after the kernel drops its caches and after every mount), so that a number

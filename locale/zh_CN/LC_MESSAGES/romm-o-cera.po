@@ -10762,6 +10762,10 @@ msgid "%s is in the way of the archive's folder"
 msgstr "%s 挡住了压缩包里的文件夹"
 
 #: romm/downloader.py
+msgid "%s isn't RomM's copy, so it was left as it is"
+msgstr "%s 不是 RomM 的副本，所以保持原样"
+
+#: romm/downloader.py
 msgid "%s more room is needed to install it"
 msgstr "安装还需要 %s 空间"
 

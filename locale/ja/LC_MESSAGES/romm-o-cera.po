@@ -10762,6 +10762,10 @@ msgid "%s is in the way of the archive's folder"
 msgstr "%sがあるため、アーカイブのフォルダを置けません"
 
 #: romm/downloader.py
+msgid "%s isn't RomM's copy, so it was left as it is"
+msgstr "%sはRomMのコピーではないため、そのまま残しました"
+
+#: romm/downloader.py
 msgid "%s more room is needed to install it"
 msgstr "インストールするには、あと%sの空き容量が必要です"
 

@@ -375,13 +375,15 @@ def pin_files(files):
 
 
 def still_pinned(f, pins):
-    """f is still the file pins recorded (pin_files), or pins doesn't name it."""
+    """f is still the file pins recorded (pin_files), or pins doesn't name it. (On a drive that numbers its files anew
+    over time a file by its size and time, a folder by being one: a long download would never find what it was to replace.)"""
     want = pins.get(os.path.normpath(f), "unpinned")
     if want == "unpinned":
         return True
     try:
-        return want is not None and file_sig(f) == list(want)
-    except OSError:
+        return want is not None and (same_patch_file(f, want) or (
+            list(want)[::2] == [None, None] == file_sig(f)[::2] and _core.renumbers_files(os.path.dirname(f))))
+    except (OSError, TypeError):
         return False
 
 
@@ -561,7 +563,7 @@ class OwnedIndex:
 
 def same_patch_file(p, sig):
     """The file at p is the one sig tells (what file_sig told of it once it was written whole),
-    for the patches the app puts beside games and for nothing else (romm/patches.py): the one
+    for the patches the app puts beside games (romm/patches.py) and what a confirm named (still_pinned): the one
     rule every test of a patch as the app's own goes by, the file beside the game, the one its
     bytes were staged in and one moved aside alike. Its size, inode and modification time, as for
     a game's files; on a drive that numbers its files anew over time (core.renumbers_files: FAT

@@ -208,6 +208,7 @@ class AuditScreen(ListScreen):
                 app.pop()                                # Check games shows what was found
         app.bg(run, done, self.load_failed("findings"))
 
+    findings = None     # what the check found, once it's done
     base = 0            # sel of the first finding (CheckScreen puts three tiles above them)
 
     def listed(self):
@@ -309,10 +310,15 @@ class AuditScreen(ListScreen):
     def replaced(self, f):
         """The files downloading this finding's game again replaces when the app didn't download
         it: exactly the game's own files (their_files) and the broken file. [] for the app's own."""
-        if self.ours(f):
+        # (every damaged file of the game, not only the one it was asked on)
+        bad = [f] + [g for g in self.findings or [] if g is not f and g["severity"] == "damaged" and g["system"] == f["system"]
+                     and (g.get("rom") or {}).get("id") == f["rom"]["id"]]
+        if all(self.ours(g) for g in bad):
             return []
-        mine = self.app.library.their_files(f["rom"], f["system"])
-        return sorted({os.path.normpath(p) for p in mine} | {os.path.normpath(f["path"])})
+        lib = self.app.library
+        # (and the broken sheet's own tracks: RomM's copy may have another name, which finds none of them)
+        mine = lib.their_files(f["rom"], f["system"]) + lib.their_files_at([f["path"]], f["system"])
+        return sorted({os.path.normpath(p) for p in mine} | {os.path.normpath(g["path"]) for g in bad})
 
     def theirs_note(self, todo, replaced=None):
         """The confirm's word on games the app didn't download: the files RomM's copies replace.
