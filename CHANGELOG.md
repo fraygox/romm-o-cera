@@ -3,6 +3,30 @@
 Every stable release. Nightly builds: the commits on main since the last one.
 Releases up to v0.8.0: [GitHub Releases](https://github.com/fraygox/romm-o-cera/releases).
 
+## v0.24.0 (2026-12-23)
+
+Every game on the box in one place
+
+### New
+- **feat:** On this box has a tab for the games the app didn't download, Elsewhere: every game copied over by hand or there before the app, on every system, with RomM's cover and details for the ones RomM has too. Play, delete or replace one, or pick several.
+- **feat:** Replace with RomM's copy compares the game with RomM's first, whatever either is packed in (a cartridge game in a zip or not, a disc as CHD, RVZ or its tracks). The same game isn't downloaded again: it moves to Games from RomM as it is. A different one is an ordinary download, and the question before it names the files that go. It takes the place of Download again for a game the app didn't download, in every menu.
+
+### Performance
+- **perf:** Smoother on handhelds and slow cards: lists, menus and Settings no longer pause while the card is read or written, and every screen takes about half the processor time to draw.
+- **perf:** While games download and you only watch, the app uses about a fifth of the processor it did.
+- **perf:** Moving through a list stays smooth with hundreds of games on the box or thousands in the queue, and Activity and On this box with hundreds of games waiting to be compressed.
+- **perf:** The covers and big pictures next to the game in focus are fetched ahead, so over Wi-Fi the next one shows about as fast as one already on the box.
+
+### Fixes
+- **fix:** Downloading a game again that RomM keeps as a folder of files never writes over one of yours in it, or one the game changed since (its settings, a save): it stays, the rest comes, and Activity names it. What Check games or Replace with RomM's copy lists before you confirm is still replaced, and stays whole until all of the new copy is in.
+- **fix:** Replacing a game never deletes a file its question didn't list, or a track another game on the box uses too, and never writes through a linked folder inside the game's folder.
+- **fix:** A folder game's download goes on after a power cut, and cancelling one removes only what it brought.
+- **fix:** When a game's saves can't be copied to its new copy's name (a full disk), the old copy stays.
+- **fix:** In Activity's Compressing tab and in Conversions, the highlight stays on its game when another one finishes, so Take out never hits the one below.
+- **fix:** A game RomM keeps in a folder with its soundtrack says how much room it needs unpacked.
+- **fix:** After switching to another RomM, a game never shows a screenshot kept from the one before.
+- **fix:** On a 4K screen with little memory, covers on screen are never dropped and loaded again.
+
 ## v0.23.1 (2026-12-22)
 
 A screenshot sent to RomM never replaces another one there.
