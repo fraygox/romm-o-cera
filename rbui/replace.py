@@ -52,7 +52,8 @@ def stop(app):
 def _compare(app, api, g, stopped):
     """One game against RomM's (blocking): dict(g, said, why, full (RomM's whole record), pins). One that's the same is taken in."""
     lib = app.library
-    rom, how = (g["rom"], g.get("how")) if g.get("rom") else app.found.ask(g, cancel=stopped)
+    # (known by its title only: another file of RomM's may be this very one)
+    rom, how = (g["rom"], g.get("how")) if g.get("rom") and g.get("how") != "title" else app.found.ask(g, cancel=stopped)
     full = api.rom(rom["id"]) if rom else None
     if full is None or rommlib.gone(full):
         return dict(g, said=NOT_IN_ROMM)
@@ -148,7 +149,7 @@ def _say_many(app, out, same):
                    "%(n)s differ, or it can't be told: RomM's copies are %(size)s to download. Once each is in, its files here go: "
                    "%(names)s. Saves are kept.", n) % {"n": "{:,}".format(n), "size": human_size(size),
                                                        "names": modals.what_goes(
-                           [os.path.relpath(f, rommlib.ROMS_ROOT) for g in todo for f in g["files"]], 8)}
+                           [os.path.relpath(f, rommlib.ROMS_ROOT) for g in todo for f in g["files"]], modals.NAMED)}
                 + by_title_note(g["full"] for g in todo if g["how"] == "title"))
 
     def queue():

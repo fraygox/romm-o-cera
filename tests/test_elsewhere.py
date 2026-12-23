@@ -703,3 +703,166 @@ def test_a_track_swapped_after_the_confirm_stays_when_its_sheet_goes(isolated):
     j.replace = [p for p in j.replace if d._ours(j, p)]                   # (as _post does)
     d._replace_old(j, [new])
     assert not os.path.exists(cue) and os.path.exists(b) and os.path.exists(new)
+
+
+# ---------------------------------------------------------------- PR #24's review
+
+def test_a_folder_missing_from_a_games_layout_isnt_romms(isolated):
+    """MAIN.DAT belongs in DATA/, not beside the game; only a folder everything in the archive is in may be left out."""
+    d = _romm("Kite", ("KITE.EXE", ROM), ("DATA/MAIN.DAT", b"m" * 9))
+    f = R("dos", "Kite.pc")
+    _w(os.path.join(f, "KITE.EXE"), ROM)
+    p = _w(os.path.join(f, "MAIN.DAT"), b"m" * 9)
+    assert _same([f], d)[0] == "other"
+    os.makedirs(os.path.join(f, "DATA"))
+    os.rename(p, os.path.join(f, "DATA", "MAIN.DAT"))
+    assert _same([f], d)[0] == "same"
+    assert _same([f], _romm("Kite", ("Kite/KITE.EXE", ROM), ("Kite/DATA/MAIN.DAT", b"m" * 9)))[0] == "same"
+
+
+def test_two_discs_of_one_name_are_never_both_vouched_for_by_one(isolated, monkeypatch):
+    d = _romm("Moth (USA)", ("Disc1/Moth.iso", ROM), ("Disc2/Moth.iso", ROM + b"2"))
+    p = _w(R("gamecube", "Moth.rvz"))
+    conv = rommlib.output_converter(p)
+    monkeypatch.setattr(type(conv), "audit", property(lambda self: lambda *a, **k: None))
+    assert _same([p], d)[0] == "untold"
+
+
+def test_a_file_swapped_as_its_recorded_never_becomes_the_apps(isolated, monkeypatch):
+    p = _w(R("gb", "Lamp.gb"), ROM)
+    d, rom = _dl(), _romm("Lamp", ("Lamp.gb", ROM))
+    got, real = rommlib.same_copy([p], rom, "gb"), d._queue_gamelist
+
+    def swap(*a, **k):
+        os.remove(p)
+        _w(p, b"put there this very moment")
+        return real(*a, **k)
+    monkeypatch.setattr(d, "_queue_gamelist", swap)
+    d.take_in(rom, "gb", [p], got.files)
+    lib = rommlib.Library()
+    assert lib.owned() == set() and not lib.downloaded(rom)
+    with pytest.raises(rommlib.NotDownloadedHere):
+        lib.uninstall(rom, "gb")
+    assert os.path.exists(p)
+
+
+def _folder_job(files, replace=(), fail=None):
+    """A Downloader about to fetch RomM's folder game "Orbit (USA)" of files {name: data}; fail: the name that never comes."""
+    from test_kept_folder import _downloader
+    d = _downloader()
+    full = "roms/psx/Orbit (USA)"
+    rom = {"id": 7, "name": "Orbit", "fs_name": "Orbit (USA)", "fs_name_no_ext": "Orbit (USA)", "full_path": full,
+           "has_multiple_files": True, "platform_id": 3, "files": [
+               {"id": i, "file_name": n, "full_path": full + "/" + n, "file_size_bytes": len(b), "sha1_hash": hashlib.sha1(b).hexdigest(),
+                "category": "game"} for i, (n, b) in enumerate(files.items(), 1)]}
+
+    class Api:
+        base = "http://romm"
+
+        def rom(self, i):
+            return rom
+    d.api, d.save_queue = Api(), lambda *a, **k: None
+    by_id = {i: (n, b) for i, (n, b) in enumerate(files.items(), 1)}
+
+    def fetch(j, url, dest, size, record=None):
+        n, b = by_id[record["id"]]
+        if n == fail:
+            raise rommlib.NetError("Download interrupted")
+        _w(dest, b)
+    d._fetch = fetch
+    j = rommlib.Job(rom, "psx")
+    j.replace = sorted(replace) or None
+    d._pin(j, replace)
+    return d, j
+
+
+NEW = {"Orbit (USA).cue": b'FILE "Orbit (USA).bin" BINARY\n', "Orbit (USA).bin": b"new" * 9}
+
+
+def test_a_replacement_cut_short_leaves_the_old_game_whole(isolated):
+    """The new files went over the old ones one by one: one that failed left a game that was neither."""
+    f = R("psx", "Orbit (USA)")
+    old = {n: _w(os.path.join(f, n), b"old " + n.encode()) for n in NEW}
+    d, j = _folder_job(NEW, old.values(), fail="Orbit (USA).bin")
+    with pytest.raises(rommlib.NetError):
+        d._process(j)
+    assert all(open(p, "rb").read() == b"old " + n.encode() for n, p in old.items())
+    d2, j2 = _folder_job(NEW, old.values())
+    j2.made = j.made
+    assert d2._process(j2)["kind"] == "folder"                            # tried again: what came is kept, and then it's all swapped
+    assert {n: open(os.path.join(f, n), "rb").read() for n in os.listdir(f)} == NEW and j2.made == []
+
+
+def test_the_owners_file_where_a_new_one_goes_is_never_written_over(isolated):
+    """A game taken in (or downloaded) in a folder with the owner's SAVE1.DAT: RomM's copy has a file of that name later."""
+    f = R("psx", "Orbit (USA)")
+    cue, save = _w(os.path.join(f, "Orbit (USA).cue"), NEW["Orbit (USA).cue"]), _w(os.path.join(f, "SAVE1.DAT"), b"my save")
+    d, j = _folder_job(dict(NEW, **{"SAVE1.DAT": b"RomM's"}))
+    d.library.mark(j.rom, "psx", [f], files=[cue])
+    with pytest.raises(rommlib.RommError, match="SAVE1.DAT is already on the box"):
+        d._process(j)
+    assert open(save, "rb").read() == b"my save" and sorted(os.listdir(f)) == ["Orbit (USA).cue", "SAVE1.DAT"]
+    os.remove(save)
+    b = _w(os.path.join(f, "Orbit (USA).bin"), b"new" * 9)
+    d.library.mark(j.rom, "psx", [f], files=[cue, b])
+    _w(b, b"damaged")                                                     # the app's own, damaged since: mended as ever
+    d, j = _folder_job(NEW)
+    d._process(j)
+    assert open(b, "rb").read() == NEW["Orbit (USA).bin"]
+
+
+def test_an_old_copy_whose_saves_couldnt_be_copied_stays(isolated, monkeypatch):
+    old, new = _w(R("gb", "Old.gb")), _w(R("gb", "New.gb"))
+    d = _dl()
+    j = _job(d, {"id": 7, "name": "New"}, "gb", [old])
+
+    def full(*a):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(rommlib, "migrate_saves", full)
+    assert d._replace_old(j, [new]) == "the old copy is still there" and os.path.exists(old)
+
+
+def test_a_bigger_file_known_by_its_title_is_read_before_its_replaced(lamp, rb):
+    from rbui.found import Found
+    g = {"path": lamp.p, "size": 1, "when": "", "system": "gb", "files": [lamp.p]}
+    f = Found(lamp)
+    f.known[f.key(g)] = ({"id": 1}, "title")
+    assert f.ask(g, most=1) == ({"id": 1}, "title") and f.ask(g)[0]["id"] == 41
+
+
+def test_a_confirm_names_every_file_of_a_game(lamp, rb):
+    from rbui.modals import files_list
+    names = ["t%02d.bin" % i for i in range(40)]
+    assert files_list([R("gb", n) for n in names], "gb") == ", ".join(names)
+
+
+def test_the_count_of_picks_follows_them(lamp, rb):
+    scr = _open(lamp, rb)
+    a, b, c = ({"id": n, "path": n, "name": n, "system": "gb", "size": 1, "when": "", "files": []} for n in "ABC")
+    scr.items = [a, b]
+    scr.pick_all()
+    scr.items = rows = [c, b]
+    assert scr.pick_count() == 1
+    scr.picks.clear()
+    scr.pick_all()
+    assert scr.items is rows and scr.pick_count() == 2
+
+
+def test_a_link_to_nothing_isnt_a_game_thats_here(isolated):
+    link = R("psx", "Alias.chd")
+    real = _w(R("psx", "Real.chd"))
+    os.symlink(real, link)
+    rom = {"id": 4, "name": "Moth", "fs_name": "Moth.zip", "fs_name_no_ext": "Moth"}
+    lib = rommlib.Library()
+    lib.mark(rom, "psx", [link])
+    assert lib.here_test("psx")(rom) and lib.is_installed(rom, "psx")
+    os.remove(real)
+    lib.rescan("psx")
+    assert not lib.is_installed(rom, "psx") and not lib.here_test("psx")(rom)
+
+
+def test_a_picture_with_one_see_through_colour_keeps_it(rb):
+    import pygame
+    img = pygame.Surface((4, 4), 0, 24)
+    img.set_colorkey((0, 0, 0))
+    assert rb.solid(img) is img

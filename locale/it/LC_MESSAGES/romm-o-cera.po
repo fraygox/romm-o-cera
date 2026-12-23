@@ -1536,7 +1536,7 @@ msgid_plural "{:,} more are already waiting to be saved when you leave."
 msgstr[0] "{:,} altro è già in attesa di essere salvato quando esci."
 msgstr[1] "Altri {:,} sono già in attesa di essere salvati quando esci."
 
-#: rbui/modals.py rbui/screens/space.py
+#: rbui/modals.py
 msgid "{names} and {more:,} more"
 msgid_plural "{names} and {more:,} more"
 msgstr[0] "{names} e {more:,} altro"

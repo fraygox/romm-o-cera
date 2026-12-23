@@ -1430,8 +1430,9 @@ class Library:
         try:
             with os.scandir(d) as it:
                 for e in it:
-                    n = e.name
-                    names[n] = folder = _is_dir(e)
+                    n, folder = e.name, _is_dir(e)
+                    if folder or not e.is_symlink() or os.path.exists(e.path):      # (a link to nothing isn't there)
+                        names[n] = folder
                     if is_game_name(n, system) and (not folder or named_game(e.path, system)):
                         stems.add(_core.name_key(_core.stem_of(n)))
                         stems.add(_core.name_key(n))
@@ -1653,7 +1654,8 @@ class Library:
 
     def mark(self, rom, system, paths, group=None, meta=None, files=None):
         """files: what this download wrote (each file unpacked or fetched): only those are ever
-        deleted or replaced later, and only while they're as it wrote them (file_sig). None:
+        deleted or replaced later, and only while they're as it wrote them (file_sig; {path: its file_sig}:
+        as they were then, whatever is there now). None:
         the paths themselves (a file, or a folder taken as a whole). Returns what of an earlier
         patch of the app's (one named after a file the game no longer has, or left where this
         game's file is now) couldn't be removed: [(path, error)], each still noted as the app's."""
@@ -1662,7 +1664,7 @@ class Library:
         sigs = {}
         for p in (paths if files is None else files):
             try:
-                sigs[os.path.normpath(p)] = file_sig(p)
+                sigs[os.path.normpath(p)] = files[p] if isinstance(files, dict) else file_sig(p)
             except OSError:
                 pass
         rec["files"] = sigs

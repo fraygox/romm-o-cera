@@ -1485,7 +1485,7 @@ msgid "{:,} more is already waiting to be saved when you leave."
 msgid_plural "{:,} more are already waiting to be saved when you leave."
 msgstr[0] "{:,}개가 더 저장 대기 중이며 나갈 때 저장됩니다."
 
-#: rbui/modals.py rbui/screens/space.py
+#: rbui/modals.py
 msgid "{names} and {more:,} more"
 msgid_plural "{names} and {more:,} more"
 msgstr[0] "{names} 외 {more:,}개"

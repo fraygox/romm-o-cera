@@ -1485,7 +1485,7 @@ msgid "{:,} more is already waiting to be saved when you leave."
 msgid_plural "{:,} more are already waiting to be saved when you leave."
 msgstr[0] "另有 {:,} 个已在等待，退出时保存。"
 
-#: rbui/modals.py rbui/screens/space.py
+#: rbui/modals.py
 msgid "{names} and {more:,} more"
 msgid_plural "{names} and {more:,} more"
 msgstr[0] "{names} 及另外 {more:,} 个"

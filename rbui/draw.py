@@ -841,6 +841,8 @@ def as_rgba(img):
 def solid(img):
     """img as it's drawn fastest, for one that's drawn every frame: four bytes a pixel and, when it's
     opaque all over, no alpha (three to four times quicker on a canvas drawn on the CPU)."""
+    if img.get_colorkey() is not None:
+        return img                          # (one colour of it is see-through)
     if img.get_flags() & pygame.SRCALPHA:
         w, h = img.get_size()
         if pygame.mask.from_surface(img, 254).count() < w * h:

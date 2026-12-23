@@ -541,6 +541,23 @@ def test_a_check_ended_by_the_drive_says_so_and_saves_nothing(isolated, rb, monk
     assert "The check didn't finish" in _drawn(rb, monkeypatch, scr)
 
 
+def test_back_while_the_result_is_saved_never_says_the_last_one_was_kept(isolated, rb, monkeypatch):
+    """PR #24: B pressed while the new result was being written said "the last result is kept", though it wasn't."""
+    app = _app(rb, monkeypatch)
+    app.platforms = [{"id": 1, "_system": "gba"}]
+    said, scr = [], []
+    monkeypatch.setattr(app, "toast", lambda m, *a, **k: said.append(m))
+    monkeypatch.setattr(rommlib, "audit", lambda *a, **k: ([], {"checked": 1}))
+    real = rb.AuditScreen.order
+    monkeypatch.setattr(rb.AuditScreen, "__init__", lambda self, *a, _i=rb.AuditScreen.__init__, **k: (scr.append(self), _i(self, *a, **k))[1])
+    monkeypatch.setattr(rommlib, "save_audit", lambda *a: scr[0].cancel.set())
+    rb.AuditScreen(app)
+    assert real and scr[0].saved and not said
+    monkeypatch.setattr(rommlib, "audit", lambda *a, **k: (k["cancel"].set(), ([], {"checked": 1}))[1])
+    rb.AuditScreen(app)
+    assert not scr[1].saved and len(said) == 1 and said[0].startswith("Check stopped")
+
+
 def test_a_game_deleted_since_the_listing_isnt_damage(isolated, no_es):
     import shutil
 

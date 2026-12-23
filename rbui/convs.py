@@ -9,6 +9,7 @@ import time
 import rommlib
 from rbui.look import Looker
 
+FRONT = "0000000000000-"    # what rommlib.queue_task_first() puts before a task's name
 SIZES_KEPT = 60             # seconds a waiting task's size on disk is drawn before it's looked at again
 
 
@@ -84,6 +85,7 @@ class Conversions:
         self.changed = 0                            # what's read since before the last change here is read again
         self.lock = threading.Lock()                # held while seen is replaced
         self.looker = Looker()                      # a thread of its own: another look may be stuck on a sleeping drive
+        self.renamed = {}                           # a task's name -> its name since Convert next moved it to the front
         self.moves = []                             # changes to the queue not on disk yet: rows -> rows, drawn already
         self.holding, self.holds = None, 0          # Pause or Resume just pressed: said so till it's on disk (how many aren't)
 
@@ -142,19 +144,32 @@ class Conversions:
         self.again()
         self.app.aside(write, over, lambda e: over(False))
 
+    def _now(self, name):
+        """What the task drawn as name is called in the queue now (Convert next renames it, a moment after it's drawn so)."""
+        while name in self.renamed:
+            name = self.renamed[name]
+        return name
+
     def drop(self, name, done):
         """Take a waiting task out of the queue."""
-        self._move(lambda rows: [r for r in rows if r["kind"] != "queued" or r["name"] != name],
-                   lambda: rommlib.drop_queue_task(name), done)
+        self._move(lambda rows: [r for r in rows if r["kind"] != "queued" or r["name"] not in (name, self._now(name))],
+                   lambda: rommlib.drop_queue_task(self._now(name)), done)
 
     def first(self, name, done):
         """Have a waiting task converted next."""
         def move(rows):
-            it = [r for r in rows if r["kind"] == "queued" and r["name"] == name]
+            it = [r for r in rows if r["kind"] == "queued" and r["name"] in (name, self._now(name))]
             rest = [r for r in rows if r not in it]
             at = next((i for i, r in enumerate(rest) if r["kind"] != "running"), len(rest))
             return rest[:at] + it + rest[at:]
-        self._move(move, lambda: rommlib.queue_task_first(name), done)
+
+        def write():
+            was = self._now(name)
+            ok = rommlib.queue_task_first(was)
+            if ok:
+                self.renamed[was] = FRONT + was
+            return ok
+        self._move(move, write, done)
 
     def hold(self, on):
         """Pause (on) or resume compressing: drawn so at once, on disk in a moment."""

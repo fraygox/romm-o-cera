@@ -10,7 +10,7 @@ from rbui.screens.base import letter_of, ListScreen
 from rbui.screens.box_data import pending_roms, work_begin, work_end, work_step
 from rbui.screens.installed import _lastplayed_label, deleted_some, delete_outcome
 from rbui.widgets.hero import day
-from rbui.modals import Confirm, danger_row, deletes_sentence
+from rbui.modals import Confirm, danger_row, deletes_sentence, NAMED, what_goes
 from rbui.widgets import toolpage as tp
 from rbui.widgets.layout import bubble_at, need_width
 
@@ -185,9 +185,7 @@ class FreeUpScreen(ListScreen):
             pins.update(res[0])                  # (run() above deletes by these, and nothing they don't name)
             named = ""
             if names:
-                listed = ", ".join(names) if len(names) <= 8 else _n("{names} and {more:,} more", "{names} and {more:,} more",
-                                                                      len(names) - 8).format(names=", ".join(names[:8]),
-                                                                                             more=len(names) - 8)
+                listed = what_goes(names, NAMED)
                 # i18n: n is how many games; names lists their files ("a.cue, a.bin and 3 more")
                 named = " " + _("Not downloaded by RomM-o-Cera (%(n)d): %(names)s.") % {"n": len(theirs), "names": listed}
             n = len(todo)

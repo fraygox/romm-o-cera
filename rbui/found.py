@@ -43,7 +43,8 @@ class Found:
     def ask(self, g, most=None, cancel=None):
         """The same, here and now (blocking: off the UI thread), as rommlib.find_copy. RommError: RomM can't be asked."""
         got = self.known.get(self.key(g))
-        if got and (got[0] or most is not None):                 # (not found without reading all of it: read now)
+        # (not found, or by its title only, without reading all of it: read now)
+        if got and (most is not None or got[0] and got[1] != "title"):
             return got
         return rommlib.find_copy(self.app.api, g["system"], self.app.platform_ids(g["system"]), g, most, cancel)
 

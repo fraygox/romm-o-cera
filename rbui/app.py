@@ -2139,6 +2139,10 @@ class App:
             self.downloader.save_aside()
             atexit.register(self.asides.settle)   # (however the app ends)
             self.convs.now()                      # (read by the time Activity or On this box opens)
+            lib = self.library                    # (and what the first frames of most screens draw)
+            for key, fn, stamp in (("free", rommlib.free_bytes, None), ("disk free", lambda: rommlib.free_bytes(default=None), None),
+                                   ("music", rommlib.music_status, None), ("stamp", lib.stamp, (id(lib), lib.changes))):
+                self.looker.warm(key, fn, stamp)
         rest = Rest(on=scripted is None and not self.headless)
         last = time.perf_counter()
         while self.running:

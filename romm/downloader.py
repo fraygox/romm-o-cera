@@ -2130,6 +2130,7 @@ class Downloader:
             target = self._renamed_folder(j, target)
         lands = self._folder_lands(target, detail, files) if is_folder else []
         self._never_over_theirs(j, target, [dest for _f, dest in lands])
+        self._none_in_the_way(j, lands)
         # A RomM rom that is a *folder* (multi-file GDI/cue+bin set, or a folder
         # holding a single file) is pulled file by file, keeping its layout; the
         # whole-rom /content endpoint would hand back a zip or an extensionless
@@ -2137,16 +2138,24 @@ class Downloader:
         if is_folder:
             folder = target
             j.wrote = []
+            replaced, swaps = {os.path.normpath(p) for p in j.replace or []}, []
             for f, dest in lands:
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
-                if os.path.exists(dest) and os.path.getsize(dest) == f.get("file_size_bytes") \
-                        and file_hash_ok(dest, f)[0] is not False:
-                    j.done_bytes += f.get("file_size_bytes") or 0
-                    j.wrote = list(getattr(j, "wrote", None) or []) + [dest]     # (in its own folder)
-                    continue
-                self._fetch_new(j, "/api/roms/%d/files/content/%s" % (
-                    f["id"], _core.url_part(f["file_name"])), dest, f.get("file_size_bytes"), f)
+                at = dest
+                if not self._same_as(f, dest) and os.path.lexists(dest) and os.path.normpath(dest) in replaced:
+                    at = dest + ".tmp"          # the copy it replaces stays whole till all of the new one is here
+                    swaps.append((at, dest))
+                if self._same_as(f, at):
+                    j.done_bytes += f.get("file_size_bytes") or 0      # (in its own folder)
+                else:
+                    self._fetch_new(j, "/api/roms/%d/files/content/%s" % (
+                        f["id"], _core.url_part(f["file_name"])), at, f.get("file_size_bytes"), f)
                 j.wrote = list(getattr(j, "wrote", None) or []) + [dest]
+            for _at, dest in swaps:
+                self._never_over_theirs(j, dest)      # (something else put there while it downloaded isn't what was confirmed)
+            for at, dest in swaps:
+                os.replace(at, dest)
+                j.made = [p for p in j.made if p != at]
             self._fetch_extras(j, rom, extras)
             heavy = bool(self._folder_archives(j, folder)[0])
             return {"kind": "folder", "path": folder, "heavy": heavy,
@@ -2682,8 +2691,10 @@ class Downloader:
             try:
                 _library.migrate_saves(j.system, old, new)
                 _library.fix_m3us(sysdir, {os.path.normpath(old): new})
-            except Exception as e:
+            except Exception as e:                    # (a full disk: its saves aren't under the new name, so it stays)
                 _core.log("replace %s: %r" % (old, e))
+                warn = warn or _i18n.tr("the old copy is still there")
+                continue
             try:
                 if own == files and not playlist:
                     _es.delete_game(j.system, old, self.library)      # queues ES's removal before the library's
@@ -3673,6 +3684,22 @@ class Downloader:
             out.append((f, dest))
         return out
 
+    @staticmethod
+    def _same_as(f, path):
+        """path is there and is RomM's file f, as far as its size and any checksum tell."""
+        return os.path.exists(path) and os.path.getsize(path) == f.get("file_size_bytes") and \
+            file_hash_ok(path, f, f.get("file_name"))[0] is not False
+
+    def _none_in_the_way(self, j, lands):
+        """A file of the owner's where one of a folder game's files goes (their save of a name RomM's copy has now, in a
+        folder of the app's): refused before anything is fetched, never written over. One the app wrote there, or was
+        told to replace, or that's RomM's already, is no obstacle."""
+        rec = self.library.snapshot().get(str((j.rom or {}).get("id"))) or {}
+        wrote = {os.path.normpath(p) for p in rec.get("files") or {}}         # (damaged since, too: a download again mends it)
+        for f, dest in lands:
+            if os.path.lexists(dest) and os.path.normpath(dest) not in wrote and not self._ours(j, dest) and not self._same_as(f, dest):
+                self._never_over_theirs(j, dest)
+
     def _all_replaced(self, j, folder, lands):
         """folder holds no game but the one the user confirmed replacing (every game file in it was named, and is as it
         was then), and nothing of the owner's where one of lands (the new copy's files) goes."""
@@ -4141,7 +4168,8 @@ class Downloader:
         wrote = list(theirs)
         if not wrote or not all(os.path.lexists(f) and _library.still_pinned(f, theirs) for f in wrote):
             raise _core.RommError(_i18n.tr("It changed while it was being compared"))
-        self.library.mark(rom, system, files, meta=self._queue_gamelist(rom, system, files, files=wrote, append=False), files=wrote)
+        # (theirs: as they were compared, so one swapped this very moment is never taken for the app's)
+        self.library.mark(rom, system, files, meta=self._queue_gamelist(rom, system, files, files=wrote, append=False), files=theirs)
         _core.log("TAKEN IN %s: %s is RomM's copy" % (rom.get("name") or rom.get("fs_name"), files))
 
 

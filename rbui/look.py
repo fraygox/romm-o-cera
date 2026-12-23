@@ -43,6 +43,13 @@ class Looker:
             self._start()
         return known
 
+    def warm(self, key, fn, stamp=None):
+        """Ask for an answer before anything draws it, so the first frame that does needn't wait for the disk."""
+        def ask():
+            now = time.monotonic()
+            self.known.setdefault(key, [fn(), now, stamp, False])
+        self.later(ask)
+
     def later(self, fn):
         """fn() in the background, in turn with the looks: it keeps its answer itself."""
         self.todo.put(([None, 0.0, None, True], fn))
@@ -50,8 +57,12 @@ class Looker:
 
     def _start(self):
         if self.thread is None:
-            self.thread = threading.Thread(target=self._run, name="look", daemon=True)
-            self.thread.start()
+            t = threading.Thread(target=self._run, name="look", daemon=True)
+            try:
+                t.start()
+            except RuntimeError:                # (no room for a thread just now: tried again at the next look)
+                return
+            self.thread = t
 
     def _run(self):
         while True:

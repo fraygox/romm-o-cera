@@ -1587,7 +1587,7 @@ msgstr[0] "{:,} kolejna już czeka na zapis przy wyjściu."
 msgstr[1] "{:,} kolejne już czekają na zapis przy wyjściu."
 msgstr[2] "{:,} kolejnych już czeka na zapis przy wyjściu."
 
-#: rbui/modals.py rbui/screens/space.py
+#: rbui/modals.py
 msgid "{names} and {more:,} more"
 msgid_plural "{names} and {more:,} more"
 msgstr[0] "{names} i {more:,} więcej"

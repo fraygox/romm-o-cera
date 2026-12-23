@@ -14,7 +14,7 @@ from rbui.replace import by_title_note
 from rbui.screens.base import ListScreen, Screen
 from rbui.screens.box_data import files_count
 from rbui.screens.unseen import UnseenScreen
-from rbui.modals import Confirm, what_goes
+from rbui.modals import Confirm, NAMED, what_goes
 from rbui.widgets.hero import day
 
 
@@ -157,6 +157,7 @@ class AuditScreen(ListScreen):
         self.finished = AuditScreen.running = threading.Event()
         self.where = ""
         self.earlier = False               # an earlier check's result is on disk
+        self.saved = False                 # this one's is, or is being written
         self.findings = None
         self.stats = None
         self.sel = self.scroll = 0
@@ -179,10 +180,12 @@ class AuditScreen(ListScreen):
                     return f, stats
                 # some systems, or no games folder (a drive not mounted?): keep the last; no games at all clears it
                 if systems is None and by_sys and not (stats or {}).get("no_games_folder"):
+                    self.saved = True                    # (from here on B only leaves: this result is the last one)
                     try:
                         rommlib.save_audit(f, stats, deep)
                         app.audit_known = (rommlib.load_audit(),)
                     except OSError as e:
+                        self.saved = False
                         rommlib.log("audit save: %s" % e)
                 return f, stats
             finally:
@@ -191,7 +194,7 @@ class AuditScreen(ListScreen):
         def done(res):
             f, self.stats = res
             self.findings = self.order(f)
-            if self.cancel.is_set():
+            if self.cancel.is_set() and not self.saved:
                 app.toast(_("Check stopped; the last result is kept") if self.earlier
                           else _("Check stopped; nothing was saved"))
                 return
@@ -324,7 +327,7 @@ class AuditScreen(ListScreen):
                         "these files are replaced: %(files)s. Notes, saves and other files beside them stay.",
                         "Not as RomM-o-Cera downloaded them (%(n)s games: put here another way, or changed since), so "
                         "these files are replaced: %(files)s. Notes, saves and other files beside them stay.", len(theirs)) % {
-            "n": "{:,}".format(len(theirs)), "files": what_goes(files, 8)}
+            "n": "{:,}".format(len(theirs)), "files": what_goes(files, NAMED)}
 
     def redownload(self, f, pins=None, replace=None):
         """replace, pins: what its confirm named and as it was then (open_finding, redownload_many);
@@ -392,7 +395,7 @@ class AuditScreen(ListScreen):
         if files:
             sysdir = os.path.join(rommlib.ROMS_ROOT, f["system"])
             how += " " + _("It isn't as RomM-o-Cera downloaded it (put here another way, or changed since), so "
-                           "these files are replaced: %s.") % what_goes([os.path.relpath(p, sysdir) for p in files], 8)
+                           "these files are replaced: %s.") % what_goes([os.path.relpath(p, sysdir) for p in files], len(files))
         if f.get("io_error"):
             how = _("The box couldn't read this file: check the drive or card first.") + " " + how
         app.modal = Confirm(app, _("Download %s again?") % name, "%s. %s" % (f["problem"].split(" · ")[0], how),

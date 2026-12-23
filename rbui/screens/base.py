@@ -148,6 +148,22 @@ class Screen:
         self.action("ok")
 
 
+class Picks(dict):
+    """A dict that counts its changes, for what's worked out from it once."""
+    ver = 0
+
+    def _counted(name):
+        real = getattr(dict, name)
+
+        def f(self, *a, **kw):
+            self.ver += 1
+            return real(self, *a, **kw)
+        return f
+    for _name in ("__setitem__", "__delitem__", "clear", "pop", "popitem", "setdefault", "update"):
+        locals()[_name] = _counted(_name)
+    del _name, _counted
+
+
 class ListScreen(Screen):
     """A list of rows: sel/scroll, up/down a row, L/R a page, the visible
     window (scroll follows sel when drawn) and each row's tap target.
@@ -273,7 +289,7 @@ class ListScreen(Screen):
     @property
     def picks(self):
         """pick_key -> row of the picked rows (made on first use: no __init__ here)."""
-        return self.__dict__.setdefault("_picks", {})
+        return self.__dict__.setdefault("_picks", Picks())
 
     def pick_key(self, row):
         return row["path"]
@@ -291,12 +307,12 @@ class ListScreen(Screen):
 
     def pick_count(self):
         """len(picked()), counted again only when the list or the picks changed (asked for every frame, of thousands)."""
-        rows, n = self.listed(), len(self.picks)
-        if not n:
+        rows, picks = self.listed(), self.picks
+        if not picks:
             return 0
         got = self.__dict__.get("_counted")
-        if got is None or got[0] is not rows or got[1:3] != (len(rows), n):
-            got = self._counted = rows, len(rows), n, len(self.picked())
+        if got is None or got[0] is not rows or got[1:3] != (len(rows), picks.ver):
+            got = self._counted = rows, len(rows), picks.ver, len(self.picked())
         return got[3]
 
     def showing_picks(self):

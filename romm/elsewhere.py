@@ -199,14 +199,23 @@ def _hash_of(want):
     return None, None
 
 
+def _places(left, here):
+    """Where each of RomM's files belongs in the game's folder (or set): as its archive has it, or without the one folder
+    all of them are in there, when that's how all of them are here."""
+    at = [_parts(w["name"]) for w in left]
+    have, ways = {tuple(h.rel) for h in here}, [at]
+    if all(len(a) > 1 and a[0] == at[0][0] for a in at):
+        ways.append([a[1:] for a in at])
+    return next((way for way in ways if all(tuple(a) in have for a in way)), at)
+
+
 def _take_plain(left, here, whole, held, cancel):
     """Take out of left (RomM's files not found yet) each one that's among here, and out of here what it is, noting its
     file in held. (OTHER or UNTOLD, why) when one isn't, else None. whole: a file has to have its name and place, too."""
-    for want in list(left):
+    for want, at in zip(list(left), _places(left, here) if whole else list(left)):
         if not isinstance(want.get("size"), int):
             return UNTOLD, _i18n.tr("RomM doesn't say what's in its archive")
-        at = _parts(want["name"])
-        sized = [h for h in here if h.size == want["size"] and (not whole or h.rel in (at, at[1:]))]
+        sized = [h for h in here if h.size == want["size"] and (not whole or h.rel == at)]
         if not sized:
             return OTHER, _i18n.tr("RomM's copy has files this one hasn't, or of another size")
         sha, algo = _hash_of(want)
@@ -360,7 +369,8 @@ def _take_converted(left, path, detail, conv, cancel):
     """_take_plain for a file one of the app's converters makes: its own full check, where that compares with RomM's."""
     orig = _audit._original(path, _library.romm_game_files(detail), conv)
     kinds = _PROVES.get(conv.mode, ())
-    if not orig or os.path.splitext(orig["name"])[1].lower() not in kinds or not orig["crc"]:
+    made = [w for w in left if orig and _parts(w["name"])[-1] == orig["name"].lower()]     # (two discs' of one name: which?)
+    if len(made) != 1 or _ending(orig["name"]) not in kinds or not orig["crc"]:
         return UNTOLD, _i18n.tr("%s can't be compared with RomM's file") % _i18n.trv(conv.label)
     try:
         bad = conv.audit(path, orig, True, cancel=cancel)
@@ -368,5 +378,5 @@ def _take_converted(left, path, detail, conv, cancel):
         return UNTOLD, _i18n.tr("comparing it needs %s") % e
     if bad:
         return OTHER, bad[0]
-    left[:] = [w for w in left if os.path.basename(w["name"].replace("\\", "/")) != orig["name"]]
+    left.remove(made[0])
     return None

@@ -339,10 +339,13 @@ def plural_files(n):
     return _n("{:,} file", "{:,} files", n).format(n)
 
 
+NAMED = 60              # files a confirmation of several games names (it scrolls), then how many more: thousands may be picked
+
+
 def files_list(files, system):
-    """The files a confirm names, relative to roms/<system>: all of them, up to 8, then how many more."""
+    """The files one game's confirm names, relative to roms/<system>: all of them (it scrolls)."""
     sysdir = os.path.join(rommlib.ROMS_ROOT, system)
-    return what_goes([os.path.relpath(f, sysdir) for f in files], 8)
+    return what_goes([os.path.relpath(f, sysdir) for f in files], len(files))
 
 
 def playlists_note(system, paths):

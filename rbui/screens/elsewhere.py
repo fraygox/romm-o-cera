@@ -4,7 +4,7 @@ import os
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trv as _v
 from rbui import theme
-from rbui.modals import danger_row, elsewhere_plan, ManageMenu, what_goes
+from rbui.modals import danger_row, elsewhere_plan, ManageMenu, NAMED, what_goes
 from rbui.replace import COMPARED, comparing, replace_with_romm, stop
 from rbui.screens.game import GameScreen
 from rbui.screens.installed import ask_delete_installed, InstalledScreen
@@ -73,11 +73,11 @@ class ElsewhereScreen(InstalledScreen):
         lib = self.app.library
 
         def ask(pins):                               # what the confirm names, as it is while it opens
-            files = [os.path.relpath(f, os.path.join(rommlib.ROMS_ROOT, i["system"])) for i in items for f in i["files"]]
+            files = [os.path.relpath(f, rommlib.ROMS_ROOT) for i in items for f in i["files"]]
             body = _("Deletes %(names)s from this box (%(size)s). RomM-o-Cera didn't download them, so these files go: %(files)s. "
                      "Anything else beside them stays; saves and states are kept.") % {
                 "names": what_goes([i["name"] for i in items]), "size": human_size(sum(i["size"] for i in items)),
-                "files": what_goes(files, 8)}
+                "files": what_goes(files, NAMED)}
             ask_delete_installed(self.app, items, self.deleted, body=body, remove=lambda i: lib.delete_theirs(
                 rommlib.local_rom(i), i["system"], i["files"], pins)[1])
         self.plan(lambda: rommlib.pin_files([f for i in items for f in i["files"]]), ask, key=lambda: set(self.picks))

@@ -297,6 +297,54 @@ def test_several_taken_out_or_moved_in_a_row_on_a_slow_card_all_go(app, rb, monk
     assert not app.convs.moves
 
 
+def test_a_task_moved_to_the_front_is_taken_out_under_its_new_name(app, rb, monkeypatch):
+    """PR #24: Convert next renames the task's file, so a Take out pressed before that was read again looked for the old
+    name, left it in the queue and said it was converting."""
+    app.live, said = True, []
+    monkeypatch.setattr(app, "toast", lambda m, *a, **k: said.append(m))
+    names = _convs(queued=3)
+    app.push(rb.DownloadsScreen(app))
+    scr = app.stack[-1]
+    assert until(lambda: app.draw() or len(scr.queued()) == 3)
+    hold = threading.Event()
+    app.aside(lambda: hold.wait(5))
+    scr.queue_first(scr.queued()[2])
+    assert scr.queued()[0]["name"] == names[3]
+    scr.take_out(scr.queued()[0])
+    assert [r["name"] for r in scr.queued()] == names[1:3]
+    hold.set()
+    assert settled(app, lambda: said) and "Taken out" in said[0] and len(said) == 1
+    assert sorted(os.listdir(rommlib.CHD_QUEUE_DIR)) == sorted(names[:3])
+    assert until(lambda: app.draw() or [r["name"] for r in scr.queued()] == names[1:3])
+
+
+def test_an_answer_asked_for_ahead_never_waits_for_the_disk_when_its_drawn(monkeypatch):
+    from rbui.look import Looker
+    k, me = Looker(), threading.main_thread()
+
+    def fn():
+        assert threading.current_thread() is not me
+        return 7
+    k.warm("free", fn)
+    assert until(lambda: "free" in k.known) and k.get("free", fn) == 7
+
+
+def test_a_thread_that_cant_start_is_tried_again_at_the_next_look(monkeypatch):
+    from rbui.look import Looker
+    k, real, no = Looker(), threading.Thread.start, [1]
+
+    def start(self):
+        if no and self.name == "look":
+            no.pop()
+            raise RuntimeError("can't start new thread")
+        return real(self)
+    monkeypatch.setattr(threading.Thread, "start", start)
+    k.warm("a", lambda: 1)
+    assert k.thread is None
+    k.warm("b", lambda: 2)
+    assert until(lambda: k.known.get("a", [0])[0] == 1 and k.known.get("b", [0])[0] == 2)
+
+
 def test_a_look_stuck_on_a_sleeping_drive_never_stops_the_conversions(app, rb):
     app.live, hold = True, threading.Event()
     app.looker.later(lambda: hold.wait(5))
