@@ -826,7 +826,10 @@ class _Whose:
             return True
         named = self.named_at(p)
         if named is not None:
-            return _library.still_pinned(named, self.pins)
+            # (a file in a folder it's to replace, on a drive that numbers its files anew: no telling the folder by its
+            # number, and only the files RomM has are written)
+            return _library.still_pinned(named, self.pins) or named != os.path.normpath(p) and self.pins.get(named) is not None \
+                and os.path.isdir(named) and not os.path.islink(named) and _core.renumbers_files(os.path.dirname(named))
         return self.files is None and any(q in self.paths for q in up)
 
     def recorded(self, d):
@@ -1963,7 +1966,7 @@ class Downloader:
         part = part or dest + ".part"
         if j.parts is not None and part not in j.parts:
             j.parts = j.parts + [part]                    # a new list, as made; saved, so a cancel after a power cut finds it
-            self._noted(j)
+            self._noted(j, now=(size_hint or 0) >= self.NOTED_SIZE)
         have = os.path.getsize(part) if os.path.exists(part) else 0
         page_ok = name.lower().endswith((".htm", ".html"))   # the one game file that may be a web page
         if have and not page_ok:
@@ -2309,6 +2312,8 @@ class Downloader:
         # (the owner's own folder, where another program's partial file may be)
         shared = any(p == folder or p.startswith(folder + os.sep) for p in whose.named) and not whose.recorded(folder)
         for f, dest in lands:
+            if j.cancel.is_set():                 # (files that are here already are only read)
+                raise Cancelled()
             way = self._way_to(j, folder, f, dest, whose)      # (as it is now: something may have been put there since)
             if way == "theirs":
                 j.kept.append(dest)
@@ -2329,6 +2334,8 @@ class Downloader:
                     whose.made.add(os.path.normpath(at))
                 self._noted(j)
             j.wrote.append(dest)
+        if j.cancel.is_set():
+            raise Cancelled()                     # (the old copy is whole till here)
         if j.kept:
             j.verified = None                 # (not "checksum OK": one of them isn't RomM's)
         for _at, dest in swaps:
@@ -2355,12 +2362,14 @@ class Downloader:
 
     NOTED_EVERY = 3.0             # seconds between saves of what a folder game's download has made so far
 
-    def _noted(self, j):
+    NOTED_SIZE = 8 << 20          # a file this big is noted before it begins, however many there are
+
+    def _noted(self, j, now=False):
         """What the job made is in the saved queue, soon enough that a power cut leaves nothing it doesn't know as its own:
         at once the first times, then every few seconds, or more with thousands of files (the save lists them)."""
-        now, (at, n) = time.monotonic(), j.__dict__.get("_noted_at", (0, 0))
-        if n < 20 or now - at >= self.NOTED_EVERY + len(j.made) / 200:
-            j.__dict__["_noted_at"] = now, n + 1
+        t, (at, n) = time.monotonic(), j.__dict__.get("_noted_at", (0, 0))
+        if now or n < 20 or t - at >= self.NOTED_EVERY + len(j.made) / 200:
+            j.__dict__["_noted_at"] = t, n + 1
             self.save_queue()
 
     def _post(self, j, post):
@@ -3888,7 +3897,8 @@ class Downloader:
             return False
         if st.st_size != f.get("file_size_bytes") or not os.path.isfile(path):
             return False
-        seen, key = j.__dict__.setdefault("_same", {}), (path, f.get("id"))
+        # (RomM's checksums too: its file may be another by the next try)
+        seen, key = j.__dict__.setdefault("_same", {}), (path, f.get("id"), f.get("sha1_hash"), f.get("md5_hash"), f.get("crc_hash"))
         sig = st.st_ino, st.st_mtime_ns
         if key not in seen or seen[key][0] != sig:
             seen[key] = sig, file_hash_ok(path, f, f.get("file_name"))[0] is not False
@@ -3954,7 +3964,7 @@ class Downloader:
             return True
         whose, at = self._whose(j), {os.path.normpath(dest): f for f, dest in lands}
         if os.path.islink(d) or not os.path.isdir(d) or \
-                not any(m.startswith(d + os.sep) for m in (whose.made | whose.named if lands else whose.made)):
+                not any(m.startswith(d + os.sep) or lands and m == d for m in (whose.made | whose.named if lands else whose.made)):
             return False
         games = (os.path.normpath(os.path.join(dp, n)) for dp, _, fns in os.walk(d) for n in fns if _library.is_game_name(n, j.system))
         return all(whose.file(q) or q in at and self._same_as(j, at[q], q) for q in games)

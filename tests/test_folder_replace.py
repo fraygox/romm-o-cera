@@ -529,3 +529,127 @@ def test_check_games_mends_every_damaged_file_of_a_game_at_once(isolated, rb):
     d2, j2 = job(new, "Orbit.pc", "dos", replace=named, library=d.library)
     d2._post(j2, d2._process(j2))
     assert tree(f) == dict(new, **{"SAVE.DAT": b"changed"}) and j2.state == J.DONE
+
+
+@pytest.mark.parametrize("hashed", [True, False])
+@pytest.mark.parametrize("how", ["retry", "power cut"])
+def test_a_replacement_cut_off_between_its_swaps_goes_on(isolated, monkeypatch, how, hashed):
+    """PR #24: the first file is in the old one's place, the second isn't: neither copy, till it goes on."""
+    f = R("psx", "Orbit (USA)")
+    old = [_w(os.path.join(f, n), b"old " + n.encode()) for n in NEW]
+    d, j = job(NEW, replace=old, hashed=hashed)
+    saved(d, j)
+    real, n = os.replace, []
+
+    def replace(a, b):
+        if str(a).endswith(".tmp") and "romm-new-" in str(a):
+            n.append(b)
+            if len(n) == 2:
+                if how == "power cut":
+                    d.persist = False                     # (nothing is saved from here on)
+                raise OSError(5, "Input/output error")
+        return real(a, b)
+    monkeypatch.setattr(os, "replace", replace)
+    with pytest.raises(OSError):
+        d._process(j)
+    assert len(n) == 2
+    if how == "power cut":
+        d, j = restarted(NEW, hashed=hashed)
+    d.asked[:] = []
+    d._post(j, d._process(j))
+    assert j.state == J.DONE and not j.warn and tree(f) == NEW and not d.asked
+
+
+@pytest.mark.parametrize("when", ["before its file", "while its file downloads"])
+def test_a_link_put_in_the_folder_while_it_downloads_is_never_written_through(isolated, tmp_path, when):
+    """PR #24 (CWE-367): links were looked for once, before the first file."""
+    f, out = R("psx", "Orbit (USA)"), tmp_path / "elsewhere"
+    out.mkdir()
+    (out / "more.bin").write_bytes(b"theirs")
+    new = dict(NEW, **{"DATA/more.bin": b"RomM's" * 99})
+    d, j = job(new)
+    get, trigger = d.api.s.get, "Orbit (USA).bin" if when == "before its file" else "more.bin"
+
+    def swapped(url, **k):
+        r, real = get(url, **k), None
+        if d.asked[-1].endswith(trigger):
+            real = r.iter_content
+
+            def content(n):
+                for i, b in enumerate(real(n)):
+                    yield b[:200]
+                    at = os.path.join(f, "DATA")
+                    if os.path.isdir(at):
+                        os.rename(at, at + " moved")
+                    os.symlink(str(out), at)
+                    yield b[200:]
+            r.iter_content = content
+        return r
+    d.api.s.get = swapped
+    with pytest.raises((rommlib.RommError, OSError)):
+        d._process(j)
+    assert {p.name: p.read_bytes() for p in out.iterdir()} == {"more.bin": b"theirs"}
+
+
+def test_a_cancel_after_the_last_file_came_leaves_the_old_game(isolated):
+    f = R("psx", "Orbit (USA)")
+    old = [_w(os.path.join(f, n), b"old") for n in NEW]
+    d, j = job(NEW, replace=old)
+    real = d._fetch_new
+
+    def fetch(j, url, dest, *a, **k):
+        real(j, url, dest, *a, **k)
+        if len(d.asked) == len(NEW):
+            j.cancel.set()                                # pressed once the last one is in
+        return True
+    d._fetch_new = fetch
+    with pytest.raises(rommlib.Cancelled):
+        d._process(j)
+    d._drop_parts(j)
+    assert tree(f) == dict.fromkeys(NEW, b"old")
+
+
+def test_romms_file_changed_between_two_tries_is_fetched(isolated):
+    f, new = R("psx", "Orbit (USA)"), dict(NEW, **{"z.bin": b"z" * 200})
+    d, j = job(new)
+    d._post(j, d._process(j))
+    os.remove(os.path.join(f, "z.bin"))
+    d2, j2 = job(new, library=d.library, cut="z.bin")
+    with pytest.raises(rommlib.NetError):
+        d2._process(j2)                                   # (the others were found to be RomM's)
+    newer = dict(new, **{"Orbit (USA).bin": b"NEW" * 99})
+    d3, j3 = job(newer, library=d.library)
+    j3.__dict__["_same"] = j2.__dict__["_same"]
+    d3._process(j3)
+    assert tree(f) == newer
+
+
+def test_another_folder_at_a_confirmed_ones_path_is_never_deleted_for_it(isolated, monkeypatch):
+    """On exFAT a folder's number tells nothing later: then it isn't deleted, while a download into it goes on."""
+    import romm.core
+    monkeypatch.setattr(romm.core, "renumbers_files", lambda p: True)
+    f = R("dos", "Orbit.pc")
+    _w(os.path.join(f, "GAME.EXE"), b"old")
+    pins = {os.path.normpath(f): [None, 1, None]}                  # as it was numbered when it was confirmed
+    d, j = job({"GAME.EXE": b"new!"}, "Orbit.pc", "dos", replace=[f])
+    assert not rommlib.still_pinned(f, pins)
+    with pytest.raises(rommlib.RommError):
+        d.library.delete_theirs(j.rom, "dos", [f], pins=pins)
+    assert os.path.exists(os.path.join(f, "GAME.EXE"))
+    j.replace_pins = pins
+    d._process(j)
+    assert tree(f) == {"GAME.EXE": b"new!"}
+
+
+def test_a_big_file_is_noted_before_it_begins_however_many_came_before(isolated, monkeypatch):
+    new = {"f%d.dat" % i: b"%d" % i for i in range(40)}
+    new["zbig.dat"] = b"b" * 300
+    d, j = job(new, "Orbit.pc", "windows", cut="zbig.dat")
+    monkeypatch.setattr(type(d), "NOTED_SIZE", 200)
+    saved(d, j)
+    with pytest.raises(rommlib.NetError):
+        d._process(j)
+    d2, j2 = restarted(new, name="Orbit.pc", system="windows")
+    assert [os.path.basename(p) for p in j2.parts] == ["zbig.dat.part"] and len(j2.made) == 40
+    d2.cancel_job(j2)
+    assert not os.path.exists(R("windows", "Orbit.pc"))

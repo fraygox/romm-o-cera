@@ -376,13 +376,13 @@ def pin_files(files):
 
 def still_pinned(f, pins):
     """f is still the file pins recorded (pin_files), or pins doesn't name it. (On a drive that numbers its files anew
-    over time a file by its size and time, a folder by being one: a long download would never find what it was to replace.)"""
+    over time a file by its size and time: a long download would never find what it was to replace. A folder has neither,
+    so there it's no longer the one named: another in its place is never deleted for it.)"""
     want = pins.get(os.path.normpath(f), "unpinned")
     if want == "unpinned":
         return True
     try:
-        return want is not None and (same_patch_file(f, want) or (
-            list(want)[::2] == [None, None] == file_sig(f)[::2] and _core.renumbers_files(os.path.dirname(f))))
+        return want is not None and same_patch_file(f, want)
     except (OSError, TypeError):
         return False
 
