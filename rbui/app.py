@@ -263,6 +263,7 @@ class App:
         self.asides = Asides(self.post)          # small writes a button asks for, one after another (aside)
         self.convs = Conversions(self, lambda *a: conversion_rows(*a))   # what the conversion worker publishes
         self.audit_known = None                  # (rommlib.load_audit() as last read,), see last_check
+        self.audit_asks = self.audit_read = 0    # its reads: how many asked for, the newest that's in
         self.music_sel = None                    # the menu music's choice as made here (music_sources)
         self.perf = Perf(self)       # the frame counter and the profiler
         self.running = True
@@ -389,9 +390,12 @@ class App:
         if self.live and self.audit_known:
             got(self.audit_known[0])
 
+        self.audit_asks = n = self.audit_asks + 1
+
         def read(a):
-            self.audit_known = (a,)
-            got(a)
+            if n > self.audit_read:           # (one asked for before that took longer is of an older check)
+                self.audit_read, self.audit_known = n, (a,)
+            got(self.audit_known[0])
         self.off(rommlib.load_audit, read, lambda e: None)
 
     def music_sources(self):

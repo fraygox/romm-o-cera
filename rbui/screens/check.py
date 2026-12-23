@@ -194,11 +194,14 @@ class AuditScreen(ListScreen):
         def done(res):
             f, self.stats = res
             self.findings = self.order(f)
-            if self.cancel.is_set() and not self.saved:
-                app.toast(_("Check stopped; the last result is kept") if self.earlier
-                          else _("Check stopped; nothing was saved"))
-                return
             st = app.stack
+            if self.cancel.is_set():
+                if not self.saved:
+                    app.toast(_("Check stopped; the last result is kept") if self.earlier
+                              else _("Check stopped; nothing was saved"))
+                elif st and isinstance(st[-1], CheckScreen):
+                    app.last_check(st[-1].checked)       # (Back came while it was being saved: Check games read the one before)
+                return
             if len(st) > 1 and st[-1] is self and isinstance(st[-2], CheckScreen):
                 app.toast(*check_result(self.stats, self.findings, deep))
                 app.pop()                                # Check games shows what was found

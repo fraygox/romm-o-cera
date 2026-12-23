@@ -40,7 +40,8 @@ class Looker:
         if not got[3] and (now - got[1] >= (self.KEEP if keep is None else keep) or got[2] != stamp):
             got[1], got[2], got[3] = now, stamp, True
             self.todo.put((got, fn))
-            self._start()
+        if got[3]:
+            self.start()
         return known
 
     def warm(self, key, fn, stamp=None):
@@ -53,9 +54,10 @@ class Looker:
     def later(self, fn):
         """fn() in the background, in turn with the looks: it keeps its answer itself."""
         self.todo.put(([None, 0.0, None, True], fn))
-        self._start()
+        self.start()
 
-    def _start(self):
+    def start(self):
+        """The thread that looks, if it isn't there yet (or couldn't start when something was asked)."""
         if self.thread is None:
             t = threading.Thread(target=self._run, name="look", daemon=True)
             try:

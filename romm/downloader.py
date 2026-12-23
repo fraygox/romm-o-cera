@@ -1857,12 +1857,14 @@ class Downloader:
             return [j for j, _ in getattr(self, "_post_q", [])]
 
     # -- transfer ------------------------------------------------------
-    def _fetch(self, j, url_path, dest, size_hint, record=None):
+    def _fetch(self, j, url_path, dest, size_hint, record=None, name=None):
         """Resumable GET into dest (via dest.part), then checksum against the
-        RomM file record. Updates j progress; honours self.rate_limit."""
+        RomM file record. Updates j progress; honours self.rate_limit.
+        name: what the file is called in the end, when dest is only where it waits (its ending says how it's checked)."""
+        name = name or dest
         part = dest + ".part"
         have = os.path.getsize(part) if os.path.exists(part) else 0
-        page_ok = dest.lower().endswith((".htm", ".html"))   # the one game file that may be a web page
+        page_ok = name.lower().endswith((".htm", ".html"))   # the one game file that may be a web page
         if have and not page_ok:
             try:
                 with open(part, "rb") as f:
@@ -1988,7 +1990,7 @@ class Downloader:
             raise ChecksumError(_i18n.tr("Size mismatch (%(got)d != %(want)d bytes).") % {"got": got, "want": size_hint})
         prev = j.state
         j.state = Job.VERIFYING
-        ok, algo = file_hash_ok(part, record, name=dest)
+        ok, algo = file_hash_ok(part, record, name=name)
         j.state = prev
         if ok is False:
             os.remove(part)
@@ -2003,11 +2005,11 @@ class Downloader:
             raise Cancelled()
         os.replace(part, dest)
 
-    def _fetch_new(self, j, url_path, dest, size_hint, record=None):
+    def _fetch_new(self, j, url_path, dest, size_hint, record=None, **kw):
         """_fetch, noting dest on the job when nothing was there before (a file
         this job created goes again on cancel; one it replaced never does)."""
         existed = os.path.lexists(dest)
-        self._fetch(j, url_path, dest, size_hint, record)
+        self._fetch(j, url_path, dest, size_hint, record, **kw)
         if not existed and dest not in j.made:
             j.made = j.made + [dest]           # a new list: saved_ver (and the saved queue) see it
 
@@ -2143,13 +2145,13 @@ class Downloader:
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
                 at = dest
                 if not self._same_as(f, dest) and os.path.lexists(dest) and os.path.normpath(dest) in replaced:
-                    at = dest + ".tmp"          # the copy it replaces stays whole till all of the new one is here
+                    at = self._waits_at(j, f, dest)      # the copy it replaces stays whole till all of the new one is here
                     swaps.append((at, dest))
                 if self._same_as(f, at):
                     j.done_bytes += f.get("file_size_bytes") or 0      # (in its own folder)
                 else:
                     self._fetch_new(j, "/api/roms/%d/files/content/%s" % (
-                        f["id"], _core.url_part(f["file_name"])), at, f.get("file_size_bytes"), f)
+                        f["id"], _core.url_part(f["file_name"])), at, f.get("file_size_bytes"), f, **({"name": dest} if at != dest else {}))
                 j.wrote = list(getattr(j, "wrote", None) or []) + [dest]
             for _at, dest in swaps:
                 self._never_over_theirs(j, dest)      # (something else put there while it downloaded isn't what was confirmed)
@@ -3690,14 +3692,23 @@ class Downloader:
         return os.path.exists(path) and os.path.getsize(path) == f.get("file_size_bytes") and \
             file_hash_ok(path, f, f.get("file_name"))[0] is not False
 
+    def _waits_at(self, j, f, dest):
+        """Where RomM's file f waits, beside dest, till it takes the place of what's there: a name of the app's own, and
+        never one a file it didn't make has (dest + ".tmp" may be the owner's)."""
+        made, n = {os.path.normpath(p) for p in j.made if isinstance(p, str)}, 0
+        while True:
+            at = os.path.join(os.path.dirname(dest), "romm-new-%s%s.tmp" % (f["id"], "-%d" % n if n else ""))
+            if not os.path.lexists(at) or os.path.normpath(at) in made:
+                return at
+            n += 1
+
     def _none_in_the_way(self, j, lands):
         """A file of the owner's where one of a folder game's files goes (their save of a name RomM's copy has now, in a
-        folder of the app's): refused before anything is fetched, never written over. One the app wrote there, or was
-        told to replace, or that's RomM's already, is no obstacle."""
-        rec = self.library.snapshot().get(str((j.rom or {}).get("id"))) or {}
-        wrote = {os.path.normpath(p) for p in rec.get("files") or {}}         # (damaged since, too: a download again mends it)
+        folder of the app's; one they put in a game file's place): refused before anything is fetched, never written
+        over. One that's still as the app wrote it, or that it was told to replace (Check games' damaged ones), or that's
+        RomM's already, is no obstacle."""
         for f, dest in lands:
-            if os.path.lexists(dest) and os.path.normpath(dest) not in wrote and not self._ours(j, dest) and not self._same_as(f, dest):
+            if os.path.lexists(dest) and not self._ours(j, dest) and not self._same_as(f, dest):
                 self._never_over_theirs(j, dest)
 
     def _all_replaced(self, j, folder, lands):

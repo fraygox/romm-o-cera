@@ -764,7 +764,7 @@ def _folder_job(files, replace=(), fail=None):
     d.api, d.save_queue = Api(), lambda *a, **k: None
     by_id = {i: (n, b) for i, (n, b) in enumerate(files.items(), 1)}
 
-    def fetch(j, url, dest, size, record=None):
+    def fetch(j, url, dest, size, record=None, name=None):
         n, b = by_id[record["id"]]
         if n == fail:
             raise rommlib.NetError("Download interrupted")
@@ -805,10 +805,66 @@ def test_the_owners_file_where_a_new_one_goes_is_never_written_over(isolated):
     os.remove(save)
     b = _w(os.path.join(f, "Orbit (USA).bin"), b"new" * 9)
     d.library.mark(j.rom, "psx", [f], files=[cue, b])
-    _w(b, b"damaged")                                                     # the app's own, damaged since: mended as ever
     d, j = _folder_job(NEW)
+    d._process(j)                                                         # as the app wrote them: downloaded again as ever
+    os.remove(b)
+    _w(b, b"another dump, put there by hand")                             # one of them isn't the app's any more
+    d, j = _folder_job(NEW)
+    with pytest.raises(rommlib.RommError, match="Orbit .USA..bin is already on the box"):
+        d._process(j)
+    assert open(b, "rb").read() == b"another dump, put there by hand"
+    d, j = _folder_job(NEW, [b])                                          # Check games' "download again" named it
     d._process(j)
     assert open(b, "rb").read() == NEW["Orbit (USA).bin"]
+
+
+def test_a_tmp_file_of_the_owners_beside_a_replaced_one_is_left_alone(isolated):
+    """PR #24: the new Orbit.bin waited as Orbit.bin.tmp, over a file of that name the owner had there."""
+    f = R("psx", "Orbit (USA)")
+    old = [_w(os.path.join(f, n), b"old") for n in NEW]
+    theirs = {_w(p + ".tmp", b"mine " + os.path.basename(p).encode()): b"mine " + os.path.basename(p).encode() for p in old}
+    theirs[_w(os.path.join(f, "romm-new-1.tmp"), b"mine too")] = b"mine too"
+    d, j = _folder_job(NEW, old)
+    d._process(j)
+    assert {p: open(p, "rb").read() for p in theirs} == theirs
+    assert sorted(os.listdir(f)) == sorted(list(NEW) + [os.path.basename(p) for p in theirs])
+    assert all(open(p, "rb").read() == NEW[os.path.basename(p)] for p in old)
+
+
+def test_a_zip_or_a_web_page_that_waits_is_checked_as_what_it_will_be(isolated):
+    """PR #24: under its .tmp name a zip was hashed as a plain file (RomM's checksum is of what's in it), and refused."""
+    import io
+    import types
+    import zipfile
+    import zlib
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        z.writestr("a.bin", ROM)
+    page = b"<!DOCTYPE html><html><body>how to play</body></html>"
+    files = {"Orbit.zip": b.getvalue(), "manual.html": page}
+    f = R("psx", "Orbit (USA)")
+    old = [_w(os.path.join(f, n), b"old") for n in files]
+    d, j = _folder_job(files, old)
+    del d._fetch                                                          # the real one
+    detail = d.api.rom(7)
+    detail["files"][0].update(sha1_hash=hashlib.sha1(ROM).hexdigest(), crc_hash="%08x" % zlib.crc32(ROM),
+                              archive_members=[{"name": "a.bin", "size": len(ROM), "crc32": "%08x" % zlib.crc32(ROM)}])
+
+    class Reply:
+        status_code = 200
+
+        def __init__(self, data, kind):
+            self.data, self.headers = data, {"Content-Type": kind, "Content-Length": str(len(data))}
+
+        def iter_content(self, n):
+            return iter([self.data])
+
+        def close(self):
+            pass
+    d.api.s = types.SimpleNamespace(get=lambda url, **k: Reply(files["Orbit.zip"], "application/zip") if url.endswith(".zip")
+                                    else Reply(page, "text/html"))
+    d._process(j)
+    assert {n: open(os.path.join(f, n), "rb").read() for n in os.listdir(f)} == files
 
 
 def test_an_old_copy_whose_saves_couldnt_be_copied_stays(isolated, monkeypatch):

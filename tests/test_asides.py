@@ -379,6 +379,21 @@ def test_the_focus_stays_on_its_game_when_another_conversion_is_done(app, rb, wh
     assert until(lambda: app.draw() or len(rows()) == 2) and on() == "0000000000000-" + names[3]      # gone: the one in its place
 
 
+def test_conversions_are_read_once_a_thread_can_start_again(app, monkeypatch):
+    """PR #24: the first look asked for when no thread could start was never done, and none asked for after it."""
+    app.live = True
+    names, real, no = _convs(queued=1), threading.Thread.start, [1, 1, 1]
+
+    def start(self):
+        if no and self.name == "look":
+            no.pop()
+            raise RuntimeError("can't start new thread")
+        return real(self)
+    monkeypatch.setattr(threading.Thread, "start", start)
+    assert not app.convs.now().rows and app.convs.busy
+    assert until(lambda: [r["name"] for r in app.convs.now().rows][:2] == names)
+
+
 def test_a_look_stuck_on_a_sleeping_drive_never_stops_the_conversions(app, rb):
     app.live, hold = True, threading.Event()
     app.looker.later(lambda: hold.wait(5))

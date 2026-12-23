@@ -558,6 +558,38 @@ def test_back_while_the_result_is_saved_never_says_the_last_one_was_kept(isolate
     assert not scr[1].saved and len(said) == 1 and said[0].startswith("Check stopped")
 
 
+def test_check_games_shows_the_result_saved_after_back_was_pressed(isolated, rb, monkeypatch):
+    """PR #24: Back during the save opened Check games on the result before it, and nothing read the new one."""
+    app = _app(rb, monkeypatch)
+    app.platforms = [{"id": 1, "_system": "gba"}]
+    kept, posted = [{"n": "old"}], []
+    monkeypatch.setattr(rommlib, "load_audit", lambda: kept[0])
+    check = rb.CheckScreen(app)
+    got = []
+    monkeypatch.setattr(check, "checked", got.append)
+    app.stack = [check]
+    monkeypatch.setattr(rommlib, "audit", lambda *a, **k: ([], {"checked": 1}))
+    real = rb.AuditScreen.__init__
+    monkeypatch.setattr(rb.AuditScreen, "__init__", lambda self, *a, **k: (posted.append(self), real(self, *a, **k))[1])
+
+    def save(*a):
+        posted[0].cancel.set()
+        kept[0] = {"n": "new"}
+    monkeypatch.setattr(rommlib, "save_audit", save)
+    rb.AuditScreen(app)
+    assert got == [{"n": "new"}]
+
+
+def test_a_slow_read_of_an_older_check_never_replaces_a_newer_one(isolated, rb, monkeypatch):
+    app, reads, got = _app(rb, monkeypatch), [], []
+    monkeypatch.setattr(app, "off", lambda fn, done, err=None: reads.append(done))
+    app.last_check(got.append)
+    app.last_check(got.append)
+    reads[1]("new")
+    reads[0]("old")
+    assert got == ["new", "new"] and app.audit_known == ("new",)
+
+
 def test_a_game_deleted_since_the_listing_isnt_damage(isolated, no_es):
     import shutil
 

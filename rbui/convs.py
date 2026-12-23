@@ -107,6 +107,8 @@ class Conversions:
         if not self.busy and now - self.asked >= self.KEEP:
             self.busy, self.asked = True, now
             self.looker.later(self._look)
+        elif self.busy:
+            self.looker.start()                     # (asked for when no thread could start: tried again)
         return self.seen
 
     def _look(self):
