@@ -42,7 +42,7 @@ def _reference(d):
                          _version=rommlib.version_label(j.rom)),
              "system": j.system, "group": j.group, "paused": bool(j.user_paused), "replace": j.replace or None,
              "replace_pins": getattr(j, "replace_pins", None) or None,
-             "made": list(j.made) or None, "checked": list(getattr(j, "checked", None) or []) or None,
+             "made": list(j.made) or None, "parts": j.parts, "checked": list(getattr(j, "checked", None) or []) or None,
              "uid": j.uid}
             for j in list(d.jobs) if j.active or j.state == J.PAUSED]
     done = [{"rom": {k: j.rom.get(k) for k in d.HISTORY_KEYS if j.rom.get(k) is not None},
@@ -60,7 +60,7 @@ def _as_read():
 
 def test_what_it_reads_back_is_what_the_whole_writer_wrote(isolated, monkeypatch):
     """Random runs of every kind of change; after each save the queue read back (copy +
-    log) equals what that save meant, made/checked/paused included."""
+    log) equals what that save meant, made/parts/checked/paused included."""
     rng = random.Random(5)
     monkeypatch.setattr(rommlib, "in_download_hours", lambda cfg: False)   # Resume all starts nothing either
     d = _dl()
@@ -86,7 +86,7 @@ def test_what_it_reads_back_is_what_the_whole_writer_wrote(isolated, monkeypatch
             elif op == "made" and live:
                 j = rng.choice(live)
                 j.made = j.made + ["/r/gba/%s.part%d" % (j.rom["fs_name"], step)]
-                j.checked = j.made[:1]
+                j.checked, j.parts = j.made[:1], j.made[1:]
                 d.save_queue()
             elif op == "listing" and live:             # zip_listing writes into the record in place
                 j = rng.choice(live)

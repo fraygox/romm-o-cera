@@ -371,6 +371,10 @@ def test_part_bytes_counts_a_folder_downloads_parts(app):
     _put("psx/Sed Sprite (Europe)/a.bin.part", b"a" * 100)
     _put("psx/Sed Sprite (Europe)/b.bin.part", b"b" * 50)
     _put("psx/Sed Sprite (Europe)/c.bin", b"c" * 999)          # finished files aren't partial
+    base = os.path.join(rommlib.ROMS_ROOT, "psx", "Sed Sprite (Europe)")
+    j.parts = [os.path.join(base, "a.bin.part")]                # b's isn't its own: the owner's, of another program
+    assert app.downloader.part_bytes(j) == 100
+    j.parts = None                                              # a queue saved before they were noted
     assert app.downloader.part_bytes(j) == 150
 
 

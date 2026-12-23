@@ -1003,3 +1003,47 @@ def test_a_waiting_files_name_is_never_one_of_the_games_own(isolated):
     d, j = _folder_job(files, [old])
     d._process(j)
     assert {n: open(os.path.join(f, n), "rb").read() for n in os.listdir(f)} == files
+
+
+def test_a_file_put_where_a_later_one_goes_while_an_earlier_one_downloads_stays(isolated):
+    """PR #24: what was in the way was looked for once, before the first of them."""
+    f, get = R("psx", "Orbit (USA)"), None
+    d, j = _folder_job(NEW)
+    get, late = d._fetch, os.path.join(f, "Orbit (USA).bin")
+
+    def fetch(j, url, dest, *a, **k):
+        get(j, url, dest, *a, **k)
+        if dest.endswith(".cue"):
+            _w(late, b"theirs")
+    d._fetch = fetch
+    with pytest.raises(rommlib.RommError, match="Orbit .USA..bin is already on the box"):
+        d._process(j)
+    assert open(late, "rb").read() == b"theirs"
+
+
+def test_a_cancel_takes_only_the_partial_files_it_began(isolated):
+    """PR #24: every .part in the game's folder went, and the folder can be the owner's now."""
+    import types
+    f = R("psx", "Orbit (USA)")
+    theirs = _w(os.path.join(f, "manual.pdf.part"), b"a browser's")
+    d, j = _folder_job({"Orbit (USA).cue": b"half" * 9999})
+    del d._fetch
+
+    class Reply:
+        status_code, headers = 200, {"Content-Type": "application/octet-stream"}
+
+        def iter_content(self, n):
+            yield b"half" * 4096
+            yield b"half"
+            raise RuntimeError("gone")
+
+        def close(self):
+            pass
+    d.api.s = types.SimpleNamespace(get=lambda url, **k: Reply())
+    with pytest.raises(rommlib.NetError):
+        d._process(j)
+    mine = os.path.join(f, "Orbit (USA).cue.part")
+    assert sorted(os.listdir(f)) == sorted([os.path.basename(mine), "manual.pdf.part"]) and j.parts == [mine]
+    assert d._entry(j)["parts"] == [mine]                       # (and after a restart)
+    d._drop_parts(j)
+    assert os.listdir(f) == ["manual.pdf.part"] and open(theirs, "rb").read() == b"a browser's" and j.parts == []

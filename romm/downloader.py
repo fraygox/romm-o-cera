@@ -398,7 +398,7 @@ class Job:
     restored = False              # listed by an earlier session (Activity's history): never announced
     # what the saved queue keeps of a job: setting one of these marks it changed (saved_ver), so a
     # save makes its entry again; one changed in place says so with touch()
-    SAVED = frozenset(("rom", "system", "group", "user_paused", "replace", "replace_pins", "made", "checked",
+    SAVED = frozenset(("rom", "system", "group", "user_paused", "replace", "replace_pins", "made", "parts", "checked",
                        "state", "message", "warn", "verified", "chd_task", "chd_mode", "save_restored", "uid"))
     saved_ver = 0
     unpack_wait = False           # its message says it waits its turn to unpack (any new message: no longer)
@@ -454,6 +454,7 @@ class Job:
         self.replace = None           # broken copy under another name, removed once this one is in
         self.listing_tried = False    # the forecast's archive listing (zip_listing) was tried
         self.made = []                # finished files this job put where none was (cancel removes them)
+        self.parts = []               # partial files it has on disk (cancel removes them; None: a queue saved before they were noted)
         self.checked = []             # those of them that matched RomM's checksum when they came in
         self.moving = False           # its unpacked files are being moved into place (see MOVE_WAIT)
         self.proc = None              # its running 7z (killed by a pause or cancel: see _stop_unpacks)
@@ -1194,7 +1195,7 @@ class Downloader:
         self.save_queue()
 
     def _part_files(self, job):
-        """A download's partial files on disk (only .part files of that rom,
+        """A download's partial files on disk (only those it began: one of the owner's may be in the game's folder;
         only inside roms/<system>, and its update and DLC's in their own folder)."""
         sysdir = os.path.join(_core.ROMS_ROOT, job.system)
         base = _core.rom_dest(job.rom, job.system)
@@ -1204,7 +1205,9 @@ class Downloader:
         if not base:
             return extras
         cands = [base + ".part"]
-        if os.path.isdir(base):
+        if job.parts is not None:
+            cands += [p for p in job.parts if p not in cands and p not in extras]
+        elif os.path.isdir(base):
             cands += [os.path.join(dp, f) for dp, _, fs in os.walk(base) for f in fs if f.endswith(".part")]
         return [p for p in cands if os.path.isfile(p) and _core._inside(p, sysdir)] + extras
 
@@ -1253,7 +1256,7 @@ class Downloader:
                     except OSError:
                         break
                     d = os.path.dirname(d)
-        job.made, job.checked = [], []
+        job.made, job.checked, job.parts = [], [], []
 
     def cancel_job(self, job, only=None):
         """only: cancel it only while it is still the download noted under that Job.uid (a request
@@ -1424,7 +1427,7 @@ class Downloader:
             e = {"rom": self._saved_rom(j), "system": j.system,
                  "group": j.group, "paused": bool(j.user_paused), "replace": j.replace or None,
                  "replace_pins": getattr(j, "replace_pins", None) or None,
-                 "made": list(j.made) or None, "checked": list(getattr(j, "checked", None) or []) or None,
+                 "made": list(j.made) or None, "parts": getattr(j, "parts", None), "checked": list(getattr(j, "checked", None) or []) or None,
                  "uid": j.uid}
         j.__dict__[k] = (ver, e)
         return e
@@ -1603,6 +1606,8 @@ class Downloader:
                 if it.get("made") and not j.made:         # what it had created before the restart
                     j.made = [p for p in it["made"] if isinstance(p, str)]
                     j.checked = [p for p in it.get("checked") or [] if isinstance(p, str)]
+                if not j.parts:
+                    j.parts = [p for p in it["parts"] if isinstance(p, str)] if isinstance(it.get("parts"), list) else None
                 if it.get("paused"):
                     j.user_paused = True
                     if j.state == Job.QUEUED:
@@ -1866,6 +1871,8 @@ class Downloader:
         name: what the file is called in the end, when dest is only where it waits (its ending says how it's checked)."""
         name, free = name or dest, not os.path.lexists(dest)
         part = dest + ".part"
+        if part not in (j.parts or ()):
+            j.parts = (j.parts or []) + [part]            # a new list, as made
         have = os.path.getsize(part) if os.path.exists(part) else 0
         page_ok = name.lower().endswith((".htm", ".html"))   # the one game file that may be a web page
         if have and not page_ok:
@@ -2009,6 +2016,7 @@ class Downloader:
         if free and os.path.lexists(dest):     # (put there while it downloaded: not the app's to write over)
             raise _core.RommError(_i18n.trv(NOT_OVER) % os.path.basename(dest))
         os.replace(part, dest)
+        j.parts = [p for p in j.parts or [] if p != part]
 
     def _fetch_new(self, j, url_path, dest, size_hint, record=None, **kw):
         """_fetch, noting dest on the job when nothing was there before (a file
@@ -2147,6 +2155,7 @@ class Downloader:
             j.wrote = []
             replaced, swaps = {os.path.normpath(p) for p in j.replace or []}, []
             for f, dest in lands:
+                self._none_in_the_way(j, target, [(f, dest)])       # (nor anything put there since the first one began)
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
                 at = dest
                 if not self._same_as(f, dest) and os.path.lexists(dest) and os.path.normpath(dest) in replaced:
