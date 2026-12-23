@@ -18,6 +18,7 @@ from rbui.pads import FACE, style_from_names, theme_for, TOKEN_ACTION, TOKEN_BAC
 from rbui.sfx import Sfx, SOUND_FOR
 from rbui.ahead import Ahead
 from rbui.aside import Asides
+from rbui.found import Found
 from rbui.convs import Conversions
 from rbui.look import Looker
 from rbui.perf import Perf
@@ -254,6 +255,7 @@ class App:
         self.cover_retry = {}        # rom_id -> (monotonic time to ask again, failures): RomM was busy
         self.cover_loader = CoverLoader(self)
         self.painter = CoverLoader(self, workers=1)      # makes the big copies (tiles.art_variant)
+        self.found = Found(self)     # which of RomM's games the ones from elsewhere are (rbui/found.py)
         self.ahead = Ahead(self)     # fetches the artwork of the games next to the focus (rbui/ahead.py)
         self.frame = None            # while a frame is drawn: what it has worked out already (once, look)
         self.live = False            # the main loop runs for a player: what's drawn from the disk is remembered (look)
@@ -589,6 +591,10 @@ class App:
         return out + ". " + (_("Saves to roms/%(folder)s; %(free)s free afterwards.") % {"folder": system, "free": human_size(after)} if after >= keep else
                              _("Saves to roms/%(folder)s; it waits for space (keeping %(keep)s free).") % {"folder": system, "keep": human_size(keep)})
 
+    def platform_ids(self, system):
+        """RomM's platforms whose games go to roms/<system>."""
+        return [p["id"] for p in self.platforms if p.get("_system") == system]
+
     def detail(self, rom):
         """RomM's full record for rom ({} if it couldn't be fetched), or None
         while it's being fetched. One fetch at a time: scrolling past a list
@@ -837,6 +843,7 @@ class App:
             self.downloader.api = self.api
             self.forget_covers()
             self.details.clear()
+            self.found.forget()
             self.player.reset()                      # its queue, and what it was fetching, are the other server's
             self.player_counts = self.recs = self.music_total = self.rating_order = None
             self.platforms, self.platform_by_id, self.loaded = [], {}, False
@@ -1119,6 +1126,8 @@ class App:
     def onbox_note(self, rom, system):
         """The app just put this game on the box or took it away: the index follows at once."""
         self.library.changes += 1                       # (and what's drawn: a file no record tells of, too)
+        if rom.get("id") is None:                       # (one RomM hasn't got: it counts none of them)
+            return
         try:
             self.onbox.note(system, rom["id"], self.library.is_installed(rom, system),
                             self.library.recorded(rom["id"]), rom.get("platform_id"))
@@ -1384,7 +1393,7 @@ class App:
         the setting was just turned on, so say how it went whatever it was."""
         if not self.cfg["switch_keys"]:
             return
-        pids = [p["id"] for p in self.platforms if p.get("_system") == "switch"]
+        pids = self.platform_ids("switch")
         if not pids and not asked:
             return
         api, was = self.api, getattr(self.api, "down", None)
@@ -1419,7 +1428,7 @@ class App:
     def sync_wiiu_keys(self):
         """At each connect, in the background: a Wii U disc on the box with no key gets it from RomM's
         Wii U firmware, and Cemu's keys.txt gets the keys of the discs here (rommlib.wiiu_keys_for_box)."""
-        pids = [p["id"] for p in self.platforms if p.get("_system") == "wiiu"]
+        pids = self.platform_ids("wiiu")
         if not pids and not os.path.isdir(os.path.join(rommlib.ROMS_ROOT, "wiiu")):
             return                               # nothing Wii U here or in RomM
         api, was = self.api, getattr(self.api, "down", None)
@@ -1551,12 +1560,13 @@ class App:
         self.bg(remove, done, lambda e: self.toast(_("Couldn't remove them: %s") % e, theme.RED))
 
     # ---- Play now: quit, and a waiter has EmulationStation start the game
-    def play_entry(self, rom, system=None, title=None):
+    def play_entry(self, rom, system=None, title=None, path=None):
         """The "Play now" row for a game's menu: (label, grey line, action),
-        the action None (and the grey line saying why) when it can't start now."""
+        the action None (and the grey line saying why) when it can't start now. path: what starts it, when
+        that's known (a game from elsewhere: as EmulationStation lists it)."""
         system = system or self.system_for(rom)
         title = title or rom_title(rom)
-        why, path = None, None
+        why = None
         j = self.downloader.job_for(rom["id"])
         if getattr(self, "updating", False):
             why = _("Wait for the update to finish")
@@ -1564,7 +1574,7 @@ class App:
             why = _("No Batocera system for this platform")
         elif j and j.active:
             why = _("It's still downloading")
-        else:
+        elif path is None:
             path, why = rommlib.play_target(self.library, rom, system, getattr(self.downloader, "es", None))
         if why:
             return (_("Play now"), why, None)

@@ -290,7 +290,14 @@ class ListScreen(Screen):
         return [r for r in self.listed() if r is not None and self.pick_key(r) in p] if p else []
 
     def pick_count(self):
-        return len(self.picked())
+        """len(picked()), counted again only when the list or the picks changed (asked for every frame, of thousands)."""
+        rows, n = self.listed(), len(self.picks)
+        if not n:
+            return 0
+        got = self.__dict__.get("_counted")
+        if got is None or got[0] is not rows or got[1:3] != (len(rows), n):
+            got = self._counted = rows, len(rows), n, len(self.picked())
+        return got[3]
 
     def showing_picks(self):
         return self.PICKS and (self.picking or self.PICK_ALWAYS or bool(self.picks))

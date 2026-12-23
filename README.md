@@ -191,7 +191,7 @@ Easiest to read on the **[documentation site](https://fraygox.github.io/romm-o-c
 |---|---|
 | [Browsing and downloading](docs/browsing-and-downloading.md) | finding games, other versions of a game, Game night, Backlog, filters, Play now, the queue, space, download hours, game info |
 | [Music](docs/music.md) | RomM soundtracks played in the app and as menu music: sources, mixes, space |
-| [On this box](docs/on-this-box.md) | installed games, space, compressing what's here, BIOS, PS4 system modules, Check games, conversions, game info |
+| [On this box](docs/on-this-box.md) | installed games, games from elsewhere, space, compressing what's here, BIOS, PS4 system modules, Check games, conversions, game info |
 | [Disc compression](docs/disc-compression.md) | CHD, RVZ, Xbox, 3DS, Xbox 360, Wii U, converting a library you already have |
 | [PS3 games](docs/ps3.md) | `.ps3` game folders, encrypted discs, where disc keys go (`bios/ps3keys`), keys in RomM |
 | [Wii U games](docs/wiiu.md) | `.wud`, `.wux` and `.wua`, the two Wii U switches, disc keys, updates and DLC |

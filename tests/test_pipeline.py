@@ -231,8 +231,8 @@ MULTIDISC_STEPS = (
     "act:down,act:ok,wait:0.3,act:back,act:back,"
     # Home (Settings focused; one more Back would quit) -> left to On this box: every tab in turn
     # (RB; A opens the first row of games, space, check now = a quick check and game info;
-    # compress, BIOS and conversions are only looked at), then out
-    "act:left,act:ok,wait:1,shot:hub,act:ok,wait:1,shot:games,act:back,act:r1,act:ok,wait:2,shot:space,act:back,"
+    # elsewhere, compress, BIOS and conversions are only looked at), then out
+    "act:left,act:ok,wait:1,shot:hub,act:ok,wait:1,shot:games,act:back,act:r1,shot:elsewhere,act:r1,act:ok,wait:2,shot:space,act:back,"
     "act:r1,shot:compress,act:r1,shot:bios,act:r1,act:ok,wait:4,shot:check,act:back,"
     "act:r1,shot:conv,act:r1,act:ok,wait:2,shot:info,act:back,shot:end")
 

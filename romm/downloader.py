@@ -168,11 +168,12 @@ class Unlistable(Exception):
     """The server's copy of an archive can't be listed (not a zip, no Range)."""
 
 
-def needs_listing(rom, system):
+def needs_listing(rom, system, any_system=False):
     """The archives of this rom whose members only a ranged read would tell
     (RomM didn't list them, and nobody has read them yet): file names, [] when
-    there is nothing to read."""
-    if system not in EXPANDS or system in _core.ZIP_NATIVE or _listing(rom) is not None:
+    there is nothing to read. any_system: not only where it says what it unpacks to
+    (elsewhere.with_listing compares what's inside)."""
+    if not any_system and (system not in EXPANDS or system in _core.ZIP_NATIVE) or _listing(rom) is not None:
         return []
     arcs = _archived(rom)
     if arcs is None:
@@ -251,13 +252,13 @@ def _ranged_get(api, path, size):
     return get
 
 
-def zip_listing(api, rom, system):
+def zip_listing(api, rom, system, any_system=False):
     """Read the member lists of this rom's unlisted archives (needs_listing)
-    from the server with ranged GETs: {archive name: [{"name", "size"}]}, or
+    from the server with ranged GETs: {archive name: [{"name", "size", "crc_hash"}]}, or
     False when one can't be read (not a zip, Zip or Range trouble). Kept on
     the rom (rom["_members"]) and in _LISTINGS. A network error raises
     NetError and keeps nothing, so a later try reads it again."""
-    names = needs_listing(rom, system)
+    names = needs_listing(rom, system, any_system)
     if not names:
         return _listing(rom)
     files = _library.romm_game_files(rom)
@@ -268,7 +269,7 @@ def zip_listing(api, rom, system):
             if not name.lower().endswith(".zip"):
                 raise Unlistable("not a zip")
             f = by_name.get(name)
-            if len(files) > 1:            # one archive of a folder rom: its own file
+            if len(files) > 1 or f and _library.rom_is_folder(rom, files):     # an archive in a folder rom: its own file
                 if not (f and f.get("id")):
                     raise Unlistable("no file id")
                 path, size = "/api/roms/%d/files/content/%s" % (f["id"], _core.url_part(name)), \
@@ -279,7 +280,8 @@ def zip_listing(api, rom, system):
             if size < 22:
                 raise Unlistable("size unknown")
             with zipfile.ZipFile(_RangedFile(_ranged_get(api, path, size), size)) as z:
-                out[name] = [{"name": i.filename, "size": i.file_size} for i in z.infolist() if not i.is_dir()]
+                out[name] = [{"name": i.filename, "size": i.file_size, "crc_hash": "%08x" % i.CRC} for i in z.infolist()
+                             if not i.is_dir()]
     except (Unlistable, zipfile.BadZipFile, zipfile.LargeZipFile, ValueError, KeyError, EOFError) as e:
         _core.log("LIST %s: can't read the archive's member list (%s)" % (rom.get("fs_name"), e))
         out = False
@@ -2126,22 +2128,16 @@ class Downloader:
             raise _core.RommError(_i18n.tr("RomM gave no usable file name for this game"))
         if is_folder:
             target = self._renamed_folder(j, target)
-        self._never_over_theirs(j, target)
+        lands = self._folder_lands(target, detail, files) if is_folder else []
+        self._never_over_theirs(j, target, [dest for _f, dest in lands])
         # A RomM rom that is a *folder* (multi-file GDI/cue+bin set, or a folder
         # holding a single file) is pulled file by file, keeping its layout; the
         # whole-rom /content endpoint would hand back a zip or an extensionless
         # file named after the folder.
         if is_folder:
             folder = target
-            prefix = (detail.get("full_path") or "").rstrip("/") + "/"
             j.wrote = []
-            for f in files:
-                rel = f.get("full_path", "")
-                rel = rel[len(prefix):] if rel.startswith(prefix) else f["file_name"]
-                dest = folder
-                for p in rel.split("/"):
-                    if p not in ("", ".", ".."):
-                        dest = os.path.join(dest, _core.drive_name(dest, p))
+            for f, dest in lands:
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
                 if os.path.exists(dest) and os.path.getsize(dest) == f.get("file_size_bytes") \
                         and file_hash_ok(dest, f)[0] is not False:
@@ -2664,18 +2660,22 @@ class Downloader:
         # a game folder the download (re)filled: whatever "old" file sits in it is
         # part of the new copy now (game_files doesn't look inside folders)
         new_dirs = [os.path.realpath(r) for r in results if os.path.isdir(r)]
-        keep = new_set | self._others_files(j)
+        wrote = {os.path.normpath(p) for p in getattr(j, "wrote", None) or []}
+        keep = new_set | self._others_files(j) | wrote
+        pins = getattr(j, "replace_pins", None) or {}
         warn = None
         for old in j.replace or []:
             if not os.path.exists(old) or os.path.normpath(old) in new_set or not _core._inside(old, sysdir):
                 continue
-            if any(os.path.realpath(old).startswith(d + os.sep) for d in new_dirs):
-                continue
+            if any(os.path.realpath(old).startswith(d + os.sep) for d in new_dirs) and not (
+                    wrote and os.path.normpath(old) in pins and os.path.normpath(old) not in wrote and self._ours(j, old)):
+                continue                     # (but one the confirm named, that the new copy has nothing of its name for)
             # a playlist alone, never what it names (the new disc and the set's other discs);
             # the set's own playlist stays: fix_m3us points it at the new disc
             playlist = old.lower().endswith(".m3u")
             files = [os.path.normpath(old)] if playlist else _es.game_files(old)
-            own = [p for p in files if p not in keep]
+            # (a track the confirm named that something else took the place of since isn't what it named)
+            own = [p for p in files if p not in keep and _library.still_pinned(p, pins)]
             if not own:
                 _core.log("replace %s: part of the set, kept" % old)
                 continue
@@ -3659,11 +3659,35 @@ class Downloader:
             of = {os.path.normpath(x) for x in rec.get("paths") or []}
         return any(p == o or p.startswith(o + os.sep) or o.startswith(p + os.sep) for o in of)
 
-    def _never_over_theirs(self, j, target):
+    @staticmethod
+    def _folder_lands(folder, detail, files):
+        """[(RomM's file, where it goes)] of a folder game."""
+        prefix, out = (detail.get("full_path") or "").rstrip("/") + "/", []
+        for f in files:
+            rel = f.get("full_path", "")
+            rel = rel[len(prefix):] if rel.startswith(prefix) else f["file_name"]
+            dest = folder
+            for p in rel.split("/"):
+                if p not in ("", ".", ".."):
+                    dest = os.path.join(dest, _core.drive_name(dest, p))
+            out.append((f, dest))
+        return out
+
+    def _all_replaced(self, j, folder, lands):
+        """folder holds no game but the one the user confirmed replacing (every game file in it was named, and is as it
+        was then), and nothing of the owner's where one of lands (the new copy's files) goes."""
+        named = {os.path.normpath(p) for p in j.replace or []}
+        games = [os.path.join(dp, n) for dp, _dirs, ns in os.walk(folder) for n in ns if _library.is_game_name(n, j.system)]
+        return bool(games) and all(os.path.normpath(p) in named and self._ours(j, p) for p in games) and \
+            all(self._ours(j, p) for p in lands if os.path.lexists(p))
+
+    def _never_over_theirs(self, j, target, lands=()):
         """The download's file or folder name is taken by something the app didn't download
         for this game (the owner's own zip of it, another game, a copy put there by hand):
-        refused, never written over, reused or deleted after unpacking."""
+        refused, never written over, reused or deleted after unpacking. lands: where a folder game's files go."""
         if not os.path.lexists(target) or self._ours(j, target) or self._half_done(j, target):
+            return
+        if lands and os.path.isdir(target) and not os.path.islink(target) and self._all_replaced(j, target, lands):
             return
         if os.path.isdir(target) and not os.path.islink(target) and not _library.holds_game(target, j.system):
             return            # empty, or only the owner's notes (kept when the game was compressed): files go beside
@@ -4106,6 +4130,19 @@ class Downloader:
         if launched:
             _core.append_gamelist({"system": system, "hide": sorted(launched.values())})
         return entry
+
+    def take_in(self, rom, system, files, theirs):
+        """A game from elsewhere that's RomM's copy byte for byte counts as downloaded from now on: files (all it's made
+        of) go on an install record, as a download's do, and those of them that are RomM's as the app's own
+        (theirs: elsewhere.Compared.files; the owner's other files in a game folder stay the owner's). Nothing is
+        fetched or moved, and EmulationStation isn't told: what it shows for the game, and any art there, stays the
+        owner's. RommError when a file changed since it was compared, or is being converted."""
+        self.library._refuse_busy(files)
+        wrote = list(theirs)
+        if not wrote or not all(os.path.lexists(f) and _library.still_pinned(f, theirs) for f in wrote):
+            raise _core.RommError(_i18n.tr("It changed while it was being compared"))
+        self.library.mark(rom, system, files, meta=self._queue_gamelist(rom, system, files, files=wrote, append=False), files=wrote)
+        _core.log("TAKEN IN %s: %s is RomM's copy" % (rom.get("name") or rom.get("fs_name"), files))
 
 
 def _fold_logs():

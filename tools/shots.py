@@ -375,6 +375,41 @@ def install_some(plat=None):
     return r
 
 
+def elsewhere_some():
+    """Games the app didn't download, copied over by hand: under RomM's file name, under another of the same
+    game, and one RomM doesn't have. (EmulationStation lists only these, till elsewhere_restore.)"""
+    plat = next(p for p in app.platforms if p["_system"] == "gba")
+    stems = [r["fs_name_no_ext"] for r in app.api.roms(platform_ids=[plat["id"]], limit=60)["items"]
+             if rommlib.strip_tags(r["fs_name_no_ext"]) and "Apotris" not in r["fs_name"]][:5]
+    stems[1] = rommlib.strip_tags(stems[1]).title() + " (Rev 9)"
+    if ES_LISTS:
+        return
+    ES_LISTS.append(es.mem)
+    es.mem = {"gba": {}}
+    for i, stem in enumerate(stems + ["My Own Homebrew"]):
+        mk("gba/%s.gba" % stem, (32 >> i) * MB)
+        es.mem["gba"][os.path.join(R, "gba", stem + ".gba")] = {}
+
+
+ES_LISTS = []                      # what the fake EmulationStation lists in every other scene
+
+
+def elsewhere_restore():
+    if ES_LISTS:
+        for p in es.mem["gba"]:
+            if os.path.exists(p):
+                os.remove(p)
+        es.mem = ES_LISTS.pop()
+        app.found.forget()
+
+
+def elsewhere_differs():
+    g = dict(app.stack[-1].items[0])
+    rom = app.found.ask(g)[0]
+    app.modal = rb.DownloadConfirm(app, app.api.rom(rom["id"]), replace=g["files"], pins=rommlib.pin_files(g["files"]),
+                                   lead="Compared with RomM's copy, this one differs (RomM's copy is another size).")
+
+
 def delete_with_media():
     """Delete from this box for a game the app downloaded: its art and video go too, and the
     owner's own playlist naming it is named (and kept)."""
@@ -1695,29 +1730,41 @@ SCENES = [
                                                        lambda v: None, secret=True, context="token",
                                                        help=rb.field_help("token")))),
     ("on-this-box", lambda: (install_some(), fake_audit(), fake_conversions(), app.push(rb.OnThisBoxScreen(app)))),
-    ("on-this-box-space", lambda: (app.push(rb.OnThisBoxScreen(app)), setattr(app.stack[-1], "sel", 1))),
-    ("on-this-box-compress", lambda: (app.push(rb.OnThisBoxScreen(app)), setattr(app.stack[-1], "sel", 2))),
+    ("on-this-box-space", lambda: (app.push(rb.OnThisBoxScreen(app)), app.stack[-1].tap_tab("space"))),
+    ("on-this-box-compress", lambda: (app.push(rb.OnThisBoxScreen(app)), app.stack[-1].tap_tab("compress"))),
     ("compress", lambda: (encrypted_3ds(), app.push(rb.OnThisBoxScreen(app)), app.push(rb.CompressScreen(app)))),
     ("compress-cant", lambda: (encrypted_3ds(), app.push(rb.OnThisBoxScreen(app)), app.push(rb.CompressScreen(app)),
                                app.push(rb.CantConvertScreen(app, "3ds", [
                                    (ENC3DS, "an encrypted dump (Azahar runs decrypted ones only)")])))),
     ("compress-system", lambda: (app.push(rb.OnThisBoxScreen(app)), app.push(rb.CompressScreen(app)),
                                  app.push(rb.CompressSystemScreen(app, "psx")))),
-    ("on-this-box-bios", lambda: (app.push(rb.OnThisBoxScreen(app)), setattr(app.stack[-1], "sel", 3))),
-    ("on-this-box-check", lambda: (fake_audit(), app.push(rb.OnThisBoxScreen(app)), setattr(app.stack[-1], "sel", 4))),
+    ("on-this-box-bios", lambda: (app.push(rb.OnThisBoxScreen(app)), app.stack[-1].tap_tab("bios"))),
+    ("on-this-box-check", lambda: (fake_audit(), app.push(rb.OnThisBoxScreen(app)), app.stack[-1].tap_tab("check"))),
     ("on-this-box-conversions", lambda: (fake_conversions(), app.push(rb.OnThisBoxScreen(app)),
-                                         setattr(app.stack[-1], "sel", 5))),
-    ("on-this-box-info", lambda: (app.push(rb.OnThisBoxScreen(app)), setattr(app.stack[-1], "sel", 6))),
-    ("on-this-box-space-systems", lambda: (app.push(rb.OnThisBoxScreen(app)), setattr(app.stack[-1], "sel", 1),
+                                         app.stack[-1].tap_tab("conv"))),
+    ("on-this-box-info", lambda: (app.push(rb.OnThisBoxScreen(app)), app.stack[-1].tap_tab("info"))),
+    ("on-this-box-space-systems", lambda: (app.push(rb.OnThisBoxScreen(app)), app.stack[-1].tap_tab("space"),
                                            setattr(app, "_after", lambda: app.dispatch("left")))),
     ("on-this-box-games-down", lambda: (install_some(), app.push(rb.OnThisBoxScreen(app)),
                                         setattr(app, "_after", lambda: [app.dispatch("down") for _ in range(2)]))),
     ("on-this-box-never-checked", lambda: (no_audit(), app.push(rb.OnThisBoxScreen(app)),
-                                           setattr(app.stack[-1], "sel", 4))),
+                                           app.stack[-1].tap_tab("check"))),
     ("on-this-box-loading", lambda: (app.push(rb.OnThisBoxScreen(app)),
                                      setattr(app, "_after", lambda: app.stack[-1].__dict__.update(
                                          games=None, storage=None)))),
     ("games-from-romm", lambda: (install_some(), app.push(rb.OnThisBoxScreen(app)), app.push(rb.InstalledScreen(app)))),
+    ("on-this-box-elsewhere", lambda: (elsewhere_some(), app.push(rb.OnThisBoxScreen(app)), app.stack[-1].tap_tab("elsewhere"))),
+    ("games-from-elsewhere", lambda: (elsewhere_some(), app.push(rb.OnThisBoxScreen(app)), app.push(rb.ElsewhereScreen(app)))),
+    ("games-from-elsewhere-renamed", lambda: (elsewhere_some(), app.push(rb.OnThisBoxScreen(app)), app.push(rb.ElsewhereScreen(app)),
+                                              setattr(app, "_after", lambda: app.dispatch("down")))),
+    ("games-from-elsewhere-unknown", lambda: (elsewhere_some(), app.push(rb.OnThisBoxScreen(app)), app.push(rb.ElsewhereScreen(app)),
+                                              setattr(app, "_after", lambda: [app.dispatch("down") for _ in range(5)]))),
+    ("games-from-elsewhere-menu", lambda: (elsewhere_some(), app.push(rb.OnThisBoxScreen(app)), app.push(rb.ElsewhereScreen(app)),
+                                           setattr(app, "_after", lambda: app.dispatch("ok")))),
+    ("games-from-elsewhere-picked", lambda: (elsewhere_some(), app.push(rb.OnThisBoxScreen(app)), app.push(rb.ElsewhereScreen(app)),
+                                             setattr(app, "_after", lambda: (app.stack[-1].pick_all(), app.dispatch("x"))))),
+    ("games-from-elsewhere-differs", lambda: (elsewhere_some(), app.push(rb.OnThisBoxScreen(app)), app.push(rb.ElsewhereScreen(app)),
+                                              setattr(app, "_after", elsewhere_differs))),
     ("games-from-romm-menu", lambda: (install_some(), app.push(rb.OnThisBoxScreen(app)),
                                       app.push(rb.InstalledScreen(app)),
                                       setattr(app, "_after", lambda: app.dispatch("ok")))),
@@ -2059,6 +2106,7 @@ def pick_last():
 def reset():
     back_to_base()
     patches_off()
+    elsewhere_restore()
     if os.path.exists(ENC3DS):
         os.remove(ENC3DS)
     del app.stack[1:]
@@ -2269,7 +2317,8 @@ README_SET = {"home": "home", "platforms": "platforms", "game-list": "game-list"
               "game-night": "game-night", "home-recommended": "recommended",
               "music-shelves-genres": "music", "music-play-tracks": "music-playing",
               "platforms-picking": "platforms-picking", "bulk-platforms": "bulk-download",
-              "bulk-whole-too-big": "bulk-no-room", "device-pair": "pair", "settings-soundstyle": "sounds"}
+              "bulk-whole-too-big": "bulk-no-room", "device-pair": "pair", "settings-soundstyle": "sounds",
+              "games-from-elsewhere": "games-from-elsewhere"}
 if args.readme:
     import shutil
     dst = os.path.join(APP, "screenshots")

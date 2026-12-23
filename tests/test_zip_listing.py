@@ -122,7 +122,7 @@ def test_a_small_wux_zip_unpacks_to_its_own_size(server):
     assert rommlib.needs_listing(rom, "wiiu") == ["Lorem Wux (USA).zip"]
     assert rommlib.unpacked_upper_bound(rom, "wiiu")                  # before the listing: a whole disc
     got = rommlib.zip_listing(server.api, rom, "wiiu")
-    assert got == {"Lorem Wux (USA).zip": [{"name": "Lorem Wux (USA).wux", "size": wux}]}
+    assert got == {"Lorem Wux (USA).zip": [{"name": "Lorem Wux (USA).wux", "size": wux, "crc_hash": "00000000"}]}
     assert rommlib.unpacked_size(rom, "wiiu") == wux and not rommlib.unpacked_upper_bound(rom, "wiiu")
     assert rommlib.space_needed(rom, "wiiu") == rom["fs_size_bytes"] + wux
     assert all(r and r.startswith("bytes=") and not r.endswith("-") for r in server.ranges["seen"])
@@ -171,7 +171,8 @@ def test_a_zip64_archive_lists_sizes_past_4_gib(server):
     members = [("Amet/part1.bin", 5 * GB, 5 * GB), ("Amet/part2.bin", 2 * GB, 9 * GB)]   # part2 starts past 4 GiB
     rom = server(5, "Amet (USA).zip", sparse_zip(members, 7 * GB + 8192))
     got = rommlib.zip_listing(server.api, rom, "ps3")["Amet (USA).zip"]
-    assert got == [{"name": "Amet/part1.bin", "size": 5 * GB}, {"name": "Amet/part2.bin", "size": 9 * GB}]
+    assert got == [{"name": "Amet/part1.bin", "size": 5 * GB, "crc_hash": "00000000"},
+                   {"name": "Amet/part2.bin", "size": 9 * GB, "crc_hash": "00000000"}]
     assert rommlib.space_needed(rom, "ps3") == rom["fs_size_bytes"] + 14 * GB
 
 
@@ -260,3 +261,30 @@ def test_a_listing_read_under_the_roms_name_serves_its_full_record():
               "files": [{"category": "game", "file_name": "Lorem (USA) [v16].zip", "file_size_bytes": 4 * GB}]}
     assert rommlib.unpacked_size(detail, "wiiu") == 5 * GB and rommlib.needs_listing(detail, "wiiu") == []
     assert rommlib.disc_layout(detail, "wiiu", {"chd": True})["unpacked"] == 5 * GB
+
+
+def test_a_zip_beside_a_soundtrack_is_listed_by_its_own_file(monkeypatch):
+    """RomM keeps the game's zip and its soundtrack in one folder: asked for the game whole, RomM sends a zip of both,
+    of a size of its own, and the listing failed (so did the estimate of what it unpacks to)."""
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as z:
+        z.writestr("Lamp (USA).bin", b"b" * 50)
+    raw, asked = data.getvalue(), []
+
+    def ranged(api, path, size):
+        asked.append(path)
+        return lambda start, end: raw[start:end + 1]
+    monkeypatch.setattr(rommlib, "_ranged_get", ranged)
+    monkeypatch.setattr(rommlib, "_RangedFile", lambda get, size: io.BytesIO(raw))
+    rom = {"id": 9, "fs_name": "Lamp (USA)", "full_path": "roms/saturn/Lamp (USA)", "fs_size_bytes": 999, "files": [
+        {"id": 5, "file_name": "Lamp (USA).zip", "full_path": "roms/saturn/Lamp (USA)/Lamp (USA).zip", "file_size_bytes": len(raw),
+         "category": "game"},
+        {"id": 6, "file_name": "01.mp3", "full_path": "roms/saturn/Lamp (USA)/soundtrack/01.mp3", "file_size_bytes": 3, "category": "soundtrack"}]}
+    got = rommlib.zip_listing(None, rom, "saturn")
+    assert asked == ["/api/roms/5/files/content/Lamp%20%28USA%29.zip"] and got["Lamp (USA).zip"][0]["size"] == 50
+
+
+def test_a_cartridge_games_zip_is_listed_only_when_asked_for(server):
+    rom = server(3, "Lamp (USA).zip", sparse_zip([("Lamp (USA).nds", 64, 64)], 4096))
+    assert rommlib.zip_listing(server.api, rom, "nds") is None
+    assert rommlib.zip_listing(server.api, rom, "nds", any_system=True)["Lamp (USA).zip"][0]["name"] == "Lamp (USA).nds"

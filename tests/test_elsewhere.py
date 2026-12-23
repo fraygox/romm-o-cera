@@ -1,0 +1,705 @@
+"""Games from elsewhere (romm/elsewhere.py, rbui/screens/elsewhere.py, rbui/replace.py): the ones EmulationStation
+lists that the app didn't download, which of RomM's they are, and Replace with RomM's copy: the same bytes count as
+downloaded with nothing fetched, anything else is an ordinary download that replaces exactly the files named."""
+import hashlib
+import os
+import stat
+import zipfile
+import zlib
+
+import pytest
+
+import rommlib
+
+R = lambda *p: os.path.join(rommlib.ROMS_ROOT, *p)      # noqa: E731
+
+
+def _w(p, data=b"x"):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "wb") as f:
+        f.write(data)
+    return p
+
+
+def _zip(p, **members):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with zipfile.ZipFile(p, "w") as z:
+        for n, data in members.items():
+            z.writestr(n.replace("__", "."), data)
+    return p
+
+
+def _rec(name, data):
+    return {"name": name, "size": len(data), "crc_hash": "%08x" % zlib.crc32(data), "sha1_hash": hashlib.sha1(data).hexdigest()}
+
+
+def _romm(name, *members, zipped=True, **more):
+    """RomM's whole record of a game: a zip of members [(name, bytes)], or those files themselves."""
+    recs = [_rec(n, d) for n, d in members]
+    files = [{"id": 1, "file_name": name + ".zip", "file_size_bytes": 999, "archive_members": recs,
+              "sha1_hash": recs[0]["sha1_hash"]}] if zipped else \
+        [dict({k: v for k, v in r.items() if k not in ("name", "size")}, id=i, file_name=r["name"], file_size_bytes=r["size"])
+         for i, r in enumerate(recs, 1)]
+    ext = "zip" if zipped else members[0][0].rsplit(".", 1)[-1]
+    return dict({"id": 41, "name": name, "fs_name": "%s.%s" % (name, ext), "fs_name_no_ext": name, "fs_extension": ext,
+                 "platform_id": 3, "fs_size_bytes": files[0]["file_size_bytes"], "files": files}, **more)
+
+
+ROM = b"the game's own bytes" * 50
+
+
+def _same(files, detail, system=None, **kw):
+    """(said, why) of same_copy(); the system: the folder the files are in."""
+    got = rommlib.same_copy(files, detail, system or os.path.relpath(files[0], rommlib.ROMS_ROOT).split(os.sep)[0], **kw)
+    return got.said, got.why
+
+
+@pytest.mark.parametrize("here", ["loose", "zip", "renamed"])
+def test_the_same_rom_is_the_same_game_however_its_packed(isolated, here):
+    p = _w(R("gb", "Lamp Run (USA).gb"), ROM) if here == "loose" else \
+        _zip(R("gb", "Lamp Run (U) [!].zip" if here == "renamed" else "Lamp Run (USA).zip"), Lamp__gb=ROM, readme__txt=b"hi")
+    assert _same([p], _romm("Lamp Run (USA)", ("Lamp Run (USA).gb", ROM))) == ("same", "")
+
+
+def test_another_rom_or_a_damaged_one_differs(isolated):
+    d = _romm("Lamp Run (USA)", ("Lamp Run (USA).gb", ROM))
+    other = _w(R("gb", "Lamp Run (USA).gb"), ROM[:-1] + b"!")
+    assert _same([other], d) == ("other", "Checksum doesn't match RomM's copy")
+    assert _same([_w(other, ROM + b"!")], d)[0] == rommlib.OTHER
+    z = _zip(R("gb", "Lamp Run (USA).zip"), a__gb=ROM)
+    raw = open(z, "rb").read()
+    _w(z, raw.replace(ROM[:20], b"damaged damaged dama", 1))
+    assert _same([z], d) == ("other", "this one is damaged")
+
+
+def test_what_romm_doesnt_vouch_for_is_never_called_the_same(isolated):
+    p = _w(R("gb", "Lamp Run (USA).gb"), ROM)
+    d = _romm("Lamp Run (USA)", ("Lamp Run (USA).gb", ROM))
+    for k in ("sha1_hash", "crc_hash"):
+        del d["files"][0]["archive_members"][0][k]
+    assert _same([p], d)[0] == rommlib.UNTOLD
+    assert _same([p], dict(d, files=[]))[0] == rommlib.UNTOLD
+    assert _same([_w(R("gb", "Lamp Run (USA).7z"))], _romm("Lamp Run (USA)", ("a.gb", ROM)))[0] == rommlib.UNTOLD
+
+
+def test_a_discs_every_track_has_to_be_romms_and_its_sheet_may_say_it_another_way(isolated):
+    t1, t2 = b"1" * 2352 * 4, b"2" * 2352 * 3
+    d = _romm("Orbit (USA)", ("Orbit (USA).cue", b"sheet"), ("Orbit (USA) (Track 1).bin", t1), ("Orbit (USA) (Track 2).bin", t2))
+    files = [_w(R("psx", "orbit.cue"), b"another sheet"), _w(R("psx", "orbit1.bin"), t1), _w(R("psx", "orbit2.bin"), t2)]
+    assert _same(files, d)[0] == rommlib.SAME
+    assert _same(files[:2], d)[0] == rommlib.OTHER
+    _w(files[2], b"3" * len(t2))
+    assert _same(files, d)[0] == rommlib.OTHER
+
+
+def _chdman(tmp_path, tag, tracks=b"", sha1=""):
+    """A stand-in for chdman: info says tag (and a Data SHA1), extract* writes tracks."""
+    out = tmp_path / "tracks"
+    out.write_bytes(tracks)
+    ran = tmp_path / "ran"
+    p = tmp_path / "chdman"
+    p.write_text("""#!/bin/sh
+echo "$1" >> %s
+if [ "$1" = info ]; then echo "Tag='%s'  FRAMES:7"; echo "Data SHA1:    %s"; exit 0; fi
+if [ "$1" = verify ]; then grep -q rotten "$3" && exit 1; exit 0; fi
+while [ $# -gt 0 ]; do
+  [ "$1" = -ob ] && O="$2"; [ "$1" = -o ] && [ -z "$O" ] && O="$2"; shift
+done
+cat %s > "$O"
+""" % (ran, tag, sha1, out))
+    p.chmod(p.stat().st_mode | stat.S_IEXEC)
+    return str(p), lambda: ran.read_text().split() if ran.exists() else []
+
+
+def test_a_cd_compressed_here_is_unpacked_and_its_tracks_compared(isolated, tmp_path, monkeypatch):
+    monkeypatch.setattr(rommlib, "chd_header_problem", lambda p: None)
+    t1, t2 = b"1" * 2352 * 4, b"2" * 2352 * 3
+    # listed out of order: Track 10 comes after Track 2, not between 1 and 2
+    d = _romm("Orbit (USA)", ("Orbit (USA) (Track 10).bin", t2), ("Orbit (USA) (Track 2).bin", t1), ("Orbit (USA).cue", b"s"))
+    chd = _w(R("psx", "Orbit (USA).chd"))
+    tool, ran = _chdman(tmp_path, "CHT2", t1 + t2)
+    assert _same([chd], d, chdman=tool) == ("same", "") and ran() == ["info", "extractcd"]
+    assert os.listdir(rommlib.tmp_dir()) == []                          # nothing left behind
+    tool, _ran = _chdman(tmp_path, "CHT2", t1 + b"9" * len(t2))
+    assert _same([chd], d, chdman=tool)[0] == rommlib.OTHER
+    tool, _ran = _chdman(tmp_path, "CHT2", t1)
+    assert _same([chd], d, chdman=tool)[0] == rommlib.OTHER
+    monkeypatch.setattr(rommlib, "free_bytes", lambda p=None, default=0: 1 << 20)
+    assert _same([chd], d, chdman=tool)[0] == rommlib.UNTOLD    # no room to unpack it
+
+
+def test_a_dreamcast_disc_is_unpacked_as_its_own_kind(isolated, tmp_path, monkeypatch):
+    """chdman writes a GD-ROM as a .gdi and a file for each track; RomM may keep it as .cue/.bin or as .gdi."""
+    monkeypatch.setattr(rommlib, "chd_header_problem", lambda p: None)
+    ts = [b"1" * 2352 * 3, b"2" * 2352 * 2, b"3" * 2352 * 5]
+    for i, t in enumerate(ts, 1):
+        (tmp_path / ("t%d" % i)).write_bytes(t)
+    tool = tmp_path / "chdman"
+    tool.write_text("""#!/bin/sh
+if [ "$1" = info ]; then echo "Tag='CHGD' TRACK:1 FRAMES:3"; exit 0; fi
+for a; do case "$a" in *.gdi) D=$(dirname "$a");; -ob) exit 1;; esac; done
+cp %(t)s/t1 "$D/x01.bin"; cp %(t)s/t2 "$D/x02.raw"; cp %(t)s/t3 "$D/x03.bin"
+printf '3\n1 0 4 2352 x01.bin 0\n2 3 0 2352 x02.raw 0\n3 45000 4 2352 x03.bin 0\n' > "$D/x.gdi"
+""" % {"t": tmp_path})
+    tool.chmod(0o755)
+    chd = _w(R("dreamcast", "Kite (USA).chd"))
+    cue = _romm("Kite (USA)", ("Kite (USA).cue", b"s"), *[("Kite (USA) (Track %d).bin" % i, t) for i, t in enumerate(ts, 1)])
+    gdi = _romm("Kite (USA)", ("Kite (USA).gdi", b"s"), ("track01.bin", ts[0]), ("track02.raw", ts[1]), ("track03.bin", ts[2]))
+    assert _same([chd], cue, chdman=str(tool)) == ("same", "")
+    assert _same([chd], gdi, chdman=str(tool)) == ("same", "")
+    gdi["files"][0]["archive_members"][3]["sha1_hash"] = "0" * 40
+    assert _same([chd], gdi, chdman=str(tool))[0] == rommlib.OTHER
+
+
+def test_what_else_lies_in_a_discs_folder_in_romm_doesnt_count(isolated):
+    d = _romm("Tide (USA)", ("Tide (USA).cue", b"s"), ("Tide (USA).bin", ROM), ("Tide (USA).lic", b"l"), ("pcsx.cfg", b"c"), zipped=False)
+    p = _w(R("psx", "Tide (USA).bin"), ROM)
+    assert _same([p], d)[0] == rommlib.SAME
+
+
+def test_a_zip_romm_lists_nothing_of_is_read_from_the_server(isolated, monkeypatch):
+    d = _romm("Moth (USA)", ("Moth (USA).iso", ROM))
+    f = d["files"][0]
+    del f["archive_members"]
+    f["sha1_hash"] = "1" * 40
+    p = _w(R("gamecube", "Moth (USA).iso"), ROM)
+    assert _same([p], d)[0] == rommlib.UNTOLD
+    crc = "%08x" % zlib.crc32(ROM)
+    monkeypatch.setattr(rommlib, "zip_listing", lambda api, rom, system, any_system=False: {f["file_name"]: [
+        {"name": "Moth (USA).iso", "size": len(ROM), "crc_hash": crc}]})
+    full = rommlib.with_listing(None, d, "gamecube")
+    assert _same([p], full)[0] == rommlib.SAME and "archive_members" not in f       # (RomM's record itself stays)
+
+    def away(*a, **k):
+        raise rommlib.RommError("away")
+    monkeypatch.setattr(rommlib, "zip_listing", away)
+    assert rommlib.with_listing(None, d, "gamecube") is d
+
+
+def test_a_dvd_compressed_here_is_told_by_the_checksum_it_holds(isolated, tmp_path, monkeypatch):
+    monkeypatch.setattr(rommlib, "chd_header_problem", lambda p: None)
+    d = _romm("Tide (USA)", ("Tide (USA).iso", ROM))
+    chd = _w(R("ps2", "Tide (USA).chd"))
+    tool, ran = _chdman(tmp_path, "DVD ", sha1=hashlib.sha1(ROM).hexdigest())
+    assert _same([chd], d, chdman=tool)[0] == rommlib.SAME and ran() == ["info", "verify"]     # nothing unpacked
+    _w(chd, b"rotten")                                                    # its header still says RomM's checksum
+    assert _same([chd], d, chdman=tool) == ("other", "this one is damaged")
+    _w(chd)
+    tool, ran = _chdman(tmp_path, "DVD ", sha1="0" * 40)
+    assert _same([chd], d, chdman=tool)[0] == rommlib.OTHER
+
+
+def test_a_set_misses_a_disc_and_so_isnt_romms(isolated, tmp_path, monkeypatch):
+    monkeypatch.setattr(rommlib, "chd_header_problem", lambda p: None)
+    d = _romm("Tide (USA)", ("Tide (USA) (Disc 1).iso", ROM), ("Tide (USA) (Disc 2).iso", ROM + b"2"))
+    one = _w(R("ps2", "Tide (USA) (Disc 1).chd"))
+    tool, _ran = _chdman(tmp_path, "DVD ", sha1=hashlib.sha1(ROM).hexdigest())
+    assert _same([one], d, chdman=tool) == ("other", "RomM's copy has files this one hasn't, or of another size")
+
+
+def test_a_converters_own_check_vouches_only_when_it_compares(isolated, monkeypatch):
+    d = _romm("Moth (USA)", ("Moth (USA).iso", ROM))
+    p = _w(R("gamecube", "Moth (USA).rvz"))
+    conv = rommlib.output_converter(p)
+    said = []
+    monkeypatch.setattr(type(conv), "audit", property(lambda self: lambda path, orig, deep, cancel=None: said.append((orig["name"], deep))))
+    assert _same([p], d)[0] == rommlib.SAME and said == [("Moth (USA).iso", True)]
+    assert _same([p], _romm("Moth (USA)", ("Moth (USA).gcz", ROM)))[0] == rommlib.UNTOLD    # no checksum of the disc's own
+
+
+def test_every_file_of_an_arcade_set_or_a_folder_game_has_to_be_romms(isolated):
+    """Review: only the "disc" files (.bin, .ogg…) were compared, so another game's gfx, a cut-short data file or a
+    missing picture still made it the same."""
+    d = _romm("puckrun", ("prg.bin", b"P" * 100), ("gfx1.rom", b"G" * 200), ("snd.ic5", b"S" * 50))
+    good = {"prg__bin": b"P" * 100, "gfx1__rom": b"G" * 200, "snd__ic5": b"S" * 50}
+    for change, said in (({}, "same"), ({"gfx1__rom": b"X" * 200}, "other"), ({"snd__ic5": None}, "other"), ({"extra__ic9": b"e"}, "other")):
+        got = {k: v for k, v in dict(good, **change).items() if v is not None}
+        assert _same([_zip(R("mame", "puckrun.zip"), **got)], d)[0] == said, change
+    d = _romm("Mast", ("Mast.ps3/PS3_GAME/USRDIR/EBOOT.BIN", b"E" * 100), ("Mast.ps3/PS3_GAME/USRDIR/data.psarc", b"D" * 500),
+              ("Mast.ps3/PS3_GAME/ICON0.PNG", b"P" * 50))
+    f = R("ps3", "Mast.ps3")
+    _w(os.path.join(f, "PS3_GAME/USRDIR/EBOOT.BIN"), b"E" * 100)
+    data = _w(os.path.join(f, "PS3_GAME/USRDIR/data.psarc"), b"D" * 500)
+    assert _same([f], d)[0] == "other"                                   # its picture is missing
+    icon = _w(os.path.join(f, "PS3_GAME/ICON0.PNG"), b"P" * 50)
+    assert _same([f], d)[0] == "same"
+    os.rename(icon, os.path.join(f, "ICON0.PNG"))
+    assert _same([f], d)[0] == "other"                                   # here, but in another place
+    os.rename(os.path.join(f, "ICON0.PNG"), icon)
+    _w(data, b"D" * 20)
+    assert _same([f], d)[0] == "other"
+
+
+def test_more_than_romms_copy_isnt_romms_copy(isolated):
+    d = _romm("Lamp", ("Lamp.gb", ROM))
+    assert _same([_zip(R("gb", "Lamp.zip"), Hack__gb=b"H" * 100, Lamp__gb=ROM)], d) == ("other", "this one holds more than RomM's copy")
+    d = _romm("Isle", ("Isle (Disc 1).bin", ROM), ("Isle (Disc 1).cue", b"s"))
+    files = [_w(R("psx", "Isle.m3u")), _w(R("psx", "1.bin"), ROM), _w(R("psx", "2.bin"), b"another disc")]
+    assert _same(files, d)[0] == "other" and _same(files[:2], d)[0] == "same"
+
+
+def test_an_archive_nobody_lists_is_never_taken_for_its_one_checksum(isolated):
+    d = _romm("Orbit", ("t1.bin", ROM))
+    d["files"][0].update(file_name="Orbit.7z")
+    del d["files"][0]["archive_members"]
+    assert _same([_w(R("psx", "Orbit.bin"), ROM)], d) == ("untold", "RomM doesn't say what's in its archive")
+
+
+def test_stopping_a_comparison_leaves_nothing_behind(isolated):
+    import threading
+    stop = threading.Event()
+    stop.set()
+    with pytest.raises(rommlib.CheckStopped):
+        _same([_w(R("gb", "a.gb"), ROM)], _romm("a", ("a.gb", ROM)), cancel=stop)
+
+
+# ---------------------------------------------------------------- which games
+
+def test_elsewhere_is_what_es_lists_less_the_apps_own(isolated, fake_es):
+    ours, theirs = _w(R("gb", "Ours.gb"), b"1" * 10), _w(R("gb", "Theirs.gb"), b"2" * 20)
+    cue = _w(R("psx", "Orbit.cue"), b'FILE "Orbit.bin" BINARY\n')
+    b = _w(R("psx", "Orbit.bin"), b"3" * 500)
+    folder = _w(R("psx", "Set", "Inside.cue"), b"")
+    lib = rommlib.Library()
+    lib.mark({"id": 1, "name": "Ours", "fs_name": "Ours.gb"}, "gb", [ours])
+    lib.mark({"id": 2, "name": "Set", "fs_name": "Set.zip"}, "psx", [R("psx", "Set")], files=[folder])
+    fake_es({"gb": {".gb"}, "psx": {".cue"}})
+    got = rommlib.elsewhere_games(lib)
+    assert [(g["name"], g["system"], g["size"]) for g in got] == [("Orbit", "psx", 500 + os.path.getsize(cue)), ("Theirs", "gb", 20)]
+    assert got[0]["files"] == [cue, b] and got[1]["path"] == theirs and got[1]["when"][:2] == "20"
+
+
+def test_a_playlist_is_one_game_with_the_discs_only_it_lists(isolated, fake_es):
+    d1, d2, d3 = (_w(R("psx", "Isle (Disc %d).chd" % i), b"d" * i * 10) for i in (1, 2, 3))
+    m3u = _w(R("psx", "Isle.m3u"), b"Isle (Disc 1).chd\nIsle (Disc 2).chd\nIsle (Disc 3).chd\n")
+    mix = _w(R("psx", "My Mix.m3u"), b"Isle (Disc 3).chd\n")
+    fake_es({"psx": {".m3u", ".chd"}})
+    got = {g["name"]: g for g in rommlib.elsewhere_games(rommlib.Library())}
+    assert got["Isle"]["files"] == [m3u, d1, d2] and got["My Mix"]["files"] == [mix]
+    assert set(got) == {"Isle", "My Mix"}                                 # (a disc two playlists share is neither's to take)
+    assert rommlib.their_files([m3u], "psx") == [m3u]                     # (Free up space: the playlist alone, as ever)
+
+
+class _Api:
+    base = "http://romm"
+
+    def __init__(self, listed=(), by_hash=None):
+        self.listed, self.hashes, self.asked = list(listed), by_hash or {}, []
+
+    def roms(self, platform_ids=None, search=None, limit=60, **kw):
+        self.asked.append(search)
+        return {"items": [r for r in self.listed if r["platform_id"] in platform_ids]}
+
+    def by_hash(self, sha1_hash=None):
+        self.asked.append("hash")
+        return self.hashes.get(sha1_hash)
+
+
+def _game(p, system="gb"):
+    return {"id": p, "path": p, "name": "x", "system": system, "files": [p], "size": os.path.getsize(p), "when": ""}
+
+
+def test_romms_game_is_found_by_name_then_by_what_is_in_it_then_by_title(isolated):
+    rom = {"id": 9, "name": "Lamp Run", "fs_name": "Lamp Run (USA).zip", "fs_name_no_ext": "Lamp Run (USA)", "platform_id": 3}
+    p = _w(R("gb", "Lamp Run (USA).gb"), ROM)
+    api = _Api([rom])
+    assert rommlib.find_copy(api, "gb", [3], _game(p)) == (rom, "name") and api.asked == ["lamp run"]
+    q = _w(R("gb", "19. Lamp.gb"), ROM)
+    sha = hashlib.sha1(ROM).hexdigest()
+    assert rommlib.find_copy(_Api([], {sha: rom}), "gb", [3], _game(q)) == (rom, "same")
+    assert rommlib.find_copy(_Api([], {sha: dict(rom, platform_id=4)}), "gb", [3], _game(q)) == (None, None)   # another system's
+    big = _Api([], {sha: rom})
+    assert rommlib.find_copy(big, "gb", [3], _game(q), most=10) == (None, None) and "hash" not in big.asked
+    r = _w(R("gb", "Lamp Run (USA) (Rev 1).gb"), b"other")
+    assert rommlib.find_copy(_Api([rom]), "gb", [3], _game(r)) == (rom, "title")
+    assert rommlib.find_copy(_Api([rom]), "gb", [], _game(p)) == (None, None)
+
+
+# ---------------------------------------------------------------- taking one in
+
+def _dl():
+    d = rommlib.Downloader.__new__(rommlib.Downloader)
+    d.cfg, d.es, d.library = dict(rommlib.DEFAULT_CONFIG), {}, rommlib.Library()
+    return d
+
+
+def test_a_game_taken_in_is_one_the_app_downloaded(isolated, fake_es):
+    p = _w(R("gb", "19. Lamp.gb"), ROM)
+    art = _w(R("gb", "images", "19. Lamp-image.png"))
+    d, rom = _dl(), _romm("Lamp Run (USA)", ("Lamp Run (USA).gb", ROM))
+    d.take_in(rom, "gb", [p], rommlib.pin_files([p]))
+    lib = rommlib.Library()
+    assert lib.downloaded(rom) and lib.paths_for(rom, "gb") == [p] and lib.owned() == {p}
+    fake_es({"gb": {".gb"}})
+    assert rommlib.elsewhere_games(lib) == []
+    assert not os.path.exists(os.path.join(rommlib.DATA_DIR, "gamelist-pending.jsonl"))      # EmulationStation isn't told
+    assert lib.made_media(rom, "gb") == []                                # the art stays the owner's
+    lib.uninstall(rom, "gb")
+    assert not os.path.exists(p) and os.path.exists(art)
+
+
+def test_the_owners_files_in_a_game_folder_stay_the_owners(isolated):
+    """Review: every file in the folder went on the record, so a later Delete took the owner's saves and notes."""
+    f = R("dos", "Kite.pc")
+    exe = _w(os.path.join(f, "KITE.EXE"), ROM)
+    theirs = [_w(os.path.join(f, n)) for n in ("SAVE1.DAT", "notes.txt", "game.sav")]
+    d, rom = _dl(), _romm("Kite", ("Kite/KITE.EXE", ROM))
+    got = rommlib.same_copy([f], rom, "dos")
+    assert got.said == "same" and list(got.files) == [exe]
+    d.take_in(rom, "dos", [f], got.files)
+    lib = rommlib.Library()
+    assert lib.owned() == {exe} and lib.paths_for(rom, "dos") == [f]
+    lib.uninstall(rom, "dos")
+    assert not os.path.exists(exe) and all(os.path.exists(p) for p in theirs)
+
+
+def test_a_file_in_a_folder_changed_while_it_was_compared_is_never_taken_in(isolated):
+    f = R("dos", "Kite.pc")
+    exe = _w(os.path.join(f, "KITE.EXE"), ROM)
+    d, rom = _dl(), _romm("Kite", ("Kite/KITE.EXE", ROM))
+    got = rommlib.same_copy([f], rom, "dos")
+    _w(exe, b"patched meanwhile")
+    with pytest.raises(rommlib.RommError):
+        d.take_in(rom, "dos", [f], got.files)
+
+
+def test_a_file_changed_while_it_was_compared_is_never_taken_in(isolated):
+    p = _w(R("gb", "Lamp.gb"), ROM)
+    pins = rommlib.pin_files([p])
+    os.remove(p)
+    _w(p, b"another file")
+    d = _dl()
+    with pytest.raises(rommlib.RommError):
+        d.take_in({"id": 4, "name": "Lamp"}, "gb", [p], pins)
+    assert rommlib.Library().snapshot() == {}
+
+
+def test_a_game_romm_hasnt_got_can_still_be_deleted(isolated):
+    cue = _w(R("psx", "Orbit", "Orbit.cue"), b'FILE "o.bin" BINARY\n')
+    b, notes = _w(R("psx", "Orbit", "o.bin")), _w(R("psx", "Orbit", "notes.txt"))
+    g = dict(_game(cue, "psx"), files=[cue, b])
+    lib = rommlib.Library()
+    gone, freed = lib.delete_theirs(rommlib.local_rom(g), "psx", g["files"], rommlib.pin_files(g["files"]))
+    assert sorted(gone) == sorted([cue, b]) and os.path.exists(notes)
+    with open(os.path.join(rommlib.DATA_DIR, "gamelist-pending.jsonl")) as f:
+        assert cue in f.read()                                           # EmulationStation drops it, in a folder too
+
+
+# ---------------------------------------------------------------- the screen, and Replace with RomM's copy
+
+from test_downloader_round2 import app  # noqa: E402,F401  (the headless app fixture)
+
+NAME = "Lamp Run (USA)"
+
+
+@pytest.fixture
+def lamp(app, fake_es, monkeypatch):  # noqa: F811
+    """The app with one game from elsewhere, RomM's record of it (d), and background work done at once."""
+    app.p = _w(R("gb", NAME + ".gb"), ROM)
+    fake_es({"gb": {".gb"}})
+    app.platforms = [{"id": 3, "_system": "gb", "name": "Game Boy"}]
+    app.platform_by_id = {3: app.platforms[0]}
+    app.d = _romm(NAME, (NAME + ".gb", ROM))
+    monkeypatch.setattr(app.api, "roms", lambda **k: {"items": [app.d]})
+    monkeypatch.setattr(app.api, "rom", lambda i: app.d)
+    monkeypatch.setattr(app.api, "by_hash", lambda **k: None)
+
+    def bg(fn, done=None, err=None):
+        try:
+            v = fn()
+        except Exception as e:
+            return err(e) if err else app.toast(str(e), None)
+        return done and done(v)
+    monkeypatch.setattr(app, "bg", bg)
+    return app
+
+
+def _open(app, rb):  # noqa: F811
+    scr = rb.ElsewhereScreen(app)
+    app.push(scr)
+    return scr
+
+
+def _choose(app, label):  # noqa: F811
+    e = next(x for x in app.modal.entries if x and x[0] == label)
+    app.modal = None
+    e[2]()
+
+
+def _yes(app):  # noqa: F811
+    m, app.modal = app.modal, None
+    m.on_ok()
+
+
+def test_a_same_copy_moves_to_games_from_romm_and_nothing_is_downloaded(lamp, rb):
+    scr = _open(lamp, rb)
+    assert [i["name"] for i in scr.items] == [NAME]
+    scr.action("ok")
+    assert [e and e[0] for e in lamp.modal.entries] == ["Play now", "Open the game page", "More like this", None,
+                                                        "Replace with RomM's copy", None, "Delete from this box"]
+    _choose(lamp, "Replace with RomM's copy")
+    assert scr.items == [] and lamp.library.downloaded(lamp.d) and not lamp.downloader.jobs and lamp.modal is None
+    assert "nothing to download" in lamp.toasts[-1][0] and lamp.work is None
+    from rbui.screens.box_data import installed_games
+    assert [g["id"] for g in installed_games(lamp.library)] == [41]
+    assert open(lamp.p, "rb").read() == ROM
+
+
+def test_a_copy_that_differs_is_an_ordinary_download_naming_what_goes(lamp, rb):
+    _w(lamp.p, ROM[:-1] + b"!")
+    scr = _open(lamp, rb)
+    scr.action("ok")
+    _choose(lamp, "Replace with RomM's copy")
+    m = lamp.modal
+    assert isinstance(m, rb.DownloadConfirm) and m.danger
+    assert m.body.startswith("Compared with RomM's copy, this one differs (Checksum doesn't match RomM's copy).")
+    assert "these go: %s.gb" % NAME in m.body and "another release" not in m.body
+    assert not lamp.downloader.jobs and not lamp.library.snapshot()             # nothing before it's confirmed
+    lamp.downloader.hold = True
+    m._start()
+    j = lamp.downloader.jobs[0]
+    assert j.replace == [lamp.p] and lamp.downloader._ours(j, lamp.p)
+    os.remove(lamp.p)
+    _w(lamp.p, b"put there while it was queued")
+    assert not lamp.downloader._ours(j, lamp.p)                                  # never what wasn't confirmed
+
+
+def test_a_game_known_by_its_title_says_romms_is_another_release(lamp, rb):
+    os.rename(lamp.p, R("gb", "Lamp Run (USA) (Rev 1).gb"))
+    _w(R("gb", "Lamp Run (USA) (Rev 1).gb"), b"revised")
+    from fake_es import FakeES
+    es = FakeES(rommlib.ROMS_ROOT, {"gb": {".gb"}})
+    rommlib.ES_API = es.url
+    try:
+        scr = _open(lamp, rb)
+        scr.action("ok")
+        assert lamp.modal.title == "Lamp Run (USA)"
+        _choose(lamp, "Replace with RomM's copy")
+        assert "matched by title only, so RomM's copy is another release: Lamp Run (USA).zip" in lamp.modal.body
+        assert "these go: Lamp Run (USA) (Rev 1).gb" in lamp.modal.body
+    finally:
+        es.close()
+
+
+def test_a_second_copy_of_a_download_is_said_and_never_takes_its_place(lamp, rb):
+    ours = _w(R("gb", "Ours.gb"), ROM)
+    lamp.library.mark(lamp.d, "gb", [ours])
+    scr = _open(lamp, rb)
+    scr.action("ok")
+    _choose(lamp, "Replace with RomM's copy")
+    assert "Deleting this one frees" in lamp.toasts[-1][0] and lamp.modal is None
+    assert lamp.library.snapshot()["41"]["paths"] == [ours]
+
+
+def test_a_game_romm_doesnt_have_plays_and_deletes_only_its_own_files(lamp, rb, monkeypatch):
+    monkeypatch.setattr(lamp.api, "roms", lambda **k: {"items": []})
+    scr = _open(lamp, rb)
+    scr.action("ok")
+    rows = {e[0]: e for e in lamp.modal.entries if e}
+    assert set(rows) == {"Play now", "Replace with RomM's copy", "Delete from this box"}
+    assert rows["Play now"][2] and rows["Replace with RomM's copy"][1:3] == ("RomM doesn't have this game", None)
+    _choose(lamp, "Delete from this box")
+    assert NAME + ".gb" in lamp.modal.body
+    _yes(lamp)
+    assert not os.path.exists(lamp.p) and scr.items == []
+
+
+def test_romm_away_the_game_can_still_be_played_and_deleted(lamp, rb, monkeypatch):
+    def away(**k):
+        raise rommlib.RommError("RomM can't be reached")
+    monkeypatch.setattr(lamp.api, "roms", away)
+    scr = _open(lamp, rb)
+    assert scr.record(scr.items[0]) is None and "can't be reached now" in scr.no_record(None)
+    scr.action("ok")
+    assert [e[0] for e in lamp.modal.entries if e and e[2]] == ["Play now", "Delete from this box"]
+
+
+def test_several_at_once_the_same_ones_move_and_the_rest_are_asked_about(lamp, rb, monkeypatch, fake_es):
+    other, none = _w(R("gb", "Moth (USA).gb"), b"changed"), _w(R("gb", "Homebrew.gb"), b"h")
+    moth = _romm("Moth (USA)", ("Moth (USA).gb", b"romm's!"), id=42)
+    fake_es({"gb": {".gb"}})
+    monkeypatch.setattr(lamp.api, "roms", lambda **k: {"items": [lamp.d, moth]})
+    monkeypatch.setattr(lamp.api, "rom", lambda i: {41: lamp.d, 42: moth}[i])
+    scr = _open(lamp, rb)
+    scr.pick_all()
+    scr.action("x")
+    assert lamp.modal.entries[0][0] == "Replace 3 with RomM's copies"
+    _choose(lamp, "Replace 3 with RomM's copies")
+    m = lamp.modal
+    assert m.title == "Replace 1 game with RomM's copy?"
+    assert m.body.startswith("1 was RomM's copy already") and "1 stays as it is" in m.body and "Moth (USA)" in m.body
+    assert not scr.picks and {i["name"] for i in scr.items} == {"Moth (USA)", "Homebrew"}
+    lamp.downloader.hold = True
+    _yes(lamp)
+    assert [(j.rom["id"], j.replace) for j in lamp.downloader.jobs] == [(42, [other])] and os.path.exists(none)
+
+
+def test_deleting_several_names_their_files_and_takes_only_them(lamp, rb, fake_es):
+    cue = _w(R("psx", "Orbit", "Orbit.cue"), b'FILE "o.bin" BINARY\n')
+    b, notes = _w(R("psx", "Orbit", "o.bin"), b"d" * 9), _w(R("psx", "Orbit", "notes.txt"))
+    fake_es({"gb": {".gb"}, "psx": {".cue"}})
+    scr = _open(lamp, rb)
+    scr.pick_all()
+    scr.ask_delete_many(scr.picked())
+    assert "Orbit/o.bin" in lamp.modal.body and NAME + ".gb" in lamp.modal.body
+    os.remove(lamp.p)
+    _w(lamp.p, b"put there while it asked")
+    _yes(lamp)
+    assert not os.path.exists(cue) and not os.path.exists(b) and os.path.exists(notes) and os.path.exists(lamp.p)
+
+
+def test_nothing_is_read_or_asked_on_the_ui_thread(app, rb, monkeypatch, fake_es):  # noqa: F811
+    """What a press starts goes to app.bg whole: not one look at the disk or question to RomM before it."""
+    p = _w(R("gb", NAME + ".gb"), ROM)
+    fake_es({"gb": {".gb"}})
+    app.platforms = [{"id": 3, "_system": "gb", "name": "Game Boy"}]
+    held = []
+    monkeypatch.setattr(app, "bg", lambda fn, done=None, err=None: held.append((fn, done, err)))
+    for name in ("elsewhere_games", "find_copy", "same_copy", "pin_files", "path_size"):
+        monkeypatch.setattr(rommlib, name, lambda *a, name=name, **k: pytest.fail("%s on the UI thread" % name))
+    g = {"id": p, "path": p, "name": NAME, "system": "gb", "files": [p], "size": 9, "when": "2026-01-01 00:00:00"}
+    scr = rb.ElsewhereScreen(app, [g])
+    app.push(scr)
+    import pygame
+    scr.draw(pygame.Surface((rb.W, rb.H)))
+    scr.action("ok")
+    scr.planning = None
+    scr.ask_delete_many([g])
+    from rbui.replace import replace_with_romm
+    replace_with_romm(app, [g])
+    assert len(held) >= 5 and app.modal is None
+
+
+def test_the_focus_stays_on_its_game_when_the_list_is_read_again(lamp, rb):
+    scr = _open(lamp, rb)
+    rows = [dict(scr.items[0], id=str(i), path=str(i), name=n, size=s) for i, (n, s) in enumerate([("A", 9), ("B", 8), ("C", 7)])]
+    scr._loaded(list(rows))
+    scr.sel = 1
+    scr._loaded(rows[1:])
+    assert scr.items[scr.sel]["name"] == "B"
+
+
+def test_the_tab_says_when_emulationstation_didnt_answer(lamp, rb, monkeypatch):
+    import pygame
+
+    def away(*a, **k):
+        raise rommlib.RommError("EmulationStation didn't answer (URLError)")
+    monkeypatch.setattr(rommlib, "es_game_list", away)
+    hub = rb.OnThisBoxScreen(lamp)
+    lamp.push(hub)
+    hub.tap_tab("elsewhere")
+    said = []
+    monkeypatch.setattr(hub, "draw_list", lambda c, top, rows, row, empty=None: said.append(empty))
+    hub.draw(pygame.Surface((rb.W, rb.H)))
+    assert said[0][1].startswith("EmulationStation didn't answer (URLError). Go back")
+
+
+def test_stop_comparing_stops_it(lamp, rb):
+    from rbui import replace
+    lamp.work = {"verb": "Comparing", "what": "game", "n": 1, "total": 2}
+    scr = _open(lamp, rb)
+    scr.action("x")
+    _choose(lamp, "Stop comparing")
+    assert lamp.work["stop"] and replace._Stop(lamp).is_set()
+    lamp.work = None
+
+
+def test_another_server_meanwhile_drops_the_comparison(lamp, rb, monkeypatch):
+    """Review: the confirm opened with the old server's record, and its download would have fetched the new server's
+    game of that number over the owner's file."""
+    from rbui.replace import replace_with_romm
+    scr = _open(lamp, rb)
+    g = dict(scr.items[0], rom=lamp.d, how="name")
+    for same in (True, False):
+        if not same:
+            _w(lamp.p, ROM[:-1] + b"!")
+        real = rommlib.same_copy
+
+        def switch(*a, **k):
+            got = real(*a, **k)
+            lamp.conn_gen += 1
+            return got
+        monkeypatch.setattr(rommlib, "same_copy", switch)
+        replace_with_romm(lamp, [g])
+        monkeypatch.setattr(rommlib, "same_copy", real)
+        assert lamp.modal is None and lamp.work is None and not lamp.library.snapshot()
+
+
+def test_another_version_of_a_game_taken_in_with_it_isnt_downloaded_over_it(lamp, rb, fake_es):
+    """Review: in one batch, the (Rev 1) of a game compared before RomM's own copy of it offered to download that again."""
+    big = _w(R("gb", "Lamp Run (USA) (Rev 1).gb"), ROM + b"revised")
+    fake_es({"gb": {".gb"}})
+    scr = _open(lamp, rb)
+    assert [i["path"] for i in scr.items] == [big, lamp.p]
+    scr.pick_all()
+    scr.action("x")
+    _choose(lamp, "Replace 2 with RomM's copies")
+    assert lamp.modal is None and lamp.library.snapshot()["41"]["paths"] == [lamp.p] and os.path.exists(big)
+
+
+def test_a_game_lists_menu_compares_a_playlist_with_its_discs(lamp, rb, monkeypatch):
+    d = _romm("Isle", ("Isle (Disc 1).iso", ROM), ("Isle (Disc 2).iso", ROM + b"2"), zipped=False,
+              fs_name="Isle", fs_extension="")
+    discs = [_w(R("gb", "Isle (Disc %d).iso" % i), ROM + x) for i, x in ((1, b""), (2, b"2"))]
+    m3u = _w(R("gb", "Isle.m3u"), b"Isle (Disc 1).iso\nIsle (Disc 2).iso\n")
+    monkeypatch.setattr(lamp.api, "rom", lambda i: d)
+    lamp.modal = rb.ManageMenu(lamp, d)
+    _choose(lamp, "Replace with RomM's copy")
+    assert lamp.library.snapshot()["41"]["paths"] == [m3u] + discs
+    assert rb.manage_plan(lamp, d)["kind"] == "ours"
+
+
+def test_a_changed_file_kept_by_a_delete_is_said(lamp, rb):
+    scr = _open(lamp, rb)
+    scr.pick_all()
+    scr.ask_delete_many(scr.picked())
+    os.remove(lamp.p)
+    _w(lamp.p, b"new")
+    _yes(lamp)
+    assert os.path.exists(lamp.p) and "It changed since you confirmed, so it was kept" in lamp.toasts[-1][0]
+
+
+# ---------------------------------------------------------------- the download that replaces it
+
+def _job(d, rom, system, files):
+    d.api, d.persist, d.unopenable = None, False, {}
+    j = rommlib.Job(rom, system)
+    j.replace = sorted(files)
+    d._pin(j, files)
+    return j
+
+
+def test_a_folder_of_its_name_holding_only_the_game_being_replaced_is_no_obstacle(isolated):
+    """Review: psx/Orbit (USA)/Orbit (USA).cue here and RomM's folder "Orbit (USA)": the download was refused."""
+    f = R("psx", "Orbit (USA)")
+    cue, b = _w(os.path.join(f, "Orbit (USA).cue"), b'FILE "o.bin" BINARY\n'), _w(os.path.join(f, "o.bin"), b"o" * 9)
+    d = _dl()
+    j = _job(d, {"id": 7, "name": "Orbit"}, "psx", [cue, b])
+    lands = [os.path.join(f, "Orbit (USA).cue"), os.path.join(f, "Orbit (USA).bin")]
+    d._never_over_theirs(j, f, lands)                                     # (raises when it's refused)
+    pic = _w(os.path.join(f, "Orbit (USA).png"))
+    with pytest.raises(rommlib.RommError):
+        d._never_over_theirs(j, f, lands + [pic])                         # the owner's picture is where RomM's would go
+    other = _w(os.path.join(f, "Another.chd"))
+    with pytest.raises(rommlib.RommError):
+        d._never_over_theirs(j, f, lands)                                 # another game is in it, too
+    os.remove(other)
+    # the new copy in: the old files it has nothing of the name of go, the rest stay
+    _w(lands[0], b'FILE "Orbit (USA).bin" BINARY\n')
+    _w(lands[1], b"new")
+    j.wrote = list(lands)
+    assert d._replace_old(j, [f]) is None
+    assert sorted(os.listdir(f)) == ["Orbit (USA).bin", "Orbit (USA).cue", "Orbit (USA).png"]
+    assert open(lands[1], "rb").read() == b"new"
+
+
+def test_a_track_swapped_after_the_confirm_stays_when_its_sheet_goes(isolated):
+    cue, b = _w(R("psx", "Orbit.cue"), b'FILE "o.bin" BINARY\n'), _w(R("psx", "o.bin"), b"o" * 9)
+    new = _w(R("psx", "Orbit (USA).chd"))
+    d = _dl()
+    j = _job(d, {"id": 7, "name": "Orbit"}, "psx", [cue, b])
+    os.remove(b)
+    _w(b, b"the owner's own, put there while it was queued")
+    j.replace = [p for p in j.replace if d._ours(j, p)]                   # (as _post does)
+    d._replace_old(j, [new])
+    assert not os.path.exists(cue) and os.path.exists(b) and os.path.exists(new)

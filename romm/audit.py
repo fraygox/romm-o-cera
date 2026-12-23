@@ -101,12 +101,13 @@ def _not_the_game(name):
         any(NOT_THE_GAME_CODE.match(c.strip()) for c in BRACKET_RE.findall(name))
 
 
-def find_in_romm(api, system, platform_ids, path, ra_hash=None):
+def find_in_romm(api, system, platform_ids, path, ra_hash=None, listed=None):
     """RomM's copy of a game on the box whose file name RomM doesn't use:
     (rom, how) with how "ra" (same RetroAchievements hash: the same game data)
     or "name" (the one RomM title with the same name, disc and region — another
     revision or region spelling), else (None, None). A demo, beta, prototype,
-    hack… here is matched by its hash only: by name it would become the retail game."""
+    hack… here is matched by its hash only: by name it would become the retail game. listed: what a search
+    of RomM for its title gave, when that was asked already."""
     if ra_hash and ra_hash.strip("0") and re.fullmatch(r"[0-9a-fA-F]{32}", ra_hash):
         # games without RetroAchievements: no hash in ES, or RomM has none -> the title match below
         try:
@@ -123,7 +124,8 @@ def find_in_romm(api, system, platform_ids, path, ra_hash=None):
     want_regions = _tags(stem) & {"usa", "europe", "japan", "world", "canada", "australia", "korea",
                                   "asia", "germany", "france", "spain", "italy", "brazil"}
     try:
-        items = api.roms(platform_ids=platform_ids, search=_library.strip_tags(stem), limit=100).get("items", [])
+        items = api.roms(platform_ids=platform_ids, search=_library.strip_tags(stem), limit=100).get("items", []) \
+            if listed is None else listed
     except _core.RommError:
         return None, None
     cands = []
@@ -208,11 +210,16 @@ def chd_header_problem(path):
     return _i18n.tr("Damaged CHD: cut short (its index lies past the end of the file)") if short else None
 
 
-def _chd_frames(path, chdman):
+def chd_info(path, chdman):
+    """What chdman says of a CHD; "" when it can't."""
     try:
-        info = subprocess.run([chdman, "info", "-i", path], capture_output=True, text=True, timeout=30).stdout
+        return subprocess.run([chdman, "info", "-i", path], capture_output=True, text=True, timeout=30).stdout
     except (OSError, subprocess.SubprocessError):
-        return None
+        return ""
+
+
+def _chd_frames(path, chdman):
+    info = chd_info(path, chdman)
     if "Tag='DVD" in info:
         m = re.search(r"Logical size:\s*([\d,]+)", info)
         return ("dvd", int(m.group(1).replace(",", "")) // 2048) if m else None
@@ -287,19 +294,19 @@ def _this_disc(names, stem):
     return nums[0] if len(nums) == 1 else None
 
 
-def _disc_need(detail, chd, kind):
-    """Bytes of RomM's copy of the disc a CHD here was made from: its .bin
-    tracks (kind "cd") or its .iso ("dvd"). Of a game of several discs only
-    this CHD's disc counts (by its sheet's or image's name, else its disc
-    number); None when that can't be told or RomM lists no sizes, never a sum
-    of every disc that would call this one incomplete."""
+def disc_images(detail, chd, kind):
+    """RomM's files of the disc a CHD here was made from (its records of them, or of an archive's
+    members): its .bin tracks (kind "cd") or its .iso ("dvd"). Of a game of several discs only
+    this CHD's disc counts (by its sheet's or image's name, else its disc number); None when that
+    can't be told."""
     members = []
     for f in _library.romm_game_files(detail):
-        for m in f.get("archive_members") or [{"name": f.get("file_name"), "size": f.get("file_size_bytes")}]:
-            if m.get("name"):
-                members.append((m["name"].replace("\\", "/"), m.get("size")))
+        for m in f.get("archive_members") or [f]:
+            n = m.get("name") if m is not f else f.get("file_name")
+            if n:
+                members.append((n.replace("\\", "/"), m))
     stem = _base(chd)
-    imgs = [(n, s) for n, s in members if n.lower().endswith(".bin" if kind == "cd" else ".iso")]
+    imgs = [(n, m) for n, m in members if n.lower().endswith(".bin" if kind == "cd" else ".iso")]
     if kind != "cd":
         if len(imgs) > 1:
             one = _this_disc([n for n, _ in imgs], stem)
@@ -317,7 +324,14 @@ def _disc_need(detail, chd, kind):
         elif len({_disc_no(TRACK_RE.sub("", _base(n))) for n, _ in imgs} - {None}) > 1:
             want = _disc_no(stem)                   # several discs' tracks and no sheets to tell them apart
             imgs = [(n, s) for n, s in imgs if want is not None and _disc_no(TRACK_RE.sub("", _base(n))) == want]
-    return sum(s for _, s in imgs if isinstance(s, int)) or None
+    return [m for _, m in imgs]
+
+
+def _disc_need(detail, chd, kind):
+    """Bytes of RomM's copy of the disc a CHD here was made from (disc_images); None when that can't
+    be told or RomM lists no sizes, never a sum of every disc that would call this one incomplete."""
+    sizes = (m.get("size") if "size" in m else m.get("file_size_bytes") for m in disc_images(detail, chd, kind) or [])
+    return sum(s for s in sizes if isinstance(s, int)) or None
 
 
 def _chd_vs_romm(api, chd, rom, chdman, detail_of=None):
@@ -959,34 +973,17 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                                    _i18n.tr("The drive with the games stopped answering (%(path)s: %(why)s)")
                                    % {"path": shown(sysdir), "why": _why_unreadable(e)}) from None
             try:
-                index = {}
+                found = []
                 here = _names_here(sysdir, names)
                 for pid in platforms_by_system[system]:
                     listed = api.roms_all(platform_ids=[pid], cancel=cancel, limit=LIST_PAGE,
                                           keep=lambda r: _listed_as(r) & here)
                     if listed is None:
                         return findings, stats
-                    for r in listed:
-                        for k in _listed_as(r) - {""}:
-                            index.setdefault(k, []).append(r)
+                    found += listed
 
-                def find(*keys, path=None, index=index):
-                    """RomM's game under the first of keys it lists; of one name on two
-                    platforms of this system, the one with this file's size."""
-                    for k in keys:
-                        cands = index.get(_core.name_key(k))
-                        if not cands:
-                            continue
-                        if len(cands) > 1 and path and os.path.isfile(path):
-                            try:
-                                size = os.path.getsize(path)
-                            except OSError:
-                                size = None
-                            same = [r for r in cands if size is not None and r.get("fs_size_bytes") == size]
-                            if same:
-                                return same[0]
-                        return cands[0]
-                    return None
+                def find(*keys, path=None, index=name_index(found)):
+                    return listed_under(index, keys, path)
                 # a sheet's tracks and a game's sub files aren't games of their own
                 parts = set()
                 for n in names:
@@ -995,9 +992,7 @@ def audit(api, platforms_by_system, deep=False, progress=None, cancel=None, chdm
                 roms = {}
                 for n in names:
                     path = os.path.join(sysdir, n)
-                    folder = os.path.isdir(path)
-                    stem = _core.stem_of(n) if _convert.output_converter(path) or not folder else n  # "X.ps3": RomM's X.zip
-                    roms[n] = inner.get(path) or find(n, stem, os.path.splitext(n)[0], path=path)
+                    roms[n] = inner.get(path) or find(*names_of(path), path=path)
                 # RomM's record of each game, fetched a few at a time just ahead of the loop
                 with _api.Prefetch(api.rom, [r["id"] for r in roms.values() if r], many=api.rom_batch) as records:
                     for n in names:
@@ -1191,6 +1186,41 @@ def _names_here(sysdir, names):
 
 def _listed_as(r):
     return {_core.name_key(r.get("fs_name_no_ext")), _core.name_key(r.get("fs_name"))}
+
+
+def names_of(path):
+    """The names RomM may list a game on the box under, likeliest first: its file's, and that without its ending."""
+    n = os.path.basename(path)
+    stem = _core.stem_of(n) if _convert.output_converter(path) or not os.path.isdir(path) else n  # "X.ps3": RomM's X.zip
+    return n, stem, os.path.splitext(n)[0]
+
+
+def name_index(roms):
+    """{a name: RomM's games listed under it}, for listed_under."""
+    index = {}
+    for r in roms:
+        for k in _listed_as(r) - {""}:
+            index.setdefault(k, []).append(r)
+    return index
+
+
+def listed_under(index, keys, path=None):
+    """RomM's game under the first of keys it lists (name_index); of one name on two platforms of
+    this system, the one with this file's size."""
+    for k in keys:
+        cands = index.get(_core.name_key(k))
+        if not cands:
+            continue
+        if len(cands) > 1 and path and os.path.isfile(path):
+            try:
+                size = os.path.getsize(path)
+            except OSError:
+                size = None
+            same = [r for r in cands if size is not None and r.get("fs_size_bytes") == size]
+            if same:
+                return same[0]
+        return cands[0]
+    return None
 
 
 def _gamelist_info(sysdir):

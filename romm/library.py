@@ -276,7 +276,7 @@ def _sheet_refs(sysdir):
     return shared
 
 
-def their_files(paths, system, owned=(), refs=None):
+def their_files(paths, system, owned=(), refs=None, discs=False):
     """The exact files of a game put on the box another way, for a confirm to list and an
     explicit delete or replace to take: a file, and the tracks its .cue/.gdi names; a playlist
     alone (never the discs it lists: those are games or files of their own); in a plain folder
@@ -284,7 +284,9 @@ def their_files(paths, system, owned=(), refs=None):
     Never a file one of the app's own games holds (owned: normalised, as Library.owned() gives
     them), nor anything else in a folder (notes, saves, patches, cheats, another game).
     Normalised paths, inside roms/<system>. refs: a dict kept across the calls of one listing or
-    confirm, so many games read roms/<system>'s sheets and playlists once, not once each."""
+    confirm, so many games read roms/<system>'s sheets and playlists once, not once each. discs: a
+    playlist takes the discs it lists too, but for one another playlist or sheet names (Games from
+    elsewhere: the game is all of it, and what deletes or replaces it names every file)."""
     sysdir = os.path.join(_core.ROMS_ROOT, system)
     if not isinstance(owned, (set, frozenset)):
         owned = {os.path.normpath(o) for o in owned}
@@ -332,6 +334,9 @@ def their_files(paths, system, owned=(), refs=None):
                         with_tracks(f, p)
         elif p.lower().endswith(".m3u"):
             add(p)
+            for q in _es.m3u_paths(p) if discs and os.path.isfile(p) else ():
+                if not others_use(q, p):
+                    with_tracks(q, os.path.dirname(q))
         else:
             with_tracks(p, os.path.dirname(p))
     # a file a sheet or playlist outside this game names (another game's track, the owner's own
@@ -1508,10 +1513,10 @@ class Library:
         """still_pinned(), for es.delete_game (es can't import this module)."""
         return still_pinned(f, pins)
 
-    def their_files_at(self, paths, system, owned=None, refs=None):
+    def their_files_at(self, paths, system, owned=None, refs=None, discs=False):
         """their_files() of the given paths (a game ES lists, picked in Free up space). For many
         games at once, pass owned (self.owned(), taken once) and a refs dict kept across them."""
-        return their_files(paths, system, self.owned() if owned is None else owned, refs)
+        return their_files(paths, system, self.owned() if owned is None else owned, refs, discs)
 
     def their_files(self, rom, system):
         """their_files() of a game found on the box by its name (not the app's download)."""
@@ -1554,26 +1559,28 @@ class Library:
         its entries and drops any record of it. Returns (deleted paths, bytes freed)."""
         entries = [p for p in self.paths_for(rom, system)]
         self._refuse_busy(files)
-        mine = self.owned()
+        mine, kept = self.owned(near=files), []                            # (its own records' files: a batch is thousands)
         files = [f for f in files if os.path.normpath(f) not in mine]      # never one of the app's games
         if pins is not None:
             kept = [f for f in files if not still_pinned(f, pins)]
             if kept:
                 _core.log("DELETE %s: kept %s: changed since the confirm" % (rom.get("name"), kept))
             files = [f for f in files if f not in kept]
+            if kept and not files:
+                raise _core.RommError(_i18n.tr("It changed since you confirmed, so it was kept"))
         gone, freed, failed = remove_their_files(files, system)
         freed += self.take_patches(gone, failed=failed)      # the app's own patch of the copy that went
         _core.log("DELETE (not downloaded here) %s: %s (%s)%s" % (rom.get("name") or rom.get("fs_name"), gone,
                                                                  _core.human_size(freed),
                                                                  " FAILED %r" % failed if failed else ""))
-        drop = [p for p in entries if not os.path.lexists(p)]
+        drop = [p for p in dict.fromkeys(entries + gone) if not os.path.lexists(p)]
         if drop:
             _core.append_gamelist({"system": system, "remove": drop, "keep_media": True})   # (its media is the owner's)
         self.rescan(system)
         if failed:
             raise UninstallIncomplete(_incomplete_msg(rom.get("name") or rom.get("fs_name"), failed),
                                       gone, freed, failed)
-        if gone and not self.paths_for(rom, system):
+        if gone and rom["id"] is not None and not self.paths_for(rom, system):
             freed += self.remove_extras(rom)
         return gone, freed
 

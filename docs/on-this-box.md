@@ -5,11 +5,11 @@
 what needs you first ("2 games need you: 1 damaged, 1 differs from RomM", a
 BIOS file RomM has, a conversion that failed), else "Compressing in the
 background" or "Everything here looks fine". Beside it, the drive as one bar
-with its key: games from RomM-o-Cera, games added another way, media,
+with its key: games from RomM-o-Cera, games from elsewhere, media,
 Batocera and saves, what's free for downloads and the striped part kept free.
 
-Under it, the seven sections are tabs: **Games**, **Space**, **Compress**,
-**BIOS**, **Checks**, **Conversions** and **Game info**. LB and RB (or left
+Under it, the eight sections are tabs: **Games**, **Elsewhere**, **Space**,
+**Compress**, **BIOS**, **Checks**, **Conversions** and **Game info**. LB and RB (or left
 and right) move between them; a count beside a tab's name says how many rows
 want a look (games here, games that could be smaller, systems missing BIOS
 files, what the last check found, conversions running or waiting), and the
@@ -22,6 +22,8 @@ done there, each asking first, as described below.
   and size. A opens Games from RomM on that game. A game's size here and in
   Free up space is what deleting it frees: its files, what the app installed
   of it into its emulator, and its update and DLC the app fetched.
+- **Elsewhere**: the games the app didn't download (copied over by hand, or on
+  the box before it), the same way. A opens Games from elsewhere on that game.
 - **Space**: the biggest systems at the left (a bar each, in the drive's
   colours), the two ways to get room back at the right: Clean up leftovers and
   Free up space. A on a system frees up space in just that one.
@@ -53,13 +55,15 @@ the top bar ("Deleting 12 of 40 games") and Activity's card say how far along
 it is, from any screen; one batch runs at a time. It runs in the app, so
 quitting (or **Play now**) asks first, then stops it after the game it's on
 and closes: the games not reached yet stay on the box. Any game it
-downloaded can also be deleted from its game list. A game put on the box
+downloaded can also be deleted from its game list. The games it didn't
+download have a list of their own, [Games from elsewhere](#games-from-elsewhere).
+In a game list, a game put on the box
 another way (copied over by hand, say) is marked ✓ and plays too, and so is
 one the app downloaded whose file something else replaced, cut short or
 rewrote since (its size and time changed). Its menu offers **Delete from this box** ("Not downloaded by
-RomM-o-Cera, or changed since: frees 1.2 GB (3 files)") and **Download
-again** ("Replaces these files with RomM's copy"), and nothing happens until
-you confirm. The confirm says the game wasn't
+RomM-o-Cera, or changed since: frees 1.2 GB (3 files)") and **Replace with
+RomM's copy** ([below](#replace-with-romms-copy)), and nothing is deleted or
+downloaded until you confirm. The confirm says the game wasn't
 downloaded by RomM-o-Cera and lists the exact files that go or get replaced:
 the game file and the tracks its `.cue`/`.gdi` names; in a plain folder named
 like the game, the files named like the folder and their tracks; a playlist
@@ -77,9 +81,62 @@ the folder stays: only the files the download wrote go. A playlist (`.m3u`) of
 your own that lists the game is never deleted: the confirm names it, and ES goes
 on listing it with nothing to start.
 
+## Games from elsewhere
+
+![Games from elsewhere](../screenshots/games-from-elsewhere.png)
+
+Every game EmulationStation lists that RomM-o-Cera didn't download, on any
+system: copied over by hand, or there before the app. It works as Games from
+RomM does: biggest first (**Y** sorts by name or newest first), with RomM's
+cover and details beside the list for a game RomM has too, and several can be
+picked (X › Pick several). RomM's game is found by the file's name, then by
+what's in the file (up to 32 MB: a cartridge game under any name), then by its
+title, disc and region; the column says so when RomM calls it something else
+("RomM has it as …", in amber when only the title matches). A playlist
+(`.m3u`) is one game with the discs only it lists.
+
+**A** opens the game's menu:
+
+- **Play now** starts it.
+- **Open the game page** and **More like this**, for a game RomM has.
+- **Replace with RomM's copy**, below.
+- **Delete from this box** names the files that go, and takes only those.
+  Saves, states and anything else beside them stay.
+
+With games picked, **X** replaces or deletes them all, asking once.
+
+### Replace with RomM's copy
+
+The game here is compared with RomM's first, in the background (the top bar
+says how far along it is; in Games from elsewhere, **X** › **Stop comparing**
+ends it, and so does quitting, which asks first):
+
+- **The same game**: nothing is downloaded. It moves to Games from RomM and
+  counts as downloaded from then on. Its file, its name and its entry in
+  EmulationStation stay as they are.
+- **Different, or it can't be told**: the usual download dialog, which says
+  why and names the files that go once RomM's copy is in. Nothing goes before
+  that, and a file changed in the meantime is kept. When RomM's game was
+  matched by its title only, it says RomM's copy is another release.
+- **RomM's copy is here already** (this is a second one): it says so, and how
+  much deleting this one frees.
+
+What's compared is the game itself, however either is packed: a `.gb` here is
+the same as RomM's `.zip` of it. Every file of RomM's copy has to be here, byte
+for byte, and no other game data beside it (a disc's sheet, pictures and notes
+don't count). For a disc compressed here, a DVD's `.chd` usually holds a
+checksum of the disc, which `chdman verify` vouches for; a CD's or a
+Dreamcast's is unpacked to a scratch folder and compared track by track, which
+needs the disc's size in free space. `.rvz`, `.zcci`, `.zcxi` and `.wux` are
+read by their own tools. The rest (`.zar`, `.wua`, an Xbox `.squashfs`, a PS3
+folder made from RomM's disc image) can't be told, as what they hold isn't
+RomM's file any more. In a game that is a folder of files, only the files that
+are RomM's count as downloaded: your saves and notes in it stay yours, and
+Delete keeps them.
+
 ## Space
 
-The top of On this box shows the whole drive as one bar: games from RomM-o-Cera, games added another way,
+The top of On this box shows the whole drive as one bar: games from RomM-o-Cera, games from elsewhere,
 media (covers, videos, manuals), and Batocera itself with your saves. The
 empty part is free space; its striped end is the **Keep free on disk**
 reserve (Settings) that downloads never use, so you can see how much is left

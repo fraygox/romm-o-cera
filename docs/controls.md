@@ -96,7 +96,7 @@ Every list moves the same way:
 - **L2/R2** (`[` `]`) jump to the previous or next letter in a list sorted
   by name, or to the previous or next system in a list grouped by system.
   Where you land goes to the top of the list. Lists you can sort (a platform's
-  games, Free up space, Games from RomM) jump only while sorted by name.
+  games, Free up space, Games from RomM, Games from elsewhere) jump only while sorted by name.
 - The hint bar doesn't show L/R's paging (it keeps LB RB for tabs), and shows
   L2/R2 only when there's somewhere to jump.
 - **X** opens the list's Actions menu: what you can do with the whole list, its
@@ -118,7 +118,7 @@ Every list moves the same way:
 ### Picking several
 
 Every list where you might act on more than one row picks them the same
-way: game lists, Games from RomM, Free up space, Leftovers, a system's games
+way: game lists, Games from RomM, Games from elsewhere, Free up space, Leftovers, a system's games
 in Compress, Activity, Check games' findings and Games ES can't see.
 
 1. **X** › **Pick several …** (or **Pick all**) starts picking.
@@ -168,6 +168,7 @@ tapped.
 | Conversions | Options: convert next, remove from the queue, try again | Start now | Clear finished | |
 | On this box | Open the row in its section's screen (LB RB: the tabs) | | | |
 | Games from RomM | The game's page (play now; X: delete, download again, more like this) | Actions: sort, pick several | Sort | A–Z (by name) |
+| Games from elsewhere | Its menu: play now, its page, more like this, replace with RomM's copy, delete | Actions: sort, pick several, stop comparing | Sort | A–Z (by name) |
 | Free up space | Pick | Actions: delete picked, pick enough to free 10–100 GB, sort | Sort | A–Z (by name) |
 | Leftovers | Delete it | Actions: delete all, pick several | Delete all | System |
 | Compress | That system's games (a can't-convert row: why) | Compress the whole system | | |

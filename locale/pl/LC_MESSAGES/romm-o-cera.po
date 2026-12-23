@@ -595,7 +595,7 @@ msgstr "Nie udało się pobrać: %(tool)s (%(why)s); Ustawienia mogą spróbowa�
 msgid "Couldn't remove them: %s"
 msgstr "Nie udało się ich usunąć: %s"
 
-#: rbui/app.py
+#: rbui/app.py rbui/screens/downloads.py rbui/screens/installed.py
 msgid "Couldn't save that: %s"
 msgstr "Nie udało się tego zapisać: %s"
 
@@ -897,6 +897,10 @@ msgid "Stopping after the game it's on…"
 msgstr "Zatrzymanie po bieżącej grze…"
 
 #: rbui/app.py
+msgid "That couldn't be saved (%s)"
+msgstr "Nie udało się tego zapisać (%s)"
+
+#: rbui/app.py
 msgid "The app closes when it's done"
 msgstr "Aplikacja zamknie się po zakończeniu"
 
@@ -1190,7 +1194,7 @@ msgstr[0] "Brak płyty %s w RomM"
 msgstr[1] "Brak płyty %s w RomM"
 msgstr[2] "Brak płyty %s w RomM"
 
-#: rbui/modals.py rbui/screens/backlog.py rbui/screens/compare.py rbui/screens/game.py rbui/screens/settings.py rbui/widgets/hero.py
+#: rbui/modals.py rbui/replace.py rbui/screens/backlog.py rbui/screens/compare.py rbui/screens/game.py rbui/screens/settings.py rbui/widgets/hero.py
 msgid "Download"
 msgstr "Pobierz"
 
@@ -1305,6 +1309,10 @@ msgstr "Gry tutaj: {here:,} · znalezione w RomM: {found:,} · już kompletne: {
 msgid "Its DLC files go from %s."
 msgstr "Pliki jej DLC znikną z: %s."
 
+#: rbui/modals.py
+msgid "Its files belong to another game here too"
+msgstr "Jego pliki należą też do innej gry tutaj"
+
 #: rbui/modals.py rbui/screens/game.py
 msgid "Its update and DLC files go from %s."
 msgstr "Pliki jej aktualizacji i DLC znikną z: %s."
@@ -1387,8 +1395,8 @@ msgid "Removes the discs and their playlist from roms/%(folder)s%(media)s (%(siz
 msgstr "Usuwa płyty i ich playlistę z roms/%(folder)s%(media)s (%(size)s). Zapisy i stany gry zostają."
 
 #: rbui/modals.py
-msgid "Replaces these files with RomM's copy"
-msgstr "Zastępuje te pliki kopią z RomM"
+msgid "Replace with RomM's copy"
+msgstr "Zastąp kopią z RomM"
 
 #: rbui/modals.py
 msgid "Replaces this disc only"
@@ -1399,8 +1407,16 @@ msgid "Replaces what's on the box"
 msgstr "Zastępuje to, co jest na urządzeniu"
 
 #: rbui/modals.py
+msgid "RomM can't be reached now"
+msgstr "RomM jest teraz nieosiągalny"
+
+#: rbui/modals.py
 msgid "RomM couldn't list them: %s"
 msgstr "RomM nie mógł ich wypisać: %s"
+
+#: rbui/modals.py
+msgid "RomM doesn't have this game"
+msgstr "RomM nie ma tej gry"
 
 #: rbui/modals.py
 msgid "RomM has no file for this game any more: it's marked missing from RomM's library. Once the file is back there and RomM has scanned again, it downloads as usual."
@@ -1710,6 +1726,83 @@ msgstr "Aplikacja nie ma dźwięku na tym urządzeniu, więc nie odtworzy muzyki
 msgid "Track"
 msgstr "Utwór"
 
+#: rbui/replace.py
+msgid "%(n)s differs, or it can't be told: RomM's copy is %(size)s to download. Once it's in, these go: %(names)s. Saves are kept."
+msgid_plural "%(n)s differ, or it can't be told: RomM's copies are %(size)s to download. Once each is in, its files here go: %(names)s. Saves are kept."
+msgstr[0] "%(n)s się różni lub nie da się tego ustalić: kopia z RomM to %(size)s do pobrania. Gdy już tu będzie, znikną: %(names)s. Zapisy zostają."
+msgstr[1] "%(n)s się różnią lub nie da się tego ustalić: kopie z RomM to %(size)s do pobrania. Gdy każda już tu będzie, znikną jej pliki stąd: %(names)s. Zapisy zostają."
+msgstr[2] "%(n)s się różni lub nie da się tego ustalić: kopie z RomM to %(size)s do pobrania. Gdy każda już tu będzie, znikną jej pliki stąd: %(names)s. Zapisy zostają."
+
+#: rbui/replace.py
+msgid "%(n)s game is matched by title only, so RomM's copy is another release: %(games)s."
+msgid_plural "%(n)s games are matched by title only, so RomM's copy is another release: %(games)s."
+msgstr[0] "%(n)s gra dopasowana tylko po tytule, więc kopia w RomM to inne wydanie: %(games)s."
+msgstr[1] "%(n)s gry są dopasowane tylko po tytule, więc kopia w RomM to inne wydanie: %(games)s."
+msgstr[2] "%(n)s gier jest dopasowanych tylko po tytule, więc kopia w RomM to inne wydanie: %(games)s."
+
+#: rbui/replace.py
+msgid "%s is RomM's copy already: it's in Games from RomM now, nothing to download"
+msgstr "%s to już kopia z RomM: jest teraz w Gry z RomM, nie ma czego pobierać"
+
+#: rbui/replace.py
+msgid "%s stays as it is: RomM doesn't have it, or its copy is here already."
+msgid_plural "%s stay as they are: RomM doesn't have them, or its copies are here already."
+msgstr[0] "%s zostaje bez zmian: RomM jej nie ma albo jego kopia już tu jest."
+msgstr[1] "%s zostają bez zmian: RomM ich nie ma albo jego kopie już tu są."
+msgstr[2] "%s zostaje bez zmian: RomM ich nie ma albo jego kopie już tu są."
+
+#: rbui/replace.py
+msgid "%s was RomM's copy already: it's in Games from RomM now."
+msgid_plural "%s were RomM's copies already: they're in Games from RomM now."
+msgstr[0] "%s była już kopią z RomM: jest teraz w Gry z RomM."
+msgstr[1] "%s były już kopiami z RomM: są teraz w Gry z RomM."
+msgstr[2] "%s było już kopiami z RomM: są teraz w Gry z RomM."
+
+#: rbui/replace.py
+msgid "%s was compared: choose Replace with RomM's copy again to download it"
+msgstr "Porównano %s: wybierz jeszcze raz Zastąp kopią z RomM, aby pobrać"
+
+#: rbui/replace.py rbui/screens/installed.py
+msgid "(and %s more)"
+msgid_plural "(and %s more)"
+msgstr[0] "(i %s więcej)"
+msgstr[1] "(i %s więcej)"
+msgstr[2] "(i %s więcej)"
+
+#: rbui/replace.py
+msgid "Compared first: one that's the same isn't downloaded again"
+msgstr "Najpierw porównanie: to, co identyczne, nie jest pobierane ponownie"
+
+#: rbui/replace.py
+msgid "Compared with RomM's copy, this one differs (%s)."
+msgstr "Porównanie z kopią z RomM: ta się różni (%s)."
+
+#: rbui/replace.py
+msgid "It can't be told whether this one is RomM's copy (%s)."
+msgstr "Nie da się ustalić, czy to kopia z RomM (%s)."
+
+#: rbui/replace.py rbui/screens/check.py
+msgid "Queued %s game"
+msgid_plural "Queued %s games"
+msgstr[0] "Dodano do kolejki %s grę"
+msgstr[1] "Dodano do kolejki %s gry"
+msgstr[2] "Dodano do kolejki %s gier"
+
+#: rbui/replace.py
+msgid "Replace %s game with RomM's copy?"
+msgid_plural "Replace %s games with RomM's copies?"
+msgstr[0] "Zastąpić %s grę kopią z RomM?"
+msgstr[1] "Zastąpić %s gry kopiami z RomM?"
+msgstr[2] "Zastąpić %s gier kopiami z RomM?"
+
+#: rbui/replace.py
+msgid "RomM doesn't have %s"
+msgstr "RomM nie ma: %s"
+
+#: rbui/replace.py
+msgid "RomM's copy of %(game)s is here too, in Games from RomM. Deleting this one frees %(size)s."
+msgstr "Kopia %(game)s z RomM też tu jest, w Gry z RomM. Usunięcie tej zwolni %(size)s."
+
 #: rbui/screens/about.py
 msgid "A separate project, not part of RomM-o-Cera: Unpack PS4 packages downloads it from its own GitHub page."
 msgstr "Osobny projekt, nie część RomM-o-Cera: „Rozpakuj pakiety PS4” pobiera go z jego własnej strony na GitHub."
@@ -1912,7 +2005,7 @@ msgstr "Wszystkie gry z twojego backlogu są już na urządzeniu lub w drodze."
 msgid "Every game on your backlog is on this box or queued"
 msgstr "Wszystkie gry z backlogu są na urządzeniu lub w kolejce"
 
-#: rbui/screens/backlog.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py
+#: rbui/screens/backlog.py rbui/screens/elsewhere.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py
 msgid "Facts, screenshots and your RomM notes"
 msgstr "Fakty, zrzuty ekranu i twoje notatki z RomM"
 
@@ -1958,7 +2051,7 @@ msgstr "Backlog jest pusty"
 msgid "On this box"
 msgstr "Na urządzeniu"
 
-#: rbui/screens/backlog.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py
+#: rbui/screens/backlog.py rbui/screens/elsewhere.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py
 msgid "Open the game page"
 msgstr "Otwórz stronę gry"
 
@@ -2037,7 +2130,7 @@ msgstr[0] "{n:,} gra, {size}"
 msgstr[1] "{n:,} gry, {size}"
 msgstr[2] "{n:,} gier, {size}"
 
-#: rbui/screens/base.py rbui/screens/bios.py rbui/screens/check.py rbui/screens/collection.py rbui/screens/compare.py rbui/screens/gamebrowse.py rbui/screens/installed.py rbui/screens/unseen.py
+#: rbui/screens/base.py rbui/screens/bios.py rbui/screens/box.py rbui/screens/check.py rbui/screens/collection.py rbui/screens/compare.py rbui/screens/gamebrowse.py rbui/screens/installed.py rbui/screens/unseen.py
 msgid "%s. Go back and open it again to try once more."
 msgstr "%s. Wróć i otwórz ponownie, aby spróbować jeszcze raz."
 
@@ -2453,8 +2546,16 @@ msgid "Downloads wait until there's room: %s is kept free."
 msgstr "Pobieranie czeka na miejsce: rezerwa to %s."
 
 #: rbui/screens/box.py
+msgid "Elsewhere"
+msgstr "Skądinąd"
+
+#: rbui/screens/box.py
 msgid "Every disc game here that a converter supports is compressed already (or queued)."
 msgstr "Każda gra z płyty, którą obsługuje konwerter, jest już skompresowana (albo w kolejce)."
+
+#: rbui/screens/box.py rbui/screens/elsewhere.py
+msgid "Every game EmulationStation lists on this box came from RomM-o-Cera."
+msgstr "Wszystkie gry, które EmulationStation pokazuje na tym urządzeniu, pochodzą z RomM-o-Cera."
 
 #: rbui/screens/box.py
 msgid "Every game on the box, least played first"
@@ -2495,13 +2596,13 @@ msgstr "Informacje o grze"
 msgid "Games ES can't see"
 msgstr "Gry, których ES nie widzi"
 
-#: rbui/screens/box.py
-msgid "Games copied over another way are in Space, under Free up space."
-msgstr "Gry skopiowane w inny sposób są w Miejscu, w Zwolnij miejsce."
-
 #: rbui/screens/box.py rbui/screens/home.py rbui/screens/installed.py
 msgid "Games from RomM"
 msgstr "Gry z RomM"
+
+#: rbui/screens/box.py rbui/screens/elsewhere.py
+msgid "Games from elsewhere"
+msgstr "Gry skądinąd"
 
 #: rbui/screens/box.py rbui/screens/box_data.py
 msgid "Kept free"
@@ -2550,6 +2651,10 @@ msgstr "Nie w pełni sprawdzone"
 #: rbui/screens/box.py
 msgid "Nothing downloaded with RomM-o-Cera yet"
 msgstr "Nic jeszcze nie pobrano przez RomM-o-Cera"
+
+#: rbui/screens/box.py
+msgid "Nothing from elsewhere here"
+msgstr "Nic skądinąd tu nie ma"
 
 #: rbui/screens/box.py rbui/screens/compress.py
 msgid "Nothing left to compress"
@@ -2609,6 +2714,10 @@ msgstr "Systemy, które RomM może uzupełnić"
 #: rbui/screens/box.py
 msgid "The games folder's drive didn't answer. Check that it's plugged in, then come back here."
 msgstr "Dysk z grami nie odpowiedział. Sprawdź, czy jest podłączony, i wróć tutaj."
+
+#: rbui/screens/box.py
+msgid "The games it didn't download are in the next tab, Elsewhere."
+msgstr "Gry, których nie pobrał, są na następnej karcie, Skądinąd."
 
 #: rbui/screens/box.py
 msgid "To clean up"
@@ -2712,6 +2821,17 @@ msgid "Batocera and saves"
 msgstr "Batocera i zapisy"
 
 #: rbui/screens/box_data.py
+msgid "Comparing %(done)s of %(total)s game"
+msgid_plural "Comparing %(done)s of %(total)s games"
+msgstr[0] "Porównywanie %(done)s z %(total)s gry"
+msgstr[1] "Porównywanie %(done)s z %(total)s gier"
+msgstr[2] "Porównywanie %(done)s z %(total)s gier"
+
+#: rbui/screens/box_data.py
+msgid "Comparing games with RomM shows in the card above. Downloads show here."
+msgstr "Porównywanie gier z RomM widać na karcie powyżej. Pobieranie widać tutaj."
+
+#: rbui/screens/box_data.py
 msgid "Complete"
 msgstr "Kompletne"
 
@@ -2771,6 +2891,20 @@ msgstr "RomM ma inny"
 #: rbui/screens/box_data.py
 msgid "Skipped"
 msgstr "Pominięto"
+
+#: rbui/screens/box_data.py
+msgid "Still comparing %(done)s of %(total)s game with RomM's: it stops there, and nothing is changed."
+msgid_plural "Still comparing %(done)s of %(total)s games with RomM's: it stops there, and the rest stay as they are."
+msgstr[0] "Trwa porównywanie z RomM %(done)s z %(total)s gry: zatrzyma się na tym i nic się nie zmieni."
+msgstr[1] "Trwa porównywanie z RomM %(done)s z %(total)s gier: zatrzyma się na tym, a reszta zostanie bez zmian."
+msgstr[2] "Trwa porównywanie z RomM %(done)s z %(total)s gier: zatrzyma się na tym, a reszta zostanie bez zmian."
+
+#: rbui/screens/box_data.py
+msgid "Still comparing %(done)s of %(total)s game: wait for it to finish"
+msgid_plural "Still comparing %(done)s of %(total)s games: wait for it to finish"
+msgstr[0] "Trwa porównywanie %(done)s z %(total)s gry: poczekaj na koniec"
+msgstr[1] "Trwa porównywanie %(done)s z %(total)s gier: poczekaj na koniec"
+msgstr[2] "Trwa porównywanie %(done)s z %(total)s gier: poczekaj na koniec"
 
 #: rbui/screens/box_data.py
 msgid "Still deleting %(done)s of %(total)s file: it stops after the file it's on, and the rest stay as they are."
@@ -2865,25 +2999,11 @@ msgstr[1] "%(n)d z pełnego sprawdzania: %(date)s"
 msgstr[2] "%(n)d z pełnego sprawdzania: %(date)s"
 
 #: rbui/screens/check.py
-msgid "%(n)s game is matched by title only, so RomM's copy is another release: %(games)s."
-msgid_plural "%(n)s games are matched by title only, so RomM's copy is another release: %(games)s."
-msgstr[0] "%(n)s gra dopasowana tylko po tytule, więc kopia w RomM to inne wydanie: %(games)s."
-msgstr[1] "%(n)s gry są dopasowane tylko po tytule, więc kopia w RomM to inne wydanie: %(games)s."
-msgstr[2] "%(n)s gier jest dopasowanych tylko po tytule, więc kopia w RomM to inne wydanie: %(games)s."
-
-#: rbui/screens/check.py
 msgid "%(n)s game not verified (%(why)s)"
 msgid_plural "%(n)s games not verified (%(why)s)"
 msgstr[0] "%(n)s gra niezweryfikowana (%(why)s)"
 msgstr[1] "%(n)s gry niezweryfikowane (%(why)s)"
 msgstr[2] "%(n)s gier niezweryfikowanych (%(why)s)"
-
-#: rbui/screens/check.py
-msgid "%(names)s and %(more)d more"
-msgid_plural "%(names)s and %(more)d more"
-msgstr[0] "%(names)s i %(more)d więcej"
-msgstr[1] "%(names)s i %(more)d więcej"
-msgstr[2] "%(names)s i %(more)d więcej"
 
 #: rbui/screens/check.py
 msgid "%(why)s for %(n)d"
@@ -3145,13 +3265,6 @@ msgid "Nothing wrong found."
 msgstr "Nie znaleziono problemów."
 
 #: rbui/screens/check.py
-msgid "Queued %s game"
-msgid_plural "Queued %s games"
-msgstr[0] "Dodano do kolejki %s grę"
-msgstr[1] "Dodano do kolejki %s gry"
-msgstr[2] "Dodano do kolejki %s gier"
-
-#: rbui/screens/check.py
 msgid "Queued to download again"
 msgstr "W kolejce do ponownego pobrania"
 
@@ -3393,7 +3506,7 @@ msgstr "Najpierw ulubione, potem od A do Z"
 msgid "Franchise"
 msgstr "Franczyza"
 
-#: rbui/screens/collection.py rbui/screens/installed.py
+#: rbui/screens/collection.py rbui/screens/elsewhere.py rbui/screens/installed.py
 msgid "Frees %s, after you confirm"
 msgstr "Zwalnia %s po potwierdzeniu"
 
@@ -4549,7 +4662,7 @@ msgstr "Nic w toku"
 msgid "On hold"
 msgstr "Wstrzymane"
 
-#: rbui/screens/downloads.py rbui/widgets/spotlight.py
+#: rbui/screens/downloads.py rbui/screens/elsewhere.py rbui/widgets/spotlight.py
 msgid "On this box, in roms/%s"
 msgstr "Na urządzeniu, w roms/%s"
 
@@ -4771,6 +4884,56 @@ msgstr "czeka na swoją kolej"
 msgid "with your save from RomM"
 msgstr "z twoim zapisem z RomM"
 
+#: rbui/screens/elsewhere.py rbui/screens/installed.py rbui/screens/space.py
+msgid "Delete %s picked"
+msgid_plural "Delete %s picked"
+msgstr[0] "Usuń zaznaczone: %s"
+msgstr[1] "Usuń zaznaczone: %s"
+msgstr[2] "Usuń zaznaczone: %s"
+
+#: rbui/screens/elsewhere.py
+msgid "Deletes %(names)s from this box (%(size)s). RomM-o-Cera didn't download them, so these files go: %(files)s. Anything else beside them stays; saves and states are kept."
+msgstr "Usuwa %(names)s z tego urządzenia (%(size)s). RomM-o-Cera ich nie pobrał, więc znikną te pliki: %(files)s. Wszystko inne obok zostaje, tak jak zapisy i stany."
+
+#: rbui/screens/elsewhere.py rbui/screens/game.py rbui/screens/games.py rbui/screens/installed.py
+msgid "Games RomM says are like it"
+msgstr "Gry, które według RomM są podobne"
+
+#: rbui/screens/elsewhere.py rbui/screens/installed.py
+msgid "Looking it up in RomM…"
+msgstr "Wyszukiwanie w RomM…"
+
+#: rbui/screens/elsewhere.py rbui/screens/game.py rbui/screens/games.py rbui/screens/home.py rbui/screens/installed.py
+msgid "More like this"
+msgstr "Więcej takich"
+
+#: rbui/screens/elsewhere.py
+msgid "No games from elsewhere here. %s free."
+msgstr "Brak gier skądinąd. Wolne: %s."
+
+#: rbui/screens/elsewhere.py
+msgid "Play, replace, delete…"
+msgstr "Graj, zastąp, usuń…"
+
+#: rbui/screens/elsewhere.py
+msgid "Replace %s with RomM's copy"
+msgid_plural "Replace %s with RomM's copies"
+msgstr[0] "Zastąp %s kopią z RomM"
+msgstr[1] "Zastąp %s kopiami z RomM"
+msgstr[2] "Zastąp %s kopiami z RomM"
+
+#: rbui/screens/elsewhere.py
+msgid "RomM can't be reached now. The game still plays, and can be deleted here."
+msgstr "RomM jest teraz nieosiągalny. Gra i tak działa i można ją tu usunąć."
+
+#: rbui/screens/elsewhere.py
+msgid "RomM doesn't have this game, by its name or what's in it. It still plays, and can be deleted here."
+msgstr "RomM nie ma tej gry ani po nazwie, ani po zawartości. I tak działa i można ją tu usunąć."
+
+#: rbui/screens/elsewhere.py
+msgid "Stop comparing"
+msgstr "Przestań porównywać"
+
 #: rbui/screens/game.py rbui/screens/installed.py
 msgid "%(n)d · %(points)d points"
 msgstr "%(n)d · %(points)d pkt"
@@ -4875,10 +5038,6 @@ msgstr "Format"
 msgid "From RetroAchievements, through RomM"
 msgstr "Z RetroAchievements, przez RomM"
 
-#: rbui/screens/game.py rbui/screens/games.py rbui/screens/installed.py
-msgid "Games RomM says are like it"
-msgstr "Gry, które według RomM są podobne"
-
 #: rbui/screens/game.py
 msgid "Get its DLC"
 msgstr "Pobierz jej DLC"
@@ -4942,10 +5101,6 @@ msgstr "Zachowuje grę · %s"
 #: rbui/screens/game.py rbui/screens/installed.py
 msgid "Manual"
 msgstr "Instrukcja"
-
-#: rbui/screens/game.py rbui/screens/games.py rbui/screens/home.py rbui/screens/installed.py
-msgid "More like this"
-msgstr "Więcej takich"
 
 #: rbui/screens/game.py
 msgid "Next screenshot"
@@ -5121,10 +5276,6 @@ msgstr "Zdejmij łatkę"
 #: rbui/screens/game.py
 msgid "Takes “%s” off this box · RomM keeps it"
 msgstr "Zdejmuje „%s” z urządzenia · RomM ją zachowuje"
-
-#: rbui/screens/game.py rbui/screens/music.py
-msgid "That couldn't be saved (%s)"
-msgstr "Nie udało się tego zapisać (%s)"
 
 #: rbui/screens/game.py
 msgid "The download keeps going if you leave this page"
@@ -6031,13 +6182,6 @@ msgid "%s: deleted, but installed.json can't be updated now"
 msgstr "%s: usunięto, ale nie można teraz zaktualizować installed.json"
 
 #: rbui/screens/installed.py
-msgid "(and %s more)"
-msgid_plural "(and %s more)"
-msgstr[0] "(i %s więcej)"
-msgstr[1] "(i %s więcej)"
-msgstr[2] "(i %s więcej)"
-
-#: rbui/screens/installed.py
 msgid "Added"
 msgstr "Dodano"
 
@@ -6087,13 +6231,6 @@ msgstr[0] "Usunąć %s grę?"
 msgstr[1] "Usunąć %s gry?"
 msgstr[2] "Usunąć %s gier?"
 
-#: rbui/screens/installed.py rbui/screens/space.py
-msgid "Delete %s picked"
-msgid_plural "Delete %s picked"
-msgstr[0] "Usuń zaznaczone: %s"
-msgstr[1] "Usuń zaznaczone: %s"
-msgstr[2] "Usuń zaznaczone: %s"
-
 #: rbui/screens/installed.py
 msgid "Deleted %(done)s of %(total)s game — %(size)s freed. %(why)s"
 msgid_plural "Deleted %(done)s of %(total)s games — %(size)s freed. %(why)s"
@@ -6142,10 +6279,6 @@ msgstr "Ruszy po zainstalowaniu: %s (Ustawienia)."
 msgid "It starts when nothing is playing and there's room. The original stays until the copy checks out."
 msgstr "Rusza, gdy nikt nie gra i jest miejsce. Oryginał zostaje do sprawdzenia kopii."
 
-#: rbui/screens/installed.py
-msgid "Looking it up in RomM…"
-msgstr "Wyszukiwanie w RomM…"
-
 #: rbui/screens/installed.py rbui/screens/music.py rbui/screens/space.py rbui/widgets/gamesort.py
 msgid "Name"
 msgstr "Nazwa"
@@ -6155,8 +6288,8 @@ msgid "No games from RomM here. %s free."
 msgstr "Brak gier z RomM. Wolne: %s."
 
 #: rbui/screens/installed.py
-msgid "Nothing installed by RomM-o-Cera yet. Games copied over another way can be deleted from their game list."
-msgstr "Nic jeszcze nie zainstalowano przez RomM-o-Cera. Gry skopiowane inaczej można usunąć z ich listy gier."
+msgid "Nothing installed by RomM-o-Cera yet. The games it didn't download are in Games from elsewhere."
+msgstr "RomM-o-Cera nic jeszcze nie zainstalował. Gry, których nie pobrał, są w Gry skądinąd."
 
 #: rbui/screens/installed.py
 msgid "Queue empty"
@@ -8984,10 +9117,6 @@ msgid "A warm light theme for bright rooms"
 msgstr "Ciepły jasny motyw do jasnych pomieszczeń"
 
 #: rbui/theme.py
-msgid "Added another way"
-msgstr "Dodane inaczej"
-
-#: rbui/theme.py
 msgid "Amber"
 msgstr "Bursztyn"
 
@@ -9066,6 +9195,10 @@ msgstr "Domyślny OLED"
 #: rbui/theme.py
 msgid "From RomM-o-Cera"
 msgstr "Z RomM-o-Cera"
+
+#: rbui/theme.py
+msgid "From elsewhere"
+msgstr "Skądinąd"
 
 #: rbui/theme.py
 msgid "Green"
@@ -9831,7 +9964,7 @@ msgstr "Brakujący plik ścieżki: %s"
 msgid "Not a CHD: the file has no CHD header (won't load)"
 msgstr "To nie CHD: plik nie ma nagłówka CHD (nie wczyta się)"
 
-#: romm/audit.py
+#: romm/audit.py rbui/screens/elsewhere.py
 msgid "RomM has it as %s"
 msgstr "RomM ma to jako %s"
 
@@ -10700,7 +10833,7 @@ msgstr "Przygotowywane dla xenia"
 msgid "Being unpacked"
 msgstr "Rozpakowywane"
 
-#: romm/convert.py
+#: romm/convert.py romm/elsewhere.py
 msgid "Checksum doesn't match RomM's copy"
 msgstr "Suma kontrolna nie zgadza się z kopią z RomM"
 
@@ -11251,6 +11384,10 @@ msgid "Installing its update and DLC through RPCS3"
 msgstr "Instalowanie aktualizacji i DLC przez RPCS3"
 
 #: romm/downloader.py
+msgid "It changed while it was being compared"
+msgstr "Zmieniło się podczas porównywania"
+
+#: romm/downloader.py
 msgid "It's a .rar archive, and this Batocera has no 7z that opens one: store the game unpacked, or as a .zip or .7z, in RomM"
 msgstr "To archiwum .rar, a ten Batocera nie ma 7z, który je otworzy: trzymaj grę w RomM rozpakowaną albo jako .zip lub .7z"
 
@@ -11462,6 +11599,62 @@ msgstr "stara kopia nadal tam jest"
 msgid "this drive can't hold the link that starts it, so Azahar didn't install it"
 msgstr "ten dysk nie pomieści łącza, które ją uruchamia, więc Azahar jej nie zainstalował"
 
+#: romm/elsewhere.py
+msgid "%s can't be compared with RomM's file"
+msgstr "%s: nie da się porównać z plikiem z RomM"
+
+#: romm/elsewhere.py
+msgid "RomM doesn't list this disc's tracks and their checksums"
+msgstr "RomM nie podaje ścieżek tej płyty i ich sum kontrolnych"
+
+#: romm/elsewhere.py
+msgid "RomM doesn't say what its copy holds"
+msgstr "RomM nie podaje, co zawiera jego kopia"
+
+#: romm/elsewhere.py
+msgid "RomM doesn't say what's in its archive"
+msgstr "RomM nie podaje, co jest w jego archiwum"
+
+#: romm/elsewhere.py
+msgid "RomM keeps no checksum of its copy"
+msgstr "RomM nie ma sumy kontrolnej swojej kopii"
+
+#: romm/elsewhere.py
+msgid "RomM's copy has files this one hasn't, or of another size"
+msgstr "kopia z RomM ma pliki, których tu nie ma, lub w innym rozmiarze"
+
+#: romm/elsewhere.py
+msgid "RomM's copy is another size"
+msgstr "kopia z RomM ma inny rozmiar"
+
+#: romm/elsewhere.py
+msgid "a game folder can't be compared with RomM's one file"
+msgstr "folderu gry nie da się porównać z jednym plikiem z RomM"
+
+#: romm/elsewhere.py
+msgid "chdman can't read it here"
+msgstr "chdman nie może jej tu odczytać"
+
+#: romm/elsewhere.py
+msgid "comparing it needs %s"
+msgstr "porównanie wymaga: %s"
+
+#: romm/elsewhere.py
+msgid "comparing it needs %s of free space"
+msgstr "porównanie wymaga %s wolnego miejsca"
+
+#: romm/elsewhere.py
+msgid "its archive can't be looked into here"
+msgstr "jej archiwum nie da się tu otworzyć"
+
+#: romm/elsewhere.py
+msgid "this one holds more than RomM's copy"
+msgstr "ta zawiera więcej niż kopia z RomM"
+
+#: romm/elsewhere.py
+msgid "this one is damaged"
+msgstr "ta jest uszkodzona"
+
 #: romm/es.py
 msgid "%(what)s, but %(why)s"
 msgstr "%(what)s, ale %(why)s"
@@ -11617,6 +11810,10 @@ msgstr "Usunięto grę — zwolniono %s"
 #: romm/library.py
 msgid "EmulationStation can't start these files"
 msgstr "EmulationStation nie może uruchomić tych plików"
+
+#: romm/library.py
+msgid "It changed since you confirmed, so it was kept"
+msgstr "Zmieniło się od potwierdzenia, więc zostało zachowane"
 
 #: romm/library.py
 msgid "It isn't on this box"

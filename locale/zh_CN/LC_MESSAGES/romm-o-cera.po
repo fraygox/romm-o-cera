@@ -571,7 +571,7 @@ msgstr "无法获取 %(tool)s（%(why)s）；可在“设置”中重试"
 msgid "Couldn't remove them: %s"
 msgstr "无法移除：%s"
 
-#: rbui/app.py
+#: rbui/app.py rbui/screens/downloads.py rbui/screens/installed.py
 msgid "Couldn't save that: %s"
 msgstr "无法保存：%s"
 
@@ -857,6 +857,10 @@ msgid "Stopping after the game it's on…"
 msgstr "当前游戏完成后停止…"
 
 #: rbui/app.py
+msgid "That couldn't be saved (%s)"
+msgstr "无法保存（%s）"
+
+#: rbui/app.py
 msgid "The app closes when it's done"
 msgstr "完成后应用会关闭"
 
@@ -1118,7 +1122,7 @@ msgid "Disc %s not in RomM"
 msgid_plural "Disc %s not in RomM"
 msgstr[0] "RomM 中没有光盘 %s"
 
-#: rbui/modals.py rbui/screens/backlog.py rbui/screens/compare.py rbui/screens/game.py rbui/screens/settings.py rbui/widgets/hero.py
+#: rbui/modals.py rbui/replace.py rbui/screens/backlog.py rbui/screens/compare.py rbui/screens/game.py rbui/screens/settings.py rbui/widgets/hero.py
 msgid "Download"
 msgstr "下载"
 
@@ -1221,6 +1225,10 @@ msgstr "本机游戏：{here:,} · RomM 里找到：{found:,} · 已齐全：{co
 msgid "Its DLC files go from %s."
 msgstr "它的 DLC 文件会从 %s 删除。"
 
+#: rbui/modals.py
+msgid "Its files belong to another game here too"
+msgstr "它的文件也属于这里的另一款游戏"
+
 #: rbui/modals.py rbui/screens/game.py
 msgid "Its update and DLC files go from %s."
 msgstr "它的更新和 DLC 文件会从 %s 删除。"
@@ -1303,8 +1311,8 @@ msgid "Removes the discs and their playlist from roms/%(folder)s%(media)s (%(siz
 msgstr "将移除这些光盘及其播放列表（roms/%(folder)s）%(media)s（%(size)s）。存档和即时存档会保留。"
 
 #: rbui/modals.py
-msgid "Replaces these files with RomM's copy"
-msgstr "用 RomM 的副本替换这些文件"
+msgid "Replace with RomM's copy"
+msgstr "替换为 RomM 的副本"
 
 #: rbui/modals.py
 msgid "Replaces this disc only"
@@ -1315,8 +1323,16 @@ msgid "Replaces what's on the box"
 msgstr "替换本机上的内容"
 
 #: rbui/modals.py
+msgid "RomM can't be reached now"
+msgstr "现在无法连接 RomM"
+
+#: rbui/modals.py
 msgid "RomM couldn't list them: %s"
 msgstr "RomM 无法列出它们：%s"
+
+#: rbui/modals.py
+msgid "RomM doesn't have this game"
+msgstr "RomM 没有这款游戏"
 
 #: rbui/modals.py
 msgid "RomM has no file for this game any more: it's marked missing from RomM's library. Once the file is back there and RomM has scanned again, it downloads as usual."
@@ -1606,6 +1622,69 @@ msgstr "本机上应用没有声音，因此无法播放音乐"
 msgid "Track"
 msgstr "曲目"
 
+#: rbui/replace.py
+msgid "%(n)s differs, or it can't be told: RomM's copy is %(size)s to download. Once it's in, these go: %(names)s. Saves are kept."
+msgid_plural "%(n)s differ, or it can't be told: RomM's copies are %(size)s to download. Once each is in, its files here go: %(names)s. Saves are kept."
+msgstr[0] "%(n)s 款不同，或无法判断：RomM 的副本需下载 %(size)s。下载完成后，这里的以下文件会被删除：%(names)s。存档会保留。"
+
+#: rbui/replace.py
+msgid "%(n)s game is matched by title only, so RomM's copy is another release: %(games)s."
+msgid_plural "%(n)s games are matched by title only, so RomM's copy is another release: %(games)s."
+msgstr[0] "%(n)s 款游戏仅按标题匹配，因此 RomM 里的是另一个版本：%(games)s。"
+
+#: rbui/replace.py
+msgid "%s is RomM's copy already: it's in Games from RomM now, nothing to download"
+msgstr "%s 已经是 RomM 的副本：现已归入“来自 RomM 的游戏”，无需下载"
+
+#: rbui/replace.py
+msgid "%s stays as it is: RomM doesn't have it, or its copy is here already."
+msgid_plural "%s stay as they are: RomM doesn't have them, or its copies are here already."
+msgstr[0] "%s 款保持原样：RomM 没有它们，或其副本已在这里。"
+
+#: rbui/replace.py
+msgid "%s was RomM's copy already: it's in Games from RomM now."
+msgid_plural "%s were RomM's copies already: they're in Games from RomM now."
+msgstr[0] "%s 款已经是 RomM 的副本：现已归入“来自 RomM 的游戏”。"
+
+#: rbui/replace.py
+msgid "%s was compared: choose Replace with RomM's copy again to download it"
+msgstr "%s 已比对完成：再次选择“替换为 RomM 的副本”即可下载"
+
+#: rbui/replace.py rbui/screens/installed.py
+msgid "(and %s more)"
+msgid_plural "(and %s more)"
+msgstr[0] "（另外 %s 个）"
+
+#: rbui/replace.py
+msgid "Compared first: one that's the same isn't downloaded again"
+msgstr "先比对：相同的不会重新下载"
+
+#: rbui/replace.py
+msgid "Compared with RomM's copy, this one differs (%s)."
+msgstr "与 RomM 的副本相比，这一份不同（%s）。"
+
+#: rbui/replace.py
+msgid "It can't be told whether this one is RomM's copy (%s)."
+msgstr "无法判断这一份是否为 RomM 的副本（%s）。"
+
+#: rbui/replace.py rbui/screens/check.py
+msgid "Queued %s game"
+msgid_plural "Queued %s games"
+msgstr[0] "已排队 %s 款游戏"
+
+#: rbui/replace.py
+msgid "Replace %s game with RomM's copy?"
+msgid_plural "Replace %s games with RomM's copies?"
+msgstr[0] "将 %s 款游戏替换为 RomM 的副本？"
+
+#: rbui/replace.py
+msgid "RomM doesn't have %s"
+msgstr "RomM 没有 %s"
+
+#: rbui/replace.py
+msgid "RomM's copy of %(game)s is here too, in Games from RomM. Deleting this one frees %(size)s."
+msgstr "%(game)s 的 RomM 副本也在这里，位于“来自 RomM 的游戏”。删除这一份可释放 %(size)s。"
+
 #: rbui/screens/about.py
 msgid "A separate project, not part of RomM-o-Cera: Unpack PS4 packages downloads it from its own GitHub page."
 msgstr "这是独立的项目，不属于 RomM-o-Cera：“解包 PS4 安装包”会从它自己的 GitHub 页面下载。"
@@ -1804,7 +1883,7 @@ msgstr "待玩清单里的游戏都已在本机上，或正在下载。"
 msgid "Every game on your backlog is on this box or queued"
 msgstr "待玩清单里的游戏都已在本机上或已排队"
 
-#: rbui/screens/backlog.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py
+#: rbui/screens/backlog.py rbui/screens/elsewhere.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py
 msgid "Facts, screenshots and your RomM notes"
 msgstr "资料、截图和你的 RomM 笔记"
 
@@ -1850,7 +1929,7 @@ msgstr "待玩清单里没有游戏"
 msgid "On this box"
 msgstr "本机"
 
-#: rbui/screens/backlog.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py
+#: rbui/screens/backlog.py rbui/screens/elsewhere.py rbui/screens/gamenight.py rbui/screens/games.py rbui/screens/home.py
 msgid "Open the game page"
 msgstr "打开游戏页面"
 
@@ -1927,7 +2006,7 @@ msgid "{n:,} games, {size}"
 msgid_plural "{n:,} games, {size}"
 msgstr[0] "{n:,} 款游戏，{size}"
 
-#: rbui/screens/base.py rbui/screens/bios.py rbui/screens/check.py rbui/screens/collection.py rbui/screens/compare.py rbui/screens/gamebrowse.py rbui/screens/installed.py rbui/screens/unseen.py
+#: rbui/screens/base.py rbui/screens/bios.py rbui/screens/box.py rbui/screens/check.py rbui/screens/collection.py rbui/screens/compare.py rbui/screens/gamebrowse.py rbui/screens/installed.py rbui/screens/unseen.py
 msgid "%s. Go back and open it again to try once more."
 msgstr "%s。返回后再打开一次即可重试。"
 
@@ -2297,8 +2376,16 @@ msgid "Downloads wait until there's room: %s is kept free."
 msgstr "有足够空间前，下载会等待：保持 %s 可用。"
 
 #: rbui/screens/box.py
+msgid "Elsewhere"
+msgstr "其他来源"
+
+#: rbui/screens/box.py
 msgid "Every disc game here that a converter supports is compressed already (or queued)."
 msgstr "这里转换器支持的光盘游戏都已压缩（或已排队）。"
+
+#: rbui/screens/box.py rbui/screens/elsewhere.py
+msgid "Every game EmulationStation lists on this box came from RomM-o-Cera."
+msgstr "EmulationStation 在本机列出的每款游戏都来自 RomM-o-Cera。"
 
 #: rbui/screens/box.py
 msgid "Every game on the box, least played first"
@@ -2337,13 +2424,13 @@ msgstr "游戏信息"
 msgid "Games ES can't see"
 msgstr "ES 看不到的游戏"
 
-#: rbui/screens/box.py
-msgid "Games copied over another way are in Space, under Free up space."
-msgstr "用其他方式复制过来的游戏在“空间”的“释放空间”里。"
-
 #: rbui/screens/box.py rbui/screens/home.py rbui/screens/installed.py
 msgid "Games from RomM"
 msgstr "来自 RomM 的游戏"
+
+#: rbui/screens/box.py rbui/screens/elsewhere.py
+msgid "Games from elsewhere"
+msgstr "其他来源的游戏"
 
 #: rbui/screens/box.py rbui/screens/box_data.py
 msgid "Kept free"
@@ -2392,6 +2479,10 @@ msgstr "未完整检查"
 #: rbui/screens/box.py
 msgid "Nothing downloaded with RomM-o-Cera yet"
 msgstr "还没有用 RomM-o-Cera 下载的内容"
+
+#: rbui/screens/box.py
+msgid "Nothing from elsewhere here"
+msgstr "这里没有其他来源的游戏"
 
 #: rbui/screens/box.py rbui/screens/compress.py
 msgid "Nothing left to compress"
@@ -2447,6 +2538,10 @@ msgstr "RomM 可补全的系统"
 #: rbui/screens/box.py
 msgid "The games folder's drive didn't answer. Check that it's plugged in, then come back here."
 msgstr "游戏文件夹所在的磁盘没有响应。请检查是否已接好，然后回到这里。"
+
+#: rbui/screens/box.py
+msgid "The games it didn't download are in the next tab, Elsewhere."
+msgstr "不是它下载的游戏在下一个标签页“其他来源”中。"
 
 #: rbui/screens/box.py
 msgid "To clean up"
@@ -2534,6 +2629,15 @@ msgid "Batocera and saves"
 msgstr "Batocera 和存档"
 
 #: rbui/screens/box_data.py
+msgid "Comparing %(done)s of %(total)s game"
+msgid_plural "Comparing %(done)s of %(total)s games"
+msgstr[0] "正在比对 %(done)s / %(total)s 款游戏"
+
+#: rbui/screens/box_data.py
+msgid "Comparing games with RomM shows in the card above. Downloads show here."
+msgstr "与 RomM 比对游戏的进度显示在上方卡片中。下载显示在这里。"
+
+#: rbui/screens/box_data.py
 msgid "Complete"
 msgstr "已齐全"
 
@@ -2587,6 +2691,16 @@ msgstr "RomM 有另一份"
 #: rbui/screens/box_data.py
 msgid "Skipped"
 msgstr "已跳过"
+
+#: rbui/screens/box_data.py
+msgid "Still comparing %(done)s of %(total)s game with RomM's: it stops there, and nothing is changed."
+msgid_plural "Still comparing %(done)s of %(total)s games with RomM's: it stops there, and the rest stay as they are."
+msgstr[0] "仍在与 RomM 比对 %(done)s / %(total)s 款游戏：会停在那里，其余保持原样。"
+
+#: rbui/screens/box_data.py
+msgid "Still comparing %(done)s of %(total)s game: wait for it to finish"
+msgid_plural "Still comparing %(done)s of %(total)s games: wait for it to finish"
+msgstr[0] "仍在比对 %(done)s / %(total)s 款游戏：请等待完成"
 
 #: rbui/screens/box_data.py
 msgid "Still deleting %(done)s of %(total)s file: it stops after the file it's on, and the rest stay as they are."
@@ -2665,19 +2779,9 @@ msgid_plural "%(n)d from the full check of %(date)s"
 msgstr[0] "%(n)d 款，来自对 %(date)s 的完整检查"
 
 #: rbui/screens/check.py
-msgid "%(n)s game is matched by title only, so RomM's copy is another release: %(games)s."
-msgid_plural "%(n)s games are matched by title only, so RomM's copy is another release: %(games)s."
-msgstr[0] "%(n)s 款游戏仅按标题匹配，因此 RomM 里的是另一个版本：%(games)s。"
-
-#: rbui/screens/check.py
 msgid "%(n)s game not verified (%(why)s)"
 msgid_plural "%(n)s games not verified (%(why)s)"
 msgstr[0] "%(n)s 款游戏未能校验（%(why)s）"
-
-#: rbui/screens/check.py
-msgid "%(names)s and %(more)d more"
-msgid_plural "%(names)s and %(more)d more"
-msgstr[0] "%(names)s 及另外 %(more)d 个"
 
 #: rbui/screens/check.py
 msgid "%(why)s for %(n)d"
@@ -2917,11 +3021,6 @@ msgid "Nothing wrong found."
 msgstr "未发现问题。"
 
 #: rbui/screens/check.py
-msgid "Queued %s game"
-msgid_plural "Queued %s games"
-msgstr[0] "已排队 %s 款游戏"
-
-#: rbui/screens/check.py
 msgid "Queued to download again"
 msgstr "已排队重新下载"
 
@@ -3157,7 +3256,7 @@ msgstr "收藏优先，然后按 A 到 Z"
 msgid "Franchise"
 msgstr "品牌"
 
-#: rbui/screens/collection.py rbui/screens/installed.py
+#: rbui/screens/collection.py rbui/screens/elsewhere.py rbui/screens/installed.py
 msgid "Frees %s, after you confirm"
 msgstr "确认后释放 %s"
 
@@ -4239,7 +4338,7 @@ msgstr "没有运行中的"
 msgid "On hold"
 msgstr "搁置中"
 
-#: rbui/screens/downloads.py rbui/widgets/spotlight.py
+#: rbui/screens/downloads.py rbui/screens/elsewhere.py rbui/widgets/spotlight.py
 msgid "On this box, in roms/%s"
 msgstr "在本机，roms/%s"
 
@@ -4449,6 +4548,52 @@ msgstr "排队等待"
 msgid "with your save from RomM"
 msgstr "带有你在 RomM 的存档"
 
+#: rbui/screens/elsewhere.py rbui/screens/installed.py rbui/screens/space.py
+msgid "Delete %s picked"
+msgid_plural "Delete %s picked"
+msgstr[0] "删除所选的 %s 款"
+
+#: rbui/screens/elsewhere.py
+msgid "Deletes %(names)s from this box (%(size)s). RomM-o-Cera didn't download them, so these files go: %(files)s. Anything else beside them stays; saves and states are kept."
+msgstr "从本机删除 %(names)s（%(size)s）。它们不是 RomM-o-Cera 下载的，因此会删除这些文件：%(files)s。旁边的其他内容都会保留，存档和即时存档也会保留。"
+
+#: rbui/screens/elsewhere.py rbui/screens/game.py rbui/screens/games.py rbui/screens/installed.py
+msgid "Games RomM says are like it"
+msgstr "RomM 认为与它相似的游戏"
+
+#: rbui/screens/elsewhere.py rbui/screens/installed.py
+msgid "Looking it up in RomM…"
+msgstr "正在 RomM 里查找…"
+
+#: rbui/screens/elsewhere.py rbui/screens/game.py rbui/screens/games.py rbui/screens/home.py rbui/screens/installed.py
+msgid "More like this"
+msgstr "更多类似的"
+
+#: rbui/screens/elsewhere.py
+msgid "No games from elsewhere here. %s free."
+msgstr "这里没有其他来源的游戏。可用 %s。"
+
+#: rbui/screens/elsewhere.py
+msgid "Play, replace, delete…"
+msgstr "游玩、替换、删除…"
+
+#: rbui/screens/elsewhere.py
+msgid "Replace %s with RomM's copy"
+msgid_plural "Replace %s with RomM's copies"
+msgstr[0] "将 %s 款替换为 RomM 的副本"
+
+#: rbui/screens/elsewhere.py
+msgid "RomM can't be reached now. The game still plays, and can be deleted here."
+msgstr "现在无法连接 RomM。游戏仍可游玩，也可以在这里删除。"
+
+#: rbui/screens/elsewhere.py
+msgid "RomM doesn't have this game, by its name or what's in it. It still plays, and can be deleted here."
+msgstr "按名称和内容，RomM 都没有这款游戏。它仍可游玩，也可以在这里删除。"
+
+#: rbui/screens/elsewhere.py
+msgid "Stop comparing"
+msgstr "停止比对"
+
 #: rbui/screens/game.py rbui/screens/installed.py
 msgid "%(n)d · %(points)d points"
 msgstr "%(n)d · %(points)d 分"
@@ -4545,10 +4690,6 @@ msgstr "格式"
 msgid "From RetroAchievements, through RomM"
 msgstr "来自 RetroAchievements，经由 RomM"
 
-#: rbui/screens/game.py rbui/screens/games.py rbui/screens/installed.py
-msgid "Games RomM says are like it"
-msgstr "RomM 认为与它相似的游戏"
-
 #: rbui/screens/game.py
 msgid "Get its DLC"
 msgstr "获取它的 DLC"
@@ -4610,10 +4751,6 @@ msgstr "保留游戏 · %s"
 #: rbui/screens/game.py rbui/screens/installed.py
 msgid "Manual"
 msgstr "说明书"
-
-#: rbui/screens/game.py rbui/screens/games.py rbui/screens/home.py rbui/screens/installed.py
-msgid "More like this"
-msgstr "更多类似的"
 
 #: rbui/screens/game.py
 msgid "Next screenshot"
@@ -4789,10 +4926,6 @@ msgstr "取下补丁"
 #: rbui/screens/game.py
 msgid "Takes “%s” off this box · RomM keeps it"
 msgstr "从本机取下“%s” · RomM 中保留"
-
-#: rbui/screens/game.py rbui/screens/music.py
-msgid "That couldn't be saved (%s)"
-msgstr "无法保存（%s）"
 
 #: rbui/screens/game.py
 msgid "The download keeps going if you leave this page"
@@ -5645,11 +5778,6 @@ msgid "%s: deleted, but installed.json can't be updated now"
 msgstr "%s：已删除，但现在无法更新 installed.json"
 
 #: rbui/screens/installed.py
-msgid "(and %s more)"
-msgid_plural "(and %s more)"
-msgstr[0] "（另外 %s 个）"
-
-#: rbui/screens/installed.py
 msgid "Added"
 msgstr "添加时间"
 
@@ -5695,11 +5823,6 @@ msgid "Delete %s game?"
 msgid_plural "Delete %s games?"
 msgstr[0] "删除 %s 款游戏？"
 
-#: rbui/screens/installed.py rbui/screens/space.py
-msgid "Delete %s picked"
-msgid_plural "Delete %s picked"
-msgstr[0] "删除所选的 %s 款"
-
 #: rbui/screens/installed.py
 msgid "Deleted %(done)s of %(total)s game — %(size)s freed. %(why)s"
 msgid_plural "Deleted %(done)s of %(total)s games — %(size)s freed. %(why)s"
@@ -5744,10 +5867,6 @@ msgstr "安装 %s 后才会开始（设置）。"
 msgid "It starts when nothing is playing and there's room. The original stays until the copy checks out."
 msgstr "没有游戏在运行且有空间时开始。副本核对无误前，原文件会保留。"
 
-#: rbui/screens/installed.py
-msgid "Looking it up in RomM…"
-msgstr "正在 RomM 里查找…"
-
 #: rbui/screens/installed.py rbui/screens/music.py rbui/screens/space.py rbui/widgets/gamesort.py
 msgid "Name"
 msgstr "名称"
@@ -5757,8 +5876,8 @@ msgid "No games from RomM here. %s free."
 msgstr "这里没有来自 RomM 的游戏。可用 %s。"
 
 #: rbui/screens/installed.py
-msgid "Nothing installed by RomM-o-Cera yet. Games copied over another way can be deleted from their game list."
-msgstr "还没有用 RomM-o-Cera 安装过任何内容。用其他方式复制过来的游戏可以在它们的游戏列表里删除。"
+msgid "Nothing installed by RomM-o-Cera yet. The games it didn't download are in Games from elsewhere."
+msgstr "RomM-o-Cera 还没有安装任何内容。不是它下载的游戏在“其他来源的游戏”中。"
 
 #: rbui/screens/installed.py
 msgid "Queue empty"
@@ -8498,10 +8617,6 @@ msgid "A warm light theme for bright rooms"
 msgstr "温暖的浅色主题，适合明亮的房间"
 
 #: rbui/theme.py
-msgid "Added another way"
-msgstr "以其他方式添加"
-
-#: rbui/theme.py
 msgid "Amber"
 msgstr "琥珀"
 
@@ -8580,6 +8695,10 @@ msgstr "默认 OLED"
 #: rbui/theme.py
 msgid "From RomM-o-Cera"
 msgstr "来自 RomM-o-Cera"
+
+#: rbui/theme.py
+msgid "From elsewhere"
+msgstr "其他来源"
 
 #: rbui/theme.py
 msgid "Green"
@@ -9319,7 +9438,7 @@ msgstr "缺少音轨文件：%s"
 msgid "Not a CHD: the file has no CHD header (won't load)"
 msgstr "不是 CHD：文件没有 CHD 头（无法加载）"
 
-#: romm/audit.py
+#: romm/audit.py rbui/screens/elsewhere.py
 msgid "RomM has it as %s"
 msgstr "RomM 里是 %s"
 
@@ -10188,7 +10307,7 @@ msgstr "正在为 xenia 设置"
 msgid "Being unpacked"
 msgstr "正在解包"
 
-#: romm/convert.py
+#: romm/convert.py romm/elsewhere.py
 msgid "Checksum doesn't match RomM's copy"
 msgstr "校验值与 RomM 的副本不一致"
 
@@ -10739,6 +10858,10 @@ msgid "Installing its update and DLC through RPCS3"
 msgstr "正在通过 RPCS3 安装其更新和 DLC"
 
 #: romm/downloader.py
+msgid "It changed while it was being compared"
+msgstr "比对期间文件被改动"
+
+#: romm/downloader.py
 msgid "It's a .rar archive, and this Batocera has no 7z that opens one: store the game unpacked, or as a .zip or .7z, in RomM"
 msgstr "这是 .rar 压缩包，而这台 Batocera 没有能打开它的 7z：请在 RomM 中以解包后的形式，或以 .zip 或 .7z 存放这款游戏"
 
@@ -10950,6 +11073,62 @@ msgstr "旧副本仍在"
 msgid "this drive can't hold the link that starts it, so Azahar didn't install it"
 msgstr "这个驱动器放不下用来启动它的链接，所以 Azahar 没有安装"
 
+#: romm/elsewhere.py
+msgid "%s can't be compared with RomM's file"
+msgstr "%s 无法与 RomM 的文件比对"
+
+#: romm/elsewhere.py
+msgid "RomM doesn't list this disc's tracks and their checksums"
+msgstr "RomM 没有列出这张光盘的音轨及其校验值"
+
+#: romm/elsewhere.py
+msgid "RomM doesn't say what its copy holds"
+msgstr "RomM 没有说明其副本包含什么"
+
+#: romm/elsewhere.py
+msgid "RomM doesn't say what's in its archive"
+msgstr "RomM 没有说明其压缩包里有什么"
+
+#: romm/elsewhere.py
+msgid "RomM keeps no checksum of its copy"
+msgstr "RomM 没有其副本的校验值"
+
+#: romm/elsewhere.py
+msgid "RomM's copy has files this one hasn't, or of another size"
+msgstr "RomM 的副本有这一份没有的文件，或大小不同的文件"
+
+#: romm/elsewhere.py
+msgid "RomM's copy is another size"
+msgstr "RomM 的副本大小不同"
+
+#: romm/elsewhere.py
+msgid "a game folder can't be compared with RomM's one file"
+msgstr "游戏文件夹无法与 RomM 的单个文件比对"
+
+#: romm/elsewhere.py
+msgid "chdman can't read it here"
+msgstr "chdman 无法在这里读取它"
+
+#: romm/elsewhere.py
+msgid "comparing it needs %s"
+msgstr "比对需要 %s"
+
+#: romm/elsewhere.py
+msgid "comparing it needs %s of free space"
+msgstr "比对需要 %s 可用空间"
+
+#: romm/elsewhere.py
+msgid "its archive can't be looked into here"
+msgstr "无法在这里查看其压缩包"
+
+#: romm/elsewhere.py
+msgid "this one holds more than RomM's copy"
+msgstr "这一份的内容比 RomM 的副本多"
+
+#: romm/elsewhere.py
+msgid "this one is damaged"
+msgstr "这一份已损坏"
+
 #: romm/es.py
 msgid "%(what)s, but %(why)s"
 msgstr "%(what)s，但 %(why)s"
@@ -11097,6 +11276,10 @@ msgstr "已删除游戏 — 释放了 %s"
 #: romm/library.py
 msgid "EmulationStation can't start these files"
 msgstr "EmulationStation 无法启动这些文件"
+
+#: romm/library.py
+msgid "It changed since you confirmed, so it was kept"
+msgstr "确认后文件被改动，因此已保留"
 
 #: romm/library.py
 msgid "It isn't on this box"

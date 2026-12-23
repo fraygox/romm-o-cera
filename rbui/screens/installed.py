@@ -22,8 +22,9 @@ from rbui.widgets.spotlight import game_mark, M, state_line
 from rbui.draw import literal, rom_title
 
 
-def ask_delete_installed(app, items, then, lead="", shown=3, still=None, going=None):
-    """Asks, then deletes several games the app downloaded (installed_games' rows), their saves kept.
+def ask_delete_installed(app, items, then, lead="", shown=3, still=None, going=None, body=None, remove=None):
+    """Asks, then deletes several games the app downloaded (installed_games' rows), their saves kept; or, with
+    body (all the question says) and remove(row) -> bytes freed, any others.
     then(True) once it ran (whatever couldn't go is said), then(False) when it couldn't. lead: a
     sentence before the question's own; shown: how many games it names. still(items): once it's answered,
     those of them that may still go (raising: none does); going(row): just before one goes. Both in the
@@ -41,7 +42,9 @@ def ask_delete_installed(app, items, then, lead="", shown=3, still=None, going=N
                 try:
                     if going:
                         going(it)
-                    if it.get("group"):
+                    if remove:
+                        freed += remove(it)
+                    elif it.get("group"):
                         freed += lib.uninstall_group(it["group"], it["system"])[1]
                     else:
                         freed += lib.uninstall({"id": it["id"], "name": it["name"]}, it["system"])[1]
@@ -69,7 +72,7 @@ def ask_delete_installed(app, items, then, lead="", shown=3, still=None, going=N
         app.toast(str(e), theme.RED)
         then(False)
     app.modal = Confirm(app, _n("Delete %s game?", "Delete %s games?", len(items)) % "{:,}".format(len(items)),
-                        lead + _("Deletes %(names)s from this box (%(size)s). Saves and states are kept; download them "
+                        body or lead + _("Deletes %(names)s from this box (%(size)s). Saves and states are kept; download them "
                                  "again any time.") % {"names": what_goes([it.get("name") for it in items], shown),
                                                        "size": human_size(size)}, _("Delete %s") % "{:,}".format(len(items)),
                         lambda: work_begin(app, "Deleting", len(items)) and app.bg(run, done, failed), danger=True)
@@ -85,21 +88,48 @@ class InstalledScreen(ListScreen):
     JUMP, JUMP_OFF = N_("A–Z"), N_("A–Z jump works when sorted by name ({Y})")
     BUBBLE_AT = (M + toolpage.LIST_W // 2, H // 2)
     sort = "size"
+    summed = (None, 0)
     _more_like = GameListScreen._more_like
 
-    def __init__(self, app):
+    AGAIN = 3.0                 # seconds between two readings while downloads keep landing
+
+    def __init__(self, app, items=None):
+        """items: the rows as On this box read them, shown till they're read again."""
         super().__init__(app)
-        self.items = None
+        self.items = list(items) if items is not None else None
         self.sel = self.scroll = 0
+        self.stamp, self.read_at = None, 0.0        # the app's records when the rows were read
+        self.resort()
         self.load()
 
+    def games_here(self):
+        """The rows (blocking: off the UI thread)."""
+        return installed_games(self.app.library)
+
     def load(self):
-        self.load_error = None
-        self.app.bg(lambda: installed_games(self.app.library), self._loaded, self.load_failed("items"))
+        self.load_error, self.stamp, self.read_at = None, None, time.monotonic()
+        self.app.bg(self.games_here, self._loaded, self.load_failed("items"))
+
+    def total(self):
+        """What the rows take together, added up once for each list (it can hold thousands: not every frame)."""
+        if self.summed[0] is not self.items:
+            self.summed = self.items, sum(i["size"] for i in self.items)
+        return self.summed[1]
+
+    def follow(self):
+        """A download landed or a game went while the list is up: its rows are read again."""
+        now = self.app.records_stamp()
+        if self.stamp is None:
+            self.stamp = now
+        elif now != self.stamp and time.monotonic() - self.read_at >= self.AGAIN and not self.planning:
+            self.load()
 
     def _loaded(self, items):
+        rows, k = self.items or [], self.sel - self.base
+        was = self.pick_key(rows[k]) if 0 <= k < len(rows) else None
         self.items = items
         self.resort()
+        self.sel = next((i for i, it in enumerate(items) if self.pick_key(it) == was), self.sel)     # the focus stays on its game
         self.clamp(scroll=True)
         focus_wanted(self)
 
@@ -161,13 +191,17 @@ class InstalledScreen(ListScreen):
         return [danger_row(_n("Delete %s picked", "Delete %s picked", len(items)) % "{:,}".format(len(items)),
                  _("Frees %s, after you confirm") % human_size(size), lambda: self.ask_delete_many(items))]
 
+    def unpick(self):
+        self.picks.clear()
+        self.picking = False
+
+    def deleted(self, ok):
+        if ok:
+            self.unpick()
+        self.load()
+
     def ask_delete_many(self, items):
-        def done(ok):
-            if ok:
-                self.picks.clear()
-                self.picking = False
-            self.load()
-        ask_delete_installed(self.app, items, done)
+        ask_delete_installed(self.app, items, self.deleted)
 
     def ask_delete(self, it):
         app = self.app
@@ -215,16 +249,28 @@ class InstalledScreen(ListScreen):
         if self.nav(a) or self.pick_action(a):
             return
         if a == "ok":
-            it = self.items[self.sel]
-            d = self.record(it)
-            if d and d.get("id") is not None and self.app.system_for(d):
-                self.app.push(GameScreen(self.app, d, source=self, then=self.load))
-            else:
-                self.menu(it)
+            self.open_row(self.items[self.sel])
         elif a == "y":
             self.cycle_sort()
         else:
             super().action(a)
+
+    def open_row(self, it):
+        """A: the game's page, once RomM's record is here; its menu till then."""
+        d = self.record(it)
+        if d and d.get("id") is not None and self.app.system_for(d):
+            self.app.push(GameScreen(self.app, d, source=self, then=self.load))
+        else:
+            self.menu(it)
+
+    def none_here(self):
+        """(the line with the free space, what it means) when the list is empty."""
+        return _("No games from RomM here. %s free."), _("Nothing installed by RomM-o-Cera yet. The games it didn't download are "
+                                                         "in Games from elsewhere.")
+
+    def no_record(self, d):
+        return _("Looking it up in RomM…") if d is None else \
+            _("RomM doesn't have this game any more, or can't be reached: only Delete works.")
 
     def draw(self, c):
         if self.items is None:
@@ -234,17 +280,17 @@ class InstalledScreen(ListScreen):
             message(c, self.f, _v(self.LOAD_ERROR_HEAD), color=theme.RED, body=_(
                 "%s. Go back and open it again to try once more.") % self.load_error.rstrip("."))
             return
+        self.follow()
         free = self.app.disk_free()
         free = "?" if free is None else human_size(free)
         if not self.items:
-            message(c, self.f, _("No games from RomM here. %s free.") % free,
-                    body=_("Nothing installed by RomM-o-Cera yet. Games copied over another way "
-                           "can be deleted from their game list."))
+            head, body = self.none_here()
+            message(c, self.f, head % free, body=body)
             return
         lst, side = split()
         k = len(self.items)
         head = _n("%(n)s game · %(size)s · %(free)s free", "%(n)s games · %(size)s · %(free)s free", k) % {
-            "n": "{:,}".format(k), "size": human_size(sum(i["size"] for i in self.items)), "free": free}
+            "n": "{:,}".format(k), "size": human_size(self.total()), "free": free}
         n = self.pick_count()
         if n:
             head += " · " + _n("%s picked", "%s picked", n) % "{:,}".format(n)
@@ -261,12 +307,29 @@ class InstalledScreen(ListScreen):
         it = self.items[self.sel]
         d = self.record(it)
         if d and d.get("id") is not None:
-            self.draw_record(c, side, d)
+            self.draw_record(c, side, d, it)
         else:
-            self.draw_local(c, side, it, _("Looking it up in RomM…") if d is None else
-                            _("RomM doesn't have this game any more, or can't be reached: only Delete works."))
+            self.draw_local(c, side, it, self.no_record(d))
 
-    def draw_record(self, c, side, rom):
+    def standing(self, rom, it, st):
+        """(mark, words, progress) of the column's state line."""
+        return game_mark(self.app, rom, st)
+
+    def about(self, p, rom, it):
+        """A line or two on the box's copy, under the state line."""
+        system, st = self.app.system_for(rom), self.app.rom_status(rom)[0]
+        if system and st not in ("installed", "active"):
+            var = self.variants(rom, system)
+            if var:
+                p.line(_("Already here: {name} +{n} more").format(name=var[0], n=len(var) - 1) if len(var) > 1
+                       else _("Already here: %s") % var[0], theme.AMBER)
+
+    def size_of(self, rom, it):
+        """(its size, its format) in words."""
+        size, lay = human_size(self.app.rom_bytes(rom)), self.app.layout(rom)
+        return layout_facts(size, lay) if lay else (size, "")
+
+    def draw_record(self, c, side, rom, it):
         """RomM's record of the focused game in the side column, as the other tool screens' column:
         its cover with the name and platform beside it, where it stands, its facts, then the summary.
         A tap on the column opens the game's menu, as A does."""
@@ -282,23 +345,15 @@ class InstalledScreen(ListScreen):
                h=30)
         p.under_art()
         st, j = app.rom_status(rom)
-        mark, words, frac = game_mark(app, rom, (st, j))
+        mark, words, frac = self.standing(rom, it, (st, j))
         p.space(state_line(c, f, p.x, p.y, mark, words, frac, width=p.w).height + 14)
-        system = app.system_for(rom)
         if st == "failed" and j is not None:
             p.line(j.message, theme.RED)
-        if system and st not in ("installed", "active"):
-            var = self.variants(rom, system)
-            if var:
-                p.line(_("Already here: {name} +{n} more").format(name=var[0], n=len(var) - 1) if len(var) > 1
-                       else _("Already here: %s") % var[0], theme.AMBER)
+        self.about(p, rom, it)
         line = also_line(f.small, *also(app, rom), p.w)
         if line:
             p.line(line, theme.DIM)
-        size, fmt = human_size(app.rom_bytes(rom)), ""
-        lay = app.layout(rom)
-        if lay:
-            size, fmt = layout_facts(size, lay)
+        size, fmt = self.size_of(rom, it)
         ra = rommlib.ra_summary(rom)
         for label, value in ((_("Genre"), ", ".join((md.get("genres") or [])[:2])), (_("Players"), md.get("player_count") or ""),
                              (_("Size"), size), (_("Format"), fmt),

@@ -374,7 +374,8 @@ The other buttons:
   RomM keeps patches for: see [Patches](#patches)), **Achievements**, **Play soundtrack** and
   **Add soundtrack to menu music** (when RomM has its soundtrack: see
   [Music](music.md#from-a-games-page)), and for a game on the box Delete and
-  Download again (for one put here another way, the confirm says it wasn't
+  Download again (for one put here another way,
+  [Replace with RomM's copy](on-this-box.md#replace-with-romms-copy), and the confirm says it wasn't
   downloaded by RomM-o-Cera and lists the files that go or get replaced). A
   Switch, Xbox 360, PS3, 3DS or Wii U game on the box whose update and DLC RomM has (or a PS4
   `.zar` game whose DLC it has) also gets **Get its update and DLC** and, once

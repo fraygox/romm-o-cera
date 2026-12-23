@@ -450,6 +450,17 @@ def work_text(w, say):
                       "Still unpacking %(done)s of %(total)s files: it stops after the file it's on, and the rest stay as they "
                       "are.", total) % {"done": a, "total": b}
         return _n("Unpacking %(done)s of %(total)s file", "Unpacking %(done)s of %(total)s files", total) % {"done": a, "total": b}
+    if (verb, what) == ("Comparing", "game"):
+        if say == "card":
+            return _("Comparing games with RomM shows in the card above. Downloads show here.")
+        if say == "busy":
+            return _n("Still comparing %(done)s of %(total)s game: wait for it to finish",
+                      "Still comparing %(done)s of %(total)s games: wait for it to finish", total) % {"done": a, "total": b}
+        if say == "note":
+            return _n("Still comparing %(done)s of %(total)s game with RomM's: it stops there, and nothing is changed.",
+                      "Still comparing %(done)s of %(total)s games with RomM's: it stops there, and the rest stay as they are.",
+                      total) % {"done": a, "total": b}
+        return _n("Comparing %(done)s of %(total)s game", "Comparing %(done)s of %(total)s games", total) % {"done": a, "total": b}
     # a batch no sentence above is made for (English only)
     label = "{} {:,} of {:,} {}".format(verb, n, total, what if total == 1 else what + "s")
     low = label[:1].lower() + label[1:]

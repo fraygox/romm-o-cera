@@ -45,9 +45,13 @@ def test_rows_move_and_a_list_keeps_the_focus_in_view(hub, rb):
     assert hub.scroll["games"] > 0
     hub.action("down")                           # the last row: stays
     assert hub.focus_index() == 11
+    hub.elsewhere = []
+    hub.action("r1")
+    assert hub.tab == "elsewhere"
     hub.action("r1")
     assert hub.tab == "space" and hub.focused()[0] == "leftovers"     # Space opens on the ways to clean up
     hub.action("left")                           # no systems: the column is empty, so the previous tab
+    hub.action("left")
     assert hub.tab == "games" and hub.focus_index() == 11
 
 

@@ -521,7 +521,7 @@ set_custom(195, 225, 30, "dark")
 # On this box's space bar (derived colours: apply_theme keeps them in step)
 MEDIA_COL = (232, 121, 249)     # covers, videos, manuals
 SYSTEM_COL = mix(BG, FAINT, 0.57)   # Batocera itself, saves, BIOS: everything outside the game folders
-SPACE_PARTS = (("ours", ACCENT, N_("From RomM-o-Cera")), ("other", BLUE, N_("Added another way")),
+SPACE_PARTS = (("ours", ACCENT, N_("From RomM-o-Cera")), ("other", BLUE, N_("From elsewhere")),
                ("media", MEDIA_COL, N_("Media")))
 
 
@@ -534,6 +534,6 @@ def apply_theme(name):
     globals().update(THEMES[name][1])
     g = globals()                               # colours derived from the palette
     g["SYSTEM_COL"] = mix(g["BG"], g["FAINT"], 0.57)
-    g["SPACE_PARTS"] = (("ours", g["ACCENT"], N_("From RomM-o-Cera")), ("other", g["BLUE"], N_("Added another way")),
+    g["SPACE_PARTS"] = (("ours", g["ACCENT"], N_("From RomM-o-Cera")), ("other", g["BLUE"], N_("From elsewhere")),
                         ("media", MEDIA_COL, N_("Media")))
     return name

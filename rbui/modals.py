@@ -6,7 +6,7 @@ import threading
 import pygame
 import rommlib
 from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
-from rbui import theme
+from rbui import replace, theme
 from rbui.theme import H, T, W
 from rbui.draw import (button_glyph, card, chevron, fit_line, fitting_font, focus_box, glyph_width, hline, marquee, measure, meter, progress_bar,
                        prose_pitch, rom_title, rrect, scroll_text, text, veil, wrap, wrapped)
@@ -342,10 +342,7 @@ def plural_files(n):
 def files_list(files, system):
     """The files a confirm names, relative to roms/<system>: all of them, up to 8, then how many more."""
     sysdir = os.path.join(rommlib.ROMS_ROOT, system)
-    names = [os.path.relpath(f, sysdir) for f in files]
-    if len(names) > 8:
-        return _n("{names} and {more:,} more", "{names} and {more:,} more", len(names) - 8).format(names=", ".join(names[:8]), more=len(names) - 8)
-    return ", ".join(names)
+    return what_goes([os.path.relpath(f, sysdir) for f in files], 8)
 
 
 def playlists_note(system, paths):
@@ -390,7 +387,11 @@ def manage_plan(app, rom):
         # put here another way (or changed since the app downloaded it): it acts on it only when
         # asked, and its confirm names every file that goes or gets replaced
         theirs = lib.their_files(rom, system)
-        plan.update(kind="theirs", files=theirs, size=sum(rommlib.path_size(p) for p in theirs))
+        # (replaced as Games from elsewhere would: a playlist with its discs)
+        every = lib.their_files_at(paths, system, discs=True)
+        plan.update(kind="theirs", files=theirs, size=sum(rommlib.path_size(p) for p in theirs), game={
+            "name": name, "path": paths[0], "system": system, "files": every, "size": sum(rommlib.path_size(p) for p in every),
+            "when": "", "rom": rom} if every else None, no_game=_("Its files belong to another game here too"))
     else:
         plan["size"] = sum(rommlib.path_size(p) for p in paths) + (lib.install_bytes(rom, system) if paths else 0)
         if paths:
@@ -401,6 +402,23 @@ def manage_plan(app, rom):
                                 if not any(p.startswith(os.path.normpath(q) + os.sep) for q in paths))
     plan["play"] = app.play_entry(rom, system, plan["title"])
     return plan
+
+
+def elsewhere_plan(app, g, rom, how, away=False):
+    """manage_plan() of a game from elsewhere (rommlib.elsewhere_games' row): the menu is about its own files, whatever
+    RomM calls the game. rom, how: RomM's game for it (rommlib.find_copy), or None. plan["rom"]: what the menu is
+    opened for: RomM's record when the file has its name, else one of the file's own (no id). away: RomM couldn't be asked."""
+    mine = dict(rom) if how == "name" else dict(rommlib.local_rom(g), name=(rom or g).get("name") or g["name"])
+    return {"kind": "theirs", "rom": mine, "system": g["system"], "paths": [g["path"]], "group": None, "title": rom_title(mine),
+            "patch": [], "files": g["files"], "size": g["size"], "game": dict(g, rom=rom, how=how) if rom else None,
+            "no_game": _("RomM can't be reached now") if away else _("RomM doesn't have this game"),
+            "play": app.play_entry(mine, g["system"], path=g["path"])}
+
+
+def replace_row(label, fn, why):
+    """An ActionMenu row that puts RomM's copy in the place of a game the app didn't download (rbui/replace.py);
+    fn None: it can't be, and why."""
+    return again_row(label, _v(replace.COMPARED) if fn else why, fn)
 
 
 class ManageMenu(ActionMenu):
@@ -466,8 +484,8 @@ class ManageMenu(ActionMenu):
                 plan["play"],
                 danger_row(_("Delete from this box"), _("Not downloaded by RomM-o-Cera, or changed since: frees %(size)s (%(files)s)") % {
                     "size": human_size(tsize), "files": plural_files(len(theirs))}, delete_theirs if theirs else None),
-                again_row(_("Download again"), _("Replaces these files with RomM's copy"), (lambda: setattr(
-                    app, "modal", DownloadConfirm(app, rom, replace=list(theirs)))) if theirs else None),
+                replace_row(_("Replace with RomM's copy"), (lambda: replace.replace_with_romm(app, [plan["game"]], then))
+                            if plan["game"] else None, plan["no_game"]),
             ])
             return
         media = []                                # art and video stay: never deleted with a game
@@ -1136,8 +1154,8 @@ class DownloadConfirm(Confirm):
     """Download one game. A disc of a multi-disc set first looks the set up in
     RomM, then offers all discs (one ES entry via an .m3u) or just this one."""
 
-    def __init__(self, app, rom, replace=None, group=None):
-        """replace: files on the box this download takes the place of (another name: Compare's
+    def __init__(self, app, rom, replace=None, group=None, pins=None, lead=""):
+        """pins: pin_files(replace), when they were read already (off the UI thread); lead: said before the rest. replace: files on the box this download takes the place of (another name: Compare's
         "Get the newer one"), removed once it's in. group: the disc set the game is part of, kept by the download."""
         system = app.system_for(rom)
         st = app.rom_status(rom)
@@ -1154,8 +1172,9 @@ class DownloadConfirm(Confirm):
             super().__init__(app, name, _v(GONE_SAYS), _("OK"), lambda: None)
             return
         self.app = app
-        self._rom, self._replace, self._group = rom, replace, group
-        self._pins = rommlib.pin_files(replace) if replace else None      # the files it names, now
+        self._rom, self._replace, self._group, self._lead = rom, replace, group, lead
+        self._theirs = pins is not None                                   # (compared already: not the app's)
+        self._pins = pins if pins is not None or not replace else rommlib.pin_files(replace)      # the files it names, now
         body = self._body(rom, system, st)
         # downloading again over what's here, or in place of other files: it overwrites (Keep first)
         super().__init__(app, name, body, _("Download"), self._start,
@@ -1196,12 +1215,14 @@ class DownloadConfirm(Confirm):
     def _body(self, rom, system, st):
         app = self.app
         body = app.plan_text(rom, system)
-        if st[0] == "installed":
+        if self._lead:
+            body = self._lead + "  " + body
+        elif st[0] == "installed":
             body = _("Already on this box. Download again anyway?") + "  " + body
-            if self._replace and not app.library.downloaded(rom):
-                body += "  " + _("Not downloaded by RomM-o-Cera: once RomM's copy is in, these go: %s.") % files_list(
-                    self._replace, system)
-        var = app.library.variants(rom, system)
+        if self._replace and (self._theirs or (st[0] == "installed" and not app.library.downloaded(rom))):
+            body += "  " + _("Not downloaded by RomM-o-Cera: once RomM's copy is in, these go: %s.") % files_list(
+                self._replace, system)
+        var = app.library.variants(rom, system) if not self._theirs else []     # (it's about the one here: named above)
         if len(var) > 1:
             body += "  " + _n("You already have %(game)s and %(more)d more.", "You already have %(game)s and %(more)d more.",
                               len(var) - 1) % {"game": var[0], "more": len(var) - 1}

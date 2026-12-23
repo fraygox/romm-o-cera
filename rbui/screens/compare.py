@@ -165,7 +165,7 @@ class CompareScreen(ListScreen):
         self.result, self.load_error, self._view, self._need = None, None, None, None
         if self.platform:
             system = self.platform["_system"]
-            pids = [p["id"] for p in app.platforms if p.get("_system") == system] or [self.platform["id"]]
+            pids = app.platform_ids(system) or [self.platform["id"]]
 
             def run():
                 return rommlib.compare_platform(app.api, app.library, system, pids, cancel)

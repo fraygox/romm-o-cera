@@ -230,7 +230,7 @@ def _same_bytes(path, roms):
     return None
 
 
-def _digest(path, algo):
+def _digest(path, algo, cancel=None):
     """A file's hash as RomM keeps it (hex; a crc 8 digits), or None when it can't be read
     or told (a zip of several files, an archive RomM hashes by what's inside)."""
     low = path.lower()
@@ -243,25 +243,29 @@ def _digest(path, algo):
                 if algo == "crc":
                     return "%08x" % infos[0].CRC
                 with z.open(infos[0]) as fh:
-                    return _hash_stream(fh, algo)
+                    return _hash_stream(fh, algo, cancel)
         if low.endswith(_downloader.CONTENT_HASHED):
             return None
         with open(path, "rb") as fh:
-            return _hash_stream(fh, algo)
+            return _hash_stream(fh, algo, cancel)
     except (OSError, zipfile.BadZipFile, NotImplementedError, RuntimeError, EOFError, zlib.error):
         return None
 
 
-def _hash_stream(fh, algo):
-    if algo == "crc":
-        c = 0
-        for b in iter(lambda: fh.read(1 << 22), b""):
+def _hash_stream(fh, algo, cancel=None, n=None):
+    """The hash of what's left in fh (n: of its next n bytes). cancel: raises convert.CheckStopped once set."""
+    c, h = 0, None if algo == "crc" else hashlib.new(algo)
+    while n is None or n > 0:
+        _convert.check_stop_point(cancel)
+        b = fh.read(1 << 22 if n is None else min(n, 1 << 22))
+        if not b:
+            break
+        n = None if n is None else n - len(b)
+        if h:
+            h.update(b)
+        else:
             c = zlib.crc32(b, c)
-        return "%08x" % c
-    h = hashlib.new(algo)
-    for b in iter(lambda: fh.read(1 << 22), b""):
-        h.update(b)
-    return h.hexdigest()
+    return h.hexdigest() if h else "%08x" % c
 
 
 def _compressed(rom, paths, outs):

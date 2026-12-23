@@ -49,7 +49,7 @@ from romm import (core as _core, config as _config, discs as _discs, es as _es, 
                   rpcs3 as _rpcs3, extras as _extras, switchkeys as _switchkeys, ps4 as _ps4, convert as _convert,
                   library as _library, leftovers as _leftovers, update as _update, downloader as _downloader,
                   audit as _audit, unseen as _unseen, net as _net, qr as _qr, mine as _mine,
-                  compare as _compare, plays as _plays, stfs as _stfs, music as _music, remote as _remote, push as _push, tracked as _tracked, onbox as _onbox, azahar as _azahar, cemu as _cemu, saves as _saves, savebackup as _savebackup, shots as _shots, patches as _patches, i18n as _i18n)  # noqa: E402
+                  compare as _compare, elsewhere as _elsewhere, plays as _plays, stfs as _stfs, music as _music, remote as _remote, push as _push, tracked as _tracked, onbox as _onbox, azahar as _azahar, cemu as _cemu, saves as _saves, savebackup as _savebackup, shots as _shots, patches as _patches, i18n as _i18n)  # noqa: E402
 
 
 # ---------------------------------------------------------- the names everyone imports
@@ -57,7 +57,7 @@ from romm import (core as _core, config as _config, discs as _discs, es as _es, 
 # the split: rommlib.X reads romm.<owner>.X, and setting rommlib.X (tests, the
 # screenshot harness) sets it in its owner, where its code looks it up.
 _MODULES = (_core, _config, _discs, _es, _covers, _api, _tools, _bios, _ps3, _wiiu, _switch, _pkg, _rpcs3, _extras, _switchkeys, _ps4, _convert,
-            _library, _leftovers, _update, _downloader, _audit, _unseen, _net, _qr, _mine, _compare, _plays, _stfs, _music, _remote, _push, _tracked, _onbox, _azahar, _cemu, _saves, _savebackup, _shots, _patches, _i18n)
+            _library, _leftovers, _update, _downloader, _audit, _unseen, _net, _qr, _mine, _compare, _elsewhere, _plays, _stfs, _music, _remote, _push, _tracked, _onbox, _azahar, _cemu, _saves, _savebackup, _shots, _patches, _i18n)
 _FOREIGN = {"dataclass", "Callable", "Optional"}
 _OWNER = {}
 for _m in _MODULES:

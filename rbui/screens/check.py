@@ -10,10 +10,11 @@ from rommlib import human_size, tr as _, trn as _n, trc as _c, trv as _v, N_
 from rbui.widgets.layout import bubble_at
 from rbui.widgets.toolpage import (CONTENT, head as list_head, message, need_mark, row as list_row, ROW_GAP, ROWS_TOP,
                                   Side as Panel, split, tall_rows, two_line_extra)
+from rbui.replace import by_title_note
 from rbui.screens.base import ListScreen, Screen
 from rbui.screens.box_data import files_count
 from rbui.screens.unseen import UnseenScreen
-from rbui.modals import Confirm
+from rbui.modals import Confirm, what_goes
 from rbui.widgets.hero import day
 
 
@@ -55,14 +56,6 @@ def unmatched_line(st):
     n = st.get("unmatched")
     return _n("%s game not in RomM under the same file name", "%s games not in RomM under the same file name",
               n) % "{:,}".format(n) if n else ""
-
-
-def and_more_files(names):
-    """The first 8 names, then how many more ("a.cue, a.bin and 3 more")."""
-    shown = ", ".join(names[:8])
-    if len(names) > 8:
-        return _n("%(names)s and %(more)d more", "%(names)s and %(more)d more", len(names) - 8) % {"names": shown, "more": len(names) - 8}
-    return shown
 
 
 def _count(v):
@@ -294,12 +287,7 @@ class AuditScreen(ListScreen):
     def by_name_note(todo):
         """The confirm's word on games RomM has only under another name: matched by title,
         so another release of the game than the one here."""
-        named = sorted({f["rom"].get("fs_name") or f["rom"].get("name") or "" for f in todo if f.get("via") == "name"})
-        if not named:
-            return ""
-        return " " + _n("%(n)s game is matched by title only, so RomM's copy is another release: %(games)s.",
-                        "%(n)s games are matched by title only, so RomM's copy is another release: %(games)s.", len(named)) % {
-            "n": "{:,}".format(len(named)), "games": ", ".join(named)}
+        return by_title_note(f["rom"] for f in todo if f.get("via") == "name")
 
     def inside_folder(self, f):
         """The finding is a file inside a game's folder (a track, a disc of a set)."""
@@ -336,7 +324,7 @@ class AuditScreen(ListScreen):
                         "these files are replaced: %(files)s. Notes, saves and other files beside them stay.",
                         "Not as RomM-o-Cera downloaded them (%(n)s games: put here another way, or changed since), so "
                         "these files are replaced: %(files)s. Notes, saves and other files beside them stay.", len(theirs)) % {
-            "n": "{:,}".format(len(theirs)), "files": and_more_files(files)}
+            "n": "{:,}".format(len(theirs)), "files": what_goes(files, 8)}
 
     def redownload(self, f, pins=None, replace=None):
         """replace, pins: what its confirm named and as it was then (open_finding, redownload_many);
@@ -404,7 +392,7 @@ class AuditScreen(ListScreen):
         if files:
             sysdir = os.path.join(rommlib.ROMS_ROOT, f["system"])
             how += " " + _("It isn't as RomM-o-Cera downloaded it (put here another way, or changed since), so "
-                           "these files are replaced: %s.") % and_more_files([os.path.relpath(p, sysdir) for p in files])
+                           "these files are replaced: %s.") % what_goes([os.path.relpath(p, sysdir) for p in files], 8)
         if f.get("io_error"):
             how = _("The box couldn't read this file: check the drive or card first.") + " " + how
         app.modal = Confirm(app, _("Download %s again?") % name, "%s. %s" % (f["problem"].split(" · ")[0], how),

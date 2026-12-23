@@ -16,6 +16,7 @@ from rbui.screens.box_data import (bios_pill, bios_rows, conversion_status, disk
 from rbui.screens.compress import (cant_convert_rows, compress_by_system, compress_scan, CantConvertScreen,
                                    CompressSystemScreen, needs)
 from rbui.screens.installed import ConversionsScreen, InstalledScreen
+from rbui.screens.elsewhere import ElsewhereScreen
 from rbui.screens.space import FreeUpScreen, LeftoversScreen
 from rbui.screens.bios import BiosScreen
 from rbui.screens.check import (AuditScreen, CheckScreen, check_counts, DOOR, not_fully_checked, unmatched_line,
@@ -34,21 +35,24 @@ DRIVE = pygame.Rect(624, 0, W - M - 624, 20)       # the drive's bar in the hero
 
 class OnThisBoxScreen(Screen):
     """What's on the box. The hero is the drive: what's free, what uses it, what needs you. Under
-    it a tab for each section, LB/RB between them: Games (from RomM, biggest first), Space (the
+    it a tab for each section, LB/RB between them: Games (from RomM, biggest first), Elsewhere (the
+    games the app didn't download), Space (the
     biggest systems and the ways to clean up), Compress (by system), BIOS, Checks (what the last
     check found), Conversions, Game info. Up/down move along a tab's list; A opens the row in its
     section's own screen, focused on it: every action (delete, compress, fetch, download again)
     and its confirmation is there, as before."""
-    ITEMS = [("games", N_("Games from RomM")), ("space", N_("Space")), ("compress", N_("Compress games already here")),
+    ITEMS = [("games", N_("Games from RomM")), ("elsewhere", N_("Games from elsewhere")), ("space", N_("Space")), ("compress", N_("Compress games already here")),
              ("bios", N_("BIOS files")), ("check", N_("Check games")), ("conv", N_("Conversions")),
              ("info", N_("Fill in game info"))]                     # (_v() where drawn)
-    TABS = [("games", N_("Games")), ("space", N_("Space")), ("compress", N_("Compress")), ("bios", N_("BIOS")),
+    TABS = [("games", N_("Games")), ("elsewhere", N_("Elsewhere")), ("space", N_("Space")), ("compress", N_("Compress")), ("bios", N_("BIOS")),
             ("check", N_("Checks")), ("conv", N_("Conversions")), ("info", N_("Game info"))]
 
     def __init__(self, app):
         super().__init__(app)
         self.sel = 0                        # the tab, as an index of TABS (ITEMS: the same order)
-        self.games = self.storage = self.leftovers = self.bios = self.counts = None
+        self.games = self.elsewhere = self.storage = self.leftovers = self.bios = self.counts = None
+        self.elsewhere_error = ""           # why they couldn't be listed (EmulationStation didn't answer)
+        self.kept_rows = {}                 # tab -> (its games, their rows)
         self.audit = {}                     # the last finished check; None: never checked, {}: not read yet
         self.convs, self.conv_at = [], 0
         self.compress = None
@@ -68,6 +72,9 @@ class OnThisBoxScreen(Screen):
                lambda e: (setattr(self, "compress", []), setattr(self, "cant", [])))
         app.bg(lambda: installed_games(app.library), lambda v: setattr(self, "games", v),
                lambda e: setattr(self, "games", []))
+        app.bg(lambda: rommlib.elsewhere_games(app.library),
+               lambda v: (setattr(self, "elsewhere", v), setattr(self, "elsewhere_error", "")),
+               lambda e: (setattr(self, "elsewhere", self.elsewhere or []), setattr(self, "elsewhere_error", str(e))))
         app.bg(lambda: storage_by_system(app.library), lambda v: setattr(self, "storage", v),
                lambda e: setattr(self, "storage", []))
         app.bg(lambda: rommlib.find_leftovers(pending_roms(app)), lambda v: setattr(self, "leftovers", v),
@@ -92,8 +99,13 @@ class OnThisBoxScreen(Screen):
     def rows(self, tab=None):
         """The focusable rows of a tab: [(kind, item)]; None while it's still being measured."""
         tab = tab or self.tab
-        if tab == "games":
-            return None if self.games is None else [("game", g) for g in self.games]
+        if tab in ("games", "elsewhere"):
+            games = getattr(self, tab)
+            if games is None:
+                return None
+            if self.kept_rows.get(tab, (None,))[0] is not games:       # (thousands: once a list, not every frame)
+                self.kept_rows[tab] = games, [("game" if tab == "games" else "other", g) for g in games]
+            return self.kept_rows[tab][1]
         if tab == "space":
             return [("leftovers", None), ("free", None)] + \
                 [("system", r) for r in (self.storage or []) if not r.get("hidden")]
@@ -205,8 +217,8 @@ class OnThisBoxScreen(Screen):
     def open(self, kind, it):
         """A on a row: its section's own screen, on that row (the same screen and actions as before)."""
         app = self.app
-        if kind == "game":
-            scr = InstalledScreen(app)
+        if kind in ("game", "other"):
+            scr = InstalledScreen(app) if kind == "game" else ElsewhereScreen(app, self.elsewhere)
             scr.want = lambda g, gid=it["id"]: g.get("id") == gid
             app.push(scr)
         elif kind == "free":
@@ -246,7 +258,7 @@ class OnThisBoxScreen(Screen):
         elif kind == "infoall":
             InfoDialog.start_all(app)
         elif kind == "infosys":
-            pids = [p["id"] for p in app.platforms if p["_system"] == it[0]]
+            pids = app.platform_ids(it[0])
             if pids:
                 InfoDialog.start(app, [(it[0], pids)])
             else:
@@ -256,12 +268,13 @@ class OnThisBoxScreen(Screen):
 
     def verdict(self, key):
         """The line a section's state comes to: (text, colour or None)."""
-        if key == "games":
-            if self.games is None:
+        if key in ("games", "elsewhere"):
+            games = getattr(self, key)
+            if games is None:
                 return _("Measuring…"), None
-            if not self.games:
+            if not games:
                 return _("None yet"), None
-            return _("%s in all") % human_size(sum(g["size"] for g in self.games)), None
+            return _("%s in all") % human_size(sum(g["size"] for g in games)), None
         if key == "space":
             total, free, keep = self.disk()
             if not total:
@@ -334,8 +347,9 @@ class OnThisBoxScreen(Screen):
 
     def glance(self, key):
         """A section's short count, and its colour when it needs you."""
-        if key == "games":
-            return ("" if self.games is None else games_count(len(self.games))), None
+        if key in ("games", "elsewhere"):
+            games = getattr(self, key)
+            return ("" if games is None else games_count(len(games))), None
         if key == "space":
             total, free, keep = self.disk()
             return (_("%s free") % human_size(free) if total else ""), (theme.AMBER if total and free < keep else None)
@@ -385,8 +399,8 @@ class OnThisBoxScreen(Screen):
         """A tab's count, where it helps: games here, games to compress, BIOS systems missing files,
         findings, conversions running or waiting."""
         n = 0
-        if key == "games":
-            n = len(self.games or [])
+        if key in ("games", "elsewhere"):
+            n = len(getattr(self, key) or [])
         elif key == "compress":
             n = sum(1 for c in self.compress or [] if c["enabled"])
         elif key == "check":
@@ -399,8 +413,8 @@ class OnThisBoxScreen(Screen):
 
     def tab_note(self, key):
         """The small note at the tab row's right about the tab shown."""
-        if key == "games":
-            return _("Biggest first") if self.games else ""
+        if key in ("games", "elsewhere"):
+            return _("Biggest first") if getattr(self, key) else ""
         if key == "compress":
             return self.verdict("compress")[0] if self.compress else ""
         if key == "bios":
@@ -496,22 +510,44 @@ class OnThisBoxScreen(Screen):
 
     def draw_games(self, c, top):
         app = self.app
-        rows = self.rows("games")
+
+        def record(g, ask):
+            if ask and g["id"] not in app.details:
+                app.detail({"id": g["id"]})
+            rec = app.details.get(g["id"])       # (a cover asked before its record is in would stay missing)
+            return rec and dict(rec, id=g["id"])
+        self.draw_game_rows(c, top, "games", record, (_("Nothing downloaded with RomM-o-Cera yet"),
+                                                      _("The games it didn't download are in the next tab, Elsewhere.")))
+
+    def draw_elsewhere(self, c, top):
+        app = self.app
+
+        def record(g, ask):
+            got = app.found.of(g) if ask else app.found.known.get(app.found.key(g))
+            return got and (got[0] or {})
+        self.draw_game_rows(c, top, "elsewhere", record, (_v(self.LOAD_ERROR_HEAD), _(
+            "%s. Go back and open it again to try once more.") % self.elsewhere_error.rstrip(".")) if self.elsewhere_error else (
+                _("Nothing from elsewhere here"), _("Every game EmulationStation lists on this box came from RomM-o-Cera.")))
+
+    def draw_game_rows(self, c, top, tab, record, empty):
+        """A tab of games. record(g, ask): RomM's record of one, {} when there's none, None while it isn't here
+        (ask: it's asked for then)."""
+        app = self.app
+        rows = self.rows(tab)
         if rows:                                 # the covers of the rows in view: RomM's records, one at a time
             n, i = rows_fit(top), self.focus_index(rows)
-            s = self.window("games", i, n, len(rows))
+            s = self.window(tab, i, n, len(rows))
             for k in [i] + list(range(s, min(len(rows), s + n))):
-                if rows[k][1]["id"] not in app.details:
-                    app.detail({"id": rows[k][1]["id"]})
+                if record(rows[k][1], False) is None:
+                    record(rows[k][1], True)
                     break
 
         def row(r, kind, g, on):
-            rec = app.details.get(g["id"])       # (a cover asked before its record is in would stay missing)
-            lead = cover_lead(app, dict(rec, id=g["id"])) if rec else quiet_lead
+            rec = record(g, False)
+            lead = cover_lead(app, rec) if rec else quiet_lead
             spot_row(c, self.f, r, on, g["name"], lead=lead, size=human_size(g["size"]),
                      meta=short_platform(app.system_name(g["system"])) if g["system"] else "", slot="box-game")
-        self.draw_list(c, top, rows, row, (_("Nothing downloaded with RomM-o-Cera yet"),
-                                           _("Games copied over another way are in Space, under Free up space.")))
+        self.draw_list(c, top, rows, row, empty)
 
     def draw_compress(self, c, top):
         app = self.app

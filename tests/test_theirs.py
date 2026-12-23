@@ -4,6 +4,8 @@ tracks its sheet names (in a folder, the files named like it), a playlist alone.
 patches, cheats and other games beside or in the folder stay."""
 import os
 
+import pytest
+
 import rommlib
 from test_downloader_round2 import app  # noqa: F401  (the headless app fixture)
 
@@ -65,7 +67,7 @@ def test_delete_theirs_never_takes_one_of_the_apps_files(isolated):
     assert os.path.exists(ours) and not os.path.exists(cue)
 
 
-def test_the_game_menu_offers_delete_and_download_again_naming_the_files(app, rb, monkeypatch):
+def test_the_game_menu_offers_delete_and_replace_naming_the_files(app, rb, monkeypatch):
     rom = {"id": 5, "name": "Lamp Run", "fs_name": GAME + ".chd", "fs_name_no_ext": GAME, "platform_id": 7}
     chd = _w(os.path.join(_sys(), GAME + ".chd"), b"c" * 10)
     app.platform_by_id = {7: {"_system": "psx"}}
@@ -77,8 +79,11 @@ def test_the_game_menu_offers_delete_and_download_again_naming_the_files(app, rb
         "Delete from this box"][1]
     labels["Delete from this box"][2]()
     assert "Lamp Run (USA).chd" in app.modal.body and "Not downloaded by RomM-o-Cera" in app.modal.body
-    labels["Download again"][2]()
+    app.modal = None
+    monkeypatch.setattr(app.api, "rom", lambda i: rom)                # (RomM lists no checksum: it can't be told)
+    labels["Replace with RomM's copy"][2]()
     assert app.modal._replace == [chd] and "these go: Lamp Run (USA).chd" in app.modal.body
+    assert app.modal.body.startswith("It can't be told whether this one is RomM's copy (")
 
 
 def test_a_translation_or_revision_in_the_folder_is_never_one_of_the_games_files(isolated):
@@ -152,7 +157,8 @@ def test_a_file_swapped_while_the_delete_confirm_is_open_stays(isolated):
     pins = rommlib.pin_files(files)
     os.remove(p)
     _w(p, b"y" * 50)                                     # same size, a new file
-    lib.delete_theirs(ROM, "psx", files, pins)
+    with pytest.raises(rommlib.RommError, match="so it was kept"):      # (said, never "deleted, 0 B freed")
+        lib.delete_theirs(ROM, "psx", files, pins)
     assert open(p, "rb").read() == b"y" * 50
     rommlib.delete_game("psx", p, lib, pins=pins)        # Free up space: the same
     assert os.path.exists(p)

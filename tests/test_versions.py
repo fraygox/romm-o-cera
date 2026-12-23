@@ -410,7 +410,7 @@ def test_what_cant_be_unpacked_in_a_folder_stays_as_it_came(isolated, fake_es):
         os.makedirs(folder)
         base = api.rom(900)
         lib.mark(base, "ps2", [folder], files=[])
-        d._never_over_theirs = lambda j, target: None
+        d._never_over_theirs = lambda j, target, lands=(): None
         with open(os.path.join(folder, "Lorem Quest (Japan).iso"), "wb") as f:
             f.write(b"unpacked by hand")
         j = fetch(d, base, "ps2")                                        # never over the owner's, and no failure
