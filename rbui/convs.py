@@ -167,9 +167,13 @@ class Conversions:
 
         def write():
             was = self.name_now(name)
-            ok = rommlib.queue_task_first(was)
-            if ok:
-                self.renamed[was] = FRONT + was
+            self.renamed[was] = FRONT + was          # (first: the list may be read the moment the file has its new name)
+            ok = False
+            try:
+                ok = rommlib.queue_task_first(was)
+            finally:
+                if not ok:
+                    self.renamed.pop(was, None)
             return ok
         self._move(move, write, done)
 

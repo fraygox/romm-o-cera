@@ -345,6 +345,24 @@ def test_a_thread_that_cant_start_is_tried_again_at_the_next_look(monkeypatch):
     assert until(lambda: k.known.get("a", [0])[0] == 1 and k.known.get("b", [0])[0] == 2)
 
 
+def test_a_tasks_new_name_is_known_by_the_time_its_file_has_it(app, rb, monkeypatch):
+    """Seen on a slow machine: the list read between the two took it for another task, and the highlight left it."""
+    app.live, known, real = True, [], rommlib.queue_task_first
+    names = _convs(queued=2)
+
+    def first(name):
+        ok = real(name)
+        known.append(app.convs.name_now(name))
+        return ok
+    monkeypatch.setattr(rommlib, "queue_task_first", first)
+    app.convs.first(names[2], lambda ok: None)
+    assert until(lambda: known) and known == ["0000000000000-" + names[2]]
+    monkeypatch.setattr(rommlib, "queue_task_first", lambda name: False)         # gone meanwhile: it has no new name
+    done = []
+    app.convs.first(names[1], done.append)
+    assert settled(app, lambda: done) and done == [False] and app.convs.name_now(names[1]) == names[1]
+
+
 @pytest.mark.parametrize("which", ["DownloadsScreen", "ConversionsScreen"])
 def test_the_focus_stays_on_its_game_when_another_conversion_is_done(app, rb, which):
     """The list moved up as the running one finished, and Take out took the game below out."""
